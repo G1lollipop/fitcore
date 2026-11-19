@@ -320,6 +320,8 @@ npx shadcn@latest add <component>
 | `npm run lint` / `lint:fix` | ESLint |
 | `npm run format` / `format:check` | Prettier |
 | `npm run typecheck` | `tsc --noEmit` type check |
+| `npm run test:db` | Quick Log save-integrity tests on a throwaway PostgreSQL 17 (embedded-postgres) |
+| `npm run eval:quicklog` | Quick Log understanding eval: replays recordings by default, `--live` calls Gemini + Modal ([docs/quick-log-eval.md](docs/quick-log-eval.md)) |
 
 > Supabase types can be generated with the `supabase` CLI in devDependencies, e.g.:
 > `npx supabase gen types typescript --project-id <id> > lib/database.types.ts`

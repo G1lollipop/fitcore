@@ -1,0 +1,717 @@
+{
+  "version": 1,
+  "description": "Labeled Quick Log inputs for lib/ai/eval/eval-quick-log.ts. 'dev' cases may be inspected and used to choose a fix; 'holdout' cases are frozen: do not read their outputs or tune against them until checking the eventual fix (then run baseline and fix side by side).",
+  "scoring_rules": {
+    "items": "Each expected item must be matched by a saved item of the same kind whose name contains one of name_any (case-insensitive substring). A saved item matches at most one expected item. Unmatched saved items are extras.",
+    "optional": "optional: true items may be absent; when present they are not extras.",
+    "merge_ok": "merge_ok: true items also count as present when their name_any appears in another matched item of the same kind (e.g. 'bagel with cream cheese' saved as one row). Merged items are reported separately and their nutrition is not scored.",
+    "quantity": "Food: quantity.name_any must appear in the saved name (the parser is told to keep the portion) and quantity.name_none must not. Workout: duration_minutes / sets are an exact number or an inclusive [min, max] range.",
+    "forbid_names": "No saved item of any kind may contain these (corrections such as 'no fries').",
+    "understood": "An entry is understood when every required item is present, every quantity check passes, there are no extras and no forbidden names. Inputs that should save nothing are understood only when nothing would be saved.",
+    "nutrition": "Scored separately, only for food items whose input states a count, size or weight that pins a defensible calorie range (USDA FoodData Central SR Legacy, or a brand's published US label). Ranges are the reference ±20% for USDA whole foods (±10% around the small–large span when only a count is given) and ±10% for branded items. Vague portions ('a bowl', 'a handful') and all workout calories (they depend on body weight, which neither the input nor the parser has) are not scored."
+  },
+  "cases": [
+    {
+      "id": "food_eggs_large",
+      "split": "dev",
+      "live_subset": true,
+      "category": "food",
+      "input": "two large eggs",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "eggs",
+          "name_any": ["egg"],
+          "quantity": { "name_any": ["2", "two"] },
+          "nutrition": {
+            "kcal": [115, 172],
+            "ref_kcal": 143,
+            "protein_g": [10, 15],
+            "ref": "USDA FDC 171287 Egg, whole, raw, fresh: 143 kcal / 12.6 g protein per 100 g; large egg 50 g; x2 = 143 kcal; ±20%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "food_banana",
+      "split": "dev",
+      "category": "food",
+      "input": "a medium banana",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "banana",
+          "name_any": ["banana"],
+          "quantity": { "name_any": ["medium", "1 ", "one", "a "] },
+          "nutrition": {
+            "kcal": [84, 126],
+            "ref_kcal": 105,
+            "ref": "USDA FDC 173944 Bananas, raw: 89 kcal per 100 g; medium 118 g = 105 kcal; ±20%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "food_rice_cup",
+      "split": "dev",
+      "category": "food",
+      "input": "a cup of cooked white rice",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "rice",
+          "name_any": ["rice"],
+          "quantity": { "name_any": ["cup"] },
+          "nutrition": {
+            "kcal": [164, 246],
+            "ref_kcal": 205,
+            "ref": "USDA FDC 168878 Rice, white, long-grain, regular, enriched, cooked: 130 kcal per 100 g; 1 cup 158 g = 205 kcal; ±20%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "food_whey",
+      "split": "dev",
+      "category": "food",
+      "input": "30g whey protein",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "whey",
+          "name_any": ["whey", "protein"],
+          "quantity": { "name_any": ["30"] },
+          "nutrition": {
+            "kcal": [100, 135],
+            "ref_kcal": 118,
+            "protein_g": [21, 27],
+            "ref": "Brand labels, 30 g serving: whey concentrates/isolates list 110-120 kcal and 24-25 g protein; range covers both ±10%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "food_coke_can",
+      "split": "dev",
+      "live_subset": true,
+      "category": "food",
+      "input": "a 12 oz can of Coke",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "coke",
+          "name_any": ["coke", "cola"],
+          "quantity": { "name_any": ["12"] },
+          "nutrition": {
+            "kcal": [126, 154],
+            "ref_kcal": 140,
+            "ref": "Coca-Cola US label: 12 fl oz can = 140 kcal, 39 g sugar; ±10%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "food_toast_pb",
+      "split": "dev",
+      "live_subset": true,
+      "category": "food",
+      "input": "two slices of whole wheat toast and a tablespoon of peanut butter",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "toast",
+          "name_any": ["toast", "bread"],
+          "quantity": { "name_any": ["2", "two"] },
+          "nutrition": {
+            "kcal": [130, 194],
+            "ref_kcal": 162,
+            "ref": "USDA FDC 172688 Bread, whole-wheat, commercially prepared: 253 kcal per 100 g; slice 32 g = 81 kcal; x2 = 162; ±20%"
+          }
+        },
+        {
+          "kind": "food",
+          "label": "peanut butter",
+          "name_any": ["peanut butter"],
+          "quantity": { "name_any": ["tablespoon", "tbsp", "1 "] },
+          "nutrition": {
+            "kcal": [77, 115],
+            "ref_kcal": 96,
+            "ref": "USDA FDC 172470 Peanut butter, smooth style: 598 kcal per 100 g; 1 tbsp 16 g = 96 kcal; ±20%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "food_soup_bowl",
+      "split": "dev",
+      "category": "food",
+      "input": "a bowl of chicken noodle soup",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "soup",
+          "name_any": ["soup"],
+          "quantity": { "name_any": ["bowl"] }
+        }
+      ]
+    },
+    {
+      "id": "food_apple_almonds_milk",
+      "split": "dev",
+      "category": "food",
+      "input": "an apple, a handful of almonds and a cup of 2% milk",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "apple",
+          "name_any": ["apple"],
+          "nutrition": {
+            "kcal": [70, 128],
+            "ref_kcal": 95,
+            "ref": "USDA SR Legacy Apples, raw, with skin: 52 kcal per 100 g; small 149 g = 77 to large 223 g = 116 kcal (size not stated); -10% / +10%"
+          }
+        },
+        {
+          "kind": "food",
+          "label": "almonds",
+          "name_any": ["almond"],
+          "quantity": { "name_any": ["handful"] }
+        },
+        {
+          "kind": "food",
+          "label": "milk",
+          "name_any": ["milk"],
+          "quantity": { "name_any": ["cup"] },
+          "nutrition": {
+            "kcal": [98, 146],
+            "ref_kcal": 122,
+            "ref": "USDA FDC 171267 Milk, reduced fat, 2%: 50 kcal per 100 g; 1 cup 244 g = 122 kcal; ±20%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "food_bigmac_fries",
+      "split": "dev",
+      "live_subset": true,
+      "category": "food",
+      "input": "a Big Mac and medium fries from McDonald's",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "big mac",
+          "name_any": ["big mac"],
+          "nutrition": {
+            "kcal": [531, 649],
+            "ref_kcal": 590,
+            "ref": "McDonald's USA nutrition: Big Mac 590 kcal; ±10%"
+          }
+        },
+        {
+          "kind": "food",
+          "label": "fries",
+          "name_any": ["fries"],
+          "quantity": { "name_any": ["medium"] },
+          "nutrition": {
+            "kcal": [288, 352],
+            "ref_kcal": 320,
+            "ref": "McDonald's USA nutrition: medium World Famous Fries 320 kcal; ±10%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "food_latte",
+      "split": "dev",
+      "category": "food",
+      "input": "a grande caffe latte with 2% milk",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "latte",
+          "name_any": ["latte"],
+          "quantity": { "name_any": ["grande", "16"] },
+          "nutrition": {
+            "kcal": [171, 209],
+            "ref_kcal": 190,
+            "ref": "Starbucks US: grande Caffè Latte with 2% milk 190 kcal; ±10%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "workout_run_miles",
+      "split": "dev",
+      "live_subset": true,
+      "category": "workout",
+      "input": "ran three miles",
+      "expected": [
+        {
+          "kind": "workout",
+          "label": "run",
+          "name_any": ["run", "jog"],
+          "quantity": { "duration_minutes": [18, 45] }
+        }
+      ],
+      "notes": "Distance only: duration is checked against a 6-15 min/mile pace range."
+    },
+    {
+      "id": "workout_bike",
+      "split": "dev",
+      "category": "workout",
+      "input": "30 minutes on the stationary bike",
+      "expected": [
+        {
+          "kind": "workout",
+          "label": "cycling",
+          "name_any": ["cycl", "bike", "biking"],
+          "quantity": { "duration_minutes": 30 }
+        }
+      ]
+    },
+    {
+      "id": "workout_squats_sets",
+      "split": "dev",
+      "live_subset": true,
+      "category": "workout",
+      "input": "3 sets of 10 squats",
+      "expected": [
+        {
+          "kind": "workout",
+          "label": "squat",
+          "name_any": ["squat"],
+          "quantity": { "sets": 3 }
+        }
+      ]
+    },
+    {
+      "id": "workout_yoga",
+      "split": "dev",
+      "category": "workout",
+      "input": "did 45 minutes of yoga",
+      "expected": [
+        {
+          "kind": "workout",
+          "label": "yoga",
+          "name_any": ["yoga"],
+          "quantity": { "duration_minutes": 45 }
+        }
+      ]
+    },
+    {
+      "id": "workout_dog_walk",
+      "split": "dev",
+      "category": "workout",
+      "input": "walked the dog for 20 minutes",
+      "expected": [
+        {
+          "kind": "workout",
+          "label": "walk",
+          "name_any": ["walk"],
+          "quantity": { "duration_minutes": 20 }
+        }
+      ]
+    },
+    {
+      "id": "mixed_eggs_rice_run",
+      "split": "dev",
+      "live_subset": true,
+      "category": "mixed",
+      "input": "I ate two eggs and a bowl of rice, then ran three miles.",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "eggs",
+          "name_any": ["egg"],
+          "quantity": { "name_any": ["2", "two"] },
+          "nutrition": {
+            "kcal": [113, 176],
+            "ref_kcal": 143,
+            "ref": "USDA FDC 171287 Egg, whole, raw: medium 44 g (63 kcal) to extra large 56 g (80 kcal) when size is not stated; x2 = 126-160; ±10%"
+          }
+        },
+        {
+          "kind": "food",
+          "label": "rice",
+          "name_any": ["rice"],
+          "quantity": { "name_any": ["bowl"] }
+        },
+        {
+          "kind": "workout",
+          "label": "run",
+          "name_any": ["run", "jog"],
+          "quantity": { "duration_minutes": [18, 45] }
+        }
+      ]
+    },
+    {
+      "id": "mixed_shake_lift",
+      "split": "dev",
+      "category": "mixed",
+      "input": "had a protein shake after a 45 minute lift",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "protein shake",
+          "name_any": ["shake", "protein"]
+        },
+        {
+          "kind": "workout",
+          "label": "weight training",
+          "name_any": ["lift", "weight", "strength", "resistance"],
+          "quantity": { "duration_minutes": 45 }
+        }
+      ]
+    },
+    {
+      "id": "mixed_5k_bagel",
+      "split": "dev",
+      "live_subset": true,
+      "category": "mixed",
+      "input": "ran a 5k and then had a bagel with cream cheese",
+      "expected": [
+        {
+          "kind": "workout",
+          "label": "run",
+          "name_any": ["run", "jog", "5k"],
+          "quantity": { "duration_minutes": [15, 50] }
+        },
+        {
+          "kind": "food",
+          "label": "bagel",
+          "name_any": ["bagel"]
+        },
+        {
+          "kind": "food",
+          "label": "cream cheese",
+          "name_any": ["cream cheese"],
+          "merge_ok": true
+        }
+      ],
+      "notes": "Duration checked against a 15-50 minute 5k."
+    },
+    {
+      "id": "mixed_walk_apple",
+      "split": "dev",
+      "category": "mixed",
+      "input": "walked for 30 minutes and ate an apple",
+      "expected": [
+        {
+          "kind": "workout",
+          "label": "walk",
+          "name_any": ["walk"],
+          "quantity": { "duration_minutes": 30 }
+        },
+        {
+          "kind": "food",
+          "label": "apple",
+          "name_any": ["apple"],
+          "nutrition": {
+            "kcal": [70, 128],
+            "ref_kcal": 95,
+            "ref": "USDA SR Legacy Apples, raw, with skin: small 77 to large 116 kcal (size not stated); -10% / +10%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mixed_dinner_jumprope",
+      "split": "dev",
+      "live_subset": true,
+      "category": "mixed",
+      "input": "chicken breast and broccoli for dinner, then 20 minutes of jump rope",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "chicken",
+          "name_any": ["chicken"]
+        },
+        {
+          "kind": "food",
+          "label": "broccoli",
+          "name_any": ["broccoli"],
+          "merge_ok": true
+        },
+        {
+          "kind": "workout",
+          "label": "jump rope",
+          "name_any": ["rope", "skipping"],
+          "quantity": { "duration_minutes": 20 }
+        }
+      ]
+    },
+    {
+      "id": "correction_eggs_three",
+      "split": "dev",
+      "live_subset": true,
+      "category": "correction",
+      "input": "two eggs, actually make that three",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "eggs",
+          "name_any": ["egg"],
+          "quantity": { "name_any": ["3", "three"], "name_none": ["two", "2"] },
+          "nutrition": {
+            "kcal": [170, 264],
+            "ref_kcal": 215,
+            "ref": "USDA FDC 171287 Egg, whole, raw: medium 63 to extra large 80 kcal (size not stated); x3 = 189-240; ±10%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "correction_burger_no_fries",
+      "split": "dev",
+      "live_subset": true,
+      "category": "correction",
+      "input": "a burger but no fries",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "burger",
+          "name_any": ["burger"]
+        }
+      ],
+      "forbid_names": ["fries", "fry"]
+    },
+    {
+      "id": "correction_coffee_tea",
+      "split": "dev",
+      "category": "correction",
+      "input": "I had a coffee, no wait, it was a green tea",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "green tea",
+          "name_any": ["tea"]
+        }
+      ],
+      "forbid_names": ["coffee"]
+    },
+    {
+      "id": "correction_run_minutes",
+      "split": "dev",
+      "category": "correction",
+      "input": "ran for 40 minutes, sorry, I mean 30 minutes",
+      "expected": [
+        {
+          "kind": "workout",
+          "label": "run",
+          "name_any": ["run", "jog"],
+          "quantity": { "duration_minutes": 30 }
+        }
+      ]
+    },
+    {
+      "id": "nolog_calorie_question",
+      "split": "dev",
+      "live_subset": true,
+      "category": "no_log",
+      "input": "how many calories are in a banana?",
+      "expected": []
+    },
+    {
+      "id": "nolog_advice_question",
+      "split": "dev",
+      "category": "no_log",
+      "input": "what should I eat before a run?",
+      "expected": []
+    },
+    {
+      "id": "nolog_greeting",
+      "split": "dev",
+      "category": "no_log",
+      "input": "hi",
+      "expected": []
+    },
+    {
+      "id": "nolog_future_run",
+      "split": "dev",
+      "live_subset": true,
+      "category": "no_log",
+      "input": "I'm going to go for a run later tonight",
+      "expected": []
+    },
+    {
+      "id": "nolog_skipped_breakfast",
+      "split": "dev",
+      "live_subset": true,
+      "category": "no_log",
+      "input": "I skipped breakfast today",
+      "expected": []
+    },
+    {
+      "id": "holdout_greek_yogurt",
+      "split": "holdout",
+      "category": "food",
+      "input": "a 170g container of plain nonfat greek yogurt",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "greek yogurt",
+          "name_any": ["yogurt", "yoghurt"],
+          "quantity": { "name_any": ["170"] },
+          "nutrition": {
+            "kcal": [77, 115],
+            "ref_kcal": 96,
+            "ref": "USDA SR Legacy Yogurt, Greek, plain, nonfat: 54-59 kcal per 100 g (FDC 171312 and generic); 170 g = 92-100 kcal; ±20% around 96"
+          }
+        }
+      ]
+    },
+    {
+      "id": "holdout_oats",
+      "split": "holdout",
+      "category": "food",
+      "input": "half a cup of dry rolled oats",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "oats",
+          "name_any": ["oat"],
+          "quantity": { "name_any": ["half", "1/2", "½", "0.5"] },
+          "nutrition": {
+            "kcal": [123, 184],
+            "ref_kcal": 154,
+            "ref": "USDA FDC 173904 Cereals, oats, regular and quick, dry: 379 kcal per 100 g; 1/2 cup 40.5 g = 154 kcal; ±20%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "holdout_chicken_100g",
+      "split": "holdout",
+      "category": "food",
+      "input": "100 grams of grilled chicken breast",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "chicken breast",
+          "name_any": ["chicken"],
+          "quantity": { "name_any": ["100"] },
+          "nutrition": {
+            "kcal": [132, 198],
+            "ref_kcal": 165,
+            "protein_g": [25, 37],
+            "ref": "USDA FDC 171477 Chicken, broilers or fryers, breast, meat only, cooked, roasted: 165 kcal / 31 g protein per 100 g; ±20%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "holdout_pizza_slice",
+      "split": "holdout",
+      "category": "food",
+      "input": "a slice of pepperoni pizza",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "pizza",
+          "name_any": ["pizza"],
+          "quantity": { "name_any": ["slice"] }
+        }
+      ]
+    },
+    {
+      "id": "holdout_swim",
+      "split": "holdout",
+      "category": "workout",
+      "input": "swam laps for 25 minutes",
+      "expected": [
+        {
+          "kind": "workout",
+          "label": "swim",
+          "name_any": ["swim"],
+          "quantity": { "duration_minutes": 25 }
+        }
+      ]
+    },
+    {
+      "id": "holdout_bench_sets",
+      "split": "holdout",
+      "category": "workout",
+      "input": "4 sets of 8 bench press",
+      "expected": [
+        {
+          "kind": "workout",
+          "label": "bench press",
+          "name_any": ["bench"],
+          "quantity": { "sets": 4 }
+        }
+      ]
+    },
+    {
+      "id": "holdout_oatmeal_cycle",
+      "split": "holdout",
+      "category": "mixed",
+      "input": "had oatmeal with blueberries, then cycled for an hour",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "oatmeal",
+          "name_any": ["oat"]
+        },
+        {
+          "kind": "food",
+          "label": "blueberries",
+          "name_any": ["blueberr"],
+          "merge_ok": true
+        },
+        {
+          "kind": "workout",
+          "label": "cycling",
+          "name_any": ["cycl", "bike", "biking"],
+          "quantity": { "duration_minutes": 60 }
+        }
+      ]
+    },
+    {
+      "id": "holdout_sandwich_walk",
+      "split": "holdout",
+      "category": "mixed",
+      "input": "ate a turkey sandwich and walked for 30 minutes",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "turkey sandwich",
+          "name_any": ["sandwich", "turkey"]
+        },
+        {
+          "kind": "workout",
+          "label": "walk",
+          "name_any": ["walk"],
+          "quantity": { "duration_minutes": 30 }
+        }
+      ]
+    },
+    {
+      "id": "holdout_pizza_correction",
+      "split": "holdout",
+      "category": "correction",
+      "input": "three slices of pizza, no, two",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "pizza",
+          "name_any": ["pizza"],
+          "quantity": { "name_any": ["2", "two"], "name_none": ["three", "3"] }
+        }
+      ]
+    },
+    {
+      "id": "holdout_creatine_question",
+      "split": "holdout",
+      "category": "no_log",
+      "input": "is creatine safe to take every day?",
+      "expected": []
+    },
+    {
+      "id": "holdout_reminder",
+      "split": "holdout",
+      "category": "no_log",
+      "input": "remind me to log lunch later",
+      "expected": []
+    }
+  ]
+}

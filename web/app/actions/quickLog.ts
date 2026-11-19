@@ -2,138 +2,59 @@
 
 import { revalidatePath } from 'next/cache';
 import { createHash, randomUUID } from 'crypto';
-import { createChatCompletion } from '@/lib/ai/chat-completion';
 import { supabase } from '@/lib/supabaseClient';
-import { AI_FAST_MODELS, failoverReason } from '@/lib/ai/model';
 import { fetchNutritionApi } from '@/lib/ai/nutrition-client';
+import {
+  addNutrition,
+  isTransientAiFailure,
+  splitQuickLog,
+  toQuickLogItems,
+  type ParsedSegment,
+  type QuickLogResult,
+} from '@/lib/ai/quick-log-parser';
 import { Database, Json } from '@/lib/database.types';
 import { getTodayDate } from '@/lib/utils/date';
 import { authedUserId } from '@/lib/auth/require-user';
 import { ActionError } from '@/lib/errors';
-import type { DietLogItem, WorkoutLogItem } from './types';
+
+export type {
+  QuickLogFoodResult,
+  QuickLogResult,
+  QuickLogWorkoutResult,
+} from '@/lib/ai/quick-log-parser';
 
 type FoodLogInsert = Database['public']['Tables']['food_logs']['Insert'];
 type WorkoutLogInsert = Database['public']['Tables']['workout_logs']['Insert'];
-
-export type QuickLogFoodResult = {
-  kind: 'food';
-  id: string;
-  name: string;
-  calories: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-};
-
-export type QuickLogWorkoutResult = {
-  kind: 'workout';
-  id: string;
-  name: string;
-  sets: number | null;
-  durationMinutes: number;
-  caloriesBurned: number;
-};
-
-export type QuickLogResult = QuickLogFoodResult | QuickLogWorkoutResult;
 
 export type QuickLogResponse =
   | { success: true; items: QuickLogResult[] }
   | { success: false; error: string };
 
-interface ParsedSegment {
-  kind: 'food' | 'workout';
-  food_name?: string;
-  calories?: number;
-  protein?: number;
-  carbs?: number;
-  fat?: number;
-  workout_name?: string;
-  sets?: number | null;
-  duration_minutes?: number;
-  calories_burned?: number;
-}
-
-const SYSTEM_PROMPT = `You are FitCore's quick-log parser. In one natural-language sentence the user may log both what they ate and what they did, so split it apart and accurately extract structured data for each item.
-
-Return JSON: { "items": ParsedSegment[] }
-
-Each ParsedSegment shape:
-- kind: "food" or "workout" — required
-- when kind="food":
-  - food_name: string — keep the portion from the user's wording (e.g. "30g whey protein")
-  - Do not estimate nutrition: a dedicated nutrition model handles each food item.
-- when kind="workout":
-  - workout_name: string — a normalized workout name (e.g. "Squat", "Running")
-  - sets: int | null — null if not stated
-  - duration_minutes: int
-  - calories_burned: int (kcal)
-
-Workout burn references (60kg adult):
-- Squat 10 reps≈9kcal; bench press 10 reps≈7kcal; deadlift 10 reps≈11kcal; pull-up 10 reps≈9kcal; push-up 10 reps≈6kcal
-- Running 1 min≈11kcal; jump rope 1 min≈13kcal; swimming 1 min≈9kcal; cycling 1 min≈8kcal
-
-Rules:
-1) A single input may contain multiple items — identify all of them.
-2) Scale by weight, reps, and sets proportionally.
-3) If sets aren't mentioned, sets=null; if duration isn't mentioned, estimate from sets.
-4) Only output credible structured data; for vague inputs still give a reasonable estimate — never return empty.
-`;
-
-async function parseQuickLog(userInput: string): Promise<ParsedSegment[]> {
-  const response = await createChatCompletion(AI_FAST_MODELS, {
-    messages: [
-      { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: userInput },
-    ],
-    response_format: { type: 'json_object' },
-  });
-
-  const content = response.choices[0]?.message?.content;
-  if (!content) return [];
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(content);
-  } catch {
-    return [];
-  }
-
-  // Accept either { items: [...] } or a bare array, and tolerate single-object
-  // returns from less-disciplined models.
-  let items: ParsedSegment[] = [];
-  if (Array.isArray(parsed)) {
-    items = parsed as ParsedSegment[];
-  } else if (parsed && typeof parsed === 'object') {
-    const obj = parsed as { items?: unknown; kind?: unknown };
-    if (Array.isArray(obj.items)) {
-      items = obj.items as ParsedSegment[];
-    } else if (typeof obj.kind === 'string') {
-      items = [obj as ParsedSegment];
-    }
-  }
-
-  const segments = items.filter((it) => it && (it.kind === 'food' || it.kind === 'workout'));
-  // Keep the mixed-log splitter while using the main branch's specialized
-  // nutrition model. All parsing finishes before the atomic database write.
-  return Promise.all(segments.map(async (segment) => {
-    if (segment.kind !== 'food') return segment;
-    const description = segment.food_name?.trim();
-    if (!description) throw new Error('Food segment is missing its description');
-    const nutrition = await fetchNutritionApi(description);
-    return { ...segment, ...nutrition };
-  }));
-}
-
 /**
- * True when parsing failed because a model could not answer right now — every
- * Gemini model out of quota, unavailable or too slow, or the nutrition model
- * timing out or overloaded — so the same input is worth retrying later.
+ * Per-stage timings for one quickLog call, printed as one JSON line when
+ * QUICK_LOG_TIMING=1 (used by the latency baseline; off in normal runs).
+ * Epoch milliseconds, so a local run can line them up with browser timings.
  */
-function isTransientAiFailure(error: unknown): boolean {
-  if (failoverReason(error) !== null) return true;
-  if (!(error instanceof Error)) return false;
-  if (error.name === 'AbortError' || error.name === 'TimeoutError') return true;
-  return /Modal API returned (429|5\d\d)|fetch failed/.test(error.message);
+function startTiming() {
+  const enabled = process.env.QUICK_LOG_TIMING === '1';
+  const startedAt = Date.now();
+  const marks: Record<string, number> = {};
+  const extra: Record<string, unknown> = {};
+  return {
+    mark(name: string) {
+      if (enabled) marks[name] = Date.now() - startedAt;
+    },
+    set(name: string, value: unknown) {
+      if (enabled) extra[name] = value;
+    },
+    flush(outcome: string) {
+      if (!enabled) return;
+      console.info(
+        '[quickLog:timing] ' +
+          JSON.stringify({ startedAt, endedAt: Date.now(), outcome, marks, ...extra })
+      );
+    },
+  };
 }
 
 async function getCommittedQuickLog(
@@ -172,7 +93,9 @@ export async function quickLog(
   userInput: string,
   requestId?: string
 ): Promise<QuickLogResponse> {
+  const timing = startTiming();
   const a = await authedUserId();
+  timing.mark('auth');
   if (!a.ok) return a.result;
   const userId = a.userId;
   const trimmed = userInput.trim();
@@ -181,32 +104,51 @@ export async function quickLog(
   }
 
   const resolvedRequestId = requestId ?? randomUUID();
+  timing.set('requestId', resolvedRequestId);
   const requestHash = createHash('sha256').update(trimmed).digest('hex');
   const cached = await getCommittedQuickLog(userId, resolvedRequestId, requestHash);
+  timing.mark('lookup');
   if (cached) {
     if (cached.success) revalidatePath('/');
+    timing.flush(cached.success ? 'replayed' : 'lookup_failed');
     return cached;
   }
   let segments: ParsedSegment[];
   try {
-    segments = await parseQuickLog(trimmed);
+    const split = await splitQuickLog(trimmed);
+    timing.mark('split');
+    timing.set('model', split.model);
+    const nutritionMs: number[] = [];
+    segments = await addNutrition(split.segments, {
+      fetchNutrition: async (meal) => {
+        const started = Date.now();
+        try {
+          return await fetchNutritionApi(meal);
+        } finally {
+          nutritionMs.push(Date.now() - started);
+        }
+      },
+    });
+    timing.mark('nutrition');
+    timing.set('nutritionMs', nutritionMs);
   } catch (parseError) {
     // A committed request may have lost its response. Recover its cached result
     // if a transient AI failure prevents parsing the retry.
     const cached = await getCommittedQuickLog(userId, resolvedRequestId, requestHash);
     if (cached) {
       if (cached.success) revalidatePath('/');
+      timing.flush('replayed_after_parse_error');
       return cached;
     }
     // Return a code instead of throwing: a thrown error reaches the browser
     // as the provider's raw text in development ("503 status code (no body)")
     // and as Next's opaque masked message in production.
     console.error('[quickLog] parse failed:', parseError);
+    const transient = isTransientAiFailure(parseError);
+    timing.flush(transient ? 'ai_unavailable' : 'parse_failed');
     return {
       success: false,
-      error: isTransientAiFailure(parseError)
-        ? ActionError.AI_UNAVAILABLE
-        : ActionError.AI_PARSE_FAILED,
+      error: transient ? ActionError.AI_UNAVAILABLE : ActionError.AI_PARSE_FAILED,
     };
   }
 
@@ -214,52 +156,15 @@ export async function quickLog(
     const cached = await getCommittedQuickLog(userId, resolvedRequestId, requestHash);
     if (cached) {
       if (cached.success) revalidatePath('/');
+      timing.flush('replayed_after_empty_parse');
       return cached;
     }
+    timing.flush('parse_empty');
     return { success: false, error: ActionError.AI_PARSE_EMPTY };
   }
 
   const today = getTodayDate();
-  const dietLogs: DietLogItem[] = [];
-  const workoutLogs: WorkoutLogItem[] = [];
-  const results: QuickLogResult[] = [];
-  const nowIso = new Date().toISOString();
-
-  for (const seg of segments) {
-    if (seg.kind === 'food') {
-      const id = randomUUID();
-      const name = seg.food_name?.trim() || 'Unknown food';
-      const calories = Math.round(Number(seg.calories) || 0);
-      const protein = Math.round(Number(seg.protein) || 0);
-      const carbs = Math.round(Number(seg.carbs) || 0);
-      const fat = Math.round(Number(seg.fat) || 0);
-      dietLogs.push({ id, food_name: name, calories, protein, carbs, fat, logged_at: nowIso });
-      results.push({ kind: 'food', id, name, calories, protein, carbs, fat });
-    } else {
-      const id = randomUUID();
-      const name = seg.workout_name?.trim() || 'Unknown workout';
-      const sets =
-        seg.sets === null || seg.sets === undefined ? null : Math.round(Number(seg.sets));
-      const duration = Math.round(Number(seg.duration_minutes) || 0);
-      const calories = Math.round(Number(seg.calories_burned) || 0);
-      workoutLogs.push({
-        id,
-        workout_name: name,
-        sets,
-        duration_minutes: duration,
-        calories_burned: calories,
-        logged_at: nowIso,
-      });
-      results.push({
-        kind: 'workout',
-        id,
-        name,
-        sets,
-        durationMinutes: duration,
-        caloriesBurned: calories,
-      });
-    }
-  }
+  const { dietLogs, workoutLogs, results } = toQuickLogItems(segments, new Date().toISOString());
 
   const foodRows: FoodLogInsert[] = dietLogs.map((d) => ({
     id: d.id,
@@ -292,19 +197,24 @@ export async function quickLog(
     p_workout_rows: workoutRows as unknown as Json,
     p_items: results as unknown as Json,
   });
+  timing.mark('commit');
 
   if (error) {
     console.error('[quickLog] atomic save error:', error.message);
+    timing.flush('commit_failed');
     return { success: false, error: ActionError.DB_INSERT_FAILED };
   }
 
   if (!data || typeof data !== 'object' || Array.isArray(data) || !Array.isArray(data.items)) {
     console.error('[quickLog] atomic save returned an invalid result');
+    timing.flush('commit_invalid');
     return { success: false, error: ActionError.DB_INSERT_FAILED };
   }
 
   const committedItems = data.items as unknown as QuickLogResult[];
 
   revalidatePath('/');
+  timing.set('items', committedItems.length);
+  timing.flush('saved');
   return { success: true, items: committedItems };
 }

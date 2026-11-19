@@ -71,6 +71,7 @@ docs/
 # maintenance script, add a `!scripts/<name>` exception below (`scripts/*`, not
 # `scripts/`, so exceptions can take effect).
 scripts/*
+!scripts/quick-log-latency.mjs
 
 # CSV files (local data files)
 *.csv
