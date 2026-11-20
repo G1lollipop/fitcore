@@ -40,6 +40,7 @@ function startTiming() {
   const startedAt = Date.now();
   const marks: Record<string, number> = {};
   const extra: Record<string, unknown> = {};
+  let flushed = false;
   return {
     mark(name: string) {
       if (enabled) marks[name] = Date.now() - startedAt;
@@ -49,9 +50,17 @@ function startTiming() {
     },
     flush(outcome: string) {
       if (!enabled) return;
+      flushed = true;
       console.info(
         '[quickLog:timing] ' +
           JSON.stringify({ startedAt, endedAt: Date.now(), outcome, marks, ...extra })
+      );
+    },
+    /** A Qwen call that settled after the response was decided (its answer is ignored). */
+    lateQwen(ms: number, ok: boolean) {
+      if (!enabled || !flushed) return;
+      console.info(
+        '[quickLog:late-qwen] ' + JSON.stringify({ requestId: extra.requestId, ms, ok, settledAt: Date.now() })
       );
     },
   };
@@ -118,19 +127,29 @@ export async function quickLog(
     const split = await splitQuickLog(trimmed);
     timing.mark('split');
     timing.set('model', split.model);
+    // Qwen calls that settle before the response is logged appear here; any
+    // that miss the budget and settle later are logged as late-qwen lines.
     const nutritionMs: number[] = [];
+    timing.set('nutritionMs', nutritionMs);
     segments = await addNutrition(split.segments, {
       fetchNutrition: async (meal) => {
         const started = Date.now();
+        let ok = false;
         try {
-          return await fetchNutritionApi(meal);
+          const nutrition = await fetchNutritionApi(meal);
+          ok = true;
+          return nutrition;
         } finally {
           nutritionMs.push(Date.now() - started);
+          timing.lateQwen(Date.now() - started, ok);
         }
       },
     });
     timing.mark('nutrition');
-    timing.set('nutritionMs', nutritionMs);
+    timing.set(
+      'nutritionSources',
+      segments.filter((s) => s.kind === 'food').map((s) => s.nutrition_source)
+    );
   } catch (parseError) {
     // A committed request may have lost its response. Recover its cached result
     // if a transient AI failure prevents parsing the retry.

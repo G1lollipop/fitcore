@@ -7,9 +7,11 @@
  * `lib/ai/eval/eval-quick-log.ts` can run exactly the production parser — same
  * prompt, same model order, same normalization — without the save step.
  *
- * Flow: Gemini splits the input into segments → the Modal Qwen nutrition model
- * estimates each food segment → `toQuickLogItems` normalizes the segments into
- * the rows and results the action commits.
+ * Flow: Gemini splits the input into segments and estimates each food's
+ * nutrition in the same reply → the Modal Qwen nutrition model estimates each
+ * food segment within a time budget; a food whose Qwen call misses the budget
+ * or fails transiently keeps Gemini's (validated) estimate → `toQuickLogItems`
+ * normalizes the segments into the rows and results the action commits.
  */
 
 import { randomUUID } from 'crypto'
@@ -17,6 +19,10 @@ import { createChatCompletion, type ChatClient } from '@/lib/ai/chat-completion'
 import { AI_FAST_MODELS, failoverReason } from '@/lib/ai/model'
 import { fetchNutritionApi, type NutritionApiResponse } from '@/lib/ai/nutrition-client'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
+import { z } from 'zod'
+
+/** Where a saved food's calories and macros came from. */
+export type NutritionSource = 'qwen' | 'gemini'
 
 export type QuickLogFoodResult = {
   kind: 'food'
@@ -26,6 +32,8 @@ export type QuickLogFoodResult = {
   protein: number
   carbs: number
   fat: number
+  /** Absent on results saved before the Gemini fallback existed (all Qwen). */
+  nutritionSource?: NutritionSource
 }
 
 export type QuickLogWorkoutResult = {
@@ -50,6 +58,8 @@ export interface ParsedSegment {
   sets?: number | null
   duration_minutes?: number
   calories_burned?: number
+  /** Set by `addNutrition` on food segments. */
+  nutrition_source?: NutritionSource
 }
 
 export const QUICK_LOG_SYSTEM_PROMPT = `You are FitCore's quick-log parser. In one natural-language sentence the user may log both what they ate and what they did, so split it apart and accurately extract structured data for each item.
@@ -60,7 +70,7 @@ Each ParsedSegment shape:
 - kind: "food" or "workout" — required
 - when kind="food":
   - food_name: string — keep the portion from the user's wording (e.g. "30g whey protein")
-  - Do not estimate nutrition: a dedicated nutrition model handles each food item.
+  - calories: int (kcal), protein: int (g), carbs: int (g), fat: int (g) — your estimate for that portion (used when the dedicated nutrition model is unavailable)
 - when kind="workout":
   - workout_name: string — a normalized workout name (e.g. "Squat", "Running")
   - sets: int | null — null if not stated
@@ -83,6 +93,84 @@ export interface QuickLogParserOptions {
   chatClient?: ChatClient
   /** Nutrition estimator for food segments; defaults to the Modal Qwen endpoint. */
   fetchNutrition?: (meal: string) => Promise<NutritionApiResponse>
+  /** Per-food Qwen budget in ms; defaults to QUICK_LOG_QWEN_BUDGET_MS, else {@link QWEN_BUDGET_MS}. */
+  qwenBudgetMs?: number
+}
+
+/**
+ * How long each food's Qwen call may take before Gemini's estimate is used
+ * instead. Warm Qwen calls took 5.9–7.4 s in the November 19 baseline; cold
+ * starts took 20–56 s or more (docs/quick-log-eval.md).
+ */
+export const QWEN_BUDGET_MS = 8_000
+
+function qwenBudget(options: QuickLogParserOptions): number {
+  if (options.qwenBudgetMs !== undefined) return options.qwenBudgetMs
+  const configured = Number(process.env.QUICK_LOG_QWEN_BUDGET_MS)
+  return Number.isFinite(configured) && configured > 0 ? configured : QWEN_BUDGET_MS
+}
+
+/**
+ * Gemini's own estimate is used only when it is complete and plausible for a
+ * single logged item: four finite, non-negative numbers within loose bounds,
+ * and not all zero (a reply that left the fields at 0 is not an estimate).
+ */
+const geminiEstimateSchema = z
+  .object({
+    calories: z.number().finite().min(0).max(5000),
+    protein: z.number().finite().min(0).max(500),
+    carbs: z.number().finite().min(0).max(1000),
+    fat: z.number().finite().min(0).max(500),
+  })
+  .refine((n) => n.calories + n.protein + n.carbs + n.fat > 0)
+
+export function usableGeminiEstimate(segment: ParsedSegment): NutritionApiResponse | null {
+  const parsed = geminiEstimateSchema.safeParse({
+    calories: segment.calories,
+    protein: segment.protein,
+    carbs: segment.carbs,
+    fat: segment.fat,
+  })
+  return parsed.success ? parsed.data : null
+}
+
+/** Qwen did not answer within the budget and there was no usable Gemini estimate. */
+class NutritionTimeoutError extends Error {
+  constructor(budgetMs: number) {
+    super(`The nutrition model did not answer within ${budgetMs} ms`)
+    this.name = 'TimeoutError'
+  }
+}
+
+type QwenOutcome =
+  | { kind: 'answer'; nutrition: NutritionApiResponse }
+  | { kind: 'failed'; error: unknown }
+  | { kind: 'late' }
+
+/**
+ * Waits for one Qwen call up to the budget. A call that answers later is left
+ * to finish on its own and its answer is ignored: the entry is saved once,
+ * from what was known at the budget.
+ */
+async function qwenWithin(
+  call: Promise<NutritionApiResponse>,
+  budgetMs: number
+): Promise<QwenOutcome> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<QwenOutcome>((resolve) => {
+    timer = setTimeout(() => resolve({ kind: 'late' }), budgetMs)
+  })
+  try {
+    return await Promise.race([
+      call.then(
+        (nutrition): QwenOutcome => ({ kind: 'answer', nutrition }),
+        (error): QwenOutcome => ({ kind: 'failed', error })
+      ),
+      late,
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 export interface QuickLogSplit {
@@ -143,22 +231,36 @@ export async function splitQuickLog(
 }
 
 /**
- * Step 2: estimate nutrition for every food segment with the specialized
- * nutrition model. All of it finishes before the atomic database write; one
- * failed estimate fails the whole entry.
+ * Step 2: estimate nutrition for every food segment, all foods in parallel.
+ *
+ * Each food uses the specialized Qwen model when it returns a valid result
+ * within the budget. When it misses the budget or fails transiently (429/5xx,
+ * network), the food keeps Gemini's estimate from the split reply, if usable.
+ * Anything else — a non-transient Qwen error, or no usable estimate from
+ * either source — fails the whole entry, as before: everything finishes
+ * before the single atomic database write.
  */
 export async function addNutrition(
   segments: ParsedSegment[],
   options: QuickLogParserOptions = {}
 ): Promise<ParsedSegment[]> {
   const estimate = options.fetchNutrition ?? fetchNutritionApi
+  const budgetMs = qwenBudget(options)
   return Promise.all(
-    segments.map(async (segment) => {
+    segments.map(async (segment): Promise<ParsedSegment> => {
       if (segment.kind !== 'food') return segment
       const description = segment.food_name?.trim()
       if (!description) throw new Error('Food segment is missing its description')
-      const nutrition = await estimate(description)
-      return { ...segment, ...nutrition }
+      const outcome = await qwenWithin(estimate(description), budgetMs)
+      if (outcome.kind === 'answer') {
+        return { ...segment, ...outcome.nutrition, nutrition_source: 'qwen' }
+      }
+      if (outcome.kind === 'failed' && !isTransientAiFailure(outcome.error)) throw outcome.error
+      const fallback = usableGeminiEstimate(segment)
+      if (!fallback) {
+        throw outcome.kind === 'late' ? new NutritionTimeoutError(budgetMs) : outcome.error
+      }
+      return { ...segment, ...fallback, nutrition_source: 'gemini' }
     })
   )
 }
@@ -209,7 +311,16 @@ export function toQuickLogItems(segments: ParsedSegment[], nowIso: string): Quic
       const carbs = Math.round(Number(seg.carbs) || 0)
       const fat = Math.round(Number(seg.fat) || 0)
       dietLogs.push({ id, food_name: name, calories, protein, carbs, fat, logged_at: nowIso })
-      results.push({ kind: 'food', id, name, calories, protein, carbs, fat })
+      results.push({
+        kind: 'food',
+        id,
+        name,
+        calories,
+        protein,
+        carbs,
+        fat,
+        nutritionSource: seg.nutrition_source ?? 'qwen',
+      })
     } else {
       const id = randomUUID()
       const name = seg.workout_name?.trim() || 'Unknown workout'

@@ -115,6 +115,18 @@ describe('unified quick logging', () => {
     expect(mocks.revalidate).not.toHaveBeenCalled()
   })
 
+  it("commits Gemini's estimate for a food whose nutrition call fails transiently", async () => {
+    const estimated = { kind: 'food', food_name: 'a turkey sandwich', calories: 420, protein: 28, carbs: 40, fat: 15 }
+    split([estimated, workout])
+    mocks.nutrition.mockRejectedValue(new Error('Modal API returned 503'))
+    const result = await quickLog('sandwich and walking', requestId)
+    expect(result.success).toBe(true)
+    expect(mocks.rpc).toHaveBeenCalledWith('commit_quick_log', expect.objectContaining({
+      p_food_rows: [expect.objectContaining({ calories: 420, protein: 28, carbs: 40, fat: 15 })],
+      p_items: [expect.objectContaining({ kind: 'food', nutritionSource: 'gemini' }), expect.objectContaining({ kind: 'workout' })],
+    }))
+  })
+
   it('recovers a committed retry without calling either AI service', async () => {
     const saved = { items: [{ kind: 'food', id: 'saved-id', name: 'sandwich', calories: 350, protein: 25, carbs: 35, fat: 12 }] }
     mocks.rpc.mockResolvedValue({ data: saved, error: null })

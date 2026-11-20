@@ -15,7 +15,17 @@
  */
 
 import pg from 'pg'
-import { afterAll, beforeAll, beforeEach, describe, expect, inject, it, vi } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  inject,
+  it,
+  vi,
+} from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   completion: vi.fn(),
@@ -265,7 +275,7 @@ describe('two concurrent submissions with the same request id', () => {
   })
 })
 
-describe('one food parse failing in a mixed entry', () => {
+describe('one food parse failing in a mixed entry, with no Gemini estimate to fall back on', () => {
   it.each([
     ['the nutrition model returns 503', () => Promise.reject(new Error('Modal API returned 503'))],
     [
@@ -312,5 +322,141 @@ describe('outside the guarantee: the same text under a new request id', () => {
     expect(s.food).toHaveLength(5)
     expect(s.workouts).toHaveLength(2)
     expect(s.totals.total_calories).toBe(EARLIER.calories + 2 * (143 + 205))
+  })
+})
+
+describe('nutrition fallback: Gemini estimate when Qwen misses its budget', () => {
+  // Gemini's split reply now carries its own estimate for each food.
+  const GEMINI_EGGS = { calories: 150, protein: 12, carbs: 2, fat: 11 }
+  const GEMINI_RICE = { calories: 240, protein: 4, carbs: 53, fat: 0 }
+  const WITH_ESTIMATES = [
+    { kind: 'food', food_name: 'two eggs', ...GEMINI_EGGS },
+    { kind: 'food', food_name: 'a bowl of rice', ...GEMINI_RICE },
+    SEGMENTS[2],
+  ]
+  // What a late Qwen answer for the rice would have said: it must never be saved.
+  const LATE_RICE = { calories: 999, protein: 99, carbs: 99, fat: 99 }
+  const BUDGET_MS = 150
+  const LATE_MS = 700
+  let lateSettled: Promise<unknown>[] = []
+
+  /** Eggs answer at once; the rice answers only after the budget. */
+  function riceIsLate() {
+    mocks.nutrition.mockImplementation((meal: string) => {
+      if (meal === 'two eggs') return Promise.resolve(NUTRITION['two eggs'])
+      const late = new Promise((resolve) => setTimeout(() => resolve(LATE_RICE), LATE_MS))
+      lateSettled.push(late)
+      return late
+    })
+  }
+
+  const storedItems = async () =>
+    (
+      await pool.query(`select result from public.quick_log_requests where user_id = $1`, [USER])
+    ).rows.map((r) =>
+      r.result.items.map((i: { name: string; nutritionSource?: string }) => [
+        i.name,
+        i.nutritionSource ?? null,
+      ])
+    )
+
+  beforeEach(() => {
+    lateSettled = []
+    vi.stubEnv('QUICK_LOG_QWEN_BUDGET_MS', String(BUDGET_MS))
+    splitReturns(WITH_ESTIMATES)
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('saves one food from Qwen and one from Gemini, once, and the late Qwen answer writes nothing', async () => {
+    riceIsLate()
+    const started = Date.now()
+    const result = await quickLog(TEXT, crypto.randomUUID())
+    expect(Date.now() - started).toBeLessThan(LATE_MS) // did not wait for the late answer
+    expect(result.success).toBe(true)
+
+    const expected = expectedTotals([EARLIER, NUTRITION['two eggs'], GEMINI_RICE], 330, 30)
+    const saved = await stored()
+    expect(saved.food.map((f) => [f.food_name, f.calories])).toEqual([
+      ['a bowl of rice', GEMINI_RICE.calories],
+      ['earlier oatmeal', EARLIER.calories],
+      ['two eggs', NUTRITION['two eggs'].calories],
+    ])
+    expect(saved.workouts).toHaveLength(1)
+    expect(saved.totals).toEqual(expected)
+    expect(await storedItems()).toEqual([
+      [
+        ['two eggs', 'qwen'],
+        ['a bowl of rice', 'gemini'],
+        ['Running', null],
+      ],
+    ])
+
+    // Let the late Qwen answer arrive, then look again.
+    await Promise.all(lateSettled)
+    await new Promise((r) => setTimeout(r, 100))
+    expect(await stored()).toEqual(saved)
+  })
+
+  it('returns the original mixed-source items on a retry after a lost response, without parsing again', async () => {
+    riceIsLate()
+    const requestId = crypto.randomUUID()
+    const first = await quickLog(TEXT, requestId)
+    expect(first.success).toBe(true)
+    await Promise.all(lateSettled)
+    const afterFirst = await stored()
+
+    // Qwen is warm by the time of the retry and would now answer for the rice.
+    mocks.completion.mockClear()
+    mocks.nutrition.mockReset().mockImplementation(async () => LATE_RICE)
+    const retry = await quickLog(TEXT, requestId)
+
+    expect(retry).toEqual(first)
+    expect(mocks.completion).not.toHaveBeenCalled()
+    expect(mocks.nutrition).not.toHaveBeenCalled()
+    expect(await stored()).toEqual(afterFirst)
+    expect(afterFirst.food.find((f) => f.food_name === 'a bowl of rice')?.calories).toBe(
+      GEMINI_RICE.calories
+    )
+  })
+
+  it.each([
+    [
+      'Qwen misses the budget and Gemini gave no estimate',
+      () => {
+        splitReturns([
+          WITH_ESTIMATES[0],
+          { kind: 'food', food_name: 'a bowl of rice' },
+          SEGMENTS[2],
+        ])
+        riceIsLate()
+      },
+    ],
+    [
+      'Qwen returns 503 and Gemini’s estimate is invalid',
+      () => {
+        splitReturns([
+          WITH_ESTIMATES[0],
+          { kind: 'food', food_name: 'a bowl of rice', ...GEMINI_RICE, calories: -5 },
+          SEGMENTS[2],
+        ])
+        mocks.nutrition.mockImplementation(async (meal: string) => {
+          if (meal === 'two eggs') return NUTRITION['two eggs']
+          throw new Error('Modal API returned 503')
+        })
+      },
+    ],
+  ])('saves nothing when neither estimate is usable (%s)', async (_label, arrange) => {
+    arrange()
+    const result = await quickLog(TEXT, crypto.randomUUID())
+    expect(result).toEqual({ success: false, error: 'AI_UNAVAILABLE' })
+    await Promise.all(lateSettled)
+    await new Promise((r) => setTimeout(r, 100))
+    const s = await stored()
+    expect(s.food.map((f) => f.food_name)).toEqual(['earlier oatmeal']) // not even the eggs
+    expect(s.workouts).toEqual([])
+    expect(s.totals).toEqual(BEFORE_ENTRY)
+    expect(s.requests).toEqual([])
   })
 })
