@@ -240,6 +240,69 @@
       ]
     },
     {
+      "id": "food_one_egg",
+      "split": "dev",
+      "live_subset": true,
+      "category": "food",
+      "input": "one egg",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "egg",
+          "name_any": ["egg"],
+          "quantity": { "name_any": ["1", "one", "an "] },
+          "nutrition": {
+            "kcal": [57, 88],
+            "ref_kcal": 72,
+            "ref": "USDA FDC 171287 Egg, whole, raw: medium 44 g (63 kcal) to extra large 56 g (80 kcal) when size is not stated; x1 = 63-80; ±10%"
+          }
+        }
+      ],
+      "notes": "Added for the nutrition-fallback comparison: the baseline nutrition model ignores egg counts without a size."
+    },
+    {
+      "id": "food_two_eggs",
+      "split": "dev",
+      "live_subset": true,
+      "category": "food",
+      "input": "two eggs",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "eggs",
+          "name_any": ["egg"],
+          "quantity": { "name_any": ["2", "two"] },
+          "nutrition": {
+            "kcal": [113, 176],
+            "ref_kcal": 143,
+            "ref": "USDA FDC 171287 Egg, whole, raw: medium 44 g (63 kcal) to extra large 56 g (80 kcal) when size is not stated; x2 = 126-160; ±10%"
+          }
+        }
+      ],
+      "notes": "Added for the nutrition-fallback comparison."
+    },
+    {
+      "id": "food_three_eggs",
+      "split": "dev",
+      "live_subset": true,
+      "category": "food",
+      "input": "three eggs",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "eggs",
+          "name_any": ["egg"],
+          "quantity": { "name_any": ["3", "three"] },
+          "nutrition": {
+            "kcal": [170, 264],
+            "ref_kcal": 215,
+            "ref": "USDA FDC 171287 Egg, whole, raw: medium 44 g (63 kcal) to extra large 56 g (80 kcal) when size is not stated; x3 = 189-240; ±10%"
+          }
+        }
+      ],
+      "notes": "Added for the nutrition-fallback comparison."
+    },
+    {
       "id": "workout_run_miles",
       "split": "dev",
       "live_subset": true,

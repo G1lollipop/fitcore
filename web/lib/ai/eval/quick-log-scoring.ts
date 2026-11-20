@@ -45,8 +45,25 @@ export interface QuickLogCase {
 }
 
 /** What one input produced: the saved items, or the error the action would return. */
+/**
+ * Per saved item (same index as `items`): each source's estimate for a food,
+ * so Gemini, Qwen and what was actually saved can be scored on the same item.
+ */
+export interface ItemEstimates {
+  gemini?: { calories: number; protein: number | null } | null
+  qwen?: { calories: number; protein: number; ms?: number } | null
+  savedSource?: 'qwen' | 'gemini'
+}
+
 export type QuickLogOutcome =
-  { status: 'saved'; items: QuickLogResult[] } | { status: 'nothing_saved'; error: string }
+  | { status: 'saved'; items: QuickLogResult[]; estimates?: ItemEstimates[] }
+  | { status: 'nothing_saved'; error: string }
+
+export interface SourceScore {
+  kcal: number
+  inRange: boolean
+  absPctError: number
+}
 
 export interface NutritionScore {
   kcal: number
@@ -58,6 +75,10 @@ export interface NutritionScore {
   protein?: number
   proteinRange?: Range
   proteinInRange?: boolean
+  /** Which estimate was saved, when the outcome says. */
+  savedSource?: 'qwen' | 'gemini'
+  /** Each source's own estimate for the same item, whether or not it was saved. */
+  sources?: { gemini?: SourceScore; qwen?: SourceScore }
 }
 
 export interface ItemScore {
@@ -124,7 +145,19 @@ function checkQuantity(item: ExpectedItem, saved: QuickLogResult): { ok: boolean
   return problems.length ? { ok: false, note: problems.join('; ') } : { ok: true }
 }
 
-function scoreNutrition(item: ExpectedItem, saved: QuickLogResult): NutritionScore | undefined {
+function sourceScore(kcal: number, n: NonNullable<ExpectedItem['nutrition']>): SourceScore {
+  return {
+    kcal: Math.round(kcal),
+    inRange: inRange(Math.round(kcal), n.kcal),
+    absPctError: Math.abs(Math.round(kcal) - n.ref_kcal) / n.ref_kcal,
+  }
+}
+
+function scoreNutrition(
+  item: ExpectedItem,
+  saved: QuickLogResult,
+  estimates?: ItemEstimates
+): NutritionScore | undefined {
   const n = item.nutrition
   if (!n || saved.kind !== 'food') return undefined
   const score: NutritionScore = {
@@ -138,6 +171,13 @@ function scoreNutrition(item: ExpectedItem, saved: QuickLogResult): NutritionSco
     score.protein = saved.protein
     score.proteinRange = n.protein_g
     score.proteinInRange = inRange(saved.protein, n.protein_g)
+  }
+  if (estimates) {
+    score.savedSource = estimates.savedSource
+    score.sources = {
+      ...(estimates.gemini ? { gemini: sourceScore(estimates.gemini.calories, n) } : {}),
+      ...(estimates.qwen ? { qwen: sourceScore(estimates.qwen.calories, n) } : {}),
+    }
   }
   return score
 }
@@ -186,7 +226,11 @@ export function scoreCase(testCase: QuickLogCase, outcome: QuickLogOutcome): Cas
         quantityChecked: !!item.quantity,
         quantityOk: quantity.ok,
         quantityNote: quantity.note,
-        nutrition: scoreNutrition(item, s),
+        nutrition: scoreNutrition(
+          item,
+          s,
+          outcome.status === 'saved' ? outcome.estimates?.[savedIndex] : undefined
+        ),
       }
     }
     if (item.merge_ok) {
@@ -271,10 +315,15 @@ export interface QuickLogSummary {
   /** Entries where the action returned an error and saved nothing although items were expected. */
   nothingSaved: Ratio
   nutrition: {
+    /** The value that was saved. */
     kcalInRange: Ratio
     proteinInRange: Ratio
     medianAbsPctError: number | null
+    /** Each source's own estimate on the scored items where that source had one. */
+    bySource: Record<'gemini' | 'qwen', { kcalInRange: Ratio; medianAbsPctError: number | null }>
   }
+  /** Saved food items (scored or not) whose nutrition came from the Gemini fallback. */
+  foodsSavedFromGemini: Ratio
 }
 
 const ratio = (n: number, of: number): Ratio => ({ n, of })
@@ -301,6 +350,11 @@ export function summarize(scores: CaseScore[]): QuickLogSummary {
   const protein = nutrition.filter((n) => n.proteinInRange !== undefined)
   const noLog = scores.filter((s) => s.category === 'no_log')
   const expectingItems = scores.filter((s) => s.category !== 'no_log')
+  const savedFoods = scores.flatMap((s) =>
+    s.savedItems.flatMap((item) =>
+      item.kind === 'food' ? [item as QuickLogResult & { nutritionSource?: string }] : []
+    )
+  )
 
   return {
     entries: ratio(scores.length, scores.length),
@@ -325,6 +379,22 @@ export function summarize(scores: CaseScore[]): QuickLogSummary {
       kcalInRange: ratio(nutrition.filter((n) => n.kcalInRange).length, nutrition.length),
       proteinInRange: ratio(protein.filter((n) => n.proteinInRange).length, protein.length),
       medianAbsPctError: median(nutrition.map((n) => n.absPctError)),
+      bySource: {
+        gemini: bySource(nutrition, 'gemini'),
+        qwen: bySource(nutrition, 'qwen'),
+      },
     },
+    foodsSavedFromGemini: ratio(
+      savedFoods.filter((f) => f.nutritionSource === 'gemini').length,
+      savedFoods.length
+    ),
+  }
+}
+
+function bySource(nutrition: NutritionScore[], source: 'gemini' | 'qwen') {
+  const scored = nutrition.flatMap((n) => (n.sources?.[source] ? [n.sources[source]!] : []))
+  return {
+    kcalInRange: ratio(scored.filter((x) => x.inRange).length, scored.length),
+    medianAbsPctError: median(scored.map((x) => x.absPctError)),
   }
 }

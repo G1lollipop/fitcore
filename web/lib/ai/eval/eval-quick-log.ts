@@ -20,6 +20,7 @@
  *   npm run eval:quicklog -- --live --subset    # live: dev cases marked live_subset
  *   npm run eval:quicklog -- --live --ids a,b   # live: chosen cases
  *   npm run eval:quicklog -- --split holdout --allow-holdout
+ *   npm run eval:quicklog -- --subset --qwen-late   # replay as if every Qwen call missed the budget
  *
  * Live runs spend free-tier quota: --max-gemini-calls (default 16) caps the
  * number of Gemini requests, counting every attempt in the failover order.
@@ -51,12 +52,13 @@ try {
 
 import type { ChatClient } from '../chat-completion'
 import type { NutritionApiResponse } from '../nutrition-client'
-import type { QuickLogResult } from '../quick-log-parser'
+import type { ParsedSegment, QuickLogResult } from '../quick-log-parser'
 import {
   scoreCase,
   summarize,
   type CaseScore,
   type QuickLogCase,
+  type ItemEstimates,
   type QuickLogOutcome,
 } from './quick-log-scoring'
 
@@ -97,6 +99,12 @@ interface Recording {
   nutrition: NutritionCall[]
   splitMs: number
   nutritionMs: number
+  /**
+   * The Qwen time budget the parser applied during this run (ms), or null when
+   * the parser had none (the baseline waited for every Qwen call). Qwen calls
+   * are recorded until they settle, also when they finished after the budget.
+   */
+  qwenBudgetMs?: number | null
   /** The eval's own Gemini budget ran out mid-case: not a real outcome; never scored or replayed. */
   incomplete?: boolean
 }
@@ -131,6 +139,9 @@ function parseArgs(argv: string[]) {
     warm: !argv.includes('--no-warm'),
     allowHoldout: argv.includes('--allow-holdout'),
     maxGeminiCalls: value('--max-gemini-calls') ? parseInt(value('--max-gemini-calls')!, 10) : 16,
+    // Replay only: treat every recorded Qwen call as missing the budget, i.e.
+    // what the product saves when the nutrition model is cold.
+    qwenLate: argv.includes('--qwen-late'),
   }
 }
 
@@ -142,16 +153,25 @@ async function runParse(
   options: {
     chatClient: ChatClient
     fetchNutrition: (meal: string) => Promise<NutritionApiResponse>
+    /** Passed through to parsers that apply a Qwen budget; ignored by the baseline parser. */
+    qwenBudgetMs?: number
   }
-): Promise<{ outcome: QuickLogOutcome; splitMs: number; nutritionMs: number }> {
+): Promise<{
+  outcome: QuickLogOutcome
+  splitMs: number
+  nutritionMs: number
+  splitSegments: ParsedSegment[]
+}> {
   const { splitQuickLog, addNutrition, toQuickLogItems, isTransientAiFailure } =
     await import('../quick-log-parser')
   const { ActionError } = await import('../../errors')
   const started = Date.now()
   let splitDone = started
+  let splitSegments: ParsedSegment[] = []
   try {
     const split = await splitQuickLog(input, options)
     splitDone = Date.now()
+    splitSegments = split.segments
     const segments = await addNutrition(split.segments, options)
     const finished = Date.now()
     if (segments.length === 0) {
@@ -159,6 +179,7 @@ async function runParse(
         outcome: { status: 'nothing_saved', error: ActionError.AI_PARSE_EMPTY },
         splitMs: splitDone - started,
         nutritionMs: finished - splitDone,
+        splitSegments,
       }
     }
     const { results } = toQuickLogItems(segments, new Date().toISOString())
@@ -166,6 +187,7 @@ async function runParse(
       outcome: { status: 'saved', items: results },
       splitMs: splitDone - started,
       nutritionMs: finished - splitDone,
+      splitSegments,
     }
   } catch (error) {
     const finished = Date.now()
@@ -178,6 +200,7 @@ async function runParse(
       },
       splitMs: (splitDone === started ? finished : splitDone) - started,
       nutritionMs: splitDone === started ? 0 : finished - splitDone,
+      splitSegments,
     }
   }
 }
@@ -235,22 +258,27 @@ async function liveClients(budget: { left: number }) {
     },
   }
 
-  const fetchNutrition = async (meal: string) => {
+  const fetchNutrition = (meal: string) => {
     const started = Date.now()
     const entry: NutritionCall = { meal, ok: false, ms: 0 }
     nutrition.push(entry)
-    try {
-      const response = await fetchNutritionApi(meal)
-      entry.ok = true
-      entry.response = response
-      return response
-    } catch (error) {
-      const e = error as Error
-      entry.error = { name: e.name, message: String(e.message).slice(0, 300) }
-      throw error
-    } finally {
-      entry.ms = Date.now() - started
-    }
+    const call = (async () => {
+      try {
+        const response = await fetchNutritionApi(meal)
+        entry.ok = true
+        entry.response = response
+        return response
+      } catch (error) {
+        const e = error as Error
+        entry.error = { name: e.name, message: String(e.message).slice(0, 300) }
+        throw error
+      } finally {
+        entry.ms = Date.now() - started
+      }
+    })()
+    // A call that misses the parser's budget keeps running; record it anyway.
+    pending.push(call.catch(() => {}))
+    return call
   }
 
   return { chatClient, fetchNutrition, chat, nutrition, settled: () => Promise.all(pending) }
@@ -258,8 +286,22 @@ async function liveClients(budget: { left: number }) {
 
 // ── Replay: same parser, recorded answers ────────────────────────────────────
 
-async function replayClients(recording: Recording) {
+/**
+ * Replays a recording. When the parser applies a Qwen budget, a Qwen call that
+ * took longer than the budget recorded for the run (or every call, with
+ * `forceLate`) never answers during replay, so the parser makes the same
+ * fallback decision it made live; replay then runs with a 20 ms budget.
+ */
+async function replayClients(
+  recording: Recording,
+  opts: { parserBudgetMs: number | null; forceLate: boolean }
+) {
   const { AttemptTimeoutError } = await import('../model')
+  if (opts.forceLate && opts.parserBudgetMs === null) {
+    throw new Error('--qwen-late needs a parser with a Qwen budget')
+  }
+  const lateAfter =
+    opts.parserBudgetMs === null ? null : (recording.qwenBudgetMs ?? opts.parserBudgetMs)
   let next = 0
   const chatClient: ChatClient = {
     chat: {
@@ -299,12 +341,41 @@ async function replayClients(recording: Recording) {
     const i = calls.findIndex((c) => c.meal === meal)
     if (i < 0) throw new Error(`replay: no recorded nutrition call for "${meal}"`)
     const [call] = calls.splice(i, 1)
+    if (lateAfter !== null && (opts.forceLate || call.ms > lateAfter)) {
+      return new Promise<NutritionApiResponse>(() => {}) // answered after the budget: never, here
+    }
     if (call.ok && call.response) return call.response
     throw Object.assign(new Error(call.error?.message ?? 'recorded failure'), {
       name: call.error?.name ?? 'Error',
     })
   }
-  return { chatClient, fetchNutrition }
+  return { chatClient, fetchNutrition, qwenBudgetMs: lateAfter === null ? undefined : 20 }
+}
+
+/**
+ * What each saved food's nutrition looked like from each source: Gemini's own
+ * estimate in the split reply (if it gave one), the Qwen response for the same
+ * food text (also when it arrived too late to be used), and which one was saved.
+ */
+function estimatesFor(
+  outcome: QuickLogOutcome,
+  splitSegments: ParsedSegment[],
+  calls: NutritionCall[]
+): ItemEstimates[] | undefined {
+  if (outcome.status !== 'saved') return undefined
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  return outcome.items.map((item, i) => {
+    if (item.kind !== 'food') return {}
+    const seg = splitSegments[i]
+    const geminiKcal = num(seg?.calories)
+    const gemini = geminiKcal === null ? null : { calories: geminiKcal, protein: num(seg?.protein) }
+    const call = calls.find((c) => c.meal === seg?.food_name?.trim() && c.ok && c.response)
+    const qwen = call?.response
+      ? { calories: call.response.calories, protein: call.response.protein, ms: call.ms }
+      : null
+    const savedSource = (item as { nutritionSource?: 'qwen' | 'gemini' }).nutritionSource ?? 'qwen'
+    return { gemini, qwen, savedSource }
+  })
 }
 
 // ── Report ───────────────────────────────────────────────────────────────────
@@ -335,8 +406,15 @@ function printReport(scores: (CaseScore & { source: string; model: string | null
           `        kcal ${i.label}: ${n.kcal} vs ${n.kcalRange[0]}–${n.kcalRange[1]} (ref ${n.refKcal}) ${n.kcalInRange ? 'in range' : 'OUT'}` +
             (n.proteinRange
               ? `; protein ${n.protein} vs ${n.proteinRange[0]}–${n.proteinRange[1]} ${n.proteinInRange ? 'in' : 'OUT'}`
-              : '')
+              : '') +
+            (n.savedSource ? ` [saved from ${n.savedSource}]` : '')
         )
+        for (const [src, v] of Object.entries(n.sources ?? {})) {
+          if (v)
+            console.log(
+              `          ${src.padEnd(6)} ${v.kcal} kcal ${v.inRange ? 'in range' : 'OUT'}`
+            )
+        }
       }
     }
   }
@@ -358,6 +436,13 @@ function printReport(scores: (CaseScore & { source: string; model: string | null
   console.log(
     `  Median |kcal error| vs ref:    ${med === null ? 'n/a' : `${Math.round(med * 100)}%`}`
   )
+  for (const [src, v] of Object.entries(sum.nutrition.bySource)) {
+    const m = v.medianAbsPctError
+    console.log(
+      `    ${src.padEnd(6)} kcal in range ${pct(v.kcalInRange)}, median |error| ${m === null ? 'n/a' : `${Math.round(m * 100)}%`}`
+    )
+  }
+  console.log(`  Saved foods using the Gemini estimate: ${pct(sum.foodsSavedFromGemini)}`)
   return sum
 }
 
@@ -365,7 +450,12 @@ function printReport(scores: (CaseScore & { source: string; model: string | null
 
 async function main() {
   const args = parseArgs(process.argv.slice(2))
-  const { QUICK_LOG_SYSTEM_PROMPT } = await import('../quick-log-parser')
+  const parser = (await import('../quick-log-parser')) as typeof import('../quick-log-parser') & {
+    QWEN_BUDGET_MS?: number
+  }
+  const { QUICK_LOG_SYSTEM_PROMPT } = parser
+  // The baseline parser has no Qwen budget; the fallback parser exports one.
+  const parserBudgetMs = typeof parser.QWEN_BUDGET_MS === 'number' ? parser.QWEN_BUDGET_MS : null
   const promptHash = createHash('sha256').update(QUICK_LOG_SYSTEM_PROMPT).digest('hex').slice(0, 16)
   const all = (JSON.parse(readFileSync(CASES, 'utf8')) as { cases: QuickLogCase[] }).cases
 
@@ -379,7 +469,12 @@ async function main() {
   if (args.limit) selected = selected.slice(0, args.limit)
 
   const file = loadRecordings()
-  const scores: (CaseScore & { source: string; model: string | null })[] = []
+  const scores: (CaseScore & {
+    source: string
+    model: string | null
+    splitMs: number
+    nutritionCalls: { meal: string; ms: number; ok: boolean }[]
+  })[] = []
   const budget = { left: args.maxGeminiCalls }
 
   if (args.live) {
@@ -407,6 +502,8 @@ async function main() {
     let source: string
     let model: string | null = null
     let outcome: QuickLogOutcome
+    let splitMs = 0
+    let calls: NutritionCall[] = []
 
     if (args.live) {
       if (budget.left <= 0) {
@@ -417,7 +514,12 @@ async function main() {
       const clients = await liveClients(budget)
       const run = await runParse(testCase.input, clients)
       await clients.settled()
-      outcome = run.outcome
+      outcome = { ...run.outcome }
+      calls = clients.nutrition
+      splitMs = run.splitMs
+      if (outcome.status === 'saved') {
+        outcome.estimates = estimatesFor(outcome, run.splitSegments, calls)
+      }
       const incomplete = clients.chat.some((a) => a.message === BUDGET_MESSAGE)
       source = 'live'
       model =
@@ -433,6 +535,7 @@ async function main() {
         nutrition: clients.nutrition,
         splitMs: run.splitMs,
         nutritionMs: run.nutritionMs,
+        qwenBudgetMs: parserBudgetMs,
         ...(incomplete ? { incomplete: true } : {}),
       }
       ;(file.recordings[testCase.id] ??= []).push(recording)
@@ -441,8 +544,9 @@ async function main() {
       const attempts = clients.chat
         .map((a) => `${a.model}:${a.ok ? 'ok' : a.timeout ? 'timeout' : (a.status ?? 'err')}`)
         .join(' ')
+      const qwen = clients.nutrition.map((c) => `${c.ok ? '' : 'failed '}${c.ms}`).join('/')
       console.log(
-        `  ${testCase.id}: ${outcome.status} [${attempts}] split ${run.splitMs} ms, nutrition ${run.nutritionMs} ms`
+        `  ${testCase.id}: ${outcome.status} [${attempts}] split ${run.splitMs} ms, nutrition step ${run.nutritionMs} ms, Qwen calls ${qwen || '-'} ms`
       )
       if (incomplete) {
         console.log(
@@ -456,24 +560,49 @@ async function main() {
         outcome.error === 'AI_UNAVAILABLE' &&
         clients.chat.every((a) => !a.ok)
       ) {
-        scores.push({ ...scoreCase(testCase, outcome), source, model })
+        scores.push({
+          ...scoreCase(testCase, outcome),
+          source,
+          model,
+          splitMs,
+          nutritionCalls: calls.map(({ meal, ms, ok }) => ({ meal, ms, ok })),
+        })
         console.log('Every Gemini model failed; stopping the live run.')
         break
       }
     } else {
-      const history = (file.recordings[testCase.id] ?? []).filter((r) => !r.incomplete)
+      // The latest complete recording made with this prompt and input.
+      const history = (file.recordings[testCase.id] ?? []).filter(
+        (r) => !r.incomplete && r.promptHash === promptHash && r.input === testCase.input
+      )
       const recording = history[history.length - 1]
-      if (!recording) continue
-      if (recording.input !== testCase.input || recording.promptHash !== promptHash) {
-        console.log(`  ${testCase.id}: recording is stale (input or prompt changed); skipped`)
+      if (!recording) {
+        if (file.recordings[testCase.id]?.length) {
+          console.log(`  ${testCase.id}: no recording for this prompt and input; skipped`)
+        }
         continue
       }
-      const clients = await replayClients(recording)
-      outcome = (await runParse(testCase.input, clients)).outcome
-      source = 'replay'
+      const clients = await replayClients(recording, {
+        parserBudgetMs,
+        forceLate: args.qwenLate,
+      })
+      const run = await runParse(testCase.input, clients)
+      outcome = { ...run.outcome }
+      calls = recording.nutrition
+      splitMs = recording.splitMs
+      if (outcome.status === 'saved') {
+        outcome.estimates = estimatesFor(outcome, run.splitSegments, calls)
+      }
+      source = args.qwenLate ? 'replay, Qwen forced late' : 'replay'
       model = recording.chat.find((a) => a.ok)?.responseModel ?? null
     }
-    scores.push({ ...scoreCase(testCase, outcome), source, model })
+    scores.push({
+      ...scoreCase(testCase, outcome),
+      source,
+      model,
+      splitMs,
+      nutritionCalls: calls.map(({ meal, ms, ok }) => ({ meal, ms, ok })),
+    })
   }
 
   if (!scores.length) {
@@ -487,7 +616,14 @@ async function main() {
   writeFileSync(
     out,
     JSON.stringify(
-      { evaluatedAt: new Date().toISOString(), args, promptHash, summary, scores },
+      {
+        evaluatedAt: new Date().toISOString(),
+        args,
+        promptHash,
+        parserQwenBudgetMs: parserBudgetMs,
+        summary,
+        scores,
+      },
       null,
       2
     ) + '\n'
