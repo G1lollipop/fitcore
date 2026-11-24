@@ -1,0 +1,156 @@
+{
+  "evaluatedAt": "2026-11-24T21:48:29.484Z",
+  "args": {
+    "live": true,
+    "split": "dev",
+    "subset": false,
+    "ids": [
+      "food_three_eggs"
+    ],
+    "tag": "candidate-eggs",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": false,
+    "maxGeminiCalls": 3,
+    "qwenLate": false
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 1,
+      "of": 1
+    },
+    "byCategory": {
+      "food": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 1,
+      "of": 1
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 1,
+      "of": 1
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 1
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 1
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": 0.6651162790697674,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 1,
+            "of": 1
+          },
+          "medianAbsPctError": 0.023255813953488372
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 1
+          },
+          "medianAbsPctError": 0.6651162790697674
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 1
+    }
+  },
+  "scores": [
+    {
+      "id": "food_three_eggs",
+      "split": "dev",
+      "category": "food",
+      "input": "three eggs",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "73790fcf-ab6a-452e-b8f8-a65383684fb5",
+          "name": "three eggs",
+          "calories": 72,
+          "protein": 6,
+          "carbs": 0,
+          "fat": 5,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "three eggs",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 72,
+            "kcalRange": [
+              170,
+              264
+            ],
+            "kcalInRange": false,
+            "refKcal": 215,
+            "absPctError": 0.6651162790697674,
+            "savedSource": "qwen",
+            "sources": {
+              "gemini": {
+                "kcal": 210,
+                "inRange": true,
+                "absPctError": 0.023255813953488372
+              },
+              "qwen": {
+                "kcal": 72,
+                "inRange": false,
+                "absPctError": 0.6651162790697674
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 17627,
+      "nutritionCalls": [
+        {
+          "meal": "three eggs",
+          "ms": 6036,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

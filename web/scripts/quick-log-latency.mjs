@@ -90,7 +90,11 @@ function probe() {
       state.message = text.slice(0, 200)
     }
   }
-  new MutationObserver(check).observe(document, { subtree: true, childList: true, characterData: true })
+  new MutationObserver(check).observe(document, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+  })
 }
 
 function serverTiming(requestId) {
@@ -107,6 +111,32 @@ function serverTiming(requestId) {
     }
   }
   return null
+}
+
+/**
+ * Qwen calls that missed the fallback budget settle after the response and are
+ * logged as late-qwen lines (fallback build only); their durations show
+ * whether the nutrition model was cold. Waits up to `waitMs` for `expected`.
+ */
+async function lateQwen(requestId, expected, waitMs) {
+  const deadline = Date.now() + waitMs
+  for (;;) {
+    const found = []
+    if (SERVER_LOG && fs.existsSync(SERVER_LOG)) {
+      for (const line of fs.readFileSync(SERVER_LOG, 'utf8').split(/\r?\n/)) {
+        const i = line.indexOf('[quickLog:late-qwen] ')
+        if (i < 0) continue
+        try {
+          const parsed = JSON.parse(line.slice(i + '[quickLog:late-qwen] '.length))
+          if (parsed.requestId === requestId) found.push({ ms: parsed.ms, ok: parsed.ok })
+        } catch {
+          // ignore partial lines
+        }
+      }
+    }
+    if (found.length >= expected || Date.now() >= deadline) return found
+    await sleep(1000)
+  }
 }
 
 function labelAction(body) {
@@ -155,7 +185,8 @@ async function openHome(context, { suppressWarmup }) {
   const navStarted = Date.now()
   await page.goto(BASE + '/')
   if (page.url().includes('/sign-in')) {
-    if (!process.env.FITCORE_E2E_EMAIL) throw new Error('Not signed in: set FITCORE_E2E_STATE or FITCORE_E2E_EMAIL/PASSWORD')
+    if (!process.env.FITCORE_E2E_EMAIL)
+      throw new Error('Not signed in: set FITCORE_E2E_STATE or FITCORE_E2E_EMAIL/PASSWORD')
     await signIn(page)
     await page.goto(BASE + '/')
   }
@@ -174,14 +205,20 @@ async function measure(page, actions) {
     .filter((a) => a.endedAt === null)
     .map((a) => ({ action: labelAction(a.body), sentAt: a.sentAt }))
   await input.press('Enter')
-  await page.waitForFunction(() => window.__quickLogProbe.confirmed || window.__quickLogProbe.error, null, {
-    timeout: 200_000,
-    polling: 50,
-  })
+  await page.waitForFunction(
+    () => window.__quickLogProbe.confirmed || window.__quickLogProbe.error,
+    null,
+    {
+      timeout: 200_000,
+      polling: 50,
+    }
+  )
   const p = await page.evaluate(() => ({ ...window.__quickLogProbe }))
   await sleep(500) // let the request-finished event land
 
-  const action = actions.find((a) => a.sentAt >= submittedAtNode - 50 && a.body.includes(JSON.stringify(TEXT).slice(1, -1)))
+  const action = actions.find(
+    (a) => a.sentAt >= submittedAtNode - 50 && a.body.includes(JSON.stringify(TEXT).slice(1, -1))
+  )
   let requestId = null
   try {
     requestId = JSON.parse(action?.body ?? '[]')[1] ?? null
@@ -190,6 +227,10 @@ async function measure(page, actions) {
   }
   const server = serverTiming(requestId)
   const done = p.confirmed ?? p.error
+  const settledInTime = server?.nutritionMs?.length ?? 0
+  const foods = server?.nutritionSources?.length ?? 0
+  const late =
+    server && foods > settledInTime ? await lateQwen(requestId, foods - settledInTime, 75_000) : []
   return {
     outcome: p.confirmed ? 'confirmed' : 'error',
     message: p.message,
@@ -204,6 +245,8 @@ async function measure(page, actions) {
       outcome: server.outcome,
       marks: server.marks,
       nutritionMs: server.nutritionMs ?? [],
+      nutritionSources: server.nutritionSources ?? null,
+      lateQwen: late,
       submitToServerStartMs: Math.round(server.startedAt - p.submit),
       serverTotalMs: server.endedAt - server.startedAt,
       serverEndToFeedbackMs: Math.round(done - server.endedAt),

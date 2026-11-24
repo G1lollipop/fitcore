@@ -1,0 +1,566 @@
+{
+  "evaluatedAt": "2026-11-20T00:14:16.759Z",
+  "args": {
+    "live": true,
+    "split": "dev",
+    "subset": false,
+    "ids": [
+      "food_toast_pb",
+      "food_bigmac_fries",
+      "mixed_5k_bagel",
+      "correction_burger_no_fries",
+      "nolog_calorie_question",
+      "nolog_future_run",
+      "nolog_skipped_breakfast"
+    ],
+    "tag": "candidate-live-36",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": false,
+    "maxGeminiCalls": 24,
+    "qwenLate": false
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 7,
+      "of": 7
+    },
+    "understood": {
+      "n": 4,
+      "of": 7
+    },
+    "byCategory": {
+      "food": {
+        "understood": {
+          "n": 2,
+          "of": 2
+        }
+      },
+      "mixed": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      },
+      "correction": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      },
+      "no_log": {
+        "understood": {
+          "n": 0,
+          "of": 3
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 8,
+      "of": 8
+    },
+    "mergedItems": 1,
+    "quantityChecksPassed": {
+      "n": 4,
+      "of": 4
+    },
+    "extraItems": 3,
+    "noLogFalseSaves": {
+      "n": 3,
+      "of": 3
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 4
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 2,
+        "of": 4
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": 0.06941207627118644,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 4,
+            "of": 4
+          },
+          "medianAbsPctError": 0.0391066384180791
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 2,
+            "of": 4
+          },
+          "medianAbsPctError": 0.06941207627118644
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 1,
+      "of": 8
+    }
+  },
+  "scores": [
+    {
+      "id": "food_toast_pb",
+      "split": "dev",
+      "category": "food",
+      "input": "two slices of whole wheat toast and a tablespoon of peanut butter",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "1b993f02-2af8-4a69-9173-a0d4a24e7e3f",
+          "name": "two slices of whole wheat toast",
+          "calories": 128,
+          "protein": 5,
+          "carbs": 21,
+          "fat": 3,
+          "nutritionSource": "qwen"
+        },
+        {
+          "kind": "food",
+          "id": "f96d2271-53ef-4ffd-bdaf-e2c711575861",
+          "name": "a tablespoon of peanut butter",
+          "calories": 95,
+          "protein": 4,
+          "carbs": 3,
+          "fat": 8,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "toast",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two slices of whole wheat toast",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 128,
+            "kcalRange": [
+              130,
+              194
+            ],
+            "kcalInRange": false,
+            "refKcal": 162,
+            "absPctError": 0.20987654320987653,
+            "savedSource": "qwen",
+            "sources": {
+              "gemini": {
+                "kcal": 150,
+                "inRange": true,
+                "absPctError": 0.07407407407407407
+              },
+              "qwen": {
+                "kcal": 128,
+                "inRange": false,
+                "absPctError": 0.20987654320987653
+              }
+            }
+          }
+        },
+        {
+          "label": "peanut butter",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a tablespoon of peanut butter",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 95,
+            "kcalRange": [
+              77,
+              115
+            ],
+            "kcalInRange": true,
+            "refKcal": 96,
+            "absPctError": 0.010416666666666666,
+            "savedSource": "gemini",
+            "sources": {
+              "gemini": {
+                "kcal": 95,
+                "inRange": true,
+                "absPctError": 0.010416666666666666
+              },
+              "qwen": {
+                "kcal": 95,
+                "inRange": true,
+                "absPctError": 0.010416666666666666
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 63375,
+      "nutritionCalls": [
+        {
+          "meal": "two slices of whole wheat toast",
+          "ms": 6703,
+          "ok": true
+        },
+        {
+          "meal": "a tablespoon of peanut butter",
+          "ms": 21752,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "food_bigmac_fries",
+      "split": "dev",
+      "category": "food",
+      "input": "a Big Mac and medium fries from McDonald's",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "c9be645a-6e6f-4333-95e8-0187301824dd",
+          "name": "a Big Mac from McDonald's",
+          "calories": 521,
+          "protein": 27,
+          "carbs": 49,
+          "fat": 25,
+          "nutritionSource": "qwen"
+        },
+        {
+          "kind": "food",
+          "id": "2e314cd5-6578-4b05-b582-ef74acd291d3",
+          "name": "medium fries from McDonald's",
+          "calories": 313,
+          "protein": 4,
+          "carbs": 46,
+          "fat": 14,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "big mac",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a Big Mac from McDonald's",
+          "quantityChecked": false,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 521,
+            "kcalRange": [
+              531,
+              649
+            ],
+            "kcalInRange": false,
+            "refKcal": 590,
+            "absPctError": 0.11694915254237288,
+            "savedSource": "qwen",
+            "sources": {
+              "gemini": {
+                "kcal": 550,
+                "inRange": true,
+                "absPctError": 0.06779661016949153
+              },
+              "qwen": {
+                "kcal": 521,
+                "inRange": false,
+                "absPctError": 0.11694915254237288
+              }
+            }
+          }
+        },
+        {
+          "label": "fries",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "medium fries from McDonald's",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 313,
+            "kcalRange": [
+              288,
+              352
+            ],
+            "kcalInRange": true,
+            "refKcal": 320,
+            "absPctError": 0.021875,
+            "savedSource": "qwen",
+            "sources": {
+              "gemini": {
+                "kcal": 320,
+                "inRange": true,
+                "absPctError": 0
+              },
+              "qwen": {
+                "kcal": 313,
+                "inRange": true,
+                "absPctError": 0.021875
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 6792,
+      "nutritionCalls": [
+        {
+          "meal": "a Big Mac from McDonald's",
+          "ms": 6434,
+          "ok": true
+        },
+        {
+          "meal": "medium fries from McDonald's",
+          "ms": 6637,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "mixed_5k_bagel",
+      "split": "dev",
+      "category": "mixed",
+      "input": "ran a 5k and then had a bagel with cream cheese",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "workout",
+          "id": "84055a31-aa8d-476b-a1b2-72f03b6de02e",
+          "name": "Running",
+          "sets": null,
+          "durationMinutes": 30,
+          "caloriesBurned": 330
+        },
+        {
+          "kind": "food",
+          "id": "c80b1bf3-3296-400b-9a87-8bbba1a29c78",
+          "name": "a bagel with cream cheese",
+          "calories": 308,
+          "protein": 11,
+          "carbs": 53,
+          "fat": 7,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "run",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Running",
+          "quantityChecked": true,
+          "quantityOk": true
+        },
+        {
+          "label": "bagel",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a bagel with cream cheese",
+          "quantityChecked": false,
+          "quantityOk": true
+        },
+        {
+          "label": "cream cheese",
+          "kind": "food",
+          "status": "merged",
+          "savedName": "a bagel with cream cheese",
+          "quantityChecked": false,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 7493,
+      "nutritionCalls": [
+        {
+          "meal": "a bagel with cream cheese",
+          "ms": 6469,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "correction_burger_no_fries",
+      "split": "dev",
+      "category": "correction",
+      "input": "a burger but no fries",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "2018a95a-f550-4822-85c3-e4ab8d80a989",
+          "name": "a burger",
+          "calories": 297,
+          "protein": 14,
+          "carbs": 26,
+          "fat": 14,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "burger",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a burger",
+          "quantityChecked": false,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 33533,
+      "nutritionCalls": [
+        {
+          "meal": "a burger",
+          "ms": 6655,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "nolog_calorie_question",
+      "split": "dev",
+      "category": "no_log",
+      "input": "how many calories are in a banana?",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "6686590a-5117-49c7-a1d0-0d4929aa17b1",
+          "name": "a banana",
+          "calories": 112,
+          "protein": 1,
+          "carbs": 29,
+          "fat": 0,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": false,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [
+        "food: a banana"
+      ],
+      "forbidden": [],
+      "items": [],
+      "failures": [
+        "extra food: a banana"
+      ],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 35946,
+      "nutritionCalls": [
+        {
+          "meal": "a banana",
+          "ms": 6147,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "nolog_future_run",
+      "split": "dev",
+      "category": "no_log",
+      "input": "I'm going to go for a run later tonight",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "workout",
+          "id": "54d561e2-76dd-4d26-bcfa-42fd43f9c784",
+          "name": "Running",
+          "sets": null,
+          "durationMinutes": 30,
+          "caloriesBurned": 330
+        }
+      ],
+      "understood": false,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [
+        "workout: Running"
+      ],
+      "forbidden": [],
+      "items": [],
+      "failures": [
+        "extra workout: Running"
+      ],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 41536,
+      "nutritionCalls": []
+    },
+    {
+      "id": "nolog_skipped_breakfast",
+      "split": "dev",
+      "category": "no_log",
+      "input": "I skipped breakfast today",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "96ac8e9d-7821-4485-a6fa-c225dd6e9357",
+          "name": "Skipped breakfast",
+          "calories": 139,
+          "protein": 4,
+          "carbs": 26,
+          "fat": 3,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": false,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [
+        "food: Skipped breakfast"
+      ],
+      "forbidden": [],
+      "items": [],
+      "failures": [
+        "extra food: Skipped breakfast"
+      ],
+      "source": "live",
+      "model": "gemini-3.8-flash",
+      "splitMs": 16129,
+      "nutritionCalls": [
+        {
+          "meal": "Skipped breakfast",
+          "ms": 6754,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

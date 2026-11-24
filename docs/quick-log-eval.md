@@ -1,6 +1,6 @@
 # Quick Log evaluation
 
-Baseline of the home Quick Log path ("I ate two eggs and a bowl of rice, then ran three miles.") on November 19, 2026, against the code on `main` at `8c73ea1` (the parser was moved into `web/lib/ai/quick-log-parser.ts` without changing its prompt, model order or normalization). It answers three questions: did FitCore understand the entry, did it save the result correctly, and how long did the user wait.
+Baseline of the home Quick Log path ("I ate two eggs and a bowl of rice, then ran three miles.") on November 19, 2026, against the code on `main` at `8c73ea1` (the parser was moved into `web/lib/ai/quick-log-parser.ts` without changing its prompt, model order or normalization). It answers three questions: did FitCore understand the entry, did it save the result correctly, and how long did the user wait. The [nutrition fallback comparison](#nutrition-fallback-baseline-vs-candidate) at the end tests the change this baseline recommends.
 
 Every number below says where it came from: **live** (real Gemini and Modal calls), **replay** (recorded live responses fed back through the same parser and failover code), or **stub** (deterministic test doubles).
 
@@ -15,9 +15,9 @@ From `web/`:
 | Save correctness | `npm run test:db` | none (stubs, throwaway PostgreSQL 17) |
 | Latency | `QUICK_LOG_TIMING=1 npx next start -p 3100`, then `node scripts/quick-log-latency.mjs --scenario warm\|cold-open\|cold-fresh --server-log <log>` | Gemini + Modal + Supabase |
 
-- Labeled inputs: `web/lib/ai/eval/quick-log-cases.json` (29 dev cases, 14 of them in the live subset; 11 frozen holdout cases). Scoring rules are in the file and in `quick-log-scoring.ts`.
-- Recordings: `web/lib/ai/eval/fixtures/quick-log-recordings.json` (every Gemini attempt, including 429/503/timeouts, and every Qwen response).
-- The holdout has not been run. Run it only when checking a fix, baseline and fix side by side: `--split holdout --allow-holdout`.
+- Labeled inputs: `web/lib/ai/eval/quick-log-cases.json` (32 dev cases, 17 of them in the live subset; 11 frozen holdout cases). The baseline below used the first 29 dev cases; the one, two and three egg cases were added for the fallback comparison. Scoring rules are in the file and in `quick-log-scoring.ts`.
+- Recordings: `web/lib/ai/eval/fixtures/quick-log-recordings.json` (every Gemini attempt, including 429/503/timeouts, and every Qwen response, also after the parser's budget moved on). Replay uses the latest complete recording made with the current prompt, so baseline and candidate recordings sit side by side; `--qwen-late` replays as if every Qwen call missed the budget.
+- Holdout: one pair attempted on November 24 (the candidate half got no answer from any Gemini model); the other ten have not been run. Run it only when checking a fix, baseline and fix side by side: `--split holdout --allow-holdout`.
 
 ## Method
 
@@ -139,3 +139,95 @@ Judge it against this baseline, decided before running:
 - Report the in-range rate of Gemini's estimates next to Qwen's on the same scored items, with the counts.
 
 Runners-up, each a separate change: let the parser return nothing for questions, plans and "skipped" statements (0/3 today); move the warmup ping off the server-action queue (12.6–13.3 s observed); stop waiting 30 s on a model that keeps timing out.
+
+## Nutrition fallback: baseline vs candidate
+
+Baseline `e8b67e3` (Qwen only; the evaluation changes above, no product change) against candidate `08e169b` (Gemini's split reply carries an estimate per food; each Qwen call gets 8 s; a food whose call misses it or fails transiently keeps Gemini's validated estimate). The non-log parsing, the warmup ping and the Gemini routing are the same in both arms. Both production builds ran side by side on this machine against the same production Gemini order, Modal endpoint and Supabase project. Browser runs used a separate staging account created for this comparison, so the November 19 test account's entries were not touched. Eval runs make no database writes. Live runs: November 19 evening (7 candidate dev cases) and November 24, 15:15–15:53 CST (everything else).
+
+### Against the criteria set before running
+
+| Criterion | Result |
+| --- | --- |
+| Confirmed cold: the wait no longer includes the Qwen cold start (split + at most 8 s + commit), and no save fails on a Qwen timeout | **Met.** Cold candidate entries saved 2/2, 9.2 and 9.4 s after the split call (8.0 s budget, then the commit). Matched cold baseline runs: one saved 24.4 s after the split, and one failed 61.9 s after it. |
+| Warm runs unchanged | **Met for the stage the change touches.** Time after the split was 8.0 and 8.2 s for the candidate and 7.8 and 8.8 s for the baseline; Qwen answered within the budget for 4/4 foods. End to end the warm runs are not comparable: hydrogen returned 503 to both candidate warm runs, so 3.6-flash served them. Whether the longer reply slows the split call is inconclusive (below). |
+| Understanding of real entries no lower than baseline, dev and holdout | **Met on dev, not shown on holdout.** Dev: 12/12 real entries in both arms over 16 paired cases; no-log 0/3 in both. Holdout: not run (Gemini answered only the baseline half of the first pair). |
+| In-range rate of Gemini's estimates next to Qwen's on the same items | Gemini **10/10**, Qwen **4/10** (below). |
+
+### How long did the user wait? (live, staging account)
+
+Runs alternated between the builds: two warm pairs (Modal answered two parallel pings just before each), then four cold runs (baseline, candidate, candidate, baseline), each after 300 s with no Modal calls, page open, warmup ping suppressed. Same sentence: "I ate two eggs and a bowl of rice, then ran three miles."
+
+| Arm | Modal | Model that answered the split | Split | Qwen calls | Saved from | After split | Submit → result |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| baseline | warm | hydrogen | 5.3 s | 6.0, 6.9 s | Qwen | 8.8 s | **14.1 s** logged |
+| baseline | warm | hydrogen | 8.3 s | 5.6, 6.7 s | Qwen | 7.8 s | **16.0 s** logged |
+| candidate | warm | 3.6-flash (hydrogen 503, 3.8-flash timeout) | 40.8 s | 5.7, 6.3 s | Qwen, Qwen | 8.2 s | **48.9 s** logged |
+| candidate | warm | 3.6-flash (hydrogen 503, 3.8-flash 503) | 24.8 s | 6.2, 6.5 s | Qwen, Qwen | 8.0 s | **32.8 s** logged |
+| baseline | **cold** | 3.6-flash | 25.7 s | no answer in 60 s | — | 61.9 s | **87.6 s, "AI is busy right now — nothing was saved"** |
+| candidate | **cold** | hydrogen | 7.0 s | 29.0, 33.1 s (late, ignored) | Gemini, Gemini | 9.2 s | **16.2 s** logged |
+| candidate | **cold** | 3.6-flash | 24.1 s | 35.3, 44.3 s (late, ignored) | Gemini, Gemini | 9.4 s | **33.5 s** logged |
+| baseline | **cold** | 3.6-flash | 26.6 s | 22.7, 22.8 s | Qwen | 24.4 s | **51.0 s** logged |
+
+- Confirmed cold starts: every cold run had a Qwen call of 22.7 s or more (the late calls were timed until they settled). Saved: baseline 1/2, candidate 2/2. On the same split model (3.6-flash): candidate 33.5 s, against baseline 51.0 s saved and 87.6 s failed.
+- Time to failure: the one failure was the baseline's cold Qwen timeout, at 87.6 s. The candidate had no failed browser run. Three eval cases failed because all three Gemini models were unavailable (10.2, 31.7 and 13.2 s, two of them in the candidate arm): the change does not touch that path.
+- Visible feedback ("Logging…") appeared 3–4 ms after submit in all 8 runs; no request waited behind another server action.
+- Too few runs for percentiles: n = 2 per arm and condition.
+
+**Split call duration** (successful attempts, all recordings from November 19–24):
+
+| Model | Baseline prompt | Candidate prompt (asks for estimates) |
+| --- | --- | --- |
+| hydrogen | median 3.2 s, n = 7 (2.6–4.1) | median 6.8 s, n = 3 (3.5, 6.8, 7.5) |
+| 3.6-flash | median 16.9 s, n = 10 (7.8–44.4) | median 10.6 s, n = 11 (3.4–21.2) |
+
+Hydrogen was slower with the longer reply and 3.6-flash was faster, on different days and loads. This does not settle whether the extra fields cost time on the warm path; it needs paired hydrogen runs.
+
+### Nutrition on the same reference-labeled foods (live, replayable)
+
+Every candidate run yields Gemini's estimate and Qwen's answer for the same item, because Qwen calls are recorded until they settle.
+
+| Item | Range (reference) | Gemini | Qwen | Saved, candidate | Saved, baseline |
+| --- | --- | --- | --- | --- | --- |
+| one egg | 57–88 (72) | 70 | 72 | 72 (Qwen) | 72 |
+| two eggs | 113–176 (143) | 140 | 72 out | 72 out (Qwen) | 72 out |
+| three eggs | 170–264 (215) | 210 | 72 out | 72 out (Qwen) | — (no Gemini model answered) |
+| two eggs, in the mixed sentence | 113–176 (143) | 140 | 72 out | **140 (Gemini)** | 72 out |
+| two large eggs | 115–172 (143) | 140 | 135 | 135 (Qwen) | 135 |
+| a Big Mac | 531–649 (590) | 550 | 521 out | 521 out (Qwen) | 521 out |
+| medium fries | 288–352 (320) | 320 | 313 | 313 (Qwen) | 313 |
+| 12 oz can of Coke | 126–154 (140) | 140 | 156 out | 156 out (Qwen) | 156 out |
+| two slices of whole wheat toast | 130–194 (162) | 150 | 128 out | 128 out (Qwen) | 128 out |
+| a tablespoon of peanut butter | 77–115 (96) | 95 | 95 | 95 (Gemini) | 95 |
+| **In range** | | **10/10**, median error 2% | **4/10**, 12% | **5/10** | **4/9** |
+
+- Egg counts: Gemini handled them (70/140/210 for one, two and three eggs). The user received the right count once: in the mixed sentence, where the second Qwen call missed the budget. Whenever Qwen answers in time, the user still gets one egg's calories for two or three.
+- Replay with every Qwen call forced late (`--qwen-late`, no API calls): saved nutrition in range 10/10. One no-log case ("I skipped breakfast") then saves nothing: Gemini estimated 0 kcal, which the validator rejects, so the entry fails with "AI is busy right now". The scoring rule counts that as understood; it is an error message, not a fix.
+
+### How often the fallback was used
+
+6 of 23 foods the candidate saved, in 4 entries:
+
+- 4 foods in the 2 cold browser runs (the condition it targets).
+- 2 of 15 foods in eval runs with Modal warm: peanut butter (November 19) and the eggs in the mixed sentence (November 24). Both were the second of two parallel Qwen calls, at 21.8 s and 11.8 s, which is consistent with a second container starting.
+- 0 of 4 foods in the warm browser runs.
+
+None of the 6 late Qwen answers was written.
+
+### Did it save correctly?
+
+- Stub AI, real PostgreSQL 17.11 (`npm run test:db`): 10/10 tests pass. Four are new: a mixed entry with one Qwen food and one Gemini food is saved once with the right totals, and a late Qwen answer (999 kcal, arriving after the response) changes nothing; a retry after a lost response returns the original mixed-source items without calling either model; neither estimate usable (Qwen late with no Gemini estimate, and a Qwen 503 with an invalid one) saves nothing, not even the other food, and leaves the totals unchanged.
+- Live, staging account (read-only queries after the run): 7 confirmed browser runs left 7 request records; the failed run left none. All 14 food and 7 workout rows match the items each run confirmed, including Gemini's values for the two cold entries; no other rows exist that day; the day's totals equal the sum of its rows.
+
+### Availability and quota on November 24
+
+Hydrogen returned 503 to 14 of its 19 attempts and then `429` on its daily quota (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`, limit 20). Its 503s appear to have counted against that limit, so on an overloaded day each failed first attempt in the failover order also spends quota. 3.8-flash answered none of its attempts. This is why most runs were served by 3.6-flash and why the holdout stopped at its first pair.
+
+### Decision
+
+**Keep the fallback.** It removes the cold start from the user's wait: 9.2–9.4 s after the split instead of 24.4 s, or a failure 61.9 s after it. It saved both matched cold entries, where the baseline saved one. The time after the split is unchanged when Qwen is warm, real-entry understanding on dev is unchanged, and the numbers it saves when it steps in were in range more often than Qwen's. It stays provisional until the holdout pairs run with no understanding regression.
+
+Still open:
+
+- The holdout (11 pairs), the candidate's `correction_eggs_three` and the baseline's `food_three_eggs`.
+- Paired hydrogen samples, to tell whether the longer split reply slows the warm path.
+- Every saved number now depends on timing: a warm Qwen still saves one egg for "three eggs" while Gemini has the right count. Preferring Gemini's estimate would be a separate change, judged on its own nutrition results.

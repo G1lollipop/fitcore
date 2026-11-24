@@ -1,0 +1,150 @@
+{
+  "evaluatedAt": "2026-11-24T21:52:36.895Z",
+  "args": {
+    "live": true,
+    "split": "holdout",
+    "subset": false,
+    "ids": [
+      "holdout_greek_yogurt"
+    ],
+    "tag": "baseline-holdout",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 3,
+    "qwenLate": false
+  },
+  "promptHash": "cc22aaed7d14b893",
+  "parserQwenBudgetMs": null,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 1,
+      "of": 1
+    },
+    "byCategory": {
+      "food": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 1,
+      "of": 1
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 1,
+      "of": 1
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 1
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 1
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": 0.3020833333333333,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 1
+          },
+          "medianAbsPctError": 0.3020833333333333
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 1
+    }
+  },
+  "scores": [
+    {
+      "id": "holdout_greek_yogurt",
+      "split": "holdout",
+      "category": "food",
+      "input": "a 170g container of plain nonfat greek yogurt",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "e7135e4b-5933-4e9f-984e-ea1c7b987000",
+          "name": "a 170g container of plain nonfat greek yogurt",
+          "calories": 125,
+          "protein": 14,
+          "carbs": 13,
+          "fat": 0
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "greek yogurt",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a 170g container of plain nonfat greek yogurt",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 125,
+            "kcalRange": [
+              77,
+              115
+            ],
+            "kcalInRange": false,
+            "refKcal": 96,
+            "absPctError": 0.3020833333333333,
+            "savedSource": "qwen",
+            "sources": {
+              "qwen": {
+                "kcal": 125,
+                "inRange": false,
+                "absPctError": 0.3020833333333333
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 53246,
+      "nutritionCalls": [
+        {
+          "meal": "a 170g container of plain nonfat greek yogurt",
+          "ms": 6125,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

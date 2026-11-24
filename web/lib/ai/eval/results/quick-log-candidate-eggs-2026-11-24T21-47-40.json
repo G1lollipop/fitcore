@@ -1,0 +1,156 @@
+{
+  "evaluatedAt": "2026-11-24T21:47:40.011Z",
+  "args": {
+    "live": true,
+    "split": "dev",
+    "subset": false,
+    "ids": [
+      "food_two_eggs"
+    ],
+    "tag": "candidate-eggs",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": false,
+    "maxGeminiCalls": 3,
+    "qwenLate": false
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 1,
+      "of": 1
+    },
+    "byCategory": {
+      "food": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 1,
+      "of": 1
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 1,
+      "of": 1
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 1
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 1
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": 0.4965034965034965,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 1,
+            "of": 1
+          },
+          "medianAbsPctError": 0.02097902097902098
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 1
+          },
+          "medianAbsPctError": 0.4965034965034965
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 1
+    }
+  },
+  "scores": [
+    {
+      "id": "food_two_eggs",
+      "split": "dev",
+      "category": "food",
+      "input": "two eggs",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "875c6f64-6792-4929-a734-47b65d917385",
+          "name": "two eggs",
+          "calories": 72,
+          "protein": 6,
+          "carbs": 1,
+          "fat": 5,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two eggs",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 72,
+            "kcalRange": [
+              113,
+              176
+            ],
+            "kcalInRange": false,
+            "refKcal": 143,
+            "absPctError": 0.4965034965034965,
+            "savedSource": "qwen",
+            "sources": {
+              "gemini": {
+                "kcal": 140,
+                "inRange": true,
+                "absPctError": 0.02097902097902098
+              },
+              "qwen": {
+                "kcal": 72,
+                "inRange": false,
+                "absPctError": 0.4965034965034965
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 16028,
+      "nutritionCalls": [
+        {
+          "meal": "two eggs",
+          "ms": 5895,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}
