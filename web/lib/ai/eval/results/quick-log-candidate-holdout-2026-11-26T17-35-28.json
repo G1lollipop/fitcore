@@ -1,0 +1,156 @@
+{
+  "evaluatedAt": "2026-11-26T17:35:28.078Z",
+  "args": {
+    "live": true,
+    "split": "holdout",
+    "subset": false,
+    "ids": [
+      "holdout_oats"
+    ],
+    "tag": "candidate-holdout",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 3,
+    "qwenLate": false
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 1,
+      "of": 1
+    },
+    "byCategory": {
+      "food": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 1,
+      "of": 1
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 1,
+      "of": 1
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 1
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 1,
+        "of": 1
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": 0.032467532467532464,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 1,
+            "of": 1
+          },
+          "medianAbsPctError": 0.025974025974025976
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 1,
+            "of": 1
+          },
+          "medianAbsPctError": 0.032467532467532464
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 1
+    }
+  },
+  "scores": [
+    {
+      "id": "holdout_oats",
+      "split": "holdout",
+      "category": "food",
+      "input": "half a cup of dry rolled oats",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "c6124985-4f4b-4715-bd7d-129dcc88d310",
+          "name": "half a cup of dry rolled oats",
+          "calories": 159,
+          "protein": 5,
+          "carbs": 33,
+          "fat": 2,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "oats",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "half a cup of dry rolled oats",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 159,
+            "kcalRange": [
+              123,
+              184
+            ],
+            "kcalInRange": true,
+            "refKcal": 154,
+            "absPctError": 0.032467532467532464,
+            "savedSource": "qwen",
+            "sources": {
+              "gemini": {
+                "kcal": 150,
+                "inRange": true,
+                "absPctError": 0.025974025974025976
+              },
+              "qwen": {
+                "kcal": 159,
+                "inRange": true,
+                "absPctError": 0.032467532467532464
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 3693,
+      "nutritionCalls": [
+        {
+          "meal": "half a cup of dry rolled oats",
+          "ms": 5655,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}
