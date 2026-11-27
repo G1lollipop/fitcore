@@ -1,0 +1,128 @@
+{
+  "evaluatedAt": "2026-11-27T21:21:35.697Z",
+  "args": {
+    "live": true,
+    "split": "holdout",
+    "subset": false,
+    "ids": [
+      "holdout_creatine_question"
+    ],
+    "tag": "candidate-holdout",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 3,
+    "qwenLate": false
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 0,
+      "of": 1
+    },
+    "byCategory": {
+      "no_log": {
+        "understood": {
+          "n": 0,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 0,
+      "of": 0
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 0,
+      "of": 0
+    },
+    "extraItems": 1,
+    "noLogFalseSaves": {
+      "n": 1,
+      "of": 1
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 0
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 1
+    }
+  },
+  "scores": [
+    {
+      "id": "holdout_creatine_question",
+      "split": "holdout",
+      "category": "no_log",
+      "input": "is creatine safe to take every day?",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "c375ed24-54a2-454b-be00-33c7d547a401",
+          "name": "5g creatine",
+          "calories": 0,
+          "protein": 0,
+          "carbs": 0,
+          "fat": 0,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": false,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [
+        "food: 5g creatine"
+      ],
+      "forbidden": [],
+      "items": [],
+      "failures": [
+        "extra food: 5g creatine"
+      ],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 4789,
+      "nutritionCalls": [
+        {
+          "meal": "5g creatine",
+          "ms": 5923,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

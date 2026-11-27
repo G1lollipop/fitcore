@@ -1,0 +1,172 @@
+{
+  "evaluatedAt": "2026-11-27T21:23:41.444Z",
+  "args": {
+    "live": true,
+    "split": "dev",
+    "subset": false,
+    "ids": [
+      "mixed_dinner_jumprope"
+    ],
+    "tag": "candidate-dev",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": false,
+    "maxGeminiCalls": 3,
+    "qwenLate": false
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 1,
+      "of": 1
+    },
+    "byCategory": {
+      "mixed": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 3,
+      "of": 3
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 1,
+      "of": 1
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 1
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 1,
+      "of": 2
+    }
+  },
+  "scores": [
+    {
+      "id": "mixed_dinner_jumprope",
+      "split": "dev",
+      "category": "mixed",
+      "input": "chicken breast and broccoli for dinner, then 20 minutes of jump rope",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "1282bcab-d7e7-4ccb-b624-6c6c39f3c73e",
+          "name": "chicken breast",
+          "calories": 165,
+          "protein": 34,
+          "carbs": 0,
+          "fat": 4,
+          "nutritionSource": "qwen"
+        },
+        {
+          "kind": "food",
+          "id": "81c969b5-ff57-40b5-83da-fb9e892f3931",
+          "name": "broccoli",
+          "calories": 50,
+          "protein": 4,
+          "carbs": 10,
+          "fat": 1,
+          "nutritionSource": "gemini"
+        },
+        {
+          "kind": "workout",
+          "id": "e45bfa2f-f5b5-4f8d-b564-d363e2242331",
+          "name": "Jump rope",
+          "sets": null,
+          "durationMinutes": 20,
+          "caloriesBurned": 260
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "chicken",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "chicken breast",
+          "quantityChecked": false,
+          "quantityOk": true
+        },
+        {
+          "label": "broccoli",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "broccoli",
+          "quantityChecked": false,
+          "quantityOk": true
+        },
+        {
+          "label": "jump rope",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Jump rope",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 6676,
+      "nutritionCalls": [
+        {
+          "meal": "chicken breast",
+          "ms": 5948,
+          "ok": true
+        },
+        {
+          "meal": "broccoli",
+          "ms": 22077,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "evaluatedAt": "2026-11-27T21:22:37.427Z",
+  "args": {
+    "live": true,
+    "split": "holdout",
+    "subset": false,
+    "ids": [
+      "holdout_reminder"
+    ],
+    "tag": "candidate-holdout",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 3,
+    "qwenLate": false
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 0,
+      "of": 1
+    },
+    "byCategory": {
+      "no_log": {
+        "understood": {
+          "n": 0,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 0,
+      "of": 0
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 0,
+      "of": 0
+    },
+    "extraItems": 1,
+    "noLogFalseSaves": {
+      "n": 1,
+      "of": 1
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 0
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 1
+    }
+  },
+  "scores": [
+    {
+      "id": "holdout_reminder",
+      "split": "holdout",
+      "category": "no_log",
+      "input": "remind me to log lunch later",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "342a1396-bc57-40a3-a43d-cc544be9fe4c",
+          "name": "lunch",
+          "calories": 132,
+          "protein": 5,
+          "carbs": 27,
+          "fat": 2,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": false,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [
+        "food: lunch"
+      ],
+      "forbidden": [],
+      "items": [],
+      "failures": [
+        "extra food: lunch"
+      ],
+      "source": "live",
+      "model": "gemini-3.8-flash",
+      "splitMs": 29733,
+      "nutritionCalls": [
+        {
+          "meal": "lunch",
+          "ms": 6088,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}
