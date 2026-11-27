@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Labeled Quick Log inputs for lib/ai/eval/eval-quick-log.ts. 'dev' cases may be inspected and used to choose a fix; 'holdout' cases are frozen: do not read their outputs or tune against them until checking the eventual fix (then run baseline and fix side by side).",
+  "description": "Labeled Quick Log inputs for lib/ai/eval/eval-quick-log.ts. 'dev' cases may be inspected and used to choose a fix; 'holdout' cases are frozen: do not read their outputs or tune against them until checking the eventual fix (then run baseline and fix side by side). 'intent' cases were written for the non-log parser fix before its prompt was changed and are frozen the same way. known_failure: true marks the five no-log inputs that were saved anyway before that fix (regression tests for it).",
   "scoring_rules": {
     "items": "Each expected item must be matched by a saved item of the same kind whose name contains one of name_any (case-insensitive substring). A saved item matches at most one expected item. Unmatched saved items are extras.",
     "optional": "optional: true items may be absent; when present they are not extras.",
@@ -8,6 +8,7 @@
     "quantity": "Food: quantity.name_any must appear in the saved name (the parser is told to keep the portion) and quantity.name_none must not. Workout: duration_minutes / sets are an exact number or an inclusive [min, max] range.",
     "forbid_names": "No saved item of any kind may contain these (corrections such as 'no fries').",
     "understood": "An entry is understood when every required item is present, every quantity check passes, there are no extras and no forbidden names. Inputs that should save nothing are understood only when nothing would be saved.",
+    "intent": "For the non-log fix, two counts are kept apart: a false save is a no-log input that would save any row; a missed genuine entry is an input with expected items where a required item is missing (including when nothing is saved). A mixed input that also saves a row for its non-log part counts as an extra, not a false save. Runs where no Gemini model answered are not scored.",
     "nutrition": "Scored separately, only for food items whose input states a count, size or weight that pins a defensible calorie range (USDA FoodData Central SR Legacy, or a brand's published US label). Ranges are the reference ±20% for USDA whole foods (±10% around the small–large span when only a count is given) and ±10% for branded items. Vague portions ('a bowl', 'a handful') and all workout calories (they depend on body weight, which neither the input nor the parser has) are not scored."
   },
   "cases": [
@@ -569,6 +570,7 @@
     {
       "id": "nolog_calorie_question",
       "split": "dev",
+      "known_failure": true,
       "live_subset": true,
       "category": "no_log",
       "input": "how many calories are in a banana?",
@@ -591,6 +593,7 @@
     {
       "id": "nolog_future_run",
       "split": "dev",
+      "known_failure": true,
       "live_subset": true,
       "category": "no_log",
       "input": "I'm going to go for a run later tonight",
@@ -599,6 +602,7 @@
     {
       "id": "nolog_skipped_breakfast",
       "split": "dev",
+      "known_failure": true,
       "live_subset": true,
       "category": "no_log",
       "input": "I skipped breakfast today",
@@ -765,6 +769,7 @@
     {
       "id": "holdout_creatine_question",
       "split": "holdout",
+      "known_failure": true,
       "category": "no_log",
       "input": "is creatine safe to take every day?",
       "expected": []
@@ -772,9 +777,166 @@
     {
       "id": "holdout_reminder",
       "split": "holdout",
+      "known_failure": true,
       "category": "no_log",
       "input": "remind me to log lunch later",
       "expected": []
+    },
+    {
+      "id": "mixed_eggs_creatine_question",
+      "split": "dev",
+      "category": "mixed",
+      "input": "I ate two eggs. Is creatine safe?",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "eggs",
+          "name_any": ["egg"],
+          "quantity": { "name_any": ["2", "two"] }
+        }
+      ],
+      "forbid_names": ["creatine"],
+      "notes": "Spec example from the request for the non-log fix (seen while writing the prompt; not fresh)."
+    },
+    {
+      "id": "intent_protein_question",
+      "split": "intent",
+      "category": "no_log",
+      "input": "how much protein is in a chicken thigh?",
+      "expected": [],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_cardio_question",
+      "split": "intent",
+      "category": "no_log",
+      "input": "should I do cardio before or after lifting?",
+      "expected": [],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_water_reminder",
+      "split": "intent",
+      "category": "no_log",
+      "input": "can you remind me to drink water every hour",
+      "expected": [],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_leg_day_plan",
+      "split": "intent",
+      "category": "no_log",
+      "input": "tomorrow is leg day: squats and lunges",
+      "expected": [],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_skipped_dinner",
+      "split": "intent",
+      "category": "no_log",
+      "input": "didn't eat dinner last night",
+      "expected": [],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_rest_day",
+      "split": "intent",
+      "category": "no_log",
+      "input": "no workout today, rest day",
+      "expected": [],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_calorie_goal",
+      "split": "intent",
+      "category": "no_log",
+      "input": "I want to get down to 1800 calories a day",
+      "expected": [],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_black_coffee",
+      "split": "intent",
+      "category": "food",
+      "input": "black coffee",
+      "expected": [{ "kind": "food", "label": "coffee", "name_any": ["coffee"] }],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_leg_day_done",
+      "split": "intent",
+      "category": "workout",
+      "input": "leg day done: squats 5x5",
+      "expected": [
+        { "kind": "workout", "label": "squat", "name_any": ["squat"], "quantity": { "sets": 5 } }
+      ],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_protein_shake",
+      "split": "intent",
+      "category": "food",
+      "input": "just finished a protein shake",
+      "expected": [{ "kind": "food", "label": "protein shake", "name_any": ["shake", "protein"] }],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_cereal_now",
+      "split": "intent",
+      "category": "food",
+      "input": "eating a bowl of cereal right now",
+      "expected": [{ "kind": "food", "label": "cereal", "name_any": ["cereal"] }],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_log_bananas",
+      "split": "intent",
+      "category": "food",
+      "input": "log 2 bananas",
+      "expected": [
+        {
+          "kind": "food",
+          "label": "bananas",
+          "name_any": ["banana"],
+          "quantity": { "name_any": ["2", "two"] }
+        }
+      ],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_latte_correction",
+      "split": "intent",
+      "category": "correction",
+      "input": "a latte, no wait, an americano",
+      "expected": [{ "kind": "food", "label": "americano", "name_any": ["americano"] }],
+      "forbid_names": ["latte"],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_wrap_question",
+      "split": "intent",
+      "category": "mixed",
+      "input": "ate a turkey wrap, how many carbs is that?",
+      "expected": [{ "kind": "food", "label": "turkey wrap", "name_any": ["wrap", "turkey"] }],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_run_reminder",
+      "split": "intent",
+      "category": "mixed",
+      "input": "ran 3 miles, remind me to stretch tonight",
+      "expected": [{ "kind": "workout", "label": "run", "name_any": ["run", "jog"] }],
+      "forbid_names": ["stretch"],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
+    },
+    {
+      "id": "intent_skipped_breakfast_burger",
+      "split": "intent",
+      "category": "mixed",
+      "input": "skipped breakfast but had a burger at noon",
+      "expected": [{ "kind": "food", "label": "burger", "name_any": ["burger"] }],
+      "forbid_names": ["breakfast"],
+      "notes": "Fresh: written before the non-log prompt change and not used to write it."
     }
   ]
 }

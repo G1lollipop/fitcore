@@ -20,6 +20,7 @@
  *   npm run eval:quicklog -- --live --subset    # live: dev cases marked live_subset
  *   npm run eval:quicklog -- --live --ids a,b   # live: chosen cases
  *   npm run eval:quicklog -- --split holdout --allow-holdout
+ *   npm run eval:quicklog -- --split intent --allow-holdout   # frozen cases for the non-log fix
  *   npm run eval:quicklog -- --subset --qwen-late   # replay as if every Qwen call missed the budget
  *
  * Live runs spend free-tier quota: --max-gemini-calls (default 16) caps the
@@ -127,7 +128,7 @@ function parseArgs(argv: string[]) {
   }
   return {
     live: argv.includes('--live'),
-    split: (value('--split') ?? 'dev') as 'dev' | 'holdout' | 'all',
+    split: (value('--split') ?? 'dev') as 'dev' | 'holdout' | 'intent' | 'all',
     subset: argv.includes('--subset'),
     ids: value('--ids')
       ?.split(',')
@@ -172,6 +173,17 @@ async function runParse(
     const split = await splitQuickLog(input, options)
     splitDone = Date.now()
     splitSegments = split.segments
+    // A parser that can tell "this logs nothing" apart from an unusable reply
+    // says so on the split; the action then saves nothing and shows a neutral
+    // message. Parsers without it report an empty split as AI_PARSE_EMPTY below.
+    if ((split as { nothingToLog?: boolean }).nothingToLog === true) {
+      return {
+        outcome: { status: 'nothing_to_log' },
+        splitMs: splitDone - started,
+        nutritionMs: 0,
+        splitSegments,
+      }
+    }
     const segments = await addNutrition(split.segments, options)
     const finished = Date.now()
     if (segments.length === 0) {
@@ -397,6 +409,7 @@ function printReport(scores: (CaseScore & { source: string; model: string | null
     console.log(`        "${s.input}"`)
     if (s.outcome === 'saved')
       for (const item of s.savedItems) console.log(`        → ${describeItem(item)}`)
+    else if (s.outcome === 'nothing_to_log') console.log('        → nothing to log (no rows)')
     else console.log(`        → nothing saved: ${s.error}`)
     for (const f of s.failures) console.log(`        ✗ ${f}`)
     for (const i of s.items) {
@@ -429,7 +442,9 @@ function printReport(scores: (CaseScore & { source: string; model: string | null
   console.log(`  Quantity checks passed:        ${pct(sum.quantityChecksPassed)}`)
   console.log(`  Extra items saved:             ${sum.extraItems}`)
   console.log(`  No-log inputs saved anyway:    ${pct(sum.noLogFalseSaves)}`)
+  console.log(`  No-log inputs answered neutrally: ${pct(sum.noLogNeutral)}`)
   console.log(`  Real entries with nothing saved: ${pct(sum.nothingSaved)}`)
+  console.log(`  Real entries missing an item:  ${pct(sum.missedGenuine)}`)
   console.log(`  Nutrition kcal in range:       ${pct(sum.nutrition.kcalInRange)}`)
   console.log(`  Nutrition protein in range:    ${pct(sum.nutrition.proteinInRange)}`)
   const med = sum.nutrition.medianAbsPctError
@@ -459,8 +474,10 @@ async function main() {
   const promptHash = createHash('sha256').update(QUICK_LOG_SYSTEM_PROMPT).digest('hex').slice(0, 16)
   const all = (JSON.parse(readFileSync(CASES, 'utf8')) as { cases: QuickLogCase[] }).cases
 
-  if ((args.split === 'holdout' || args.split === 'all') && !args.allowHoldout) {
-    console.error('Holdout cases are frozen; pass --allow-holdout only when checking a fix.')
+  if (args.split !== 'dev' && !args.allowHoldout) {
+    console.error(
+      'Holdout and intent cases are frozen; pass --allow-holdout only when checking a fix.'
+    )
     process.exit(1)
   }
   let selected = all.filter((c) => args.split === 'all' || c.split === args.split)

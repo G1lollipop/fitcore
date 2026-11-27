@@ -35,8 +35,11 @@ export interface ExpectedItem {
 
 export interface QuickLogCase {
   id: string
-  split: 'dev' | 'holdout'
+  /** 'holdout' and 'intent' cases are frozen until the fix they check is fixed. */
+  split: 'dev' | 'holdout' | 'intent'
   live_subset?: boolean
+  /** A no-log input that was saved anyway before the non-log fix (a regression test for it). */
+  known_failure?: boolean
   category: QuickLogCategory
   input: string
   expected: ExpectedItem[]
@@ -44,7 +47,6 @@ export interface QuickLogCase {
   notes?: string
 }
 
-/** What one input produced: the saved items, or the error the action would return. */
 /**
  * Per saved item (same index as `items`): each source's estimate for a food,
  * so Gemini, Qwen and what was actually saved can be scored on the same item.
@@ -55,9 +57,15 @@ export interface ItemEstimates {
   savedSource?: 'qwen' | 'gemini'
 }
 
+/**
+ * What one input produced: the saved items, the error the action would return,
+ * or — for a parser that can say so — that the input logs nothing (a neutral
+ * message, no rows).
+ */
 export type QuickLogOutcome =
   | { status: 'saved'; items: QuickLogResult[]; estimates?: ItemEstimates[] }
   | { status: 'nothing_saved'; error: string }
+  | { status: 'nothing_to_log' }
 
 export interface SourceScore {
   kcal: number
@@ -94,7 +102,7 @@ export interface ItemScore {
 
 export interface CaseScore {
   id: string
-  split: 'dev' | 'holdout'
+  split: QuickLogCase['split']
   category: QuickLogCategory
   input: string
   outcome: QuickLogOutcome['status']
@@ -269,6 +277,9 @@ export function scoreCase(testCase: QuickLogCase, outcome: QuickLogOutcome): Cas
   if (outcome.status === 'nothing_saved' && testCase.expected.length > 0) {
     failures.push(`nothing saved (${outcome.error})`)
   }
+  if (outcome.status === 'nothing_to_log' && testCase.expected.length > 0) {
+    failures.push('nothing saved (answered "nothing to log")')
+  }
   for (const i of items) {
     if (i.status === 'missing' && outcome.status === 'saved')
       failures.push(`missing ${i.kind} "${i.label}"`)
@@ -314,6 +325,13 @@ export interface QuickLogSummary {
   noLogFalseSaves: Ratio
   /** Entries where the action returned an error and saved nothing although items were expected. */
   nothingSaved: Ratio
+  /**
+   * Inputs with expected items where a required item would not be saved: an
+   * error, "nothing to log", or the item dropped. Counted apart from false saves.
+   */
+  missedGenuine: Ratio
+  /** No-log inputs answered with the neutral "nothing to log" (rather than an error or a save). */
+  noLogNeutral: Ratio
   nutrition: {
     /** The value that was saved. */
     kcalInRange: Ratio
@@ -375,6 +393,11 @@ export function summarize(scores: CaseScore[]): QuickLogSummary {
       expectingItems.filter((s) => s.outcome === 'nothing_saved').length,
       expectingItems.length
     ),
+    missedGenuine: ratio(
+      expectingItems.filter((s) => !s.itemsComplete).length,
+      expectingItems.length
+    ),
+    noLogNeutral: ratio(noLog.filter((s) => s.outcome === 'nothing_to_log').length, noLog.length),
     nutrition: {
       kcalInRange: ratio(nutrition.filter((n) => n.kcalInRange).length, nutrition.length),
       proteinInRange: ratio(protein.filter((n) => n.proteinInRange).length, protein.length),
