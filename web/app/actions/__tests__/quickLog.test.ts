@@ -143,6 +143,42 @@ describe('unified quick logging', () => {
     expect(mocks.revalidate).not.toHaveBeenCalled()
   })
 
+  it('answers "nothing to log" for an empty list, without writing or touching totals', async () => {
+    split([])
+    expect(await quickLog('is creatine safe to take every day?', requestId)).toEqual({
+      success: true, nothingToLog: true, items: [],
+    })
+    expect(mocks.nutrition).not.toHaveBeenCalled()
+    // Only the two idempotency lookups ran: no commit_quick_log, no request record.
+    expect(mocks.rpc.mock.calls.map(([name]) => name)).toEqual(['get_quick_log_result', 'get_quick_log_result'])
+    expect(mocks.revalidate).not.toHaveBeenCalled()
+  })
+
+  it('still reports an unusable reply as an error, not as nothing to log', async () => {
+    mocks.completion.mockResolvedValue({ choices: [{ message: { content: 'Sorry, no JSON.' } }] })
+    expect(await quickLog('sandwich', requestId)).toEqual({ success: false, error: 'AI_PARSE_EMPTY' })
+    expect(mocks.rpc.mock.calls.every(([name]) => name === 'get_quick_log_result')).toBe(true)
+  })
+
+  it('returns a result committed meanwhile under the same request id instead of "nothing to log"', async () => {
+    split([])
+    const saved = { items: [{ kind: 'food', id: 'saved-id', name: 'two eggs', calories: 143, protein: 13, carbs: 1, fat: 10 }] }
+    mocks.rpc
+      .mockResolvedValueOnce({ data: null, error: null }) // before parsing: nothing yet
+      .mockResolvedValueOnce({ data: saved, error: null }) // the other request committed
+    expect(await quickLog('two eggs', requestId)).toEqual({ success: true, ...saved })
+  })
+
+  it('commits only the logged part of a mixed input', async () => {
+    split([{ kind: 'food', food_name: 'two eggs', calories: 150, protein: 12, carbs: 2, fat: 11 }])
+    const result = await quickLog('I ate two eggs. Is creatine safe?', requestId)
+    expect(result.success && !result.nothingToLog && result.items.map((i) => i.name)).toEqual(['two eggs'])
+    expect(mocks.rpc).toHaveBeenCalledWith('commit_quick_log', expect.objectContaining({
+      p_food_rows: [expect.objectContaining({ food_name: 'two eggs' })],
+      p_workout_rows: [],
+    }))
+  })
+
   it('does not parse or write when the user is unauthenticated', async () => {
     mocks.auth.mockResolvedValue({ ok: false, result: { success: false, error: 'UNAUTHORIZED' } })
     expect(await quickLog('sandwich', requestId)).toEqual({ success: false, error: 'UNAUTHORIZED' })

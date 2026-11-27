@@ -8,7 +8,8 @@
  * prompt, same model order, same normalization — without the save step.
  *
  * Flow: Gemini splits the input into segments and estimates each food's
- * nutrition in the same reply → the Modal Qwen nutrition model estimates each
+ * nutrition in the same reply (or returns an empty list when the input logs
+ * nothing: a question, reminder, plan, skipped meal) → the Modal Qwen nutrition model estimates each
  * food segment within a time budget; a food whose Qwen call misses the budget
  * or fails transiently keeps Gemini's (validated) estimate → `toQuickLogItems`
  * normalizes the segments into the rows and results the action commits.
@@ -62,7 +63,7 @@ export interface ParsedSegment {
   nutrition_source?: NutritionSource
 }
 
-export const QUICK_LOG_SYSTEM_PROMPT = `You are FitCore's quick-log parser. In one natural-language sentence the user may log both what they ate and what they did, so split it apart and accurately extract structured data for each item.
+export const QUICK_LOG_SYSTEM_PROMPT = `You are FitCore's quick-log parser. The user types one message into a logging bar. Extract the food they ate and the workouts they did as structured items, and nothing else.
 
 Return JSON: { "items": ParsedSegment[] }
 
@@ -81,11 +82,16 @@ Workout burn references (60kg adult):
 - Squat 10 reps≈9kcal; bench press 10 reps≈7kcal; deadlift 10 reps≈11kcal; pull-up 10 reps≈9kcal; push-up 10 reps≈6kcal
 - Running 1 min≈11kcal; jump rope 1 min≈13kcal; swimming 1 min≈9kcal; cycling 1 min≈8kcal
 
+What counts as a log:
+- Food that was eaten or is being eaten, and workouts that were done or are being done, including bare shorthand with no verb (e.g. "two eggs", "30 min run").
+- Nothing else is logged: questions, reminders, plans or intentions for later, meals or workouts that were skipped or did not happen, goals, and greetings. If the message logs nothing, return { "items": [] } — an empty list is a valid answer.
+- If a message mixes a log with anything else, return only what was eaten or done (e.g. "had toast, is that enough before a run?" → only the toast).
+
 Rules:
 1) A single input may contain multiple items — identify all of them.
 2) Scale by weight, reps, and sets proportionally.
 3) If sets aren't mentioned, sets=null; if duration isn't mentioned, estimate from sets.
-4) Only output credible structured data; for vague inputs still give a reasonable estimate — never return empty.
+4) Only output credible structured data. For a logged item with a vague portion, still give a reasonable estimate, but never add an item or a portion the user did not mention.
 `
 
 export interface QuickLogParserOptions {
@@ -177,11 +183,19 @@ export interface QuickLogSplit {
   segments: ParsedSegment[]
   /** The model that answered (from the completion), when the reply says. */
   model: string | null
+  /**
+   * The reply was a well-formed, explicitly empty list: the input logs nothing
+   * (a question, reminder, plan, skipped meal…). `quickLog` then saves nothing
+   * and says so neutrally. False for a reply that could not be used at all.
+   */
+  nothingToLog: boolean
 }
 
 /**
  * Step 1: ask Gemini to split the input into food and workout segments.
- * Malformed or non-JSON replies yield no segments.
+ * An explicitly empty list (`{ "items": [] }` or `[]`) means nothing to log;
+ * malformed or non-JSON replies, or items of no known kind, yield no segments
+ * and `nothingToLog: false`.
  */
 export async function splitQuickLog(
   userInput: string,
@@ -201,18 +215,18 @@ export async function splitQuickLog(
 
   const model = typeof response.model === 'string' ? response.model : null
   const content = response.choices[0]?.message?.content
-  if (!content) return { segments: [], model }
+  if (!content) return { segments: [], model, nothingToLog: false }
 
   let parsed: unknown
   try {
     parsed = JSON.parse(content)
   } catch {
-    return { segments: [], model }
+    return { segments: [], model, nothingToLog: false }
   }
 
   // Accept either { items: [...] } or a bare array, and tolerate single-object
   // returns from less-disciplined models.
-  let items: ParsedSegment[] = []
+  let items: ParsedSegment[] | null = null
   if (Array.isArray(parsed)) {
     items = parsed as ParsedSegment[]
   } else if (parsed && typeof parsed === 'object') {
@@ -225,8 +239,9 @@ export async function splitQuickLog(
   }
 
   return {
-    segments: items.filter((it) => it && (it.kind === 'food' || it.kind === 'workout')),
+    segments: (items ?? []).filter((it) => it && (it.kind === 'food' || it.kind === 'workout')),
     model,
+    nothingToLog: items !== null && items.length === 0,
   }
 }
 

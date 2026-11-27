@@ -27,7 +27,9 @@ type FoodLogInsert = Database['public']['Tables']['food_logs']['Insert'];
 type WorkoutLogInsert = Database['public']['Tables']['workout_logs']['Insert'];
 
 export type QuickLogResponse =
-  | { success: true; items: QuickLogResult[] }
+  | { success: true; items: QuickLogResult[]; nothingToLog?: undefined }
+  /** The input logs nothing (a question, reminder, plan, skipped meal): no rows, no writes. */
+  | { success: true; items: []; nothingToLog: true }
   | { success: false; error: string };
 
 /**
@@ -97,6 +99,8 @@ async function getCommittedQuickLog(
  * Flow: Gemini splits food/workouts → Qwen estimates food nutrition → an atomic RPC
  * inserts every item and refreshes today's aggregate. The request id makes a
  * repeated delivery return the original result instead of inserting again.
+ * When Gemini says the input logs nothing, the action writes nothing (no rows,
+ * no request record, totals untouched) and returns `nothingToLog: true`.
  */
 export async function quickLog(
   userInput: string,
@@ -123,10 +127,12 @@ export async function quickLog(
     return cached;
   }
   let segments: ParsedSegment[];
+  let nothingToLog = false;
   try {
     const split = await splitQuickLog(trimmed);
     timing.mark('split');
     timing.set('model', split.model);
+    nothingToLog = split.nothingToLog;
     // Qwen calls that settle before the response is logged appear here; any
     // that miss the budget and settle later are logged as late-qwen lines.
     const nutritionMs: number[] = [];
@@ -172,11 +178,18 @@ export async function quickLog(
   }
 
   if (segments.length === 0) {
+    // A request with this id may have committed while this one was parsing.
     const cached = await getCommittedQuickLog(userId, resolvedRequestId, requestHash);
     if (cached) {
       if (cached.success) revalidatePath('/');
       timing.flush('replayed_after_empty_parse');
       return cached;
+    }
+    // Nothing to log is an answer, not a failure: nothing is written, and the
+    // request id is not recorded (a retry simply asks again).
+    if (nothingToLog) {
+      timing.flush('nothing_to_log');
+      return { success: true, nothingToLog: true, items: [] };
     }
     timing.flush('parse_empty');
     return { success: false, error: ActionError.AI_PARSE_EMPTY };

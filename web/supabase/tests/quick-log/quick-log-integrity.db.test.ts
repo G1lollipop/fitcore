@@ -460,3 +460,55 @@ describe('nutrition fallback: Gemini estimate when Qwen misses its budget', () =
     expect(s.requests).toEqual([])
   })
 })
+
+describe('nothing to log: Gemini returns an empty list', () => {
+  // The five inputs that were saved anyway before the non-log fix. The stub
+  // decides what Gemini says; whether the real model says it is measured by
+  // the live eval (docs/quick-log-eval.md). This checks what the app does then.
+  const KNOWN_FAILURES = [
+    'how many calories are in a banana?',
+    "I'm going to go for a run later tonight",
+    'I skipped breakfast today',
+    'is creatine safe to take every day?',
+    'remind me to log lunch later',
+  ]
+
+  it.each(KNOWN_FAILURES)(
+    'saves no rows, records no request and leaves the totals unchanged: "%s"',
+    async (input) => {
+      splitReturns([])
+      const result = await quickLog(input, crypto.randomUUID())
+      expect(result).toEqual({ success: true, nothingToLog: true, items: [] })
+      expect(mocks.nutrition).not.toHaveBeenCalled()
+      const s = await stored()
+      expect(s.food.map((f) => f.food_name)).toEqual(['earlier oatmeal'])
+      expect(s.workouts).toEqual([])
+      expect(s.totals).toEqual(BEFORE_ENTRY)
+      expect(s.requests).toEqual([])
+    }
+  )
+
+  it('writes nothing on a retry with the same request id either', async () => {
+    splitReturns([])
+    const requestId = crypto.randomUUID()
+    const first = await quickLog('remind me to log lunch later', requestId)
+    const retry = await quickLog('remind me to log lunch later', requestId)
+    expect(retry).toEqual(first)
+    const s = await stored()
+    expect(s.food).toHaveLength(1)
+    expect(s.totals).toEqual(BEFORE_ENTRY)
+    expect(s.requests).toEqual([])
+  })
+
+  it('saves only the eggs from "I ate two eggs. Is creatine safe?", once', async () => {
+    splitReturns([{ kind: 'food', food_name: 'two eggs' }])
+    const requestId = crypto.randomUUID()
+    const result = await quickLog('I ate two eggs. Is creatine safe?', requestId)
+    expect(result.success).toBe(true)
+    const s = await stored()
+    expect(s.food.map((f) => f.food_name)).toEqual(['earlier oatmeal', 'two eggs'])
+    expect(s.workouts).toEqual([])
+    expect(s.totals).toEqual(expectedTotals([EARLIER, NUTRITION['two eggs']], 0, 0))
+    expect(s.requests).toEqual([{ request_id: requestId, committed: true }])
+  })
+})

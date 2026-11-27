@@ -362,6 +362,7 @@ export const en = {
       parsing: 'Parsing',
       parsingDesc: (text: string) => `“${text}”`,
       logged: 'Logged',
+      nothingToLog: 'Nothing to log',
       logFailed: 'Log failed',
       tryLater: 'Please try again later',
       srTitle: 'Quick Log',

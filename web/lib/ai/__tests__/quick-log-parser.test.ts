@@ -1,13 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-// The split step is not exercised here; the client only needs to import.
+// The default client only needs to import; split tests pass their own.
 vi.mock('@/lib/openaiClient', () => ({ openai: {} }))
 
+import type { ChatClient } from '../chat-completion'
 import {
   addNutrition,
   isTransientAiFailure,
   QUICK_LOG_SYSTEM_PROMPT,
   QWEN_BUDGET_MS,
+  splitQuickLog,
   toQuickLogItems,
   usableGeminiEstimate,
   type ParsedSegment,
@@ -170,5 +172,54 @@ describe('split prompt', () => {
       'calories: int (kcal), protein: int (g), carbs: int (g), fat: int (g)'
     )
     expect(QUICK_LOG_SYSTEM_PROMPT).not.toContain('Do not estimate nutrition')
+  })
+
+  it('allows an empty list for input that logs nothing, and no longer forbids it', () => {
+    expect(QUICK_LOG_SYSTEM_PROMPT).toContain('return { "items": [] }')
+    expect(QUICK_LOG_SYSTEM_PROMPT).not.toContain('never return empty')
+  })
+})
+
+/** A chat client whose first model answers with `content`. */
+const replies = (content: string | null): ChatClient =>
+  ({
+    chat: {
+      completions: {
+        create: async () => ({
+          model: 'stub-model',
+          choices: [{ message: { content } }],
+        }),
+      },
+    },
+  }) as unknown as ChatClient
+
+describe('splitQuickLog: nothing to log vs an unusable reply', () => {
+  it.each([
+    ['an empty items list', '{"items": []}'],
+    ['an empty bare array', '[]'],
+  ])('reports nothing to log for %s', async (_label, content) => {
+    expect(await splitQuickLog('is creatine safe?', { chatClient: replies(content) })).toEqual({
+      segments: [],
+      model: 'stub-model',
+      nothingToLog: true,
+    })
+  })
+
+  it.each([
+    ['no content', null],
+    ['text that is not JSON', 'Sorry, I can only log food.'],
+    ['an object without items', '{"result": "none"}'],
+    ['items of no known kind', '{"items": [{"kind": "question", "text": "is creatine safe?"}]}'],
+  ])('reports an unusable reply, not nothing to log, for %s', async (_label, content) => {
+    const split = await splitQuickLog('is creatine safe?', { chatClient: replies(content) })
+    expect(split.segments).toEqual([])
+    expect(split.nothingToLog).toBe(false)
+  })
+
+  it('keeps only the logged items from a mixed reply', async () => {
+    const split = await splitQuickLog('I ate two eggs. Is creatine safe?', {
+      chatClient: replies(JSON.stringify({ items: [eggs] })),
+    })
+    expect(split).toEqual({ segments: [eggs], model: 'stub-model', nothingToLog: false })
   })
 })
