@@ -100,6 +100,16 @@ export function QuickLogBar() {
           })
           return
         }
+        if (res.nothingToLog) {
+          trackLoggingEvent('FitCore Logging Nothing To Log', {
+            source: 'text',
+            entry_point: 'floating_quick_log',
+            elapsed_ms: elapsedLoggingMs(startedAt),
+          })
+          outcomeTracked = true
+          toast({ title: t.logForm.quick.nothingToLog })
+          return
+        }
         trackLoggingEvent('FitCore Logging Completed', {
           source: 'text',
           entry_point: 'floating_quick_log',

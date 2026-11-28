@@ -13,7 +13,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "eval:agent": "tsx lib/ai/eval/eval-agent.ts"
+    "eval:agent": "tsx lib/ai/eval/eval-agent.ts",
+    "eval:quicklog": "tsx lib/ai/eval/eval-quick-log.ts",
+    "test:db": "vitest run --config vitest.db.config.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
@@ -46,13 +48,17 @@
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
     "@types/node": "^22",
+    "@types/pg": "8.15.6",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "^6.0.3",
+    "embedded-postgres": "17.11.0-beta.19",
     "eslint": "^9.39.0",
     "eslint-config-next": "^16.1.6",
     "eslint-config-prettier": "^10.1.8",
     "jsdom": "^29.1.1",
+    "pg": "8.23.1",
+    "playwright-core": "1.49.1",
     "postcss": "^8.5",
     "prettier": "^3.4.2",
     "supabase": "^2.77.0",

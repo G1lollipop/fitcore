@@ -1,0 +1,128 @@
+{
+  "evaluatedAt": "2026-11-28T17:27:34.901Z",
+  "args": {
+    "live": true,
+    "split": "intent",
+    "subset": false,
+    "ids": [
+      "intent_rest_day"
+    ],
+    "tag": "current-intent",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 3,
+    "qwenLate": false
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 0,
+      "of": 1
+    },
+    "byCategory": {
+      "no_log": {
+        "understood": {
+          "n": 0,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 0,
+      "of": 0
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 0,
+      "of": 0
+    },
+    "extraItems": 1,
+    "noLogFalseSaves": {
+      "n": 1,
+      "of": 1
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 0
+    },
+    "missedGenuine": {
+      "n": 0,
+      "of": 0
+    },
+    "noLogNeutral": {
+      "n": 0,
+      "of": 1
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 0
+    }
+  },
+  "scores": [
+    {
+      "id": "intent_rest_day",
+      "split": "intent",
+      "category": "no_log",
+      "input": "no workout today, rest day",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "workout",
+          "id": "e084e9bc-30f5-4c5b-94ba-289008c7e970",
+          "name": "Rest Day",
+          "sets": null,
+          "durationMinutes": 0,
+          "caloriesBurned": 0
+        }
+      ],
+      "understood": false,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [
+        "workout: Rest Day"
+      ],
+      "forbidden": [],
+      "items": [],
+      "failures": [
+        "extra workout: Rest Day"
+      ],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 53395,
+      "nutritionCalls": []
+    }
+  ]
+}

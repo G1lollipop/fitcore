@@ -1,0 +1,134 @@
+{
+  "evaluatedAt": "2026-11-28T18:28:22.323Z",
+  "args": {
+    "live": true,
+    "split": "intent",
+    "subset": false,
+    "ids": [
+      "intent_run_reminder"
+    ],
+    "tag": "current-fl35",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 1,
+    "qwenLate": false,
+    "model": "gemini-3.5-flash-lite"
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 1,
+      "of": 1
+    },
+    "byCategory": {
+      "mixed": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 1,
+      "of": 1
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 0,
+      "of": 0
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 1
+    },
+    "missedGenuine": {
+      "n": 0,
+      "of": 1
+    },
+    "noLogNeutral": {
+      "n": 0,
+      "of": 0
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 0
+    }
+  },
+  "scores": [
+    {
+      "id": "intent_run_reminder",
+      "split": "intent",
+      "category": "mixed",
+      "input": "ran 3 miles, remind me to stretch tonight",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "workout",
+          "id": "de1dc294-cafd-4061-8202-a99c7569455b",
+          "name": "Running",
+          "sets": null,
+          "durationMinutes": 30,
+          "caloriesBurned": 330
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "run",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Running",
+          "quantityChecked": false,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.5-flash-lite",
+      "splitMs": 884,
+      "nutritionCalls": []
+    }
+  ]
+}

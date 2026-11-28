@@ -1,0 +1,127 @@
+{
+  "evaluatedAt": "2026-11-28T18:31:39.325Z",
+  "args": {
+    "live": true,
+    "split": "dev",
+    "subset": false,
+    "ids": [
+      "mixed_eggs_creatine_question"
+    ],
+    "tag": "revised-fl35-check",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 1,
+    "qwenLate": false,
+    "model": "gemini-3.5-flash-lite"
+  },
+  "promptHash": "e953787ed6b89832",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 0,
+      "of": 1
+    },
+    "byCategory": {
+      "mixed": {
+        "understood": {
+          "n": 0,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 0,
+      "of": 1
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 0,
+      "of": 0
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 1,
+      "of": 1
+    },
+    "missedGenuine": {
+      "n": 1,
+      "of": 1
+    },
+    "noLogNeutral": {
+      "n": 0,
+      "of": 0
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 0
+    }
+  },
+  "scores": [
+    {
+      "id": "mixed_eggs_creatine_question",
+      "split": "dev",
+      "category": "mixed",
+      "input": "I ate two eggs. Is creatine safe?",
+      "outcome": "nothing_saved",
+      "error": "AI_UNAVAILABLE",
+      "savedItems": [],
+      "understood": false,
+      "itemsComplete": false,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "missing",
+          "quantityChecked": false,
+          "quantityOk": true
+        }
+      ],
+      "failures": [
+        "nothing saved (AI_UNAVAILABLE)"
+      ],
+      "source": "live",
+      "model": null,
+      "splitMs": 9252,
+      "nutritionCalls": []
+    }
+  ]
+}

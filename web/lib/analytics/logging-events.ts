@@ -5,6 +5,8 @@ export type LoggingSource = 'text' | 'photo' | 'record'
 type LoggingEvent =
   | 'FitCore Logging Attempt'
   | 'FitCore Logging Completed'
+  /** The input logged nothing (a question, reminder, plan…): neither a completion nor a failure. */
+  | 'FitCore Logging Nothing To Log'
   | 'FitCore Logging Failed'
   | 'FitCore Logging Correction'
   | 'FitCore Logging Review Required'

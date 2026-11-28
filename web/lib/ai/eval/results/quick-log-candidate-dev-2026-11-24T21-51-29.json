@@ -1,0 +1,473 @@
+{
+  "evaluatedAt": "2026-11-24T21:51:29.809Z",
+  "args": {
+    "live": true,
+    "split": "dev",
+    "subset": false,
+    "ids": [
+      "food_eggs_large",
+      "food_coke_can",
+      "workout_run_miles",
+      "workout_squats_sets",
+      "mixed_eggs_rice_run",
+      "mixed_dinner_jumprope",
+      "correction_eggs_three"
+    ],
+    "tag": "candidate-dev",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": false,
+    "maxGeminiCalls": 21,
+    "qwenLate": false
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 6,
+      "of": 6
+    },
+    "understood": {
+      "n": 5,
+      "of": 6
+    },
+    "byCategory": {
+      "food": {
+        "understood": {
+          "n": 2,
+          "of": 2
+        }
+      },
+      "workout": {
+        "understood": {
+          "n": 2,
+          "of": 2
+        }
+      },
+      "mixed": {
+        "understood": {
+          "n": 1,
+          "of": 2
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 7,
+      "of": 10
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 7,
+      "of": 7
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 1,
+      "of": 6
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 2,
+        "of": 3
+      },
+      "proteinInRange": {
+        "n": 1,
+        "of": 1
+      },
+      "medianAbsPctError": 0.055944055944055944,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 3,
+            "of": 3
+          },
+          "medianAbsPctError": 0.02097902097902098
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 1,
+            "of": 3
+          },
+          "medianAbsPctError": 0.11428571428571428
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 1,
+      "of": 4
+    }
+  },
+  "scores": [
+    {
+      "id": "food_eggs_large",
+      "split": "dev",
+      "category": "food",
+      "input": "two large eggs",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "ff727ba3-bcb2-444e-8ae1-37332cc7b947",
+          "name": "two large eggs",
+          "calories": 135,
+          "protein": 11,
+          "carbs": 1,
+          "fat": 9,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two large eggs",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 135,
+            "kcalRange": [
+              115,
+              172
+            ],
+            "kcalInRange": true,
+            "refKcal": 143,
+            "absPctError": 0.055944055944055944,
+            "protein": 11,
+            "proteinRange": [
+              10,
+              15
+            ],
+            "proteinInRange": true,
+            "savedSource": "qwen",
+            "sources": {
+              "gemini": {
+                "kcal": 140,
+                "inRange": true,
+                "absPctError": 0.02097902097902098
+              },
+              "qwen": {
+                "kcal": 135,
+                "inRange": true,
+                "absPctError": 0.055944055944055944
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 43955,
+      "nutritionCalls": [
+        {
+          "meal": "two large eggs",
+          "ms": 5988,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "food_coke_can",
+      "split": "dev",
+      "category": "food",
+      "input": "a 12 oz can of Coke",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "e25aecb7-0256-4e1d-bbc0-33f658c58bfd",
+          "name": "12 oz can of Coke",
+          "calories": 156,
+          "protein": 0,
+          "carbs": 38,
+          "fat": 1,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "coke",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "12 oz can of Coke",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 156,
+            "kcalRange": [
+              126,
+              154
+            ],
+            "kcalInRange": false,
+            "refKcal": 140,
+            "absPctError": 0.11428571428571428,
+            "savedSource": "qwen",
+            "sources": {
+              "gemini": {
+                "kcal": 140,
+                "inRange": true,
+                "absPctError": 0
+              },
+              "qwen": {
+                "kcal": 156,
+                "inRange": false,
+                "absPctError": 0.11428571428571428
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 11738,
+      "nutritionCalls": [
+        {
+          "meal": "12 oz can of Coke",
+          "ms": 6019,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "workout_run_miles",
+      "split": "dev",
+      "category": "workout",
+      "input": "ran three miles",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "workout",
+          "id": "fa7119d2-a852-470f-8280-237f8c36e971",
+          "name": "Running",
+          "sets": null,
+          "durationMinutes": 30,
+          "caloriesBurned": 330
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "run",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Running",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 3534,
+      "nutritionCalls": []
+    },
+    {
+      "id": "workout_squats_sets",
+      "split": "dev",
+      "category": "workout",
+      "input": "3 sets of 10 squats",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "workout",
+          "id": "ec8c1522-7c9e-4b4f-8269-61791c5437ad",
+          "name": "Squat",
+          "sets": 3,
+          "durationMinutes": 3,
+          "caloriesBurned": 27
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "squat",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Squat",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 15335,
+      "nutritionCalls": []
+    },
+    {
+      "id": "mixed_eggs_rice_run",
+      "split": "dev",
+      "category": "mixed",
+      "input": "I ate two eggs and a bowl of rice, then ran three miles.",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "82531cbb-acb7-488a-a6c7-03e361ce14a5",
+          "name": "two eggs",
+          "calories": 140,
+          "protein": 12,
+          "carbs": 1,
+          "fat": 10,
+          "nutritionSource": "gemini"
+        },
+        {
+          "kind": "food",
+          "id": "affaae78-5694-42e3-ae4f-b44814cda410",
+          "name": "a bowl of rice",
+          "calories": 159,
+          "protein": 3,
+          "carbs": 34,
+          "fat": 1,
+          "nutritionSource": "qwen"
+        },
+        {
+          "kind": "workout",
+          "id": "93dd7216-e767-4ab4-ad90-f34a71ea1f10",
+          "name": "Running",
+          "sets": null,
+          "durationMinutes": 30,
+          "caloriesBurned": 330
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two eggs",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 140,
+            "kcalRange": [
+              113,
+              176
+            ],
+            "kcalInRange": true,
+            "refKcal": 143,
+            "absPctError": 0.02097902097902098,
+            "savedSource": "gemini",
+            "sources": {
+              "gemini": {
+                "kcal": 140,
+                "inRange": true,
+                "absPctError": 0.02097902097902098
+              },
+              "qwen": {
+                "kcal": 72,
+                "inRange": false,
+                "absPctError": 0.4965034965034965
+              }
+            }
+          }
+        },
+        {
+          "label": "rice",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a bowl of rice",
+          "quantityChecked": true,
+          "quantityOk": true
+        },
+        {
+          "label": "run",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Running",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 22249,
+      "nutritionCalls": [
+        {
+          "meal": "two eggs",
+          "ms": 11846,
+          "ok": true
+        },
+        {
+          "meal": "a bowl of rice",
+          "ms": 6046,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "mixed_dinner_jumprope",
+      "split": "dev",
+      "category": "mixed",
+      "input": "chicken breast and broccoli for dinner, then 20 minutes of jump rope",
+      "outcome": "nothing_saved",
+      "error": "AI_UNAVAILABLE",
+      "savedItems": [],
+      "understood": false,
+      "itemsComplete": false,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "chicken",
+          "kind": "food",
+          "status": "missing",
+          "quantityChecked": false,
+          "quantityOk": true
+        },
+        {
+          "label": "broccoli",
+          "kind": "food",
+          "status": "missing",
+          "quantityChecked": false,
+          "quantityOk": true
+        },
+        {
+          "label": "jump rope",
+          "kind": "workout",
+          "status": "missing",
+          "quantityChecked": false,
+          "quantityOk": true
+        }
+      ],
+      "failures": [
+        "nothing saved (AI_UNAVAILABLE)"
+      ],
+      "source": "live",
+      "model": null,
+      "splitMs": 31683,
+      "nutritionCalls": []
+    }
+  ]
+}

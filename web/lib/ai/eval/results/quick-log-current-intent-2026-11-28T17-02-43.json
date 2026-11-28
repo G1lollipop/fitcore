@@ -1,0 +1,141 @@
+{
+  "evaluatedAt": "2026-11-28T17:02:43.849Z",
+  "args": {
+    "live": true,
+    "split": "intent",
+    "subset": false,
+    "ids": [
+      "intent_log_bananas"
+    ],
+    "tag": "current-intent",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 3,
+    "qwenLate": false
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 1,
+      "of": 1
+    },
+    "byCategory": {
+      "food": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 1,
+      "of": 1
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 1,
+      "of": 1
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 1
+    },
+    "missedGenuine": {
+      "n": 0,
+      "of": 1
+    },
+    "noLogNeutral": {
+      "n": 0,
+      "of": 0
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 1
+    }
+  },
+  "scores": [
+    {
+      "id": "intent_log_bananas",
+      "split": "intent",
+      "category": "food",
+      "input": "log 2 bananas",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "81f907c0-b201-4d73-9418-f954a6f49459",
+          "name": "2 bananas",
+          "calories": 180,
+          "protein": 1,
+          "carbs": 46,
+          "fat": 0,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "bananas",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "2 bananas",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 3645,
+      "nutritionCalls": [
+        {
+          "meal": "2 bananas",
+          "ms": 5520,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

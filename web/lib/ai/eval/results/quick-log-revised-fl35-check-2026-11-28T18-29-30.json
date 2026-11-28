@@ -1,0 +1,116 @@
+{
+  "evaluatedAt": "2026-11-28T18:29:30.232Z",
+  "args": {
+    "live": true,
+    "split": "dev",
+    "subset": false,
+    "ids": [
+      "nolog_future_run"
+    ],
+    "tag": "revised-fl35-check",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 1,
+    "qwenLate": false,
+    "model": "gemini-3.5-flash-lite"
+  },
+  "promptHash": "e953787ed6b89832",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 1,
+      "of": 1
+    },
+    "byCategory": {
+      "no_log": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 0,
+      "of": 0
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 0,
+      "of": 0
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 1
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 0
+    },
+    "missedGenuine": {
+      "n": 0,
+      "of": 0
+    },
+    "noLogNeutral": {
+      "n": 1,
+      "of": 1
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 0
+    }
+  },
+  "scores": [
+    {
+      "id": "nolog_future_run",
+      "split": "dev",
+      "category": "no_log",
+      "input": "I'm going to go for a run later tonight",
+      "outcome": "nothing_to_log",
+      "savedItems": [],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.5-flash-lite",
+      "splitMs": 837,
+      "nutritionCalls": []
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "evaluatedAt": "2026-11-28T18:26:41.357Z",
+  "args": {
+    "live": true,
+    "split": "intent",
+    "subset": false,
+    "ids": [
+      "intent_latte_correction"
+    ],
+    "tag": "current-fl35",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 1,
+    "qwenLate": false,
+    "model": "gemini-3.5-flash-lite"
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 1,
+      "of": 1
+    },
+    "byCategory": {
+      "correction": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 1,
+      "of": 1
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 0,
+      "of": 0
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 1
+    },
+    "missedGenuine": {
+      "n": 0,
+      "of": 1
+    },
+    "noLogNeutral": {
+      "n": 0,
+      "of": 0
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 1
+    }
+  },
+  "scores": [
+    {
+      "id": "intent_latte_correction",
+      "split": "intent",
+      "category": "correction",
+      "input": "a latte, no wait, an americano",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "ea7e2558-82fa-438b-8fb1-8aff43d97fcb",
+          "name": "americano",
+          "calories": 15,
+          "protein": 1,
+          "carbs": 0,
+          "fat": 0,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "americano",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "americano",
+          "quantityChecked": false,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.5-flash-lite",
+      "splitMs": 712,
+      "nutritionCalls": [
+        {
+          "meal": "americano",
+          "ms": 7813,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

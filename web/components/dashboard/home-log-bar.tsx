@@ -23,6 +23,8 @@ interface HomeLogBarProps {
 
 type Feedback =
   | { kind: 'success'; text: string }
+  /** Neutral: nothing went wrong and nothing was saved (e.g. "Nothing to log"). */
+  | { kind: 'info'; text: string }
   | { kind: 'error'; text: string; retry?: { text: string; requestId: string } }
 
 /**
@@ -146,6 +148,19 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
               text: tError(t, res.error),
               retry: { text: trimmed, requestId },
             })
+            return
+          }
+          if (res.nothingToLog) {
+            // A question, reminder or plan: drop the placeholder, touch no
+            // totals, and say so without an error or a retry.
+            trackLoggingEvent('FitCore Logging Nothing To Log', {
+              source: 'text',
+              entry_point: 'home_log_bar',
+              elapsed_ms: elapsedLoggingMs(startedAt),
+            })
+            outcomeTracked = true
+            history.removeFood(today, tempId)
+            showFeedback({ kind: 'info', text: t.logForm.quick.nothingToLog })
             return
           }
           trackLoggingEvent('FitCore Logging Completed', {
@@ -327,7 +342,11 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
           <span
             className={cn(
               'inline-flex items-center gap-1 font-medium',
-              feedback.kind === 'success' ? 'text-primary' : 'text-destructive'
+              feedback.kind === 'success'
+                ? 'text-primary'
+                : feedback.kind === 'info'
+                  ? 'text-muted-foreground'
+                  : 'text-destructive'
             )}
           >
             {feedback.kind === 'success' ? <Check size={11} /> : null}

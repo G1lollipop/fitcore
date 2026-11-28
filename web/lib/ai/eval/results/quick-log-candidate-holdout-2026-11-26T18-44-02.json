@@ -1,0 +1,157 @@
+{
+  "evaluatedAt": "2026-11-26T18:44:02.572Z",
+  "args": {
+    "live": true,
+    "split": "holdout",
+    "subset": false,
+    "ids": [
+      "holdout_oatmeal_cycle"
+    ],
+    "tag": "candidate-holdout",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 3,
+    "qwenLate": false
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 1,
+      "of": 1
+    },
+    "byCategory": {
+      "mixed": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 3,
+      "of": 3
+    },
+    "mergedItems": 1,
+    "quantityChecksPassed": {
+      "n": 1,
+      "of": 1
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 1
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 1
+    }
+  },
+  "scores": [
+    {
+      "id": "holdout_oatmeal_cycle",
+      "split": "holdout",
+      "category": "mixed",
+      "input": "had oatmeal with blueberries, then cycled for an hour",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "5cb69da4-6b2f-4400-8ccc-8e02b9f14e68",
+          "name": "oatmeal with blueberries",
+          "calories": 136,
+          "protein": 3,
+          "carbs": 27,
+          "fat": 2,
+          "nutritionSource": "qwen"
+        },
+        {
+          "kind": "workout",
+          "id": "19521fdb-3e36-4bb5-a552-985dfb0f1c16",
+          "name": "Cycling",
+          "sets": null,
+          "durationMinutes": 60,
+          "caloriesBurned": 480
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "oatmeal",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "oatmeal with blueberries",
+          "quantityChecked": false,
+          "quantityOk": true
+        },
+        {
+          "label": "blueberries",
+          "kind": "food",
+          "status": "merged",
+          "savedName": "oatmeal with blueberries",
+          "quantityChecked": false,
+          "quantityOk": true
+        },
+        {
+          "label": "cycling",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Cycling",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 4711,
+      "nutritionCalls": [
+        {
+          "meal": "oatmeal with blueberries",
+          "ms": 5237,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

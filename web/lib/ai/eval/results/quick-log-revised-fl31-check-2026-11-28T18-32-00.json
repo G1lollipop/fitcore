@@ -1,0 +1,142 @@
+{
+  "evaluatedAt": "2026-11-28T18:32:00.509Z",
+  "args": {
+    "live": true,
+    "split": "dev",
+    "subset": false,
+    "ids": [
+      "mixed_eggs_creatine_question"
+    ],
+    "tag": "revised-fl31-check",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 1,
+    "qwenLate": false,
+    "model": "gemini-3.1-flash-lite"
+  },
+  "promptHash": "e953787ed6b89832",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 1,
+      "of": 1
+    },
+    "byCategory": {
+      "mixed": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 1,
+      "of": 1
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 1,
+      "of": 1
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 1
+    },
+    "missedGenuine": {
+      "n": 0,
+      "of": 1
+    },
+    "noLogNeutral": {
+      "n": 0,
+      "of": 0
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 1,
+      "of": 1
+    }
+  },
+  "scores": [
+    {
+      "id": "mixed_eggs_creatine_question",
+      "split": "dev",
+      "category": "mixed",
+      "input": "I ate two eggs. Is creatine safe?",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "f0641baa-ccba-4f92-8866-a96e6510b20f",
+          "name": "two eggs",
+          "calories": 140,
+          "protein": 12,
+          "carbs": 1,
+          "fat": 10,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two eggs",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.1-flash-lite",
+      "splitMs": 3731,
+      "nutritionCalls": [
+        {
+          "meal": "two eggs",
+          "ms": 8229,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

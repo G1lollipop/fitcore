@@ -1,0 +1,118 @@
+{
+  "evaluatedAt": "2026-11-26T18:21:28.297Z",
+  "args": {
+    "live": true,
+    "split": "holdout",
+    "subset": false,
+    "ids": [
+      "holdout_bench_sets"
+    ],
+    "tag": "baseline-holdout",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 3,
+    "qwenLate": false
+  },
+  "promptHash": "cc22aaed7d14b893",
+  "parserQwenBudgetMs": null,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 0,
+      "of": 1
+    },
+    "byCategory": {
+      "workout": {
+        "understood": {
+          "n": 0,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 0,
+      "of": 1
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 0,
+      "of": 0
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 1,
+      "of": 1
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 0
+    }
+  },
+  "scores": [
+    {
+      "id": "holdout_bench_sets",
+      "split": "holdout",
+      "category": "workout",
+      "input": "4 sets of 8 bench press",
+      "outcome": "nothing_saved",
+      "error": "AI_UNAVAILABLE",
+      "savedItems": [],
+      "understood": false,
+      "itemsComplete": false,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "bench press",
+          "kind": "workout",
+          "status": "missing",
+          "quantityChecked": false,
+          "quantityOk": true
+        }
+      ],
+      "failures": [
+        "nothing saved (AI_UNAVAILABLE)"
+      ],
+      "source": "live",
+      "model": null,
+      "splitMs": 75019,
+      "nutritionCalls": []
+    }
+  ]
+}

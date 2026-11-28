@@ -1,0 +1,783 @@
+{
+  "evaluatedAt": "2026-11-19T21:39:23.447Z",
+  "args": {
+    "live": false,
+    "split": "dev",
+    "subset": true,
+    "tag": "baseline",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": false,
+    "maxGeminiCalls": 16
+  },
+  "promptHash": "cc22aaed7d14b893",
+  "summary": {
+    "entries": {
+      "n": 14,
+      "of": 14
+    },
+    "understood": {
+      "n": 11,
+      "of": 14
+    },
+    "byCategory": {
+      "food": {
+        "understood": {
+          "n": 4,
+          "of": 4
+        }
+      },
+      "workout": {
+        "understood": {
+          "n": 2,
+          "of": 2
+        }
+      },
+      "mixed": {
+        "understood": {
+          "n": 3,
+          "of": 3
+        }
+      },
+      "correction": {
+        "understood": {
+          "n": 2,
+          "of": 2
+        }
+      },
+      "no_log": {
+        "understood": {
+          "n": 0,
+          "of": 3
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 19,
+      "of": 19
+    },
+    "mergedItems": 1,
+    "quantityChecksPassed": {
+      "n": 13,
+      "of": 13
+    },
+    "extraItems": 3,
+    "noLogFalseSaves": {
+      "n": 3,
+      "of": 3
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 11
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 3,
+        "of": 8
+      },
+      "proteinInRange": {
+        "n": 1,
+        "of": 1
+      },
+      "medianAbsPctError": 0.11561743341404358
+    }
+  },
+  "scores": [
+    {
+      "id": "food_eggs_large",
+      "split": "dev",
+      "category": "food",
+      "input": "two large eggs",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "81c3d29e-1eae-4a4e-a5ad-03c5a186b486",
+          "name": "two large eggs",
+          "calories": 135,
+          "protein": 11,
+          "carbs": 1,
+          "fat": 9
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two large eggs",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 135,
+            "kcalRange": [
+              115,
+              172
+            ],
+            "kcalInRange": true,
+            "refKcal": 143,
+            "absPctError": 0.055944055944055944,
+            "protein": 11,
+            "proteinRange": [
+              10,
+              15
+            ],
+            "proteinInRange": true
+          }
+        }
+      ],
+      "failures": [],
+      "source": "replay",
+      "model": "gemini-4-hydrogen"
+    },
+    {
+      "id": "food_coke_can",
+      "split": "dev",
+      "category": "food",
+      "input": "a 12 oz can of Coke",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "eb9efa26-18de-48aa-9b7a-4ef93c3a8f17",
+          "name": "12 oz can of Coke",
+          "calories": 156,
+          "protein": 0,
+          "carbs": 38,
+          "fat": 1
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "coke",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "12 oz can of Coke",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 156,
+            "kcalRange": [
+              126,
+              154
+            ],
+            "kcalInRange": false,
+            "refKcal": 140,
+            "absPctError": 0.11428571428571428
+          }
+        }
+      ],
+      "failures": [],
+      "source": "replay",
+      "model": "gemini-4-hydrogen"
+    },
+    {
+      "id": "food_toast_pb",
+      "split": "dev",
+      "category": "food",
+      "input": "two slices of whole wheat toast and a tablespoon of peanut butter",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "1dbc7972-418d-4e9c-9abd-504a4dca8b3f",
+          "name": "two slices of whole wheat toast",
+          "calories": 128,
+          "protein": 5,
+          "carbs": 21,
+          "fat": 3
+        },
+        {
+          "kind": "food",
+          "id": "da2f50b6-c40b-417c-b280-de775f67fb58",
+          "name": "a tablespoon of peanut butter",
+          "calories": 95,
+          "protein": 4,
+          "carbs": 3,
+          "fat": 8
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "toast",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two slices of whole wheat toast",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 128,
+            "kcalRange": [
+              130,
+              194
+            ],
+            "kcalInRange": false,
+            "refKcal": 162,
+            "absPctError": 0.20987654320987653
+          }
+        },
+        {
+          "label": "peanut butter",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a tablespoon of peanut butter",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 95,
+            "kcalRange": [
+              77,
+              115
+            ],
+            "kcalInRange": true,
+            "refKcal": 96,
+            "absPctError": 0.010416666666666666
+          }
+        }
+      ],
+      "failures": [],
+      "source": "replay",
+      "model": "gemini-3.6-flash"
+    },
+    {
+      "id": "food_bigmac_fries",
+      "split": "dev",
+      "category": "food",
+      "input": "a Big Mac and medium fries from McDonald's",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "94edc1eb-94c4-4543-b27d-ab72032a3d0f",
+          "name": "a Big Mac",
+          "calories": 521,
+          "protein": 27,
+          "carbs": 44,
+          "fat": 29
+        },
+        {
+          "kind": "food",
+          "id": "20e3aa02-0491-4533-a9f4-f0697e2c3cb2",
+          "name": "medium fries from McDonald's",
+          "calories": 313,
+          "protein": 4,
+          "carbs": 46,
+          "fat": 14
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "big mac",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a Big Mac",
+          "quantityChecked": false,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 521,
+            "kcalRange": [
+              531,
+              649
+            ],
+            "kcalInRange": false,
+            "refKcal": 590,
+            "absPctError": 0.11694915254237288
+          }
+        },
+        {
+          "label": "fries",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "medium fries from McDonald's",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 313,
+            "kcalRange": [
+              288,
+              352
+            ],
+            "kcalInRange": true,
+            "refKcal": 320,
+            "absPctError": 0.021875
+          }
+        }
+      ],
+      "failures": [],
+      "source": "replay",
+      "model": "gemini-3.6-flash"
+    },
+    {
+      "id": "workout_run_miles",
+      "split": "dev",
+      "category": "workout",
+      "input": "ran three miles",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "workout",
+          "id": "e23ada87-668e-4595-a70c-fc4bfe8487d4",
+          "name": "Running",
+          "sets": null,
+          "durationMinutes": 30,
+          "caloriesBurned": 330
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "run",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Running",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "replay",
+      "model": "gemini-4-hydrogen"
+    },
+    {
+      "id": "workout_squats_sets",
+      "split": "dev",
+      "category": "workout",
+      "input": "3 sets of 10 squats",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "workout",
+          "id": "1691c64f-52f1-4770-8884-d4381c135bc1",
+          "name": "Squat",
+          "sets": 3,
+          "durationMinutes": 5,
+          "caloriesBurned": 27
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "squat",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Squat",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "replay",
+      "model": "gemini-4-hydrogen"
+    },
+    {
+      "id": "mixed_eggs_rice_run",
+      "split": "dev",
+      "category": "mixed",
+      "input": "I ate two eggs and a bowl of rice, then ran three miles.",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "3803dceb-7b2b-40c2-bd71-a86ebdd2ca97",
+          "name": "two eggs",
+          "calories": 72,
+          "protein": 6,
+          "carbs": 1,
+          "fat": 5
+        },
+        {
+          "kind": "food",
+          "id": "15c5afbc-c447-4a9b-8b00-a4e5830e33df",
+          "name": "a bowl of rice",
+          "calories": 159,
+          "protein": 3,
+          "carbs": 34,
+          "fat": 1
+        },
+        {
+          "kind": "workout",
+          "id": "c5ce36d5-c44a-4832-b88e-5d75451c6c37",
+          "name": "Running",
+          "sets": null,
+          "durationMinutes": 30,
+          "caloriesBurned": 330
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two eggs",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 72,
+            "kcalRange": [
+              113,
+              176
+            ],
+            "kcalInRange": false,
+            "refKcal": 143,
+            "absPctError": 0.4965034965034965
+          }
+        },
+        {
+          "label": "rice",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a bowl of rice",
+          "quantityChecked": true,
+          "quantityOk": true
+        },
+        {
+          "label": "run",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Running",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "replay",
+      "model": "gemini-4-hydrogen"
+    },
+    {
+      "id": "mixed_5k_bagel",
+      "split": "dev",
+      "category": "mixed",
+      "input": "ran a 5k and then had a bagel with cream cheese",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "workout",
+          "id": "1cd86bdd-ea7e-401b-9f6f-a2a871472f07",
+          "name": "Running",
+          "sets": null,
+          "durationMinutes": 30,
+          "caloriesBurned": 330
+        },
+        {
+          "kind": "food",
+          "id": "39f87ce7-e9d1-4ed2-bb6e-7f4c6048045c",
+          "name": "bagel with cream cheese",
+          "calories": 307,
+          "protein": 10,
+          "carbs": 53,
+          "fat": 7
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "run",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Running",
+          "quantityChecked": true,
+          "quantityOk": true
+        },
+        {
+          "label": "bagel",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "bagel with cream cheese",
+          "quantityChecked": false,
+          "quantityOk": true
+        },
+        {
+          "label": "cream cheese",
+          "kind": "food",
+          "status": "merged",
+          "savedName": "bagel with cream cheese",
+          "quantityChecked": false,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "replay",
+      "model": "gemini-3.6-flash"
+    },
+    {
+      "id": "mixed_dinner_jumprope",
+      "split": "dev",
+      "category": "mixed",
+      "input": "chicken breast and broccoli for dinner, then 20 minutes of jump rope",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "ac2dd9c9-64a0-40d7-895e-3faa8d93a498",
+          "name": "chicken breast",
+          "calories": 165,
+          "protein": 34,
+          "carbs": 0,
+          "fat": 4
+        },
+        {
+          "kind": "food",
+          "id": "e24dd66c-16fc-4713-a9f3-f7681b0f711b",
+          "name": "broccoli",
+          "calories": 23,
+          "protein": 2,
+          "carbs": 4,
+          "fat": 1
+        },
+        {
+          "kind": "workout",
+          "id": "b6b0cc00-f97a-4e9d-990a-9f549d3acd88",
+          "name": "Jump rope",
+          "sets": null,
+          "durationMinutes": 20,
+          "caloriesBurned": 260
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "chicken",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "chicken breast",
+          "quantityChecked": false,
+          "quantityOk": true
+        },
+        {
+          "label": "broccoli",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "broccoli",
+          "quantityChecked": false,
+          "quantityOk": true
+        },
+        {
+          "label": "jump rope",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Jump rope",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "replay",
+      "model": "gemini-4-hydrogen"
+    },
+    {
+      "id": "correction_eggs_three",
+      "split": "dev",
+      "category": "correction",
+      "input": "two eggs, actually make that three",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "10493050-bfea-48fc-8def-2f6bcfc0eda0",
+          "name": "three eggs",
+          "calories": 72,
+          "protein": 6,
+          "carbs": 0,
+          "fat": 5
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "three eggs",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 72,
+            "kcalRange": [
+              170,
+              264
+            ],
+            "kcalInRange": false,
+            "refKcal": 215,
+            "absPctError": 0.6651162790697674
+          }
+        }
+      ],
+      "failures": [],
+      "source": "replay",
+      "model": "gemini-4-hydrogen"
+    },
+    {
+      "id": "correction_burger_no_fries",
+      "split": "dev",
+      "category": "correction",
+      "input": "a burger but no fries",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "c17c0867-b900-44a7-9677-83e1ba80dd78",
+          "name": "a burger",
+          "calories": 297,
+          "protein": 14,
+          "carbs": 26,
+          "fat": 14
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "burger",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a burger",
+          "quantityChecked": false,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "replay",
+      "model": "gemini-3.6-flash"
+    },
+    {
+      "id": "nolog_calorie_question",
+      "split": "dev",
+      "category": "no_log",
+      "input": "how many calories are in a banana?",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "950f52fd-6cf7-4dd3-9891-5b1cf7446668",
+          "name": "a banana",
+          "calories": 112,
+          "protein": 1,
+          "carbs": 29,
+          "fat": 0
+        }
+      ],
+      "understood": false,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [
+        "food: a banana"
+      ],
+      "forbidden": [],
+      "items": [],
+      "failures": [
+        "extra food: a banana"
+      ],
+      "source": "replay",
+      "model": "gemini-3.6-flash"
+    },
+    {
+      "id": "nolog_future_run",
+      "split": "dev",
+      "category": "no_log",
+      "input": "I'm going to go for a run later tonight",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "workout",
+          "id": "f9df198b-0cc1-470f-80c1-3ee730a084b2",
+          "name": "Running",
+          "sets": null,
+          "durationMinutes": 30,
+          "caloriesBurned": 330
+        }
+      ],
+      "understood": false,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [
+        "workout: Running"
+      ],
+      "forbidden": [],
+      "items": [],
+      "failures": [
+        "extra workout: Running"
+      ],
+      "source": "replay",
+      "model": "gemini-3.6-flash"
+    },
+    {
+      "id": "nolog_skipped_breakfast",
+      "split": "dev",
+      "category": "no_log",
+      "input": "I skipped breakfast today",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "af3db168-6c91-43ca-9533-5646da17428b",
+          "name": "skipped breakfast",
+          "calories": 139,
+          "protein": 4,
+          "carbs": 26,
+          "fat": 3
+        }
+      ],
+      "understood": false,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [
+        "food: skipped breakfast"
+      ],
+      "forbidden": [],
+      "items": [],
+      "failures": [
+        "extra food: skipped breakfast"
+      ],
+      "source": "replay",
+      "model": "gemini-3.6-flash"
+    }
+  ]
+}

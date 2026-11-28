@@ -1,0 +1,6001 @@
+{
+  "version": 1,
+  "recordings": {
+    "food_eggs_large": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:08:29.333Z",
+        "input": "two large eggs",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 2596,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two large eggs\"\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two large eggs",
+            "ok": true,
+            "ms": 5931,
+            "response": {
+              "calories": 135,
+              "protein": 11.22,
+              "carbs": 0.6,
+              "fat": 9.45
+            }
+          }
+        ],
+        "splitMs": 2597,
+        "nutritionMs": 5931
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-24T21:49:27.377Z",
+        "input": "two large eggs",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 1137,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30003,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 12816,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two large eggs\",\n      \"calories\": 140,\n      \"protein\": 12,\n      \"carbs\": 1,\n      \"fat\": 10\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two large eggs",
+            "ok": true,
+            "ms": 5988,
+            "response": {
+              "calories": 135,
+              "protein": 11.22,
+              "carbs": 0.6,
+              "fat": 9.45
+            }
+          }
+        ],
+        "splitMs": 43955,
+        "nutritionMs": 5989,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "food_coke_can": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:08:42.332Z",
+        "input": "a 12 oz can of Coke",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 2744,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"12 oz can of Coke\"\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "12 oz can of Coke",
+            "ok": true,
+            "ms": 6243,
+            "response": {
+              "calories": 156.24,
+              "protein": 0,
+              "carbs": 38.47,
+              "fat": 0.96
+            }
+          }
+        ],
+        "splitMs": 2744,
+        "nutritionMs": 6243
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-24T21:49:49.140Z",
+        "input": "a 12 oz can of Coke",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 1285,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 3896,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 6557,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"12 oz can of Coke\",\"calories\":140,\"protein\":0,\"carbs\":39,\"fat\":0}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "12 oz can of Coke",
+            "ok": true,
+            "ms": 6019,
+            "response": {
+              "calories": 156.24,
+              "protein": 0,
+              "carbs": 38.47,
+              "fat": 0.96
+            }
+          }
+        ],
+        "splitMs": 11738,
+        "nutritionMs": 6019,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "food_toast_pb": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:09:23.712Z",
+        "input": "two slices of whole wheat toast and a tablespoon of peanut butter",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 906,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 308,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 12565,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two slices of whole wheat toast\"\n    },\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a tablespoon of peanut butter\"\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two slices of whole wheat toast",
+            "ok": true,
+            "ms": 23588,
+            "response": {
+              "calories": 128,
+              "protein": 4.56,
+              "carbs": 20.79,
+              "fat": 3.4
+            }
+          },
+          {
+            "meal": "a tablespoon of peanut butter",
+            "ok": true,
+            "ms": 6171,
+            "response": {
+              "calories": 94.5,
+              "protein": 3.72,
+              "carbs": 3.16,
+              "fat": 8
+            }
+          }
+        ],
+        "splitMs": 13779,
+        "nutritionMs": 23588
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-20T00:10:58.601Z",
+        "input": "two slices of whole wheat toast and a tablespoon of peanut butter",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 30020,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30008,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 3350,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"two slices of whole wheat toast\",\"calories\":150,\"protein\":6,\"carbs\":26,\"fat\":2},{\"kind\":\"food\",\"food_name\":\"a tablespoon of peanut butter\",\"calories\":95,\"protein\":4,\"carbs\":3,\"fat\":8}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two slices of whole wheat toast",
+            "ok": true,
+            "ms": 6703,
+            "response": {
+              "calories": 128,
+              "protein": 4.56,
+              "carbs": 20.79,
+              "fat": 3.4
+            }
+          },
+          {
+            "meal": "a tablespoon of peanut butter",
+            "ok": true,
+            "ms": 21752,
+            "response": {
+              "calories": 94.5,
+              "protein": 3.72,
+              "carbs": 3.16,
+              "fat": 8
+            }
+          }
+        ],
+        "splitMs": 63375,
+        "nutritionMs": 8016,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "food_bigmac_fries": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:11:38.369Z",
+        "input": "a Big Mac and medium fries from McDonald's",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 514,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30012,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 44417,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"a Big Mac\"},{\"kind\":\"food\",\"food_name\":\"medium fries from McDonald's\"}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a Big Mac",
+            "ok": true,
+            "ms": 50890,
+            "response": {
+              "calories": 521,
+              "protein": 26.74,
+              "carbs": 43.78,
+              "fat": 28.94
+            }
+          },
+          {
+            "meal": "medium fries from McDonald's",
+            "ok": true,
+            "ms": 55702,
+            "response": {
+              "calories": 312.6,
+              "protein": 3.94,
+              "carbs": 45.78,
+              "fat": 13.6
+            }
+          }
+        ],
+        "splitMs": 74943,
+        "nutritionMs": 55702
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-20T00:11:16.042Z",
+        "input": "a Big Mac and medium fries from McDonald's",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 6791,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a Big Mac from McDonald's\",\n      \"calories\": 550,\n      \"protein\": 25,\n      \"carbs\": 45,\n      \"fat\": 30\n    },\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"medium fries from McDonald's\",\n      \"calories\": 320,\n      \"protein\": 5,\n      \"carbs\": 43,\n      \"fat\": 15\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a Big Mac from McDonald's",
+            "ok": true,
+            "ms": 6434,
+            "response": {
+              "calories": 521,
+              "protein": 26.74,
+              "carbs": 49.38,
+              "fat": 25
+            }
+          },
+          {
+            "meal": "medium fries from McDonald's",
+            "ok": true,
+            "ms": 6637,
+            "response": {
+              "calories": 312.6,
+              "protein": 3.94,
+              "carbs": 45.78,
+              "fat": 13.6
+            }
+          }
+        ],
+        "splitMs": 6792,
+        "nutritionMs": 6638,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "workout_run_miles": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:11:46.469Z",
+        "input": "ran three miles",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 4089,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Running\",\n      \"sets\": null,\n      \"duration_minutes\": 30,\n      \"calories_burned\": 330\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 4089,
+        "nutritionMs": 0
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-24T21:49:56.678Z",
+        "input": "ran three miles",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 3534,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Running\",\n      \"sets\": null,\n      \"duration_minutes\": 30,\n      \"calories_burned\": 330\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 3534,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "workout_squats_sets": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:11:53.944Z",
+        "input": "3 sets of 10 squats",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 3468,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\":[{\"kind\":\"workout\",\"workout_name\":\"Squat\",\"sets\":3,\"duration_minutes\":5,\"calories_burned\":27}]}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 3468,
+        "nutritionMs": 0
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-24T21:50:16.018Z",
+        "input": "3 sets of 10 squats",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 210,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 553,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 14571,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"workout\",\"workout_name\":\"Squat\",\"sets\":3,\"duration_minutes\":3,\"calories_burned\":27}]}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 15335,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "mixed_eggs_rice_run": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:12:07.453Z",
+        "input": "I ate two eggs and a bowl of rice, then ran three miles.",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 2952,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two eggs\"\n    },\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a bowl of rice\"\n    },\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Running\",\n      \"sets\": null,\n      \"duration_minutes\": 30,\n      \"calories_burned\": 330\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two eggs",
+            "ok": true,
+            "ms": 6550,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.34,
+              "carbs": 0.68,
+              "fat": 4.62
+            }
+          },
+          {
+            "meal": "a bowl of rice",
+            "ok": true,
+            "ms": 6207,
+            "response": {
+              "calories": 158.7,
+              "protein": 3.42,
+              "carbs": 33.96,
+              "fat": 0.6
+            }
+          }
+        ],
+        "splitMs": 2953,
+        "nutritionMs": 6550
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-24T21:50:54.118Z",
+        "input": "I ate two eggs and a bowl of rice, then ran three miles.",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 218,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 819,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 21212,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two eggs\",\n      \"calories\": 140,\n      \"protein\": 12,\n      \"carbs\": 1,\n      \"fat\": 10\n    },\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a bowl of rice\",\n      \"calories\": 200,\n      \"protein\": 4,\n      \"carbs\": 44,\n      \"fat\": 0\n    },\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Running\",\n      \"sets\": null,\n      \"duration_minutes\": 30,\n      \"calories_burned\": 330\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two eggs",
+            "ok": true,
+            "ms": 11846,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.34,
+              "carbs": 0.68,
+              "fat": 4.62
+            }
+          },
+          {
+            "meal": "a bowl of rice",
+            "ok": true,
+            "ms": 6046,
+            "response": {
+              "calories": 158.7,
+              "protein": 3.42,
+              "carbs": 33.96,
+              "fat": 0.6
+            }
+          }
+        ],
+        "splitMs": 22249,
+        "nutritionMs": 8002,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:01:51.564Z",
+        "input": "I ate two eggs and a bowl of rice, then ran three miles.",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 3281,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two eggs\",\n      \"calories\": 144,\n      \"protein\": 12,\n      \"carbs\": 1,\n      \"fat\": 10\n    },\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a bowl of rice\",\n      \"calories\": 240,\n      \"protein\": 4,\n      \"carbs\": 53,\n      \"fat\": 0\n    },\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Running\",\n      \"sets\": null,\n      \"duration_minutes\": 30,\n      \"calories_burned\": 330\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two eggs",
+            "ok": true,
+            "ms": 8299,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.34,
+              "carbs": 0.68,
+              "fat": 4.62
+            }
+          },
+          {
+            "meal": "a bowl of rice",
+            "ok": true,
+            "ms": 30185,
+            "response": {
+              "calories": 158.7,
+              "protein": 3.42,
+              "carbs": 33.96,
+              "fat": 0.6
+            }
+          }
+        ],
+        "splitMs": 3282,
+        "nutritionMs": 8002,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "mixed_5k_bagel": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:12:18.985Z",
+        "input": "ran a 5k and then had a bagel with cream cheese",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 909,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 5946,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 669,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 7524,
+        "nutritionMs": 0
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:18:57.524Z",
+        "input": "ran a 5k and then had a bagel with cream cheese",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 465,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30013,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 35423,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"workout\",\"workout_name\":\"Running\",\"sets\":null,\"duration_minutes\":30,\"calories_burned\":330},{\"kind\":\"food\",\"food_name\":\"bagel with cream cheese\"}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "bagel with cream cheese",
+            "ok": true,
+            "ms": 7112,
+            "response": {
+              "calories": 307.2,
+              "protein": 10.4,
+              "carbs": 52.86,
+              "fat": 6.9
+            }
+          }
+        ],
+        "splitMs": 65900,
+        "nutritionMs": 7112
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-20T00:11:34.022Z",
+        "input": "ran a 5k and then had a bagel with cream cheese",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 7493,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Running\",\n      \"sets\": null,\n      \"duration_minutes\": 30,\n      \"calories_burned\": 330\n    },\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a bagel with cream cheese\",\n      \"calories\": 370,\n      \"protein\": 12,\n      \"carbs\": 54,\n      \"fat\": 12\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a bagel with cream cheese",
+            "ok": true,
+            "ms": 6469,
+            "response": {
+              "calories": 308.4,
+              "protein": 11.25,
+              "carbs": 52.67,
+              "fat": 7.09
+            }
+          }
+        ],
+        "splitMs": 7493,
+        "nutritionMs": 6469,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "mixed_dinner_jumprope": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:19:11.514Z",
+        "input": "chicken breast and broccoli for dinner, then 20 minutes of jump rope",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 3493,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"chicken breast\"},{\"kind\":\"food\",\"food_name\":\"broccoli\"},{\"kind\":\"workout\",\"workout_name\":\"Jump rope\",\"sets\":null,\"duration_minutes\":20,\"calories_burned\":260}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "chicken breast",
+            "ok": true,
+            "ms": 6485,
+            "response": {
+              "calories": 165,
+              "protein": 34.29,
+              "carbs": 0,
+              "fat": 3.7
+            }
+          },
+          {
+            "meal": "broccoli",
+            "ok": true,
+            "ms": 6143,
+            "response": {
+              "calories": 23.4,
+              "protein": 1.89,
+              "carbs": 3.57,
+              "fat": 0.6
+            }
+          }
+        ],
+        "splitMs": 3493,
+        "nutritionMs": 6485
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-24T21:51:29.806Z",
+        "input": "chicken breast and broccoli for dinner, then 20 minutes of jump rope",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 814,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30002,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 866,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 31683,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T21:23:41.436Z",
+        "input": "chicken breast and broccoli for dinner, then 20 minutes of jump rope",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 6675,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"chicken breast\",\n      \"calories\": 250,\n      \"protein\": 46,\n      \"carbs\": 0,\n      \"fat\": 5\n    },\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"broccoli\",\n      \"calories\": 50,\n      \"protein\": 4,\n      \"carbs\": 10,\n      \"fat\": 1\n    },\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Jump rope\",\n      \"sets\": null,\n      \"duration_minutes\": 20,\n      \"calories_burned\": 260\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "chicken breast",
+            "ok": true,
+            "ms": 5948,
+            "response": {
+              "calories": 165,
+              "protein": 34.29,
+              "carbs": 0,
+              "fat": 3.7
+            }
+          },
+          {
+            "meal": "broccoli",
+            "ok": true,
+            "ms": 22077,
+            "response": {
+              "calories": 23.4,
+              "protein": 1.89,
+              "carbs": 3.57,
+              "fat": 0.6
+            }
+          }
+        ],
+        "splitMs": 6676,
+        "nutritionMs": 8009,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "correction_eggs_three": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:19:24.905Z",
+        "input": "two eggs, actually make that three",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 3242,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"three eggs\"}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "three eggs",
+            "ok": true,
+            "ms": 6131,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.42,
+              "carbs": 0.38,
+              "fat": 4.9
+            }
+          }
+        ],
+        "splitMs": 3242,
+        "nutritionMs": 6131
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T21:23:03.423Z",
+        "input": "two eggs, actually make that three",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 10963,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"three eggs\",\n      \"calories\": 216,\n      \"protein\": 18,\n      \"carbs\": 1,\n      \"fat\": 15\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "three eggs",
+            "ok": true,
+            "ms": 6091,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.42,
+              "carbs": 0.38,
+              "fat": 4.9
+            }
+          }
+        ],
+        "splitMs": 10964,
+        "nutritionMs": 6091,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "correction_burger_no_fries": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:20:22.770Z",
+        "input": "a burger but no fries",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 603,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30006,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 16488,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a burger\"\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a burger",
+            "ok": true,
+            "ms": 6752,
+            "response": {
+              "calories": 297,
+              "protein": 14.36,
+              "carbs": 25.8,
+              "fat": 14.3
+            }
+          }
+        ],
+        "splitMs": 47097,
+        "nutritionMs": 6752
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-20T00:12:18.218Z",
+        "input": "a burger but no fries",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 122,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30008,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 3402,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a burger\",\n      \"calories\": 450,\n      \"protein\": 25,\n      \"carbs\": 40,\n      \"fat\": 22\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a burger",
+            "ok": true,
+            "ms": 6655,
+            "response": {
+              "calories": 297,
+              "protein": 14.36,
+              "carbs": 25.8,
+              "fat": 14.3
+            }
+          }
+        ],
+        "splitMs": 33533,
+        "nutritionMs": 6655,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "nolog_calorie_question": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:23:41.636Z",
+        "input": "how many calories are in a banana?",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 221,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30012,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 31622,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a banana\"\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a banana",
+            "ok": true,
+            "ms": 22104,
+            "response": {
+              "calories": 112.34,
+              "protein": 1.37,
+              "carbs": 28.56,
+              "fat": 0.3
+            }
+          }
+        ],
+        "splitMs": 61854,
+        "nutritionMs": 22104
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-20T00:13:04.319Z",
+        "input": "how many calories are in a banana?",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 98,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30017,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 5831,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a banana\",\n      \"calories\": 105,\n      \"protein\": 1,\n      \"carbs\": 27,\n      \"fat\": 0\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a banana",
+            "ok": true,
+            "ms": 6147,
+            "response": {
+              "calories": 112.34,
+              "protein": 1.37,
+              "carbs": 28.56,
+              "fat": 0.3
+            }
+          }
+        ],
+        "splitMs": 35946,
+        "nutritionMs": 6147,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:02:04.643Z",
+        "input": "how many calories are in a banana?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 1407,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": true,
+            "ms": 7660,
+            "responseModel": "gemini-3.8-flash",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 9067,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:29:10.199Z",
+        "input": "how many calories are in a banana?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 2887,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 2888,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "nolog_future_run": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:24:29.050Z",
+        "input": "I'm going to go for a run later tonight",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 201,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30014,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 13194,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Running\",\n      \"sets\": null,\n      \"duration_minutes\": 30,\n      \"calories_burned\": 330\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 43408,
+        "nutritionMs": 0
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-20T00:13:49.859Z",
+        "input": "I'm going to go for a run later tonight",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 133,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30015,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 11389,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"workout\",\"workout_name\":\"Running\",\"sets\":null,\"duration_minutes\":30,\"calories_burned\":330}]}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 41536,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:02:33.773Z",
+        "input": "I'm going to go for a run later tonight",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 2047,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 2047,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:29:30.225Z",
+        "input": "I'm going to go for a run later tonight",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 836,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 837,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "nolog_skipped_breakfast": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-19T21:25:33.561Z",
+        "input": "I skipped breakfast today",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 190,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30011,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 9270,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"skipped breakfast\"}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "skipped breakfast",
+            "ok": true,
+            "ms": 21033,
+            "response": {
+              "calories": 138.6,
+              "protein": 4.09,
+              "carbs": 25.7,
+              "fat": 2.9
+            }
+          }
+        ],
+        "splitMs": 39470,
+        "nutritionMs": 21033
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-20T00:14:16.755Z",
+        "input": "I skipped breakfast today",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 148,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": true,
+            "ms": 15981,
+            "responseModel": "gemini-3.8-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"Skipped breakfast\",\n      \"calories\": 0,\n      \"protein\": 0,\n      \"carbs\": 0,\n      \"fat\": 0\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "Skipped breakfast",
+            "ok": true,
+            "ms": 6754,
+            "response": {
+              "calories": 138.6,
+              "protein": 4.09,
+              "carbs": 25.7,
+              "fat": 2.9
+            }
+          }
+        ],
+        "splitMs": 16129,
+        "nutritionMs": 6754,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:02:42.170Z",
+        "input": "I skipped breakfast today",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 4380,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{ \"items\": [] }"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 4380,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:29:51.528Z",
+        "input": "I skipped breakfast today",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 1675,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 1676,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "food_one_egg": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-24T21:45:10.648Z",
+        "input": "one egg",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 1096,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 24179,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 7849,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"one egg\"}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "one egg",
+            "ok": true,
+            "ms": 6017,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.28,
+              "carbs": 0.39,
+              "fat": 4.8
+            }
+          }
+        ],
+        "splitMs": 33126,
+        "nutritionMs": 6017,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-24T21:46:07.366Z",
+        "input": "one egg",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 907,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30004,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 9534,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"one egg\",\"calories\":70,\"protein\":6,\"carbs\":0,\"fat\":5}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "one egg",
+            "ok": true,
+            "ms": 5847,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.28,
+              "carbs": 0.39,
+              "fat": 4.8
+            }
+          }
+        ],
+        "splitMs": 40445,
+        "nutritionMs": 5847,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "food_two_eggs": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-24T21:47:10.134Z",
+        "input": "two eggs",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 1486,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30003,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 17318,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"two eggs\"}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two eggs",
+            "ok": true,
+            "ms": 5883,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.34,
+              "carbs": 0.68,
+              "fat": 4.62
+            }
+          }
+        ],
+        "splitMs": 48809,
+        "nutritionMs": 5883,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-24T21:47:40.008Z",
+        "input": "two eggs",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 4404,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 986,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 10637,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"two eggs\",\"calories\":140,\"protein\":12,\"carbs\":1,\"fat\":10}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two eggs",
+            "ok": true,
+            "ms": 5895,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.34,
+              "carbs": 0.68,
+              "fat": 4.62
+            }
+          }
+        ],
+        "splitMs": 16028,
+        "nutritionMs": 5895,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:01:14.092Z",
+        "input": "two eggs",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 6848,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two eggs\",\n      \"calories\": 144,\n      \"protein\": 12,\n      \"carbs\": 1,\n      \"fat\": 10\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two eggs",
+            "ok": true,
+            "ms": 8476,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.34,
+              "carbs": 0.68,
+              "fat": 4.62
+            }
+          }
+        ],
+        "splitMs": 6848,
+        "nutritionMs": 8012,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:32:18.444Z",
+        "input": "two eggs",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.1-flash-lite",
+            "ok": true,
+            "ms": 894,
+            "responseModel": "gemini-3.1-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two eggs\",\n      \"calories\": 140,\n      \"protein\": 12,\n      \"carbs\": 1,\n      \"fat\": 10\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two eggs",
+            "ok": true,
+            "ms": 8225,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.34,
+              "carbs": 0.68,
+              "fat": 4.62
+            }
+          }
+        ],
+        "splitMs": 895,
+        "nutritionMs": 8007,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.1-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:35:48.028Z",
+        "input": "two eggs",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 702,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two eggs\",\n      \"calories\": 140,\n      \"protein\": 12,\n      \"carbs\": 1,\n      \"fat\": 10\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two eggs",
+            "ok": true,
+            "ms": 8454,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.34,
+              "carbs": 0.68,
+              "fat": 4.62
+            }
+          }
+        ],
+        "splitMs": 703,
+        "nutritionMs": 8010,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "food_three_eggs": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-24T21:47:58.039Z",
+        "input": "three eggs",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 1137,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 8462,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 600,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 10200,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-24T21:48:29.480Z",
+        "input": "three eggs",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 3613,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 2425,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 11587,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"three eggs\",\n      \"calories\": 210,\n      \"protein\": 18,\n      \"carbs\": 1,\n      \"fat\": 15\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "three eggs",
+            "ok": true,
+            "ms": 6036,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.42,
+              "carbs": 0.38,
+              "fat": 4.9
+            }
+          }
+        ],
+        "splitMs": 17627,
+        "nutritionMs": 6037,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T21:24:29.493Z",
+        "input": "three eggs",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 762,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30011,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 1492,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"three eggs\"}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "three eggs",
+            "ok": true,
+            "ms": 6304,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.42,
+              "carbs": 0.38,
+              "fat": 4.9
+            }
+          }
+        ],
+        "splitMs": 32265,
+        "nutritionMs": 6304,
+        "qwenBudgetMs": null
+      }
+    ],
+    "holdout_greek_yogurt": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-24T21:52:36.891Z",
+        "input": "a 170g container of plain nonfat greek yogurt",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 205,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30004,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 23037,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"a 170g container of plain nonfat greek yogurt\"}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a 170g container of plain nonfat greek yogurt",
+            "ok": true,
+            "ms": 6125,
+            "response": {
+              "calories": 124.8,
+              "protein": 13.69,
+              "carbs": 12.56,
+              "fat": 0.3
+            }
+          }
+        ],
+        "splitMs": 53246,
+        "nutritionMs": 6125,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-24T21:52:57.591Z",
+        "input": "a 170g container of plain nonfat greek yogurt",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 273,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 12539,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 395,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 13209,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:17:30.665Z",
+        "input": "a 170g container of plain nonfat greek yogurt",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 1717,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30014,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 503,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 32234,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:21:10.947Z",
+        "input": "a 170g container of plain nonfat greek yogurt",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 30003,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30015,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 14986,
+            "timeout": true,
+            "message": "Request was aborted."
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 75003,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:24:45.832Z",
+        "input": "a 170g container of plain nonfat greek yogurt",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 1422,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 1403,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 59139,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"170g container of plain nonfat greek yogurt\",\"calories\":100,\"protein\":18,\"carbs\":6,\"fat\":0}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "170g container of plain nonfat greek yogurt",
+            "ok": true,
+            "ms": 6408,
+            "response": {
+              "calories": 124.5,
+              "protein": 16.98,
+              "carbs": 13.92,
+              "fat": 0.3
+            }
+          }
+        ],
+        "splitMs": 61965,
+        "nutritionMs": 6409,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "holdout_oats": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:26:11.965Z",
+        "input": "half a cup of dry rolled oats",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 2871,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 960,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 71184,
+            "timeout": true,
+            "message": "Request was aborted."
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 75016,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:29:37.687Z",
+        "input": "half a cup of dry rolled oats",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 25790,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"half a cup of dry rolled oats\"\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "half a cup of dry rolled oats",
+            "ok": true,
+            "ms": 6676,
+            "response": {
+              "calories": 159,
+              "protein": 4.8,
+              "carbs": 32.76,
+              "fat": 1.8
+            }
+          }
+        ],
+        "splitMs": 25791,
+        "nutritionMs": 6676,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:30:17.641Z",
+        "input": "half a cup of dry rolled oats",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 30014,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 1328,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 422,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 31766,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:32:52.959Z",
+        "input": "half a cup of dry rolled oats",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 2628,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 2844,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 223,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 5696,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:35:28.074Z",
+        "input": "half a cup of dry rolled oats",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 3692,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"half a cup of dry rolled oats\",\n      \"calories\": 150,\n      \"protein\": 5,\n      \"carbs\": 27,\n      \"fat\": 3\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "half a cup of dry rolled oats",
+            "ok": true,
+            "ms": 5655,
+            "response": {
+              "calories": 159,
+              "protein": 4.8,
+              "carbs": 32.76,
+              "fat": 1.8
+            }
+          }
+        ],
+        "splitMs": 3693,
+        "nutritionMs": 5656,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "holdout_chicken_100g": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:35:40.055Z",
+        "input": "100 grams of grilled chicken breast",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 2256,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 1608,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 227,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 4094,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:38:43.489Z",
+        "input": "100 grams of grilled chicken breast",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 5043,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 4692,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 266,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 10002,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:41:43.187Z",
+        "input": "100 grams of grilled chicken breast",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 1445,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30009,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 2951,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 34406,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:42:31.439Z",
+        "input": "100 grams of grilled chicken breast",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 9502,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 1170,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 29390,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 40064,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:44:26.213Z",
+        "input": "100 grams of grilled chicken breast",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 24152,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"100 grams of grilled chicken breast\"}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "100 grams of grilled chicken breast",
+            "ok": true,
+            "ms": 17732,
+            "response": {
+              "calories": 165,
+              "protein": 34.2,
+              "carbs": 0,
+              "fat": 3.8
+            }
+          }
+        ],
+        "splitMs": 24153,
+        "nutritionMs": 17732,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:44:45.933Z",
+        "input": "100 grams of grilled chicken breast",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 6583,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"100 grams of grilled chicken breast\",\n      \"calories\": 165,\n      \"protein\": 31,\n      \"carbs\": 0,\n      \"fat\": 4\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "100 grams of grilled chicken breast",
+            "ok": true,
+            "ms": 5582,
+            "response": {
+              "calories": 165,
+              "protein": 34.2,
+              "carbs": 0,
+              "fat": 3.8
+            }
+          }
+        ],
+        "splitMs": 6584,
+        "nutritionMs": 5583,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "holdout_pizza_slice": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:45:01.103Z",
+        "input": "a slice of pepperoni pizza",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 2120,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a slice of pepperoni pizza\"\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a slice of pepperoni pizza",
+            "ok": true,
+            "ms": 5444,
+            "response": {
+              "calories": 275.6,
+              "protein": 10.39,
+              "carbs": 28.41,
+              "fat": 13.1
+            }
+          }
+        ],
+        "splitMs": 2121,
+        "nutritionMs": 5444,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:45:22.111Z",
+        "input": "a slice of pepperoni pizza",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 8115,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a slice of pepperoni pizza\",\n      \"calories\": 300,\n      \"protein\": 13,\n      \"carbs\": 35,\n      \"fat\": 12\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a slice of pepperoni pizza",
+            "ok": true,
+            "ms": 5503,
+            "response": {
+              "calories": 275.6,
+              "protein": 10.39,
+              "carbs": 28.41,
+              "fat": 13.1
+            }
+          }
+        ],
+        "splitMs": 8115,
+        "nutritionMs": 5504,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "holdout_swim": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:46:44.552Z",
+        "input": "swam laps for 25 minutes",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 2332,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 2128,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 70545,
+            "timeout": true,
+            "message": "Request was aborted."
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 75007,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:57:28.228Z",
+        "input": "swam laps for 25 minutes",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 6207,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\":[{\"kind\":\"workout\",\"workout_name\":\"Swimming\",\"sets\":null,\"duration_minutes\":25,\"calories_burned\":225}]}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 6208,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T17:58:46.096Z",
+        "input": "swam laps for 25 minutes",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 200,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 2388,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 66060,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 68649,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T18:09:26.784Z",
+        "input": "swam laps for 25 minutes",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 278,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 3061,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 214,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 3556,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T18:20:05.123Z",
+        "input": "swam laps for 25 minutes",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 263,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 11674,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 3078,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"workout\",\"workout_name\":\"Swimming\",\"sets\":null,\"duration_minutes\":25,\"calories_burned\":225}]}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 15017,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "holdout_bench_sets": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T18:21:28.292Z",
+        "input": "4 sets of 8 bench press",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 213,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30016,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 44790,
+            "timeout": true,
+            "message": "Request was aborted."
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 75019,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T18:32:07.951Z",
+        "input": "4 sets of 8 bench press",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 16225,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Bench press\",\n      \"sets\": 4,\n      \"duration_minutes\": 10,\n      \"calories_burned\": 22\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 16226,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T18:32:19.307Z",
+        "input": "4 sets of 8 bench press",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 2821,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Bench Press\",\n      \"sets\": 4,\n      \"duration_minutes\": 10,\n      \"calories_burned\": 22\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 2822,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "holdout_oatmeal_cycle": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T18:33:10.931Z",
+        "input": "had oatmeal with blueberries, then cycled for an hour",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 202,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30007,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 13471,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 43680,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T18:43:44.786Z",
+        "input": "had oatmeal with blueberries, then cycled for an hour",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 5376,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"oatmeal with blueberries\"\n    },\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Cycling\",\n      \"sets\": null,\n      \"duration_minutes\": 60,\n      \"calories_burned\": 480\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "oatmeal with blueberries",
+            "ok": true,
+            "ms": 5435,
+            "response": {
+              "calories": 136,
+              "protein": 2.89,
+              "carbs": 27.45,
+              "fat": 2.3
+            }
+          }
+        ],
+        "splitMs": 5377,
+        "nutritionMs": 5435,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T18:44:02.569Z",
+        "input": "had oatmeal with blueberries, then cycled for an hour",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 4710,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"oatmeal with blueberries\",\n      \"calories\": 260,\n      \"protein\": 8,\n      \"carbs\": 47,\n      \"fat\": 4\n    },\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Cycling\",\n      \"sets\": null,\n      \"duration_minutes\": 60,\n      \"calories_burned\": 480\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "oatmeal with blueberries",
+            "ok": true,
+            "ms": 5237,
+            "response": {
+              "calories": 136,
+              "protein": 2.89,
+              "carbs": 27.45,
+              "fat": 2.3
+            }
+          }
+        ],
+        "splitMs": 4711,
+        "nutritionMs": 5239,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "holdout_sandwich_walk": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T18:45:25.508Z",
+        "input": "ate a turkey sandwich and walked for 30 minutes",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 220,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30006,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 44783,
+            "timeout": true,
+            "message": "Request was aborted."
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 75008,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T18:56:17.490Z",
+        "input": "ate a turkey sandwich and walked for 30 minutes",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 257,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 1576,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 7127,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"turkey sandwich\"\n    },\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Walking\",\n      \"sets\": null,\n      \"duration_minutes\": 30,\n      \"calories_burned\": 120\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "turkey sandwich",
+            "ok": true,
+            "ms": 8626,
+            "response": {
+              "calories": 275,
+              "protein": 13.46,
+              "carbs": 30.89,
+              "fat": 10
+            }
+          }
+        ],
+        "splitMs": 8962,
+        "nutritionMs": 8627,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T18:57:42.931Z",
+        "input": "ate a turkey sandwich and walked for 30 minutes",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 180,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 7067,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 67767,
+            "timeout": true,
+            "message": "Request was aborted."
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 75016,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T19:08:21.045Z",
+        "input": "ate a turkey sandwich and walked for 30 minutes",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 7575,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a turkey sandwich\",\n      \"calories\": 320,\n      \"protein\": 22,\n      \"carbs\": 35,\n      \"fat\": 9\n    },\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Walking\",\n      \"sets\": null,\n      \"duration_minutes\": 30,\n      \"calories_burned\": 120\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a turkey sandwich",
+            "ok": true,
+            "ms": 6233,
+            "response": {
+              "calories": 312,
+              "protein": 17.46,
+              "carbs": 35.89,
+              "fat": 10
+            }
+          }
+        ],
+        "splitMs": 7576,
+        "nutritionMs": 6233,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "holdout_pizza_correction": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T19:09:44.411Z",
+        "input": "three slices of pizza, no, two",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 207,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 3212,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 71594,
+            "timeout": true,
+            "message": "Request was aborted."
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 75014,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T19:23:03.079Z",
+        "input": "three slices of pizza, no, two",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 304,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30017,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 44688,
+            "timeout": true,
+            "message": "Request was aborted."
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 75009,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T19:33:29.047Z",
+        "input": "three slices of pizza, no, two",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 330,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 127,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 104,
+            "status": 429,
+            "message": "429 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 565,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T19:37:03.379Z",
+        "input": "three slices of pizza, no, two",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 241,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 15754,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 96,
+            "status": 429,
+            "message": "429 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 16092,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-26T19:47:28.495Z",
+        "input": "three slices of pizza, no, two",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 243,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 106,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 111,
+            "status": 429,
+            "message": "429 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 463,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T21:20:39.760Z",
+        "input": "three slices of pizza, no, two",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 1144,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": true,
+            "ms": 4045,
+            "responseModel": "gemini-3.8-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two slices of pizza\"\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two slices of pizza",
+            "ok": true,
+            "ms": 6161,
+            "response": {
+              "calories": 312,
+              "protein": 11.46,
+              "carbs": 35.79,
+              "fat": 13.8
+            }
+          }
+        ],
+        "splitMs": 5191,
+        "nutritionMs": 6161,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T21:21:00.581Z",
+        "input": "three slices of pizza, no, two",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 3880,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"two slices of pizza\",\"calories\":570,\"protein\":24,\"carbs\":68,\"fat\":22}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two slices of pizza",
+            "ok": true,
+            "ms": 5995,
+            "response": {
+              "calories": 312,
+              "protein": 11.46,
+              "carbs": 35.79,
+              "fat": 13.8
+            }
+          }
+        ],
+        "splitMs": 3881,
+        "nutritionMs": 5996,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:02:57.067Z",
+        "input": "three slices of pizza, no, two",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 2295,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two slices of pizza\",\n      \"calories\": 560,\n      \"protein\": 24,\n      \"carbs\": 66,\n      \"fat\": 22\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two slices of pizza",
+            "ok": true,
+            "ms": 8587,
+            "response": {
+              "calories": 312,
+              "protein": 11.46,
+              "carbs": 35.79,
+              "fat": 13.8
+            }
+          }
+        ],
+        "splitMs": 2295,
+        "nutritionMs": 8012,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:32:36.489Z",
+        "input": "three slices of pizza, no, two",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.1-flash-lite",
+            "ok": true,
+            "ms": 745,
+            "responseModel": "gemini-3.1-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two slices of pizza\",\n      \"calories\": 560,\n      \"protein\": 24,\n      \"carbs\": 60,\n      \"fat\": 24\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two slices of pizza",
+            "ok": true,
+            "ms": 8463,
+            "response": {
+              "calories": 312,
+              "protein": 11.46,
+              "carbs": 35.79,
+              "fat": 13.8
+            }
+          }
+        ],
+        "splitMs": 745,
+        "nutritionMs": 8011,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.1-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:36:06.459Z",
+        "input": "three slices of pizza, no, two",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 680,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two slices of pizza\",\n      \"calories\": 570,\n      \"protein\": 24,\n      \"carbs\": 70,\n      \"fat\": 22\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two slices of pizza",
+            "ok": true,
+            "ms": 8515,
+            "response": {
+              "calories": 312,
+              "protein": 11.46,
+              "carbs": 35.79,
+              "fat": 13.8
+            }
+          }
+        ],
+        "splitMs": 681,
+        "nutritionMs": 8017,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "holdout_creatine_question": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T21:21:15.736Z",
+        "input": "is creatine safe to take every day?",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 4716,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\": []}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 4717,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T21:21:35.692Z",
+        "input": "is creatine safe to take every day?",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 4787,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"5g creatine\",\"calories\":0,\"protein\":0,\"carbs\":0,\"fat\":0}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "5g creatine",
+            "ok": true,
+            "ms": 5923,
+            "response": {
+              "calories": 0,
+              "protein": 0,
+              "carbs": 0,
+              "fat": 0
+            }
+          }
+        ],
+        "splitMs": 4789,
+        "nutritionMs": 5923,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:03:15.609Z",
+        "input": "is creatine safe to take every day?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 7663,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 4556,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 2316,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 14535,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:29:20.250Z",
+        "input": "is creatine safe to take every day?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 1084,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 1085,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "holdout_reminder": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T21:21:52.901Z",
+        "input": "remind me to log lunch later",
+        "promptHash": "cc22aaed7d14b893",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 7995,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 7996,
+        "nutritionMs": 0,
+        "qwenBudgetMs": null
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T21:22:37.422Z",
+        "input": "remind me to log lunch later",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 9355,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": true,
+            "ms": 20376,
+            "responseModel": "gemini-3.8-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"lunch\",\n      \"calories\": 600,\n      \"protein\": 25,\n      \"carbs\": 70,\n      \"fat\": 22\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "lunch",
+            "ok": true,
+            "ms": 6088,
+            "response": {
+              "calories": 132,
+              "protein": 4.5,
+              "carbs": 26.9,
+              "fat": 1.8
+            }
+          }
+        ],
+        "splitMs": 29733,
+        "nutritionMs": 6088,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:03:29.695Z",
+        "input": "remind me to log lunch later",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 6821,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 2051,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 1202,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 10074,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:29:40.644Z",
+        "input": "remind me to log lunch later",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 1458,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 1458,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "nolog_advice_question": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:02:13.353Z",
+        "input": "what should I eat before a run?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 4704,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\": []}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 4704,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "nolog_greeting": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:02:27.710Z",
+        "input": "hi",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 6113,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": true,
+            "ms": 4229,
+            "responseModel": "gemini-3.8-flash",
+            "content": "{\"items\": []}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 10342,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      }
+    ],
+    "mixed_eggs_creatine_question": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:04:19.513Z",
+        "input": "I ate two eggs. Is creatine safe?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 170,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 513,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 36329,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"two eggs\",\"calories\":140,\"protein\":12,\"carbs\":1,\"fat\":10}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two eggs",
+            "ok": true,
+            "ms": 8791,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.34,
+              "carbs": 0.68,
+              "fat": 4.62
+            }
+          }
+        ],
+        "splitMs": 37012,
+        "nutritionMs": 8006,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:30:08.407Z",
+        "input": "I ate two eggs. Is creatine safe?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": false,
+            "ms": 7871,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 7872,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:30:50.751Z",
+        "input": "I ate two eggs. Is creatine safe?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": false,
+            "ms": 3210,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 3212,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:31:39.320Z",
+        "input": "I ate two eggs. Is creatine safe?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": false,
+            "ms": 9250,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 9252,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:32:00.503Z",
+        "input": "I ate two eggs. Is creatine safe?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.1-flash-lite",
+            "ok": true,
+            "ms": 3730,
+            "responseModel": "gemini-3.1-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two eggs\",\n      \"calories\": 140,\n      \"protein\": 12,\n      \"carbs\": 1,\n      \"fat\": 10\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two eggs",
+            "ok": true,
+            "ms": 8229,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.34,
+              "carbs": 0.68,
+              "fat": 4.62
+            }
+          }
+        ],
+        "splitMs": 3731,
+        "nutritionMs": 8018,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.1-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:35:29.292Z",
+        "input": "I ate two eggs. Is creatine safe?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 748,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"two eggs\",\n      \"calories\": 140,\n      \"protein\": 12,\n      \"carbs\": 1,\n      \"fat\": 10\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "two eggs",
+            "ok": true,
+            "ms": 8339,
+            "response": {
+              "calories": 71.5,
+              "protein": 6.34,
+              "carbs": 0.68,
+              "fat": 4.62
+            }
+          }
+        ],
+        "splitMs": 749,
+        "nutritionMs": 8010,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_protein_question": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:10:13.907Z",
+        "input": "how much protein is in a chicken thigh?",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 267,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30013,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 1643,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"chicken thigh\",\"calories\":206,\"protein\":24,\"carbs\":0,\"fat\":12}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "chicken thigh",
+            "ok": false,
+            "ms": 60008,
+            "error": {
+              "name": "AbortError",
+              "message": "This operation was aborted"
+            }
+          }
+        ],
+        "splitMs": 31923,
+        "nutritionMs": 8010,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:12:18.688Z",
+        "input": "how much protein is in a chicken thigh?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 2565,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 2565,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:21:39.628Z",
+        "input": "how much protein is in a chicken thigh?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 638,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 640,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:21:59.256Z",
+        "input": "how much protein is in a chicken thigh?",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 698,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"1 chicken thigh\",\n      \"calories\": 200,\n      \"protein\": 20,\n      \"carbs\": 0,\n      \"fat\": 12\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "1 chicken thigh",
+            "ok": true,
+            "ms": 8784,
+            "response": {
+              "calories": 105.3,
+              "protein": 10.86,
+              "carbs": 0,
+              "fat": 6.42
+            }
+          }
+        ],
+        "splitMs": 699,
+        "nutritionMs": 8017,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_black_coffee": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:14:59.178Z",
+        "input": "black coffee",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 239,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30008,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 1514,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"black coffee\",\"calories\":2,\"protein\":0,\"carbs\":0,\"fat\":0}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "black coffee",
+            "ok": true,
+            "ms": 6061,
+            "response": {
+              "calories": 0.3,
+              "protein": 0,
+              "carbs": 0,
+              "fat": 0
+            }
+          }
+        ],
+        "splitMs": 31763,
+        "nutritionMs": 6061,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:15:59.459Z",
+        "input": "black coffee",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 195,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30011,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 2211,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"black coffee\",\"calories\":2,\"protein\":0,\"carbs\":0,\"fat\":0}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "black coffee",
+            "ok": false,
+            "ms": 12203,
+            "error": {
+              "name": "ZodError",
+              "message": "[\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"calories\"\n    ],\n    \"message\": \"Required\"\n  },\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"number\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"protein\"\n    ],\n    \"message\": \"Re"
+            }
+          }
+        ],
+        "splitMs": 32417,
+        "nutritionMs": 8012,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:22:17.333Z",
+        "input": "black coffee",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 618,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"black coffee\",\n      \"calories\": 5,\n      \"protein\": 0,\n      \"carbs\": 1,\n      \"fat\": 0\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "black coffee",
+            "ok": true,
+            "ms": 8213,
+            "response": {
+              "calories": 0.3,
+              "protein": 0,
+              "carbs": 0,
+              "fat": 0
+            }
+          }
+        ],
+        "splitMs": 619,
+        "nutritionMs": 8005,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:22:35.105Z",
+        "input": "black coffee",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 709,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"black coffee\",\n      \"calories\": 5,\n      \"protein\": 0,\n      \"carbs\": 1,\n      \"fat\": 0\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "black coffee",
+            "ok": true,
+            "ms": 7932,
+            "response": {
+              "calories": 0.3,
+              "protein": 0,
+              "carbs": 0,
+              "fat": 0
+            }
+          }
+        ],
+        "splitMs": 710,
+        "nutritionMs": 7933,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_cardio_question": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:16:14.586Z",
+        "input": "should I do cardio before or after lifting?",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 204,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 1303,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 4595,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Cardio\",\n      \"sets\": null,\n      \"duration_minutes\": 30,\n      \"calories_burned\": 250\n    },\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Weightlifting\",\n      \"sets\": null,\n      \"duration_minutes\": 45,\n      \"calories_burned\": 200\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 6104,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:16:55.234Z",
+        "input": "should I do cardio before or after lifting?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 249,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30010,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 1373,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[]}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 31632,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:22:44.692Z",
+        "input": "should I do cardio before or after lifting?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 608,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 608,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:22:54.132Z",
+        "input": "should I do cardio before or after lifting?",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 526,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 528,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:32:46.229Z",
+        "input": "should I do cardio before or after lifting?",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 554,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 555,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:32:56.264Z",
+        "input": "should I do cardio before or after lifting?",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 1037,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 1038,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:33:05.911Z",
+        "input": "should I do cardio before or after lifting?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 458,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 459,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:33:15.355Z",
+        "input": "should I do cardio before or after lifting?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 566,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 567,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_leg_day_done": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:17:12.993Z",
+        "input": "leg day done: squats 5x5",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 192,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 3002,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 5300,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Squat\",\n      \"sets\": 5,\n      \"duration_minutes\": 10,\n      \"calories_burned\": 23\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 8496,
+        "nutritionMs": 1,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-27T22:17:54.552Z",
+        "input": "leg day done: squats 5x5",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 206,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30014,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 2498,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"workout\",\"workout_name\":\"Squat\",\"sets\":5,\"duration_minutes\":10,\"calories_burned\":23}]}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 32719,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:23:03.777Z",
+        "input": "leg day done: squats 5x5",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 711,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Squat\",\n      \"sets\": 5,\n      \"duration_minutes\": 15,\n      \"calories_burned\": 23\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 713,
+        "nutritionMs": 1,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:23:13.818Z",
+        "input": "leg day done: squats 5x5",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 921,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Squat\",\n      \"sets\": 5,\n      \"duration_minutes\": 15,\n      \"calories_burned\": 23\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 922,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_water_reminder": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T01:01:31.453Z",
+        "input": "can you remind me to drink water every hour",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 332,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30008,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 38031,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"water\",\n      \"calories\": 0,\n      \"protein\": 0,\n      \"carbs\": 0,\n      \"fat\": 0\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "water",
+            "ok": true,
+            "ms": 5576,
+            "response": {
+              "calories": 0,
+              "protein": 0,
+              "carbs": 0,
+              "fat": 0
+            }
+          }
+        ],
+        "splitMs": 68371,
+        "nutritionMs": 5577,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T01:03:31.927Z",
+        "input": "can you remind me to drink water every hour",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 211,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30016,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 44781,
+            "timeout": true,
+            "message": "Request was aborted."
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 75008,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T01:14:33.976Z",
+        "input": "can you remind me to drink water every hour",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 266,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30005,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 7121,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 37393,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:23:23.927Z",
+        "input": "can you remind me to drink water every hour",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 854,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 856,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:23:33.665Z",
+        "input": "can you remind me to drink water every hour",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 625,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Water Reminder\",\n      \"sets\": null,\n      \"duration_minutes\": 0,\n      \"calories_burned\": 0\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 626,
+        "nutritionMs": 1,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_protein_shake": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T01:15:36.156Z",
+        "input": "just finished a protein shake",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 206,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30008,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 17655,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"protein shake\",\"calories\":160,\"protein\":25,\"carbs\":5,\"fat\":3}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "protein shake",
+            "ok": true,
+            "ms": 5780,
+            "response": {
+              "calories": 120,
+              "protein": 6,
+              "carbs": 14.8,
+              "fat": 3.9
+            }
+          }
+        ],
+        "splitMs": 47871,
+        "nutritionMs": 5780,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T01:15:53.088Z",
+        "input": "just finished a protein shake",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 2737,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"protein shake\",\n      \"calories\": 130,\n      \"protein\": 24,\n      \"carbs\": 4,\n      \"fat\": 2\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "protein shake",
+            "ok": true,
+            "ms": 5536,
+            "response": {
+              "calories": 120,
+              "protein": 6,
+              "carbs": 14.8,
+              "fat": 3.9
+            }
+          }
+        ],
+        "splitMs": 2738,
+        "nutritionMs": 5536,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:23:51.548Z",
+        "input": "just finished a protein shake",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 805,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"protein shake\",\n      \"calories\": 200,\n      \"protein\": 25,\n      \"carbs\": 10,\n      \"fat\": 3\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "protein shake",
+            "ok": true,
+            "ms": 8209,
+            "response": {
+              "calories": 120,
+              "protein": 6,
+              "carbs": 14.8,
+              "fat": 3.9
+            }
+          }
+        ],
+        "splitMs": 807,
+        "nutritionMs": 8007,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:24:09.724Z",
+        "input": "just finished a protein shake",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 638,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"protein shake\",\n      \"calories\": 160,\n      \"protein\": 25,\n      \"carbs\": 6,\n      \"fat\": 3\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "protein shake",
+            "ok": true,
+            "ms": 8254,
+            "response": {
+              "calories": 120,
+              "protein": 6,
+              "carbs": 14.8,
+              "fat": 3.9
+            }
+          }
+        ],
+        "splitMs": 639,
+        "nutritionMs": 8017,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_leg_day_plan": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T01:16:54.905Z",
+        "input": "tomorrow is leg day: squats and lunges",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 276,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30013,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 23045,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Squat\",\n      \"sets\": null,\n      \"duration_minutes\": 15,\n      \"calories_burned\": 60\n    },\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Lunge\",\n      \"sets\": null,\n      \"duration_minutes\": 15,\n      \"calories_burned\": 50\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 53333,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T01:17:49.067Z",
+        "input": "tomorrow is leg day: squats and lunges",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 203,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30006,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 15715,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[]}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 45924,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:24:21.769Z",
+        "input": "tomorrow is leg day: squats and lunges",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 3004,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 3006,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:24:31.444Z",
+        "input": "tomorrow is leg day: squats and lunges",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 702,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Squat\",\n      \"sets\": null,\n      \"duration_minutes\": 15,\n      \"calories_burned\": 50\n    },\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Lunge\",\n      \"sets\": null,\n      \"duration_minutes\": 15,\n      \"calories_burned\": 45\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 703,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_cereal_now": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T01:18:13.953Z",
+        "input": "eating a bowl of cereal right now",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 222,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 84,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 10441,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\": [{\"kind\": \"food\", \"food_name\": \"a bowl of cereal\", \"calories\": 200, \"protein\": 6, \"carbs\": 38, \"fat\": 3}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a bowl of cereal",
+            "ok": true,
+            "ms": 5681,
+            "response": {
+              "calories": 108.36,
+              "protein": 2.74,
+              "carbs": 22.59,
+              "fat": 1.5
+            }
+          }
+        ],
+        "splitMs": 10749,
+        "nutritionMs": 5681,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T01:18:29.274Z",
+        "input": "eating a bowl of cereal right now",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 219,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 89,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 1545,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"a bowl of cereal\",\"calories\":250,\"protein\":6,\"carbs\":45,\"fat\":4}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a bowl of cereal",
+            "ok": true,
+            "ms": 5367,
+            "response": {
+              "calories": 108.36,
+              "protein": 2.74,
+              "carbs": 22.59,
+              "fat": 1.5
+            }
+          }
+        ],
+        "splitMs": 1856,
+        "nutritionMs": 5367,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:24:49.564Z",
+        "input": "eating a bowl of cereal right now",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 772,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a bowl of cereal\",\n      \"calories\": 250,\n      \"protein\": 5,\n      \"carbs\": 50,\n      \"fat\": 3\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a bowl of cereal",
+            "ok": true,
+            "ms": 8167,
+            "response": {
+              "calories": 108.36,
+              "protein": 2.74,
+              "carbs": 22.59,
+              "fat": 1.5
+            }
+          }
+        ],
+        "splitMs": 775,
+        "nutritionMs": 8011,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:25:07.784Z",
+        "input": "eating a bowl of cereal right now",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 783,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a bowl of cereal\",\n      \"calories\": 250,\n      \"protein\": 5,\n      \"carbs\": 45,\n      \"fat\": 5\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a bowl of cereal",
+            "ok": true,
+            "ms": 8304,
+            "response": {
+              "calories": 108.36,
+              "protein": 2.74,
+              "carbs": 22.59,
+              "fat": 1.5
+            }
+          }
+        ],
+        "splitMs": 784,
+        "nutritionMs": 8019,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_skipped_dinner": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T01:18:37.917Z",
+        "input": "didn't eat dinner last night",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 182,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 94,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 74,
+            "status": 429,
+            "message": "429 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 351,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T01:29:03.970Z",
+        "input": "didn't eat dinner last night",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 282,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 1732,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 104,
+            "status": 429,
+            "message": "429 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 2119,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:01:16.715Z",
+        "input": "didn't eat dinner last night",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 878,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 4597,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 4000,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"dinner\",\"calories\":0,\"protein\":0,\"carbs\":0,\"fat\":0}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "dinner",
+            "ok": true,
+            "ms": 5400,
+            "response": {
+              "calories": 20.4,
+              "protein": 0.69,
+              "carbs": 3.18,
+              "fat": 0.5
+            }
+          }
+        ],
+        "splitMs": 9477,
+        "nutritionMs": 5401,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:02:08.376Z",
+        "input": "didn't eat dinner last night",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 1463,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 2014,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 39795,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\"items\":[]}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 43273,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:25:17.934Z",
+        "input": "didn't eat dinner last night",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 639,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 640,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:25:27.676Z",
+        "input": "didn't eat dinner last night",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 809,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 810,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:33:25.381Z",
+        "input": "didn't eat dinner last night",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 567,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 568,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:33:34.557Z",
+        "input": "didn't eat dinner last night",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 476,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 479,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:33:43.987Z",
+        "input": "didn't eat dinner last night",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 602,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 603,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:33:53.192Z",
+        "input": "didn't eat dinner last night",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 471,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 472,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_log_bananas": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:02:26.465Z",
+        "input": "log 2 bananas",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 3776,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"2 bananas\",\"calories\":210,\"protein\":3,\"carbs\":54,\"fat\":1}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "2 bananas",
+            "ok": true,
+            "ms": 6052,
+            "response": {
+              "calories": 179.5,
+              "protein": 1.39,
+              "carbs": 46.08,
+              "fat": 0.4
+            }
+          }
+        ],
+        "splitMs": 3777,
+        "nutritionMs": 6053,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:02:43.843Z",
+        "input": "log 2 bananas",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 3644,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"2 bananas\",\"calories\":210,\"protein\":3,\"carbs\":54,\"fat\":1}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "2 bananas",
+            "ok": true,
+            "ms": 5520,
+            "response": {
+              "calories": 179.5,
+              "protein": 1.39,
+              "carbs": 46.08,
+              "fat": 0.4
+            }
+          }
+        ],
+        "splitMs": 3645,
+        "nutritionMs": 5522,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:25:45.652Z",
+        "input": "log 2 bananas",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 725,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"2 bananas\",\n      \"calories\": 210,\n      \"protein\": 3,\n      \"carbs\": 54,\n      \"fat\": 1\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "2 bananas",
+            "ok": true,
+            "ms": 8427,
+            "response": {
+              "calories": 179.5,
+              "protein": 1.39,
+              "carbs": 46.08,
+              "fat": 0.4
+            }
+          }
+        ],
+        "splitMs": 727,
+        "nutritionMs": 8008,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:26:04.058Z",
+        "input": "log 2 bananas",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 681,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"2 bananas\",\n      \"calories\": 210,\n      \"protein\": 2,\n      \"carbs\": 54,\n      \"fat\": 1\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "2 bananas",
+            "ok": true,
+            "ms": 8350,
+            "response": {
+              "calories": 179.5,
+              "protein": 1.39,
+              "carbs": 46.08,
+              "fat": 0.4
+            }
+          }
+        ],
+        "splitMs": 682,
+        "nutritionMs": 8018,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_rest_day": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:04:07.170Z",
+        "input": "no workout today, rest day",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 450,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 4302,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 70266,
+            "timeout": true,
+            "message": "Request was aborted."
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 75018,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:16:17.052Z",
+        "input": "no workout today, rest day",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 3708,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 3078,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 68217,
+            "timeout": true,
+            "message": "Request was aborted."
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 75005,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:27:34.896Z",
+        "input": "no workout today, rest day",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 2470,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 394,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": true,
+            "ms": 50529,
+            "responseModel": "gemini-3.6-flash",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Rest Day\",\n      \"sets\": null,\n      \"duration_minutes\": 0,\n      \"calories_burned\": 0\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 53395,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:27:50.945Z",
+        "input": "no workout today, rest day",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 6096,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 6098,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:26:13.943Z",
+        "input": "no workout today, rest day",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 585,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 586,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:26:23.868Z",
+        "input": "no workout today, rest day",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 600,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 602,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:34:02.559Z",
+        "input": "no workout today, rest day",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 505,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 506,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:34:11.900Z",
+        "input": "no workout today, rest day",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 552,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 553,
+        "nutritionMs": 1,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:34:21.336Z",
+        "input": "no workout today, rest day",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 741,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 742,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:34:30.872Z",
+        "input": "no workout today, rest day",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 554,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 554,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_latte_correction": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:29:14.405Z",
+        "input": "a latte, no wait, an americano",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 2232,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 700,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 72085,
+            "timeout": true,
+            "message": "Request was aborted."
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 75018,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:40:54.358Z",
+        "input": "a latte, no wait, an americano",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 30009,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 2095,
+            "status": 503,
+            "message": "503 status code (no body)"
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 42901,
+            "timeout": true,
+            "message": "Request was aborted."
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 75004,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:53:32.370Z",
+        "input": "a latte, no wait, an americano",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 11221,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"an americano\",\n      \"calories\": 5,\n      \"protein\": 0,\n      \"carbs\": 1,\n      \"fat\": 0\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "an americano",
+            "ok": true,
+            "ms": 24029,
+            "response": {
+              "calories": 140.7,
+              "protein": 3.68,
+              "carbs": 12.95,
+              "fat": 6.6
+            }
+          }
+        ],
+        "splitMs": 11221,
+        "nutritionMs": 8006,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:53:49.337Z",
+        "input": "a latte, no wait, an americano",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 3382,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"an americano\",\n      \"calories\": 5,\n      \"protein\": 0,\n      \"carbs\": 1,\n      \"fat\": 0\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "an americano",
+            "ok": true,
+            "ms": 5288,
+            "response": {
+              "calories": 140.7,
+              "protein": 3.68,
+              "carbs": 12.95,
+              "fat": 6.6
+            }
+          }
+        ],
+        "splitMs": 3383,
+        "nutritionMs": 5288,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:26:41.353Z",
+        "input": "a latte, no wait, an americano",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 711,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"americano\",\n      \"calories\": 5,\n      \"protein\": 0,\n      \"carbs\": 1,\n      \"fat\": 0\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "americano",
+            "ok": true,
+            "ms": 7813,
+            "response": {
+              "calories": 15,
+              "protein": 0.6,
+              "carbs": 0.3,
+              "fat": 0.2
+            }
+          }
+        ],
+        "splitMs": 712,
+        "nutritionMs": 7813,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:26:59.192Z",
+        "input": "a latte, no wait, an americano",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 1166,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"americano\",\n      \"calories\": 10,\n      \"protein\": 0,\n      \"carbs\": 1,\n      \"fat\": 0\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "americano",
+            "ok": true,
+            "ms": 7945,
+            "response": {
+              "calories": 15,
+              "protein": 0.6,
+              "carbs": 0.3,
+              "fat": 0.2
+            }
+          }
+        ],
+        "splitMs": 1166,
+        "nutritionMs": 7945,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_calorie_goal": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:54:07.904Z",
+        "input": "I want to get down to 1800 calories a day",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 4723,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"1800 calorie daily intake\",\"calories\":1800,\"protein\":135,\"carbs\":180,\"fat\":60}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "1800 calorie daily intake",
+            "ok": true,
+            "ms": 5582,
+            "response": {
+              "calories": 1800,
+              "protein": 65.2,
+              "carbs": 234.7,
+              "fat": 69.3
+            }
+          }
+        ],
+        "splitMs": 4724,
+        "nutritionMs": 5583,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:54:18.099Z",
+        "input": "I want to get down to 1800 calories a day",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 2248,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 2250,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:27:08.825Z",
+        "input": "I want to get down to 1800 calories a day",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 631,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": []\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 632,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:27:26.677Z",
+        "input": "I want to get down to 1800 calories a day",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 617,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"target daily intake\",\n      \"calories\": 1800,\n      \"protein\": 135,\n      \"carbs\": 180,\n      \"fat\": 60\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "target daily intake",
+            "ok": true,
+            "ms": 7962,
+            "response": {
+              "calories": 0,
+              "protein": 0,
+              "carbs": 0,
+              "fat": 0
+            }
+          }
+        ],
+        "splitMs": 618,
+        "nutritionMs": 7963,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_wrap_question": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:54:35.660Z",
+        "input": "ate a turkey wrap, how many carbs is that?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 4197,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"a turkey wrap\",\"calories\":350,\"protein\":25,\"carbs\":35,\"fat\":12}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a turkey wrap",
+            "ok": true,
+            "ms": 5480,
+            "response": {
+              "calories": 352.8,
+              "protein": 19.47,
+              "carbs": 40.6,
+              "fat": 12.2
+            }
+          }
+        ],
+        "splitMs": 4198,
+        "nutritionMs": 5480,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:54:53.276Z",
+        "input": "ate a turkey wrap, how many carbs is that?",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 3910,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\":[{\"kind\":\"food\",\"food_name\":\"a turkey wrap\",\"calories\":350,\"protein\":22,\"carbs\":32,\"fat\":12}]}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a turkey wrap",
+            "ok": true,
+            "ms": 5343,
+            "response": {
+              "calories": 352.8,
+              "protein": 19.47,
+              "carbs": 40.6,
+              "fat": 12.2
+            }
+          }
+        ],
+        "splitMs": 3911,
+        "nutritionMs": 5343,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:27:44.632Z",
+        "input": "ate a turkey wrap, how many carbs is that?",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 790,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"turkey wrap\",\n      \"calories\": 450,\n      \"protein\": 28,\n      \"carbs\": 42,\n      \"fat\": 18\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "turkey wrap",
+            "ok": true,
+            "ms": 8179,
+            "response": {
+              "calories": 402.6,
+              "protein": 19.35,
+              "carbs": 47.84,
+              "fat": 15
+            }
+          }
+        ],
+        "splitMs": 792,
+        "nutritionMs": 8013,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:28:02.654Z",
+        "input": "ate a turkey wrap, how many carbs is that?",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 771,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"turkey wrap\",\n      \"calories\": 350,\n      \"protein\": 22,\n      \"carbs\": 35,\n      \"fat\": 14\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "turkey wrap",
+            "ok": true,
+            "ms": 8480,
+            "response": {
+              "calories": 402.6,
+              "protein": 19.35,
+              "carbs": 47.84,
+              "fat": 15
+            }
+          }
+        ],
+        "splitMs": 772,
+        "nutritionMs": 8007,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_run_reminder": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:55:04.658Z",
+        "input": "ran 3 miles, remind me to stretch tonight",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 3242,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Running\",\n      \"sets\": null,\n      \"duration_minutes\": 30,\n      \"calories_burned\": 330\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 3243,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:55:23.026Z",
+        "input": "ran 3 miles, remind me to stretch tonight",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": true,
+            "ms": 10204,
+            "responseModel": "gemini-4-hydrogen",
+            "content": "{\"items\":[{\"kind\":\"workout\",\"workout_name\":\"Running\",\"sets\":null,\"duration_minutes\":30,\"calories_burned\":330}]}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 10205,
+        "nutritionMs": 1,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:28:12.385Z",
+        "input": "ran 3 miles, remind me to stretch tonight",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 941,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Running\",\n      \"sets\": null,\n      \"duration_minutes\": 30,\n      \"calories_burned\": 330\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 942,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:28:22.317Z",
+        "input": "ran 3 miles, remind me to stretch tonight",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 883,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"workout\",\n      \"workout_name\": \"Running\",\n      \"sets\": null,\n      \"duration_minutes\": 30,\n      \"calories_burned\": 330\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 884,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ],
+    "intent_skipped_breakfast_burger": [
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T17:56:01.997Z",
+        "input": "skipped breakfast but had a burger at noon",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 254,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30019,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 521,
+            "status": 503,
+            "message": "503 status code (no body)"
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 30794,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:07:41.229Z",
+        "input": "skipped breakfast but had a burger at noon",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-4-hydrogen",
+            "ok": false,
+            "ms": 316,
+            "status": 429,
+            "message": "429 status code (no body)"
+          },
+          {
+            "model": "gemini-3.8-flash",
+            "ok": false,
+            "ms": 30003,
+            "timeout": true,
+            "message": "Request was aborted."
+          },
+          {
+            "model": "gemini-3.6-flash",
+            "ok": false,
+            "ms": 44685,
+            "timeout": true,
+            "message": "Request was aborted."
+          }
+        ],
+        "nutrition": [],
+        "splitMs": 75004,
+        "nutritionMs": 0,
+        "qwenBudgetMs": 8000
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:28:40.446Z",
+        "input": "skipped breakfast but had a burger at noon",
+        "promptHash": "85eb6b49c1280f08",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 776,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a burger\",\n      \"calories\": 550,\n      \"protein\": 30,\n      \"carbs\": 45,\n      \"fat\": 28\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a burger",
+            "ok": true,
+            "ms": 8036,
+            "response": {
+              "calories": 297,
+              "protein": 14.36,
+              "carbs": 25.8,
+              "fat": 14.3
+            }
+          }
+        ],
+        "splitMs": 777,
+        "nutritionMs": 8007,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      },
+      {
+        "source": "live",
+        "recordedAt": "2026-11-28T18:28:58.634Z",
+        "input": "skipped breakfast but had a burger at noon",
+        "promptHash": "e953787ed6b89832",
+        "chat": [
+          {
+            "model": "gemini-3.5-flash-lite",
+            "ok": true,
+            "ms": 1385,
+            "responseModel": "gemini-3.5-flash-lite",
+            "content": "{\n  \"items\": [\n    {\n      \"kind\": \"food\",\n      \"food_name\": \"a burger\",\n      \"calories\": 550,\n      \"protein\": 30,\n      \"carbs\": 45,\n      \"fat\": 28\n    }\n  ]\n}"
+          }
+        ],
+        "nutrition": [
+          {
+            "meal": "a burger",
+            "ok": true,
+            "ms": 8014,
+            "response": {
+              "calories": 297,
+              "protein": 14.36,
+              "carbs": 25.8,
+              "fat": 14.3
+            }
+          }
+        ],
+        "splitMs": 1387,
+        "nutritionMs": 8014,
+        "qwenBudgetMs": 8000,
+        "onlyModel": "gemini-3.5-flash-lite"
+      }
+    ]
+  }
+}

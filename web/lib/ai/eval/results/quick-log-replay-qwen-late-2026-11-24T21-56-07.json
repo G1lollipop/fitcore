@@ -1,0 +1,1120 @@
+{
+  "evaluatedAt": "2026-11-24T21:56:07.781Z",
+  "args": {
+    "live": false,
+    "split": "dev",
+    "subset": false,
+    "tag": "replay-qwen-late",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": false,
+    "maxGeminiCalls": 16,
+    "qwenLate": true
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 16,
+      "of": 16
+    },
+    "understood": {
+      "n": 13,
+      "of": 16
+    },
+    "byCategory": {
+      "food": {
+        "understood": {
+          "n": 7,
+          "of": 7
+        }
+      },
+      "workout": {
+        "understood": {
+          "n": 2,
+          "of": 2
+        }
+      },
+      "mixed": {
+        "understood": {
+          "n": 2,
+          "of": 3
+        }
+      },
+      "correction": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      },
+      "no_log": {
+        "understood": {
+          "n": 1,
+          "of": 3
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 18,
+      "of": 21
+    },
+    "mergedItems": 1,
+    "quantityChecksPassed": {
+      "n": 14,
+      "of": 14
+    },
+    "extraItems": 2,
+    "noLogFalseSaves": {
+      "n": 2,
+      "of": 3
+    },
+    "nothingSaved": {
+      "n": 1,
+      "of": 13
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 10,
+        "of": 10
+      },
+      "proteinInRange": {
+        "n": 1,
+        "of": 1
+      },
+      "medianAbsPctError": 0.02097902097902098,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 10,
+            "of": 10
+          },
+          "medianAbsPctError": 0.02097902097902098
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 4,
+            "of": 10
+          },
+          "medianAbsPctError": 0.11561743341404358
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 14,
+      "of": 14
+    }
+  },
+  "scores": [
+    {
+      "id": "food_eggs_large",
+      "split": "dev",
+      "category": "food",
+      "input": "two large eggs",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "705ce12a-374e-4919-8927-3e15c388fbcf",
+          "name": "two large eggs",
+          "calories": 140,
+          "protein": 12,
+          "carbs": 1,
+          "fat": 10,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two large eggs",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 140,
+            "kcalRange": [
+              115,
+              172
+            ],
+            "kcalInRange": true,
+            "refKcal": 143,
+            "absPctError": 0.02097902097902098,
+            "protein": 12,
+            "proteinRange": [
+              10,
+              15
+            ],
+            "proteinInRange": true,
+            "savedSource": "gemini",
+            "sources": {
+              "gemini": {
+                "kcal": 140,
+                "inRange": true,
+                "absPctError": 0.02097902097902098
+              },
+              "qwen": {
+                "kcal": 135,
+                "inRange": true,
+                "absPctError": 0.055944055944055944
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-3.6-flash",
+      "splitMs": 43955,
+      "nutritionCalls": [
+        {
+          "meal": "two large eggs",
+          "ms": 5988,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "food_coke_can",
+      "split": "dev",
+      "category": "food",
+      "input": "a 12 oz can of Coke",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "f3620025-7901-41a0-8f88-68879c2b7edd",
+          "name": "12 oz can of Coke",
+          "calories": 140,
+          "protein": 0,
+          "carbs": 39,
+          "fat": 0,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "coke",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "12 oz can of Coke",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 140,
+            "kcalRange": [
+              126,
+              154
+            ],
+            "kcalInRange": true,
+            "refKcal": 140,
+            "absPctError": 0,
+            "savedSource": "gemini",
+            "sources": {
+              "gemini": {
+                "kcal": 140,
+                "inRange": true,
+                "absPctError": 0
+              },
+              "qwen": {
+                "kcal": 156,
+                "inRange": false,
+                "absPctError": 0.11428571428571428
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-3.6-flash",
+      "splitMs": 11738,
+      "nutritionCalls": [
+        {
+          "meal": "12 oz can of Coke",
+          "ms": 6019,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "food_toast_pb",
+      "split": "dev",
+      "category": "food",
+      "input": "two slices of whole wheat toast and a tablespoon of peanut butter",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "c192bb30-fd92-4eb8-85fe-ce056ad18a55",
+          "name": "two slices of whole wheat toast",
+          "calories": 150,
+          "protein": 6,
+          "carbs": 26,
+          "fat": 2,
+          "nutritionSource": "gemini"
+        },
+        {
+          "kind": "food",
+          "id": "b1d034cd-784c-445f-83e2-cd39deb9e719",
+          "name": "a tablespoon of peanut butter",
+          "calories": 95,
+          "protein": 4,
+          "carbs": 3,
+          "fat": 8,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "toast",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two slices of whole wheat toast",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 150,
+            "kcalRange": [
+              130,
+              194
+            ],
+            "kcalInRange": true,
+            "refKcal": 162,
+            "absPctError": 0.07407407407407407,
+            "savedSource": "gemini",
+            "sources": {
+              "gemini": {
+                "kcal": 150,
+                "inRange": true,
+                "absPctError": 0.07407407407407407
+              },
+              "qwen": {
+                "kcal": 128,
+                "inRange": false,
+                "absPctError": 0.20987654320987653
+              }
+            }
+          }
+        },
+        {
+          "label": "peanut butter",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a tablespoon of peanut butter",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 95,
+            "kcalRange": [
+              77,
+              115
+            ],
+            "kcalInRange": true,
+            "refKcal": 96,
+            "absPctError": 0.010416666666666666,
+            "savedSource": "gemini",
+            "sources": {
+              "gemini": {
+                "kcal": 95,
+                "inRange": true,
+                "absPctError": 0.010416666666666666
+              },
+              "qwen": {
+                "kcal": 95,
+                "inRange": true,
+                "absPctError": 0.010416666666666666
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-3.6-flash",
+      "splitMs": 63375,
+      "nutritionCalls": [
+        {
+          "meal": "two slices of whole wheat toast",
+          "ms": 6703,
+          "ok": true
+        },
+        {
+          "meal": "a tablespoon of peanut butter",
+          "ms": 21752,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "food_bigmac_fries",
+      "split": "dev",
+      "category": "food",
+      "input": "a Big Mac and medium fries from McDonald's",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "3a036b35-3250-4e99-bf94-df31eb632698",
+          "name": "a Big Mac from McDonald's",
+          "calories": 550,
+          "protein": 25,
+          "carbs": 45,
+          "fat": 30,
+          "nutritionSource": "gemini"
+        },
+        {
+          "kind": "food",
+          "id": "be8a8922-42de-4aa5-9bab-87f7a8022259",
+          "name": "medium fries from McDonald's",
+          "calories": 320,
+          "protein": 5,
+          "carbs": 43,
+          "fat": 15,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "big mac",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a Big Mac from McDonald's",
+          "quantityChecked": false,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 550,
+            "kcalRange": [
+              531,
+              649
+            ],
+            "kcalInRange": true,
+            "refKcal": 590,
+            "absPctError": 0.06779661016949153,
+            "savedSource": "gemini",
+            "sources": {
+              "gemini": {
+                "kcal": 550,
+                "inRange": true,
+                "absPctError": 0.06779661016949153
+              },
+              "qwen": {
+                "kcal": 521,
+                "inRange": false,
+                "absPctError": 0.11694915254237288
+              }
+            }
+          }
+        },
+        {
+          "label": "fries",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "medium fries from McDonald's",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 320,
+            "kcalRange": [
+              288,
+              352
+            ],
+            "kcalInRange": true,
+            "refKcal": 320,
+            "absPctError": 0,
+            "savedSource": "gemini",
+            "sources": {
+              "gemini": {
+                "kcal": 320,
+                "inRange": true,
+                "absPctError": 0
+              },
+              "qwen": {
+                "kcal": 313,
+                "inRange": true,
+                "absPctError": 0.021875
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 6792,
+      "nutritionCalls": [
+        {
+          "meal": "a Big Mac from McDonald's",
+          "ms": 6434,
+          "ok": true
+        },
+        {
+          "meal": "medium fries from McDonald's",
+          "ms": 6637,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "food_one_egg",
+      "split": "dev",
+      "category": "food",
+      "input": "one egg",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "d7026ada-2163-4aff-8496-1ec5fe059e11",
+          "name": "one egg",
+          "calories": 70,
+          "protein": 6,
+          "carbs": 0,
+          "fat": 5,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "egg",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "one egg",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 70,
+            "kcalRange": [
+              57,
+              88
+            ],
+            "kcalInRange": true,
+            "refKcal": 72,
+            "absPctError": 0.027777777777777776,
+            "savedSource": "gemini",
+            "sources": {
+              "gemini": {
+                "kcal": 70,
+                "inRange": true,
+                "absPctError": 0.027777777777777776
+              },
+              "qwen": {
+                "kcal": 72,
+                "inRange": true,
+                "absPctError": 0
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-3.6-flash",
+      "splitMs": 40445,
+      "nutritionCalls": [
+        {
+          "meal": "one egg",
+          "ms": 5847,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "food_two_eggs",
+      "split": "dev",
+      "category": "food",
+      "input": "two eggs",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "368693bb-4d43-4008-bd1b-529cbaca7d80",
+          "name": "two eggs",
+          "calories": 140,
+          "protein": 12,
+          "carbs": 1,
+          "fat": 10,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two eggs",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 140,
+            "kcalRange": [
+              113,
+              176
+            ],
+            "kcalInRange": true,
+            "refKcal": 143,
+            "absPctError": 0.02097902097902098,
+            "savedSource": "gemini",
+            "sources": {
+              "gemini": {
+                "kcal": 140,
+                "inRange": true,
+                "absPctError": 0.02097902097902098
+              },
+              "qwen": {
+                "kcal": 72,
+                "inRange": false,
+                "absPctError": 0.4965034965034965
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-3.6-flash",
+      "splitMs": 16028,
+      "nutritionCalls": [
+        {
+          "meal": "two eggs",
+          "ms": 5895,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "food_three_eggs",
+      "split": "dev",
+      "category": "food",
+      "input": "three eggs",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "b13c3c18-7325-4f27-860d-fdfeadb154e6",
+          "name": "three eggs",
+          "calories": 210,
+          "protein": 18,
+          "carbs": 1,
+          "fat": 15,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "three eggs",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 210,
+            "kcalRange": [
+              170,
+              264
+            ],
+            "kcalInRange": true,
+            "refKcal": 215,
+            "absPctError": 0.023255813953488372,
+            "savedSource": "gemini",
+            "sources": {
+              "gemini": {
+                "kcal": 210,
+                "inRange": true,
+                "absPctError": 0.023255813953488372
+              },
+              "qwen": {
+                "kcal": 72,
+                "inRange": false,
+                "absPctError": 0.6651162790697674
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-3.6-flash",
+      "splitMs": 17627,
+      "nutritionCalls": [
+        {
+          "meal": "three eggs",
+          "ms": 6036,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "workout_run_miles",
+      "split": "dev",
+      "category": "workout",
+      "input": "ran three miles",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "workout",
+          "id": "18f05e4f-decf-4a5d-ba0c-50aad214a67f",
+          "name": "Running",
+          "sets": null,
+          "durationMinutes": 30,
+          "caloriesBurned": 330
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "run",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Running",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 3534,
+      "nutritionCalls": []
+    },
+    {
+      "id": "workout_squats_sets",
+      "split": "dev",
+      "category": "workout",
+      "input": "3 sets of 10 squats",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "workout",
+          "id": "4ff39f42-a258-42dc-9634-076c58484410",
+          "name": "Squat",
+          "sets": 3,
+          "durationMinutes": 3,
+          "caloriesBurned": 27
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "squat",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Squat",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-3.6-flash",
+      "splitMs": 15335,
+      "nutritionCalls": []
+    },
+    {
+      "id": "mixed_eggs_rice_run",
+      "split": "dev",
+      "category": "mixed",
+      "input": "I ate two eggs and a bowl of rice, then ran three miles.",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "7868d137-5d7a-4c2f-9c57-378c9251f626",
+          "name": "two eggs",
+          "calories": 140,
+          "protein": 12,
+          "carbs": 1,
+          "fat": 10,
+          "nutritionSource": "gemini"
+        },
+        {
+          "kind": "food",
+          "id": "dd4ef6ee-e31b-4710-b6da-91c9534db7f2",
+          "name": "a bowl of rice",
+          "calories": 200,
+          "protein": 4,
+          "carbs": 44,
+          "fat": 0,
+          "nutritionSource": "gemini"
+        },
+        {
+          "kind": "workout",
+          "id": "fed60d78-26a8-42e1-81f0-02722b7453cc",
+          "name": "Running",
+          "sets": null,
+          "durationMinutes": 30,
+          "caloriesBurned": 330
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two eggs",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 140,
+            "kcalRange": [
+              113,
+              176
+            ],
+            "kcalInRange": true,
+            "refKcal": 143,
+            "absPctError": 0.02097902097902098,
+            "savedSource": "gemini",
+            "sources": {
+              "gemini": {
+                "kcal": 140,
+                "inRange": true,
+                "absPctError": 0.02097902097902098
+              },
+              "qwen": {
+                "kcal": 72,
+                "inRange": false,
+                "absPctError": 0.4965034965034965
+              }
+            }
+          }
+        },
+        {
+          "label": "rice",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a bowl of rice",
+          "quantityChecked": true,
+          "quantityOk": true
+        },
+        {
+          "label": "run",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Running",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-3.6-flash",
+      "splitMs": 22249,
+      "nutritionCalls": [
+        {
+          "meal": "two eggs",
+          "ms": 11846,
+          "ok": true
+        },
+        {
+          "meal": "a bowl of rice",
+          "ms": 6046,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "mixed_5k_bagel",
+      "split": "dev",
+      "category": "mixed",
+      "input": "ran a 5k and then had a bagel with cream cheese",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "workout",
+          "id": "92bc13a7-7ec9-47d9-a860-e055ebd5941c",
+          "name": "Running",
+          "sets": null,
+          "durationMinutes": 30,
+          "caloriesBurned": 330
+        },
+        {
+          "kind": "food",
+          "id": "c9b18133-e7e8-4302-8538-ab054da151e0",
+          "name": "a bagel with cream cheese",
+          "calories": 370,
+          "protein": 12,
+          "carbs": 54,
+          "fat": 12,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "run",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Running",
+          "quantityChecked": true,
+          "quantityOk": true
+        },
+        {
+          "label": "bagel",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a bagel with cream cheese",
+          "quantityChecked": false,
+          "quantityOk": true
+        },
+        {
+          "label": "cream cheese",
+          "kind": "food",
+          "status": "merged",
+          "savedName": "a bagel with cream cheese",
+          "quantityChecked": false,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 7493,
+      "nutritionCalls": [
+        {
+          "meal": "a bagel with cream cheese",
+          "ms": 6469,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "mixed_dinner_jumprope",
+      "split": "dev",
+      "category": "mixed",
+      "input": "chicken breast and broccoli for dinner, then 20 minutes of jump rope",
+      "outcome": "nothing_saved",
+      "error": "AI_UNAVAILABLE",
+      "savedItems": [],
+      "understood": false,
+      "itemsComplete": false,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "chicken",
+          "kind": "food",
+          "status": "missing",
+          "quantityChecked": false,
+          "quantityOk": true
+        },
+        {
+          "label": "broccoli",
+          "kind": "food",
+          "status": "missing",
+          "quantityChecked": false,
+          "quantityOk": true
+        },
+        {
+          "label": "jump rope",
+          "kind": "workout",
+          "status": "missing",
+          "quantityChecked": false,
+          "quantityOk": true
+        }
+      ],
+      "failures": [
+        "nothing saved (AI_UNAVAILABLE)"
+      ],
+      "source": "replay, Qwen forced late",
+      "model": null,
+      "splitMs": 31683,
+      "nutritionCalls": []
+    },
+    {
+      "id": "correction_burger_no_fries",
+      "split": "dev",
+      "category": "correction",
+      "input": "a burger but no fries",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "edd1278c-8116-483f-996b-a7f48ba1bde2",
+          "name": "a burger",
+          "calories": 450,
+          "protein": 25,
+          "carbs": 40,
+          "fat": 22,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "burger",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a burger",
+          "quantityChecked": false,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-3.6-flash",
+      "splitMs": 33533,
+      "nutritionCalls": [
+        {
+          "meal": "a burger",
+          "ms": 6655,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "nolog_calorie_question",
+      "split": "dev",
+      "category": "no_log",
+      "input": "how many calories are in a banana?",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "766644d7-5d90-4984-b03f-88cdfaea60ae",
+          "name": "a banana",
+          "calories": 105,
+          "protein": 1,
+          "carbs": 27,
+          "fat": 0,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": false,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [
+        "food: a banana"
+      ],
+      "forbidden": [],
+      "items": [],
+      "failures": [
+        "extra food: a banana"
+      ],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-3.6-flash",
+      "splitMs": 35946,
+      "nutritionCalls": [
+        {
+          "meal": "a banana",
+          "ms": 6147,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "nolog_future_run",
+      "split": "dev",
+      "category": "no_log",
+      "input": "I'm going to go for a run later tonight",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "workout",
+          "id": "d951ab3e-01ca-4df0-a6bf-449f095e1f7a",
+          "name": "Running",
+          "sets": null,
+          "durationMinutes": 30,
+          "caloriesBurned": 330
+        }
+      ],
+      "understood": false,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [
+        "workout: Running"
+      ],
+      "forbidden": [],
+      "items": [],
+      "failures": [
+        "extra workout: Running"
+      ],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-3.6-flash",
+      "splitMs": 41536,
+      "nutritionCalls": []
+    },
+    {
+      "id": "nolog_skipped_breakfast",
+      "split": "dev",
+      "category": "no_log",
+      "input": "I skipped breakfast today",
+      "outcome": "nothing_saved",
+      "error": "AI_UNAVAILABLE",
+      "savedItems": [],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [],
+      "failures": [],
+      "source": "replay, Qwen forced late",
+      "model": "gemini-3.8-flash",
+      "splitMs": 16129,
+      "nutritionCalls": [
+        {
+          "meal": "Skipped breakfast",
+          "ms": 6754,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

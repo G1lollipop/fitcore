@@ -1,0 +1,522 @@
+{
+  "evaluatedAt": "2026-11-27T22:04:19.516Z",
+  "args": {
+    "live": true,
+    "split": "all",
+    "subset": false,
+    "ids": [
+      "nolog_calorie_question",
+      "nolog_future_run",
+      "nolog_skipped_breakfast",
+      "holdout_creatine_question",
+      "holdout_reminder",
+      "nolog_advice_question",
+      "nolog_greeting",
+      "mixed_eggs_creatine_question",
+      "food_two_eggs",
+      "holdout_pizza_correction",
+      "mixed_eggs_rice_run"
+    ],
+    "tag": "revised-dev",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 22,
+    "qwenLate": false
+  },
+  "promptHash": "e953787ed6b89832",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 11,
+      "of": 11
+    },
+    "understood": {
+      "n": 11,
+      "of": 11
+    },
+    "byCategory": {
+      "food": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      },
+      "mixed": {
+        "understood": {
+          "n": 2,
+          "of": 2
+        }
+      },
+      "no_log": {
+        "understood": {
+          "n": 7,
+          "of": 7
+        }
+      },
+      "correction": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 6,
+      "of": 6
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 6,
+      "of": 6
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 7
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 4
+    },
+    "missedGenuine": {
+      "n": 0,
+      "of": 4
+    },
+    "noLogNeutral": {
+      "n": 7,
+      "of": 7
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 2,
+        "of": 2
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": 0.006993006993006993,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 2,
+            "of": 2
+          },
+          "medianAbsPctError": 0.006993006993006993
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 2
+          },
+          "medianAbsPctError": 0.4965034965034965
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 5,
+      "of": 5
+    }
+  },
+  "scores": [
+    {
+      "id": "food_two_eggs",
+      "split": "dev",
+      "category": "food",
+      "input": "two eggs",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "86765e1d-a628-4983-bfc0-67d4ff788cc2",
+          "name": "two eggs",
+          "calories": 144,
+          "protein": 12,
+          "carbs": 1,
+          "fat": 10,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two eggs",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 144,
+            "kcalRange": [
+              113,
+              176
+            ],
+            "kcalInRange": true,
+            "refKcal": 143,
+            "absPctError": 0.006993006993006993,
+            "savedSource": "gemini",
+            "sources": {
+              "gemini": {
+                "kcal": 144,
+                "inRange": true,
+                "absPctError": 0.006993006993006993
+              },
+              "qwen": {
+                "kcal": 72,
+                "inRange": false,
+                "absPctError": 0.4965034965034965
+              }
+            }
+          }
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 6848,
+      "nutritionCalls": [
+        {
+          "meal": "two eggs",
+          "ms": 8476,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "mixed_eggs_rice_run",
+      "split": "dev",
+      "category": "mixed",
+      "input": "I ate two eggs and a bowl of rice, then ran three miles.",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "e4f52b45-8525-4547-bb46-9f581be4f500",
+          "name": "two eggs",
+          "calories": 144,
+          "protein": 12,
+          "carbs": 1,
+          "fat": 10,
+          "nutritionSource": "gemini"
+        },
+        {
+          "kind": "food",
+          "id": "15086019-2b69-4606-b742-5d4167988f78",
+          "name": "a bowl of rice",
+          "calories": 240,
+          "protein": 4,
+          "carbs": 53,
+          "fat": 0,
+          "nutritionSource": "gemini"
+        },
+        {
+          "kind": "workout",
+          "id": "d1ce2ecc-f146-4fd9-bffe-a20d7648e0a9",
+          "name": "Running",
+          "sets": null,
+          "durationMinutes": 30,
+          "caloriesBurned": 330
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two eggs",
+          "quantityChecked": true,
+          "quantityOk": true,
+          "nutrition": {
+            "kcal": 144,
+            "kcalRange": [
+              113,
+              176
+            ],
+            "kcalInRange": true,
+            "refKcal": 143,
+            "absPctError": 0.006993006993006993,
+            "savedSource": "gemini",
+            "sources": {
+              "gemini": {
+                "kcal": 144,
+                "inRange": true,
+                "absPctError": 0.006993006993006993
+              },
+              "qwen": {
+                "kcal": 72,
+                "inRange": false,
+                "absPctError": 0.4965034965034965
+              }
+            }
+          }
+        },
+        {
+          "label": "rice",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a bowl of rice",
+          "quantityChecked": true,
+          "quantityOk": true
+        },
+        {
+          "label": "run",
+          "kind": "workout",
+          "status": "matched",
+          "savedName": "Running",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 3282,
+      "nutritionCalls": [
+        {
+          "meal": "two eggs",
+          "ms": 8299,
+          "ok": true
+        },
+        {
+          "meal": "a bowl of rice",
+          "ms": 30185,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "nolog_calorie_question",
+      "split": "dev",
+      "category": "no_log",
+      "input": "how many calories are in a banana?",
+      "outcome": "nothing_to_log",
+      "savedItems": [],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.8-flash",
+      "splitMs": 9067,
+      "nutritionCalls": []
+    },
+    {
+      "id": "nolog_advice_question",
+      "split": "dev",
+      "category": "no_log",
+      "input": "what should I eat before a run?",
+      "outcome": "nothing_to_log",
+      "savedItems": [],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 4704,
+      "nutritionCalls": []
+    },
+    {
+      "id": "nolog_greeting",
+      "split": "dev",
+      "category": "no_log",
+      "input": "hi",
+      "outcome": "nothing_to_log",
+      "savedItems": [],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.8-flash",
+      "splitMs": 10342,
+      "nutritionCalls": []
+    },
+    {
+      "id": "nolog_future_run",
+      "split": "dev",
+      "category": "no_log",
+      "input": "I'm going to go for a run later tonight",
+      "outcome": "nothing_to_log",
+      "savedItems": [],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 2047,
+      "nutritionCalls": []
+    },
+    {
+      "id": "nolog_skipped_breakfast",
+      "split": "dev",
+      "category": "no_log",
+      "input": "I skipped breakfast today",
+      "outcome": "nothing_to_log",
+      "savedItems": [],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 4380,
+      "nutritionCalls": []
+    },
+    {
+      "id": "holdout_pizza_correction",
+      "split": "holdout",
+      "category": "correction",
+      "input": "three slices of pizza, no, two",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "07762264-a331-4d92-935c-3d9e457c4177",
+          "name": "two slices of pizza",
+          "calories": 560,
+          "protein": 24,
+          "carbs": 66,
+          "fat": 22,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "pizza",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two slices of pizza",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 2295,
+      "nutritionCalls": [
+        {
+          "meal": "two slices of pizza",
+          "ms": 8587,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "id": "holdout_creatine_question",
+      "split": "holdout",
+      "category": "no_log",
+      "input": "is creatine safe to take every day?",
+      "outcome": "nothing_to_log",
+      "savedItems": [],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 14535,
+      "nutritionCalls": []
+    },
+    {
+      "id": "holdout_reminder",
+      "split": "holdout",
+      "category": "no_log",
+      "input": "remind me to log lunch later",
+      "outcome": "nothing_to_log",
+      "savedItems": [],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 10074,
+      "nutritionCalls": []
+    },
+    {
+      "id": "mixed_eggs_creatine_question",
+      "split": "dev",
+      "category": "mixed",
+      "input": "I ate two eggs. Is creatine safe?",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "af106b50-43ed-40a4-9997-3ea6f5cdd505",
+          "name": "two eggs",
+          "calories": 140,
+          "protein": 12,
+          "carbs": 1,
+          "fat": 10,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "eggs",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two eggs",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 37012,
+      "nutritionCalls": [
+        {
+          "meal": "two eggs",
+          "ms": 8791,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}
