@@ -1,0 +1,141 @@
+{
+  "evaluatedAt": "2026-11-28T17:54:35.665Z",
+  "args": {
+    "live": true,
+    "split": "intent",
+    "subset": false,
+    "ids": [
+      "intent_wrap_question"
+    ],
+    "tag": "revised-intent",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 3,
+    "qwenLate": false
+  },
+  "promptHash": "e953787ed6b89832",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 1,
+      "of": 1
+    },
+    "byCategory": {
+      "mixed": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 1,
+      "of": 1
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 0,
+      "of": 0
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 1
+    },
+    "missedGenuine": {
+      "n": 0,
+      "of": 1
+    },
+    "noLogNeutral": {
+      "n": 0,
+      "of": 0
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 1
+    }
+  },
+  "scores": [
+    {
+      "id": "intent_wrap_question",
+      "split": "intent",
+      "category": "mixed",
+      "input": "ate a turkey wrap, how many carbs is that?",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "8d100b7c-bf54-4d8a-8fa0-37b6dde18b40",
+          "name": "a turkey wrap",
+          "calories": 353,
+          "protein": 19,
+          "carbs": 41,
+          "fat": 12,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "turkey wrap",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a turkey wrap",
+          "quantityChecked": false,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-4-hydrogen",
+      "splitMs": 4198,
+      "nutritionCalls": [
+        {
+          "meal": "a turkey wrap",
+          "ms": 5480,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

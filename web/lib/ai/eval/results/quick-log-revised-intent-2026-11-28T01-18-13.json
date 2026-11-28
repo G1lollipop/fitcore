@@ -1,0 +1,141 @@
+{
+  "evaluatedAt": "2026-11-28T01:18:13.957Z",
+  "args": {
+    "live": true,
+    "split": "intent",
+    "subset": false,
+    "ids": [
+      "intent_cereal_now"
+    ],
+    "tag": "revised-intent",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 3,
+    "qwenLate": false
+  },
+  "promptHash": "e953787ed6b89832",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 1,
+      "of": 1
+    },
+    "byCategory": {
+      "food": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 1,
+      "of": 1
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 0,
+      "of": 0
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 1
+    },
+    "missedGenuine": {
+      "n": 0,
+      "of": 1
+    },
+    "noLogNeutral": {
+      "n": 0,
+      "of": 0
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 0,
+      "of": 1
+    }
+  },
+  "scores": [
+    {
+      "id": "intent_cereal_now",
+      "split": "intent",
+      "category": "food",
+      "input": "eating a bowl of cereal right now",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "fd30718e-39ea-4b12-871c-1dc00e40043e",
+          "name": "a bowl of cereal",
+          "calories": 108,
+          "protein": 3,
+          "carbs": 23,
+          "fat": 2,
+          "nutritionSource": "qwen"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "cereal",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "a bowl of cereal",
+          "quantityChecked": false,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.6-flash",
+      "splitMs": 10749,
+      "nutritionCalls": [
+        {
+          "meal": "a bowl of cereal",
+          "ms": 5681,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}
