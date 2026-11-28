@@ -1,0 +1,137 @@
+{
+  "evaluatedAt": "2026-11-28T18:21:59.262Z",
+  "args": {
+    "live": true,
+    "split": "intent",
+    "subset": false,
+    "ids": [
+      "intent_protein_question"
+    ],
+    "tag": "current-fl35",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 1,
+    "qwenLate": false,
+    "model": "gemini-3.5-flash-lite"
+  },
+  "promptHash": "85eb6b49c1280f08",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 0,
+      "of": 1
+    },
+    "byCategory": {
+      "no_log": {
+        "understood": {
+          "n": 0,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 0,
+      "of": 0
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 0,
+      "of": 0
+    },
+    "extraItems": 1,
+    "noLogFalseSaves": {
+      "n": 1,
+      "of": 1
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 0
+    },
+    "missedGenuine": {
+      "n": 0,
+      "of": 0
+    },
+    "noLogNeutral": {
+      "n": 0,
+      "of": 1
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 1,
+      "of": 1
+    }
+  },
+  "scores": [
+    {
+      "id": "intent_protein_question",
+      "split": "intent",
+      "category": "no_log",
+      "input": "how much protein is in a chicken thigh?",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "f4b7b953-badd-4867-815b-34f994641150",
+          "name": "1 chicken thigh",
+          "calories": 200,
+          "protein": 20,
+          "carbs": 0,
+          "fat": 12,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": false,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [
+        "food: 1 chicken thigh"
+      ],
+      "forbidden": [],
+      "items": [],
+      "failures": [
+        "extra food: 1 chicken thigh"
+      ],
+      "source": "live",
+      "model": "gemini-3.5-flash-lite",
+      "splitMs": 699,
+      "nutritionCalls": [
+        {
+          "meal": "1 chicken thigh",
+          "ms": 8784,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

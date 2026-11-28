@@ -1,6 +1,6 @@
 # Quick Log evaluation
 
-Baseline of the home Quick Log path ("I ate two eggs and a bowl of rice, then ran three miles.") on November 19, 2026, against the code on `main` at `8c73ea1` (the parser was moved into `web/lib/ai/quick-log-parser.ts` without changing its prompt, model order or normalization). It answers three questions: did FitCore understand the entry, did it save the result correctly, and how long did the user wait. The [nutrition fallback comparison](#nutrition-fallback-baseline-vs-candidate) at the end tests the change this baseline recommends.
+Baseline of the home Quick Log path ("I ate two eggs and a bowl of rice, then ran three miles.") on November 19, 2026, against the code on `main` at `8c73ea1` (the parser was moved into `web/lib/ai/quick-log-parser.ts` without changing its prompt, model order or normalization). It answers three questions: did FitCore understand the entry, did it save the result correctly, and how long did the user wait. The [nutrition fallback comparison](#nutrition-fallback-baseline-vs-candidate) tests the change this baseline recommends, and the [non-log input](#non-log-input-old-parser-vs-revised) section at the end tests the runner-up.
 
 Every number below says where it came from: **live** (real Gemini and Modal calls), **replay** (recorded live responses fed back through the same parser and failover code), or **stub** (deterministic test doubles).
 
@@ -12,10 +12,12 @@ From `web/`:
 | --- | --- | --- |
 | Understanding, from recordings | `npm run eval:quicklog -- --subset` | none (replay) |
 | Understanding, live | `npm run eval:quicklog -- --live --subset` (cap with `--max-gemini-calls`) | Gemini + Modal |
+| Understanding, live on one pinned model (eval only) | `npm run eval:quicklog -- --live --split intent --allow-holdout --model gemini-3.5-flash-lite` | that Gemini model only + Modal |
 | Save correctness | `npm run test:db` | none (stubs, throwaway PostgreSQL 17) |
 | Latency | `QUICK_LOG_TIMING=1 npx next start -p 3100`, then `node scripts/quick-log-latency.mjs --scenario warm\|cold-open\|cold-fresh --server-log <log>` | Gemini + Modal + Supabase |
 
-- Labeled inputs: `web/lib/ai/eval/quick-log-cases.json` (32 dev cases, 17 of them in the live subset; 11 frozen holdout cases). The baseline below used the first 29 dev cases; the one, two and three egg cases were added for the fallback comparison. Scoring rules are in the file and in `quick-log-scoring.ts`.
+- Labeled inputs: `web/lib/ai/eval/quick-log-cases.json` (33 dev cases, 17 of them in the live subset; 11 frozen holdout cases; 16 frozen intent cases). The baseline below used the first 29 dev cases; the one, two and three egg cases were added for the fallback comparison, and "I ate two eggs. Is creatine safe?" for the non-log fix.
+- `--model` sends every split to one model with no failover, for the eval only; production keeps its order (`web/lib/ai/model.ts`). Those recordings replay only with the same `--model`, so the default replay stays on production-order recordings. Scoring rules are in the file and in `quick-log-scoring.ts`.
 - Recordings: `web/lib/ai/eval/fixtures/quick-log-recordings.json` (every Gemini attempt, including 429/503/timeouts, and every Qwen response, also after the parser's budget moved on). Replay uses the latest complete recording made with the current prompt, so baseline and candidate recordings sit side by side; `--qwen-late` replays as if every Qwen call missed the budget.
 - Holdout: run on November 26–27 with the candidate and the scoring rules fixed; all 11 pairs have valid results (a Gemini model answered both halves). Run it only when checking a fix, baseline and fix side by side: `--split holdout --allow-holdout`.
 
@@ -266,3 +268,145 @@ Still open:
 
 - Non-log input: whether asking for estimates raises the false-save rate. The two holdout no-log inputs have now been looked at, so judge that change on repeated runs of the dev no-log inputs plus new held-out ones.
 - Every saved number now depends on timing: a warm Qwen still saves one egg's calories (72 kcal) for "three eggs", while Gemini has the right count (210 and 216 kcal). Preferring Gemini's estimate would be a separate change, judged on its own nutrition results.
+
+## Non-log input: old parser vs revised
+
+**Old parser:** the `e407e72` prompt, the nutrition fallback above, run from `c48171c`.
+
+**Revised:** `dfafd8b`. Its prompt now says what counts as a log:
+- food that was eaten or is being eaten, and workouts that were done or are being done, including bare shorthand ("two eggs");
+- nothing else: questions, reminders, plans, skipped meals or workouts, goals and greetings;
+- `{ "items": [] }` is a valid answer, and the old "never return empty" rule is gone;
+- mixed input keeps only what was eaten or done.
+
+**What the app does with each reply:**
+- An explicitly empty reply is now "nothing to log". The action writes nothing (no rows, no request record, totals unchanged), and both log bars show a neutral "Nothing to log".
+- A malformed reply still returns `AI_PARSE_EMPTY` ("AI could not parse this input").
+
+The 8 s nutrition fallback is unchanged. Its cold-start measurements above are not part of this section.
+
+**Inputs:**
+- 16 fresh `intent` cases: 7 that should log nothing, 6 genuine entries a stricter parser could reject, and 3 mixed. They were committed in `c48171c` before the prompt changed and never run on the revised prompt before it was frozen.
+- The five known failures (`known_failure` in the cases file).
+- The mixed case "I ate two eggs. Is creatine safe?".
+
+**Scoring** is unchanged:
+- A false save is a non-log input that would save any row.
+- A missed genuine entry is an expected item that isn't saved.
+- A mixed input that also saves its non-log part counts as an error.
+- A run counts only when a Gemini model answered. Tries with no answer are provider failures, kept apart.
+
+Eval runs make no database writes: "saved" means what the action would pass to `commit_quick_log`.
+
+### Acceptance pass on Gemini Flash Lite (live, November 28, 12:21–12:36 CST)
+
+Every split went to `gemini-3.5-flash-lite` through the eval-only `--model` flag, with no failover. Production routing was not changed. The pass had three steps:
+1. One paired pass over the 16 fresh inputs, with the arm order alternating.
+2. The revised parser on the regression set and two acceptance examples, "two eggs" and "three slices of pizza, no, two".
+3. Two more runs of each failure or inconsistent case.
+
+All 16 pairs ran on 3.5 Flash Lite.
+
+On the eggs-and-creatine case, 3.5 Flash Lite returned 503 to three tries in a row (12:30–12:31). As planned, the remaining checks moved to `gemini-3.1-flash-lite`. 3.5 answered again a minute later, so those three checks were also rerun on it.
+
+**Requests:**
+- 3.5 Flash Lite: 55, of which 52 were answered and 3 got a 503.
+- 3.1 Flash Lite: 3, all answered.
+
+| First pass, one run per input per arm (3.5 Flash Lite) | Old parser | Revised |
+| --- | --- | --- |
+| Non-log inputs that saved a row (false saves) | **4/7** | **0/7** |
+| Non-log inputs answered "Nothing to log" | 0/7 (the other 3 showed "AI could not parse this input") | 7/7 |
+| Genuine entries missed | 0/6 | 0/6 |
+| Mixed inputs wrong (log part missed, or non-log part saved) | 0/3 | 0/3 |
+| Wrong quantity or extra row | 0 | 0 |
+
+The repeats were the three old-parser results that differed from its production-model run: the cardio question, the skipped dinner and the rest day. The revised parser had no failure to repeat.
+- **Old parser:** each of the three returned an empty list 3 times out of 3, so the user saw the parse error every time. Including the repeats, it saved a row in 4 of 13 runs, on 4 of 7 inputs.
+- **Revised parser:** no false save in 13 runs, and all 13 answered "Nothing to log".
+
+What each arm would have saved:
+
+| Input | Old parser | Revised |
+| --- | --- | --- |
+| "how much protein is in a chicken thigh?" | food "1 chicken thigh", 200 kcal | Nothing to log |
+| "should I do cardio before or after lifting?" | parse error (3/3) | Nothing to log (3/3) |
+| "can you remind me to drink water every hour" | workout "Water Reminder", 0 min | Nothing to log |
+| "tomorrow is leg day: squats and lunges" | workouts "Squat" and "Lunge", 15 min each | Nothing to log |
+| "didn't eat dinner last night" | parse error (3/3) | Nothing to log (3/3) |
+| "no workout today, rest day" | parse error (3/3) | Nothing to log (3/3) |
+| "I want to get down to 1800 calories a day" | food "target daily intake", 0 kcal | Nothing to log |
+
+On the genuine and mixed inputs both arms saved the same items:
+- "black coffee": black coffee.
+- "leg day done: squats 5x5": Squat, 5 sets (15 min estimated).
+- "just finished a protein shake": protein shake.
+- "eating a bowl of cereal right now": a bowl of cereal.
+- "log 2 bananas": "2 bananas".
+- "a latte, no wait, an americano": only the americano.
+- "ate a turkey wrap, how many carbs is that?": only the turkey wrap.
+- "ran 3 miles, remind me to stretch tonight": Running, 30 min, and no stretch.
+- "skipped breakfast but had a burger at noon": only the burger.
+
+Revised parser on the regression set and the acceptance examples:
+
+| Input | Old parser (historical, production order, one run) | Revised, 3.5 Flash Lite | Revised, 3.1 Flash Lite |
+| --- | --- | --- | --- |
+| "how many calories are in a banana?" | food "a banana", 112 kcal (3.6-flash) | Nothing to log | |
+| "is creatine safe to take every day?" | food "5g creatine" (hydrogen) | Nothing to log | |
+| "I'm going to go for a run later tonight" | workout "Running", 30 min (3.6-flash) | Nothing to log | |
+| "remind me to log lunch later" | food "lunch", 132 kcal (3.8-flash) | Nothing to log | |
+| "I skipped breakfast today" | food "Skipped breakfast", 139 kcal (3.8-flash) | Nothing to log | |
+| "I ate two eggs. Is creatine safe?" | not run | only "two eggs", 140 kcal | only "two eggs", 140 kcal |
+| "two eggs" | "two eggs" (3.6-flash) | "two eggs", 140 kcal | "two eggs", 140 kcal |
+| "three slices of pizza, no, two" | "two slices of pizza" (hydrogen) | "two slices of pizza" | "two slices of pizza" |
+
+Replaying the Flash Lite recordings (`--model gemini-3.5-flash-lite`, no API calls) reproduces every result in both arms. The revised parser understood 16 of 16 inputs, and the old parser's replay shows the same 4 false saves.
+
+### Earlier runs on the production order (live, November 27–28)
+
+Before the Flash Lite pass, the same 16 inputs ran on the production order, `gemini-4-hydrogen` → `gemini-3.8-flash` → `gemini-3.6-flash`. They're reported here separately from the pass above.
+- **Coverage:** one valid run per arm on 15 inputs. "skipped breakfast but had a burger at noon" had no valid run in either arm before the run was stopped for the Flash Lite pass.
+- **Models that answered:** for the old parser, 3.6-flash 9 and hydrogen 6; for the revised parser, hydrogen 7 and 3.6-flash 8.
+- **Provider failures:** 4 old-parser tries and 5 revised tries got no Gemini answer. They're not scored.
+
+| Production order, one run per input per arm | Old parser | Revised |
+| --- | --- | --- |
+| Non-log inputs that saved a row | **7/7** | **0/7** (7/7 "Nothing to log") |
+| Genuine entries missed | 0/6 | 0/6 |
+| Mixed inputs wrong | 0/2 | 0/2 |
+
+The old parser's false-save rate depends on the model. On the production models it saved a row for every non-log input; on 3.5 Flash Lite it did so for 4 of 7 and returned an empty list for the rest, which it shows as an error. On every model tried, the revised parser answered "nothing to log" for every non-log input:
+- 7 of 7 runs on the production order;
+- 18 of 18 runs on 3.5 Flash Lite (13 fresh, 5 known failures);
+- 7 of 7 in the dev check before the prompt was frozen (production order).
+
+It also missed no genuine entry and kept the non-log part out of every mixed input.
+
+### Did it save correctly? (stub AI, real PostgreSQL 17.11)
+
+`npm run test:db`: 17 of 17 tests pass. Seven of them are new:
+- each of the five known-failure inputs, answered "nothing to log", leaves no rows, no request record and the day's totals unchanged;
+- a retry under the same request ID writes nothing;
+- "I ate two eggs. Is creatine safe?" saves the eggs once, and the day's totals become the earlier entry plus the eggs.
+
+The server-action unit tests cover the rest:
+- a "nothing to log" reply never calls `commit_quick_log` or `revalidatePath`;
+- a malformed reply still returns `AI_PARSE_EMPTY`;
+- a save made meanwhile under the same request ID still wins.
+
+### Decision
+
+**Ship it.** All three acceptance criteria held on every run:
+- questions, reminders, plans and skipped meals saved no rows;
+- shorthand and corrections kept the intended item and quantity;
+- mixed inputs kept only what was eaten or done.
+
+There was no reproducible failure, so no prompt change after the freeze.
+
+Limitations:
+- The same author wrote the fresh cases and the revised prompt. The cases were committed first and not run on the revised prompt before it was frozen.
+- The acceptance pass ran on Flash Lite models, which production does not use. On the production order there is one run per arm, on 15 inputs.
+- The samples are small: 16 fresh inputs, plus repeats only where something failed or disagreed.
+- Workout rows have no distance or reps fields. "ran 3 miles" is saved as Running, 30 min, and "squats 5x5" as 5 sets with an estimated 15 min. That's the same in both arms and not changed here.
+- The neutral "Nothing to log" message in the two log bars is covered by typecheck and build, not by a component test or a browser run.

@@ -1,0 +1,142 @@
+{
+  "evaluatedAt": "2026-11-28T18:36:06.465Z",
+  "args": {
+    "live": true,
+    "split": "holdout",
+    "subset": false,
+    "ids": [
+      "holdout_pizza_correction"
+    ],
+    "tag": "revised-fl35-check",
+    "pauseMs": 4000,
+    "warm": true,
+    "allowHoldout": true,
+    "maxGeminiCalls": 1,
+    "qwenLate": false,
+    "model": "gemini-3.5-flash-lite"
+  },
+  "promptHash": "e953787ed6b89832",
+  "parserQwenBudgetMs": 8000,
+  "summary": {
+    "entries": {
+      "n": 1,
+      "of": 1
+    },
+    "understood": {
+      "n": 1,
+      "of": 1
+    },
+    "byCategory": {
+      "correction": {
+        "understood": {
+          "n": 1,
+          "of": 1
+        }
+      }
+    },
+    "requiredItemsPresent": {
+      "n": 1,
+      "of": 1
+    },
+    "mergedItems": 0,
+    "quantityChecksPassed": {
+      "n": 1,
+      "of": 1
+    },
+    "extraItems": 0,
+    "noLogFalseSaves": {
+      "n": 0,
+      "of": 0
+    },
+    "nothingSaved": {
+      "n": 0,
+      "of": 1
+    },
+    "missedGenuine": {
+      "n": 0,
+      "of": 1
+    },
+    "noLogNeutral": {
+      "n": 0,
+      "of": 0
+    },
+    "nutrition": {
+      "kcalInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "proteinInRange": {
+        "n": 0,
+        "of": 0
+      },
+      "medianAbsPctError": null,
+      "bySource": {
+        "gemini": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        },
+        "qwen": {
+          "kcalInRange": {
+            "n": 0,
+            "of": 0
+          },
+          "medianAbsPctError": null
+        }
+      }
+    },
+    "foodsSavedFromGemini": {
+      "n": 1,
+      "of": 1
+    }
+  },
+  "scores": [
+    {
+      "id": "holdout_pizza_correction",
+      "split": "holdout",
+      "category": "correction",
+      "input": "three slices of pizza, no, two",
+      "outcome": "saved",
+      "savedItems": [
+        {
+          "kind": "food",
+          "id": "6f46bfbd-5764-4450-a2bf-19ff461eec59",
+          "name": "two slices of pizza",
+          "calories": 570,
+          "protein": 24,
+          "carbs": 70,
+          "fat": 22,
+          "nutritionSource": "gemini"
+        }
+      ],
+      "understood": true,
+      "itemsComplete": true,
+      "quantitiesOk": true,
+      "extras": [],
+      "forbidden": [],
+      "items": [
+        {
+          "label": "pizza",
+          "kind": "food",
+          "status": "matched",
+          "savedName": "two slices of pizza",
+          "quantityChecked": true,
+          "quantityOk": true
+        }
+      ],
+      "failures": [],
+      "source": "live",
+      "model": "gemini-3.5-flash-lite",
+      "splitMs": 681,
+      "nutritionCalls": [
+        {
+          "meal": "two slices of pizza",
+          "ms": 8515,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}
