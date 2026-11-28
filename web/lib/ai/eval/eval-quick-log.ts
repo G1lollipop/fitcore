@@ -22,9 +22,15 @@
  *   npm run eval:quicklog -- --split holdout --allow-holdout
  *   npm run eval:quicklog -- --split intent --allow-holdout   # frozen cases for the non-log fix
  *   npm run eval:quicklog -- --subset --qwen-late   # replay as if every Qwen call missed the budget
+ *   npm run eval:quicklog -- --live --ids a,b --model gemini-3.5-flash-lite   # one model, no failover
  *
  * Live runs spend free-tier quota: --max-gemini-calls (default 16) caps the
  * number of Gemini requests, counting every attempt in the failover order.
+ *
+ * --model (eval only) sends every split to that one model and never fails over
+ * to another; production keeps its order (`lib/ai/model.ts`). Its recordings
+ * carry `onlyModel` and replay only with the same --model, so the default
+ * replay stays on production-order recordings.
  */
 
 import { createHash } from 'node:crypto'
@@ -108,9 +114,21 @@ interface Recording {
   qwenBudgetMs?: number | null
   /** The eval's own Gemini budget ran out mid-case: not a real outcome; never scored or replayed. */
   incomplete?: boolean
+  /** Recorded with --model: the split went to this one model, with no failover. */
+  onlyModel?: string
 }
 
 const BUDGET_MESSAGE = 'eval Gemini budget exhausted (not sent)'
+const ONLY_MODEL_MESSAGE = 'eval --model: one model only; no failover attempt sent'
+
+/**
+ * With --model, the parser's failover order still asks for its next model when
+ * the one model fails. That request is never sent: it fails as "unavailable"
+ * (503), so the run ends as a provider failure, as it would with every model down.
+ */
+function onlyModelRefusal(): Error {
+  return Object.assign(new Error(ONLY_MODEL_MESSAGE), { status: 503 })
+}
 
 type RecordingFile = { version: 1; recordings: Record<string, Recording[]> }
 
@@ -143,6 +161,8 @@ function parseArgs(argv: string[]) {
     // Replay only: treat every recorded Qwen call as missing the budget, i.e.
     // what the product saves when the nutrition model is cold.
     qwenLate: argv.includes('--qwen-late'),
+    /** Eval only: every split goes to this one model, with no failover. */
+    model: value('--model'),
   }
 }
 
@@ -219,7 +239,7 @@ async function runParse(
 
 // ── Live: record every attempt ───────────────────────────────────────────────
 
-async function liveClients(budget: { left: number }) {
+async function liveClients(budget: { left: number }, onlyModel?: string) {
   const { openai } = await import('../../openaiClient')
   const { fetchNutritionApi } = await import('../nutrition-client')
   const { AttemptTimeoutError } = await import('../model')
@@ -232,7 +252,9 @@ async function liveClients(budget: { left: number }) {
   const chatClient: ChatClient = {
     chat: {
       completions: {
-        create: (async (params: { model: string }, options?: { signal?: AbortSignal }) => {
+        create: (async (requested: { model: string }, options?: { signal?: AbortSignal }) => {
+          if (onlyModel && chat.length > 0) throw onlyModelRefusal()
+          const params = onlyModel ? { ...requested, model: onlyModel } : requested
           const entry: ChatAttempt = { model: params.model, ok: false, ms: 0 }
           chat.push(entry) // pushed first so the order is the attempt order
           if (budget.left <= 0) {
@@ -318,7 +340,9 @@ async function replayClients(
   const chatClient: ChatClient = {
     chat: {
       completions: {
-        create: (async (params: { model: string }) => {
+        create: (async (requested: { model: string }) => {
+          if (recording.onlyModel && next > 0) throw onlyModelRefusal()
+          const params = recording.onlyModel ? { model: recording.onlyModel } : requested
           const attempt = recording.chat[next++]
           if (!attempt) throw new Error(`replay: no recorded attempt #${next} for ${params.model}`)
           if (attempt.model !== params.model) {
@@ -496,9 +520,10 @@ async function main() {
 
   if (args.live) {
     const { AI_FAST_MODELS, NUTRITION_PARSE_API_URL } = await import('../model')
-    console.log(
-      `Live run: ${selected.length} case(s); model order ${AI_FAST_MODELS.join(' → ')}; Gemini budget ${budget.left}`
-    )
+    const models = args.model
+      ? `model ${args.model} only (eval override; production order unchanged)`
+      : `model order ${AI_FAST_MODELS.join(' → ')}`
+    console.log(`Live run: ${selected.length} case(s); ${models}; Gemini budget ${budget.left}`)
     if (args.warm) {
       // The app pings the endpoint on dashboard load; do the same so this run
       // measures understanding, not a Modal cold start.
@@ -528,7 +553,7 @@ async function main() {
         break
       }
       if (index > 0) await sleep(args.pauseMs)
-      const clients = await liveClients(budget)
+      const clients = await liveClients(budget, args.model)
       const run = await runParse(testCase.input, clients)
       await clients.settled()
       outcome = { ...run.outcome }
@@ -554,6 +579,7 @@ async function main() {
         nutritionMs: run.nutritionMs,
         qwenBudgetMs: parserBudgetMs,
         ...(incomplete ? { incomplete: true } : {}),
+        ...(args.model ? { onlyModel: args.model } : {}),
       }
       ;(file.recordings[testCase.id] ??= []).push(recording)
       mkdirSync(dirname(RECORDINGS), { recursive: true })
@@ -588,9 +614,14 @@ async function main() {
         break
       }
     } else {
-      // The latest complete recording made with this prompt and input.
+      // The latest complete recording made with this prompt and input (and the
+      // same --model, so single-model runs never stand in for production order).
       const history = (file.recordings[testCase.id] ?? []).filter(
-        (r) => !r.incomplete && r.promptHash === promptHash && r.input === testCase.input
+        (r) =>
+          !r.incomplete &&
+          r.promptHash === promptHash &&
+          r.input === testCase.input &&
+          r.onlyModel === args.model
       )
       const recording = history[history.length - 1]
       if (!recording) {
