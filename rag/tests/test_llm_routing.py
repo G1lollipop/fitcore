@@ -489,9 +489,7 @@ def test_stream_stops_on_invalid_requests_and_auth_errors(failure):
 
 
 def test_stream_stops_when_the_caller_stops_reading():
-    model, log = failover_model(
-        {FIRST: ["one", "two", "three"], SECOND: ["unused"]}
-    )
+    model, log = failover_model({FIRST: ["one", "two", "three"], SECOND: ["unused"]})
     stream = model._stream([])
     assert next(stream).message.content == "one"
     stream.close()  # the user went away
