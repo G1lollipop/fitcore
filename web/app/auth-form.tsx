@@ -2,9 +2,11 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Leaf, Loader2 } from 'lucide-react'
+import { Leaf, Loader2, PlayCircle } from 'lucide-react'
 import { createAuthBrowserClient } from '@/lib/supabase/client'
 import { useT } from '@/lib/i18n/provider'
+import { tError } from '@/lib/i18n'
+import { startDemo } from '@/app/actions/demo'
 
 /**
  * Combined email/password + Google auth form, shared by the sign-in and
@@ -24,7 +26,29 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
 
+  const [demoLoading, setDemoLoading] = useState(false)
+
   const isSignUp = mode === 'sign-up'
+
+  const handleDemo = async () => {
+    setError(null)
+    setInfo(null)
+    setDemoLoading(true)
+    try {
+      const res = await startDemo()
+      if (res.success) {
+        // Keep the spinner until the app replaces this page.
+        router.push('/')
+        router.refresh()
+        return
+      }
+      setError(tError(t, res.error))
+      setDemoLoading(false)
+    } catch {
+      setError(t.auth.genericError)
+      setDemoLoading(false)
+    }
+  }
 
   const handleGoogle = async () => {
     setError(null)
@@ -102,8 +126,23 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
       <button
         type="button"
+        onClick={handleDemo}
+        disabled={loading || demoLoading}
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 hover:shadow-md active:scale-[0.98] disabled:opacity-50"
+      >
+        {demoLoading ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <PlayCircle className="h-4 w-4" />
+        )}
+        {demoLoading ? t.auth.startingDemo : t.auth.tryDemo}
+      </button>
+      <p className="mb-5 mt-2 text-center text-xs text-muted-foreground">{t.auth.tryDemoHint}</p>
+
+      <button
+        type="button"
         onClick={handleGoogle}
-        disabled={loading}
+        disabled={loading || demoLoading}
         className="flex w-full items-center justify-center gap-3 rounded-lg border border-border bg-card/70 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary disabled:opacity-50"
       >
         <GoogleIcon />
@@ -155,7 +194,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || demoLoading}
           className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 hover:shadow-md active:scale-[0.98] disabled:opacity-50"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}

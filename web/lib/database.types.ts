@@ -344,6 +344,24 @@ export type Database = {
           },
         ]
       }
+      guest_ai_usage: {
+        Row: {
+          id: number
+          used_at: string
+          user_id: string
+        }
+        Insert: {
+          id?: never
+          used_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: never
+          used_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       knowledge_base: {
         Row: {
           content: string | null
@@ -546,6 +564,21 @@ export type Database = {
           p_workout_name: string
         }
         Returns: Json
+      }
+      consume_guest_ai_credit: {
+        Args: {
+          p_daily_limit: number
+          p_guest_limit: number
+          p_user_id: string
+        }
+        Returns: string
+      }
+      delete_expired_guest_accounts: {
+        Args: {
+          p_batch?: number
+          p_older_than?: string
+        }
+        Returns: number
       }
       get_quick_log_result: {
         Args: {

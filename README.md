@@ -2,7 +2,7 @@
 
 FitCore is an AI-powered fitness and nutrition app that makes food logging easier and gives users context-aware coaching. It combines a Next.js frontend, a FastAPI retrieval service, Supabase data and authentication, and AI models for chat and nutrition extraction.
 
-**Live app:** [fitcore-web-eight.vercel.app](https://fitcore-web-eight.vercel.app/) (sign-in required)
+**Live app:** [fitcore-web-eight.vercel.app](https://fitcore-web-eight.vercel.app/) — tap **Try the demo** on the sign-in page to look around without an account (a private guest account with a week of sample data and a small AI allowance, deleted after 3 days)
 
 ## What it does
 
@@ -114,5 +114,5 @@ secrets marked `sync: false` (`GOOGLE_AI_STUDIO_API_KEY`, `SUPABASE_*`, `UPSTASH
 ## Tech stack
 
 - **Frontend**: Next.js 16, React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Supabase (Auth + data)
-- **AI models**: Gemini generation defaults to `gemini-4-hydrogen`, then tries `gemini-3.8-flash` and `gemini-3.6-flash` when a model is out of quota (HTTP 429), unavailable (HTTP 503) or too slow; RAG embeddings use `gemini-embedding-001` (768 dimensions by default), and text-food nutrition parsing uses the existing fine-tuned Qwen2.5-3B service on Modal.
+- **AI models**: Gemini generation defaults to `gemini-3.5-flash-lite` (the largest free daily quota), then tries `gemini-4-hydrogen`, `gemini-3.8-flash` and `gemini-3.6-flash` when a model is out of quota (HTTP 429), unavailable (HTTP 503) or too slow; RAG embeddings use `gemini-embedding-001` (768 dimensions by default), and text-food nutrition parsing uses the existing fine-tuned Qwen2.5-3B service on Modal.
 - **Backend**: Python 3.11, FastAPI, LangChain 1.x, Chroma / Supabase pgvector

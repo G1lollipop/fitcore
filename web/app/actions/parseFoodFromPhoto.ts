@@ -3,6 +3,7 @@
 import { randomUUID } from 'crypto';
 import { generateVisionJson } from '@/lib/ai/gemini-client';
 import { authedUserId } from '@/lib/auth/require-user';
+import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import { failoverReason } from '@/lib/ai/model';
 import { ActionError } from '@/lib/errors';
 import type { DietLogItem } from './types';
@@ -70,6 +71,11 @@ export async function parseFoodFromPhoto(
     return { success: false, error: `Unsupported image format: ${mimeType}` };
   }
 
+  const refusal = await chargeGuestAiCredit(a.userId, a.isGuest);
+  if (refusal) {
+    return { success: false, error: refusal };
+  }
+
   const arrayBuffer = await file.arrayBuffer();
   const base64 = Buffer.from(arrayBuffer).toString('base64');
 
@@ -85,6 +91,7 @@ export async function parseFoodFromPhoto(
     // Out of quota, unavailable or too slow on every model: say so plainly
     // rather than showing the SDK's raw error text.
     if (failoverReason(error) !== null) {
+      await refundGuestAiCredit(a.userId, a.isGuest);
       return { success: false, error: ActionError.AI_UNAVAILABLE };
     }
     const message = error instanceof Error ? error.message : 'Recognition failed';

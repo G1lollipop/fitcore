@@ -13,6 +13,15 @@ import { createAuthServerClient } from '@/lib/supabase/server';
  * to the database — always resolve identity here.
  */
 export async function requireUserId(): Promise<string> {
+  return (await requireUser()).id;
+}
+
+/**
+ * Like {@link requireUserId}, but also says whether the session is a guest
+ * ("Try the demo") account: a Supabase anonymous sign-in. Guests get a small AI
+ * allowance (see `lib/auth/guest-ai-credit.ts`).
+ */
+export async function requireUser(): Promise<{ id: string; isGuest: boolean }> {
   const supabase = await createAuthServerClient();
   const {
     data: { user },
@@ -20,7 +29,7 @@ export async function requireUserId(): Promise<string> {
   if (!user) {
     throw new Error('UNAUTHORIZED');
   }
-  return user.id;
+  return { id: user.id, isGuest: user.is_anonymous === true };
 }
 
 /**
@@ -41,11 +50,12 @@ export const UNAUTHORIZED = 'UNAUTHORIZED';
  * each action's public return shape unchanged.
  */
 export async function authedUserId(): Promise<
-  | { ok: true; userId: string }
+  | { ok: true; userId: string; isGuest: boolean }
   | { ok: false; result: { success: false; error: string } }
 > {
   try {
-    return { ok: true, userId: await requireUserId() };
+    const user = await requireUser();
+    return { ok: true, userId: user.id, isGuest: user.isGuest };
   } catch {
     return { ok: false, result: { success: false, error: UNAUTHORIZED } };
   }
@@ -62,6 +72,15 @@ export async function authedUserId(): Promise<
 export async function getUserIdOrNull(): Promise<string | null> {
   try {
     return await requireUserId();
+  } catch {
+    return null;
+  }
+}
+
+/** {@link requireUser} for callers that handle "not signed in" themselves. */
+export async function getUserOrNull(): Promise<{ id: string; isGuest: boolean } | null> {
+  try {
+    return await requireUser();
   } catch {
     return null;
   }

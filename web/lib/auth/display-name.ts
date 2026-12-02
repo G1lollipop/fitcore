@@ -8,8 +8,12 @@ import type { User } from '@supabase/supabase-js'
  * part. Returns '' when nothing is available so callers can apply a localized
  * default.
  */
-export function resolveDisplayName(user: Pick<User, 'email' | 'user_metadata'> | null): string {
+export function resolveDisplayName(
+  user: (Pick<User, 'email' | 'user_metadata'> & { is_anonymous?: boolean }) | null
+): string {
   if (!user) return ''
+  // Guest ("Try the demo") accounts have no email or profile.
+  if (user.is_anonymous) return 'Guest'
   const meta = user.user_metadata ?? {}
   const fromMeta =
     (typeof meta.full_name === 'string' && meta.full_name) ||

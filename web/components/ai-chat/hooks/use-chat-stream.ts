@@ -79,7 +79,13 @@ function applyEvent(
 
   if (event.type === 'error') {
     const text =
-      event.code === 'ai_unavailable' ? t.aiChat.busy : event.message || t.aiChat.streamError
+      event.code === 'ai_unavailable'
+        ? t.aiChat.busy
+        : event.code === 'demo_limit'
+          ? t.errors.DEMO_LIMIT_REACHED
+          : event.code === 'demo_daily_limit'
+            ? t.errors.DEMO_DAILY_LIMIT
+            : event.message || t.aiChat.streamError
     setMessages((prev) =>
       prev.map((m) => {
         if (m.id !== aiMsgId) return m

@@ -29,6 +29,9 @@ export const en = {
     processing: 'Processing…',
     checkEmail: 'Account created! Check your inbox for the verification email to activate it.',
     genericError: 'Something went wrong, please try again',
+    tryDemo: 'Try the demo — no sign-up',
+    tryDemoHint: 'Opens a private guest account with a week of sample data. It is deleted after 3 days.',
+    startingDemo: 'Setting up your demo…',
   },
 
   errors: {
@@ -51,6 +54,11 @@ export const en = {
     EXERCISE_NOT_FOUND: 'Exercise not found',
     SAVE_FAILED: 'Save failed',
     SAVE_CONFLICT: 'A different version was already saved',
+    DEMO_LIMIT_REACHED:
+      "You've used this demo's AI actions — sign up free to keep logging with AI",
+    DEMO_DAILY_LIMIT:
+      "The demo's AI allowance for today is used up — the sample data is still yours to explore",
+    DEMO_UNAVAILABLE: 'The demo could not be started right now — please try again',
     VALIDATION_FAILED: 'Validation failed',
     FOOD_NAME_REQUIRED: 'Food name is required',
     FOOD_NAME_TOO_LONG: 'Food name is too long',

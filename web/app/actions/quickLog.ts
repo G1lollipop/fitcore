@@ -15,6 +15,7 @@ import {
 import { Database, Json } from '@/lib/database.types';
 import { getTodayDate } from '@/lib/utils/date';
 import { authedUserId } from '@/lib/auth/require-user';
+import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import { ActionError } from '@/lib/errors';
 
 export type {
@@ -126,6 +127,12 @@ export async function quickLog(
     timing.flush(cached.success ? 'replayed' : 'lookup_failed');
     return cached;
   }
+  // Guests pay for the AI parse from their demo allowance; a replay above is free.
+  const refusal = await chargeGuestAiCredit(userId, a.isGuest);
+  if (refusal) {
+    timing.flush('guest_limit');
+    return { success: false, error: refusal };
+  }
   let segments: ParsedSegment[];
   let nothingToLog = false;
   try {
@@ -170,6 +177,7 @@ export async function quickLog(
     // and as Next's opaque masked message in production.
     console.error('[quickLog] parse failed:', parseError);
     const transient = isTransientAiFailure(parseError);
+    if (transient) await refundGuestAiCredit(userId, a.isGuest);
     timing.flush(transient ? 'ai_unavailable' : 'parse_failed');
     return {
       success: false,

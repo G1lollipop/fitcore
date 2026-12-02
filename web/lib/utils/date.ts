@@ -161,6 +161,20 @@ function zonedNoon(dateStr: string, timeZone: string): Date {
 }
 
 /**
+ * The instant at which a wall clock in `timeZone` shows `hour:minute` on
+ * `dateStr`. Meant for daytime hours: like {@link zonedNoon} it assumes the
+ * offset in force at noon, which holds from the small-hours clock change on.
+ */
+export function zonedWallTime(
+  dateStr: string,
+  hour: number,
+  minute = 0,
+  timeZone = APP_TIME_ZONE
+): Date {
+  return new Date(zonedNoon(dateStr, timeZone).getTime() + ((hour - 12) * 60 + minute) * 60_000);
+}
+
+/**
  * Resolve the `date` column + `logged_at` timestamp for a log write, allowing
  * back-dated entries (historical-day editing).
  *

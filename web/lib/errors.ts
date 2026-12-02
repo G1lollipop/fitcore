@@ -26,6 +26,12 @@ export const ActionError = {
   SAVE_FAILED: 'SAVE_FAILED',
   /** A different version of the same record is already stored; nothing was overwritten. */
   SAVE_CONFLICT: 'SAVE_CONFLICT',
+  /** A guest (demo) account has used its AI allowance. */
+  DEMO_LIMIT_REACHED: 'DEMO_LIMIT_REACHED',
+  /** All guest accounts together have used today's AI allowance. */
+  DEMO_DAILY_LIMIT: 'DEMO_DAILY_LIMIT',
+  /** A guest (demo) account could not be started. */
+  DEMO_UNAVAILABLE: 'DEMO_UNAVAILABLE',
 
   // Validation (Zod) codes
   VALIDATION_FAILED: 'VALIDATION_FAILED',

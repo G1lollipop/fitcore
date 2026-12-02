@@ -16,8 +16,12 @@ export type AgentSSEEvent =
   | {
       type: "error"
       message: string
-      /** `ai_unavailable`: every model was out of quota, unavailable or too slow. */
-      code?: "ai_unavailable"
+      /**
+       * `ai_unavailable`: every model was out of quota, unavailable or too slow.
+       * `demo_limit` / `demo_daily_limit`: a guest account's AI allowance, or
+       * all guests' allowance for the day, is used up.
+       */
+      code?: "ai_unavailable" | "demo_limit" | "demo_daily_limit"
     }
 
 export interface AIChatMeta {

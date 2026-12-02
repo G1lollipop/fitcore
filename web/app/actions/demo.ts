@@ -1,0 +1,54 @@
+'use server'
+
+import { createAuthServerClient } from '@/lib/supabase/server'
+import { supabase } from '@/lib/supabaseClient'
+import { seedGuestDemo } from '@/lib/demo/seed-guest'
+import { ActionError } from '@/lib/errors'
+
+/**
+ * "Try the demo": signs the visitor in as a guest (a Supabase anonymous
+ * account, no email or password) with a week of sample data, then opens the
+ * app (the caller navigates on success). Guests get a small AI allowance (lib/auth/guest-ai-credit.ts) and are
+ * deleted after three days (the `delete-expired-guests` database job).
+ *
+ * A visitor who is already a guest keeps their account (re-seeded only if the
+ * earlier seeding never finished); a signed-up user is left as is.
+ * Supabase rate-limits anonymous sign-ins per IP address.
+ */
+export async function startDemo(): Promise<{ success: true } | { success: false; error: string }> {
+  const auth = await createAuthServerClient()
+  const {
+    data: { user: existing },
+  } = await auth.auth.getUser()
+
+  if (existing && !existing.is_anonymous) {
+    return { success: true }
+  }
+
+  let userId = existing?.id
+  if (!userId) {
+    const { data, error } = await auth.auth.signInAnonymously()
+    if (error || !data.user) {
+      console.error('[startDemo] anonymous sign-in failed:', error?.message)
+      return { success: false, error: ActionError.DEMO_UNAVAILABLE }
+    }
+    userId = data.user.id
+  }
+
+  const { data: settings } = await supabase
+    .from('user_settings')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle()
+
+  if (!settings) {
+    try {
+      await seedGuestDemo(userId)
+    } catch (error) {
+      console.error('[startDemo] seeding failed:', error)
+      return { success: false, error: ActionError.DEMO_UNAVAILABLE }
+    }
+  }
+
+  return { success: true }
+}

@@ -5,6 +5,7 @@ import { Database } from '@/lib/database.types';
 import { createChatCompletion } from '@/lib/ai/chat-completion';
 import { AI_FAST_MODELS } from '@/lib/ai/model';
 import { authedUserId, getUserIdOrNull } from '@/lib/auth/require-user';
+import { chargeGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import {
   onboardingDataSchema,
   nutritionRecommendationSchema,
@@ -80,6 +81,11 @@ export async function calculateNutritionRecommendation(
     const bmr = calculateBMR(data.gender, data.age, data.height, data.weight);
     const tdee = calculateTDEE(bmr, data.activityLevel);
     const macros = calculateMacros(tdee);
+
+    // A guest past their AI allowance still gets the numbers, with the
+    // built-in tip below instead of the model's.
+    const refusal = await chargeGuestAiCredit(a.userId, a.isGuest);
+    if (refusal) throw new Error(refusal);
 
     const prompt = `You are a professional nutritionist and fitness coach. Based on the user info below, give a short (under 60 words) personalized nutrition tip.
 

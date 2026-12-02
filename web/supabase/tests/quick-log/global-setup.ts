@@ -1,6 +1,7 @@
 /**
  * Starts a throwaway PostgreSQL 17 (embedded-postgres), loads the base-schema
- * stand-in and then the production Quick Log migration verbatim, and hands
+ * stand-in and then the production Quick Log migration verbatim (followed by
+ * the guest-account stand-ins and migration, for ../guest), and hands
  * the connection string to the tests through QUICK_LOG_TEST_DATABASE_URL.
  *
  * Set QUICK_LOG_TEST_DATABASE_URL yourself to run against another isolated
@@ -25,6 +26,11 @@ const MIGRATION = path.resolve(
   '../../migrations/20261015140111_quick_log_atomic_idempotency.sql'
 )
 const BASE_SCHEMA = path.resolve(__dirname, 'base-schema.sql')
+const GUEST_BASE_SCHEMA = path.resolve(__dirname, '../guest/guest-base-schema.sql')
+const GUEST_MIGRATION = path.resolve(
+  __dirname,
+  '../../migrations/20261202120000_guest_demo_accounts.sql'
+)
 
 export default async function setup(project: TestProject) {
   let stop: (() => Promise<void>) | undefined
@@ -56,6 +62,8 @@ export default async function setup(project: TestProject) {
   try {
     await client.query(readFileSync(BASE_SCHEMA, 'utf8'))
     await client.query(readFileSync(MIGRATION, 'utf8'))
+    await client.query(readFileSync(GUEST_BASE_SCHEMA, 'utf8'))
+    await client.query(readFileSync(GUEST_MIGRATION, 'utf8'))
   } finally {
     await client.end()
   }

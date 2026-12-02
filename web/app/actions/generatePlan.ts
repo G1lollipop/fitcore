@@ -3,6 +3,7 @@
 import { createChatCompletion } from '@/lib/ai/chat-completion';
 import { AI_CHAT_MODEL, AI_CHAT_MODELS } from '@/lib/ai/model';
 import { authedUserId } from '@/lib/auth/require-user';
+import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import { ActionError } from '@/lib/errors';
 import {
   createCustomPlan,
@@ -274,8 +275,15 @@ export async function previewWorkoutPlan(input: PreviewPlanInput) {
     return { success: false, error: ActionError.PLAN_NOT_FOUND };
   }
 
+  const refusal = await chargeGuestAiCredit(a.userId, a.isGuest);
+  if (refusal) {
+    return { success: false, error: refusal };
+  }
+
   const built = await buildPlanStructureFromGoal(prompt);
   if (!built.ok) {
+    // No model answered at all: give the guest's action back.
+    if (built.error === ActionError.AI_PARSE_FAILED) await refundGuestAiCredit(a.userId, a.isGuest);
     return { success: false, error: built.error };
   }
 

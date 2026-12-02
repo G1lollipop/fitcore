@@ -1,5 +1,7 @@
 import { supabase } from "@/lib/supabaseClient"
-import { getUserIdOrNull } from "@/lib/auth/require-user"
+import { getUserOrNull } from "@/lib/auth/require-user"
+import { chargeGuestAiCredit, refundGuestAiCredit } from "@/lib/auth/guest-ai-credit"
+import { ActionError } from "@/lib/errors"
 import { z } from "zod"
 
 import type { AgentSSEEvent, CoachChatMessage } from "@/lib/ai/types"
@@ -121,10 +123,11 @@ async function loadRecentMessages(
 }
 
 export async function POST(request: Request) {
-  const userId = await getUserIdOrNull()
-  if (!userId) {
+  const user = await getUserOrNull()
+  if (!user) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401 })
   }
+  const userId = user.id
 
   const body = await request.json().catch(() => null)
   const parsed = requestSchema.safeParse(body)
@@ -145,6 +148,20 @@ export async function POST(request: Request) {
   // Serialize and encode an SSE event.
   const encodeEvent = (event: AgentSSEEvent): Uint8Array =>
     encoder.encode(`data: ${JSON.stringify(event)}\n\n`)
+
+  // A guest past the demo's AI allowance gets one error event, sent as a
+  // normal stream so the coach shows it as its reply.
+  const refusal = await chargeGuestAiCredit(userId, user.isGuest)
+  if (refusal) {
+    const event: AgentSSEEvent = {
+      type: "error",
+      code: refusal === ActionError.DEMO_LIMIT_REACHED ? "demo_limit" : "demo_daily_limit",
+      message: "",
+    }
+    return new Response(encodeEvent(event), {
+      headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },
+    })
+  }
 
   const stream = new ReadableStream({
     async start(controller) {
@@ -212,6 +229,7 @@ export async function POST(request: Request) {
           return
         }
         console.error("[/api/ai/chat] agent error:", error)
+        if (failoverReason(error) !== null) await refundGuestAiCredit(userId, user.isGuest)
         controller.enqueue(
           encodeEvent(
             failoverReason(error) !== null
