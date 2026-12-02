@@ -25,6 +25,15 @@ function weekOfMonth(dateStr: string): number {
   return Math.ceil((d + firstDay) / 7)
 }
 
+/**
+ * Bar height as a share of the cell's drawing area: the week's peak fills it,
+ * and any logged value stays visible as a stub rather than rounding to 0.
+ */
+function barHeight(kcal: number, max: number): number {
+  if (kcal <= 0) return 0
+  return Math.max(4, Math.round((kcal / max) * 100))
+}
+
 const containerVariants = {
   hidden: { opacity: 0 },
   show: {
@@ -127,21 +136,35 @@ export function WeeklyActivity({ data, className }: WeeklyActivityProps) {
         className="grid grid-cols-7 gap-2"
       >
         {days.map((day, i) => {
-          const intakeH = Math.round((day.kcalIntake / max) * 100)
-          const burnH = Math.round((day.kcalBurn / max) * 100)
-          const tint = Math.max(intakeH, burnH) / 100
+          const intakeH = barHeight(day.kcalIntake, max)
+          const burnH = barHeight(day.kcalBurn, max)
+          const tint = Math.max(day.kcalIntake, day.kcalBurn) / max
           const empty = day.kcalIntake === 0 && day.kcalBurn === 0
           return (
             <motion.div
               key={day.dateIso || `${day.dayLabel}-${i}`}
               variants={cellVariants}
-              className="flex flex-col items-center gap-2"
+              className="relative flex flex-col items-center gap-2"
             >
+              {/* Outside the clipped cell, so it is never cut in half or
+                  drawn over the top of a full-height bar. */}
+              {day.isToday && (
+                <motion.span
+                  aria-hidden
+                  className="absolute -top-1 left-1/2 z-10 h-2 w-2 -translate-x-1/2 rounded-full bg-primary ring-2 ring-background"
+                  animate={active ? { scale: [1, 1.25, 1] } : { scale: 1 }}
+                  transition={
+                    active
+                      ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }
+                      : { duration: 0 }
+                  }
+                />
+              )}
               <div
                 className={cn(
                   'relative flex h-24 w-full items-end justify-center overflow-hidden rounded-xl border transition-colors',
                   day.isToday
-                    ? 'border-primary/60 bg-primary/[0.04] shadow-[0_0_0_3px_var(--color-primary)/10]'
+                    ? 'border-primary/60 bg-primary/[0.04] ring-2 ring-primary/10'
                     : 'border-border/60'
                 )}
                 style={
@@ -152,40 +175,33 @@ export function WeeklyActivity({ data, className }: WeeklyActivityProps) {
                       }
                 }
               >
-                <div className="flex h-full w-full items-end justify-center gap-1 px-2 pb-2">
-                  <motion.div
-                    className="w-2.5 rounded-t-sm bg-primary"
-                    initial={{ height: 0 }}
-                    animate={{ height: `${intakeH}%` }}
-                    transition={{
-                      duration: 0.7,
-                      ease: [0.16, 1, 0.3, 1],
-                      delay: 0.25 + i * 0.04,
-                    }}
-                  />
-                  <motion.div
-                    className="w-2.5 rounded-t-sm bg-accent"
-                    initial={{ height: 0 }}
-                    animate={{ height: `${burnH}%` }}
-                    transition={{
-                      duration: 0.7,
-                      ease: [0.16, 1, 0.3, 1],
-                      delay: 0.3 + i * 0.04,
-                    }}
-                  />
+                <div className="flex h-full w-full items-end justify-center gap-1 px-2 pt-3 pb-2">
+                  {/* A zero bar is left out so the other one stays centred. */}
+                  {intakeH > 0 && (
+                    <motion.div
+                      className="w-2.5 rounded-t-sm bg-primary"
+                      initial={{ height: 0 }}
+                      animate={{ height: `${intakeH}%` }}
+                      transition={{
+                        duration: 0.7,
+                        ease: [0.16, 1, 0.3, 1],
+                        delay: 0.25 + i * 0.04,
+                      }}
+                    />
+                  )}
+                  {burnH > 0 && (
+                    <motion.div
+                      className="w-2.5 rounded-t-sm bg-accent"
+                      initial={{ height: 0 }}
+                      animate={{ height: `${burnH}%` }}
+                      transition={{
+                        duration: 0.7,
+                        ease: [0.16, 1, 0.3, 1],
+                        delay: 0.3 + i * 0.04,
+                      }}
+                    />
+                  )}
                 </div>
-                {day.isToday && (
-                  <motion.span
-                    aria-hidden
-                    className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-primary"
-                    animate={active ? { scale: [1, 1.25, 1] } : { scale: 1 }}
-                    transition={
-                      active
-                        ? { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }
-                        : { duration: 0 }
-                    }
-                  />
-                )}
               </div>
               <span
                 className={cn(
