@@ -14,7 +14,7 @@ vi.mock('@google/generative-ai', () => ({
 import { generateVisionJson } from '@/lib/ai/gemini-client'
 import { AttemptTimeoutError, GEMINI_GENERATION_MODELS } from '@/lib/ai/model'
 
-const [HYDROGEN, FLASH_38, FLASH_36] = GEMINI_GENERATION_MODELS
+const [FIRST, SECOND, THIRD, FOURTH] = GEMINI_GENERATION_MODELS
 const parts = ['Describe the meal as JSON.', { inlineData: { data: 'aGVsbG8=', mimeType: 'image/jpeg' } }]
 const meal = { food_name: 'Chicken salad', calories: 420, protein: 35, carbs: 12, fat: 24 }
 const QUICK = { attemptTimeoutMs: 40, totalTimeoutMs: 2_000 }
@@ -47,34 +47,34 @@ const answer = (value: unknown) => ({ response: { text: () => JSON.stringify(val
 const modelsAsked = () => mocks.generateContent.mock.calls.map(([model]) => model)
 
 describe('generateVisionJson', () => {
-  it('asks gemini-4-hydrogen first and forces JSON output', async () => {
+  it('asks the first model in the order first and forces JSON output', async () => {
     mocks.generateContent.mockResolvedValue(answer(meal))
 
     const result = await generateVisionJson(parts)
 
-    expect(modelsAsked()).toEqual([HYDROGEN])
+    expect(modelsAsked()).toEqual([FIRST])
     expect(mocks.getGenerativeModel).toHaveBeenCalledWith({
-      model: HYDROGEN,
+      model: FIRST,
       generationConfig: { responseMimeType: 'application/json' },
     })
     expect(mocks.generateContent.mock.calls[0][1]).toBe(parts)
-    expect(result.model).toBe(HYDROGEN)
+    expect(result.model).toBe(FIRST)
     expect(JSON.parse(result.text)).toEqual(meal)
   })
 
   it.each([
     ['returns 503', (): unknown => Promise.reject(overloaded())],
     ['times out', hang],
-  ])('recognises the photo with gemini-3.6-flash when Hydrogen returns 429 and 3.8 %s', async (_label, flash38) => {
+  ])('recognises the photo with the third model when the first returns 429 and the second %s', async (_label, second) => {
     mocks.generateContent.mockImplementation((model: string, input: unknown, options: RequestOptions) => {
-      if (model === HYDROGEN) return Promise.reject(rateLimited())
-      if (model === FLASH_38) return flash38(model, input, options)
+      if (model === FIRST) return Promise.reject(rateLimited())
+      if (model === SECOND) return second(model, input, options)
       return Promise.resolve(answer(meal))
     })
 
     const result = await generateVisionJson(parts, GEMINI_GENERATION_MODELS, QUICK)
 
-    expect(modelsAsked()).toEqual([HYDROGEN, FLASH_38, FLASH_36])
+    expect(modelsAsked()).toEqual([FIRST, SECOND, THIRD])
     // Same image and JSON settings for every model, each with its own time
     // limit: the attempt limit, except for the last model, which has nothing
     // to fall back to and gets what is left of the total.
@@ -89,7 +89,7 @@ describe('generateVisionJson', () => {
       expect(config.generationConfig).toEqual({ responseMimeType: 'application/json' })
     }
     // The structured reply of the model that answered is what the caller parses.
-    expect(result.model).toBe(FLASH_36)
+    expect(result.model).toBe(THIRD)
     expect(JSON.parse(result.text)).toEqual(meal)
   })
 
@@ -100,7 +100,7 @@ describe('generateVisionJson', () => {
     mocks.generateContent.mockRejectedValue(failure)
 
     await expect(generateVisionJson(parts, GEMINI_GENERATION_MODELS, QUICK)).rejects.toBe(failure)
-    expect(modelsAsked()).toEqual([HYDROGEN])
+    expect(modelsAsked()).toEqual([FIRST])
   })
 
   it('bounds the total wait when no model answers', async () => {
@@ -111,7 +111,7 @@ describe('generateVisionJson', () => {
       generateVisionJson(parts, GEMINI_GENERATION_MODELS, { attemptTimeoutMs: 40, totalTimeoutMs: 60 })
     ).rejects.toBeInstanceOf(AttemptTimeoutError)
 
-    expect(modelsAsked()).toEqual([HYDROGEN, FLASH_38])
+    expect(modelsAsked()).toEqual([FIRST, SECOND])
     expect(Date.now() - startedAt).toBeLessThan(1_000)
   })
 
@@ -119,6 +119,6 @@ describe('generateVisionJson', () => {
     mocks.generateContent.mockRejectedValue(rateLimited())
 
     await expect(generateVisionJson(parts, GEMINI_GENERATION_MODELS, QUICK)).rejects.toMatchObject({ status: 429 })
-    expect(modelsAsked()).toEqual([HYDROGEN, FLASH_38, FLASH_36])
+    expect(modelsAsked()).toEqual([FIRST, SECOND, THIRD, FOURTH])
   })
 })

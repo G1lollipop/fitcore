@@ -17,7 +17,8 @@ import {
   withoutUnsupportedSampling,
 } from '@/lib/ai/model'
 
-const [HYDROGEN, FLASH_38, FLASH_36] = GEMINI_GENERATION_MODELS
+// Positions in the standard order: tests are about first / second / ... model, not names.
+const [FIRST, SECOND, THIRD, FOURTH] = GEMINI_GENERATION_MODELS
 /** Short limits so that "the model never answers" takes milliseconds to test. */
 const QUICK = { attemptTimeoutMs: 40, totalTimeoutMs: 2_000 }
 
@@ -45,27 +46,29 @@ const hang = (signal?: AbortSignal) =>
   new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)))
 
 describe('the model order', () => {
-  it('is gemini-4-hydrogen, then gemini-3.8-flash, then gemini-3.6-flash', () => {
+  it('is gemini-3.5-flash-lite, then gemini-4-hydrogen, gemini-3.8-flash and gemini-3.6-flash', () => {
     expect([...GEMINI_GENERATION_MODELS]).toEqual([
+      'gemini-3.5-flash-lite',
       'gemini-4-hydrogen',
       'gemini-3.8-flash',
       'gemini-3.6-flash',
     ])
-    expect(resolveModelChain(undefined)).toEqual([HYDROGEN, FLASH_38, FLASH_36])
-    expect(resolveModelChain('  ')).toEqual([HYDROGEN, FLASH_38, FLASH_36])
+    expect(resolveModelChain(undefined)).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(resolveModelChain('  ')).toEqual([FIRST, SECOND, THIRD, FOURTH])
   })
 
   it('ignores a leftover gemini-2.5-flash setting instead of putting it first', () => {
     for (const leftover of ['gemini-2.5-flash', 'models/gemini-2.5-flash', ' Gemini-2.5-Flash ']) {
-      expect(resolveModelChain(leftover)).toEqual([HYDROGEN, FLASH_38, FLASH_36])
+      expect(resolveModelChain(leftover)).toEqual([FIRST, SECOND, THIRD, FOURTH])
     }
   })
 
   it('puts an explicitly chosen model first, followed by the rest of the order', () => {
-    expect(resolveModelChain('gemini-3.8-flash')).toEqual([FLASH_38, HYDROGEN, FLASH_36])
-    expect(resolveModelChain('models/gemini-3.6-flash')).toEqual([FLASH_36, HYDROGEN, FLASH_38])
-    expect(resolveModelChain('gemini-4-argon')).toEqual(['gemini-4-argon', HYDROGEN, FLASH_38, FLASH_36])
-    expect(resolveModelChain('gemini-4-hydrogen')).toEqual([HYDROGEN, FLASH_38, FLASH_36])
+    expect(resolveModelChain('gemini-3.8-flash')).toEqual([THIRD, FIRST, SECOND, FOURTH])
+    expect(resolveModelChain('models/gemini-3.6-flash')).toEqual([FOURTH, FIRST, SECOND, THIRD])
+    expect(resolveModelChain('gemini-4-argon')).toEqual(['gemini-4-argon', FIRST, SECOND, THIRD, FOURTH])
+    expect(resolveModelChain('gemini-4-hydrogen')).toEqual([SECOND, FIRST, THIRD, FOURTH])
+    expect(resolveModelChain('gemini-3.5-flash-lite')).toEqual([FIRST, SECOND, THIRD, FOURTH])
   })
 
   it('uses the configured model alone on another provider', () => {
@@ -84,10 +87,10 @@ describe('environment settings', () => {
   it('defaults every kind of call to the standard order', async () => {
     for (const name of ['AI_CHAT_MODEL', 'AI_FAST_MODEL', 'GEMINI_VISION_MODEL', 'OPENAI_BASE_URL']) vi.stubEnv(name, '')
     const model = await load()
-    expect(model.AI_CHAT_MODELS).toEqual([HYDROGEN, FLASH_38, FLASH_36])
-    expect(model.AI_FAST_MODELS).toEqual([HYDROGEN, FLASH_38, FLASH_36])
-    expect(model.GEMINI_VISION_MODELS).toEqual([HYDROGEN, FLASH_38, FLASH_36])
-    expect(model.AI_CHAT_MODEL).toBe(HYDROGEN)
+    expect(model.AI_CHAT_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(model.AI_FAST_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(model.GEMINI_VISION_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(model.AI_CHAT_MODEL).toBe(FIRST)
   })
 
   it('does not let existing gemini-2.5-flash settings override the new default', async () => {
@@ -97,9 +100,9 @@ describe('environment settings', () => {
     vi.stubEnv('GEMINI_VISION_MODEL', 'gemini-2.5-flash')
     const model = await load()
 
-    expect(model.AI_CHAT_MODELS).toEqual([HYDROGEN, FLASH_38, FLASH_36])
-    expect(model.AI_FAST_MODELS).toEqual([HYDROGEN, FLASH_38, FLASH_36])
-    expect(model.GEMINI_VISION_MODELS).toEqual([HYDROGEN, FLASH_38, FLASH_36])
+    expect(model.AI_CHAT_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(model.AI_FAST_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(model.GEMINI_VISION_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
     // Each ignored setting is called out once in the server log.
     const warnings = vi.mocked(console.warn).mock.calls.map(([line]) => String(line))
     for (const name of ['AI_CHAT_MODEL', 'AI_FAST_MODEL', 'GEMINI_VISION_MODEL']) {
@@ -125,7 +128,7 @@ describe('environment settings', () => {
     expect(model.AI_CHAT_MODELS).toEqual(['some-model'])
     expect(model.AI_FAST_MODELS).toEqual(['some-model'])
     // Vision always goes to Google, whatever the text provider is.
-    expect(model.GEMINI_VISION_MODELS).toEqual([HYDROGEN, FLASH_38, FLASH_36])
+    expect(model.GEMINI_VISION_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
   })
 })
 
@@ -149,7 +152,7 @@ describe('failoverReason', () => {
   })
 
   it('moves on for a timeout: ours, the SDK’s, or Google’s', () => {
-    expect(failoverReason(new AttemptTimeoutError(HYDROGEN, 30_000))).toBe('timeout')
+    expect(failoverReason(new AttemptTimeoutError(FIRST, 30_000))).toBe('timeout')
     expect(failoverReason(Object.assign(new Error('Request timed out.'), { name: 'APIConnectionTimeoutError' }))).toBe('timeout')
     expect(failoverReason(withStatus(504, '504 Deadline exceeded'))).toBe('timeout')
     expect(failoverReason(new Error('{"error":{"status":"DEADLINE_EXCEEDED"}}'))).toBe('timeout')
@@ -199,33 +202,33 @@ describe('withModelFallback', () => {
 
   it('uses the first model when it answers', async () => {
     const { tried, result } = await tryModels({})
-    expect(tried).toEqual([HYDROGEN])
-    expect(result).toBe(`answer from ${HYDROGEN}`)
+    expect(tried).toEqual([FIRST])
+    expect(result).toBe(`answer from ${FIRST}`)
   })
 
   it.each([
     ['returns 503', overloaded as Outcome],
     ['times out', 'hang' as Outcome],
-  ])('reaches gemini-3.6-flash when Hydrogen returns 429 and 3.8 %s', async (_label, flash38) => {
-    const { tried, result } = await tryModels({ [HYDROGEN]: rateLimited, [FLASH_38]: flash38 })
+  ])('reaches the third model when the first returns 429 and the second %s', async (_label, second) => {
+    const { tried, result } = await tryModels({ [FIRST]: rateLimited, [SECOND]: second })
 
-    expect(tried).toEqual([HYDROGEN, FLASH_38, FLASH_36])
-    expect(result).toBe(`answer from ${FLASH_36}`)
+    expect(tried).toEqual([FIRST, SECOND, THIRD])
+    expect(result).toBe(`answer from ${THIRD}`)
   })
 
   it('moves down the order one model at a time, for each kind of failover', async () => {
-    expect((await tryModels({ [HYDROGEN]: rateLimited })).tried).toEqual([HYDROGEN, FLASH_38])
-    expect((await tryModels({ [HYDROGEN]: resourceExhausted })).tried).toEqual([HYDROGEN, FLASH_38])
-    expect((await tryModels({ [HYDROGEN]: overloaded })).tried).toEqual([HYDROGEN, FLASH_38])
-    expect((await tryModels({ [HYDROGEN]: 'hang' })).tried).toEqual([HYDROGEN, FLASH_38])
+    expect((await tryModels({ [FIRST]: rateLimited })).tried).toEqual([FIRST, SECOND])
+    expect((await tryModels({ [FIRST]: resourceExhausted })).tried).toEqual([FIRST, SECOND])
+    expect((await tryModels({ [FIRST]: overloaded })).tried).toEqual([FIRST, SECOND])
+    expect((await tryModels({ [FIRST]: 'hang' })).tried).toEqual([FIRST, SECOND])
   })
 
   it('gives up on a model that never answers after the attempt time, and cancels its request', async () => {
-    const { tried, abandoned, result, elapsedMs } = await tryModels({ [HYDROGEN]: 'hang' })
+    const { tried, abandoned, result, elapsedMs } = await tryModels({ [FIRST]: 'hang' })
 
-    expect(tried).toEqual([HYDROGEN, FLASH_38])
-    expect(abandoned).toEqual([HYDROGEN])
-    expect(result).toBe(`answer from ${FLASH_38}`)
+    expect(tried).toEqual([FIRST, SECOND])
+    expect(abandoned).toEqual([FIRST])
+    expect(result).toBe(`answer from ${SECOND}`)
     expect(elapsedMs).toBeGreaterThanOrEqual(QUICK.attemptTimeoutMs - 5)
     expect(elapsedMs).toBeLessThan(1_000)
   })
@@ -236,52 +239,55 @@ describe('withModelFallback', () => {
       GEMINI_GENERATION_MODELS,
       (model) => {
         tried.push(model)
-        return model === HYDROGEN ? new Promise<string>(() => {}) : Promise.resolve('ok')
+        return model === FIRST ? new Promise<string>(() => {}) : Promise.resolve('ok')
       },
       QUICK
     )
     expect(result).toBe('ok')
-    expect(tried).toEqual([HYDROGEN, FLASH_38])
+    expect(tried).toEqual([FIRST, SECOND])
   })
 
   it('bounds the total wait: no model is started once the time is used up', async () => {
     const { tried, result, elapsedMs } = await tryModels(
-      { [HYDROGEN]: 'hang', [FLASH_38]: 'hang', [FLASH_36]: 'hang' },
+      { [FIRST]: 'hang', [SECOND]: 'hang', [THIRD]: 'hang' },
       { attemptTimeoutMs: 40, totalTimeoutMs: 60 }
     )
 
-    // Hydrogen gets its 40 ms, 3.8 the 20 ms that are left, 3.6 nothing.
-    expect(tried).toEqual([HYDROGEN, FLASH_38])
+    // The first model gets its 40 ms, the second the 20 ms that are left, the rest nothing.
+    expect(tried).toEqual([FIRST, SECOND])
     expect(result).toBeInstanceOf(AttemptTimeoutError)
-    expect((result as AttemptTimeoutError).model).toBe(FLASH_38)
+    expect((result as AttemptTimeoutError).model).toBe(SECOND)
     expect(elapsedMs).toBeLessThan(500)
   })
 
   it('lets the last model use the rest of the total time instead of cutting it off', async () => {
-    // Seen live: Hydrogen out of quota, 3.8 overloaded, and 3.6 answering in
-    // 35–50 s against a 30 s attempt limit. Nothing comes after the last
-    // model, so stopping it at the attempt limit could only fail the call.
+    // Seen live: the models before it out of quota or overloaded, and the
+    // last one answering in 35–50 s against a 30 s attempt limit. Nothing
+    // comes after the last model, so stopping it at the attempt limit could
+    // only fail the call.
     const result = await withModelFallback(
       GEMINI_GENERATION_MODELS,
       async (model, attempt) => {
-        if (model === HYDROGEN) throw rateLimited()
-        if (model === FLASH_38) throw overloaded()
+        if (model === FIRST) throw rateLimited()
+        if (model === SECOND) throw overloaded()
+        if (model === THIRD) throw overloaded()
         expect(attempt.timeoutMs).toBeGreaterThan(QUICK.attemptTimeoutMs)
         await new Promise((resolve) => setTimeout(resolve, QUICK.attemptTimeoutMs * 3))
         return `answer from ${model}`
       },
       QUICK
     )
-    expect(result).toBe(`answer from ${FLASH_36}`)
+    expect(result).toBe(`answer from ${FOURTH}`)
   })
 
   it('reports the last error when every model fails over', async () => {
     const { tried, result } = await tryModels({
-      [HYDROGEN]: rateLimited,
-      [FLASH_38]: overloaded,
-      [FLASH_36]: resourceExhausted,
+      [FIRST]: rateLimited,
+      [SECOND]: overloaded,
+      [THIRD]: overloaded,
+      [FOURTH]: resourceExhausted,
     })
-    expect(tried).toEqual([HYDROGEN, FLASH_38, FLASH_36])
+    expect(tried).toEqual([FIRST, SECOND, THIRD, FOURTH])
     expect((result as Error).message).toBe('Quota exceeded for metric')
   })
 
@@ -292,13 +298,13 @@ describe('withModelFallback', () => {
     ['a server error', () => withStatus(500, '500 Internal error')],
     ['a network failure', () => new Error('fetch failed')],
   ])('stops at once on %s', async (_label, failure) => {
-    const { tried, result } = await tryModels({ [HYDROGEN]: failure })
-    expect(tried).toEqual([HYDROGEN])
+    const { tried, result } = await tryModels({ [FIRST]: failure })
+    expect(tried).toEqual([FIRST])
     expect(result).toBeInstanceOf(Error)
 
     // Also part-way down the order.
-    const later = await tryModels({ [HYDROGEN]: rateLimited, [FLASH_38]: failure })
-    expect(later.tried).toEqual([HYDROGEN, FLASH_38])
+    const later = await tryModels({ [FIRST]: rateLimited, [SECOND]: failure })
+    expect(later.tried).toEqual([FIRST, SECOND])
     expect(later.result).toBeInstanceOf(Error)
   })
 
@@ -316,13 +322,13 @@ describe('withModelFallback', () => {
     user.abort()
 
     await expect(call).rejects.toMatchObject({ name: 'AbortError' })
-    expect(tried).toEqual([HYDROGEN])
+    expect(tried).toEqual([FIRST])
 
     // Already cancelled: nothing is asked at all.
     await expect(
       withModelFallback(GEMINI_GENERATION_MODELS, async (model) => void tried.push(model), { signal: user.signal })
     ).rejects.toMatchObject({ name: 'AbortError' })
-    expect(tried).toEqual([HYDROGEN])
+    expect(tried).toEqual([FIRST])
   })
 
   it('does not treat a cancellation that arrives with a 503 as a reason to go on', async () => {
@@ -338,7 +344,7 @@ describe('withModelFallback', () => {
       { ...QUICK, signal: user.signal }
     )
     await expect(call).rejects.toMatchObject({ name: 'AbortError' })
-    expect(tried).toEqual([HYDROGEN])
+    expect(tried).toEqual([FIRST])
   })
 })
 
@@ -390,30 +396,30 @@ describe('createChatCompletion', () => {
   it.each([
     ['returns 503', http503 as () => Reply],
     ['times out', (() => 'hang') as () => Reply],
-  ])('answers from gemini-3.6-flash when Hydrogen returns 429 and 3.8 %s', async (_label, flash38) => {
+  ])('answers from the third model when the first returns 429 and the second %s', async (_label, second) => {
     const { client, requests, cancelled } = sdkClient((body) =>
-      body.model === HYDROGEN ? http429() : body.model === FLASH_38 ? flash38() : completion(body.model, { content: 'hello' })
+      body.model === FIRST ? http429() : body.model === SECOND ? second() : completion(body.model, { content: 'hello' })
     )
     const startedAt = Date.now()
 
     const reply = await createChatCompletion(GEMINI_GENERATION_MODELS, hello, { client, ...QUICK })
 
     // One request per model: neither the 429 nor the 503 was retried by the SDK.
-    expect(requests.map((r) => r.model)).toEqual([HYDROGEN, FLASH_38, FLASH_36])
-    expect(reply.model).toBe(FLASH_36)
+    expect(requests.map((r) => r.model)).toEqual([FIRST, SECOND, THIRD])
+    expect(reply.model).toBe(THIRD)
     expect(reply.choices[0].message.content).toBe('hello')
     expect(Date.now() - startedAt).toBeLessThan(2_000)
     // A request that was given up on is cancelled, not left running.
-    if (_label === 'times out') expect(cancelled).toEqual([FLASH_38])
+    if (_label === 'times out') expect(cancelled).toEqual([SECOND])
   })
 
   it('fails with the last error once every model has failed over', async () => {
-    const { client, requests } = sdkClient((body) => (body.model === FLASH_36 ? http503() : http429()))
+    const { client, requests } = sdkClient((body) => (body.model === FOURTH ? http503() : http429()))
 
     await expect(createChatCompletion(GEMINI_GENERATION_MODELS, hello, { client, ...QUICK })).rejects.toMatchObject({
       status: 503,
     })
-    expect(requests.map((r) => r.model)).toEqual([HYDROGEN, FLASH_38, FLASH_36])
+    expect(requests.map((r) => r.model)).toEqual([FIRST, SECOND, THIRD, FOURTH])
   })
 
   it.each([
@@ -426,7 +432,7 @@ describe('createChatCompletion', () => {
     await expect(createChatCompletion(GEMINI_GENERATION_MODELS, hello, { client, ...QUICK })).rejects.toMatchObject({
       status,
     })
-    expect(requests.map((r) => r.model)).toEqual([HYDROGEN])
+    expect(requests.map((r) => r.model)).toEqual([FIRST])
   })
 
   it('stops when the user cancels a pending request', async () => {
@@ -438,8 +444,8 @@ describe('createChatCompletion', () => {
     user.abort()
 
     await expect(call).rejects.toMatchObject({ name: 'AbortError' })
-    expect(requests.map((r) => r.model)).toEqual([HYDROGEN])
-    expect(cancelled).toEqual([HYDROGEN])
+    expect(requests.map((r) => r.model)).toEqual([FIRST])
+    expect(cancelled).toEqual([FIRST])
   })
 
   it('bounds the total wait across models', async () => {
@@ -450,14 +456,14 @@ describe('createChatCompletion', () => {
       createChatCompletion(GEMINI_GENERATION_MODELS, hello, { client, attemptTimeoutMs: 40, totalTimeoutMs: 60 })
     ).rejects.toBeInstanceOf(AttemptTimeoutError)
 
-    expect(requests.map((r) => r.model)).toEqual([HYDROGEN, FLASH_38])
+    expect(requests.map((r) => r.model)).toEqual([FIRST, SECOND])
     expect(Date.now() - startedAt).toBeLessThan(1_000)
   })
 
   it('sends the same structured-output request to the fallback model and returns its JSON', async () => {
     const plan = { items: [{ kind: 'food', food_name: 'oatmeal' }] }
     const { client, requests } = sdkClient((body) =>
-      body.model === HYDROGEN ? http429() : body.model === FLASH_38 ? http503() : completion(body.model, { content: JSON.stringify(plan) })
+      body.model === FIRST ? http429() : body.model === SECOND ? http503() : completion(body.model, { content: JSON.stringify(plan) })
     )
 
     const reply = await createChatCompletion(
@@ -472,7 +478,7 @@ describe('createChatCompletion', () => {
       { client, ...QUICK }
     )
 
-    expect(requests.map((r) => r.model)).toEqual([HYDROGEN, FLASH_38, FLASH_36])
+    expect(requests.map((r) => r.model)).toEqual([FIRST, SECOND, THIRD])
     for (const request of requests) {
       expect(request.response_format).toEqual({ type: 'json_object' })
       expect(request.messages).toEqual(requests[0].messages)
@@ -484,7 +490,7 @@ describe('createChatCompletion', () => {
     const tools = [{ type: 'function' as const, function: { name: 'get_user_stats', parameters: { type: 'object', properties: {} } } }]
     const toolCalls = [{ id: 'call-1', type: 'function', function: { name: 'get_user_stats', arguments: '{}' } }]
     const { client, requests } = sdkClient((body) =>
-      body.model === HYDROGEN ? http503() : completion(body.model, { content: null, tool_calls: toolCalls })
+      body.model === FIRST ? http503() : completion(body.model, { content: null, tool_calls: toolCalls })
     )
 
     const reply = await createChatCompletion(
@@ -493,7 +499,7 @@ describe('createChatCompletion', () => {
       { client, ...QUICK }
     )
 
-    expect(requests[1]).toMatchObject({ model: FLASH_38, tools, tool_choice: 'auto', max_tokens: 300 })
+    expect(requests[1]).toMatchObject({ model: SECOND, tools, tool_choice: 'auto', max_tokens: 300 })
     expect(reply.choices[0].message.tool_calls).toEqual(toolCalls)
   })
 
@@ -503,13 +509,13 @@ describe('createChatCompletion', () => {
     )
 
     await createChatCompletion(
-      ['custom-model', HYDROGEN],
+      ['custom-model', FIRST],
       { ...hello, temperature: 0.2, top_p: 0.9, max_tokens: 50 },
       { client, ...QUICK }
     )
 
     expect(requests[0]).toMatchObject({ model: 'custom-model', temperature: 0.2, top_p: 0.9, max_tokens: 50 })
-    expect(requests[1]).toMatchObject({ model: HYDROGEN, max_tokens: 50 })
+    expect(requests[1]).toMatchObject({ model: FIRST, max_tokens: 50 })
     expect(requests[1]).not.toHaveProperty('temperature')
     expect(requests[1]).not.toHaveProperty('top_p')
     expect(withoutUnsupportedSampling('models/gemini-3.6-flash', { temperature: 1, n: 1 })).toEqual({ n: 1 })
@@ -571,10 +577,10 @@ describe('streamChatCompletion', () => {
     collect(streamChatCompletion(GEMINI_GENERATION_MODELS, { messages: [] }, { client, ...QUICK, ...options }))
 
   it('streams from the first model when it answers', async () => {
-    const { client, tried, create } = streamingClient({ [HYDROGEN]: [null, 'Hel', 'lo'] })
+    const { client, tried, create } = streamingClient({ [FIRST]: [null, 'Hel', 'lo'] })
 
     expect(await run(client)).toEqual({ text: 'Hello', chunks: 3, error: undefined })
-    expect(tried).toEqual([HYDROGEN])
+    expect(tried).toEqual([FIRST])
     // SDK retries are off for calls that have somewhere else to go.
     expect(create.mock.calls[0][1]).toMatchObject({ maxRetries: 0 })
   })
@@ -584,11 +590,11 @@ describe('streamChatCompletion', () => {
     ['sends an empty chunk and then 503', [null, overloaded()] as Step[]],
     ['never answers', ['hang'] as Step[]],
     ['sends an empty chunk and then stalls', [null, 'hang'] as Step[]],
-  ])('streams from gemini-3.6-flash when Hydrogen returns 429 and 3.8 %s', async (_label, flash38) => {
+  ])('streams from the third model when the first returns 429 and the second %s', async (_label, second) => {
     const { client, tried } = streamingClient({
-      [HYDROGEN]: [rateLimited()],
-      [FLASH_38]: flash38,
-      [FLASH_36]: [null, 'From ', '3.6'],
+      [FIRST]: [rateLimited()],
+      [SECOND]: second,
+      [THIRD]: [null, 'From ', '3.6'],
     })
 
     const { text, chunks, error } = await run(client)
@@ -598,14 +604,14 @@ describe('streamChatCompletion', () => {
     // Only the answering model's chunks reach the caller — not the empty chunk
     // of the model that was abandoned.
     expect(chunks).toBe(3)
-    expect(tried).toEqual([HYDROGEN, FLASH_38, FLASH_36])
+    expect(tried).toEqual([FIRST, SECOND, THIRD])
   })
 
   it('falls back through the real SDK when the request is refused before the stream starts', async () => {
     const { client, requests } = sdkClient((body) =>
-      body.model === HYDROGEN
+      body.model === FIRST
         ? http429()
-        : body.model === FLASH_38
+        : body.model === SECOND
           ? http503()
           : sse(body.model, [{ role: 'assistant' }, { content: 'Hi ' }, { content: 'there' }])
     )
@@ -616,20 +622,20 @@ describe('streamChatCompletion', () => {
 
     expect(error).toBeUndefined()
     expect(text).toBe('Hi there')
-    expect(requests.map((r) => [r.model, r.stream])).toEqual([[HYDROGEN, true], [FLASH_38, true], [FLASH_36, true]])
+    expect(requests.map((r) => [r.model, r.stream])).toEqual([[FIRST, true], [SECOND, true], [THIRD, true]])
   })
 
   it('switches before visible text even though empty chunks have arrived', async () => {
     const { client, tried } = streamingClient({
-      [HYDROGEN]: [null, null, resourceExhausted()],
-      [FLASH_38]: [null, 'From ', 'the second model'],
+      [FIRST]: [null, null, resourceExhausted()],
+      [SECOND]: [null, 'From ', 'the second model'],
     })
 
     const { text, error } = await run(client)
 
     expect(error).toBeUndefined()
     expect(text).toBe('From the second model')
-    expect(tried).toEqual([HYDROGEN, FLASH_38])
+    expect(tried).toEqual([FIRST, SECOND])
   })
 
   it.each([
@@ -638,8 +644,8 @@ describe('streamChatCompletion', () => {
     ['a timeout from the provider', withStatus(504, '504 Deadline exceeded')],
   ])('never switches models once text has started showing, even on %s', async (_label, failure) => {
     const { client, tried } = streamingClient({
-      [HYDROGEN]: [null, 'Your protein ', 'target is', failure],
-      [FLASH_38]: ['A different answer'],
+      [FIRST]: [null, 'Your protein ', 'target is', failure],
+      [SECOND]: ['A different answer'],
     })
 
     const { text, error } = await run(client)
@@ -647,11 +653,11 @@ describe('streamChatCompletion', () => {
     // The text already shown stands; the failure is reported; no second model is asked.
     expect(text).toBe('Your protein target is')
     expect(error).toBe(failure)
-    expect(tried).toEqual([HYDROGEN])
+    expect(tried).toEqual([FIRST])
   })
 
   it('does not cut off a reply for being slow once its text has started', async () => {
-    const { client, tried } = streamingClient({ [HYDROGEN]: ['Slow ', 'but steady'] })
+    const { client, tried } = streamingClient({ [FIRST]: ['Slow ', 'but steady'] })
     // Far longer than the attempt time between the first text and the rest.
     const slow = {
       chat: {
@@ -670,7 +676,7 @@ describe('streamChatCompletion', () => {
     } as unknown as ChatClient
 
     expect((await run(slow)).text).toBe('Slow but steady')
-    expect(tried).toEqual([HYDROGEN])
+    expect(tried).toEqual([FIRST])
   })
 
   it.each([
@@ -678,25 +684,25 @@ describe('streamChatCompletion', () => {
     ['an authentication error', unauthorized()],
     ['a network failure', new Error('socket hang up')],
   ])('stops on %s, before or after empty chunks', async (_label, failure) => {
-    const before = streamingClient({ [HYDROGEN]: [failure], [FLASH_38]: ['unused'] })
+    const before = streamingClient({ [FIRST]: [failure], [SECOND]: ['unused'] })
     expect((await run(before.client)).error).toBe(failure)
-    expect(before.tried).toEqual([HYDROGEN])
+    expect(before.tried).toEqual([FIRST])
 
-    const during = streamingClient({ [HYDROGEN]: [null, failure], [FLASH_38]: ['unused'] })
+    const during = streamingClient({ [FIRST]: [null, failure], [SECOND]: ['unused'] })
     expect((await run(during.client)).error).toBe(failure)
-    expect(during.tried).toEqual([HYDROGEN])
+    expect(during.tried).toEqual([FIRST])
   })
 
   it('stops when the user cancels, before text and after it', async () => {
-    const waiting = streamingClient({ [HYDROGEN]: [null, 'hang'], [FLASH_38]: ['unused'] })
+    const waiting = streamingClient({ [FIRST]: [null, 'hang'], [SECOND]: ['unused'] })
     const user = new AbortController()
     const pending = run(waiting.client, { signal: user.signal, attemptTimeoutMs: 5_000 })
-    await vi.waitFor(() => expect(waiting.tried).toEqual([HYDROGEN]))
+    await vi.waitFor(() => expect(waiting.tried).toEqual([FIRST]))
     user.abort()
     expect((await pending).error).toMatchObject({ name: 'AbortError' })
-    expect(waiting.tried).toEqual([HYDROGEN])
+    expect(waiting.tried).toEqual([FIRST])
 
-    const talking = streamingClient({ [HYDROGEN]: ['Some text', 'hang'], [FLASH_38]: ['unused'] })
+    const talking = streamingClient({ [FIRST]: ['Some text', 'hang'], [SECOND]: ['unused'] })
     const later = new AbortController()
     const tokens: string[] = []
     const reading = (async () => {
@@ -707,14 +713,14 @@ describe('streamChatCompletion', () => {
     })()
     await expect(reading).rejects.toMatchObject({ name: 'AbortError' })
     expect(tokens).toEqual(['Some text'])
-    expect(talking.tried).toEqual([HYDROGEN])
+    expect(talking.tried).toEqual([FIRST])
   })
 
   it('bounds the wait for the first text across models', async () => {
     const { client, tried } = streamingClient({
-      [HYDROGEN]: [null, 'hang'],
-      [FLASH_38]: ['hang'],
-      [FLASH_36]: ['unused'],
+      [FIRST]: [null, 'hang'],
+      [SECOND]: ['hang'],
+      [THIRD]: ['unused'],
     })
     const startedAt = Date.now()
 
@@ -722,21 +728,22 @@ describe('streamChatCompletion', () => {
 
     expect(text).toBe('')
     expect(error).toBeInstanceOf(AttemptTimeoutError)
-    expect(tried).toEqual([HYDROGEN, FLASH_38])
+    expect(tried).toEqual([FIRST, SECOND])
     expect(Date.now() - startedAt).toBeLessThan(1_000)
   })
 
   it('fails with the last error when every model has failed over', async () => {
     const { client, tried } = streamingClient({
-      [HYDROGEN]: [rateLimited()],
-      [FLASH_38]: [overloaded()],
-      [FLASH_36]: [resourceExhausted()],
+      [FIRST]: [rateLimited()],
+      [SECOND]: [overloaded()],
+      [THIRD]: [overloaded()],
+      [FOURTH]: [resourceExhausted()],
     })
 
     const { text, error } = await run(client)
 
     expect(text).toBe('')
     expect(error).toMatchObject({ message: 'Quota exceeded for metric' })
-    expect(tried).toEqual([HYDROGEN, FLASH_38, FLASH_36])
+    expect(tried).toEqual([FIRST, SECOND, THIRD, FOURTH])
   })
 })

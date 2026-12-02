@@ -26,7 +26,8 @@ from app.infra.llm_routing import (
 
 GOOGLE = "https://generativelanguage.googleapis.com/v1beta/openai/"
 OTHER = "https://llm.example.com/v1"
-HYDROGEN, FLASH_38, FLASH_36 = GEMINI_GENERATION_MODELS
+# Positions in the standard order: tests are about the first / second / ... model.
+FIRST, SECOND, THIRD, FOURTH = GEMINI_GENERATION_MODELS
 
 
 class ApiError(Exception):
@@ -123,38 +124,48 @@ def tried(log) -> list[str]:
 
 def test_standard_order():
     assert GEMINI_GENERATION_MODELS == (
+        "gemini-3.5-flash-lite",
         "gemini-4-hydrogen",
         "gemini-3.8-flash",
         "gemini-3.6-flash",
     )
-    assert resolve_model_chain(None, GOOGLE) == [HYDROGEN, FLASH_38, FLASH_36]
-    assert resolve_model_chain("  ", GOOGLE) == [HYDROGEN, FLASH_38, FLASH_36]
+    assert resolve_model_chain(None, GOOGLE) == [FIRST, SECOND, THIRD, FOURTH]
+    assert resolve_model_chain("  ", GOOGLE) == [FIRST, SECOND, THIRD, FOURTH]
 
 
 @pytest.mark.parametrize(
     "leftover", ["gemini-2.5-flash", "models/gemini-2.5-flash", " Gemini-2.5-Flash "]
 )
 def test_leftover_default_does_not_override_the_new_one(leftover):
-    assert resolve_model_chain(leftover, GOOGLE) == [HYDROGEN, FLASH_38, FLASH_36]
-    assert primary_model_name(leftover, GOOGLE) == HYDROGEN
+    assert resolve_model_chain(leftover, GOOGLE) == [FIRST, SECOND, THIRD, FOURTH]
+    assert primary_model_name(leftover, GOOGLE) == FIRST
 
 
 def test_explicit_model_goes_first_then_the_rest_of_the_order():
     assert resolve_model_chain("gemini-3.8-flash", GOOGLE) == [
-        FLASH_38,
-        HYDROGEN,
-        FLASH_36,
+        THIRD,
+        FIRST,
+        SECOND,
+        FOURTH,
     ]
     assert resolve_model_chain("gemini-4-argon", GOOGLE) == [
         "gemini-4-argon",
-        HYDROGEN,
-        FLASH_38,
-        FLASH_36,
+        FIRST,
+        SECOND,
+        THIRD,
+        FOURTH,
     ]
     assert resolve_model_chain("gemini-4-hydrogen", GOOGLE) == [
-        HYDROGEN,
-        FLASH_38,
-        FLASH_36,
+        SECOND,
+        FIRST,
+        THIRD,
+        FOURTH,
+    ]
+    assert resolve_model_chain("gemini-3.5-flash-lite", GOOGLE) == [
+        FIRST,
+        SECOND,
+        THIRD,
+        FOURTH,
     ]
 
 
@@ -176,7 +187,7 @@ def test_build_chat_model_on_google_wraps_the_order(capsys):
         model="gemini-2.5-flash", api_key="k", base_url=GOOGLE, temperature=0
     )
     assert isinstance(model, GeminiFailoverChatModel)
-    assert model.model_names == [HYDROGEN, FLASH_38, FLASH_36]
+    assert model.model_names == [FIRST, SECOND, THIRD, FOURTH]
     assert [provider.model_name for provider in model.models] == model.model_names
     # The ignored setting is called out in the service log.
     assert "gemini-2.5-flash" in capsys.readouterr().out
@@ -194,7 +205,7 @@ def test_default_settings_use_the_new_default(monkeypatch):
     from app.core.settings import Settings
 
     monkeypatch.delenv("RAG_CHAT_MODEL", raising=False)
-    assert Settings(_env_file=None).rag_chat_model == HYDROGEN
+    assert Settings(_env_file=None).rag_chat_model == FIRST
     # Embeddings are not part of this change.
     assert Settings(_env_file=None).embedding_model == "models/gemini-embedding-001"
     assert Settings(_env_file=None).embedding_dim == 768
@@ -216,7 +227,7 @@ def test_failover_reasons():
 
     assert failover_reason(timed_out()) == "timeout"
     assert failover_reason(httpx.ReadTimeout("slow")) == "timeout"
-    assert failover_reason(AttemptTimeoutError(HYDROGEN, 30.0)) == "timeout"
+    assert failover_reason(AttemptTimeoutError(FIRST, 30.0)) == "timeout"
     assert (
         failover_reason(ApiError(504, "Error code: 504 - deadline exceeded"))
         == "timeout"
@@ -259,71 +270,71 @@ def test_everything_else_is_final():
 
 
 def test_first_model_answers_when_available():
-    model, log = failover_model({HYDROGEN: ["hello"], FLASH_38: ["unused"]})
+    model, log = failover_model({FIRST: ["hello"], SECOND: ["unused"]})
     assert model.invoke("hi").content == "hello"
-    assert tried(log) == [HYDROGEN]
-    assert model.last_model_used == HYDROGEN
+    assert tried(log) == [FIRST]
+    assert model.last_model_used == FIRST
 
 
 @pytest.mark.parametrize(
-    "flash_38_failure", [overloaded, timed_out], ids=["503", "timeout"]
+    "second_failure", [overloaded, timed_out], ids=["503", "timeout"]
 )
-def test_reaches_3_6_when_hydrogen_returns_429_and_3_8_is_unavailable_or_times_out(
-    flash_38_failure,
+def test_reaches_the_third_model_when_the_first_returns_429_and_the_second_fails(
+    second_failure,
 ):
     model, log = failover_model(
         {
-            HYDROGEN: [rate_limited()],
-            FLASH_38: [flash_38_failure()],
-            FLASH_36: ["from 3.6"],
+            FIRST: [rate_limited()],
+            SECOND: [second_failure()],
+            THIRD: ["from the third model"],
         }
     )
-    assert model.invoke("hi").content == "from 3.6"
-    assert tried(log) == [HYDROGEN, FLASH_38, FLASH_36]
-    assert model.last_model_used == FLASH_36
+    assert model.invoke("hi").content == "from the third model"
+    assert tried(log) == [FIRST, SECOND, THIRD]
+    assert model.last_model_used == THIRD
 
 
 @pytest.mark.parametrize("failure", [bad_request, unauthorized, forbidden])
 def test_stops_on_invalid_requests_and_auth_errors(failure):
-    model, log = failover_model({HYDROGEN: [failure()], FLASH_38: ["unused"]})
+    model, log = failover_model({FIRST: [failure()], SECOND: ["unused"]})
     with pytest.raises(ApiError) as caught:
         model.invoke("hi")
     assert caught.value.status_code in (400, 401, 403)
-    assert tried(log) == [HYDROGEN]
+    assert tried(log) == [FIRST]
 
     # Nor part-way down the order.
     model, log = failover_model(
-        {HYDROGEN: [rate_limited()], FLASH_38: [failure()], FLASH_36: ["unused"]}
+        {FIRST: [rate_limited()], SECOND: [failure()], THIRD: ["unused"]}
     )
     with pytest.raises(ApiError):
         model.invoke("hi")
-    assert tried(log) == [HYDROGEN, FLASH_38]
+    assert tried(log) == [FIRST, SECOND]
 
 
 def test_stops_on_cancellation():
-    model, log = failover_model({HYDROGEN: [KeyboardInterrupt()], FLASH_38: ["unused"]})
+    model, log = failover_model({FIRST: [KeyboardInterrupt()], SECOND: ["unused"]})
     with pytest.raises(KeyboardInterrupt):
         model._generate([])
-    assert tried(log) == [HYDROGEN]
+    assert tried(log) == [FIRST]
 
 
 def test_raises_the_last_error_when_every_model_fails_over():
     model, log = failover_model(
         {
-            HYDROGEN: [rate_limited()],
-            FLASH_38: [overloaded()],
-            FLASH_36: [rate_limited()],
+            FIRST: [rate_limited()],
+            SECOND: [overloaded()],
+            THIRD: [rate_limited()],
         }
     )
     with pytest.raises(ApiError) as caught:
         model.invoke("hi")
     assert caught.value.status_code == 429
-    assert tried(log) == [HYDROGEN, FLASH_38, FLASH_36]
+    assert tried(log) == [FIRST, SECOND, THIRD]
 
 
 def test_each_attempt_gets_a_time_limit_within_the_total():
     model, log = failover_model(
-        {HYDROGEN: [0.05, rate_limited()], FLASH_38: ["ok"]},
+        {FIRST: [0.05, rate_limited()], SECOND: ["ok"]},
         attempt_timeout=0.2,
         total_timeout=0.2,
     )
@@ -335,11 +346,16 @@ def test_each_attempt_gets_a_time_limit_within_the_total():
 
 
 def test_the_last_model_gets_the_rest_of_the_total_time():
-    # Seen live: Hydrogen out of quota, 3.8 overloaded, and 3.6 answering only
-    # after the attempt limit. Nothing comes after the last model, so cutting
-    # it off at the attempt limit could only fail the call.
+    # Seen live: the earlier models out of quota or overloaded, and the last
+    # one answering only after the attempt limit. Nothing comes after the last
+    # model, so cutting it off at the attempt limit could only fail the call.
     model, log = failover_model(
-        {HYDROGEN: [rate_limited()], FLASH_38: [overloaded()], FLASH_36: ["ok"]},
+        {
+            FIRST: [rate_limited()],
+            SECOND: [overloaded()],
+            THIRD: [overloaded()],
+            FOURTH: ["ok"],
+        },
         attempt_timeout=0.1,
         total_timeout=1.0,
     )
@@ -352,9 +368,9 @@ def test_the_last_model_gets_the_rest_of_the_total_time():
 def test_no_attempt_starts_once_the_total_time_is_used_up():
     model, log = failover_model(
         {
-            HYDROGEN: [0.08, timed_out()],
-            FLASH_38: [0.08, timed_out()],
-            FLASH_36: ["unused"],
+            FIRST: [0.08, timed_out()],
+            SECOND: [0.08, timed_out()],
+            THIRD: ["unused"],
         },
         attempt_timeout=0.1,
         total_timeout=0.12,
@@ -362,12 +378,12 @@ def test_no_attempt_starts_once_the_total_time_is_used_up():
     started = time.monotonic()
     with pytest.raises(openai.APITimeoutError):
         model.invoke("hi")
-    assert tried(log) == [HYDROGEN, FLASH_38]
+    assert tried(log) == [FIRST, SECOND]
     assert time.monotonic() - started < 1.0
 
 
 def test_sampling_parameters_are_dropped_only_for_models_without_them():
-    model, log = failover_model({"custom-model": [rate_limited()], HYDROGEN: ["ok"]})
+    model, log = failover_model({"custom-model": [rate_limited()], FIRST: ["ok"]})
     model.invoke("hi", temperature=0, top_p=0.9, max_tokens=50)
     custom, hydrogen = (kwargs for _, kwargs in log)
     assert {key: custom[key] for key in ("temperature", "top_p", "max_tokens")} == {
@@ -394,54 +410,54 @@ def stream_chunks(model) -> tuple[list[str], BaseException | None]:
 
 
 @pytest.mark.parametrize(
-    "flash_38_script",
+    "second_script",
     [[overloaded()], [EMPTY, overloaded()], [timed_out()], [EMPTY, timed_out()]],
     ids=["503", "empty chunk then 503", "timeout", "empty chunk then timeout"],
 )
-def test_stream_reaches_3_6_when_hydrogen_returns_429_and_3_8_fails_before_text(
-    flash_38_script,
+def test_stream_reaches_the_third_model_when_the_first_two_fail_before_text(
+    second_script,
 ):
     model, log = failover_model(
         {
-            HYDROGEN: [rate_limited()],
-            FLASH_38: flash_38_script,
-            FLASH_36: [EMPTY, "From ", "3.6"],
+            FIRST: [rate_limited()],
+            SECOND: second_script,
+            THIRD: [EMPTY, "From ", "the third"],
         }
     )
     pieces, error = stream_chunks(model)
     assert error is None
-    assert "".join(pieces) == "From 3.6"
+    assert "".join(pieces) == "From the third"
     # Nothing from the abandoned model reaches the caller, not even its empty chunk.
-    assert [piece for piece in pieces if piece] == ["From ", "3.6"]
+    assert [piece for piece in pieces if piece] == ["From ", "the third"]
     assert (
         pieces.count(EMPTY) <= 2
-    )  # 3.6's own empty chunk, plus LangChain's closing chunk
-    assert tried(log) == [HYDROGEN, FLASH_38, FLASH_36]
-    assert model.last_model_used == FLASH_36
+    )  # the third model's own empty chunk, plus LangChain's closing chunk
+    assert tried(log) == [FIRST, SECOND, THIRD]
+    assert model.last_model_used == THIRD
 
 
 def test_stream_switches_before_visible_text_even_after_empty_chunks():
     model, log = failover_model(
-        {HYDROGEN: [EMPTY, EMPTY, resource_exhausted()], FLASH_38: ["Hi ", "there"]}
+        {FIRST: [EMPTY, EMPTY, resource_exhausted()], SECOND: ["Hi ", "there"]}
     )
     pieces, error = stream_chunks(model)
     assert error is None
     assert "".join(pieces) == "Hi there"
-    assert tried(log) == [HYDROGEN, FLASH_38]
+    assert tried(log) == [FIRST, SECOND]
     # The abandoned request is closed, not left open.
     assert model.models[0].closed
 
 
 def test_stream_gives_up_on_a_model_that_sends_only_empty_chunks_for_too_long():
     model, log = failover_model(
-        {HYDROGEN: [EMPTY, 0.08, EMPTY, "too late"], FLASH_38: ["in time"]},
+        {FIRST: [EMPTY, 0.08, EMPTY, "too late"], SECOND: ["in time"]},
         attempt_timeout=0.05,
         total_timeout=5.0,
     )
     pieces, error = stream_chunks(model)
     assert error is None
     assert "".join(pieces) == "in time"
-    assert tried(log) == [HYDROGEN, FLASH_38]
+    assert tried(log) == [FIRST, SECOND]
 
 
 @pytest.mark.parametrize(
@@ -451,50 +467,50 @@ def test_stream_never_switches_after_text_has_started(failure):
     error_raised = failure()
     model, log = failover_model(
         {
-            HYDROGEN: [EMPTY, "Your protein ", "target is", error_raised],
-            FLASH_38: ["another"],
+            FIRST: [EMPTY, "Your protein ", "target is", error_raised],
+            SECOND: ["another"],
         }
     )
     pieces, error = stream_chunks(model)
     # What was produced stands; the failure is raised; no other model is asked.
     assert "".join(pieces) == "Your protein target is"
     assert error is error_raised
-    assert tried(log) == [HYDROGEN]
+    assert tried(log) == [FIRST]
 
 
 @pytest.mark.parametrize("failure", [bad_request, unauthorized, forbidden])
 def test_stream_stops_on_invalid_requests_and_auth_errors(failure):
     for script in ([failure()], [EMPTY, failure()]):
-        model, log = failover_model({HYDROGEN: script, FLASH_38: ["unused"]})
+        model, log = failover_model({FIRST: script, SECOND: ["unused"]})
         pieces, error = stream_chunks(model)
         assert "".join(pieces) == ""
         assert isinstance(error, ApiError) and error.status_code in (400, 401, 403)
-        assert tried(log) == [HYDROGEN]
+        assert tried(log) == [FIRST]
 
 
 def test_stream_stops_when_the_caller_stops_reading():
     model, log = failover_model(
-        {HYDROGEN: ["one", "two", "three"], FLASH_38: ["unused"]}
+        {FIRST: ["one", "two", "three"], SECOND: ["unused"]}
     )
     stream = model._stream([])
     assert next(stream).message.content == "one"
     stream.close()  # the user went away
-    assert tried(log) == [HYDROGEN]
+    assert tried(log) == [FIRST]
     assert model.models[0].closed
 
 
 def test_stream_raises_when_every_model_fails_over():
     model, log = failover_model(
         {
-            HYDROGEN: [rate_limited()],
-            FLASH_38: [overloaded()],
-            FLASH_36: [resource_exhausted()],
+            FIRST: [rate_limited()],
+            SECOND: [overloaded()],
+            THIRD: [resource_exhausted()],
         }
     )
     pieces, error = stream_chunks(model)
     assert "".join(pieces) == ""
     assert is_quota_error(error)
-    assert tried(log) == [HYDROGEN, FLASH_38, FLASH_36]
+    assert tried(log) == [FIRST, SECOND, THIRD]
 
 
 # ── Through the real OpenAI SDK, with only the network replaced ──────────────
@@ -545,37 +561,39 @@ def http_answer(model: str, text: str) -> httpx.Response:
     )
 
 
-@pytest.mark.parametrize("flash_38", ["503", "timeout"])
-def test_real_sdk_reaches_3_6_when_hydrogen_returns_429_and_3_8_fails(flash_38, capsys):
+@pytest.mark.parametrize("second", ["503", "timeout"])
+def test_real_sdk_reaches_the_last_model_when_the_others_fail(second, capsys):
     def respond(model: str) -> httpx.Response:
-        if model == HYDROGEN:
+        if model == FIRST:
             # A long retry-after: an SDK retry would stall the test.
             return httpx.Response(
                 429,
                 headers={"retry-after": "120"},
                 json={"error": {"code": 429, "status": "RESOURCE_EXHAUSTED"}},
             )
-        if model == FLASH_38:
-            if flash_38 == "timeout":
+        if model == SECOND:
+            if second == "timeout":
                 raise httpx.ReadTimeout("no answer in time")
             return http_error(503, "UNAVAILABLE")
-        return http_answer(model, "from 3.6")
+        if model == THIRD:
+            return http_error(503, "UNAVAILABLE")
+        return http_answer(model, "from the last model")
 
     model, requests = sdk_model(respond, attempt_timeout=7.0, total_timeout=20.0)
     started = time.monotonic()
 
-    assert model.invoke("hi").content == "from 3.6"
+    assert model.invoke("hi").content == "from the last model"
 
     # One request per model: the SDK retried neither the 429 nor the 503 / timeout.
-    assert [name for name, _ in requests] == [HYDROGEN, FLASH_38, FLASH_36]
-    assert model.last_model_used == FLASH_36
+    assert [name for name, _ in requests] == [FIRST, SECOND, THIRD, FOURTH]
+    assert model.last_model_used == FOURTH
     assert time.monotonic() - started < 5.0
     # Each request carried its own time limit down to the HTTP client: the
     # attempt limit, or what is left of the total for the last model.
     *earlier, (_, last) = requests
     assert all(0 < timeout["read"] <= 7.0 for _, timeout in earlier)
     assert 7.0 < last["read"] <= 20.0
-    assert "trying gemini-3.6-flash" in capsys.readouterr().out
+    assert f"trying {FOURTH}" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
@@ -587,4 +605,4 @@ def test_real_sdk_stops_on_invalid_requests_and_auth_errors(status, name):
     with pytest.raises(openai.APIStatusError) as caught:
         model.invoke("hi")
     assert caught.value.status_code == status
-    assert [name for name, _ in requests] == [HYDROGEN]
+    assert [name for name, _ in requests] == [FIRST]

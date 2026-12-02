@@ -14,7 +14,7 @@ import { ANSWER_NOW_INSTRUCTION, modelsAfter, runAgent } from '@/lib/ai/agent'
 import { GEMINI_GENERATION_MODELS } from '@/lib/ai/model'
 import type { UserContextPayload } from '@/lib/ai/types'
 
-const [HYDROGEN, FLASH_38, FLASH_36] = GEMINI_GENERATION_MODELS
+const [FIRST, SECOND, THIRD, FOURTH] = GEMINI_GENERATION_MODELS
 const rateLimited = () => Object.assign(new Error('429 Too Many Requests'), { status: 429 })
 const overloaded = () => Object.assign(new Error('503 high demand'), { status: 503 })
 
@@ -123,25 +123,25 @@ function ask(signal?: AbortSignal) {
 }
 
 describe('coach answer streaming', () => {
-  it('streams the answer from gemini-4-hydrogen when it is available', async () => {
-    streams = { [HYDROGEN]: ['About ', '120 g ', 'a day.'] }
+  it('streams the answer from the first model when it is available', async () => {
+    streams = { [FIRST]: ['About ', '120 g ', 'a day.'] }
     const { tokens, result } = ask()
 
     expect((await result).answer).toBe('About 120 g a day.')
     expect(tokens).toEqual(['About ', '120 g ', 'a day.'])
     expect(asked).toEqual([
-      { model: HYDROGEN, kind: 'plan' },
-      { model: HYDROGEN, kind: 'stream' },
+      { model: FIRST, kind: 'plan' },
+      { model: FIRST, kind: 'stream' },
     ])
   })
 
   it('uses a bounded low-reasoning budget for Google final answer generation', async () => {
-    streams = { [HYDROGEN]: ['A concise answer.'] }
+    streams = { [FIRST]: ['A concise answer.'] }
     await ask().result
 
     expect(generationRequests).toHaveLength(1)
     expect(generationRequests[0]).toMatchObject({
-      model: HYDROGEN,
+      model: FIRST,
       max_tokens: 4096,
       reasoning_effort: 'low',
     })
@@ -151,14 +151,14 @@ describe('coach answer streaming', () => {
   it('ends the answer prompt by telling the model to answer in text, not call tools', async () => {
     // Without it Gemini often replies to a knowledge-base result with only
     // another tool call: no text at all, which the user saw as an error.
-    streams = { [HYDROGEN]: ['Yes.'] }
+    streams = { [FIRST]: ['Yes.'] }
     await ask().result
 
     expect(generationRequests[0]?.lastMessage).toEqual({ role: 'system', content: ANSWER_NOW_INSTRUCTION })
   })
 
   it('preserves leading whitespace when visible answer text follows', async () => {
-    streams = { [HYDROGEN]: ['  \n', 'A concise answer.'] }
+    streams = { [FIRST]: ['  \n', 'A concise answer.'] }
     const { tokens, result } = ask()
 
     expect((await result).answer).toBe('  \nA concise answer.')
@@ -169,68 +169,69 @@ describe('coach answer streaming', () => {
     { label: 'no answer chunks', chunks: [] as Step[] },
     { label: 'whitespace only', chunks: ['  ', '\n\t'] },
   ])('rejects when every model gives a clean $label response, without emitting blank tokens', async ({ chunks }) => {
-    streams = { [HYDROGEN]: chunks, [FLASH_38]: chunks, [FLASH_36]: chunks }
+    streams = { [FIRST]: chunks, [SECOND]: chunks, [THIRD]: chunks, [FOURTH]: chunks }
     const { tokens, result } = ask()
 
     await expect(result).rejects.toMatchObject({ name: 'EmptyAgentResponseError', message: '' })
     expect(tokens).toEqual([])
     expect(asked.filter((entry) => entry.kind === 'stream').map((entry) => entry.model)).toEqual([
-      HYDROGEN,
-      FLASH_38,
-      FLASH_36,
+      FIRST,
+      SECOND,
+      THIRD,
+      FOURTH,
     ])
   })
 
   it('answers from the next model when the first ends its reply with no text', async () => {
-    streams = { [HYDROGEN]: [], [FLASH_38]: ['  ', 'About ', '120 g.'] }
+    streams = { [FIRST]: [], [SECOND]: ['  ', 'About ', '120 g.'] }
     const { tokens, result } = ask()
 
     // Whitespace held back from the empty first reply never leaks into the answer.
     expect((await result).answer).toBe('  About 120 g.')
     expect(tokens).toEqual(['  About ', '120 g.'])
-    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([HYDROGEN, FLASH_38])
+    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, SECOND])
   })
 
   it('skips past a fallback model that already answered empty', async () => {
-    // Hydrogen is rate-limited, 3.8 answers empty: the retry goes to 3.6, not back to 3.8.
-    streams = { [HYDROGEN]: [rateLimited()], [FLASH_38]: [], [FLASH_36]: ['Fine.'] }
+    // The first model is rate-limited, the second answers empty: the retry goes to the third, not back to the second.
+    streams = { [FIRST]: [rateLimited()], [SECOND]: [], [THIRD]: ['Fine.'] }
     const { result } = ask()
 
     expect((await result).answer).toBe('Fine.')
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([
-      HYDROGEN,
-      FLASH_38,
-      FLASH_36,
+      FIRST,
+      SECOND,
+      THIRD,
     ])
   })
 
   it('answers from the next model when the first is rate-limited before any text', async () => {
-    streams = { [HYDROGEN]: [rateLimited()], [FLASH_38]: ['Around ', '120 g.'] }
+    streams = { [FIRST]: [rateLimited()], [SECOND]: ['Around ', '120 g.'] }
     const { tokens, result } = ask()
 
     expect((await result).answer).toBe('Around 120 g.')
     // Only the second model's text ever reaches the screen.
     expect(tokens).toEqual(['Around ', '120 g.'])
-    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([HYDROGEN, FLASH_38])
+    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, SECOND])
   })
 
-  it('answers from gemini-3.6-flash when Hydrogen returns 429 and 3.8 returns 503', async () => {
-    streams = { [HYDROGEN]: [rateLimited()], [FLASH_38]: [overloaded()], [FLASH_36]: ['About ', '120 g.'] }
+  it('answers from the third model when the first returns 429 and the second returns 503', async () => {
+    streams = { [FIRST]: [rateLimited()], [SECOND]: [overloaded()], [THIRD]: ['About ', '120 g.'] }
     const { tokens, result } = ask()
 
     expect((await result).answer).toBe('About 120 g.')
     expect(tokens).toEqual(['About ', '120 g.'])
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([
-      HYDROGEN,
-      FLASH_38,
-      FLASH_36,
+      FIRST,
+      SECOND,
+      THIRD,
     ])
   })
 
   it('stops, without trying another model, when the user has gone away', async () => {
     const user = new AbortController()
     user.abort()
-    streams = { [HYDROGEN]: ['unused'] }
+    streams = { [FIRST]: ['unused'] }
     const { tokens, result } = ask(user.signal)
 
     await expect(result).rejects.toMatchObject({ name: 'AbortError' })
@@ -239,7 +240,7 @@ describe('coach answer streaming', () => {
   })
 
   it('hands every model call a signal that cancels it', async () => {
-    streams = { [HYDROGEN]: ['Fine.'] }
+    streams = { [FIRST]: ['Fine.'] }
     await ask(new AbortController().signal).result
 
     expect(signals).toHaveLength(2)
@@ -247,13 +248,13 @@ describe('coach answer streaming', () => {
   })
 
   it('does not switch models after the answer has started showing', async () => {
-    streams = { [HYDROGEN]: ['About ', '120 g', rateLimited()], [FLASH_38]: ['A second, different answer.'] }
+    streams = { [FIRST]: ['About ', '120 g', rateLimited()], [SECOND]: ['A second, different answer.'] }
     const { tokens, result } = ask()
 
     await expect(result).rejects.toMatchObject({ status: 429 })
     // What was shown stays as it is: nothing from another model is appended.
     expect(tokens).toEqual(['About ', '120 g'])
-    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([HYDROGEN])
+    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST])
   })
 
   it('runs a search the answer step asks for, then streams the answer with its sources', async () => {
@@ -266,7 +267,7 @@ describe('coach answer streaming', () => {
         extra_content: { google: { thought_signature: 'sig-1' } },
       },
     }
-    streams = { [HYDROGEN]: [[search], ['Take ', '3–5 g a day.']] }
+    streams = { [FIRST]: [[search], ['Take ', '3–5 g a day.']] }
     const { tokens, result } = ask()
 
     const answer = await result
@@ -303,7 +304,7 @@ describe('coach answer streaming', () => {
       .mockResolvedValueOnce(found(doc('A'), doc('B'), doc('C', 'c1')))
       .mockResolvedValueOnce(found(doc('C', 'c1'), doc('D'), doc('A'), doc('E')))
     const search = { toolCall: { name: 'query_knowledge_base', arguments: '{"query":"creatine dose"}' } }
-    streams = { [HYDROGEN]: [[search], ['Take 3–5 g [1][4].']] }
+    streams = { [FIRST]: [[search], ['Take 3–5 g [1][4].']] }
 
     const answer = await ask().result
 
@@ -318,33 +319,33 @@ describe('coach answer streaming', () => {
 
   it('runs only one extra round of tools, then lets the next model answer', async () => {
     const search = { toolCall: { name: 'query_knowledge_base', arguments: '{"query":"creatine"}' } }
-    streams = { [HYDROGEN]: [[search], [search]], [FLASH_38]: ['Done.'] }
+    streams = { [FIRST]: [[search], [search]], [SECOND]: ['Done.'] }
     const { result } = ask()
 
     expect((await result).answer).toBe('Done.')
     expect(rag).toHaveBeenCalledTimes(1)
-    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([HYDROGEN, HYDROGEN, FLASH_38])
+    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, FIRST, SECOND])
   })
 
   it('finds the answering model in the order even with a prefixed name', () => {
-    const order = [HYDROGEN, FLASH_38, FLASH_36]
-    expect(modelsAfter(order, `models/${FLASH_38}`)).toEqual([FLASH_36])
-    expect(modelsAfter(order, FLASH_36)).toEqual([])
-    expect(modelsAfter(order, undefined)).toEqual([FLASH_38, FLASH_36])
+    const order = [FIRST, SECOND, THIRD]
+    expect(modelsAfter(order, `models/${SECOND}`)).toEqual([THIRD])
+    expect(modelsAfter(order, THIRD)).toEqual([])
+    expect(modelsAfter(order, undefined)).toEqual([SECOND, THIRD])
   })
 
   it('plans with the next model when planning is rate-limited, then streams from the first again', async () => {
-    planRateLimited = [HYDROGEN]
-    streams = { [HYDROGEN]: ['Fine.'] }
+    planRateLimited = [FIRST]
+    streams = { [FIRST]: ['Fine.'] }
     const { tokens, result } = ask()
 
     expect((await result).answer).toBe('Fine.')
     expect(tokens).toEqual(['Fine.'])
     // Each call starts from the top of the order: a fallback is not sticky.
     expect(asked).toEqual([
-      { model: HYDROGEN, kind: 'plan' },
-      { model: FLASH_38, kind: 'plan' },
-      { model: HYDROGEN, kind: 'stream' },
+      { model: FIRST, kind: 'plan' },
+      { model: SECOND, kind: 'plan' },
+      { model: FIRST, kind: 'stream' },
     ])
   })
 })

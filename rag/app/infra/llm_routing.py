@@ -26,12 +26,17 @@ from langchain_openai import ChatOpenAI
 from pydantic import PrivateAttr
 
 GEMINI_GENERATION_MODELS = (
+    # Default: the free tier gives it far more requests per day (500) than the
+    # models behind it (20 each), which are kept as fallbacks.
+    "gemini-3.5-flash-lite",
     "gemini-4-hydrogen",
     "gemini-3.8-flash",
     "gemini-3.6-flash",
 )
 # Gemini 4 and 3.6+ run at fixed sampling settings: they ignore temperature /
 # top_p / top_k today and Google has said a later release will reject them.
+# 3.5 Flash Lite is left on its defaults too, so every model in the order gets
+# the same request.
 _GEMINI_MODELS_WITHOUT_SAMPLING = frozenset(GEMINI_GENERATION_MODELS)
 # Former defaults. Environments still carry them from when the example env
 # files spelled the default out (RAG_CHAT_MODEL=gemini-2.5-flash), so such a

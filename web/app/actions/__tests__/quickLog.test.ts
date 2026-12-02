@@ -42,7 +42,7 @@ describe('unified quick logging', () => {
     }))
   })
 
-  it('splits the input with gemini-3.6-flash when Hydrogen returns 429 and 3.8 returns 503', async () => {
+  it('splits the input with the third model when the first returns 429 and the second returns 503', async () => {
     const reply = { choices: [{ message: { content: JSON.stringify({ items: [food, workout] }) } }] }
     mocks.completion
       .mockRejectedValueOnce(Object.assign(new Error('429 Too Many Requests'), { status: 429 }))
@@ -56,9 +56,9 @@ describe('unified quick logging', () => {
     // Same JSON-mode request to every model; only the model differs.
     const requests = mocks.completion.mock.calls.map(([params]) => params)
     expect(requests.map((params) => params.model)).toEqual([
+      'gemini-3.5-flash-lite',
       'gemini-4-hydrogen',
       'gemini-3.8-flash',
-      'gemini-3.6-flash',
     ])
     // The SDK's own retries are off, so a failing model is left at once.
     for (const [, options] of mocks.completion.mock.calls) expect(options.maxRetries).toBe(0)
@@ -82,7 +82,7 @@ describe('unified quick logging', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(await quickLog('sandwich', requestId)).toEqual({ success: false, error: 'AI_PARSE_FAILED' })
     expect(mocks.completion).toHaveBeenCalledTimes(1)
-    expect(mocks.completion.mock.calls[0][0].model).toBe('gemini-4-hydrogen')
+    expect(mocks.completion.mock.calls[0][0].model).toBe('gemini-3.5-flash-lite')
   })
 
   it('returns AI_UNAVAILABLE, not the provider text, when no model can answer', async () => {
@@ -90,6 +90,7 @@ describe('unified quick logging', () => {
     // reach the screen as "503 status code (no body)".
     mocks.completion
       .mockRejectedValueOnce(Object.assign(new Error('429 status code (no body)'), { status: 429 }))
+      .mockRejectedValueOnce(Object.assign(new Error('503 status code (no body)'), { status: 503 }))
       .mockRejectedValueOnce(Object.assign(new Error('503 status code (no body)'), { status: 503 }))
       .mockRejectedValueOnce(Object.assign(new Error('503 status code (no body)'), { status: 503 }))
     vi.spyOn(console, 'warn').mockImplementation(() => {})

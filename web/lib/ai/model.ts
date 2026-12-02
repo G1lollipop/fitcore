@@ -13,6 +13,9 @@
  * now (see {@link failoverReason}).
  */
 export const GEMINI_GENERATION_MODELS = [
+  // Default: the free tier gives it far more requests per day (500) than the
+  // models behind it (20 each), which are kept as fallbacks.
+  "gemini-3.5-flash-lite",
   "gemini-4-hydrogen",
   "gemini-3.8-flash",
   "gemini-3.6-flash",
@@ -295,7 +298,9 @@ const SAMPLING_PARAMETERS = ["temperature", "top_p", "frequency_penalty", "prese
  * Drop the sampling parameters for the models that no longer take them.
  * Gemini 4 and 3.6+ run at fixed sampling settings: today they ignore
  * `temperature` / `top_p` (with a deprecation warning), and Google has said a
- * later release will reject them. Other models keep whatever was passed.
+ * later release will reject them. 3.5 Flash Lite is left on its defaults too,
+ * so every model in the order gets the same request. Other models keep
+ * whatever was passed.
  */
 export function withoutUnsupportedSampling<P extends object>(model: string, params: P): P {
   const bare = bareModelName(model)
