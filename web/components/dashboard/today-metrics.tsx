@@ -47,7 +47,7 @@ export function TodayMetrics({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1], delay: 0.05 }}
-      className="flex h-full flex-col justify-between gap-2"
+      className="flex h-full flex-col justify-center gap-3"
     >
       {macros.map(({ label, value, goal, color }) => {
         const pct = goal && goal > 0 ? Math.min((value / goal) * 100, 100) : 0
@@ -58,12 +58,15 @@ export function TodayMetrics({
               {label}
             </span>
             <div className="relative h-3 flex-1 rounded-full bg-secondary/60 overflow-hidden shadow-inner">
+              {/* The colours are CSS variables, so transparency goes through
+                  color-mix: appending hex alpha ("var(--chart-1)88") is
+                  invalid CSS and drops the whole fill. */}
               <div
-                className="absolute inset-0 rounded-full bg-gradient-to-r from-transparent to-transparent"
+                className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-500"
                 style={{
-                  background: `linear-gradient(to right, ${color}, ${color}88)`,
-                  width: `${Math.min(pct, 100)}%`,
-                  boxShadow: `0 0 6px ${color}40`,
+                  background: `linear-gradient(to right, ${color}, color-mix(in oklch, ${color} 55%, transparent))`,
+                  width: `${pct}%`,
+                  boxShadow: `0 0 6px color-mix(in oklch, ${color} 25%, transparent)`,
                 }}
               />
               {overGoal && (
