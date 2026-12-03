@@ -1,0 +1,20 @@
+{
+  "foundation": {
+    "file": "FoodData_Central_foundation_food_csv_2026-10-29.zip",
+    "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
+    "bytes": 4209875,
+    "sha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a"
+  },
+  "sr_legacy": {
+    "file": "FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+    "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
+    "bytes": 6074592,
+    "sha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0"
+  },
+  "survey_fndds": {
+    "file": "FoodData_Central_survey_food_csv_2024-10-31.zip",
+    "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_csv_2024-10-31.zip",
+    "bytes": 3325692,
+    "sha256": "5ccc25ec2777a8982fbb61378a42f415316173eb11e48c9a8ba4cb19f5a4f29c"
+  }
+}

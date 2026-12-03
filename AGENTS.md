@@ -37,8 +37,9 @@ This is a phone app. **Every main page must fit entirely inside one phone viewpo
 
 - `web/` — Frontend: Next.js 16 (App Router) + React 19 + TypeScript (package manager: npm)
 - `rag/` — Backend: Python 3.11 + FastAPI + LangChain RAG service
+- `nutrition/` — Nutrition model v2 (in progress): USDA-labeled data, eval harness, Modal training and vLLM serving; own venv, see `nutrition/README.md` and `docs/nutrition-model-v2-plan.md`. Production still uses the v1 Modal endpoint.
 
-The two subprojects are independent; commands must be run inside the corresponding subdirectory.
+The subprojects are independent; commands must be run inside the corresponding subdirectory.
 
 ## Frontend `web/`
 

@@ -1,0 +1,11 @@
+# Local-only dependencies for the nutrition/ subproject (data, eval harness, Modal client).
+# GPU stacks (torch, vLLM, Unsloth) are pinned inside Modal images, never installed here.
+modal>=1.0
+pandas>=2.2
+numpy>=2.0
+scipy>=1.14
+rapidfuzz>=3.9
+pydantic>=2.8
+httpx>=0.27
+pytest>=8.3
+ruff>=0.8

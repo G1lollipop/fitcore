@@ -1,0 +1,8 @@
+# Downloaded source data (re-create with `python data/fetch_fdc.py`; hashes are pinned in data/fdc_sources.json)
+data/raw/
+# Large generated artifacts: weights, checkpoints and cached predictions live on Modal Volumes / the HF Hub
+checkpoints/
+outputs/
+eval/cache/
+*.safetensors
+*.gguf
