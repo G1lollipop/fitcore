@@ -22,14 +22,21 @@ Leave `ref_hash` alone; it ties your decision to the exact reference you saw.
 - **unscored (27):** Is the portion really too vague to score? If a defensible number exists, mark `fix`.
 - **unknown (20):** Is there truly nothing to estimate? A model should answer `unknown`, not a number.
 
-About 3 hours. Speed-ups: skim the 183 fdc20 rows by category, and spend the time on brands,
-dishes and anything with a `note`.
+## Review mode: author first pass, owner spot-check (chosen 2026-12-03)
 
-## Open questions in `note`
+Claude did a first pass over all 279 rows on 2026-12-03 and filled `decision` (278 `ok`, 1 `drop`).
+Every `comment` starts with `first pass: claude`. In that pass:
 
-1. `piece_ice_cream_scoop_2`: FNDDS's scoop is 120 g; a home scoop is nearer 65 g. Keep, or use ½ cup per scoop?
-2. `dish_turkey_sandwich`: FNDDS's "regular" sandwich is 115 g (215 kcal); deli sandwiches run larger. Keep, or make unscored?
-3. `unk_a_snack`, `unk_something_sweet`, `unk_dessert`: unknown, or vague-but-estimable?
+- 17 references were fixed in `eval/specs/phrases.py` (comments starting `FIXED`): for example
+  hot dogs are now in buns, the 5 oz tuna can drains to 113 g, the cheeseburger and burritos are
+  unscored, and the pork chop and chicken pieces use FNDDS sizes.
+- All 20 brand labels were checked online; each URL is in `comment`. All are within 10% of today's value.
+- `unk_something_sweet` is dropped; `unk_a_snack` and `unk_dessert` stay `unknown` (meal occasions, like "lunch").
+
+**Your part (about 25 minutes):** filter `comment` for `CHECK`. That gives 47 rows: 27 flagged (every
+fix and every judgment call) and 20 drawn at random (seed 20261203) from the rest. For each, change
+`decision` if you disagree (`fix` plus a comment, or `drop`). Then tell Claude the result. Write-ups
+say "references reviewed by the author, with an owner spot-check of 47 rows".
 
 ## Not in this sheet yet
 

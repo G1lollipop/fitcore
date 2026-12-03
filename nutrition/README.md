@@ -5,7 +5,8 @@ Data, evaluation, training and serving for the model that turns one food phrase
 [`docs/nutrition-model-v2-plan.md`](../docs/nutrition-model-v2-plan.md). Every reported
 number must reproduce from a command in this file and a committed config.
 
-Status: **Phase 1** (eval sets drafted, waiting for hand review). Nothing is trained or served yet.
+Status: **Phase 1** (eval sets reviewed by Claude, waiting for the owner's spot-check) and **Phase 3**
+(template training data v0.1, see [`DATASHEET.md`](DATASHEET.md)). Nothing is trained or served yet.
 
 ## Evaluation
 
@@ -65,6 +66,13 @@ python data/fetch_fdc.py --verify  # check files against the pinned SHA-256s, no
 portions table ("1 large" = 50 g); its docstring lists the per-release quirks it handles.
 Labels are only ever computed as grams × per-gram values (`label_for`).
 
+Training data (details and counts in [`DATASHEET.md`](DATASHEET.md)):
+
+```bash
+python -m data.foods          # food table -> data/build/foods.jsonl
+python -m data.make_examples  # template examples with computed labels -> data/build/
+```
+
 **NutriBench** (evaluation only) is CC BY-NC-SA 4.0. It is not redistributed here: the eval
 set stores the sampled example ids and a hash, and a script downloads the rows.
 
@@ -83,7 +91,7 @@ On the Windows dev machine, add `-p no:cacheprovider --basetemp=<a new temp path
 | --- | --- |
 | `common/schema.py` | Output contract (`Prediction`, `Item`), schema and prompt versions, JSON schema for constrained decoding |
 | `common/fdc.py` | FDC loaders and label computation |
-| `data/` | Download and dataset-building scripts; `raw/` is gitignored |
+| `data/` | Download, food table (`foods.py`) and example generator (`make_examples.py`); `raw/` and `build/` are gitignored |
 | `eval/` | Frozen test sets, harness and scorer (Phase 1) |
 | `train/`, `serve/` | Modal training and vLLM serving (Phases 4–5) |
 | `tests/` | Unit tests with tiny FDC fixtures |

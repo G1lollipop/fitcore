@@ -1,5 +1,7 @@
 # Downloaded source data (re-create with `python data/fetch_fdc.py`; hashes are pinned in data/fdc_sources.json)
 data/raw/
+# Generated training data (re-create with python -m data.foods && python -m data.make_examples)
+data/build/
 # Large generated artifacts: weights, checkpoints and cached predictions live on Modal Volumes / the HF Hub
 checkpoints/
 outputs/
