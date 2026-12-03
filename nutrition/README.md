@@ -5,7 +5,31 @@ Data, evaluation, training and serving for the model that turns one food phrase
 [`docs/nutrition-model-v2-plan.md`](../docs/nutrition-model-v2-plan.md). Every reported
 number must reproduce from a command in this file and a committed config.
 
-Status: **Phase 0** (skeleton, data download). Nothing is trained or served yet.
+Status: **Phase 1** (eval sets drafted, waiting for hand review). Nothing is trained or served yet.
+
+## Evaluation
+
+```bash
+python -m eval.build_sets draft     # specs → drafts + review sheet (eval/drafts/README.md)
+python -m eval.build_sets freeze    # after review → eval/sets/phrases-{dev,test}.jsonl + MANIFEST
+python -m eval.run --backend v1 --set dev                      # production Modal endpoint
+python -m eval.run --backend gemini --set dev                  # gemini-3.5-flash-lite (--model to change)
+python -m eval.score --set dev --pred A.jsonl --pred B.jsonl   # B vs A, paired
+```
+
+- Harness: [`eval/run.py`](eval/run.py). Raw replies are cached in `eval/cache/` (gitignored) by backend,
+  model, prompt version and phrase, so re-runs are free and interrupted runs resume. Provider failures
+  (429/503/timeouts) are retried and never written as predictions. Predictions and a `.meta.json` with
+  counts go to `eval/results/predictions/`. The Gemini key is read from `GOOGLE_AI_STUDIO_API_KEY`
+  (environment or `web/.env.local`); Gemini's free daily quota is shared with production.
+- The prompt for prompted baselines is [`common/prompt.py`](common/prompt.py) (version `p1`).
+
+- Phrase specs: [`eval/specs/phrases.py`](eval/specs/phrases.py). References are FDC ids plus a household
+  portion or weight; kcal ranges are computed, never typed in.
+- Scorer: [`eval/score.py`](eval/score.py). In-range rate with Wilson 95% CIs (also per category), kcal
+  MAE with a bootstrap CI, `unknown` precision and recall, the false-`unknown` rate, and for each pair
+  of backends the paired difference with a bootstrap CI plus an exact McNemar test.
+- `phrases-test` is run only at milestones (plan, Phase 1).
 
 ## Setup
 

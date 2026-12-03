@@ -12,7 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 SCHEMA_VERSION = "v2.0"
-PROMPT_VERSION = "p0"  # placeholder until the Phase 2 prompt is frozen
+PROMPT_VERSION = "p1"  # common/prompt.py; bump on any change to the prompt text
 
 
 class Item(BaseModel):

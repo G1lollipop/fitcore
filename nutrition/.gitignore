@@ -6,3 +6,5 @@ outputs/
 eval/cache/
 *.safetensors
 *.gguf
+# Predictions on draft (unfrozen) sets are scratch output, never reported
+eval/results/predictions/*candidates*
