@@ -50,7 +50,7 @@ export const onboardingDataSchema = z.object({
   age: z
     .number()
     .int(ActionError.AGE_INVALID)
-    .min(1, ActionError.AGE_INVALID)
+    .min(13, ActionError.AGE_INVALID)
     .max(120, ActionError.AGE_INVALID),
   height: z.number().min(50, ActionError.HEIGHT_INVALID).max(260, ActionError.HEIGHT_INVALID),
   weight: z.number().min(20, ActionError.WEIGHT_INVALID).max(400, ActionError.WEIGHT_INVALID),

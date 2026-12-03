@@ -7,6 +7,7 @@ import { CoachAvatar } from './coach-avatar'
 import { useT } from '@/lib/i18n/provider'
 import { submitMessageFeedback } from '@/app/actions/chat'
 import { CitationsList } from './citations-list'
+import { MarkdownText } from './markdown-text'
 import { type Message } from './types'
 
 interface ChatMessageProps {
@@ -27,7 +28,8 @@ export function ChatMessage({ msg }: ChatMessageProps) {
       <div className={cn('flex flex-col gap-1.5', isUser ? 'items-end' : 'items-start')}>
         <div
           className={cn(
-            'px-4 py-2.5 text-[13px] leading-relaxed max-w-[320px] whitespace-pre-line shadow-sm',
+            'px-4 py-2.5 text-[13px] leading-relaxed max-w-[320px] shadow-sm',
+            isUser && 'whitespace-pre-line',
             'rounded-2xl',
             isUser
               ? 'bg-primary text-primary-foreground rounded-tr-md'
@@ -36,7 +38,7 @@ export function ChatMessage({ msg }: ChatMessageProps) {
           aria-live={!isUser ? 'polite' : undefined}
           role={!isUser ? 'status' : undefined}
         >
-          {msg.content}
+          {isUser ? msg.content : <MarkdownText text={msg.content} />}
           {msg.isStreaming && (
             <span
               aria-hidden="true"

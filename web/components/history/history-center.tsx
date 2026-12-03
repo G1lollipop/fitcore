@@ -130,7 +130,8 @@ export function HistoryCenter({ userId, onLogSuccess }: HistoryCenterProps) {
         <button
           type="button"
           onClick={() => shiftDay(1)}
-          disabled={isFuture}
+          // Nothing to log ahead of today: stop at today, not one day past it.
+          disabled={isToday || isFuture}
           aria-label={t.nutrition.nextDay}
           className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-40"
         >

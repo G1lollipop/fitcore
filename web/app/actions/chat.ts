@@ -3,6 +3,7 @@
 import { supabase } from '@/lib/supabaseClient';
 import type { Json } from '@/lib/database.types';
 import { authedUserId } from '@/lib/auth/require-user';
+import { stripMarkdown } from '@/lib/ai/markdown';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -41,7 +42,7 @@ export async function listChatConversations(): Promise<{
     for (const row of data ?? []) {
       const cid = row.conversation_id as string | null;
       if (!cid || map.has(cid)) continue;
-      const raw = row.content ?? '';
+      const raw = stripMarkdown(row.content ?? '');
       const preview = raw.length > 72 ? `${raw.slice(0, 72)}…` : raw;
       map.set(cid, { lastAt: row.created_at ?? '', preview: preview || '(empty message)' });
     }

@@ -173,9 +173,9 @@ describe('unified quick logging', () => {
   it('commits only the logged part of a mixed input', async () => {
     split([{ kind: 'food', food_name: 'two eggs', calories: 150, protein: 12, carbs: 2, fat: 11 }])
     const result = await quickLog('I ate two eggs. Is creatine safe?', requestId)
-    expect(result.success && !result.nothingToLog && result.items.map((i) => i.name)).toEqual(['two eggs'])
+    expect(result.success && !result.nothingToLog && result.items.map((i) => i.name)).toEqual(['Two eggs'])
     expect(mocks.rpc).toHaveBeenCalledWith('commit_quick_log', expect.objectContaining({
-      p_food_rows: [expect.objectContaining({ food_name: 'two eggs' })],
+      p_food_rows: [expect.objectContaining({ food_name: 'Two eggs' })],
       p_workout_rows: [],
     }))
   })

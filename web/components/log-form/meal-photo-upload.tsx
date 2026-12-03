@@ -11,7 +11,8 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/ui/number-input';
 import { Label } from '@/components/ui/label';
 import { ToastAction } from '@/components/ui/toast';
 import { useToast } from '@/hooks/use-toast';
@@ -486,53 +487,37 @@ export function MealPhotoUpload({ onSuccess }: Props) {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <Label htmlFor="calories">{t.logForm.photo.calories}</Label>
-                    <Input
+                    <NumberInput
                       id="calories"
-                      type="number"
-                      inputMode="numeric"
                       value={edited.calories}
-                      onChange={(e) =>
-                        setField('calories', Math.max(0, Number(e.target.value) || 0))
-                      }
+                      onValueChange={(v) => setField('calories', v === '' ? 0 : v)}
                       disabled={saving}
                     />
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="protein">{t.logForm.photo.protein}</Label>
-                    <Input
+                    <NumberInput
                       id="protein"
-                      type="number"
-                      inputMode="numeric"
                       value={edited.protein}
-                      onChange={(e) =>
-                        setField('protein', Math.max(0, Number(e.target.value) || 0))
-                      }
+                      onValueChange={(v) => setField('protein', v === '' ? 0 : v)}
                       disabled={saving}
                     />
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="carbs">{t.logForm.photo.carbs}</Label>
-                    <Input
+                    <NumberInput
                       id="carbs"
-                      type="number"
-                      inputMode="numeric"
                       value={edited.carbs}
-                      onChange={(e) =>
-                        setField('carbs', Math.max(0, Number(e.target.value) || 0))
-                      }
+                      onValueChange={(v) => setField('carbs', v === '' ? 0 : v)}
                       disabled={saving}
                     />
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="fat">{t.logForm.photo.fat}</Label>
-                    <Input
+                    <NumberInput
                       id="fat"
-                      type="number"
-                      inputMode="numeric"
                       value={edited.fat}
-                      onChange={(e) =>
-                        setField('fat', Math.max(0, Number(e.target.value) || 0))
-                      }
+                      onValueChange={(v) => setField('fat', v === '' ? 0 : v)}
                       disabled={saving}
                     />
                   </div>

@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/ui/number-input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
@@ -201,43 +202,29 @@ export function WorkoutLogEditDialog({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label htmlFor="workout-sets">{t.logForm.edit.sets}</Label>
-                <Input
+                <NumberInput
                   id="workout-sets"
-                  type="number"
-                  inputMode="numeric"
                   value={fields.sets}
-                  onChange={(e) =>
-                    setField(
-                      'sets',
-                      e.target.value === '' ? '' : Math.max(0, Number(e.target.value) || 0)
-                    )
-                  }
+                  onValueChange={(v) => setField('sets', v)}
+                  allowEmpty
                   disabled={saving}
                 />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="workout-duration">{t.logForm.edit.duration}</Label>
-                <Input
+                <NumberInput
                   id="workout-duration"
-                  type="number"
-                  inputMode="numeric"
                   value={fields.duration_minutes}
-                  onChange={(e) =>
-                    setField('duration_minutes', Math.max(0, Number(e.target.value) || 0))
-                  }
+                  onValueChange={(v) => setField('duration_minutes', v === '' ? 0 : v)}
                   disabled={saving}
                 />
               </div>
               <div className="col-span-2 space-y-1">
                 <Label htmlFor="workout-burned">{t.logForm.edit.burned}</Label>
-                <Input
+                <NumberInput
                   id="workout-burned"
-                  type="number"
-                  inputMode="numeric"
                   value={fields.calories_burned}
-                  onChange={(e) =>
-                    setField('calories_burned', Math.max(0, Number(e.target.value) || 0))
-                  }
+                  onValueChange={(v) => setField('calories_burned', v === '' ? 0 : v)}
                   disabled={saving}
                 />
               </div>

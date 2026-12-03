@@ -1,12 +1,13 @@
 // web/components/history/day-timeline.tsx
 'use client'
 
-import React, { useMemo, useState, useTransition } from 'react'
+import React, { useEffect, useMemo, useState, useTransition } from 'react'
 import { Dumbbell, Pencil, Plus, Trash2, UtensilsCrossed } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useT } from '@/lib/i18n/provider'
 import { useHistoryActions } from '@/lib/queries/history'
 import { minutesOfDay } from '@/lib/utils/date'
+import { workoutSummary } from '@/lib/utils/workout-summary'
 import { EmptyState } from '@/components/ui/empty-state'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'
@@ -51,6 +52,7 @@ const SLOT_LABELS: Record<string, string> = {
   snack: '🍪 Snack',
   dinner: '🍽️ Dinner',
   lateNight: '🌙 Late Night',
+  workout: '🏋️ Workouts',
 }
 
 export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }: DayTimelineProps) {
@@ -61,6 +63,15 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
   const [editingDiet, setEditingDiet] = useState<DietLogItem | null>(null)
   const [editingWorkout, setEditingWorkout] = useState<WorkoutLogItem | null>(null)
   const [adding, setAdding] = useState<'diet' | 'workout' | null>(null)
+  // Delete takes two taps: the first arms the button (it turns red and says
+  // "Delete?"), the second deletes. The edit and delete buttons sit side by
+  // side on a phone, and a deleted entry cannot be brought back.
+  const [armedDelete, setArmedDelete] = useState<string | null>(null)
+  useEffect(() => {
+    if (!armedDelete) return
+    const timer = setTimeout(() => setArmedDelete(null), 3000)
+    return () => clearTimeout(timer)
+  }, [armedDelete])
 
   // Any change to this day: refetch the Record ranges (and the dashboard).
   // The parent's `onChange` already does both; invalidating here as well would
@@ -83,20 +94,23 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
     }
 
     for (const slot of MEAL_ORDER) {
-      for (const log of grouped.get(slot) ?? []) {
+      const inSlot = [...(grouped.get(slot) ?? [])].sort(
+        (a, b) => new Date(a.logged_at).getTime() - new Date(b.logged_at).getTime()
+      )
+      for (const log of inSlot) {
         items.push({ kind: 'diet', data: log, slot })
       }
     }
 
-    for (const log of workoutLogs ?? []) {
+    // Meals first, grouped by slot; workouts after them under their own
+    // heading, in the order they were logged. Interleaving them by time put
+    // workouts under whichever meal heading came before them.
+    const workouts = [...(workoutLogs ?? [])].sort(
+      (a, b) => new Date(a.logged_at).getTime() - new Date(b.logged_at).getTime()
+    )
+    for (const log of workouts) {
       items.push({ kind: 'workout', data: log })
     }
-
-    items.sort((a, b) => {
-      const aTime = new Date(a.kind === 'diet' ? a.data.logged_at : a.data.logged_at).getTime()
-      const bTime = new Date(b.kind === 'diet' ? b.data.logged_at : b.data.logged_at).getTime()
-      return aTime - bTime
-    })
 
     return items
   }, [dietData, workoutLogs])
@@ -200,15 +214,16 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
       <div className="space-y-1">
         <AnimatePresence initial={false}>
           {timelineItems.map((item) => {
-            const isNewSlot = item.kind === 'diet' && item.slot !== lastSlot
-            if (isNewSlot) lastSlot = item.slot
+            const slot = item.kind === 'diet' ? item.slot : 'workout'
+            const isNewSlot = slot !== lastSlot
+            if (isNewSlot) lastSlot = slot
 
             return (
               <React.Fragment key={item.kind === 'diet' ? `d-${item.data.id}` : `w-${item.data.id}`}>
                 {isNewSlot && (
                   <div className="flex items-center gap-2 pb-1 pt-2 first:pt-0">
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {SLOT_LABELS[item.slot] ?? item.slot}
+                      {SLOT_LABELS[slot] ?? slot}
                     </span>
                   </div>
                 )}
@@ -243,9 +258,7 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-xs font-medium text-foreground">{item.data.workout_name}</p>
                         <p className="text-[10px] text-muted-foreground tabular-nums">
-                          {item.data.duration_minutes ? `${item.data.duration_minutes} min` : ''}
-                          {item.data.calories_burned ? ` · ${item.data.calories_burned} kcal` : ''}
-                          {item.data.sets ? ` · ${item.data.sets} sets` : ''}
+                          {workoutSummary(item.data)}
                         </p>
                       </div>
                     </>
@@ -257,19 +270,38 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
                       <button
                         type="button"
                         onClick={() => item.kind === 'diet' ? setEditingDiet(item.data) : setEditingWorkout(item.data)}
-                        className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-primary/10 hover:text-primary"
                         aria-label="Edit"
                       >
-                        <Pencil size={11} />
+                        <Pencil size={12} />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => item.kind === 'diet' ? handleDeleteDiet(item.data) : handleDeleteWorkout(item.data)}
-                        className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                        aria-label="Delete"
-                      >
-                        <Trash2 size={11} />
-                      </button>
+                      {(() => {
+                        const key = `${item.kind}-${item.data.id}`
+                        const armed = armedDelete === key
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!armed) {
+                                setArmedDelete(key)
+                                return
+                              }
+                              setArmedDelete(null)
+                              if (item.kind === 'diet') handleDeleteDiet(item.data)
+                              else handleDeleteWorkout(item.data)
+                            }}
+                            className={
+                              armed
+                                ? 'flex h-8 items-center justify-center gap-1 rounded-md bg-destructive px-2 text-[11px] font-medium text-white'
+                                : 'flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive'
+                            }
+                            aria-label={armed ? 'Tap again to delete' : 'Delete'}
+                          >
+                            <Trash2 size={12} />
+                            {armed && 'Delete?'}
+                          </button>
+                        )
+                      })()}
                     </div>
                   )}
                 </motion.div>

@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useState, cloneElement, useId } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { LogOut, Loader2, RefreshCw } from 'lucide-react'
+import { LogOut, Loader2, RefreshCw, Sparkles } from 'lucide-react'
 import {
   Sheet,
   SheetContent,
@@ -20,6 +21,7 @@ import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { signOut } from '@/app/actions/auth'
+import { getDemoStatus } from '@/app/actions/demo'
 import { updateUserSettings } from '@/app/actions/settings'
 import { useUserSettings, useInvalidateUserSettings } from '@/lib/queries/settings'
 
@@ -63,6 +65,14 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
   const [saving, setSaving] = useState(false)
   const [seeded, setSeeded] = useState(false)
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
+  // Fetched on each open, so the AI count is current after using the coach.
+  const { data: demo } = useQuery({
+    queryKey: ['demo-status'],
+    queryFn: () => getDemoStatus(),
+    enabled: open,
+    staleTime: 0,
+  })
+  const isGuest = demo?.isGuest === true
 
   // Seed the form from the cached settings when the sheet opens, using the
   // render-time "adjust state on prop change" pattern (no effect, no
@@ -232,11 +242,31 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
             </section>
 
             {/* ── Account ── */}
-            <section className="border-t border-border pt-4">
-              <form action={signOut}>
+            <section className="space-y-3 border-t border-border pt-4">
+              {demo?.isGuest && (
+                <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs text-muted-foreground">
+                  <p className="mb-1 flex items-center gap-1.5 font-semibold text-foreground">
+                    <Sparkles size={13} className="text-primary" />
+                    You&apos;re using the demo
+                  </p>
+                  <p>
+                    AI actions left: <span className="font-semibold text-foreground tabular-nums">{demo.aiLeft} of {demo.aiLimit}</span>.
+                    This guest account and its data are deleted after three days, or when you sign out.
+                  </p>
+                </div>
+              )}
+              <form
+                action={signOut}
+                onSubmit={(e) => {
+                  // A guest has no way back into this account once signed out.
+                  if (isGuest && !window.confirm('Sign out of the demo? This guest account and everything logged in it will be lost.')) {
+                    e.preventDefault()
+                  }
+                }}
+              >
                 <Button type="submit" variant="outline" className="w-full text-destructive">
                   <LogOut size={15} />
-                  {t.settings.signOut}
+                  {isGuest ? 'End demo' : t.settings.signOut}
                 </Button>
               </form>
             </section>
@@ -247,11 +277,13 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
   )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** A label tied to its single input by id, so the field is named for screen readers. */
+function Field({ label, children }: { label: string; children: React.ReactElement<{ id?: string }> }) {
+  const id = useId()
   return (
     <div className="space-y-1.5">
-      <Label className="text-[11px] text-muted-foreground">{label}</Label>
-      {children}
+      <Label htmlFor={id} className="text-[11px] text-muted-foreground">{label}</Label>
+      {cloneElement(children, { id })}
     </div>
   )
 }

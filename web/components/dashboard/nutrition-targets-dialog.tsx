@@ -1,7 +1,7 @@
 'use client'
 
 import { Calculator, Loader2 } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, cloneElement, useId } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -199,11 +199,13 @@ export function NutritionTargetsDialog({ open, onOpenChange, onSaved }: Nutritio
   )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+/** A label tied to its single input by id, so the field is named for screen readers. */
+function Field({ label, children }: { label: string; children: React.ReactElement<{ id?: string }> }) {
+  const id = useId()
   return (
     <div className="space-y-1">
-      <Label className="text-[10px] text-muted-foreground">{label}</Label>
-      {children}
+      <Label htmlFor={id} className="text-[10px] text-muted-foreground">{label}</Label>
+      {cloneElement(children, { id })}
     </div>
   )
 }

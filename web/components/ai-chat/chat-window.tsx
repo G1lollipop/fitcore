@@ -35,6 +35,16 @@ export function ChatWindow(props: ChatWindowProps) {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [props.messages, props.isTyping])
 
+  // Escape closes the coach, as it does every other sheet and dialog.
+  const { onClose } = props
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
   return (
     <>
       <MobileSheet {...props} bottomRef={bottomRef} inputRef={inputRef} />

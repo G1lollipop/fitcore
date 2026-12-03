@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { NumberInput } from '@/components/ui/number-input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
@@ -217,45 +218,37 @@ export function DietLogEditDialog({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <Label htmlFor="diet-calories">{t.logForm.edit.calories}</Label>
-                <Input
+                <NumberInput
                   id="diet-calories"
-                  type="number"
-                  inputMode="numeric"
                   value={fields.calories}
-                  onChange={(e) => setField('calories', Math.max(0, Number(e.target.value) || 0))}
+                  onValueChange={(v) => setField('calories', v === '' ? 0 : v)}
                   disabled={saving}
                 />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="diet-protein">{t.logForm.edit.protein}</Label>
-                <Input
+                <NumberInput
                   id="diet-protein"
-                  type="number"
-                  inputMode="numeric"
                   value={fields.protein}
-                  onChange={(e) => setField('protein', Math.max(0, Number(e.target.value) || 0))}
+                  onValueChange={(v) => setField('protein', v === '' ? 0 : v)}
                   disabled={saving}
                 />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="diet-carbs">{t.logForm.edit.carbs}</Label>
-                <Input
+                <NumberInput
                   id="diet-carbs"
-                  type="number"
-                  inputMode="numeric"
                   value={fields.carbs}
-                  onChange={(e) => setField('carbs', Math.max(0, Number(e.target.value) || 0))}
+                  onValueChange={(v) => setField('carbs', v === '' ? 0 : v)}
                   disabled={saving}
                 />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="diet-fat">{t.logForm.edit.fat}</Label>
-                <Input
+                <NumberInput
                   id="diet-fat"
-                  type="number"
-                  inputMode="numeric"
                   value={fields.fat}
-                  onChange={(e) => setField('fat', Math.max(0, Number(e.target.value) || 0))}
+                  onValueChange={(v) => setField('fat', v === '' ? 0 : v)}
                   disabled={saving}
                 />
               </div>

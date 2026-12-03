@@ -4,6 +4,8 @@ import { createAuthServerClient } from '@/lib/supabase/server'
 import { supabase } from '@/lib/supabaseClient'
 import { seedGuestDemo } from '@/lib/demo/seed-guest'
 import { ActionError } from '@/lib/errors'
+import { getUserOrNull } from '@/lib/auth/require-user'
+import { GUEST_AI_LIMIT } from '@/lib/auth/guest-ai-credit'
 
 /**
  * "Try the demo": signs the visitor in as a guest (a Supabase anonymous
@@ -51,4 +53,24 @@ export async function startDemo(): Promise<{ success: true } | { success: false;
   }
 
   return { success: true }
+}
+
+export type DemoStatus = { isGuest: false } | { isGuest: true; aiLeft: number; aiLimit: number }
+
+/**
+ * Whether the signed-in user is a demo guest and, if so, how many AI actions
+ * their allowance has left (the shared daily cap for all guests can still
+ * refuse one earlier). Settings shows it, and warns a guest that signing out
+ * ends the demo account.
+ */
+export async function getDemoStatus(): Promise<DemoStatus> {
+  const user = await getUserOrNull()
+  if (!user?.isGuest) return { isGuest: false }
+  const { count, error } = await supabase
+    .from('guest_ai_usage')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', user.id)
+  if (error) console.error('[getDemoStatus] usage lookup failed:', error.message)
+  const used = count ?? 0
+  return { isGuest: true, aiLeft: Math.max(0, GUEST_AI_LIMIT - used), aiLimit: GUEST_AI_LIMIT }
 }

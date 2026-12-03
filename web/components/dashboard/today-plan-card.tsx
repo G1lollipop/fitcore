@@ -1,12 +1,14 @@
 'use client'
 
-import { ChevronRight, Coffee, Dumbbell, Play } from 'lucide-react'
+import { Check, ChevronRight, Coffee, Dumbbell, Play } from 'lucide-react'
 import { useT } from '@/lib/i18n/provider'
 import type { TodayWorkoutInfo } from '@/app/actions/types'
 import { cn } from '@/lib/utils'
 
 interface TodayPlanCardProps {
   info: TodayWorkoutInfo
+  /** Today's plan day already has a finished workout logged. */
+  doneToday?: boolean
   userId?: string
   /** Kept for API compatibility; workout logging now happens inside the full-week detail sheet. */
   onLogged?: () => void
@@ -31,6 +33,7 @@ const VISIBLE_EXERCISE_COUNT = 4
  */
 export function TodayPlanCard({
   info,
+  doneToday = false,
   userId: _userId,
   onLogged: _onLogged,
   onExpand,
@@ -159,10 +162,24 @@ export function TodayPlanCard({
                   onStartTraining()
                 }
               }}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors cursor-pointer"
+              className={cn(
+                'mt-3 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-colors cursor-pointer',
+                doneToday
+                  ? 'border border-primary/40 bg-primary/10 text-primary hover:bg-primary/15'
+                  : 'bg-primary text-primary-foreground hover:bg-primary/90'
+              )}
             >
-              <Play size={16} />
-              Start Training
+              {doneToday ? (
+                <>
+                  <Check size={16} />
+                  Done today · Train again
+                </>
+              ) : (
+                <>
+                  <Play size={16} />
+                  Start Training
+                </>
+              )}
             </div>
           )}
         </div>

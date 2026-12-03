@@ -308,6 +308,18 @@ export interface QuickLogItems {
 }
 
 /**
+ * The food's name as listed in the app: "a banana" → "Banana", "an apple and
+ * peanut butter" → "Apple and peanut butter". Only a lone leading article is
+ * dropped; portions the user wrote ("2 eggs", "30g whey") stay as they are.
+ * The nutrition model still gets the user's own words, where "a" means one.
+ */
+export function displayFoodName(raw: string | undefined): string {
+  const name = (raw ?? '').trim().replace(/^(a|an|the)\s+(?=\S)/i, '')
+  if (!name) return 'Unknown food'
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
+/**
  * Normalize parsed segments into the food/workout rows and the results the
  * action returns: names trimmed (with "Unknown …" fallbacks), numbers rounded,
  * missing or non-numeric values saved as 0. Every item gets a fresh id.
@@ -320,7 +332,7 @@ export function toQuickLogItems(segments: ParsedSegment[], nowIso: string): Quic
   for (const seg of segments) {
     if (seg.kind === 'food') {
       const id = randomUUID()
-      const name = seg.food_name?.trim() || 'Unknown food'
+      const name = displayFoodName(seg.food_name)
       const calories = Math.round(Number(seg.calories) || 0)
       const protein = Math.round(Number(seg.protein) || 0)
       const carbs = Math.round(Number(seg.carbs) || 0)

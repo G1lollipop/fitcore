@@ -223,3 +223,22 @@ describe('splitQuickLog: nothing to log vs an unusable reply', () => {
     expect(split).toEqual({ segments: [eggs], model: 'stub-model', nothingToLog: false })
   })
 })
+
+describe('displayFoodName', () => {
+  it('drops a lone leading article and capitalizes', async () => {
+    const { displayFoodName } = await import('@/lib/ai/quick-log-parser')
+    expect(displayFoodName('a banana')).toBe('Banana')
+    expect(displayFoodName('an apple and peanut butter')).toBe('Apple and peanut butter')
+    expect(displayFoodName('The chicken caesar salad')).toBe('Chicken caesar salad')
+  })
+
+  it('keeps portions, words that start with an article, and falls back when empty', async () => {
+    const { displayFoodName } = await import('@/lib/ai/quick-log-parser')
+    expect(displayFoodName('2 eggs')).toBe('2 eggs')
+    expect(displayFoodName('30g whey protein')).toBe('30g whey protein')
+    expect(displayFoodName('apple')).toBe('Apple')
+    expect(displayFoodName('a')).toBe('A')
+    expect(displayFoodName('  ')).toBe('Unknown food')
+    expect(displayFoodName(undefined)).toBe('Unknown food')
+  })
+})

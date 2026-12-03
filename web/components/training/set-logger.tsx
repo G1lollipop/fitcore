@@ -68,11 +68,14 @@ function SetRowInput({
         placeholder="reps"
         className="w-14 rounded-md border border-border/50 bg-background px-1.5 py-1 text-center text-xs tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
+      {/* An outlined "Log" button: a solid green check here read as a set
+          already done, while finished sets looked fainter than open ones. */}
       <button
         type="submit"
-        className="ml-auto flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+        aria-label={`Log set ${setNumber}`}
+        className="ml-auto flex h-8 items-center justify-center gap-1 rounded-lg border border-primary/50 px-2.5 text-[11px] font-semibold text-primary hover:bg-primary/10 transition-colors"
       >
-        <Check size={14} />
+        Log
       </button>
       {onRemove && (
         <button
@@ -99,12 +102,14 @@ function CompletedSetRow({
   onRemove?: () => void
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg bg-primary/5 px-3 py-2 group">
-      <Check size={14} className="text-primary shrink-0" />
-      <span className="text-[11px] font-medium text-muted-foreground w-20 shrink-0">
+    <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 group">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+        <Check size={12} strokeWidth={3} aria-label="Done" />
+      </span>
+      <span className="text-[11px] font-medium text-foreground w-20 shrink-0">
         Set {set.setNumber}
       </span>
-      <span className="text-xs text-muted-foreground tabular-nums flex-1">
+      <span className="text-xs font-medium text-foreground tabular-nums flex-1">
         {set.weightKg != null && `${set.weightKg}kg`}
         {set.weightKg != null && set.reps != null && ' × '}
         {set.reps != null && `${set.reps} reps`}

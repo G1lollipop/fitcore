@@ -10,8 +10,20 @@ import { ActionError } from '@/lib/errors';
 
 type UserSettingsUpdate = Database['public']['Tables']['user_settings']['Update'];
 
-/** Positive, finite target with a sane ceiling. */
-const target = z.number().finite().min(0).max(100_000);
+/**
+ * Daily targets. Calories must be a real day's intake: a target of 0 used to
+ * save, and the dashboard then fell back to its default without saying so.
+ */
+const calorieTarget = z
+  .number()
+  .finite()
+  .min(800, ActionError.CALORIE_TARGET_INVALID)
+  .max(10_000, ActionError.CALORIE_TARGET_INVALID);
+const macroTarget = z
+  .number()
+  .finite()
+  .min(0, ActionError.MACRO_TARGET_INVALID)
+  .max(2_000, ActionError.MACRO_TARGET_INVALID);
 
 export type UpdateSettingsInput = z.infer<typeof onboardingDataSchema>;
 
@@ -56,10 +68,10 @@ export async function updateUserSettings(
 }
 
 const updateDietPlanSchema = z.object({
-  targetCalories: target,
-  targetProtein: target,
-  targetCarbs: target,
-  targetFat: target,
+  targetCalories: calorieTarget,
+  targetProtein: macroTarget,
+  targetCarbs: macroTarget,
+  targetFat: macroTarget,
 });
 
 export type UpdateDietPlanInput = z.infer<typeof updateDietPlanSchema>;

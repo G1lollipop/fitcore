@@ -107,10 +107,7 @@ export function WeeklyActivity({ data, className }: WeeklyActivityProps) {
     >
       <header className="mb-5 flex items-end justify-between">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Weekly Trend
-          </p>
-          <h2 className="font-display mt-1 text-base font-semibold text-foreground">
+          <h2 className="font-display text-base font-semibold text-foreground">
             {t.dashboard.weeklyTrend.title}
           </h2>
         </div>

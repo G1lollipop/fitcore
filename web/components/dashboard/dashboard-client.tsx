@@ -150,6 +150,7 @@ export function DashboardClient({
             create surface when there's no active plan yet. */}
         <HomePlanSection
           info={dashboardData?.todayWorkout ?? null}
+          todayWorkoutLogs={dashboardData?.today.workout_logs}
           userId={userId}
           onLogged={handleLogSuccess}
           className="shrink-0"

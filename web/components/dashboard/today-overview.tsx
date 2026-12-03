@@ -57,7 +57,7 @@ export function TodayOverview({
 }: TodayOverviewProps) {
   const t = useT()
   const [targetsOpen, setTargetsOpen] = useState(false)
-  const { data: dietSummary } = useQuery({
+  const { data: dietSummary, isPending: mealsLoading } = useQuery({
     queryKey: ['nutrition', getTodayDate()],
     queryFn: () => getNutritionByDate(getTodayDate()),
     enabled: !!userId,
@@ -69,7 +69,10 @@ export function TodayOverview({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
       className={cn(
-        'glass glass-highlight relative overflow-hidden rounded-2xl p-3 md:p-4',
+        // overflow-clip, not overflow-hidden: the glows below overflow the
+        // card, and an overflow-hidden box can still be scrolled by focus
+        // returning to a control, which slid the date and ring out of view.
+        'glass glass-highlight relative overflow-clip rounded-2xl p-3 md:p-4',
         className
       )}
     >
@@ -90,18 +93,19 @@ export function TodayOverview({
 
         {/* Right: macro targets */}
         <div className="min-w-0 flex-1 self-stretch flex flex-col">
-          <div className="mb-1.5 flex items-center justify-between md:mb-2">
-            <span className="text-[11px] font-medium text-muted-foreground">
+          <div className="mb-1.5 flex items-center justify-between gap-1 md:mb-2">
+            <span className="truncate whitespace-nowrap text-[11px] font-medium text-muted-foreground">
               {t.dashboard.targets.label}
             </span>
             <button
               type="button"
               onClick={() => setTargetsOpen(true)}
               aria-label={t.dashboard.targets.edit}
-              className="-my-2 -mr-1.5 inline-flex h-10 items-center gap-1 rounded-lg px-1.5 text-[11px] font-medium text-primary transition-colors hover:text-primary/80"
+              className="-my-2 -mr-1.5 inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 text-[11px] font-medium text-primary transition-colors hover:text-primary/80"
             >
               <Pencil size={12} />
-              {t.dashboard.targets.edit}
+              {/* Icon only on a phone: the text wrapped onto two lines there. */}
+              <span className="hidden sm:inline">{t.dashboard.targets.edit}</span>
             </button>
           </div>
 
@@ -133,6 +137,7 @@ export function TodayOverview({
                 const dietLogs = dietSummary?.dietLogs ?? []
                 const count = dietLogs.length
                 const kcal = dietLogs.reduce((sum, log) => sum + (log.calories ?? 0), 0)
+                if (mealsLoading) return '…'
                 if (count === 0) return 'No meals yet'
                 return `${count} ${count === 1 ? 'item' : 'items'} · ${kcal.toLocaleString()} ${t.common.kcal}`
               })()}
