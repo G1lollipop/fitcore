@@ -33,10 +33,12 @@ Every `comment` starts with `first pass: claude`. In that pass:
 - All 20 brand labels were checked online; each URL is in `comment`. All are within 10% of today's value.
 - `unk_something_sweet` is dropped; `unk_a_snack` and `unk_dessert` stay `unknown` (meal occasions, like "lunch").
 
-**Your part (about 25 minutes):** filter `comment` for `CHECK`. That gives 47 rows: 27 flagged (every
-fix and every judgment call) and 20 drawn at random (seed 20261203) from the rest. For each, change
-`decision` if you disagree (`fix` plus a comment, or `drop`). Then tell Claude the result. Write-ups
-say "references reviewed by the author, with an owner spot-check of 47 rows".
+**Owner spot-check (done 2026-12-03):** the owner reviewed the 47 `CHECK` rows. 34 were confirmed as they
+stood. 13 were changed as the owner suggested: 11 now take a range across two readings of the phrase (for
+example grapes, soup and pizza crusts) and two became unscored (a large bag of chips, a bar of dark
+chocolate). Each changed row's `note` starts with "Owner review". `phrases-v1` was then frozen: 112 dev and
+166 test phrases (`unk_something_sweet` dropped), with hashes in `eval/sets/MANIFEST`. Write-ups say
+"references reviewed by the author, with an owner spot-check of 47 rows".
 
 ## Not in this sheet yet
 

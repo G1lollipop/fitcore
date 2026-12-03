@@ -5,7 +5,7 @@ Data, evaluation, training and serving for the model that turns one food phrase
 [`docs/nutrition-model-v2-plan.md`](../docs/nutrition-model-v2-plan.md). Every reported
 number must reproduce from a command in this file and a committed config.
 
-Status: **Phase 1** (eval sets reviewed by Claude, waiting for the owner's spot-check) and **Phase 3**
+Status: **Phase 1** (`phrases-v1` frozen 2026-12-03: 112 dev, 166 test) and **Phase 3**
 (template training data v0.1, see [`DATASHEET.md`](DATASHEET.md)). Nothing is trained or served yet.
 
 ## Evaluation

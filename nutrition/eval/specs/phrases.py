@@ -51,6 +51,9 @@ OMELET_NS = 2707198
 # FNDDS replacements chosen in the first review pass (2026-12-03)
 HOT_DOG_BUN, MAC_BOX, PORK_CHOP_NS, COOKIE_CC = 2707060, 169770, 2705866, 2707909
 TUNA_LIGHT_WATER, CHICKEN_SOUP_CANNED = 173709, 2709148
+# Alternatives added after the owner's spot-check (2026-12-03)
+GRAPES_SEEDLESS, MANGO_FNDDS, CHICKEN_SOUP_CONDENSED_PREP, BREAST_GRILLED = 174683, 2709242, 172909, 171534
+PIZZA_PEP_THIN, PIZZA_PEP_THICK, PIZZA_CHEESE_THIN = 2708639, 2708641, 2708615
 BREAST_ROAST, THIGH_ROAST, THIGH_ROAST_SKIN, SALMON_BAKED = 2705956, 2706030, 2706029, 2706286
 
 EGG_SIZES = ("1 medium", "1 extra large")
@@ -74,6 +77,11 @@ def oz(fdc: int, ounces: float) -> dict:
 
 def span(fdc: int, qty: float, sizes: tuple[str, str]) -> dict:
     return {"fdc_id": fdc, "qty": qty, "sizes": list(sizes)}
+
+
+def alts(*items: dict) -> dict:
+    """One sized item read as any of several references; span10 runs from the lowest to the highest."""
+    return {"alts": list(items)}
 
 
 def P(pid, phrase, cat, *items, rule="fdc20", tags=(), origin="authored", label=None, note=None):  # noqa: N802
@@ -119,16 +127,23 @@ PHRASES = [
         span(STRAWBERRY, 10, ('1 medium (1-1/4" dia)', '1 large (1-3/8" dia)')),
         rule="span10",
     ),
-    P("count_grapes_20", "20 grapes", "count", u(GRAPES, "1 grape", 20)),
+    P(
+        "count_grapes_20",
+        "20 grapes",
+        "count",
+        alts(u(GRAPES_SEEDLESS, "10 grapes", 2), u(GRAPES, "1 grape", 20)),
+        rule="span10",
+        note="Owner review: SR seedless grapes (4.9 g) to FNDDS grapes (7 g).",
+    ),
     P("count_almonds_23", "23 almonds", "count", u(ALMONDS, "1 almond", 23)),
     P("count_almonds_10", "ten almonds", "count", u(ALMONDS, "1 almond", 10)),
     P(
         "count_cookie_2",
         "2 chocolate chip cookies",
         "count",
-        span(COOKIE_CC, 2, ("1 small cookie", "1 large cookie")),
+        span(COOKIE_CC, 2, ("1 Nabisco Chips Ahoy!", "1 large cookie")),
         rule="span10",
-        note="Size unstated: small (20 g) to large (45 g) FNDDS cookie.",
+        note="Owner review: size unstated, from a Chips Ahoy! (10.5 g) to a large cookie (45 g).",
     ),
     P(
         "count_pancake_3",
@@ -164,7 +179,14 @@ PHRASES = [
     ),
     P("count_sushi_8", "8 pieces of california roll", "count", u(CALIFORNIA_ROLL, "1 piece", 8)),
     P("count_walnut_halves", "14 walnut halves", "count", u(WALNUTS, "1 oz (14 halves)")),
-    P("count_mango_1", "a mango", "count", u(MANGO, "1 fruit without refuse")),
+    P(
+        "count_mango_1",
+        "a mango",
+        "count",
+        alts(u(MANGO_FNDDS, "1 mango"), u(MANGO, "1 fruit without refuse")),
+        rule="span10",
+        note="Owner review: FNDDS mango (210 g) to SR mango (336 g edible).",
+    ),
     # ---------------- count with an explicit size ----------------
     P("size_egg_large_2", "two large eggs", "size", u(EGG, "1 large", 2), origin=Q),
     P("size_egg_large_3", "3 large eggs", "size", u(EGG, "1 large", 3)),
@@ -338,15 +360,30 @@ PHRASES = [
     P("vol_broccoli_cup", "1 cup chopped broccoli", "volume", u(BROCCOLI_RAW, "1 cup chopped")),
     P("vol_spinach_2cups", "2 cups raw spinach", "volume", u(SPINACH, "1 cup", 2)),
     P("vol_popcorn_3cups", "3 cups air popped popcorn", "volume", u(POPCORN, "1 cup", 3)),
-    P("vol_soup_cup", "a cup of chicken noodle soup", "volume", u(CHICKEN_SOUP_CANNED, "1 cup")),
-    P("vol_soup_bowl_2cups", "2 cups chicken noodle soup", "volume", u(CHICKEN_SOUP_CANNED, "1 cup", 2)),
+    P(
+        "vol_soup_cup",
+        "a cup of chicken noodle soup",
+        "volume",
+        alts(u(CHICKEN_SOUP_CONDENSED_PREP, "1 serving 1 cup"), u(CHICKEN_SOUP_CANNED, "1 cup")),
+        rule="span10",
+        note="Owner review: condensed prepared with water to ready-to-serve.",
+    ),
+    P(
+        "vol_soup_bowl_2cups",
+        "2 cups chicken noodle soup",
+        "volume",
+        alts(u(CHICKEN_SOUP_CONDENSED_PREP, "1 serving 1 cup", 2), u(CHICKEN_SOUP_CANNED, "1 cup", 2)),
+        rule="span10",
+        note="Owner review: twice vol_soup_cup's references.",
+    ),
     P("vol_fried_rice_cup", "1 cup fried rice", "volume", u(FRIED_RICE, "1 cup")),
     P(
         "vol_mac_cup",
         "a cup of mac and cheese",
         "volume",
-        u(MAC_BOX, "1 cup prepared"),
-        note="Boxed mix, prepared (the common US case), not the frozen entree.",
+        alts(u(MAC_CHEESE, "1 cup"), u(MAC_BOX, "1 cup prepared")),
+        rule="span10",
+        note="Owner review: frozen entree to boxed mix, prepared.",
     ),
     P("vol_ice_cream_cup", "1 cup vanilla ice cream", "volume", u(ICE_CREAM, "1 cup")),
     P("vol_raisins_quarter", "a quarter cup of raisins", "fraction", u(RAISINS, "1 cup", 0.25)),
@@ -364,9 +401,9 @@ PHRASES = [
         "frac_chicken_half_breast",
         "half a chicken breast",
         "fraction",
-        span(BREAST_ROAST, 0.5, ("1 small breast", "1 large breast")),
+        alts(u(BREAST_ROAST, "1 small breast", 0.5), u(BREAST_GRILLED, "1 piece", 0.5)),
         rule="span10",
-        note="SR's '0.5 breast' (86 g) is one whole breast side, so FNDDS breast sizes are halved instead.",
+        note="Owner review: half of a small FNDDS breast (105 g) to half of SR's grilled breast (196 g).",
     ),
     P("frac_rice_1_5", "1.5 cups of white rice", "fraction", u(RICE_WHITE, "1 cup, cooked", 1.5)),
     P("frac_milk_half", "half a cup of whole milk", "fraction", u(MILK_WHOLE, "1 cup", 0.5)),
@@ -382,7 +419,9 @@ PHRASES = [
         "frac_salmon_half_fillet",
         "half a salmon fillet",
         "fraction",
-        u(SALMON_BAKED, "1 small/regular fillet", 0.5),
+        span(SALMON_BAKED, 0.5, ("1 small/regular fillet", "1 large fillet")),
+        rule="span10",
+        note="Owner review: half of a regular (140 g) to a large (210 g) fillet.",
     ),
     P(
         "frac_pizza_half_slice",
@@ -415,11 +454,20 @@ PHRASES = [
         "piece_pizza_1",
         "a slice of pepperoni pizza",
         "piece",
-        u(PIZZA_HUT_PEP, "1 slice"),
+        alts(u(PIZZA_PEP_THIN, "1 piece, large pizza"), u(PIZZA_PEP_THICK, "1 piece, large pizza")),
+        rule="span10",
         origin=Q,
-        note='Pizza Hut 14" pan slice as the reference; chains differ by about ±20%.',
+        note="Owner review: restaurant pepperoni slice of a large pizza, thin to thick crust.",
     ),
-    P("piece_pizza_2", "two slices of pizza", "piece", u(PIZZA_HUT_PEP, "1 slice", 2), origin=Q),
+    P(
+        "piece_pizza_2",
+        "two slices of pizza",
+        "piece",
+        alts(u(PIZZA_CHEESE_THIN, "1 piece, large pizza", 2), u(PIZZA_PEP_THICK, "1 piece, large pizza", 2)),
+        rule="span10",
+        origin=Q,
+        note="Owner review: topping unstated, thin-crust cheese to thick-crust pepperoni.",
+    ),
     P("piece_english_muffin", "an english muffin", "piece", u(ENGLISH_MUFFIN, "1 muffin")),
     P(
         "piece_waffle_2",
@@ -446,7 +494,14 @@ PHRASES = [
         span(THIGH_ROAST_SKIN, 2, ("1 small thigh", "1 large thigh")),
         rule="span10",
     ),
-    P("piece_dark_choc_bar", "a bar of dark chocolate", "piece", u(DARK_CHOC, "1 bar")),
+    P(
+        "piece_dark_choc_bar",
+        "a bar of dark chocolate",
+        "piece",
+        u(DARK_CHOC, "1 bar"),
+        rule="unscored",
+        note="Owner review: 1.5 oz to 100 g bars are both common: unscored.",
+    ),
     P(
         "piece_watermelon_wedge",
         "a wedge of watermelon",
@@ -463,8 +518,9 @@ PHRASES = [
         "piece_ice_cream_scoop_2",
         "two scoops of vanilla ice cream",
         "piece",
-        u(ICE_CREAM, "1 cup", 1),
-        note="Scoop taken as 1/2 cup (the label serving); FNDDS's 120 g scoop is a parlor scoop.",
+        alts(u(ICE_CREAM, "1 cup", 1), u(ICE_CREAM, "1 scoop", 2)),
+        rule="span10",
+        note="Owner review: two 1/2-cup scoops (135 g) to two FNDDS parlor scoops (240 g).",
     ),
     P(
         "piece_raisin_box",
@@ -475,7 +531,14 @@ PHRASES = [
         note="Sun-Maid's lunchbox box is 1 oz (90 kcal); FNDDS's small box is 1.5 oz (129): unscored.",
     ),
     P("piece_pretzel_bag", "a small bag of pretzels", "piece", u(PRETZELS, "1 small single serving bag")),
-    P("piece_chips_large_bag", "a large bag of chips", "piece", u(CHIPS, "1 large single serving bag")),
+    P(
+        "piece_chips_large_bag",
+        "a large bag of chips",
+        "piece",
+        u(CHIPS, "1 large single serving bag"),
+        rule="unscored",
+        note="Owner review: single-serve 3 oz bag or a family bag: unscored.",
+    ),
     # ---------------- mixed dishes (FNDDS / SR Legacy) ----------------
     P(
         "dish_cheeseburger",

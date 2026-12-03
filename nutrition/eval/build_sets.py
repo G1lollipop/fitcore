@@ -69,6 +69,27 @@ def _portion_grams(fdc_id: int, portion: str) -> float:
 
 def _resolve_item(item: dict) -> dict:
     """Return the item with grams, its description and its computed label (or span labels)."""
+    if "alts" in item:
+        # One sized item whose smallest and largest readings are different references
+        # ("a slice of pizza": thin-crust cheese to thick-crust pepperoni).
+        resolved = [_resolve_item(a) for a in item["alts"]]
+        per_alt = [
+            {
+                "fdc_id": r["fdc_id"],
+                "description": r["description"],
+                "portion": f"{r['qty']:g} × {r['portion']}" if "portion" in r else f"{r['grams']:g} g",
+                **{k: r[k] for k in ("grams", *MACROS)},
+            }
+            for r in resolved
+        ]
+        first = resolved[0]
+        return {
+            "fdc_id": first["fdc_id"],
+            "source": first["source"],
+            "description": "one of: " + " | ".join(r["description"] for r in resolved),
+            "qty": 1,
+            "span": per_alt,
+        }
     food = lookup.food(item["fdc_id"])
     out = {"fdc_id": int(item["fdc_id"]), "source": food["source"], "description": food["description"]}
     if "sizes" in item:
@@ -170,7 +191,13 @@ def _describe(r: dict) -> str:
         return r["label"]["cite"]
     parts = []
     for i in r["reference_items"]:
-        if "span" in i:
+        if "span" in i and "description" in i["span"][0]:
+            alts = " to ".join(
+                f"{a['portion']} = {a['grams']:g} g of {a['description']} [FDC {a['fdc_id']}]"
+                for a in i["span"]
+            )
+            parts.append(f"[{alts}]")
+        elif "span" in i:
             sizes = " to ".join(f"{s['portion']} ({s['grams']:g} g)" for s in i["span"])
             parts.append(f"{i['qty']:g} × [{sizes}] of {i['description']} [FDC {i['fdc_id']}]")
         elif "portion" in i:
