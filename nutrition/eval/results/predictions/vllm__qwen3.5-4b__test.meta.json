@@ -1,0 +1,24 @@
+{
+  "backend": "vllm",
+  "model": "qwen3.5-4b",
+  "prompt_version": "p1-fs4",
+  "schema_version": "v2.0",
+  "set": "test",
+  "n_items": 166,
+  "n_predictions": 166,
+  "cached": 0,
+  "called": 166,
+  "provider_failures": 0,
+  "skipped_by_limit": 0,
+  "batch": {
+    "alias": "qwen3.5-4b",
+    "repo": "Qwen/Qwen3.5-4B",
+    "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+    "vllm": "0.34.0",
+    "gpu": "L4",
+    "load_s": 228.8,
+    "generate_s": 17.85,
+    "wall_s": 283.6,
+    "n": 166
+  }
+}

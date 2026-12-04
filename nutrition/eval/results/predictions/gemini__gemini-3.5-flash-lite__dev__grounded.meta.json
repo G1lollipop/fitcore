@@ -1,0 +1,20 @@
+{
+  "backend": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p1",
+  "schema_version": "v2.0",
+  "set": "dev",
+  "n_items": 112,
+  "n_predictions": 112,
+  "cached": 6,
+  "called": 106,
+  "provider_failures": 16,
+  "skipped_by_limit": 0,
+  "readout": "grounded",
+  "grounding": {
+    "items": 109,
+    "exact": 46,
+    "unmatched": 0
+  },
+  "grounded_from": "gemini__gemini-3.5-flash-lite__dev.jsonl"
+}

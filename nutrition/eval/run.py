@@ -7,6 +7,10 @@ Backends:
   v1      the production Modal endpoint (Qwen2.5-3B fine-tune). It returns totals only and
           cannot answer "unknown". Its generation config samples (temperature 0.7, see
           MODEL_CARD.md), so it is run once per phrase and that is reported.
+  vllm    an untuned open model (--model qwen3.5-0.8b | qwen3.5-2b | qwen3.5-4b | gemma-4-e2b),
+          greedy, few-shot prompt common/fewshot.py (p1-fs4), run as ONE offline vLLM batch on
+          Modal (serve/bakeoff_modal.py). Per-phrase latency is the batch time / n, not a
+          served-latency number.
   gemini  Google AI Studio, native generateContent, temperature 0, JSON output, the shared
           prompt in common/prompt.py. The key is read from GOOGLE_AI_STUDIO_API_KEY (env, or
           web/.env.local) and never printed. Note that the free daily quota is per project
@@ -136,6 +140,32 @@ class GeminiBackend(Backend):
         return parse_prediction_text(raw.get("text", ""))
 
 
+class VLLMBatchBackend(Backend):
+    """Untuned open model on Modal; answers all uncached phrases in one batch."""
+
+    name = "vllm"
+
+    def __init__(self, model: str):
+        from common.fewshot import FEWSHOT_VERSION
+
+        self.model = model
+        self.prompt_version = FEWSHOT_VERSION
+        self.batch_info: dict = {}
+
+    def call_batch(self, phrases: list[str]) -> list[dict]:
+        import modal
+
+        from common.fewshot import messages
+
+        generate = modal.Function.from_name("fitcore-nutrition-bakeoff", "generate")
+        out = generate.remote(self.model, [messages(p) for p in phrases])
+        self.batch_info = {k: v for k, v in out.items() if k != "replies"}
+        return out["replies"]
+
+    def parse(self, raw: dict) -> dict:
+        return parse_prediction_text(raw.get("text", ""))
+
+
 def parse_prediction_text(text: str) -> dict:
     """Validate a model's JSON reply against the v2 schema and reduce it to totals."""
     cleaned = text.strip()
@@ -180,6 +210,8 @@ def run(
     cache = load_cache(cache_path)
     CACHE_DIR.mkdir(exist_ok=True)
     preds, stats = [], {"cached": 0, "called": 0, "provider_failures": 0, "skipped_by_limit": 0}
+    if hasattr(backend, "call_batch"):
+        _fill_cache_in_one_batch(backend, items, cache, cache_path, max_calls, stats)
     with cache_path.open("a", encoding="utf-8", newline="\n") as cache_fh:
         for item in items:
             key = _key(item["phrase"])
@@ -203,7 +235,35 @@ def run(
             preds.append(
                 {"id": item["id"], **row, "latency_ms": hit["latency_ms"], "recorded_at": hit["recorded_at"]}
             )
+    stats["cached"] -= stats.get("batch", {}).get("n", 0)  # batch replies were counted as cache hits
     return preds, stats
+
+
+def _fill_cache_in_one_batch(backend, items, cache, cache_path, max_calls, stats) -> None:
+    todo = list(dict.fromkeys(i["phrase"] for i in items if _key(i["phrase"]) not in cache))
+    if max_calls is not None:
+        todo = todo[:max_calls]
+    if not todo:
+        return
+    start = time.perf_counter()
+    replies = backend.call_batch(todo)
+    elapsed = time.perf_counter() - start
+    gen_s = backend.batch_info.get("generate_s", elapsed)
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    with cache_path.open("a", encoding="utf-8", newline="\n") as fh:
+        for phrase, raw in zip(todo, replies, strict=True):
+            hit = {
+                "phrase": phrase,
+                "raw": raw,
+                "latency_ms": round(1000 * gen_s / len(todo)),  # batch share, not served latency
+                "recorded_at": now,
+                "key": _key(phrase),
+                "batch": backend.batch_info,
+            }
+            fh.write(json.dumps(hit, ensure_ascii=False) + "\n")
+            cache[_key(phrase)] = hit
+    stats["called"] += len(todo)
+    stats["batch"] = {**backend.batch_info, "wall_s": round(elapsed, 1), "n": len(todo)}
 
 
 def _call_with_retries(backend: Backend, phrase: str, retries: int, stats: dict) -> dict | None:
@@ -241,6 +301,10 @@ def read_env_key(name: str) -> str | None:
 def make_backend(name: str, model: str | None) -> Backend:
     if name == "v1":
         return V1Backend()
+    if name == "vllm":
+        if not model:
+            raise SystemExit("--model is required for vllm (see serve/bakeoff_modal.py MODELS)")
+        return VLLMBatchBackend(model)
     if name == "gemini":
         key = read_env_key("GOOGLE_AI_STUDIO_API_KEY") or read_env_key("GEMINI_API_KEY")
         if not key:
@@ -251,7 +315,7 @@ def make_backend(name: str, model: str | None) -> Backend:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--backend", required=True, choices=["v1", "gemini"])
+    parser.add_argument("--backend", required=True, choices=["v1", "gemini", "vllm"])
     parser.add_argument("--model")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--set", choices=["dev", "test"])

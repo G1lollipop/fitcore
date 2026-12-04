@@ -1,0 +1,13 @@
+{
+  "backend": "v1",
+  "model": "qwen2.5-3b-nutrition-final",
+  "prompt_version": "-",
+  "schema_version": "v2.0",
+  "set": "dev",
+  "n_items": 112,
+  "n_predictions": 112,
+  "cached": 6,
+  "called": 106,
+  "provider_failures": 0,
+  "skipped_by_limit": 0
+}

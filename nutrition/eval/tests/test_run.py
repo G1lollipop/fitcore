@@ -93,3 +93,24 @@ def test_provider_failures_are_retried_then_left_out(tmp_dirs):
     b = FakeBackend()
     runmod.run(b, items("b"), max_calls=None, sleep_s=0)
     assert b.calls == ["b"]
+
+
+class FakeBatchBackend(FakeBackend):
+    def __init__(self):
+        super().__init__()
+        self.batches = []
+        self.batch_info = {"generate_s": 2.0}
+
+    def call_batch(self, phrases):
+        self.batches.append(list(phrases))
+        return [{"text": json.dumps({"items": [ITEM], "status": "ok"})} for _ in phrases]
+
+
+def test_batch_backend_calls_once_for_uncached_only(tmp_dirs):
+    b = FakeBatchBackend()
+    preds, stats = runmod.run(b, items("a", "b", "a"), max_calls=None, sleep_s=0)
+    assert b.batches == [["a", "b"]] and len(preds) == 3 and stats["called"] == 2 and stats["cached"] == 1
+    assert preds[0]["latency_ms"] == 1000  # batch time shared over the phrases
+    b2 = FakeBatchBackend()
+    runmod.run(b2, items("a", "b", "c"), max_calls=None, sleep_s=0)
+    assert b2.batches == [["c"]] and b2.calls == []

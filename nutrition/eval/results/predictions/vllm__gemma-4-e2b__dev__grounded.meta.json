@@ -1,0 +1,31 @@
+{
+  "backend": "vllm",
+  "model": "gemma-4-e2b",
+  "prompt_version": "p1-fs4",
+  "schema_version": "v2.0",
+  "set": "dev",
+  "n_items": 112,
+  "n_predictions": 112,
+  "cached": 112,
+  "called": 112,
+  "provider_failures": 0,
+  "skipped_by_limit": 0,
+  "batch": {
+    "alias": "gemma-4-e2b",
+    "repo": "google/gemma-4-E2B-it",
+    "revision": "4adf15748de9e1a0097b6274cee9c15836c41c37",
+    "vllm": "0.34.0",
+    "gpu": "L4",
+    "load_s": 229.7,
+    "generate_s": 8.78,
+    "wall_s": 286.9,
+    "n": 112
+  },
+  "readout": "grounded",
+  "grounding": {
+    "items": 111,
+    "exact": 23,
+    "unmatched": 3
+  },
+  "grounded_from": "vllm__gemma-4-e2b__dev.jsonl"
+}
