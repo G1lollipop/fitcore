@@ -1,0 +1,17 @@
+# Pilot 2: same settings as pilot 1, on the fixed train-v0.2 data (DATASHEET.md, History).
+run_name: gemma4-e2b-pilot-2
+base_model: google/gemma-4-E2B-it
+base_revision: 4adf15748de9e1a0097b6274cee9c15836c41c37
+data_version: train-v0.2
+max_train_examples: 1000
+max_val_examples: 200
+seed: 20261203
+epochs: 1
+batch_size: 8
+grad_accum: 2
+learning_rate: 2.0e-4
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+max_length: 1024
+eval_steps: 30

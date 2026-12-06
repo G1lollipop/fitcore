@@ -1,0 +1,20 @@
+# R4 full run: all 4,091 examples of the rebalanced selector-v2 (35% rank 1; data/rebalance_selector.py).
+# Same settings as gemma4-e2b-sel-v2-pilot-1 on all the data; eval every 50 steps (256 in all).
+# Same optimizer settings as the Phase 4 pilots; longer max_length, since a select prompt with
+# 8 candidates and their portions runs to about 700 tokens (p95 900, max about 1,250).
+run_name: gemma4-e2b-sel-v2-full-1
+base_model: google/gemma-4-E2B-it
+base_revision: 4adf15748de9e1a0097b6274cee9c15836c41c37
+data_version: selector-v2
+# max_train_examples: all 4,091
+max_val_examples: 200
+seed: 20261204
+epochs: 1
+batch_size: 8
+grad_accum: 2
+learning_rate: 2.0e-4
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+max_length: 1536
+eval_steps: 50

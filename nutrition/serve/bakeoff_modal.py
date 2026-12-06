@@ -29,6 +29,7 @@ MODELS = {
 
 app = modal.App("fitcore-nutrition-bakeoff")
 hf_cache = modal.Volume.from_name("nutrition-hf-cache", create_if_missing=True)
+runs_vol = modal.Volume.from_name("nutrition-runs", create_if_missing=True)
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .uv_pip_install(f"vllm=={VLLM_VERSION}")
@@ -36,12 +37,15 @@ image = (
 )
 
 
-@app.function(image=image, gpu=GPU, volumes={"/cache": hf_cache}, timeout=40 * 60)
+@app.function(image=image, gpu=GPU, volumes={"/cache": hf_cache, "/runs": runs_vol}, timeout=40 * 60)
 def generate(alias: str, conversations: list[list[dict]], max_tokens: int = 512) -> dict:
     """Greedy-decode one reply per conversation. Returns texts plus load and generation timings."""
     from vllm import LLM, SamplingParams
 
-    repo, revision = MODELS[alias]
+    if alias.startswith("run:"):  # a fine-tuned run's merged weights (train/sft_modal.py)
+        repo, revision = f"/runs/{alias[4:]}/merged", None
+    else:
+        repo, revision = MODELS[alias]
     t0 = time.perf_counter()
     llm = LLM(
         model=repo,

@@ -1,0 +1,10 @@
+{
+  "arm": "vllm:qwen3.5-4b",
+  "set": "dev",
+  "prompt_version": "r2-p1",
+  "n": 112,
+  "cached": 223,
+  "called": 0,
+  "failed": 0,
+  "batches": []
+}

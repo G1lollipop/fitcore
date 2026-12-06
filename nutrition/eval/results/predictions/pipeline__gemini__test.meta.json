@@ -1,0 +1,13 @@
+{
+  "arm": "gemini",
+  "set": "test",
+  "prompt_version": "r2-p2",
+  "parse_arm": "gemini",
+  "select_shots": "few",
+  "catalog": "r3",
+  "n": 166,
+  "cached": 305,
+  "called": 21,
+  "failed": 0,
+  "batches": []
+}

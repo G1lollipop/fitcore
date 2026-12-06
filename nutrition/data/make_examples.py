@@ -44,7 +44,7 @@ from data.foods import BUILD_DIR, Food, Portion, read
 EVAL_DIR = Path(__file__).resolve().parents[1] / "eval"
 
 CONFIG = {
-    "version": "train-v0.1",
+    "version": "train-v0.2",
     "seed": 20261203,
     "n": 18000,
     "kind_weights": {
@@ -57,7 +57,7 @@ CONFIG = {
         "multi": 0.18,
         "unknown": 0.04,
     },
-    "heldout_food_share": 0.10,
+    "heldout_food_share": 0.18,
     "val_share": 0.02,
     "prefix_share": 0.08,  # "had ...", "ate ..."
     "near_dup_jaccard": 0.8,
@@ -107,7 +107,7 @@ def pluralize_unit(unit: str) -> str:
     return unit if unit.endswith(("size", "fl oz")) else pluralize(unit)
 
 
-PREFIXES = ["had ", "ate ", "i had ", "just had ", "i ate ", "drank "]
+PREFIXES = ["had ", "ate ", "i had ", "just had ", "i ate "]
 JOINERS = [" and ", ", ", " with ", " + ", " & ", " and also "]
 
 UNKNOWN_CORE = [
@@ -158,10 +158,32 @@ def article(word: str) -> str:
     return "an" if word[:1].lower() in "aeiou" else "a"
 
 
+def singular(word: str) -> str:
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+
+
+def is_dish(food: Food) -> bool:
+    """A mixed dish ('shrimp and vegetables', 'beef with broccoli') takes 'a serving of', not 'a'."""
+    return bool(re.search(r"\b(and|with|or|in)\b", food.name))
+
+
+# Where the noun ends and its trailing qualifier starts: "bagel| with raisins", "steak| lean only".
+_TAIL = re.compile(
+    r" (?:with|without|w/|in|on|from|no|for)\b.*$| \(.*$| (?:\S+ )?only(?: eaten)?$| \S+ eaten$"
+)
+UNCOUNTABLE = {"fish", "beef", "pork", "sheep", "deer", "shrimp", "salmon", "tuna", "cod", "tofu", "sushi"}
+
+
 def pluralize(phrase: str) -> str:
-    """Pluralize the last word of a noun phrase ('large egg' -> 'large eggs')."""
+    """Pluralize the noun of a phrase ('large egg' -> 'large eggs'), before any trailing qualifier:
+    'bagel with raisins' -> 'bagels with raisins'."""
+    tail = _TAIL.search(phrase)
+    if tail and tail.start() > 0:
+        return pluralize(phrase[: tail.start()]) + phrase[tail.start() :]
     head, _, last = phrase.rpartition(" ")
-    if last.endswith(("s", "x", "ch", "sh")):
+    if last in UNCOUNTABLE or not last[-1:].isalpha():
+        return phrase
+    if last.endswith(("s", "x", "ch", "sh", "tato", "mato")):
         plural = last if last.endswith("s") else last + "es"
     elif last.endswith("y") and last[-2:-1] not in "aeiou":
         plural = last[:-1] + "ies"
@@ -231,10 +253,15 @@ def spec_piece(food: Food, rng: random.Random) -> Spec | None:
     p = rng.choice(ps)
     q = weighted(rng, COUNT_QTY if p.grams <= 250 else [(1, 0.7), (2, 0.2), (0.5, 0.1)])
     last = p.unit.split()[-1]
-    if p.unit in GENERIC_UNITS:  # "1 item" / "1 each" of a hamburger is just "a hamburger"
+    if p.unit in GENERIC_UNITS and is_dish(food):  # "a shrimp and vegetables" -> "a serving of ..."
+        word = "serving" if p.unit != "order" else "order"
+        body = f"{word if q <= 1 else word + 's'} of {food.name}"
+        template = "piece-serving"
+    elif p.unit in GENERIC_UNITS:  # "1 item" / "1 each" of a hamburger is just "a hamburger"
         body = pluralize(food.name) if q > 1 else food.name
         template = "piece-generic"
-    elif last in food.name.split():  # unit names the food itself: "1 large sandwich" of "turkey sandwich"
+    elif singular(last) in {singular(w) for w in food.name.split()}:
+        # unit names the food itself: "1 large sandwich" of "turkey sandwich", "2 nuggets" of "nuggets"
         noun = f"{' '.join(p.unit.split()[:-1])} {food.name}".strip()
         body = pluralize(noun) if q > 1 else noun
         template = "piece-self"

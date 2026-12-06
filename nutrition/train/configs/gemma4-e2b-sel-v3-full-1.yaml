@@ -1,0 +1,20 @@
+# R4 full run 2: all 3,683 examples of selector-v3 (v2 with strict "none" lists, 6.5% "none").
+# Same settings as gemma4-e2b-sel-v2-full-1, so only the "none" examples change.
+# Same optimizer settings as the Phase 4 pilots; longer max_length, since a select prompt with
+# 8 candidates and their portions runs to about 700 tokens (p95 900, max about 1,250).
+run_name: gemma4-e2b-sel-v3-full-1
+base_model: google/gemma-4-E2B-it
+base_revision: 4adf15748de9e1a0097b6274cee9c15836c41c37
+data_version: selector-v3
+# max_train_examples: all 3,683
+max_val_examples: 200
+seed: 20261204
+epochs: 1
+batch_size: 8
+grad_accum: 2
+learning_rate: 2.0e-4
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+max_length: 1536
+eval_steps: 50

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
 import pandas as pd
@@ -98,16 +98,98 @@ def surface_name(description: str) -> str:
         return _clean(mods[1])
     if mods and (head.lower() in ("fast foods", "restaurant") or re.search(r"[A-Z]{3,}", head)):
         brand = re.search(r"[A-Z]{3,}", head)
-        return _clean(f"{head} {mods[0]}" if brand and len(head.split()) <= 2 else mods[0])
+        if brand and len(head.split()) > 2:  # "PAPA JOHN'S 14" Cheese Pizza, Original Crust"
+            return _clean(head)
+        return _clean(f"{head} {mods[0]}" if brand else mods[0])
     if mods and head.lower() in mods[0].lower():  # "Fish, catfish" -> "catfish"
         return _clean(mods[0])
     specific = next((m for m in mods if SPECIFIC.match(m)), None)
     if specific and len(head.split()) == 1:
-        return _clean(f"{head} {specific}" if specific.lower() in {"breast", "thigh", "wing"} else specific)
+        if specific.lower() == "ground":  # "Beef, ground" -> "ground beef"
+            return _clean(f"ground {head}")
+        alone = {
+            "bacon", "ham", "steak", "chop", "chops", "loin", "ribs", "fries",
+            "hamburger", "cheeseburger", "sandwich", "taco", "burrito", "pizza",
+        }  # fmt: skip
+        return _clean(specific if specific.lower() in alone else f"{head} {specific}")
     # One single-word modifier in front reads naturally ("mashed potato", "colby cheese").
     if mods and len(mods[0].split()) == 1 and len(head.split()) <= 2:
         return _clean(f"{mods[0]} {head}")
     return _clean(head)
+
+
+# Segments that never tell two foods apart for a user; everything else must reach the phrase.
+TRIVIAL_SEGMENT = re.compile(
+    r"^(nfs|ns as to .*|raw|fresh|plain|regular|all|enriched|unenriched|year round average|"
+    r"without salt|with salt|fat added|no added fat|other|\(includes .*|includes .*)$",
+    re.IGNORECASE,
+)
+# Segments that read after the food name ("bagel with raisins", "egg white only").
+AFTER_SEGMENT = re.compile(
+    r"^(with|without|w/|and|in|on|or|no|from|made with|as|for)\b|\b(only|eaten)$", re.IGNORECASE
+)
+CONTEXT_HEADS = {"fast foods", "restaurant"}
+MAX_NAME_WORDS = 9
+
+
+def _words(text: str) -> set[str]:
+    return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in re.findall(r"[a-z0-9]+", text.lower())}
+
+
+def _segments(description: str) -> list[str]:
+    text = re.sub(r"\s*\((?:includes|include)[^)]*\)", "", description, flags=re.IGNORECASE)
+    return [s.strip() for s in text.replace(";", ",").split(",") if s.strip()]
+
+
+def _extras(food: Food, ignore: re.Pattern) -> list[str]:
+    """Description segments whose words the surface name does not already say."""
+    said = _words(food.name)
+    segs = _segments(food.description)
+    out = []
+    for i, seg in enumerate(segs):
+        if ignore.match(seg) or _words(seg) <= said:
+            continue
+        if i == 0 and (seg.lower() in CONTEXT_HEADS or len(segs) > 1):
+            continue  # a head the surface name replaced ("Pork, cured, bacon" -> "bacon")
+        out.append(seg)
+    return out
+
+
+def specific_name(food: Food) -> str:
+    """The surface name plus every segment that tells this food apart from its namesakes:
+    'Bagel, whole wheat, with raisins' -> 'whole wheat bagel with raisins'."""
+    extras = _extras(food, TRIVIAL_SEGMENT)
+    brand = re.search(r"[A-Z]{3,}", food.description.split(",")[0])  # brand items read best as named
+    before = [e for e in extras if not brand and not AFTER_SEGMENT.search(e)]
+    after = [e for e in extras if e not in before]
+    return _clean(" ".join([*before, food.name, *after]))
+
+
+def assign_unique_names(foods: list[Food]) -> list[Food]:
+    """Make every phrase name stand for one food, so a phrase never teaches details it does not say.
+
+    Foods sharing a surface name keep it only for the plain entry (no meaningful extra segment;
+    'NFS' first, then FNDDS, then the lowest FDC id). The rest get ``specific_name``. Foods whose
+    name is still shared, or longer than ``MAX_NAME_WORDS``, are dropped.
+    """
+
+    def rank(f: Food) -> tuple:
+        return ("nfs" not in f.description.lower(), f.source != "survey_fndds", f.fdc_id)
+
+    groups: dict[str, list[Food]] = {}
+    for f in foods:
+        groups.setdefault(f.name, []).append(f)
+    named: dict[str, list[Food]] = {}
+    for name, group in groups.items():
+        plain = sorted((f for f in group if not _extras(f, DROP_SEGMENT)), key=rank)
+        for f in group:
+            new = name if plain and f is plain[0] else specific_name(f)
+            named.setdefault(new, []).append(replace(f, name=new))
+    out = []
+    for name, group in named.items():
+        if len(name.split()) <= MAX_NAME_WORDS:
+            out.append(min(group, key=rank))
+    return sorted(out, key=lambda f: f.fdc_id)
 
 
 def _clean(name: str) -> str:
@@ -180,7 +262,7 @@ def select(foods: pd.DataFrame, portions: pd.DataFrame) -> list[Food]:
                 portions=ps,
             )
         )
-    return sorted(out, key=lambda f: f.fdc_id)
+    return assign_unique_names(out)
 
 
 def _dedupe(ps: list[Portion]) -> list[Portion]:

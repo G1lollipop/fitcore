@@ -1,6 +1,6 @@
 # Nutrition model v2: plan
 
-Proposal, December 2, 2026; revised December 3 (Gemma 4 bake-off arm, cold start as the headline serving result, training seeds, standalone milestones, the "why not Gemini" case). Nothing here is built yet. Costs and latencies marked "estimate" are planning figures, to be replaced by measurements.
+Proposal, December 2, 2026; revised December 3 (Gemma 4 bake-off arm, cold start as the headline serving result, training seeds, standalone milestones, the "why not Gemini" case) and December 4 ([the model picks, code computes](#revision-december-4-the-model-picks-code-computes), after the first fine-tunes). Phases 0–2 are built and measured. Costs and latencies marked "estimate" are planning figures, to be replaced by measurements.
 
 ## Why a v2
 
@@ -39,6 +39,180 @@ If v2 misses 1 or 3 it doesn't ship; the write-up still records what was learned
 
 Non-goals for v2: replacing the Gemini split call, photo logging, languages other than English (see [Later](#later)).
 
+## Revision, December 4: the model picks, code computes
+
+This section replaces the [Task](#task-items-with-grams-not-bare-totals) decision and reshapes Phases 3–4. The success criteria, the frozen eval sets, the harness and the serving phase don't change.
+
+### What the first fine-tunes showed
+
+Details and commands are in [`nutrition/eval/results/phase4-first-runs.md`](../nutrition/eval/results/phase4-first-runs.md).
+
+- A full LoRA run of Gemma 4 E2B on 15,447 template examples (train-v0.2, 96 min on an L4) got **55.7%** kcal in range on `phrases-dev`. That's level with v1 (54.5%) and below the same model untuned with few-shot examples (64.8%).
+- **Grams were not the problem.** Each model's own grams × the reference food's kcal per gram lands in range on 58 of 78 single-food phrases, for both the fine-tuned and the untuned model.
+- **Per-gram nutrition was.** The fine-tune lost 14 phrases to wrong kcal per gram, against 8 untuned (vanilla ice cream at 2.5 kcal/g, Coca-Cola at 0.6). Three examples per food over 4.6k foods can't teach a nutrition table to a 2B model, and fine-tuning wears away what it knew.
+
+So the model shouldn't hold the nutrition table at all. USDA already does.
+
+### New task
+
+Quick Log already splits an entry into food segments (Gemini) and calls the nutrition model once per segment. For each segment:
+
+| Step | Who | Input → output |
+| --- | --- | --- |
+| 1 Parse | model | `"2 large eggs"` → `{"mention": "eggs", "qty": 2, "unit": "large"}`, or `status: "unknown"` |
+| 2 Retrieve | code | mention → top 8 FDC candidates, each with its household portions (`1 large = 50 g`, `1 cup = 243 g`) |
+| 3 Select | model | mention, qty, unit and the numbered candidates → `{"pick": 3, "portion": 2}`, or `{"pick": "none"}` |
+| 4 Compute | code | grams = qty × the portion's grams (or a unit conversion: g, oz, fl oz, ml); macros = grams × the food's per-gram values |
+
+- **All arithmetic and every nutrition fact come from code and USDA.** The model reads quantities and makes two choices from short numbered lists. Its outputs are a few tokens, so warm calls should get faster. That's to be measured in Phase 5.
+- **Portion choice replaces gram guessing** when USDA lists the unit the user gave. When it doesn't ("a bowl", "a handful"), the model may pick `"portion": "grams"` and give a number. That's the only free estimate left, and it's logged separately.
+- **`"pick": "none"`** when no candidate fits. Quick Log then keeps Gemini's estimate, as it already does on a miss.
+- **Steps 1 and 3 can be one model** with two prompts. A merged single call (candidates retrieved from the raw segment) is an ablation, not the default.
+- **The API is unchanged for the app**: `calories`, `protein`, `carbs`, `fat`, plus `items` that now carry `fdc_id` and `portion`. That makes the "traceable numbers" argument in [Why not just use Gemini?](#why-not-just-use-gemini) literally true: every number points to a USDA row and a gram weight.
+
+### Measured before building (`phrases-dev`, 78 single-food phrases)
+
+| Probe | Result |
+| --- | --- |
+| BM25 over all 13,653 FDC descriptions, query = raw phrase: reference food in top 10 | 42 / 78 |
+| Same, query = Gemini's food name + phrase | 61 / 78 |
+| Some food in the raw-phrase top 10 whose kcal/g × the reference grams lands in range (lenient) | 75 / 78 |
+| Ceiling if the food is right: untuned Gemma's grams × reference kcal/g | 58 / 78 |
+
+Retrieval is workable but not good enough yet. "10 cherry tomatoes" retrieves cherry pie, and "a large black coffee" retrieves black olives. It gets its own target and its own measurement (R1).
+
+### Steps (replace Phases 3–4 from here on)
+
+| Step | Work | Cost | Gate |
+| --- | --- | --- | --- |
+| R1 Retriever | Curated table (one entry per name: the work in `data/foods.py`); BM25 plus a small local embedding model on CPU (e.g. bge-small, no API cap); an alias list for the ~300 most-logged foods. A retrieval set: each dev phrase's acceptable foods, meaning the reference FDC ids plus foods within ±10% kcal/g that share the head noun, built by code and spot-checked. | $0 | acceptable food in top 8 for ≥ 90% of dev mentions |
+| R2 Untuned pipeline | Parse + select with Gemma 4 E2B and Qwen3.5-4B, few-shot, through the vLLM batch path. Two non-LLM baselines: retriever top 1 + a rule-based quantity parser; and Gemini as the selector. | ~$0.2 | report per stage: parse exact, pick acceptable, portion right, end-to-end in range |
+| R3 Selector data | From train-v0.2 specs: phrase, gold food and gold portion are known. Run the real retriever to get candidates; include the gold food at a random position; in ~10%, remove it, with the label `none`. The retriever's near-misses are hard negatives for free. | $0 | contamination check against eval phrases, as now |
+| R4 LoRA selector | Only if R2 leaves a gap the data can close. Pilot 1k examples (~$0.15), then full (~$1.5); same scripts and configs. | ~$2 | beats the untuned pipeline on dev beyond its CI |
+| R5 Test | `phrases-test` once, with the frozen criteria; also the quantity set (criterion 3), which this design should pass almost by construction. | ~$0.1 | criteria 1–3 |
+
+Per-stage numbers are reported along with the end-to-end score, so a failure can be traced to retrieval, parsing, selection or portions. That error analysis is the interview story the first runs didn't have.
+
+**R1 done (December 4), gate passed.** BM25 and `bge-small` embeddings run on CPU, fused by reciprocal rank, plus an alias list.
+- An acceptable food is in the top 8 for **97 of 99** dev mentions (98.0%, CI 92.9–99.4).
+- Without the alias list it's 94 of 99, the clean number, since some aliases were written while reading dev phrases.
+- Latency is 7 ms per query.
+- Both misses are ambiguous phrases ("toast", "greek yogurt").
+- For R2: 8 of 97 retrieved foods need a unit synonym ("glass" vs "cup", "pieces" vs "piece") before portion choice.
+
+Details are in [`nutrition/eval/results/r1-retrieval.md`](../nutrition/eval/results/r1-retrieval.md).
+
+**R2 done (December 4).** These are untuned pipelines scored on dev, kcal in range.
+
+| Pipeline | Dev in range |
+| --- | --- |
+| Rules only, no model | 56.8% |
+| Gemma 4 E2B | 69.3% |
+| Qwen3.5-4B | 71.6% (beats v1 by 17 points, p = 0.02) |
+| Gemini as the selector | 75.0% |
+
+- **Gemini as the selector loses to Gemini answering directly (90.9%) and is only 3 points above Qwen.** So what's left is in the catalog and portions, not the selector model.
+- **The main misses:**
+  - FNDDS "NFS" entries carry added fat, and the prompt told the model to prefer them.
+  - Near-duplicate entries differ by up to 17% in kcal/g.
+  - USDA's "glass" and "bottle" sizes don't match what users mean.
+- **Next is R2b, before any LoRA:** fix the catalog, portion order, household defaults and the prompt rule, then rerun Qwen-4B (~$0.10) and decide on R4 from that.
+
+Details are in [`nutrition/eval/results/r2-pipeline.md`](../nutrition/eval/results/r2-pipeline.md).
+
+**R2b done (December 4).** R2b made these changes:
+- dropped odd portions and kept size variants;
+- read portion labels with inline sizes;
+- ranked portions for the user's unit;
+- fixed the glass-to-cup bug;
+- added standard-drink and bottle defaults;
+- changed the select prompt from "prefer NFS" to "prefer the plainest entry".
+
+Dev in range, untuned:
+
+| Pipeline | R2 | R2b |
+| --- | --- | --- |
+| Rules only | 56.8% | 64.8% |
+| Gemma 4 E2B | 69.3% | 76.1% |
+| Qwen3.5-4B | 71.6% | 75.0% (beats v1 by 20.5 points, p = 0.005) |
+| Gemini as the selector | 75.0% | 83.0% |
+
+- **Gemini as the selector now beats Qwen by 8 points (7 rows to 0, p = 0.016).** Almost all of that is food choice among retrieved candidates: given retrieval, Gemini picks an acceptable food 88% of the time, against 78% for Qwen. The small models still pick "NFS" entries.
+- **That is a gap selector training can close, so R3–R4 go ahead.** The target is Gemini's pick rate, with selector data drawn from `data/foods.py`, not the eval phrases.
+- **Not done: one preferred entry per food (FNDDS against SR Legacy near-duplicates).** It needs a curated table. Brand labels likewise need their own data.
+- **Dev is now optimistic,** because the fixes were chosen from dev misses. R5's test set is the honest number.
+
+Details are in [`nutrition/eval/results/r2b-catalog.md`](../nutrition/eval/results/r2b-catalog.md).
+
+**R3 done (December 4).** `data/make_selector.py` writes `selector-v1`: 9,906 train and 282 val zero-shot select examples, at $0 and with no model-written labels. There are three kinds:
+- **5,277 specific:** a train-v0.2 spec, its gold food and its portion.
+- **3,982 generic:** the same food named plainly ("tilapia"), labelled by `pipeline/preference.py`.
+- **647 none.**
+
+Details:
+- **Why generic examples were added.** The plan's recipe alone wouldn't teach the R2b failure (choosing among many entries for a plain mention).
+- **The policy** penalizes words the user didn't say most, then processing, added fat and "NFS". It prefers cooked forms for meat, fish, legumes and grains. As a standalone picker on dev it gets 68 of 99, against 67 for retriever top 1. Its development looked at dev, and that is recorded.
+- **Label quality:** a spot check put about 4–5% of generic labels wrong and a similar share debatable.
+- **Leakage:** held-out foods and near-duplicate eval phrases are excluded. About half the eval mentions (common foods) also occur in training, so R5 should split test results by seen and unseen mention.
+- **R4 needs two changes:** a zero-shot option in `eval.pipeline_run`, and `sft_modal.py` accepting prompt/completion rows.
+
+Details are in [`nutrition/eval/results/r3-selector-data.md`](../nutrition/eval/results/r3-selector-data.md).
+
+**R4 pilot (December 5): the gate is not passed.** Gemma 4 E2B with a LoRA trained on 1,000 selector-v1 examples gets 71.6% in range on dev, zero-shot.
+- **Against the untuned model:** 69.3% for the same zero-shot prompt (p = 0.69) and 76.1% few-shot (p = 0.34). It is 17 points above v1 (p = 0.02).
+- **It learned the format, "none", portion letters and "pick 1",** but not choosing a lower-ranked candidate. On selector val that stays at 24–41% before and after training.
+- **The cause is the data mix:** 73% of selector-v1 answers are rank 1.
+- **Proposed next step:** a rebalanced `selector-v2` with about 4.2k examples, about 35% of them rank 1, for about $1.1. The full run on v1 as planned would cost about $2.6 and repeat the mix.
+
+**R4 pilot 2 (December 5): 1k examples of the rebalanced selector-v2.** The rebalance keeps every rank 2–8 and "none" answer from v1, and rank 1 is 35% of the total (4,091 examples).
+- **Dev pipeline:** 76.1% zero-shot. That ties untuned few-shot (5 rows won, 5 lost, p = 1.0) and is +6.8 points over untuned zero-shot (p = 0.15). It is still under the gate.
+- **MAE:** 29, against 47–50 for the other Gemma arms. This comes from portions and grams; the food pick did not improve.
+- **On val, the position habit is gone for specific mentions:** rank 2–8 accuracy is 86%, up from 41%.
+- **The generic plainest-entry preference is not learned from about 370 examples:** rank 2–8 accuracy is 35%, and rank 1 fell to 74%.
+- **Next step, awaiting approval:** the full v2 run, with about 4× the generic examples, for about $1.1.
+
+**R4 full run (December 5): all 4,091 selector-v2 examples, `gemma4-e2b-sel-v2-full-1`, 69 min, about $1.0.**
+- **Val:** 87% overall. It learned the preference: generic rank 2–8 accuracy is 88%, up from 35%.
+- **Dev pipeline, standalone: 65.9%, so the gate is failed** (p = 0.049 against few-shot Gemma). It says "none" for 21 of 108 foods, mostly wrongly ("tuna in water", "black coffee"). That is a gap between the synthetic training mentions and real phrasing, and val didn't show it.
+- **With Quick Log's Gemini fallback: 86.4%.** That is the best open-model pipeline: against few-shot Gemma with fallback it is 10 rows won and 2 lost (p = 0.039), and it is 4.5 points under Gemini alone (p = 0.42). Its own answers are in range 87% of the time.
+- **This framing was chosen after seeing dev,** so R5's test set must confirm it.
+- **Next, the user decides:** R5 now with two pre-registered headlines (standalone and with fallback), or a selector-v3 to fix the "none" answers first, for about $1.1.
+- R4 has cost about $2.0 in total.
+
+**R4 full run 2 (December 5): selector-v3, `gemma4-e2b-sel-v3-full-1`, about $0.95.** v3 has strict "none" lists, 6.5% of the data.
+- **"None" answers on dev:** 3 of 108 foods, down from 21.
+- **Dev alone: 73.9%,** against 76.1% for few-shot Gemma (p = 0.79). **With fallback: 81.8%.**
+- **The gate is not passed.** Its food choice (68% given retrieval) matches words literally ("black coffee" → black tea, "gatorade" → G2 low calorie), because training mentions are cut from USDA descriptions.
+
+**R4 conclusion:** five runs, about $2.95.
+- **Fine-tuning learns the synthetic task:** val rises from 66% to 87%.
+- **No run beats untuned few-shot alone on dev.** Each failure traced to the synthetic data: the rank-1 mix, noisy "none" lists, mention phrasing.
+- **The best dev result is full v2 as an abstaining selector with Quick Log's Gemini fallback: 86.4%.** That framing came after seeing dev, so it is a hypothesis for R5.
+- Details are in [`r4-selector-pilot.md`](../nutrition/eval/results/r4-selector-pilot.md).
+
+**R5 done (December 5): `phrases-test` run once, pre-registered** ([`r5-preregistration.md`](../nutrition/eval/results/r5-preregistration.md)). P is the abstaining selector (full v2) with Quick Log's Gemini fallback.
+
+| # | Result | |
+| --- | --- | --- |
+| 1 | P − v1 = +33.3 points [+23.2, +42.8], 78.3% against 44.9% | Met |
+| 2 | P − Gemini direct = −4.3 points [−11.6, +2.9] | Not met, the lower end misses −10 by 1.6 |
+| 3 | Counts scale for 31 of 40 foods (77.5%, P standalone, new `quantity-v1` set) | Not met |
+
+- **Under the plan's rule, this candidate does not ship.**
+- **Pre-registered secondary:** P against untuned Qwen3.5-4B with the same fallback is +4.3 points (p = 0.34). The LoRA's benefit is not shown.
+- **Without the fallback,** P is 63.0%, no better than the untuned pipelines (64–67%).
+- **Gemini as the selector in the same pipeline** (descriptive): 79.7% alone, and 84.1% with fallback against 82.6% for Gemini direct (p = 0.86). USDA grounding costs Gemini no accuracy.
+- **Criterion 3 fails on consistent choice,** not on arithmetic: "an egg" and "two eggs" get different entries, and some phrases get "none" answers.
+- Details are in [`r5-test.md`](../nutrition/eval/results/r5-test.md).
+
+Details are in [`nutrition/eval/results/r4-selector-pilot.md`](../nutrition/eval/results/r4-selector-pilot.md).
+
+### What stays and what goes
+
+- **Stays:** the eval sets, `eval/run.py` and `eval/score.py` (the end-to-end score is the headline, so B0–B2 stay comparable), `data/foods.py` and the spec generator (they become the selector's data), `train/sft_modal.py`, the vLLM batch path, Phases 5–7.
+- **Goes:** training the model to emit macros (prompt `p1`, schema `v2.0` as a training target). It stays only as the "direct" baseline arm.
+- **Phase 7 (RL)** gets simpler rewards: a correct pick, a correct portion and a correct parse are exact matches against generated labels.
+
 ## Decisions
 
 ### Base model: Qwen3.5 small sizes, against Gemma 4 E2B
@@ -59,6 +233,8 @@ What matters here:
 **Fallback:** if Qwen3.5 tooling (new architecture, vision tower) blocks progress for more than a day, switch to Qwen3-1.7B / Qwen3-4B-Instruct-2507, plain transformers with the most mature tooling. The data, eval and serving code don't change.
 
 ### Task: items with grams, not bare totals
+
+> Superseded on December 4 by [the model picks, code computes](#revision-december-4-the-model-picks-code-computes). Kept as the record of the first design; its "direct" read-out stays as a baseline arm.
 
 v1 maps a phrase straight to four totals. v2 outputs each food with its quantity and gram weight, then the macros:
 

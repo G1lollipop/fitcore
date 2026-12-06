@@ -2,7 +2,7 @@ import pytest
 
 from common.schema import Prediction
 from data import make_examples as mx
-from data.foods import Food, Portion, parse_portion, surface_name
+from data.foods import Food, Portion, assign_unique_names, parse_portion, surface_name
 
 
 @pytest.mark.parametrize(
@@ -92,6 +92,60 @@ def test_pluralize():
     assert mx.pluralize("cherry") == "cherries"
     assert mx.pluralize("sandwich") == "sandwiches"
     assert mx.pluralize_unit("bite size") == "bite size"
+
+
+def test_pluralize_puts_the_plural_on_the_noun():
+    assert mx.pluralize("bagel with raisins") == "bagels with raisins"
+    assert mx.pluralize("t-bone steak lean only eaten") == "t-bone steaks lean only eaten"
+    assert (
+        mx.pluralize("baked potato peel eaten with sour cream") == "baked potatoes peel eaten with sour cream"
+    )
+    assert mx.pluralize("nutrition bar (powerbar)") == "nutrition bars (powerbar)"
+    assert mx.pluralize("steamed flounder fish") == "steamed flounder fish"
+
+
+def named(fdc_id, description, source="survey_fndds"):
+    return Food(fdc_id, source, description, surface_name(description), 100, 1, 1, 1)
+
+
+def test_each_phrase_name_stands_for_one_food():
+    foods = assign_unique_names(
+        [
+            named(1, "Bagel, whole wheat, with raisins"),
+            named(2, "Bagel"),
+            named(3, "Bagel, whole wheat"),
+            named(4, "Cheese, Monterey"),
+            named(5, "Cheese, Monterey, reduced fat"),
+            named(6, "Chicken nuggets, from frozen"),
+            named(7, "Chicken nuggets, NFS"),
+            named(8, "Egg, white only, raw"),
+            named(9, "Shrimp, NFS", "sr_legacy"),
+            named(10, "Shrimp, raw", "foundation"),  # same name, nothing to tell them apart
+        ]
+    )
+    by_id = {f.fdc_id: f.name for f in foods}
+    assert by_id == {
+        1: "whole wheat bagel with raisins",
+        2: "bagel",
+        3: "whole wheat bagel",
+        4: "monterey cheese",
+        5: "reduced fat monterey cheese",
+        6: "chicken nuggets from frozen",
+        7: "chicken nuggets",
+        8: "egg white only",
+        9: "shrimp",
+    }
+
+
+def test_mixed_dish_takes_a_serving_and_unit_named_food_is_not_doubled():
+    dish = Food(1, "sr_legacy", "Restaurant, Chinese, shrimp and vegetables", "shrimp and vegetables",
+                100, 1, 1, 1, [Portion("1 order", 600, "order", "piece")])  # fmt: skip
+    assert mx.re.search(r"orders? of shrimp and vegetables$", mx.spec_piece(dish, mx.random.Random(0)).phrase)
+    nug = Food(2, "survey_fndds", "Chicken nuggets, NFS", "chicken nuggets",
+               290, 15, 15, 18, [Portion("1 nugget", 16, "nugget", "piece")])  # fmt: skip
+    phrase = mx.spec_piece(nug, mx.random.Random(0)).phrase
+    assert phrase.endswith("chicken nugget") or phrase.endswith("chicken nuggets")
+    assert " of " not in phrase
 
 
 def test_near_duplicate_normalizes_numbers_and_plurals():

@@ -141,7 +141,10 @@ class GeminiBackend(Backend):
 
 
 class VLLMBatchBackend(Backend):
-    """Untuned open model on Modal; answers all uncached phrases in one batch."""
+    """Open model on Modal; answers all uncached phrases in one batch.
+
+    ``--model qwen3.5-4b`` etc. is an untuned model with the few-shot prompt (p1-fs4);
+    ``--model run:<run_name>`` is a fine-tuned run with the plain prompt it was trained on (p1)."""
 
     name = "vllm"
 
@@ -149,7 +152,8 @@ class VLLMBatchBackend(Backend):
         from common.fewshot import FEWSHOT_VERSION
 
         self.model = model
-        self.prompt_version = FEWSHOT_VERSION
+        self.finetuned = model.startswith("run:")
+        self.prompt_version = PROMPT_VERSION if self.finetuned else FEWSHOT_VERSION
         self.batch_info: dict = {}
 
     def call_batch(self, phrases: list[str]) -> list[dict]:
@@ -157,8 +161,15 @@ class VLLMBatchBackend(Backend):
 
         from common.fewshot import messages
 
+        def plain(phrase: str) -> list[dict]:
+            return [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": user_message(phrase)},
+            ]
+
+        build = plain if self.finetuned else messages
         generate = modal.Function.from_name("fitcore-nutrition-bakeoff", "generate")
-        out = generate.remote(self.model, [messages(p) for p in phrases])
+        out = generate.remote(self.model, [build(p) for p in phrases])
         self.batch_info = {k: v for k, v in out.items() if k != "replies"}
         return out["replies"]
 
@@ -184,7 +195,7 @@ def parse_prediction_text(text: str) -> dict:
 
 # ---------------------------------------------------------------- cache and run
 def _cache_path(backend: Backend) -> Path:
-    safe = f"{backend.name}__{backend.model}__{backend.prompt_version}".replace("/", "_")
+    safe = f"{backend.name}__{backend.model.replace(':', '-')}__{backend.prompt_version}".replace("/", "_")
     return CACHE_DIR / f"{safe}.jsonl"
 
 
@@ -332,7 +343,7 @@ def main() -> int:
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     tag = "candidates-" if args.candidates else ""
-    out = OUT_DIR / f"{backend.name}__{backend.model}__{tag}{split}.jsonl"
+    out = OUT_DIR / f"{backend.name}__{backend.model.replace(':', '-')}__{tag}{split}.jsonl"
     meta = {
         "backend": backend.name,
         "model": backend.model,

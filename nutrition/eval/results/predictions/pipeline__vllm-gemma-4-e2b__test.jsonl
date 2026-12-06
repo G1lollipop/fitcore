@@ -1,0 +1,166 @@
+{"id": "count_egg_2", "valid": true, "status": "ok", "kcal": 143.0, "protein": 12.4, "carbs": 1.0, "fat": 10.0}
+{"id": "count_egg_3", "valid": true, "status": "ok", "kcal": 214.5, "protein": 18.6, "carbs": 1.4, "fat": 14.9}
+{"id": "count_egg_2d", "valid": true, "status": "ok", "kcal": 143.0, "protein": 12.4, "carbs": 1.0, "fat": 10.0}
+{"id": "count_egg_4", "valid": true, "status": "ok", "kcal": 286.0, "protein": 24.8, "carbs": 1.9, "fat": 19.9}
+{"id": "count_banana_3", "valid": true, "status": "ok", "kcal": 366.7, "protein": 2.8, "carbs": 85.8, "fat": 1.1}
+{"id": "count_orange_1", "valid": true, "status": "ok", "kcal": 77.0, "protein": 1.4, "carbs": 18.1, "fat": 0.2}
+{"id": "count_strawberry_10", "valid": true, "status": "ok", "kcal": 64.8, "protein": 1.2, "carbs": 14.3, "fat": 0.4}
+{"id": "count_almonds_10", "valid": true, "status": "ok", "kcal": 69.5, "protein": 2.5, "carbs": 2.6, "fat": 6.0}
+{"id": "count_cookie_2", "valid": true, "status": "ok", "kcal": 295.2, "protein": 3.1, "carbs": 39.2, "fat": 14.8}
+{"id": "count_pancake_3", "valid": true, "status": "ok", "kcal": 423.0, "protein": 11.1, "carbs": 53.0, "fat": 18.1}
+{"id": "count_hotdog_2", "valid": true, "status": "ok", "kcal": 353.4, "protein": 13.3, "carbs": 3.3, "fat": 31.9}
+{"id": "count_sausage_3", "valid": true, "status": "ok", "kcal": 630.4, "protein": 24.4, "carbs": 1.9, "fat": 57.6}
+{"id": "count_egg_white_4", "valid": true, "status": "ok", "kcal": 144.0, "protein": 14.4, "carbs": 3.2, "fat": 8.2}
+{"id": "count_carrot_2", "valid": true, "status": "ok", "kcal": 50.0, "protein": 1.1, "carbs": 11.7, "fat": 0.3}
+{"id": "count_tortilla_2", "valid": true, "status": "ok", "kcal": 275.4, "protein": 7.4, "carbs": 44.4, "fat": 7.2}
+{"id": "count_sushi_8", "valid": true, "status": "ok", "kcal": 225.6, "protein": 7.0, "carbs": 44.1, "fat": 1.6}
+{"id": "count_walnut_halves", "valid": true, "status": "ok", "kcal": 2595.7, "protein": 60.4, "carbs": 54.4, "fat": 258.8}
+{"id": "count_mango_1", "valid": true, "status": "ok", "kcal": 126.0, "protein": 1.7, "carbs": 31.5, "fat": 0.8}
+{"id": "size_egg_large_3", "valid": true, "status": "ok", "kcal": 214.5, "protein": 18.6, "carbs": 1.4, "fat": 14.9}
+{"id": "size_egg_xl_2", "valid": true, "status": "ok", "kcal": 143.0, "protein": 12.4, "carbs": 1.0, "fat": 10.0}
+{"id": "size_egg_small_2", "valid": true, "status": "ok", "kcal": 143.0, "protein": 12.4, "carbs": 1.0, "fat": 10.0}
+{"id": "size_banana_med", "valid": true, "status": "ok", "kcal": 105.0, "protein": 1.3, "carbs": 27.0, "fat": 0.4}
+{"id": "size_banana_large", "valid": true, "status": "ok", "kcal": 121.0, "protein": 1.5, "carbs": 31.1, "fat": 0.4}
+{"id": "size_banana_small_2", "valid": true, "status": "ok", "kcal": 179.8, "protein": 2.2, "carbs": 46.1, "fat": 0.7}
+{"id": "size_potato_large", "valid": true, "status": "ok", "kcal": 372.0, "protein": 7.8, "carbs": 85.8, "fat": 0.4}
+{"id": "size_bagel_large", "valid": true, "status": "ok", "kcal": 360.2, "protein": 13.8, "carbs": 70.0, "fat": 2.1}
+{"id": "size_tortilla_large", "valid": true, "status": "ok", "kcal": 217.3, "protein": 5.8, "carbs": 35.1, "fat": 5.7}
+{"id": "size_pancake_large_2", "valid": true, "status": "ok", "kcal": 507.6, "protein": 13.3, "carbs": 63.6, "fat": 21.7}
+{"id": "size_carrot_med", "valid": true, "status": "ok", "kcal": 25.0, "protein": 0.6, "carbs": 5.8, "fat": 0.1}
+{"id": "size_tomato_med", "valid": true, "status": "ok", "kcal": 4.0, "protein": 0.2, "carbs": 0.8, "fat": 0.1}
+{"id": "g_chicken_150", "valid": true, "status": "ok", "kcal": 262.5, "protein": 39.6, "carbs": 0.1, "fat": 11.5}
+{"id": "g_greek_170", "valid": true, "status": "ok", "kcal": 100.3, "protein": 17.3, "carbs": 6.1, "fat": 0.7}
+{"id": "g_greek_200", "valid": false, "error": "unreadable parse"}
+{"id": "g_rice_200", "valid": true, "status": "ok", "kcal": 258.0, "protein": 5.3, "carbs": 56.0, "fat": 0.6}
+{"id": "g_rice_brown_150", "valid": true, "status": "ok", "kcal": 184.5, "protein": 3.7, "carbs": 38.6, "fat": 1.7}
+{"id": "g_oats_40", "valid": true, "status": "ok", "kcal": 151.6, "protein": 5.3, "carbs": 27.1, "fat": 2.6}
+{"id": "g_oats_80", "valid": true, "status": "ok", "kcal": 303.2, "protein": 10.5, "carbs": 54.2, "fat": 5.2}
+{"id": "g_almonds_30", "valid": true, "status": "ok", "kcal": 173.7, "protein": 6.3, "carbs": 6.5, "fat": 15.0}
+{"id": "g_cheddar_20", "valid": true, "status": "ok", "kcal": 80.6, "protein": 4.6, "carbs": 0.7, "fat": 6.7}
+{"id": "g_banana_120", "valid": true, "status": "ok", "kcal": 116.4, "protein": 0.9, "carbs": 27.3, "fat": 0.3}
+{"id": "g_quinoa_150", "valid": true, "status": "ok", "kcal": 180.0, "protein": 6.6, "carbs": 31.8, "fat": 2.9}
+{"id": "g_sweet_potato_200", "valid": true, "status": "ok", "kcal": 180.0, "protein": 4.0, "carbs": 41.4, "fat": 0.3}
+{"id": "g_broccoli_150", "valid": true, "status": "ok", "kcal": 94.5, "protein": 3.9, "carbs": 9.5, "fat": 4.5}
+{"id": "g_spinach_50", "valid": true, "status": "ok", "kcal": 11.5, "protein": 1.4, "carbs": 1.8, "fat": 0.2}
+{"id": "g_mozz_30", "valid": true, "status": "ok", "kcal": 89.7, "protein": 6.7, "carbs": 0.7, "fat": 6.6}
+{"id": "g_pb_32", "valid": true, "status": "ok", "kcal": 191.4, "protein": 7.1, "carbs": 7.1, "fat": 16.4}
+{"id": "g_avocado_70", "valid": true, "status": "ok", "kcal": 112.0, "protein": 1.4, "carbs": 6.0, "fat": 10.3}
+{"id": "oz_salmon_6", "valid": true, "status": "ok", "kcal": 222.8, "protein": 37.8, "carbs": 0.0, "fat": 8.0}
+{"id": "oz_steak_8", "valid": true, "status": "ok", "kcal": 485.3, "protein": 45.2, "carbs": 0.0, "fat": 32.4}
+{"id": "oz_almonds_1", "valid": true, "status": "ok", "kcal": 164.1, "protein": 6.0, "carbs": 6.1, "fat": 14.2}
+{"id": "oz_beef_4", "valid": true, "status": "ok", "kcal": 44.2, "protein": 3.9, "carbs": 3.6, "fat": 1.6}
+{"id": "oz_pork_chop", "valid": true, "status": "ok", "kcal": 219.6, "protein": 33.0, "carbs": 0.0, "fat": 9.1}
+{"id": "oz_shrimp_3", "valid": true, "status": "ok", "kcal": 72.3, "protein": 17.1, "carbs": 0.0, "fat": 0.4}
+{"id": "oz_chips_1", "valid": true, "status": "ok", "kcal": 150.8, "protein": 1.8, "carbs": 15.3, "fat": 9.6}
+{"id": "vol_rice_cup", "valid": true, "status": "ok", "kcal": 203.8, "protein": 4.2, "carbs": 44.2, "fat": 0.4}
+{"id": "vol_rice_2cups", "valid": true, "status": "ok", "kcal": 482.2, "protein": 9.6, "carbs": 101.0, "fat": 4.4}
+{"id": "vol_brown_rice_half", "valid": true, "status": "ok", "kcal": 120.5, "protein": 2.4, "carbs": 25.2, "fat": 1.1}
+{"id": "vol_oatmeal_cup", "valid": true, "status": "ok", "kcal": 166.1, "protein": 5.9, "carbs": 28.1, "fat": 3.6}
+{"id": "vol_milk_cup", "valid": true, "status": "ok", "kcal": 148.8, "protein": 8.0, "carbs": 11.3, "fat": 7.8}
+{"id": "vol_skim_2cups", "valid": true, "status": "ok", "kcal": 165.9, "protein": 16.7, "carbs": 24.0, "fat": 0.4}
+{"id": "vol_butter_pat", "valid": true, "status": "ok", "kcal": 52.0, "protein": 0.1, "carbs": 0.0, "fat": 5.8}
+{"id": "vol_sugar_2tsp", "valid": true, "status": "ok", "kcal": 32.3, "protein": 0.0, "carbs": 8.3, "fat": 0.0}
+{"id": "vol_mayo_tbsp", "valid": true, "status": "ok", "kcal": 93.5, "protein": 0.1, "carbs": 0.1, "fat": 10.3}
+{"id": "vol_hummus_2tbsp", "valid": true, "status": "ok", "kcal": 72.9, "protein": 2.2, "carbs": 4.5, "fat": 5.1}
+{"id": "vol_black_beans_cup", "valid": true, "status": "ok", "kcal": 241.2, "protein": 16.0, "carbs": 43.8, "fat": 0.8}
+{"id": "vol_quinoa_cup", "valid": true, "status": "ok", "kcal": 204.0, "protein": 7.4, "carbs": 36.1, "fat": 3.2}
+{"id": "vol_blueberries_cup", "valid": true, "status": "ok", "kcal": 84.4, "protein": 1.1, "carbs": 21.4, "fat": 0.5}
+{"id": "vol_watermelon_2cups", "valid": true, "status": "ok", "kcal": 92.4, "protein": 1.9, "carbs": 23.3, "fat": 0.5}
+{"id": "vol_cheerios_cup", "valid": true, "status": "ok", "kcal": 139.3, "protein": 1.5, "carbs": 28.7, "fat": 1.9}
+{"id": "vol_granola_half", "valid": true, "status": "ok", "kcal": 231.0, "protein": 5.4, "carbs": 37.0, "fat": 7.2}
+{"id": "vol_pasta_cup", "valid": true, "status": "ok", "kcal": 132.0, "protein": 3.7, "carbs": 19.6, "fat": 4.3}
+{"id": "vol_pasta_2cups", "valid": true, "status": "ok", "resolved": false}
+{"id": "vol_broccoli_cup", "valid": true, "status": "ok", "kcal": 23.6, "protein": 2.0, "carbs": 4.8, "fat": 0.3}
+{"id": "vol_spinach_2cups", "valid": true, "status": "ok", "kcal": 13.8, "protein": 1.7, "carbs": 2.2, "fat": 0.2}
+{"id": "vol_popcorn_3cups", "valid": true, "status": "ok", "kcal": 92.4, "protein": 3.1, "carbs": 18.6, "fat": 1.1}
+{"id": "vol_soup_cup", "valid": true, "status": "ok", "kcal": 129.8, "protein": 9.4, "carbs": 15.2, "fat": 3.4}
+{"id": "vol_fried_rice_cup", "valid": true, "status": "ok", "kcal": 238.4, "protein": 5.5, "carbs": 44.9, "fat": 4.1}
+{"id": "vol_mac_cup", "valid": true, "status": "ok", "kcal": 512.9, "protein": 20.0, "carbs": 53.1, "fat": 24.1}
+{"id": "vol_peanuts_quarter", "valid": true, "status": "ok", "kcal": 207.0, "protein": 9.4, "carbs": 5.9, "fat": 18.0}
+{"id": "vol_scrambled_cup", "valid": true, "status": "ok", "kcal": 327.8, "protein": 22.0, "carbs": 3.5, "fat": 24.2}
+{"id": "vol_mango_cup", "valid": true, "status": "ok", "kcal": 99.0, "protein": 1.4, "carbs": 24.7, "fat": 0.6}
+{"id": "frac_avocado_half", "valid": true, "status": "ok", "kcal": 60.0, "protein": 0.8, "carbs": 3.2, "fat": 5.5}
+{"id": "frac_banana_half", "valid": true, "status": "ok", "kcal": 26.3, "protein": 0.3, "carbs": 6.7, "fat": 0.1}
+{"id": "frac_chicken_half_breast", "valid": true, "status": "ok", "kcal": 52.5, "protein": 7.9, "carbs": 0.0, "fat": 2.3}
+{"id": "frac_milk_half", "valid": true, "status": "ok", "kcal": 74.4, "protein": 4.0, "carbs": 5.6, "fat": 3.9}
+{"id": "frac_sweet_potato_half", "valid": true, "status": "ok", "kcal": 135.1, "protein": 1.9, "carbs": 20.1, "fat": 5.3}
+{"id": "frac_salmon_half_fillet", "valid": true, "status": "ok", "kcal": 191.8, "protein": 17.8, "carbs": 0.0, "fat": 12.9}
+{"id": "frac_pizza_half_slice", "valid": true, "status": "ok", "kcal": 996.9, "protein": 41.5, "carbs": 113.0, "fat": 42.1}
+{"id": "piece_bread_white_2", "valid": true, "status": "ok", "kcal": 149.5, "protein": 5.3, "carbs": 27.6, "fat": 2.0}
+{"id": "piece_bacon_3", "valid": true, "status": "ok", "kcal": 116.2, "protein": 9.0, "carbs": 0.5, "fat": 8.6}
+{"id": "piece_bacon_5", "valid": true, "status": "ok", "kcal": 221.9, "protein": 14.5, "carbs": 0.5, "fat": 17.5}
+{"id": "piece_cheddar_slice", "valid": true, "status": "ok", "kcal": 69.4, "protein": 4.0, "carbs": 0.4, "fat": 5.8}
+{"id": "piece_ham_3", "valid": true, "status": "ok", "kcal": 58.8, "protein": 9.5, "carbs": 1.1, "fat": 1.8}
+{"id": "piece_turkey_4", "valid": true, "status": "ok", "kcal": 122.1, "protein": 24.4, "carbs": 3.9, "fat": 0.9}
+{"id": "piece_pizza_2", "valid": true, "status": "ok", "kcal": 870.4, "protein": 46.1, "carbs": 101.2, "fat": 31.3}
+{"id": "piece_english_muffin", "valid": true, "status": "ok", "kcal": 208.8, "protein": 8.2, "carbs": 40.6, "fat": 1.6}
+{"id": "piece_waffle_2", "valid": true, "status": "ok", "kcal": 231.2, "protein": 5.4, "carbs": 37.4, "fat": 6.7}
+{"id": "piece_bagel_1", "valid": true, "status": "ok", "kcal": 277.2, "protein": 11.1, "carbs": 55.0, "fat": 1.4}
+{"id": "piece_omelet_2egg", "valid": true, "status": "ok", "kcal": 187.9, "protein": 12.9, "carbs": 0.8, "fat": 14.2}
+{"id": "piece_thigh_1", "valid": true, "status": "ok", "kcal": 180.8, "protein": 18.0, "carbs": 0.1, "fat": 12.1}
+{"id": "piece_thigh_2", "valid": true, "status": "ok", "kcal": 361.6, "protein": 36.0, "carbs": 0.2, "fat": 24.1}
+{"id": "piece_ice_cream_scoop_2", "valid": true, "status": "ok", "kcal": 496.8, "protein": 8.4, "carbs": 56.6, "fat": 26.4}
+{"id": "piece_pretzel_bag", "valid": true, "status": "ok", "kcal": 23.0, "protein": 0.6, "carbs": 4.8, "fat": 0.2}
+{"id": "dish_cheeseburger", "valid": true, "status": "ok", "kcal": 488.4, "protein": 29.5, "carbs": 30.9, "fat": 26.6}
+{"id": "dish_burger", "valid": true, "status": "ok", "kcal": 417.6, "protein": 25.4, "carbs": 30.0, "fat": 20.9}
+{"id": "dish_turkey_sandwich", "valid": true, "status": "ok", "kcal": 215.1, "protein": 15.0, "carbs": 28.2, "fat": 4.5}
+{"id": "dish_turkey_sub", "valid": true, "status": "ok", "kcal": 234.0, "protein": 16.0, "carbs": 31.1, "fat": 4.8}
+{"id": "dish_pbj", "valid": true, "status": "ok", "kcal": 202.2, "protein": 6.4, "carbs": 25.3, "fat": 9.3}
+{"id": "dish_pbj_half", "valid": true, "status": "ok", "kcal": 101.1, "protein": 3.2, "carbs": 12.7, "fat": 4.6}
+{"id": "dish_spaghetti_og", "valid": true, "status": "ok", "kcal": 670.3, "protein": 32.1, "carbs": 90.9, "fat": 19.9}
+{"id": "dish_fried_rice_2cups", "valid": true, "status": "ok", "kcal": 476.8, "protein": 11.1, "carbs": 89.8, "fat": 8.1}
+{"id": "dish_bagel_cc", "valid": true, "status": "ok", "kcal": 374.4, "protein": 12.7, "carbs": 56.3, "fat": 10.9}
+{"id": "dish_eggs_bacon", "valid": true, "status": "ok", "kcal": 276.2, "protein": 21.1, "carbs": 1.3, "fat": 20.5}
+{"id": "dish_chicken_rice", "valid": true, "status": "ok", "kcal": 468.6, "protein": 39.1, "carbs": 50.6, "fat": 12.2}
+{"id": "dish_pb_banana", "valid": true, "status": "ok", "kcal": 217.9, "protein": 4.5, "carbs": 32.2, "fat": 8.6}
+{"id": "brand_mcd_fries_med", "valid": true, "status": "ok", "kcal": 327.6, "protein": 3.8, "carbs": 45.3, "fat": 14.6}
+{"id": "brand_mcd_fries_small", "valid": true, "status": "ok", "kcal": 229.3, "protein": 2.4, "carbs": 30.2, "fat": 11.0}
+{"id": "brand_mcchicken", "valid": true, "status": "ok", "kcal": 357.6, "protein": 13.7, "carbs": 36.6, "fat": 17.3}
+{"id": "brand_coke_12", "valid": true, "status": "ok", "kcal": 156.2, "protein": 0.0, "carbs": 38.5, "fat": 0.9}
+{"id": "brand_latte_grande", "valid": true, "status": "ok", "kcal": 328.4, "protein": 21.7, "carbs": 32.9, "fat": 12.3}
+{"id": "brand_latte_tall", "valid": true, "status": "ok", "kcal": 103.2, "protein": 6.7, "carbs": 10.4, "fat": 3.9}
+{"id": "brand_cfa_sandwich", "valid": true, "status": "ok", "kcal": 465.6, "protein": 30.4, "carbs": 39.1, "fat": 20.9}
+{"id": "brand_oreo_3", "valid": true, "status": "ok", "kcal": 133.2, "protein": 2.5, "carbs": 21.8, "fat": 4.0}
+{"id": "brand_clif", "valid": true, "status": "ok", "kcal": 96.9, "protein": 4.1, "carbs": 18.3, "fat": 1.6}
+{"id": "brand_snickers", "valid": true, "status": "ok", "kcal": 279.9, "protein": 4.3, "carbs": 35.1, "fat": 13.6}
+{"id": "brand_krispy_kreme", "valid": true, "status": "ok", "kcal": 312.8, "protein": 3.9, "carbs": 39.0, "fat": 16.8}
+{"id": "brand_pizza_hut_2", "valid": true, "status": "ok", "kcal": 657.7, "protein": 25.9, "carbs": 71.8, "fat": 29.5}
+{"id": "drink_oj_cup", "valid": true, "status": "ok", "kcal": 134.5, "protein": 0.5, "carbs": 33.4, "fat": 0.0}
+{"id": "drink_oj_12oz", "valid": true, "status": "ok", "kcal": 201.7, "protein": 0.7, "carbs": 50.1, "fat": 0.0}
+{"id": "drink_apple_juice_box", "valid": true, "status": "ok", "kcal": 114.1, "protein": 0.2, "carbs": 28.0, "fat": 0.3}
+{"id": "drink_beer_can", "valid": true, "status": "ok", "kcal": 153.3, "protein": 1.6, "carbs": 12.7, "fat": 0.0}
+{"id": "drink_beer_2", "valid": true, "status": "ok", "kcal": 306.2, "protein": 3.3, "carbs": 25.3, "fat": 0.0}
+{"id": "drink_beer_pint", "valid": true, "status": "ok", "kcal": 516.0, "protein": 5.5, "carbs": 42.6, "fat": 0.0}
+{"id": "drink_wine_2", "valid": true, "status": "ok", "kcal": 306.0, "protein": 0.3, "carbs": 9.4, "fat": 0.0}
+{"id": "drink_cola_can", "valid": true, "status": "ok", "kcal": 189.7, "protein": 0.0, "carbs": 49.5, "fat": 0.0}
+{"id": "drink_protein_shake", "valid": true, "status": "ok", "kcal": 78.4, "protein": 10.7, "carbs": 4.1, "fat": 2.1}
+{"id": "drink_smoothie", "valid": false, "error": "unreadable parse"}
+{"id": "zero_black_coffee", "valid": true, "status": "ok", "kcal": 0.3, "protein": 0.0, "carbs": 0.0, "fat": 0.0}
+{"id": "zero_water_bottle", "valid": true, "status": "ok", "kcal": 172.4, "protein": 0.0, "carbs": 44.6, "fat": 0.0}
+{"id": "zero_diet_coke", "valid": true, "status": "ok", "kcal": 5.0, "protein": 0.6, "carbs": 0.6, "fat": 0.0}
+{"id": "zero_tea", "valid": true, "status": "ok", "kcal": 2.4, "protein": 0.0, "carbs": 0.7, "fat": 0.0}
+{"id": "zero_creatine", "valid": true, "status": "ok", "resolved": false}
+{"id": "zero_espresso", "valid": true, "status": "ok", "kcal": 10.8, "protein": 0.1, "carbs": 2.0, "fat": 0.2}
+{"id": "vague_rice_bowl", "valid": true, "status": "ok", "kcal": 168.0, "protein": 3.3, "carbs": 29.9, "fat": 4.1}
+{"id": "vague_cereal_bowl", "valid": true, "status": "ok", "kcal": 119.4, "protein": 1.3, "carbs": 24.6, "fat": 1.7}
+{"id": "vague_broccoli", "valid": false, "error": "unreadable parse"}
+{"id": "vague_some_grapes", "valid": false, "error": "unreadable parse"}
+{"id": "vague_turkey_wrap", "valid": true, "status": "ok", "kcal": 313.2, "protein": 17.2, "carbs": 31.5, "fat": 12.7}
+{"id": "vague_fries", "valid": false, "error": "unreadable parse"}
+{"id": "vague_snack_chips", "valid": true, "status": "ok", "kcal": 10.6, "protein": 0.1, "carbs": 1.1, "fat": 0.7}
+{"id": "vague_leftover_pizza", "valid": false, "error": "unreadable parse"}
+{"id": "vague_sushi", "valid": true, "status": "ok", "kcal": 28.2, "protein": 0.9, "carbs": 5.5, "fat": 0.2}
+{"id": "vague_eggs", "valid": true, "status": "ok", "kcal": 71.5, "protein": 6.2, "carbs": 0.5, "fat": 5.0}
+{"id": "vague_big_salad", "valid": true, "status": "ok", "resolved": false}
+{"id": "vague_ramen", "valid": true, "status": "ok", "kcal": 311.1, "protein": 17.5, "carbs": 34.2, "fat": 11.2}
+{"id": "unk_skipped_breakfast", "valid": true, "status": "unknown"}
+{"id": "unk_target_intake", "valid": true, "status": "unknown"}
+{"id": "unk_food", "valid": true, "status": "unknown"}
+{"id": "unk_the_usual", "valid": true, "status": "unknown"}
+{"id": "unk_leftovers", "valid": true, "status": "unknown"}
+{"id": "unk_brunch", "valid": true, "status": "unknown"}
+{"id": "unk_cheat_meal", "valid": true, "status": "unknown"}
+{"id": "unk_nothing", "valid": true, "status": "unknown"}
+{"id": "unk_fasting", "valid": true, "status": "unknown"}
+{"id": "unk_takeout", "valid": true, "status": "unknown"}
+{"id": "unk_whatever", "valid": true, "status": "unknown"}

@@ -1,0 +1,23 @@
+{
+  "arm": "vllm:gemma-4-e2b",
+  "set": "dev",
+  "prompt_version": "r2-p2",
+  "catalog": "r2b-2",
+  "n": 112,
+  "cached": 113,
+  "called": 107,
+  "failed": 0,
+  "batches": [
+    {
+      "alias": "gemma-4-e2b",
+      "repo": "google/gemma-4-E2B-it",
+      "revision": "4adf15748de9e1a0097b6274cee9c15836c41c37",
+      "vllm": "0.34.0",
+      "gpu": "L4",
+      "load_s": 208.5,
+      "generate_s": 8.72,
+      "n": 107,
+      "wall_s": 224.3
+    }
+  ]
+}

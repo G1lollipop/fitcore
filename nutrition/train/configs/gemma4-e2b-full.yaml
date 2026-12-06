@@ -1,0 +1,16 @@
+# Full run: every train-v0.2 example, one epoch. About 110 L4-minutes from the pilot timing.
+run_name: gemma4-e2b-v02-full-1
+base_model: google/gemma-4-E2B-it
+base_revision: 4adf15748de9e1a0097b6274cee9c15836c41c37
+data_version: train-v0.2
+max_val_examples: 200
+seed: 20261203
+epochs: 1
+batch_size: 8
+grad_accum: 2
+learning_rate: 2.0e-4
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+max_length: 1024
+eval_steps: 100

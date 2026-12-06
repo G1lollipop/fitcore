@@ -1,0 +1,23 @@
+{
+  "arm": "vllm:qwen3.5-4b",
+  "set": "dev",
+  "prompt_version": "r2-p2",
+  "catalog": "r2b-2",
+  "n": 112,
+  "cached": 113,
+  "called": 110,
+  "failed": 0,
+  "batches": [
+    {
+      "alias": "qwen3.5-4b",
+      "repo": "Qwen/Qwen3.5-4B",
+      "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+      "vllm": "0.34.0",
+      "gpu": "L4",
+      "load_s": 60.2,
+      "generate_s": 18.31,
+      "n": 110,
+      "wall_s": 84.0
+    }
+  ]
+}

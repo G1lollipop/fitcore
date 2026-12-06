@@ -1,0 +1,25 @@
+{
+  "arm": "vllm:run:gemma4-e2b-sel-v3-full-1",
+  "set": "test",
+  "prompt_version": "r2-p2",
+  "parse_arm": "vllm:gemma-4-e2b",
+  "select_shots": "zero",
+  "catalog": "r3",
+  "n": 166,
+  "cached": 8,
+  "called": 147,
+  "failed": 0,
+  "batches": [
+    {
+      "alias": "run:gemma4-e2b-sel-v3-full-1",
+      "repo": "/runs/gemma4-e2b-sel-v3-full-1/merged",
+      "revision": null,
+      "vllm": "0.34.0",
+      "gpu": "L4",
+      "load_s": 115.3,
+      "generate_s": 7.65,
+      "n": 147,
+      "wall_s": 129.5
+    }
+  ]
+}
