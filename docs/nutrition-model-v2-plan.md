@@ -275,6 +275,14 @@ pipeline and still reproduce from their committed predictions.
 (84.8%). E4B beats E2B (+8.7%, p = 0.017); 9B is not distinguishable from E4B and generates about 3×
 slower. **R6.4 fine-tunes Gemma 4 E4B.** Details: `nutrition/eval/results/r6-2-size-ladder.md`.
 
+**R6.3 done (December 10, about $0.15).** selector-v4: v2's labels with mentions rewritten by
+Qwen3.5-9B the way people type them, guarded so a rewrite that changes the food, or drops a size word
+its portion depends on (owner's decision), keeps the original mention; examples rebuilt for the R6.0
+pipeline (canonical mention, quantity 1), one gold food per mention, and rewrites near any eval
+phrase dropped. 3,242 train (1,229 in new wording), 220 val. Spot check: 50 of 50 `ok` after two
+guard fixes; inherited R3 labels still include some wrong ones. Details:
+`nutrition/eval/results/r6-3-realistic-mentions.md`.
+
 **What would count as "the story went further":**
 - the fine-tuned selector beats its own untuned base on a fresh test set (R5 could not show this, p = 0.34), and
 - alone, it holds up on unseen phrasing (R5: 55%), or

@@ -1,0 +1,51 @@
+﻿source_id,kind,original_mention,rewrite,unit,gold_food,decision,comment
+selector-v1-train-006871,specific,reduced sugar whole chocolate milk,reduced sugar whole chocolate milk,cup,"Chocolate milk, reduced sugar, whole",ok,first pass: claude
+selector-v1-train-003791,specific,biscuit fast foods,fast food biscuits,,"Fast food, biscuit",ok,first pass: claude
+selector-v1-train-006067,specific,veal scallopini,veal scallopini,cup,Veal scallopini,ok,first pass: claude
+selector-v1-train-005874,specific,french fries fried potato from frozen,french fries fried potato from frozen,g,"Potato, french fries, from frozen, fried",ok,first pass: claude
+selector-v1-train-003124,generic,chicken skin,chicken skin,,"Chicken, NS as to part and cooking method, skin not eaten",ok,"first pass: claude. Rewrite unchanged; the inherited R3 label is wrong (chicken skin -> chicken, skin not eaten)."
+selector-v1-train-008468,specific,baby cooked carrots,cooked baby carrots,,"Carrots, cooked, from restaurant",ok,first pass: claude
+selector-v1-train-001788,generic,pecans,pecans,g,"Nuts, pecans",ok,first pass: claude
+selector-v1-train-005177,specific,cooked with butter or margarine frozen green beans,frozen green beans cooked with butter or margarine,cup,"Green beans, frozen, cooked with butter or margarine",ok,first pass: claude
+selector-v1-train-003893,specific,lemon pie filling,lemon pie filling,g,Lemon pie filling,ok,first pass: claude
+selector-v1-train-003569,specific,cooked with oil broccoli,broccoli cooked with oil,cup,"Broccoli, fresh, cooked with oil",ok,first pass: claude
+selector-v1-train-001349,generic,catfish,catfish,cup,"Fish, catfish, grilled",ok,first pass: claude
+selector-v1-train-004553,generic,ice cream candy bar,ice cream candy bar,g,Ice cream candy bar,ok,first pass: claude
+selector-v1-train-006723,specific,long grain brown rice,long grain brown rice,g,"Rice, brown, long grain, unenriched, raw",ok,first pass: claude
+selector-v1-train-008876,specific,steak lean only eaten,lean steak,g,"Pork, steak, lean only eaten",ok,first pass: claude
+selector-v1-train-001581,specific,steak lean ands fat eaten,lean and fat steak,strip,"Beef, steak, strip, lean and fat eaten",ok,first pass: claude
+selector-v1-train-007795,specific,sandwich of cheese croissant with egg and sausage,cheese croissant sandwich w/ egg and sausage,,"Fast foods, croissant, with egg, cheese, and sausage",ok,first pass: claude
+selector-v1-train-008149,generic,baked chicken,baked chicken,g,"Chicken, NS as to part, baked, broiled, or roasted, skin not eaten",ok,first pass: claude
+selector-v1-train-008882,specific,ambrosia,ambrosia,cup,Ambrosia,ok,first pass: claude
+selector-v1-train-008606,specific,vadas,vadas,,Vada,ok,first pass: claude
+selector-v1-train-002027,specific,whole wheat bagels,whole wheat bagels,,"Bagel, whole wheat",ok,first pass: claude
+selector-v1-train-005611,specific,brown and wild cooked rice,cooked brown and wild rice,cup,"Rice, brown and wild, cooked, no added fat",ok,first pass: claude
+selector-v1-train-006784,specific,chocolate-coated cookies with peanut butter filling,chocolate-coated cookies with peanut butter filling,,"Cookie, with peanut butter filling, chocolate-coated",ok,first pass: claude
+selector-v1-train-009635,none,perch,perch,,(none),ok,first pass: claude
+selector-v1-train-007161,specific,turkey nuggets,turkey nuggets,oz,"Turkey, nuggets",ok,first pass: claude
+selector-v1-train-000679,generic,pudding,pudding,cup,"Puddings, chocolate, ready-to-eat",ok,first pass: claude. Rewrite unchanged; the inherited label (chocolate pudding) is debatable.
+selector-v1-train-006304,generic,chow mein or chop suey,chow mein or chop suey,cup,"Chow mein or chop suey, NS as to type of meat, no noodles",ok,first pass: claude
+selector-v1-train-006895,specific,bagels of thick crust cheese white pizza with vegetables,bagels of thick crust cheese white pizza with vegetables,,"White pizza, cheese, with vegetables, thick crust",ok,first pass: claude. Rewrite ('... pizza bagels') named another food; per the owner's rule it keeps the original mention (REVIEWED_UNFAITHFUL).
+selector-v1-train-008042,generic,cress,cress,cup,"Cress, garden, cooked, boiled, drained, without salt",ok,first pass: claude
+selector-v1-train-000767,specific,beef hot dog,beef hot dog,cup,"Hot dog, beef",ok,first pass: claude
+selector-v1-train-003072,specific,frozen coffee drinks with whipped cream,frozen coffee drinks with whipped cream,small,"Frozen coffee drink, with whipped cream",ok,first pass: claude
+selector-v1-train-005846,generic,tomato sauce,tomato sauce,g,"Tomato sauce, canned, no salt added",ok,first pass: claude
+selector-v1-train-001322,specific,barley flour,barley flour,oz,"Flour, barley",ok,first pass: claude
+selector-v1-train-004234,generic,cape cod,cape cod,,Cape Cod,ok,first pass: claude
+selector-v1-train-004806,specific,whole milk ricotta cheese,whole milk ricotta,g,"Cheese, ricotta, whole milk",ok,first pass: claude
+selector-v1-train-005938,generic,mole sauce,mole sauce,tbsp,Mole sauce,ok,first pass: claude
+selector-v1-train-000098,specific,puerto rican style stewed salmon,puerto rican style stewed salmon,cup,"Stewed salmon, Puerto Rican style",ok,first pass: claude
+selector-v1-train-004834,specific,pork jerky,pork jerky,g,Pork jerky,ok,first pass: claude
+selector-v1-train-007041,generic,peas and carrots,peas and carrots,cup,"Peas and carrots, canned, cooked, no added fat",ok,first pass: claude
+selector-v1-train-004820,generic,caviar,caviar,oz,Caviar,ok,first pass: claude
+selector-v1-train-004055,generic,blueberry syrup,blueberry syrup,g,Blueberry syrup,ok,first pass: claude
+selector-v1-train-005365,generic,puffs,puffs,oz,"Cereal, plain puffs",ok,first pass: claude
+selector-v1-train-003465,generic,grilled pompano,grilled pompano,g,"Fish, pompano, grilled",ok,first pass: claude
+selector-v1-train-005130,generic,chard,chard,,"Chard, swiss, cooked, boiled, drained, without salt",ok,first pass: claude
+selector-v1-train-004065,specific,frozen cooked peas and carrots,frozen cooked peas and carrots,oz,"Peas and carrots, frozen, cooked, no added fat",ok,first pass: claude
+selector-v1-train-007170,generic,beef curry,beef curry,cup,Beef curry,ok,first pass: claude
+selector-v1-train-005020,generic,cheese spread,cheese spread,g,Ham and cheese spread,ok,first pass: claude. Rewrite unchanged; the inherited R3 label is wrong (cheese spread -> Ham and cheese spread).
+selector-v1-train-000434,generic,corn dog,corn dog,,"Corn dogs, frozen, prepared",ok,first pass: claude
+selector-v1-train-004410,generic,barbecue beef,bbq beef,oz,"Barbecue beef, no sauce",ok,first pass: claude
+selector-v1-train-004719,specific,each cheese and lettuce soft taco with beef,beef soft taco with cheese and lettuce,,"Fast foods, taco with beef, cheese and lettuce, soft",ok,first pass: claude
+selector-v1-train-007354,generic,beef and macaroni with cheese sauce,beef and macaroni with cheese,g,Beef and macaroni with cheese sauce,ok,first pass: claude
