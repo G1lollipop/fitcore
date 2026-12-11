@@ -329,7 +329,7 @@ def main() -> int:
     parser.add_argument("--backend", required=True, choices=["v1", "gemini", "vllm"])
     parser.add_argument("--model")
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--set", choices=["dev", "test"])
+    group.add_argument("--set", choices=["dev", "test", "v2-test"])
     group.add_argument("--candidates", choices=["dev", "test"])
     parser.add_argument("--limit", type=int, help="only the first N items (smoke runs)")
     parser.add_argument("--max-calls", type=int, help="stop calling the API after N new calls")

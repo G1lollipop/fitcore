@@ -5,9 +5,40 @@ Data, evaluation, training and serving for the model that turns one food phrase
 [`docs/nutrition-model-v2-plan.md`](../docs/nutrition-model-v2-plan.md). Every reported
 number must reproduce from a command in this file and a committed config.
 
-Status: **Phase 1** done (`phrases-v1` frozen 2026-12-03: 112 dev, 166 test); **Phase 2** baselines done
-([`eval/results/phase2-baselines.md`](eval/results/phase2-baselines.md)); **Phase 3**
-(template training data v0.1, see [`DATASHEET.md`](DATASHEET.md)). Nothing is trained or served yet.
+## Results (R5, `phrases-test`, run once, pre-registered)
+
+The v2 design: a model **picks** a USDA entry and a portion from retrieved candidates, and code
+**computes** grams and macros. Every number traces to a USDA row. A food the selector can't
+resolve falls back to Gemini's estimate, as Quick Log does today.
+
+| Arm (n = 138 scored phrases) | kcal in range [95% CI] |
+| --- | --- |
+| v1, production today (fine-tuned Qwen2.5-3B, direct macros) | 44.9% [36.9, 53.3] |
+| Untuned Qwen3.5-4B pipeline + Gemini fallback | 73.9% [66.0, 80.5] |
+| **P: LoRA Gemma 4 E2B selector + Gemini fallback (the candidate)** | **78.3% [70.7, 84.3]** |
+| Gemini 3.5 Flash-Lite answering directly | 82.6% [75.4, 88.0] |
+| Gemini as the selector in the same pipeline + fallback | 84.1% [77.0, 89.2] |
+
+- **Beats v1:** +33.3 points [+23.2, +42.8], McNemar p < 0.0001 (criterion 1 met).
+- **Does not ship:** the CI against Gemini reaches −11.6 points (limit −10), and counts scale
+  for 31 of 40 foods (limit 90%). The plan's rule says it doesn't ship, so production still runs v1.
+- **The LoRA itself is not shown to help:** +4.3 points over the untuned 4B pipeline, p = 0.34.
+  Alone, the selector falls to 55% on mentions phrased unlike its synthetic training data.
+- **What did help:** the architecture. Retrieve-select-compute plus an abstaining selector beats
+  direct-macro fine-tuning (Phase 4: 56% on dev, below the untuned model's 65%).
+
+Write-ups, in order: [phase 2 baselines](eval/results/phase2-baselines.md) ·
+[phase 4 direct fine-tunes](eval/results/phase4-first-runs.md) · [R1 retrieval](eval/results/r1-retrieval.md) ·
+[R2 pipeline](eval/results/r2-pipeline.md) · [R2b catalog](eval/results/r2b-catalog.md) ·
+[R3 selector data](eval/results/r3-selector-data.md) · [R4 selector runs](eval/results/r4-selector-pilot.md) ·
+[R5 pre-registration](eval/results/r5-preregistration.md) · [R5 test](eval/results/r5-test.md).
+Recorded Modal spend from Phase 4 through R5: about $5.30 (Phase 4 $1.70, R2–R2b $0.30, R4 $2.95, R5 $0.35).
+
+Reproduce the R5 table from the committed predictions (no model calls):
+
+```bash
+python -m eval.r5_report
+```
 
 ## Evaluation
 
@@ -93,6 +124,8 @@ On the Windows dev machine, add `-p no:cacheprovider --basetemp=<a new temp path
 | `common/schema.py` | Output contract (`Prediction`, `Item`), schema and prompt versions, JSON schema for constrained decoding |
 | `common/fdc.py` | FDC loaders and label computation |
 | `data/` | Download, food table (`foods.py`) and example generator (`make_examples.py`); `raw/` and `build/` are gitignored |
-| `eval/` | Frozen test sets, harness and scorer (Phase 1) |
-| `train/`, `serve/` | Modal training and vLLM serving (Phases 4–5) |
+| `pipeline/` | Retrieve (`retrieve.py`, hybrid BM25 + bge-small), select prompts (`prompts.py`), compute (`compute.py`, `quantity.py`), catalog and preference policy |
+| `eval/` | Frozen sets (`sets/`, hashes in `MANIFEST`), harness, scorers, pipeline runner (`pipeline_run.py`), R5 report |
+| `train/` | Modal LoRA SFT (`sft_modal.py`) and one config per run (`configs/`) |
+| `serve/` | vLLM batch inference on Modal (`bakeoff_modal.py`) |
 | `tests/` | Unit tests with tiny FDC fixtures |

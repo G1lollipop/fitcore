@@ -1,0 +1,2 @@
+# Frozen eval sets are checked by SHA-256 (eval/sets/MANIFEST): keep LF on every checkout.
+eval/sets/** text eol=lf

@@ -205,13 +205,76 @@ Details are in [`nutrition/eval/results/r3-selector-data.md`](../nutrition/eval/
 - **Criterion 3 fails on consistent choice,** not on arithmetic: "an egg" and "two eggs" get different entries, and some phrases get "none" answers.
 - Details are in [`r5-test.md`](../nutrition/eval/results/r5-test.md).
 
-Details are in [`nutrition/eval/results/r4-selector-pilot.md`](../nutrition/eval/results/r4-selector-pilot.md).
 
 ### What stays and what goes
 
 - **Stays:** the eval sets, `eval/run.py` and `eval/score.py` (the end-to-end score is the headline, so B0–B2 stay comparable), `data/foods.py` and the spec generator (they become the selector's data), `train/sft_modal.py`, the vLLM batch path, Phases 5–7.
 - **Goes:** training the model to emit macros (prompt `p1`, schema `v2.0` as a training target). It stays only as the "direct" baseline arm.
 - **Phase 7 (RL)** gets simpler rewards: a correct pick, a correct portion and a correct parse are exact matches against generated labels.
+
+## Revision, December 10: R6, a larger selector on realistic data
+
+**Goal:** see whether a larger selector closes the gap to Gemini, without repeating R4's mistake of
+reading in-distribution gains as real ones. Production keeps v1 until a candidate passes the
+criteria on a fresh test set.
+
+**Why size alone isn't the bet.** R5 traced most selector errors to the data, not to capacity:
+- alone, the LoRA selector drops to 55% on mentions phrased unlike its training data;
+- it matches words literally ("black coffee" → black tea);
+- three misses are pipeline bugs, not model errors.
+
+Size still matters at the margin. Untuned, Qwen3.5-4B beats Gemma 4 E2B (67.4% against 63.8%),
+and Gemini as the selector reaches 79.7% alone, which is the ceiling a selector can aim for.
+So R6 measures size untuned first, then fine-tunes the chosen size on better data.
+
+### Steps
+
+| Step | Work | Cost | Gate |
+| --- | --- | --- | --- |
+| R6.0 Fix the pipeline | Normalize unit plurals ("grams", "ounces"); pick one entry per food across counts (the same entry for "an egg" and "two eggs"); skip catalog entries without portions when a count is given. Regression tests for each. | $0 | tests pass; the R5 misses these caused are fixed |
+| R6.1 New sets | Draft `phrases-v2` test (~160 phrases, new specs, same categories) and `quantity-v2` (new foods), owner spot-check, freeze in MANIFEST **before any R6 model run**. `phrases-test` (used once, in R5) becomes the R6 dev set; old `phrases-dev` is retired. | $0 | frozen |
+| R6.2 Size ladder, untuned | Few-shot selector on R6 dev: Gemma 4 E2B and Qwen3.5-4B (have runs), **Gemma 4 E4B and Qwen3.5-9B** (new). Gemini as the selector is the reference. | ~$0.5 (9B on L40S) | pick the size to fine-tune by accuracy per dollar of serving |
+| R6.3 Realistic mentions | Rewrite selector-v2's mentions the way people type ("2 scrambled eggs", "a starbucks latte"), with the 9B model in one Modal batch; keep the labels. Add a consistency rule to the labels (one entry per food across counts). | ~$0.5 | spot-check 50 rewrites |
+| R6.4 Fine-tune | LoRA selector on the chosen size: a 1k pilot, then the full run. 4B fits an L4 in bf16 (~10 GB); 9B needs an L40S or QLoRA. | 4B ~$1.5–2; 9B ~$3–4 | beats its own untuned few-shot on R6 dev, alone |
+| R6.5 Test once | Pre-register, then run `phrases-v2` and `quantity-v2` once with criteria 1–3 unchanged, the seen/unseen split, and one secondary test: the fine-tune against its own untuned size. | ~$0.3 | criteria 1–3 |
+
+**Total:** about $3–7, inside one month of Modal's free credits. Each step over $2 is asked first.
+
+**R6.0 done (December 10, $0).** In `pipeline/compute.py` and `eval/pipeline_run.py` (pipeline
+version `r6.0`), with regression tests in `tests/test_pipeline.py`:
+- every unit spelling the parser returns ("grams", "ounces", "Tablespoons", "fluid ounces")
+  normalizes, so "200 grams" is a weight: R5's Qwen row `g_rice_200` recomputes from 40,764 kcal to 258;
+- retrieval and selection see a canonical mention ("egg" for "eggs", singular only when the catalog
+  has the word) and quantity 1, so a food gets the same entry and portion at every count;
+- candidates code can't weigh for the unit are dropped (Foundation "Eggs, Grade A, Large" for
+  "large egg"), unless none would be left.
+
+Checked with no model calls, on the rules arm (the only arm that runs without one): `quantity-v1`
+40/40 foods scale; `phrases-test` 74 → 81 in range (7 won, 0 lost); dev 57 → 61 (4 won, 0 lost).
+Side effect to watch: for "large egg" the Foundation whole egg is gone, so egg white and egg yolk now
+lead the candidates; "Egg, whole, raw" is still in the top 8. The R5 numbers came from the earlier
+pipeline and still reproduce from their committed predictions.
+
+**R6.1 frozen (December 10, $0).**
+- `phrases-v2`: 174 rows, all test (`eval/sets/v2/phrases-test.jsonl`, sha256 `a597bdf1…`). 5 of 162
+  food rows share a USDA food with phrases-v1, and no phrase is identical. Rules: 134 `fdc20`,
+  16 `span10`, 6 `near_zero`, 12 `unknown`, 6 `unscored`.
+- The owner's four decisions: the cheesecake slice and the medium smoothie are kept but `unscored`
+  (no single size is right); orange chicken (1 cup, 660 kcal) is approved as written; the hotcakes
+  phrase now says "without syrup or butter", matching its 340 kcal reference.
+- `quantity-v2`: 40 foods × 5 quantities, none in quantity-v1 (`eval/sets/quantity/quantity-v2.jsonl`,
+  sha256 `af4ddb1c…`).
+- `eval.build_sets` and `eval.quantity_set` now take `--version`. phrases-v1's drafts and quantity-v1
+  rebuild byte for byte. Every MANIFEST hash checks.
+- **Use:** R6.2–R6.4 choose models and settings on the R6 dev set (phrases-test v1) only. phrases-v2
+  and quantity-v2 are reserved for R6.5's single final run.
+
+**What would count as "the story went further":**
+- the fine-tuned selector beats its own untuned base on a fresh test set (R5 could not show this, p = 0.34), and
+- alone, it holds up on unseen phrasing (R5: 55%), or
+- with fallback, it meets criterion 2 against Gemini.
+
+A negative result is still reported, with the same tables.
 
 ## Decisions
 
@@ -547,11 +610,21 @@ About 10–15 hours a week:
 | Vague portions have no defensible label | Same rule as today: not scored |
 | Over-claiming again | Resume numbers come only from `docs/nutrition-model-eval.md`, each with its test set, n and CI |
 
-## What it gives the resume (fill in only after the numbers exist)
+## What it gives the resume (measured, R5)
 
-> Rebuilt FitCore's nutrition model after error analysis showed the old fine-tune ignored quantities (72 kcal for one to three eggs): LoRA-fine-tuned Qwen3.5-2B on 20k examples labeled from public-domain USDA data, then trained it with GRPO on rewards computed from those labels; in-range estimates rose from 6/14 to X/N (95% CI …) on held-out real inputs, against Gemini's Y/N.
+The original placeholders assumed a direct-macro fine-tune would win; it didn't. What R5 supports:
 
-> Served it with vLLM on Modal (JSON-constrained decoding, continuous batching, FP8): warm p95 from 7.4 s to X ms and cold starts from 20–60 s to X s, at $X per 1k requests.
+> Rebuilt FitCore's nutrition estimator after error analysis showed the production fine-tune
+> ignored quantities: a retrieve-select-compute pipeline over USDA FoodData Central (hybrid
+> BM25 + embedding retrieval, an LLM selector, macros computed in code) raised in-range calorie
+> estimates from 44.9% to 78.3% (+33 points, 95% CI [+23, +43], n = 138) on a held-out,
+> pre-registered test set.
+
+> Fine-tuned Gemma 4 E2B selectors with LoRA on Modal for about $3; showed by pre-registered test
+> that the fine-tune did not beat an untuned 4B model (p = 0.34) and traced the gap to synthetic
+> training mentions, so the candidate was not shipped.
+
+Serving numbers (latency, cold start, cost per 1k requests) come after Phase 5, if a candidate ships.
 
 Interview stories this creates:
 

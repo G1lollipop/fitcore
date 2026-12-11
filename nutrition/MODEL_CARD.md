@@ -1,8 +1,51 @@
 # Model card: FitCore nutrition model
 
-## v2
+## v2 candidate: `gemma4-e2b-sel-v2-full-1` (evaluated, **not shipped**)
 
-Not trained yet. See [`docs/nutrition-model-v2-plan.md`](../docs/nutrition-model-v2-plan.md).
+Plan: [`docs/nutrition-model-v2-plan.md`](../docs/nutrition-model-v2-plan.md). Test result:
+[`eval/results/r5-test.md`](eval/results/r5-test.md).
+
+### What it is
+
+A selector, not a nutrition model. It never outputs calories or macros.
+
+| Stage | Component |
+| --- | --- |
+| Parse | Untuned Gemma 4 E2B, few-shot prompt `r2-p2`: phrase → food mentions with quantity and unit |
+| Retrieve | Hybrid BM25 + bge-small over a USDA FoodData Central catalog (r3), top 8 |
+| Select | **This model:** LoRA (r 16, α 32) on `google/gemma-4-E2B-it` @ `4adf157`, picks one candidate and a portion, or answers "none" |
+| Compute | Code: grams from the USDA portion table or household defaults, macros = grams × per-gram USDA values |
+| Fallback | A phrase with any unresolved food takes Gemini 3.5 Flash-Lite's estimate, as Quick Log does |
+
+- **Training data:** selector-v2, 4,091 synthetic examples built from USDA descriptions and a code
+  labelling policy, rebalanced to 35% rank-1 answers and 16% "none"
+  ([`r3-selector-data.md`](eval/results/r3-selector-data.md), `data/rebalance_selector.py`).
+- **Training:** one epoch, lr 2e-4, batch 16 effective, max length 1,536, on one Modal L4, about $1.0.
+  Config: [`train/configs/gemma4-e2b-sel-v2-full-1.yaml`](train/configs/gemma4-e2b-sel-v2-full-1.yaml).
+- **License:** Gemma 4 is Apache 2.0; USDA data is CC0.
+
+### How it did (`phrases-test`, n = 138, pre-registered)
+
+| | kcal in range |
+| --- | --- |
+| With fallback (the candidate) | 78.3% [70.7, 84.3] |
+| Alone | 63.0% |
+| Alone, mentions unlike its training data | 55.4% |
+| v1 | 44.9% |
+| Gemini 3.5 Flash-Lite direct | 82.6% |
+
+Criteria 2 (not clearly worse than Gemini) and 3 (counts scale for ≥ 90% of foods) are not met,
+so it does not replace v1.
+
+### Known limitations
+
+- **Synthetic-to-real gap.** Training mentions are cut from USDA descriptions, so it matches words
+  literally ("black coffee" → black tea) and is weakest on everyday phrasing.
+- **Inconsistent choice across counts.** "an egg" and "two eggs" can get different USDA entries.
+- **Abstention.** It answers "none" for some common foods (mandarin, string cheese), which the
+  fallback then covers.
+- **Pipeline bugs, not model errors:** the plural unit "grams" isn't read as a weight, and Foundation
+  entries without portions give no weight.
 
 ## v1 (production since July 2026)
 

@@ -17,6 +17,10 @@ Options for a fine-tuned selector (R4):
 
 Every arm shares the retriever (top 8) and step 4, where code computes grams and macros.
 
+Since R6.0 (PIPELINE_VERSION "r6.0"), retrieval and selection see the canonical mention ("egg" for
+"eggs") and quantity 1, and candidates code can't weigh for the unit are dropped. The R5 numbers
+came from the earlier pipeline (commit 5f1f977) and reproduce from their committed predictions.
+
 Writes, under eval/results/predictions/:
   pipeline__<arm>__<set>.jsonl           scoreable by eval.score; "none" or no weight = no estimate
   pipeline__<arm>__<set>__fallback.jsonl the same, but a phrase with any unresolved food takes
@@ -32,8 +36,8 @@ import sys
 from pathlib import Path
 
 from eval.score import load_items
-from pipeline.catalog import CATALOG_VERSION
-from pipeline.compute import grams_for, household_grams, macros, rule_portion
+from pipeline.catalog import CATALOG_VERSION, catalog_words
+from pipeline.compute import canonical_mention, grams_for, household_grams, macros, rule_portion, weighable
 from pipeline.prompts import (
     MAX_CANDIDATES,
     PROMPT_VERSION,
@@ -48,6 +52,7 @@ from pipeline.retrieve import Retriever
 
 EVAL_DIR = Path(__file__).resolve().parent
 OUT_DIR = EVAL_DIR / "results" / "predictions"
+PIPELINE_VERSION = "r6.0"
 GEMINI_DIRECT = OUT_DIR / "gemini__gemini-3.5-flash-lite__{set}.jsonl"
 
 # The rule arm's only way to say "unknown": every word is a meal or goal word. Hand-written.
@@ -87,6 +92,16 @@ def parse_step(arm: str, llm, phrases: list[str]) -> list[dict | None]:
     return [read_parse(t) if t is not None else None for t in replies]
 
 
+def candidates_for(mention: str, unit: str | None, retriever, vocab: frozenset[str] | None = None):
+    """(canonical mention, top candidates) for one parsed food. Both depend only on the food and
+    the unit, never on the count, so "an egg" and "two eggs" get the same choice (R6.0). Candidates
+    code can't weigh for the unit are dropped, unless that would leave none."""
+    key = canonical_mention(mention, catalog_words() if vocab is None else vocab)
+    deep = [h.entry for h in retriever.search(key, 3 * MAX_CANDIDATES)]
+    cands = [c for c in deep if weighable(c, unit)][:MAX_CANDIDATES] or deep[:MAX_CANDIDATES]
+    return key, cands
+
+
 def select_step(arm: str, llm, queue: list[dict], few_shot: bool = True) -> None:
     """Fill each queued item's pick, portion and grams."""
     if arm == "rules":
@@ -94,11 +109,13 @@ def select_step(arm: str, llm, queue: list[dict], few_shot: bool = True) -> None
             top = it["_cands"][0] if it["_cands"] else None
             it["_sel"] = {"pick": 0 if top else None, "portion": None, "grams": None}
             if top is not None:
-                p = rule_portion(it["unit"], it["mention"], top)
+                p = rule_portion(it["unit"], it["_key"], top)
                 it["_sel"]["portion"] = top.portions.index(p) if p is not None else None
         return
     convs = [
-        select_messages(it["mention"], it["qty"], it["unit"], it["_cands"], few_shot=few_shot) for it in queue
+        # Quantity 1: the choice of food and portion must not depend on the count (R6.0).
+        select_messages(it["_key"], 1, it["unit"], it["_cands"], few_shot=few_shot)
+        for it in queue
     ]
     replies = llm.batch(convs)
     for it, text in zip(queue, replies, strict=True):
@@ -109,10 +126,10 @@ def select_step(arm: str, llm, queue: list[dict], few_shot: bool = True) -> None
 def run(
     arm: str, split: str, limit: int | None = None, parse_arm: str | None = None, few_shot: bool = True
 ) -> tuple[list[dict], dict]:
-    if split == "quantity":  # criterion 3: unlabelled, scored by eval.quantity_set
+    if split.startswith("quantity"):  # criterion 3: unlabelled, scored by eval.quantity_set
         from eval.quantity_set import load as load_quantity
 
-        items = load_quantity()[:limit]
+        items = load_quantity("quantity-v1" if split == "quantity" else split)[:limit]
     else:
         items = load_items(split, candidates=False)[:limit]
     llm = None if arm == "rules" else make_llm(arm)
@@ -127,15 +144,15 @@ def run(
         t["status"] = parsed["status"] if parsed else None
         t["items"] = []
         for p in parsed["items"] if parsed else []:
-            cands = [h.entry for h in retriever.search(p["mention"], MAX_CANDIDATES)]
-            it = {**p, "candidates": [c.fdc_id for c in cands], "_cands": cands}
+            key, cands = candidates_for(p["mention"], p["unit"], retriever)
+            it = {**p, "candidates": [c.fdc_id for c in cands], "_cands": cands, "_key": key}
             t["items"].append(it)
             queue.append(it)
         traces.append(t)
     select_step(arm, llm, queue, few_shot)
 
     for it in queue:
-        sel, cands = it.pop("_sel"), it.pop("_cands")
+        sel, cands, key = it.pop("_sel"), it.pop("_cands"), it.pop("_key")
         it["select_ok"] = sel is not None
         it["pick"] = it["portion"] = it["grams"] = None
         if sel is None or sel["pick"] is None:
@@ -146,7 +163,7 @@ def run(
         if arm == "rules":
             portion = entry.portions[pidx] if pidx is not None else None
         else:
-            shown = shown_portions(entry, it["mention"], it["unit"])
+            shown = shown_portions(entry, key, it["unit"])
             portion = shown[pidx] if pidx is not None and pidx < len(shown) else None
         portion_by = "model" if portion else None
         grams = grams_for(it["qty"], it["unit"], entry, portion, sel["grams"])
@@ -157,7 +174,7 @@ def run(
         if grams is None:
             # The selector named the food but no portion or weight ("2 bananas" -> portion null):
             # code takes the listed portion that names the unit, or a medium one, as the rule arm does.
-            portion = rule_portion(it["unit"], it["mention"], entry)
+            portion = rule_portion(it["unit"], key, entry)
             portion_by = "rule" if portion else None
             grams = grams_for(it["qty"], it["unit"], entry, portion, sel["grams"])
         it.update(
@@ -190,6 +207,7 @@ def run(
 
     meta = {
         "arm": arm,
+        "pipeline": PIPELINE_VERSION,
         "set": split,
         "prompt_version": PROMPT_VERSION if llm else "rules",
         "parse_arm": parse_arm,
@@ -230,7 +248,7 @@ def write_jsonl(path: Path, rows: list[dict]) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--arm", required=True)
-    ap.add_argument("--set", default="dev", choices=["dev", "test", "quantity"])
+    ap.add_argument("--set", default="dev", choices=["dev", "test", "quantity", "v2-test", "quantity-v2"])
     ap.add_argument("--limit", type=int)
     ap.add_argument("--parse-arm", help="take the parse step from this arm's (cached) replies")
     ap.add_argument("--zero-shot", action="store_true", help="select without the few-shot examples")

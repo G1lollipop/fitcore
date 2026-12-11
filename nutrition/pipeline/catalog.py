@@ -130,6 +130,13 @@ def load(path: Path = CATALOG_PATH) -> tuple[Entry, ...]:
     return tuple(out)
 
 
+@lru_cache(maxsize=1)
+def catalog_words() -> frozenset[str]:
+    """Every lowercase word in the catalog's descriptions and names (for ``canonical_mention``)."""
+    text = " ".join(f"{e.description} {e.name}" for e in load()).lower()
+    return frozenset(re.findall(r"[a-z0-9%]+", text))
+
+
 def main() -> None:
     entries = build()
     write(entries)

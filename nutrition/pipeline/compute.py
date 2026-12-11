@@ -10,6 +10,14 @@ Grams come from, in order:
 Before any of these, a portion named exactly like the user's unit wins over the unit synonyms
 ("a glass of wine" uses the wine's own glass, not a cup). The pipeline also applies
 ``household_grams`` (standard drink and bottle sizes) ahead of the selector's choice.
+
+R6.0 fixes three R5 misses here (eval/results/r5-test.md, "Known issues"):
+- ``norm_unit`` maps every spelling the parser can return ("grams", "ounces", "tablespoons",
+  "fluid ounces") to the canonical unit, so "200 grams of rice" is a weight, not 200 portions;
+- ``canonical_mention`` gives "egg" and "eggs" the same text, and the pipeline selects as if the
+  quantity were 1, so a food gets the same USDA entry and portion at every count;
+- ``weighable`` drops candidates code can't weigh for the unit (an entry with no portions, for a
+  count), so the selector can't pick an entry that yields no grams.
 """
 
 from __future__ import annotations
@@ -18,6 +26,7 @@ import re
 
 from data.foods import Portion
 from pipeline.catalog import Entry
+from pipeline.quantity import UNITS
 
 WEIGHT_G = {"g": 1.0, "kg": 1000.0, "oz": 28.3495, "lb": 453.592}
 VOLUME_ML = {"cup": 236.6, "tbsp": 14.79, "tsp": 4.93, "fl oz": 29.57, "ml": 1.0, "l": 1000.0}
@@ -25,6 +34,7 @@ VOLUME_ML = {"cup": 236.6, "tbsp": 14.79, "tsp": 4.93, "fl oz": 29.57, "ml": 1.0
 UNIT_SYNONYMS = {
     "glass": "cup", "mug": "cup", "pieces": "piece", "pc": "piece", "item": "piece",
     "tablespoon": "tbsp", "teaspoon": "tsp", "fluid ounce": "fl oz",
+    "gram": "g", "gm": "g", "kilogram": "kg", "kilo": "kg", "litre": "l", "millilitre": "ml",
 }  # fmt: skip
 SIZE_WORDS = ("extra large", "jumbo", "large", "medium", "small", "regular", "mini", "thick", "thin")
 
@@ -40,11 +50,34 @@ def _singular(w: str) -> str:
 
 
 def norm_unit(unit: str | None) -> str | None:
+    """Canonical unit: "grams" -> "g", "Tablespoons" -> "tbsp", "large eggs" -> "large egg"."""
     if not unit:
         return None
-    u = re.sub(r"\s+", " ", unit.lower().strip())
-    u = UNIT_SYNONYMS.get(u, u)
-    return " ".join(UNIT_SYNONYMS.get(w, _singular(w)) for w in u.split()) if u not in VOLUME_ML else u
+    u = re.sub(r"\s+", " ", unit.lower().strip().rstrip("."))
+    u = UNIT_SYNONYMS.get(u, UNITS.get(u, u))
+    if u in VOLUME_ML or u in WEIGHT_G:
+        return u
+    words = [UNITS.get(w, _singular(w)) for w in u.split()]
+    return " ".join(UNIT_SYNONYMS.get(w, w) for w in words)
+
+
+def canonical_mention(mention: str, vocab: frozenset[str]) -> str:
+    """One text per food whatever the count: "Eggs" and "egg" -> "egg", "cookies" -> "cookie".
+
+    A plural becomes its singular only when the catalog (``vocab``, from ``catalog_words``) has that
+    word: "cookies" -> "cookie" (not "cooky"), "peaches" -> "peach", while "hummus", "molasses"
+    and "asparagus" stay as they are.
+    """
+    out = []
+    for w in mention.lower().split():
+        forms = [w[:-1], w[:-2], _singular(w)] if w.endswith("s") and not w.endswith("ss") else []
+        out.append(next((f for f in forms if len(f) >= 3 and f in vocab), w))
+    return " ".join(out)
+
+
+def weighable(entry: Entry, unit: str | None) -> bool:
+    """Can code weigh ``unit`` of this entry? A weight always; anything else needs a USDA portion."""
+    return norm_unit(unit) in WEIGHT_G or bool(entry.portions)
 
 
 def _volume_portion(entry: Entry) -> Portion | None:

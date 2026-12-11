@@ -2,6 +2,7 @@
 
     python -m eval.quantity_set build                 # writes eval/sets/quantity/quantity-v1.jsonl
     python -m eval.quantity_set score PRED.jsonl      # criterion 3 on one prediction file
+    python -m eval.quantity_set build --version quantity-v2   # R6's set: 40 other foods
 
 40 common foods, each logged at ½, 1, 2, 3 and 4 units (200 phrases). There are no nutrition labels:
 the check is internal. A food passes when every one of its non-1 estimates is within ±10% of
@@ -22,7 +23,6 @@ import json
 from pathlib import Path
 
 EVAL_DIR = Path(__file__).resolve().parent
-SET_PATH = EVAL_DIR / "sets" / "quantity" / "quantity-v1.jsonl"
 QTYS = (0.5, 1, 2, 3, 4)
 TOLERANCE = 0.10
 PASS_SHARE = 0.90
@@ -73,6 +73,56 @@ FOODS = [
 ]
 
 
+# quantity-v2 (R6.1, written 2026-12-10 after R5): 40 foods in neither quantity-v1 nor most of
+# phrases-v1, same quantities and rule. Chosen from what people log, not from any model's output.
+FOODS_V2 = [
+    ("plum", "plum", "plums"),
+    ("apricot", "apricot", "apricots"),
+    ("tangerine", "tangerine", "tangerines"),
+    ("nectarine", "nectarine", "nectarines"),
+    ("dried_fig", "dried fig", "dried figs"),
+    ("medjool_date", "medjool date", "medjool dates"),
+    ("cherry_tomato", "cherry tomato", "cherry tomatoes"),
+    ("baby_carrot", "baby carrot", "baby carrots"),
+    ("hb_egg", "hard boiled egg", "hard boiled eggs"),
+    ("croissant", "croissant", "croissants"),
+    ("dinner_roll", "dinner roll", "dinner rolls"),
+    ("english_muffin", "english muffin", "english muffins"),
+    ("pita", "pita", "pitas"),
+    ("glazed_donut", "glazed donut", "glazed donuts"),
+    ("brownie", "brownie", "brownies"),
+    ("oreo", "oreo", "oreos"),
+    ("saltine", "saltine cracker", "saltine crackers"),
+    ("rice_cake", "rice cake", "rice cakes"),
+    ("graham_cracker", "graham cracker", "graham crackers"),
+    ("chicken_nugget", "chicken nugget", "chicken nuggets"),
+    ("fish_stick", "fish stick", "fish sticks"),
+    ("drumstick", "chicken drumstick", "chicken drumsticks"),
+    ("beef_taco", "beef taco", "beef tacos"),
+    ("sushi_piece", "piece of sushi", "pieces of sushi"),
+    ("swiss_slice", "slice of swiss cheese", "slices of swiss cheese"),
+    ("salami_slice", "slice of salami", "slices of salami"),
+    ("turkey_slice", "slice of deli turkey", "slices of deli turkey"),
+    ("french_toast", "slice of french toast", "slices of french toast"),
+    ("ear_corn", "ear of corn", "ears of corn"),
+    ("almond_milk_cup", "cup of almond milk", "cups of almond milk"),
+    ("greek_yogurt_cup", "cup of plain greek yogurt", "cups of plain greek yogurt"),
+    ("black_beans_cup", "cup of black beans", "cups of black beans"),
+    ("mashed_cup", "cup of mashed potatoes", "cups of mashed potatoes"),
+    ("chili_cup", "cup of chili", "cups of chili"),
+    ("quinoa_cup", "cup of cooked quinoa", "cups of cooked quinoa"),
+    ("ranch_tbsp", "tablespoon of ranch", "tablespoons of ranch"),
+    ("maple_tbsp", "tablespoon of maple syrup", "tablespoons of maple syrup"),
+    ("almond_butter_tbsp", "tablespoon of almond butter", "tablespoons of almond butter"),
+    ("mayo_tbsp", "tablespoon of mayonnaise", "tablespoons of mayonnaise"),
+    ("ice_cream_scoop", "scoop of vanilla ice cream", "scoops of vanilla ice cream"),
+]
+VERSIONS = {
+    "quantity-v1": (FOODS, EVAL_DIR / "sets" / "quantity" / "quantity-v1.jsonl"),
+    "quantity-v2": (FOODS_V2, EVAL_DIR / "sets" / "quantity" / "quantity-v2.jsonl"),
+}
+
+
 def phrase(one: str, many: str, q: float) -> str:
     article = "an" if one[0] in "aeiou" else "a"
     if q == 0.5:
@@ -82,9 +132,9 @@ def phrase(one: str, many: str, q: float) -> str:
     return f"{NUMBER[int(q)]} {many}"
 
 
-def build() -> list[dict]:
+def build(version: str = "quantity-v1") -> list[dict]:
     rows = []
-    for fid, one, many in FOODS:
+    for fid, one, many in VERSIONS[version][0]:
         for q in QTYS:
             rows.append({"id": f"qty_{fid}_{q:g}", "food": fid, "qty": q, "phrase": phrase(one, many, q)})
     return rows
@@ -98,7 +148,7 @@ def score(rows: list[dict], preds: dict[str, dict]) -> dict:
         return float(p["kcal"])
 
     foods, failures = {}, []
-    for fid, *_ in FOODS:
+    for fid in dict.fromkeys(r["food"] for r in rows):  # the set's own foods, in order
         mine = {r["qty"]: kcal(r) for r in rows if r["food"] == fid}
         one = mine.get(1)
         ratios = {
@@ -118,31 +168,38 @@ def score(rows: list[dict], preds: dict[str, dict]) -> dict:
     }
 
 
-def load() -> list[dict]:
-    return [json.loads(x) for x in SET_PATH.read_text(encoding="utf-8").splitlines() if x.strip()]
+def load(version: str = "quantity-v1") -> list[dict]:
+    path = VERSIONS[version][1]
+    return [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("build")
+    bp = sub.add_parser("build")
     sp = sub.add_parser("score")
     sp.add_argument("pred", type=Path)
+    for p in (bp, sp):
+        p.add_argument("--version", choices=list(VERSIONS), default="quantity-v1")
     args = ap.parse_args()
     if args.cmd == "build":
-        SET_PATH.parent.mkdir(parents=True, exist_ok=True)
-        with SET_PATH.open("w", encoding="utf-8", newline="\n") as fh:
-            for r in build():
+        path = VERSIONS[args.version][1]
+        if path.exists():
+            raise SystemExit(f"refusing to overwrite frozen {path.name}")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        rows = build(args.version)
+        with path.open("w", encoding="utf-8", newline="\n") as fh:
+            for r in rows:
                 fh.write(json.dumps(r) + "\n")
-        digest = hashlib.sha256(SET_PATH.read_bytes()).hexdigest()
-        print(f"{digest}  quantity/{SET_PATH.name}  quantity-v1  n={len(build())}")  # a MANIFEST line
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        print(f"{digest}  quantity/{path.name}  {args.version}  n={len(rows)}")  # a MANIFEST line
         return
     preds = {}
     for line in args.pred.read_text(encoding="utf-8").splitlines():
         if line.strip():
             p = json.loads(line)
             preds[p["id"]] = p
-    print(json.dumps(score(load(), preds), indent=2))
+    print(json.dumps(score(load(args.version), preds), indent=2))
 
 
 if __name__ == "__main__":

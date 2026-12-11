@@ -184,6 +184,8 @@ def load_items(split: str, candidates: bool) -> list[dict]:
     if candidates:
         rows = load_jsonl(EVAL_DIR / "drafts" / "phrases-candidates.jsonl")
         return [r for r in rows if r["split"] == split]
+    if split == "v2-test":  # phrases-v2, the R6 test set (eval/specs/phrases_v2.py)
+        return load_jsonl(EVAL_DIR / "sets" / "v2" / "phrases-test.jsonl")
     return load_jsonl(EVAL_DIR / "sets" / f"phrases-{split}.jsonl")
 
 
@@ -195,7 +197,7 @@ def score_file(items: list[dict], pred_path: Path) -> list[dict]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--set", choices=["dev", "test"])
+    group.add_argument("--set", choices=["dev", "test", "v2-test"])
     group.add_argument("--candidates", choices=["dev", "test"])
     parser.add_argument("--pred", type=Path, action="append", required=True)
     args = parser.parse_args()

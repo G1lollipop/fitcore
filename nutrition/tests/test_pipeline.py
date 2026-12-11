@@ -216,3 +216,79 @@ def test_strict_none_relatedness_catches_plurals_compounds_and_aliases():
     assert "frankfurter" in expand("hot dog")  # the alias words are added before matching
     assert related({"frankfurter"}, "Frankfurter, beef")
     assert not related({"rutabaga"}, "Jicama, raw")
+
+
+# R6.0: the three pipeline misses R5 listed as known issues (eval/results/r5-test.md).
+
+
+@pytest.mark.parametrize(
+    "unit, want",
+    [("grams", "g"), ("Gram", "g"), ("kilograms", "kg"), ("ounces", "oz"), ("oz.", "oz"), ("lbs", "lb"),
+     ("fluid ounces", "fl oz"), ("Tablespoons", "tbsp"), ("teaspoons", "tsp"), ("cups", "cup"),
+     ("milliliters", "ml"), ("glass", "cup"), ("large eggs", "large egg"), ("slices", "slice"), (None, None)],
+)  # fmt: skip
+def test_every_unit_spelling_normalizes(unit, want):
+    from pipeline.compute import norm_unit
+
+    assert norm_unit(unit) == want
+
+
+def test_plural_grams_is_a_weight_not_a_count_of_portions():
+    from pipeline.compute import grams_for
+
+    rice = _entry([("1 cup", 158.0, "cup", "measure")])
+    assert grams_for(200, "grams", rice, rice.portions[0]) == 200  # R5's g_rice_200 took 200 cups
+    assert grams_for(8, "ounces", rice) == pytest.approx(8 * 28.3495)
+    assert grams_for(2, "tablespoons", rice) == pytest.approx(2 * 14.79 / 236.6 * 158.0)
+
+
+def test_canonical_mention_singularizes_only_into_catalog_words():
+    from pipeline.compute import canonical_mention
+
+    vocab = frozenset({"egg", "cookie", "peach", "tomato", "fry", "french", "milk", "2%"})
+    assert canonical_mention("Eggs", vocab) == canonical_mention("egg", vocab) == "egg"
+    assert canonical_mention("cookies", vocab) == "cookie"  # not "cooky"
+    assert canonical_mention("peaches", vocab) == "peach"
+    assert canonical_mention("tomatoes", vocab) == "tomato"
+    assert canonical_mention("french fries", vocab) == "french fry"
+    assert canonical_mention("hummus", vocab) == "hummus"
+    assert canonical_mention("molasses", vocab) == "molasses"
+    assert canonical_mention("bus", vocab | {"b"}) == "bus"  # never a 1-2 letter stem
+
+
+class _FakeRetriever:
+    def __init__(self, entries):
+        self.entries, self.queries = entries, []
+
+    def search(self, mention, k):
+        from pipeline.retrieve import Hit
+
+        self.queries.append(mention)
+        return [Hit(e, 1.0) for e in self.entries[:k]]
+
+
+def test_one_food_gets_the_same_candidates_and_question_at_every_count():
+    from eval.pipeline_run import candidates_for
+    from pipeline.prompts import select_messages
+
+    egg = _entry([("1 large", 50.0, "large", "size")])
+    r = _FakeRetriever([egg])
+    vocab = frozenset({"egg"})
+    one = candidates_for("egg", None, r, vocab)
+    two = candidates_for("eggs", None, r, vocab)
+    assert one[0] == two[0] == "egg" and r.queries == ["egg", "egg"]
+    assert select_messages(one[0], 1, None, one[1], few_shot=False) == select_messages(
+        two[0], 1, None, two[1], few_shot=False
+    )
+
+
+def test_entries_without_portions_are_dropped_for_counts_but_kept_for_weights():
+    from eval.pipeline_run import candidates_for
+
+    no_portions = _entry([])  # like Foundation "Eggs, Grade A, Large"
+    egg = _entry([("1 large", 50.0, "large", "size")])
+    r = _FakeRetriever([no_portions, egg])
+    vocab = frozenset({"egg"})
+    assert candidates_for("large egg", "large", r, vocab)[1] == [egg]
+    assert candidates_for("egg", "g", r, vocab)[1] == [no_portions, egg]
+    assert candidates_for("egg", None, _FakeRetriever([no_portions]), vocab)[1] == [no_portions]

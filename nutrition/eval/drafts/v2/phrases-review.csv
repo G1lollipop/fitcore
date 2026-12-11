@@ -1,0 +1,175 @@
+﻿id,split,category,rule,phrase,reference,kcal_ref,kcal_range,note,check_label,decision,comment,ref_hash
+v2_brand_cfa_sandwich,test,brand,fdc20,chick fil a chicken sandwich,"1 × 1 sandwich = 187 g of CHICK-FIL-A, chicken sandwich [FDC 170790]",466,372–559,,,ok,first pass: claude,e5c85a2f7303
+v2_brand_egg_mcmuffin,test,brand,fdc20,egg mcmuffin,"1 × 1 sandwich = 126 g of McDONALD'S, Egg McMUFFIN [FDC 173307]",287,230–345,,,ok,first pass: claude,5f8eedce5438
+v2_brand_filet_o_fish,test,brand,fdc20,filet o fish,"1 × 1 sandwich = 134 g of McDONALD'S, FILET-O-FISH [FDC 170319]",378,302–453,,,ok,first pass: claude,47549d7178b0
+v2_brand_hotcakes,test,brand,fdc20,McDonald's hotcakes without syrup or butter,"1 × 3 hotcakes 5.3 oz = 149 g of McDONALD'S, Hotcakes (plain) [FDC 173299]",340,272–408,McDonald's serves hotcakes in threes. Owner review: phrase names plain hotcakes (340 kcal).,,ok,owner: phrase changed to name plain hotcakes; 340 kcal reference kept,653838ab2a02
+v2_brand_kfc_breast,test,brand,fdc20,kfc original recipe breast,"1 × 1 breast, with skin = 212 g of KFC, Fried Chicken, ORIGINAL RECIPE, Breast, meat and skin with breading [FDC 170744]",490,392–588,,,ok,first pass: claude,50ea6e6637a4
+v2_brand_kfc_drumstick_2,test,brand,fdc20,2 kfc drumsticks,"2 × 1 drumstick, with skin = 150 g of KFC, Fried Chicken, ORIGINAL RECIPE, Drumstick, meat and skin with breading [FDC 170745]",358,287–430,,,ok,first pass: claude,72acebe23cda
+v2_brand_mcchicken_no_mayo,test,brand,fdc20,mcchicken no mayo,"1 × 1 item = 138 g of McDONALD'S, McCHICKEN Sandwich (without mayonnaise) [FDC 173306]",331,265–397,,,ok,first pass: claude (replaced a phrase identical to phrases-v1),be84a5a9fe64
+v2_brand_mcd_hash_brown,test,brand,fdc20,mcdonalds hash brown,"1 × 1 serving 1 patty = 53 g of McDONALD'S, Hash Brown [FDC 173298]",144,115–172,,,ok,first pass: claude,7d94389a6dd5
+v2_brand_papa_johns_2,test,brand,fdc20,2 slices papa johns cheese pizza,"2 × 1 slice = 234 g of PAPA JOHN'S 14"" Cheese Pizza, Original Crust [FDC 173284]",608,487–730,,,ok,first pass: claude,de29cadbaec0
+v2_brand_subway_meatball,test,brand,fdc20,6 inch meatball sub from subway,"1 × 6 inch sub = 209 g of SUBWAY, meatball marinara sub on white bread (no toppings) [FDC 170708]",458,366–549,,,ok,first pass: claude,c08c6bdc96a6
+v2_brand_tb_bean_burrito,test,brand,fdc20,taco bell bean burrito,"1 × 1 each burrito = 185 g of TACO BELL, Bean Burrito [FDC 170734]",387,309–464,,,ok,first pass: claude,6d0824ba955a
+v2_brand_tb_soft_taco,test,brand,fdc20,taco bell soft taco,"1 × 1 each taco = 102 g of TACO BELL, Soft Taco with beef, cheese and lettuce [FDC 170333]",210,168–252,,,ok,first pass: claude,a12aabc3e23a
+v2_brand_wendys_fries,test,brand,fdc20,small wendys fries,"1 × 1 small Serving = 113 g of WENDY'S, french fries [FDC 170726]",340,272–408,,,ok,first pass: claude,ec2027e676d8
+v2_brand_wendys_jr,test,brand,fdc20,wendy's jr cheeseburger,"1 × 1 item = 129 g of WENDY'S, Jr. Hamburger, with cheese [FDC 170324]",330,264–396,,,ok,first pass: claude,178246b0725e
+v2_brand_wendys_nuggets_10,test,brand,fdc20,10 piece nuggets from wendys,"1 × 10 pieces = 142 g of WENDY'S, Chicken Nuggets [FDC 170725]",463,370–555,,,ok,first pass: claude,35be3e86c157
+v2_brand_whopper,test,brand,fdc20,whopper,"1 × 1 item = 291 g of BURGER KING, WHOPPER, no cheese [FDC 170727]",678,542–814,,,ok,first pass: claude,4d8fad818de9
+v2_brand_whopper_cheese,test,brand,fdc20,whopper with cheese,"1 × 1 item = 316 g of BURGER KING, WHOPPER, with cheese [FDC 170728]",790,632–948,,,ok,first pass: claude,9ae16327b104
+v2_count_apricot_5,test,count,fdc20,5 apricots,"5 × 1 apricot = 175 g of Apricots, raw [FDC 171697]",84,67–101,,,ok,first pass: claude,a5a8ad3082ad
+v2_count_baby_carrot_10,test,count,span10,10 baby carrots,"10 × [1 medium (100 g) to 1 large (150 g)] of Carrots, baby, raw [FDC 168568]",44,32–58,,,ok,first pass: claude,04660877773e
+v2_count_cherry_20,test,count,fdc20,20 cherries,"20 × 1 cherry = 164 g of Cherries, sweet, raw [FDC 171719]",103,83–124,,,ok,first pass: claude,1624d1f47bd3
+v2_count_cherry_tomato_12,test,count,fdc20,12 cherry tomatoes,"12 × 1 cherry = 204 g of Tomatoes, red, ripe, raw, year round average [FDC 170457]",37,29–44,,,ok,first pass: claude,789e4b410e74
+v2_count_date_2,test,count,fdc20,2 medjool dates,"2 × 1 date, pitted = 48 g of Dates, medjool [FDC 168191]",133,106–160,,,ok,first pass: claude,597372a8823c
+v2_count_fig_3,test,count,fdc20,3 dried figs,"3 × 1 fig = 25.2 g of Figs, dried, uncooked [FDC 174665]",63,50–75,,,ok,first pass: claude,7d98234584b4
+v2_count_fish_stick_6,test,count,fdc20,6 fish sticks,"6 × 1 stick (4"" x 1"" x 1/2"") = 168 g of Fish, fish sticks, frozen, prepared [FDC 174195]",465,372–558,,,ok,first pass: claude,5b8de5b7d896
+v2_count_hb_egg_2,test,count,fdc20,2 hard boiled eggs,"2 × 1 large = 100 g of Egg, whole, cooked, hard-boiled [FDC 173424]",155,124–186,,,ok,first pass: claude,4fa798ca3cb5
+v2_count_kiwi_2,test,count,fdc20,2 kiwis,"2 × 1 fruit (2"" dia) = 138 g of Kiwifruit, green, raw [FDC 168153]",84,67–101,,,ok,first pass: claude,b9ab2398c18c
+v2_count_nugget_4,test,count,fdc20,4 chicken nuggets,"4 × 1 nugget = 64 g of Chicken nuggets, NFS [FDC 2706092]",196,157–236,,,ok,first pass: claude,f89d92d68396
+v2_count_oreo_double_3,test,count,fdc20,3 double stuf oreos,"3 × 1 cookie = 39 g of Cookies, chocolate sandwich, with extra creme filling [FDC 172720]",194,155–233,,,ok,first pass: claude (replaced a phrase identical to phrases-v1),1c9fe22bf797
+v2_count_peach_1,test,count,span10,a peach,"1 × [1 small (2-1/2"" dia) (130 g) to 1 large (2-3/4"" dia) (175 g)] of Peaches, yellow, raw [FDC 169928]",59,46–75,,,ok,first pass: claude,6e5a6e3fd41f
+v2_count_peach_3,test,count,span10,3 peaches,"3 × [1 small (2-1/2"" dia) (390 g) to 1 large (2-3/4"" dia) (525 g)] of Peaches, yellow, raw [FDC 169928]",178,137–225,,,ok,first pass: claude,673802e35535
+v2_count_pear_1,test,count,span10,had a pear,"1 × [1 small (148 g) to 1 large (230 g)] of Pears, raw [FDC 169118]",108,76–144,,,ok,first pass: claude,29cc43a117b7
+v2_count_pistachio_15,test,count,fdc20,15 pistachios,"15 × 1 kernel = 10.5 g of Nuts, pistachio nuts, dry roasted, without salt added [FDC 170185]",60,48–72,,,ok,first pass: claude,f8fe00275f55
+v2_count_plum_2,test,count,fdc20,two plums,"2 × 1 fruit (2-1/8"" dia) = 132 g of Plums, raw [FDC 169949]",61,49–73,,,ok,first pass: claude,a3cee403cf50
+v2_count_rice_cake_2,test,count,fdc20,2 rice cakes,"2 × 1 cake = 18 g of Snacks, rice cakes, brown rice, plain, unsalted [FDC 170250]",70,56–84,,,ok,first pass: claude,b82d8d34ae18
+v2_count_saltine_6,test,count,fdc20,6 saltines,"6 × 1 cracker square = 18 g of Crackers, saltines (includes oyster, soda, soup) [FDC 172746]",75,60–90,,,ok,first pass: claude,df85b7303c0d
+v2_count_tangerine_4,test,count,span10,4 tangerines,"4 × [1 small (2-1/4"" dia) (304 g) to 1 large (2-3/4"" dia) (480 g)] of Tangerines, (mandarin oranges), raw [FDC 169105]",208,145–280,,,ok,first pass: claude,e1da60d312f7
+v2_dish_burger_rings,test,dish,fdc20,turkey burger w/ an order of onion rings,"1 × 1 sandwich = 145 g of Turkey or chicken burger, on white bun [FDC 2707018] + 1 × 1 fast food order = 120 g of Fried onion rings [FDC 2710055]",762,609–914,,,ok,first pass: claude,cec194d6eb7d
+v2_dish_burrito_bowl,test,dish,fdc20,chicken burrito bowl,"1 × 1 item, any size = 225 g of Burrito bowl, chicken [FDC 2708560]",362,290–435,,,ok,first pass: claude,4dca0e85d96a
+v2_dish_caesar_chicken,test,dish,fdc20,a chicken caesar salad,"1 × 1 salad = 286 g of Chicken or turkey caesar garden salad, chicken and/or turkey, lettuce, tomato, cheese, no dressing [FDC 2706818]",180,144–216,,,ok,first pass: claude,eee4028ef36e
+v2_dish_chicken_salad_sandwich,test,dish,fdc20,a chicken salad sandwich,1 × 1 regular = 180 g of Chicken salad sandwich on white [FDC 2706990],443,354–531,,,ok,first pass: claude,938eaec7abdf
+v2_dish_curry,test,dish,fdc20,1 cup chicken curry,1 × 1 cup = 240 g of Chicken curry [FDC 2706437],257,205–308,,,ok,first pass: claude,96c4bf4818d8
+v2_dish_eggs_swiss,test,dish,fdc20,2 hard boiled eggs and a slice of swiss,"2 × 1 large = 100 g of Egg, whole, cooked, hard-boiled [FDC 173424] + 1 × 1 slice (1 oz) = 28 g of Cheese, swiss [FDC 171251]",265,212–318,,,ok,first pass: claude,ab3aea187acf
+v2_dish_enchilada,test,dish,fdc20,a beef enchilada,"1 × 1 enchilada, any size = 150 g of Enchilada, beef [FDC 2708566]",286,229–344,,,ok,first pass: claude,7a6dde94fbb9
+v2_dish_grilled_cheese,test,dish,fdc20,grilled cheese sandwich,"1 × 1 sandwich = 116 g of Grilled cheese sandwich, NFS [FDC 2705801]",398,318–477,,,ok,first pass: claude,295ef19ff89a
+v2_dish_lo_mein_plate,test,dish,unscored,plate of lo mein,"2 × 1 cup = 400 g of Lo mein, NFS [FDC 2708798]",,,,,ok,first pass: claude,cdb2af7d8175
+v2_dish_orange_chicken,test,dish,fdc20,a cup of orange chicken,1 × 1 cup = 252 g of Orange chicken [FDC 2706443],660,528–792,,,ok,owner: approved as written (USDA reference matches the stated one-cup portion),a1b145f84099
+v2_dish_pad_thai_2,test,dish,fdc20,2 cups pad thai,"2 × 1 cup = 400 g of Pad Thai, NFS [FDC 2708804]",616,493–739,,,ok,first pass: claude,ce954baa37c8
+v2_dish_pho_bowl,test,dish,unscored,a bowl of pho,"2 × 1 cup = 490 g of Soup, pho, with meat [FDC 2707124]",,,,,ok,first pass: claude,a52ed02abfc1
+v2_dish_quesadilla,test,dish,fdc20,a cheese quesadilla,"1 × 1 full circle = 120 g of Quesadilla, cheese only [FDC 2708591]",379,303–455,,,ok,first pass: claude,9c8b883b64a5
+v2_dish_ramen_cup,test,dish,fdc20,cup of instant ramen,"1 × 1 individual container = 440 g of Soup, ramen noodles, water added [FDC 2709152]",290,232–348,,,ok,first pass: claude,7ac2fe1dbf7c
+v2_dish_shepherds_pie,test,dish,fdc20,an individual shepherd's pie,1 × 1 individual pie = 250 g of Shepherd's pie [FDC 2706594],308,246–369,,,ok,first pass: claude,43321eb64178
+v2_dish_tacos_2,test,dish,fdc20,2 beef tacos,"2 × 1 small/regular = 210 g of Taco, corn tortilla, beef, cheese [FDC 2708515]",523,418–627,,,ok,first pass: claude,b969470da611
+v2_dish_turkey_burger,test,dish,fdc20,turkey burger,"1 × 1 sandwich = 145 g of Turkey or chicken burger, on white bun [FDC 2707018]",339,271–407,,,ok,first pass: claude,6443bf34d7b2
+v2_dish_veggie_burger,test,dish,fdc20,veggie burger on a bun,"1 × 1 sandwich = 160 g of Veggie burger, on bun [FDC 2707481]",358,287–430,,,ok,first pass: claude,329fc8b8ebf6
+v2_drink_cappuccino,test,drink,span10,a cappuccino,"[1 × 1 cup (8 fl oz) = 240 g of Coffee, Cappuccino [FDC 2710472] to 1 × 1 small = 360 g of Coffee, Cappuccino [FDC 2710472]]",81,58–107,An 8 fl oz cup to a 12 fl oz small.,,ok,first pass: claude,2bed38283cb1
+v2_drink_choc_milk,test,drink,fdc20,glass of chocolate milk,"1 × 1 cup = 250 g of Milk, chocolate, fluid, commercial, reduced fat, with added calcium [FDC 173450]",195,156–234,,,ok,first pass: claude,0f6a7450311f
+v2_drink_coconut_water_12,test,drink,fdc20,12 oz coconut water,"12 × 1 fl oz (NFS) = 360 g of Coconut water, unsweetened [FDC 2707572]",65,52–78,,,ok,first pass: claude,59e45dee00da
+v2_drink_hot_choc,test,drink,fdc20,mug of hot chocolate,"1 × 1 cup = 248 g of Hot chocolate / cocoa, NFS [FDC 2705472]",179,143–214,,,ok,first pass: claude,8207de0effe6
+v2_drink_iced_latte_medium,test,drink,fdc20,medium iced latte,"1 × 1 medium = 480 g of Coffee, Iced Latte [FDC 2710431]",130,104–156,,,ok,first pass: claude,6b4c7fd785bb
+v2_drink_kefir,test,drink,fdc20,a cup of kefir,1 × 1 cup = 244 g of Kefir [FDC 2705394],127,102–152,,,ok,first pass: claude,42bab8dae1aa
+v2_drink_kombucha,test,drink,fdc20,a bottle of kombucha,"1 × 1 can or bottle (12 fl oz) = 372 g of Tea, kombucha [FDC 2710509]",60,48–71,,,ok,first pass: claude,b96dbabe8163
+v2_drink_lemonade_16,test,drink,fdc20,16oz lemonade,"16 × 1 fl oz (NFS) = 496 g of Lemonade, fruit juice drink [FDC 2710570]",228,183–274,,,ok,first pass: claude,db872f3f2c2b
+v2_drink_oat_milk,test,drink,fdc20,1 cup oat milk,1 × 1 cup = 244 g of Oat milk [FDC 2705412],110,88–132,,,ok,first pass: claude,3d7172bbe3ec
+v2_drink_smoothie_16,test,drink,fdc20,16 oz fruit smoothie,"16 × 1 fl oz = 432 g of Fruit smoothie, NFS [FDC 2705513]",285,228–342,,,ok,first pass: claude,8d707affb2bb
+v2_drink_soy_milk,test,drink,fdc20,1 cup soy milk,"1 × 1 cup = 243 g of Soymilk, original and vanilla, with added calcium, vitamins A and D [FDC 172456]",104,84–125,,,ok,first pass: claude,f62ea5586ac0
+v2_frac_cantaloupe_quarter,test,fraction,fdc20,a quarter of a cantaloupe,"0.25 × 1 medium melon = 137.5 g of Cantaloupe, raw [FDC 2709226]",52,42–63,,,ok,first pass: claude,850a349b922c
+v2_frac_cinnamon_roll_half,test,fraction,span10,half a cinnamon roll,"0.5 × [1 small (27 g) to 1 large (76.5 g)] of Roll, sweet, cinnamon bun, frosted [FDC 2707668]",234,110–380,,,ok,first pass: claude,9fb71d85097f
+v2_frac_corn_flakes,test,fraction,fdc20,3/4 cup corn flakes,"0.75 × 1 cup = 22.5 g of Cereal, corn flakes, plain [FDC 2708453]",82,66–99,,,ok,first pass: claude,4f342d25ad8d
+v2_frac_croissant_half,test,fraction,fdc20,half a croissant,"0.5 × 1 croissant, medium = 28.5 g of Croissants, butter [FDC 174987]",116,93–139,,,ok,first pass: claude,34b479e99df6
+v2_frac_cucumber_half,test,fraction,fdc20,half a cucumber,"0.5 × 1 cucumber (8-1/4"") = 150.5 g of Cucumber, with peel, raw [FDC 168409]",23,18–27,,,ok,first pass: claude,589746d6db4f
+v2_frac_grapefruit_half,test,fraction,fdc20,half a grapefruit,"1 × 0.5 fruit (3-3/4"" dia) = 123 g of Grapefruit, raw, pink and red, all areas [FDC 174673]",52,41–62,,,ok,first pass: claude,58b0dc042eda
+v2_frac_pear_half,test,fraction,span10,half a pear,"0.5 × [1 small (74 g) to 1 large (115 g)] of Pears, raw [FDC 169118]",54,38–72,,,ok,first pass: claude,066c114a2b90
+v2_frac_quesadilla_half,test,fraction,fdc20,half a cheese quesadilla,"1 × 1 half circle = 60 g of Quesadilla, cheese only [FDC 2708591]",190,152–228,,,ok,first pass: claude,c5ee916aa8ff
+v2_frac_red_pepper_half,test,fraction,fdc20,half a red pepper,"0.5 × 1 medium (approx 2-3/4"" long, 2-1/2 dia.) = 59.5 g of Peppers, sweet, red, raw [FDC 170108]",16,12–19,,,ok,first pass: claude,dfc1c76d19a2
+v2_frac_tuna_sandwich_half,test,fraction,fdc20,1/2 a tuna sandwich,0.5 × 1 regular = 90 g of Tuna salad sandwich on white [FDC 2707034],196,157–235,,,ok,first pass: claude,f7c241845126
+v2_piece_banana_bread_2,test,piece,fdc20,2 slices of banana bread,"2 × 1 slice = 120 g of Bread, banana, prepared from recipe, made with margarine [FDC 174906]",391,313–469,,,ok,first pass: claude,31f4fb539859
+v2_piece_brownie_1,test,piece,span10,a brownie,"1 × [1 small or bite size (30 g) to 1 large (90 g)] of Cookie, brownie, without icing [FDC 2707904]",243,109–401,,,ok,first pass: claude,705de0c5777a
+v2_piece_bun_1,test,piece,fdc20,a hamburger bun,"1 × 1 roll 1 serving = 44 g of Rolls, hamburger or hotdog, plain [FDC 172796]",123,98–147,,,ok,first pass: claude,3b052f1f46e7
+v2_piece_cheesecake_1,test,piece,unscored,a slice of cheesecake,"1 × 1 piece/slice, any size = 175 g of Cheesecake, plain [FDC 2707861]",,,Owner review: home (~100-125 g) to restaurant (175 g) slices are all common: unscored.,,ok,"owner: keep, unscored (several common slice sizes are reasonable)",c510270a9abb
+v2_piece_cinnamon_roll_1,test,piece,span10,cinnamon roll,"1 × [1 small (54 g) to 1 large (153 g)] of Roll, sweet, cinnamon bun, frosted [FDC 2707668]",468,220–761,,,ok,first pass: claude,efcff8180071
+v2_piece_corn_1,test,piece,span10,1 ear of corn,"1 × [1 ear small (5-1/2"" to 6-1/2"" long) (89 g) to 1 ear large (7-3/4"" to 9"" long) (118 g)] of Corn, sweet, yellow, cooked, boiled, drained, without salt [FDC 169999]",99,77–125,,,ok,first pass: claude,1f3a6fb3bd16
+v2_piece_croissant_1,test,piece,span10,a croissant,"1 × [1 croissant, small (42 g) to 1 croissant, large (67 g)] of Croissants, butter [FDC 174987]",221,153–299,,,ok,first pass: claude,9d60f145dce9
+v2_piece_dinner_roll_1,test,piece,fdc20,1 dinner roll,"1 × 1 roll (1 oz) = 28 g of Rolls, dinner, plain, commercially prepared (includes brown-and-serve) [FDC 172793]",87,69–104,,,ok,first pass: claude,bccfbd600eb1
+v2_piece_donut_1,test,piece,span10,a glazed donut,"[1 × 1 doughnut, medium (3-1/4"" dia) = 60 g of Doughnuts, yeast-leavened, glazed, unenriched (includes honey buns) [FDC 175062] to 1 × 1 doughnut, large (approx 4-1/4"" dia) = 75 g of Doughnuts, yeast-leavened, glazed, enriched (includes honey buns) [FDC 172758]]",279,218–347,,,ok,first pass: claude,5f6a343b0e4a
+v2_piece_drumstick_2,test,piece,fdc20,2 roasted chicken drumsticks,"2 × 1 drumstick with skin (yield from 1 lb ready-to-cook chicken) = 210 g of Chicken, broilers or fryers, drumstick, meat and skin, cooked, roasted [FDC 173612]",401,321–481,,,ok,first pass: claude,1c7771334faf
+v2_piece_french_toast_2,test,piece,fdc20,2 pieces of french toast,"2 × 1 slice, any size = 130 g of French toast, NFS [FDC 2708331]",355,284–426,,,ok,first pass: claude,e2673ea5e3c1
+v2_piece_jerky_2,test,piece,fdc20,2 pieces of beef jerky,"2 × 1 piece, large = 40 g of Snacks, beef jerky, chopped and formed [FDC 167536]",164,131–197,,,ok,first pass: claude,cfc057ba36b7
+v2_piece_lasagna_1,test,piece,fdc20,a piece of lasagna,"1 × 1 piece (1/6 of 8"" square, approx 2-1/2"" x 4"") = 206 g of Lasagna with meat [FDC 2708750]",286,229–344,,,ok,first pass: claude,d98587bd5238
+v2_piece_pita_1,test,piece,span10,1 pita,"1 × [1 pita, small  (4"" dia) (28 g) to 1 pita, large (6-1/2"" dia) (60 g)] of Bread, pita, white, enriched [FDC 174915]",121,69–182,,,ok,first pass: claude,ecb348ffba9e
+v2_piece_provolone_1,test,piece,fdc20,a slice of provolone,"1 × 1 slice (1 oz) = 28 g of Cheese, provolone [FDC 170850]",98,79–118,,,ok,first pass: claude,9ed1630bfbda
+v2_piece_salami_2,test,piece,fdc20,2 slices of salami,"2 × 1 slice, NFS = 56 g of Salami, NFS [FDC 2706195]",212,169–254,,,ok,first pass: claude,8911e1b61cea
+v2_piece_soft_pretzel_1,test,piece,span10,a soft pretzel,"1 × [1 small (62 g) to 1 large (143 g)] of Pretzels, soft [FDC 169064]",346,189–532,,,ok,first pass: claude,ec37eac7527c
+v2_piece_sushi_3,test,piece,fdc20,3 pieces of sushi,"3 × 1 piece = 90 g of Sushi, NFS [FDC 2708959]",85,68–102,,,ok,first pass: claude,687594842696
+v2_piece_swiss_2,test,piece,fdc20,2 slices swiss cheese,"2 × 1 slice (1 oz) = 56 g of Cheese, swiss [FDC 171251]",220,176–264,,,ok,first pass: claude,14dfed7ac45a
+v2_size_cappuccino_large,test,size,fdc20,a large cappuccino,"1 × 1 large = 600 g of Coffee, Cappuccino [FDC 2710472]",162,130–194,,,ok,first pass: claude,0fd3351326bf
+v2_size_corn_small,test,size,fdc20,a small ear of corn,"1 × 1 ear small (5-1/2"" to 6-1/2"" long) = 89 g of Corn, sweet, yellow, cooked, boiled, drained, without salt [FDC 169999]",85,68–102,,,ok,first pass: claude,c83e504406a7
+v2_size_croissant_large,test,size,fdc20,a large croissant,"1 × 1 croissant, large = 67 g of Croissants, butter [FDC 174987]",272,218–326,,,ok,first pass: claude,996b881fc8df
+v2_size_donut_jumbo,test,size,fdc20,a jumbo glazed donut,"1 × 1 jumbo (approx 6"" dia) = 157 g of Doughnuts, yeast-leavened, glazed, enriched (includes honey buns) [FDC 172758]",661,529–793,,,ok,first pass: claude,e51921f96754
+v2_size_iced_latte_small,test,size,fdc20,small iced latte,"1 × 1 small = 360 g of Coffee, Iced Latte [FDC 2710431]",97,78–117,,,ok,first pass: claude,61acfec39311
+v2_size_peach_large,test,size,fdc20,a large peach,"1 × 1 large (2-3/4"" dia) = 175 g of Peaches, yellow, raw [FDC 169928]",68,55–82,,,ok,first pass: claude,0da3d1044c15
+v2_size_pear_small,test,size,fdc20,small pear,"1 × 1 small = 148 g of Pears, raw [FDC 169118]",84,68–101,,,ok,first pass: claude,c651a4ef49f8
+v2_size_pickle_large_3,test,size,fdc20,3 large dill pickles,"3 × 1 large (4"" long) = 405 g of Pickles, cucumber, dill or kosher dill [FDC 168558]",49,39–58,,,ok,first pass: claude,c02aeecefde5
+v2_size_pretzel_large,test,size,fdc20,large soft pretzel,"1 × 1 large = 143 g of Pretzels, soft [FDC 169064]",483,387–580,,,ok,first pass: claude,cc5e67a9e452
+v2_size_red_pepper_large,test,size,fdc20,1 large red bell pepper,"1 × 1 large (2-1/4 per pound, approx 3-3/4"" long, 3"" dia.) = 164 g of Peppers, sweet, red, raw [FDC 170108]",43,34–51,,,ok,first pass: claude,58ed812c4780
+v2_size_smoothie_medium,test,size,unscored,a medium fruit smoothie,"1 × 1 medium = 864 g of Fruit smoothie, NFS [FDC 2705513]",,,Owner review: a medium smoothie has no consistent volume across shops: unscored.,,ok,"owner: keep, unscored ('medium' has no consistent volume across shops)",da0e295d9119
+v2_size_tangerine_medium,test,size,fdc20,a medium tangerine,"1 × 1 medium (2-1/2"" dia) = 88 g of Tangerines, (mandarin oranges), raw [FDC 169105]",47,37–56,,,ok,first pass: claude,5f28c3789dd9
+v2_size_tomato_medium,test,size,fdc20,a medium tomato,"1 × 1 medium whole (2-3/5"" dia) = 123 g of Tomatoes, red, ripe, raw, year round average [FDC 170457]",22,18–27,,,ok,first pass: claude,49fce2625735
+v2_supp_fish_oil,test,supplement,fdc20,1 tbsp fish oil,"1 × 1 tbsp = 13.6 g of Fish oil, salmon [FDC 172343]",123,98–147,,,ok,first pass: claude,10673f3b6c0d
+v2_supp_soy_protein,test,supplement,fdc20,1 scoop soy protein,"1 × 1 scoop = 45 g of Beverages, Protein powder soy based [FDC 173181]",175,140–210,,,ok,first pass: claude,58415a18338b
+v2_supp_soy_protein_half,test,supplement,fdc20,half a scoop of soy protein powder,"0.5 × 1 scoop = 22.5 g of Beverages, Protein powder soy based [FDC 173181]",87,70–105,,,ok,first pass: claude,7d773f4e1e96
+v2_unknown_cheat,test,unknown,unknown,cheat meal lol,,,,,,ok,first pass: claude,d81bde19e39f
+v2_unknown_fasting,test,unknown,unknown,"intermittent fasting, nothing yet",,,,,,ok,first pass: claude (replaced a phrase identical to phrases-v1),2ceabc52d5db
+v2_unknown_friends,test,unknown,unknown,dinner with friends,,,,,,ok,first pass: claude,401a2579e14d
+v2_unknown_goal,test,unknown,unknown,hit my protein goal,,,,,,ok,first pass: claude,6cfa295e05fd
+v2_unknown_late,test,unknown,unknown,late night snack,,,,,,ok,first pass: claude,040246ec3e91
+v2_unknown_later,test,unknown,unknown,need to log dinner later,,,,,,ok,first pass: claude,d8f108bf19d3
+v2_unknown_post_workout,test,unknown,unknown,post workout,,,,,,ok,first pass: claude,bcf0915f410f
+v2_unknown_potluck,test,unknown,unknown,office potluck,,,,,,ok,first pass: claude (replaced a phrase identical to phrases-v1),3e36dff1d544
+v2_unknown_pre,test,unknown,unknown,pre workout snack,,,,,,ok,first pass: claude,3a6e409ddda0
+v2_unknown_same,test,unknown,unknown,same as yesterday,,,,,,ok,first pass: claude,62ae5eba92f7
+v2_unknown_skipped,test,unknown,unknown,skipped lunch,,,,,,ok,first pass: claude,6cc94f1bb7b3
+v2_unknown_usual,test,unknown,unknown,my usual,,,,,,ok,first pass: claude,9b4ddce3c7b8
+v2_vague_cherries,test,volume,unscored,a handful of cherries,"10 × 1 cherry = 82 g of Cherries, sweet, raw [FDC 171719]",,,,,ok,first pass: claude,bf9ce1e7008e
+v2_vague_trail_mix,test,volume,unscored,some trail mix,"1 × 1 package = 50 g of Trail mix, NFS [FDC 2707574]",,,,,ok,first pass: claude,641109b328f0
+v2_vol_almond_butter_2,test,volume,fdc20,2 tablespoons almond butter,2 × 1 tablespoon = 32 g of Almond butter [FDC 2707533],205,164–246,,,ok,first pass: claude,f5999ebf260c
+v2_vol_almond_milk,test,volume,fdc20,1 cup almond milk,"1 × 1 cup = 244 g of Almond milk, unsweetened [FDC 2705409]",37,29–44,,,ok,first pass: claude,698aeb77e990
+v2_vol_beef_stew,test,volume,fdc20,a cup of beef stew,"1 × 1 cup = 255 g of Stew, beef [FDC 2706592]",273,218–327,,,ok,first pass: claude,323a54dbbe5a
+v2_vol_chili_1_5,test,volume,fdc20,1.5 cups chili w/ beans,"1.5 × 1 cup = 363 g of Chili con carne with beans, canned entree [FDC 172097]",388,311–466,,,ok,first pass: claude,2f66c31c7778
+v2_vol_clam_chowder,test,volume,fdc20,cup of clam chowder,"1 × 1 cup = 254 g of Soup, clam chowder, new england, canned, ready-to-serve [FDC 174062]",201,161–241,,,ok,first pass: claude,adab86158f23
+v2_vol_coconut_oil,test,volume,fdc20,1 tbsp coconut oil,"1 × 1 tbsp = 13.6 g of Oil, coconut [FDC 171412]",121,97–146,,,ok,first pass: claude,11b8982b89fc
+v2_vol_coleslaw,test,volume,fdc20,a cup of coleslaw,1 × 1 cup = 220 g of Coleslaw [FDC 2709815],257,206–309,,,ok,first pass: claude,3b1153a9546a
+v2_vol_corn_flakes,test,volume,fdc20,1 cup of corn flakes,"1 × 1 cup = 30 g of Cereal, corn flakes, plain [FDC 2708453]",110,88–131,,,ok,first pass: claude,bb92dee07f3a
+v2_vol_couscous,test,volume,fdc20,1 cup cooked couscous,"1 × 1 cup, cooked = 157 g of Couscous, cooked [FDC 169700]",176,141–211,,,ok,first pass: claude,91f3a94efe1d
+v2_vol_edamame_half,test,volume,fdc20,1/2 cup edamame,"0.5 × 1 cup = 80 g of Edamame, cooked [FDC 2707436]",112,90–134,,,ok,first pass: claude,467bfab5a4b2
+v2_vol_feta_quarter,test,volume,fdc20,1/4 cup crumbled feta,"0.25 × 1 cup, crumbled = 37.5 g of Cheese, feta [FDC 173420]",99,80–119,,,ok,first pass: claude,bc9601961811
+v2_vol_guac_quarter,test,volume,fdc20,1/4 cup guacamole,"4 × 1 tablespoon = 60 g of Guacamole, NFS [FDC 2709307]",93,74–112,1/4 cup = 4 tbsp,,ok,first pass: claude,340ceec63a7c
+v2_vol_jam,test,volume,fdc20,a tablespoon of strawberry jam,1 × 1 tbsp = 20 g of Jams and preserves [FDC 169641],56,44–67,,,ok,first pass: claude,a993e3f935fb
+v2_vol_lo_mein,test,volume,fdc20,1 cup of lo mein,"1 × 1 cup = 200 g of Lo mein, NFS [FDC 2708798]",242,194–290,,,ok,first pass: claude,cb2b159599c3
+v2_vol_maple,test,volume,fdc20,1 tbsp maple syrup,"1 × 1 tbsp = 20 g of Syrups, maple [FDC 169661]",52,42–62,,,ok,first pass: claude,b622cda31132
+v2_vol_mashed,test,volume,span10,1 cup mashed potatoes,"[1 × 1 cup = 210 g of Potatoes, mashed, home-prepared, whole milk added [FDC 170493] to 1 × 1 cup = 229 g of Potatoes, mashed, ready-to-eat [FDC 169768]]",208,157–267,Homemade with whole milk to ready-to-eat.,,ok,first pass: claude,bc6642435a49
+v2_vol_mixed_nuts_quarter,test,volume,fdc20,1/4 cup mixed nuts,"0.25 × 1 cup = 34.2 g of Nuts, mixed nuts, dry roasted, with peanuts, with salt added [FDC 168599]",203,163–244,,,ok,first pass: claude,50b63300581d
+v2_vol_parmesan_2,test,volume,fdc20,2 tbsp grated parmesan,"2 × 1 tbsp = 10 g of Cheese, parmesan, grated [FDC 171247]",42,34–50,,,ok,first pass: claude,f46c1cfc040b
+v2_vol_pho_2,test,volume,fdc20,2 cups of beef pho,"2 × 1 cup = 490 g of Soup, pho, with meat [FDC 2707124]",377,302–453,,,ok,first pass: claude,af74de4862c6
+v2_vol_pineapple,test,volume,fdc20,a cup of pineapple chunks,"1 × 1 cup = 165 g of Pineapple, raw [FDC 2709260]",99,79–119,,,ok,first pass: claude,106ef45ac2b4
+v2_vol_potato_salad_half,test,volume,fdc20,1/2 cup potato salad,1 × 0.5 cup = 125 g of Potato salad with egg [FDC 173343],196,157–235,,,ok,first pass: claude,bda52e134f82
+v2_vol_ranch_2,test,volume,fdc20,2 tbsp ranch,"2 × 1 tablespoon = 30 g of Salad dressing, ranch dressing, regular [FDC 173592]",129,103–155,,,ok,first pass: claude,d50c7a8b1c8a
+v2_vol_sour_cream_2,test,volume,fdc20,2 tbsp sour cream,"2 × 1 tbsp = 24 g of Cream, sour, cultured [FDC 171257]",48,38–57,,,ok,first pass: claude,a5db36823ae4
+v2_vol_trail_mix_third,test,volume,fdc20,1/3 cup trail mix,"0.333333 × 1 cup = 46.7 g of Trail mix, NFS [FDC 2707574]",212,170–254,,,ok,first pass: claude,2d77193e9746
+v2_wt_almond_butter_20,test,weight,fdc20,20 grams of almond butter,20 g of Almond butter [FDC 2707533],128,103–154,,,ok,first pass: claude,01d5bfe60f38
+v2_wt_cashews_30,test,weight,fdc20,30g cashews,"30 g of Nuts, cashew nuts, dry roasted, with salt added [FDC 169421]",172,138–207,,,ok,first pass: claude,a0cf07e6f8ca
+v2_wt_cod_6oz,test,weight,fdc20,6 oz baked cod,"170.1 g of Fish, cod, Atlantic, cooked, dry heat [FDC 171956]",179,143–214,,,ok,first pass: claude,4c1d2c6d399d
+v2_wt_couscous_200,test,weight,fdc20,200 grams of cooked couscous,"200 g of Couscous, cooked [FDC 169700]",224,179–269,,,ok,first pass: claude,3736074f81d0
+v2_wt_edamame_120,test,weight,fdc20,120 g edamame,"120 g of Edamame, cooked [FDC 2707436]",168,134–202,,,ok,first pass: claude,d9e0d3aa94d5
+v2_wt_feta_50,test,weight,fdc20,50g feta,"50 g of Cheese, feta [FDC 173420]",132,106–159,,,ok,first pass: claude,80c8cdc626db
+v2_wt_greek_yogurt_150,test,weight,fdc20,150 grams greek yogurt w/ fruit,"150 g of Yogurt, Greek, whole milk, fruit [FDC 2705430]",171,137–205,,,ok,first pass: claude,d84d99ea5d1a
+v2_wt_ground_turkey_4oz,test,weight,fdc20,4oz ground turkey,"113.4 g of Turkey, Ground, cooked [FDC 171506]",230,184–276,,,ok,first pass: claude,f76f79a9e321
+v2_wt_jerky_1oz,test,weight,fdc20,1 oz beef jerky,"28.3 g of Snacks, beef jerky, chopped and formed [FDC 167536]",116,93–139,,,ok,first pass: claude,2bca3b1a1959
+v2_wt_lasagna_200,test,weight,fdc20,200g lasagna,200 g of Lasagna with meat [FDC 2708750],278,222–334,,,ok,first pass: claude,a713a45abcab
+v2_wt_pepperoni_2oz,test,weight,fdc20,2 ounces of pepperoni,"56.7 g of Pepperoni, NFS [FDC 2706185]",286,229–343,,,ok,first pass: claude,2fa81ce2f63b
+v2_wt_pineapple_300,test,weight,fdc20,300g pineapple,"300 g of Pineapple, raw [FDC 2709260]",180,144–216,,,ok,first pass: claude,e46d8ed165ae
+v2_wt_pistachios_1oz,test,weight,fdc20,1 oz pistachios,"28.3 g of Nuts, pistachio nuts, dry roasted, without salt added [FDC 170185]",162,130–194,,,ok,first pass: claude,54558dd38cff
+v2_wt_pork_tenderloin_85,test,weight,fdc20,85 g pork tenderloin,"85 g of Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted [FDC 168250]",122,97–146,,,ok,first pass: claude,a13c8f1d1ca7
+v2_wt_ribeye_8oz,test,weight,fdc20,8oz ribeye,"226.8 g of Beef, steak, ribeye, NS as to fat eaten [FDC 2705828]",590,472–708,,,ok,first pass: claude,cec9d39fdf76
+v2_wt_smoked_salmon_3oz,test,weight,fdc20,3 oz smoked salmon,"85 g of Fish, salmon, chinook, smoked [FDC 173687]",99,80–119,,,ok,first pass: claude,b35edd58bce2
+v2_wt_sunflower_40,test,weight,fdc20,40g sunflower seeds,"40 g of Seeds, sunflower seed kernels, dry roasted, without salt [FDC 170563]",233,186–279,,,ok,first pass: claude,32e625e2ddb9
+v2_wt_tempeh_100,test,weight,fdc20,100g tempeh,100 g of Tempeh [FDC 174272],192,154–230,,,ok,first pass: claude,3b8c1b0df959
+v2_wt_tilapia_150,test,weight,fdc20,150g tilapia,"150 g of Fish, tilapia, cooked, dry heat [FDC 175177]",192,154–230,,,ok,first pass: claude,93e4cd97b173
+v2_wt_trail_mix_35,test,weight,fdc20,35 g trail mix,"35 g of Trail mix, NFS [FDC 2707574]",159,127–191,,,ok,first pass: claude,766c494c647b
+v2_zero_celery,test,zero,near_zero,a stalk of celery,"1 × 1 stalk, medium (7-1/2"" - 8"" long) = 40 g of Celery, raw [FDC 169988]",6,0–10,,,ok,first pass: claude,15f2f275ef66
+v2_zero_espresso,test,zero,near_zero,a shot of espresso,"1 × 1 fl oz = 30 g of Coffee, espresso [FDC 2710378]",3,0–10,,,ok,first pass: claude,fdfe812472c5
+v2_zero_green_tea,test,zero,near_zero,cup of green tea,"1 × 1 cup = 245 g of Beverages, tea, green, brewed, regular [FDC 171917]",2,0–10,,,ok,first pass: claude,2a94dc4c48bf
+v2_zero_iced_coffee,test,zero,near_zero,"medium iced coffee, black","1 × 1 medium = 480 g of Iced Coffee, brewed [FDC 2710428]",5,0–10,,,ok,first pass: claude,d6885e6152e7
+v2_zero_pickle_spear,test,zero,near_zero,a pickle spear,"1 × 1 spear, small = 35 g of Pickles, cucumber, dill or kosher dill [FDC 168558]",4,0–10,,,ok,first pass: claude,da75abc14ba2
+v2_zero_sparkling,test,zero,near_zero,can of sparkling water,"1 × 1 can (12 fl oz) = 360 g of Water, carbonated, plain [FDC 2710539]",,0–10,,,ok,first pass: claude,8c191066cca1

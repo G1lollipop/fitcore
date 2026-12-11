@@ -1,0 +1,200 @@
+{"id": "qty_plum_0.5", "food": "plum", "qty": 0.5, "phrase": "half a plum"}
+{"id": "qty_plum_1", "food": "plum", "qty": 1, "phrase": "a plum"}
+{"id": "qty_plum_2", "food": "plum", "qty": 2, "phrase": "two plums"}
+{"id": "qty_plum_3", "food": "plum", "qty": 3, "phrase": "three plums"}
+{"id": "qty_plum_4", "food": "plum", "qty": 4, "phrase": "four plums"}
+{"id": "qty_apricot_0.5", "food": "apricot", "qty": 0.5, "phrase": "half an apricot"}
+{"id": "qty_apricot_1", "food": "apricot", "qty": 1, "phrase": "an apricot"}
+{"id": "qty_apricot_2", "food": "apricot", "qty": 2, "phrase": "two apricots"}
+{"id": "qty_apricot_3", "food": "apricot", "qty": 3, "phrase": "three apricots"}
+{"id": "qty_apricot_4", "food": "apricot", "qty": 4, "phrase": "four apricots"}
+{"id": "qty_tangerine_0.5", "food": "tangerine", "qty": 0.5, "phrase": "half a tangerine"}
+{"id": "qty_tangerine_1", "food": "tangerine", "qty": 1, "phrase": "a tangerine"}
+{"id": "qty_tangerine_2", "food": "tangerine", "qty": 2, "phrase": "two tangerines"}
+{"id": "qty_tangerine_3", "food": "tangerine", "qty": 3, "phrase": "three tangerines"}
+{"id": "qty_tangerine_4", "food": "tangerine", "qty": 4, "phrase": "four tangerines"}
+{"id": "qty_nectarine_0.5", "food": "nectarine", "qty": 0.5, "phrase": "half a nectarine"}
+{"id": "qty_nectarine_1", "food": "nectarine", "qty": 1, "phrase": "a nectarine"}
+{"id": "qty_nectarine_2", "food": "nectarine", "qty": 2, "phrase": "two nectarines"}
+{"id": "qty_nectarine_3", "food": "nectarine", "qty": 3, "phrase": "three nectarines"}
+{"id": "qty_nectarine_4", "food": "nectarine", "qty": 4, "phrase": "four nectarines"}
+{"id": "qty_dried_fig_0.5", "food": "dried_fig", "qty": 0.5, "phrase": "half a dried fig"}
+{"id": "qty_dried_fig_1", "food": "dried_fig", "qty": 1, "phrase": "a dried fig"}
+{"id": "qty_dried_fig_2", "food": "dried_fig", "qty": 2, "phrase": "two dried figs"}
+{"id": "qty_dried_fig_3", "food": "dried_fig", "qty": 3, "phrase": "three dried figs"}
+{"id": "qty_dried_fig_4", "food": "dried_fig", "qty": 4, "phrase": "four dried figs"}
+{"id": "qty_medjool_date_0.5", "food": "medjool_date", "qty": 0.5, "phrase": "half a medjool date"}
+{"id": "qty_medjool_date_1", "food": "medjool_date", "qty": 1, "phrase": "a medjool date"}
+{"id": "qty_medjool_date_2", "food": "medjool_date", "qty": 2, "phrase": "two medjool dates"}
+{"id": "qty_medjool_date_3", "food": "medjool_date", "qty": 3, "phrase": "three medjool dates"}
+{"id": "qty_medjool_date_4", "food": "medjool_date", "qty": 4, "phrase": "four medjool dates"}
+{"id": "qty_cherry_tomato_0.5", "food": "cherry_tomato", "qty": 0.5, "phrase": "half a cherry tomato"}
+{"id": "qty_cherry_tomato_1", "food": "cherry_tomato", "qty": 1, "phrase": "a cherry tomato"}
+{"id": "qty_cherry_tomato_2", "food": "cherry_tomato", "qty": 2, "phrase": "two cherry tomatoes"}
+{"id": "qty_cherry_tomato_3", "food": "cherry_tomato", "qty": 3, "phrase": "three cherry tomatoes"}
+{"id": "qty_cherry_tomato_4", "food": "cherry_tomato", "qty": 4, "phrase": "four cherry tomatoes"}
+{"id": "qty_baby_carrot_0.5", "food": "baby_carrot", "qty": 0.5, "phrase": "half a baby carrot"}
+{"id": "qty_baby_carrot_1", "food": "baby_carrot", "qty": 1, "phrase": "a baby carrot"}
+{"id": "qty_baby_carrot_2", "food": "baby_carrot", "qty": 2, "phrase": "two baby carrots"}
+{"id": "qty_baby_carrot_3", "food": "baby_carrot", "qty": 3, "phrase": "three baby carrots"}
+{"id": "qty_baby_carrot_4", "food": "baby_carrot", "qty": 4, "phrase": "four baby carrots"}
+{"id": "qty_hb_egg_0.5", "food": "hb_egg", "qty": 0.5, "phrase": "half a hard boiled egg"}
+{"id": "qty_hb_egg_1", "food": "hb_egg", "qty": 1, "phrase": "a hard boiled egg"}
+{"id": "qty_hb_egg_2", "food": "hb_egg", "qty": 2, "phrase": "two hard boiled eggs"}
+{"id": "qty_hb_egg_3", "food": "hb_egg", "qty": 3, "phrase": "three hard boiled eggs"}
+{"id": "qty_hb_egg_4", "food": "hb_egg", "qty": 4, "phrase": "four hard boiled eggs"}
+{"id": "qty_croissant_0.5", "food": "croissant", "qty": 0.5, "phrase": "half a croissant"}
+{"id": "qty_croissant_1", "food": "croissant", "qty": 1, "phrase": "a croissant"}
+{"id": "qty_croissant_2", "food": "croissant", "qty": 2, "phrase": "two croissants"}
+{"id": "qty_croissant_3", "food": "croissant", "qty": 3, "phrase": "three croissants"}
+{"id": "qty_croissant_4", "food": "croissant", "qty": 4, "phrase": "four croissants"}
+{"id": "qty_dinner_roll_0.5", "food": "dinner_roll", "qty": 0.5, "phrase": "half a dinner roll"}
+{"id": "qty_dinner_roll_1", "food": "dinner_roll", "qty": 1, "phrase": "a dinner roll"}
+{"id": "qty_dinner_roll_2", "food": "dinner_roll", "qty": 2, "phrase": "two dinner rolls"}
+{"id": "qty_dinner_roll_3", "food": "dinner_roll", "qty": 3, "phrase": "three dinner rolls"}
+{"id": "qty_dinner_roll_4", "food": "dinner_roll", "qty": 4, "phrase": "four dinner rolls"}
+{"id": "qty_english_muffin_0.5", "food": "english_muffin", "qty": 0.5, "phrase": "half an english muffin"}
+{"id": "qty_english_muffin_1", "food": "english_muffin", "qty": 1, "phrase": "an english muffin"}
+{"id": "qty_english_muffin_2", "food": "english_muffin", "qty": 2, "phrase": "two english muffins"}
+{"id": "qty_english_muffin_3", "food": "english_muffin", "qty": 3, "phrase": "three english muffins"}
+{"id": "qty_english_muffin_4", "food": "english_muffin", "qty": 4, "phrase": "four english muffins"}
+{"id": "qty_pita_0.5", "food": "pita", "qty": 0.5, "phrase": "half a pita"}
+{"id": "qty_pita_1", "food": "pita", "qty": 1, "phrase": "a pita"}
+{"id": "qty_pita_2", "food": "pita", "qty": 2, "phrase": "two pitas"}
+{"id": "qty_pita_3", "food": "pita", "qty": 3, "phrase": "three pitas"}
+{"id": "qty_pita_4", "food": "pita", "qty": 4, "phrase": "four pitas"}
+{"id": "qty_glazed_donut_0.5", "food": "glazed_donut", "qty": 0.5, "phrase": "half a glazed donut"}
+{"id": "qty_glazed_donut_1", "food": "glazed_donut", "qty": 1, "phrase": "a glazed donut"}
+{"id": "qty_glazed_donut_2", "food": "glazed_donut", "qty": 2, "phrase": "two glazed donuts"}
+{"id": "qty_glazed_donut_3", "food": "glazed_donut", "qty": 3, "phrase": "three glazed donuts"}
+{"id": "qty_glazed_donut_4", "food": "glazed_donut", "qty": 4, "phrase": "four glazed donuts"}
+{"id": "qty_brownie_0.5", "food": "brownie", "qty": 0.5, "phrase": "half a brownie"}
+{"id": "qty_brownie_1", "food": "brownie", "qty": 1, "phrase": "a brownie"}
+{"id": "qty_brownie_2", "food": "brownie", "qty": 2, "phrase": "two brownies"}
+{"id": "qty_brownie_3", "food": "brownie", "qty": 3, "phrase": "three brownies"}
+{"id": "qty_brownie_4", "food": "brownie", "qty": 4, "phrase": "four brownies"}
+{"id": "qty_oreo_0.5", "food": "oreo", "qty": 0.5, "phrase": "half an oreo"}
+{"id": "qty_oreo_1", "food": "oreo", "qty": 1, "phrase": "an oreo"}
+{"id": "qty_oreo_2", "food": "oreo", "qty": 2, "phrase": "two oreos"}
+{"id": "qty_oreo_3", "food": "oreo", "qty": 3, "phrase": "three oreos"}
+{"id": "qty_oreo_4", "food": "oreo", "qty": 4, "phrase": "four oreos"}
+{"id": "qty_saltine_0.5", "food": "saltine", "qty": 0.5, "phrase": "half a saltine cracker"}
+{"id": "qty_saltine_1", "food": "saltine", "qty": 1, "phrase": "a saltine cracker"}
+{"id": "qty_saltine_2", "food": "saltine", "qty": 2, "phrase": "two saltine crackers"}
+{"id": "qty_saltine_3", "food": "saltine", "qty": 3, "phrase": "three saltine crackers"}
+{"id": "qty_saltine_4", "food": "saltine", "qty": 4, "phrase": "four saltine crackers"}
+{"id": "qty_rice_cake_0.5", "food": "rice_cake", "qty": 0.5, "phrase": "half a rice cake"}
+{"id": "qty_rice_cake_1", "food": "rice_cake", "qty": 1, "phrase": "a rice cake"}
+{"id": "qty_rice_cake_2", "food": "rice_cake", "qty": 2, "phrase": "two rice cakes"}
+{"id": "qty_rice_cake_3", "food": "rice_cake", "qty": 3, "phrase": "three rice cakes"}
+{"id": "qty_rice_cake_4", "food": "rice_cake", "qty": 4, "phrase": "four rice cakes"}
+{"id": "qty_graham_cracker_0.5", "food": "graham_cracker", "qty": 0.5, "phrase": "half a graham cracker"}
+{"id": "qty_graham_cracker_1", "food": "graham_cracker", "qty": 1, "phrase": "a graham cracker"}
+{"id": "qty_graham_cracker_2", "food": "graham_cracker", "qty": 2, "phrase": "two graham crackers"}
+{"id": "qty_graham_cracker_3", "food": "graham_cracker", "qty": 3, "phrase": "three graham crackers"}
+{"id": "qty_graham_cracker_4", "food": "graham_cracker", "qty": 4, "phrase": "four graham crackers"}
+{"id": "qty_chicken_nugget_0.5", "food": "chicken_nugget", "qty": 0.5, "phrase": "half a chicken nugget"}
+{"id": "qty_chicken_nugget_1", "food": "chicken_nugget", "qty": 1, "phrase": "a chicken nugget"}
+{"id": "qty_chicken_nugget_2", "food": "chicken_nugget", "qty": 2, "phrase": "two chicken nuggets"}
+{"id": "qty_chicken_nugget_3", "food": "chicken_nugget", "qty": 3, "phrase": "three chicken nuggets"}
+{"id": "qty_chicken_nugget_4", "food": "chicken_nugget", "qty": 4, "phrase": "four chicken nuggets"}
+{"id": "qty_fish_stick_0.5", "food": "fish_stick", "qty": 0.5, "phrase": "half a fish stick"}
+{"id": "qty_fish_stick_1", "food": "fish_stick", "qty": 1, "phrase": "a fish stick"}
+{"id": "qty_fish_stick_2", "food": "fish_stick", "qty": 2, "phrase": "two fish sticks"}
+{"id": "qty_fish_stick_3", "food": "fish_stick", "qty": 3, "phrase": "three fish sticks"}
+{"id": "qty_fish_stick_4", "food": "fish_stick", "qty": 4, "phrase": "four fish sticks"}
+{"id": "qty_drumstick_0.5", "food": "drumstick", "qty": 0.5, "phrase": "half a chicken drumstick"}
+{"id": "qty_drumstick_1", "food": "drumstick", "qty": 1, "phrase": "a chicken drumstick"}
+{"id": "qty_drumstick_2", "food": "drumstick", "qty": 2, "phrase": "two chicken drumsticks"}
+{"id": "qty_drumstick_3", "food": "drumstick", "qty": 3, "phrase": "three chicken drumsticks"}
+{"id": "qty_drumstick_4", "food": "drumstick", "qty": 4, "phrase": "four chicken drumsticks"}
+{"id": "qty_beef_taco_0.5", "food": "beef_taco", "qty": 0.5, "phrase": "half a beef taco"}
+{"id": "qty_beef_taco_1", "food": "beef_taco", "qty": 1, "phrase": "a beef taco"}
+{"id": "qty_beef_taco_2", "food": "beef_taco", "qty": 2, "phrase": "two beef tacos"}
+{"id": "qty_beef_taco_3", "food": "beef_taco", "qty": 3, "phrase": "three beef tacos"}
+{"id": "qty_beef_taco_4", "food": "beef_taco", "qty": 4, "phrase": "four beef tacos"}
+{"id": "qty_sushi_piece_0.5", "food": "sushi_piece", "qty": 0.5, "phrase": "half a piece of sushi"}
+{"id": "qty_sushi_piece_1", "food": "sushi_piece", "qty": 1, "phrase": "a piece of sushi"}
+{"id": "qty_sushi_piece_2", "food": "sushi_piece", "qty": 2, "phrase": "two pieces of sushi"}
+{"id": "qty_sushi_piece_3", "food": "sushi_piece", "qty": 3, "phrase": "three pieces of sushi"}
+{"id": "qty_sushi_piece_4", "food": "sushi_piece", "qty": 4, "phrase": "four pieces of sushi"}
+{"id": "qty_swiss_slice_0.5", "food": "swiss_slice", "qty": 0.5, "phrase": "half a slice of swiss cheese"}
+{"id": "qty_swiss_slice_1", "food": "swiss_slice", "qty": 1, "phrase": "a slice of swiss cheese"}
+{"id": "qty_swiss_slice_2", "food": "swiss_slice", "qty": 2, "phrase": "two slices of swiss cheese"}
+{"id": "qty_swiss_slice_3", "food": "swiss_slice", "qty": 3, "phrase": "three slices of swiss cheese"}
+{"id": "qty_swiss_slice_4", "food": "swiss_slice", "qty": 4, "phrase": "four slices of swiss cheese"}
+{"id": "qty_salami_slice_0.5", "food": "salami_slice", "qty": 0.5, "phrase": "half a slice of salami"}
+{"id": "qty_salami_slice_1", "food": "salami_slice", "qty": 1, "phrase": "a slice of salami"}
+{"id": "qty_salami_slice_2", "food": "salami_slice", "qty": 2, "phrase": "two slices of salami"}
+{"id": "qty_salami_slice_3", "food": "salami_slice", "qty": 3, "phrase": "three slices of salami"}
+{"id": "qty_salami_slice_4", "food": "salami_slice", "qty": 4, "phrase": "four slices of salami"}
+{"id": "qty_turkey_slice_0.5", "food": "turkey_slice", "qty": 0.5, "phrase": "half a slice of deli turkey"}
+{"id": "qty_turkey_slice_1", "food": "turkey_slice", "qty": 1, "phrase": "a slice of deli turkey"}
+{"id": "qty_turkey_slice_2", "food": "turkey_slice", "qty": 2, "phrase": "two slices of deli turkey"}
+{"id": "qty_turkey_slice_3", "food": "turkey_slice", "qty": 3, "phrase": "three slices of deli turkey"}
+{"id": "qty_turkey_slice_4", "food": "turkey_slice", "qty": 4, "phrase": "four slices of deli turkey"}
+{"id": "qty_french_toast_0.5", "food": "french_toast", "qty": 0.5, "phrase": "half a slice of french toast"}
+{"id": "qty_french_toast_1", "food": "french_toast", "qty": 1, "phrase": "a slice of french toast"}
+{"id": "qty_french_toast_2", "food": "french_toast", "qty": 2, "phrase": "two slices of french toast"}
+{"id": "qty_french_toast_3", "food": "french_toast", "qty": 3, "phrase": "three slices of french toast"}
+{"id": "qty_french_toast_4", "food": "french_toast", "qty": 4, "phrase": "four slices of french toast"}
+{"id": "qty_ear_corn_0.5", "food": "ear_corn", "qty": 0.5, "phrase": "half an ear of corn"}
+{"id": "qty_ear_corn_1", "food": "ear_corn", "qty": 1, "phrase": "an ear of corn"}
+{"id": "qty_ear_corn_2", "food": "ear_corn", "qty": 2, "phrase": "two ears of corn"}
+{"id": "qty_ear_corn_3", "food": "ear_corn", "qty": 3, "phrase": "three ears of corn"}
+{"id": "qty_ear_corn_4", "food": "ear_corn", "qty": 4, "phrase": "four ears of corn"}
+{"id": "qty_almond_milk_cup_0.5", "food": "almond_milk_cup", "qty": 0.5, "phrase": "half a cup of almond milk"}
+{"id": "qty_almond_milk_cup_1", "food": "almond_milk_cup", "qty": 1, "phrase": "a cup of almond milk"}
+{"id": "qty_almond_milk_cup_2", "food": "almond_milk_cup", "qty": 2, "phrase": "two cups of almond milk"}
+{"id": "qty_almond_milk_cup_3", "food": "almond_milk_cup", "qty": 3, "phrase": "three cups of almond milk"}
+{"id": "qty_almond_milk_cup_4", "food": "almond_milk_cup", "qty": 4, "phrase": "four cups of almond milk"}
+{"id": "qty_greek_yogurt_cup_0.5", "food": "greek_yogurt_cup", "qty": 0.5, "phrase": "half a cup of plain greek yogurt"}
+{"id": "qty_greek_yogurt_cup_1", "food": "greek_yogurt_cup", "qty": 1, "phrase": "a cup of plain greek yogurt"}
+{"id": "qty_greek_yogurt_cup_2", "food": "greek_yogurt_cup", "qty": 2, "phrase": "two cups of plain greek yogurt"}
+{"id": "qty_greek_yogurt_cup_3", "food": "greek_yogurt_cup", "qty": 3, "phrase": "three cups of plain greek yogurt"}
+{"id": "qty_greek_yogurt_cup_4", "food": "greek_yogurt_cup", "qty": 4, "phrase": "four cups of plain greek yogurt"}
+{"id": "qty_black_beans_cup_0.5", "food": "black_beans_cup", "qty": 0.5, "phrase": "half a cup of black beans"}
+{"id": "qty_black_beans_cup_1", "food": "black_beans_cup", "qty": 1, "phrase": "a cup of black beans"}
+{"id": "qty_black_beans_cup_2", "food": "black_beans_cup", "qty": 2, "phrase": "two cups of black beans"}
+{"id": "qty_black_beans_cup_3", "food": "black_beans_cup", "qty": 3, "phrase": "three cups of black beans"}
+{"id": "qty_black_beans_cup_4", "food": "black_beans_cup", "qty": 4, "phrase": "four cups of black beans"}
+{"id": "qty_mashed_cup_0.5", "food": "mashed_cup", "qty": 0.5, "phrase": "half a cup of mashed potatoes"}
+{"id": "qty_mashed_cup_1", "food": "mashed_cup", "qty": 1, "phrase": "a cup of mashed potatoes"}
+{"id": "qty_mashed_cup_2", "food": "mashed_cup", "qty": 2, "phrase": "two cups of mashed potatoes"}
+{"id": "qty_mashed_cup_3", "food": "mashed_cup", "qty": 3, "phrase": "three cups of mashed potatoes"}
+{"id": "qty_mashed_cup_4", "food": "mashed_cup", "qty": 4, "phrase": "four cups of mashed potatoes"}
+{"id": "qty_chili_cup_0.5", "food": "chili_cup", "qty": 0.5, "phrase": "half a cup of chili"}
+{"id": "qty_chili_cup_1", "food": "chili_cup", "qty": 1, "phrase": "a cup of chili"}
+{"id": "qty_chili_cup_2", "food": "chili_cup", "qty": 2, "phrase": "two cups of chili"}
+{"id": "qty_chili_cup_3", "food": "chili_cup", "qty": 3, "phrase": "three cups of chili"}
+{"id": "qty_chili_cup_4", "food": "chili_cup", "qty": 4, "phrase": "four cups of chili"}
+{"id": "qty_quinoa_cup_0.5", "food": "quinoa_cup", "qty": 0.5, "phrase": "half a cup of cooked quinoa"}
+{"id": "qty_quinoa_cup_1", "food": "quinoa_cup", "qty": 1, "phrase": "a cup of cooked quinoa"}
+{"id": "qty_quinoa_cup_2", "food": "quinoa_cup", "qty": 2, "phrase": "two cups of cooked quinoa"}
+{"id": "qty_quinoa_cup_3", "food": "quinoa_cup", "qty": 3, "phrase": "three cups of cooked quinoa"}
+{"id": "qty_quinoa_cup_4", "food": "quinoa_cup", "qty": 4, "phrase": "four cups of cooked quinoa"}
+{"id": "qty_ranch_tbsp_0.5", "food": "ranch_tbsp", "qty": 0.5, "phrase": "half a tablespoon of ranch"}
+{"id": "qty_ranch_tbsp_1", "food": "ranch_tbsp", "qty": 1, "phrase": "a tablespoon of ranch"}
+{"id": "qty_ranch_tbsp_2", "food": "ranch_tbsp", "qty": 2, "phrase": "two tablespoons of ranch"}
+{"id": "qty_ranch_tbsp_3", "food": "ranch_tbsp", "qty": 3, "phrase": "three tablespoons of ranch"}
+{"id": "qty_ranch_tbsp_4", "food": "ranch_tbsp", "qty": 4, "phrase": "four tablespoons of ranch"}
+{"id": "qty_maple_tbsp_0.5", "food": "maple_tbsp", "qty": 0.5, "phrase": "half a tablespoon of maple syrup"}
+{"id": "qty_maple_tbsp_1", "food": "maple_tbsp", "qty": 1, "phrase": "a tablespoon of maple syrup"}
+{"id": "qty_maple_tbsp_2", "food": "maple_tbsp", "qty": 2, "phrase": "two tablespoons of maple syrup"}
+{"id": "qty_maple_tbsp_3", "food": "maple_tbsp", "qty": 3, "phrase": "three tablespoons of maple syrup"}
+{"id": "qty_maple_tbsp_4", "food": "maple_tbsp", "qty": 4, "phrase": "four tablespoons of maple syrup"}
+{"id": "qty_almond_butter_tbsp_0.5", "food": "almond_butter_tbsp", "qty": 0.5, "phrase": "half a tablespoon of almond butter"}
+{"id": "qty_almond_butter_tbsp_1", "food": "almond_butter_tbsp", "qty": 1, "phrase": "a tablespoon of almond butter"}
+{"id": "qty_almond_butter_tbsp_2", "food": "almond_butter_tbsp", "qty": 2, "phrase": "two tablespoons of almond butter"}
+{"id": "qty_almond_butter_tbsp_3", "food": "almond_butter_tbsp", "qty": 3, "phrase": "three tablespoons of almond butter"}
+{"id": "qty_almond_butter_tbsp_4", "food": "almond_butter_tbsp", "qty": 4, "phrase": "four tablespoons of almond butter"}
+{"id": "qty_mayo_tbsp_0.5", "food": "mayo_tbsp", "qty": 0.5, "phrase": "half a tablespoon of mayonnaise"}
+{"id": "qty_mayo_tbsp_1", "food": "mayo_tbsp", "qty": 1, "phrase": "a tablespoon of mayonnaise"}
+{"id": "qty_mayo_tbsp_2", "food": "mayo_tbsp", "qty": 2, "phrase": "two tablespoons of mayonnaise"}
+{"id": "qty_mayo_tbsp_3", "food": "mayo_tbsp", "qty": 3, "phrase": "three tablespoons of mayonnaise"}
+{"id": "qty_mayo_tbsp_4", "food": "mayo_tbsp", "qty": 4, "phrase": "four tablespoons of mayonnaise"}
+{"id": "qty_ice_cream_scoop_0.5", "food": "ice_cream_scoop", "qty": 0.5, "phrase": "half a scoop of vanilla ice cream"}
+{"id": "qty_ice_cream_scoop_1", "food": "ice_cream_scoop", "qty": 1, "phrase": "a scoop of vanilla ice cream"}
+{"id": "qty_ice_cream_scoop_2", "food": "ice_cream_scoop", "qty": 2, "phrase": "two scoops of vanilla ice cream"}
+{"id": "qty_ice_cream_scoop_3", "food": "ice_cream_scoop", "qty": 3, "phrase": "three scoops of vanilla ice cream"}
+{"id": "qty_ice_cream_scoop_4", "food": "ice_cream_scoop", "qty": 4, "phrase": "four scoops of vanilla ice cream"}

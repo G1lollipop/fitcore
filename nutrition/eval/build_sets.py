@@ -2,6 +2,7 @@
 
     python -m eval.build_sets draft    # resolve references, split, write eval/drafts/
     python -m eval.build_sets freeze   # after review: write eval/sets/ + MANIFEST
+    python -m eval.build_sets draft --version phrases-v2   # R6 test set (eval/specs/phrases_v2.py)
 
 ``draft`` computes every reference from the pinned FDC releases and writes
 ``eval/drafts/phrases-candidates.jsonl`` and a review sheet,
@@ -33,10 +34,30 @@ DRAFTS = EVAL_DIR / "drafts"
 SETS = EVAL_DIR / "sets"
 CANDIDATES = DRAFTS / "phrases-candidates.jsonl"
 REVIEW = DRAFTS / "phrases-review.csv"
-MANIFEST = SETS / "MANIFEST"
+MANIFEST = EVAL_DIR / "sets" / "MANIFEST"
 
 SET_VERSION = "phrases-v1"
 DEV_SHARE = 0.4  # per category; the rest is test
+
+# phrases-v2 (R6.1): all test, drafted and frozen in their own folders so v1's files never change.
+VERSIONS = {
+    "phrases-v1": {"drafts": EVAL_DIR / "drafts", "sets": EVAL_DIR / "sets", "dev_share": 0.4},
+    "phrases-v2": {"drafts": EVAL_DIR / "drafts" / "v2", "sets": EVAL_DIR / "sets" / "v2", "dev_share": 0.0},
+}
+
+
+def configure(version: str) -> None:
+    """Point the module at one set version's specs, drafts and output folder."""
+    global PHRASES, DRAFTS, SETS, CANDIDATES, REVIEW, SET_VERSION, DEV_SHARE
+    cfg = VERSIONS[version]
+    if version == "phrases-v2":
+        from eval.specs.phrases_v2 import PHRASES_V2 as PHRASES
+    else:
+        from eval.specs.phrases import PHRASES
+    DRAFTS, SETS, DEV_SHARE, SET_VERSION = cfg["drafts"], cfg["sets"], cfg["dev_share"], version
+    CANDIDATES, REVIEW = DRAFTS / "phrases-candidates.jsonl", DRAFTS / "phrases-review.csv"
+
+
 REVIEW_FIELDS = [
     "id",
     "split",
@@ -303,10 +324,12 @@ def freeze() -> int:
     if problems:
         print(f"cannot freeze, {len(problems)} rows open:\n  " + "\n  ".join(problems[:30]), file=sys.stderr)
         return 1
-    SETS.mkdir(exist_ok=True)
+    SETS.mkdir(parents=True, exist_ok=True)
     lines = []
     for split in ("dev", "test"):
         keep = [r for r in records if r["split"] == split and review[r["id"]]["decision"] == "ok"]
+        if not keep and DEV_SHARE == 0 and split == "dev":
+            continue  # an all-test version writes no dev file
         path = SETS / f"phrases-{split}.jsonl"
         if path.exists():
             print(f"refusing to overwrite frozen {path.name}; bump SET_VERSION instead", file=sys.stderr)
@@ -314,7 +337,8 @@ def freeze() -> int:
         body = "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in keep)
         path.write_text(body, encoding="utf-8", newline="\n")
         lines.append(
-            f"{hashlib.sha256(body.encode()).hexdigest()}  {path.name}  {SET_VERSION}  n={len(keep)}"
+            f"{hashlib.sha256(body.encode()).hexdigest()}  {path.relative_to(MANIFEST.parent).as_posix()}  "
+            f"{SET_VERSION}  n={len(keep)}"
         )
     with MANIFEST.open("a", encoding="utf-8", newline="\n") as fh:
         fh.write("\n".join(lines) + "\n")
@@ -325,7 +349,10 @@ def freeze() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=["draft", "freeze"])
-    return draft() if parser.parse_args().command == "draft" else freeze()
+    parser.add_argument("--version", choices=list(VERSIONS), default="phrases-v1")
+    args = parser.parse_args()
+    configure(args.version)
+    return draft() if args.command == "draft" else freeze()
 
 
 if __name__ == "__main__":
