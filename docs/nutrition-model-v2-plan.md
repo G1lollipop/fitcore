@@ -269,6 +269,12 @@ pipeline and still reproduce from their committed predictions.
 - **Use:** R6.2–R6.4 choose models and settings on the R6 dev set (phrases-test v1) only. phrases-v2
   and quantity-v2 are reserved for R6.5's single final run.
 
+**R6.2 done (December 10, about $0.45).** Untuned few-shot selectors on the R6 dev set, pipeline
+`r6.0`, kcal in range alone (with Gemini fallback): Gemma 4 E2B 66.7% (68.8%), Qwen3.5-4B 68.8%
+(76.1%), **Gemma 4 E4B 75.4% (79.0%)**, Qwen3.5-9B 73.9% (78.3%); Gemini as the selector 80.4%
+(84.8%). E4B beats E2B (+8.7%, p = 0.017); 9B is not distinguishable from E4B and generates about 3×
+slower. **R6.4 fine-tunes Gemma 4 E4B.** Details: `nutrition/eval/results/r6-2-size-ladder.md`.
+
 **What would count as "the story went further":**
 - the fine-tuned selector beats its own untuned base on a fresh test set (R5 could not show this, p = 0.34), and
 - alone, it holds up on unseen phrasing (R5: 55%), or

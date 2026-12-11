@@ -1,0 +1,38 @@
+{
+  "arm": "vllm:qwen3.5-9b",
+  "pipeline": "r6.0",
+  "set": "test",
+  "prompt_version": "r2-p2",
+  "parse_arm": "vllm:qwen3.5-9b",
+  "select_shots": "few",
+  "catalog": "r3",
+  "n": 166,
+  "cached": 14,
+  "called": 310,
+  "failed": 0,
+  "batches": [
+    {
+      "alias": "qwen3.5-9b",
+      "repo": "Qwen/Qwen3.5-9B",
+      "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+      "vllm": "0.34.0",
+      "gpu": "L40S",
+      "load_s": 254.2,
+      "generate_s": 9.62,
+      "n": 166,
+      "wall_s": 269.4
+    },
+    {
+      "alias": "qwen3.5-9b",
+      "repo": "Qwen/Qwen3.5-9B",
+      "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+      "vllm": "0.34.0",
+      "gpu": "L40S",
+      "load_s": 52.5,
+      "generate_s": 10.24,
+      "n": 144,
+      "wall_s": 66.7
+    }
+  ],
+  "tag": "r6"
+}

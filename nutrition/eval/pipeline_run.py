@@ -21,7 +21,9 @@ Since R6.0 (PIPELINE_VERSION "r6.0"), retrieval and selection see the canonical 
 "eggs") and quantity 1, and candidates code can't weigh for the unit are dropped. The R5 numbers
 came from the earlier pipeline (commit 5f1f977) and reproduce from their committed predictions.
 
-Writes, under eval/results/predictions/:
+--tag NAME prefixes every output (pipeline-NAME__...); R6 runs use --tag r6.
+
+Writes, under eval/results/predictions/ (shown without a tag):
   pipeline__<arm>__<set>.jsonl           scoreable by eval.score; "none" or no weight = no estimate
   pipeline__<arm>__<set>__fallback.jsonl the same, but a phrase with any unresolved food takes
                                          Gemini's own estimate, as Quick Log does in production
@@ -252,11 +254,17 @@ def main() -> int:
     ap.add_argument("--limit", type=int)
     ap.add_argument("--parse-arm", help="take the parse step from this arm's (cached) replies")
     ap.add_argument("--zero-shot", action="store_true", help="select without the few-shot examples")
+    ap.add_argument(
+        "--tag",
+        help="output name prefix (r6 -> pipeline-r6__...), so a new round never overwrites a committed one",
+    )
     args = ap.parse_args()
     traces, preds, meta = run(args.arm, args.set, args.limit, args.parse_arm, not args.zero_shot)
+    meta["tag"] = args.tag
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     variant = "__zs" if args.zero_shot else ""  # keeps zero-shot runs beside the few-shot ones
-    stem = f"pipeline__{args.arm.replace(':', '-')}{variant}__{args.set}"
+    prefix = f"pipeline-{args.tag}" if args.tag else "pipeline"
+    stem = f"{prefix}__{args.arm.replace(':', '-')}{variant}__{args.set}"
     write_jsonl(OUT_DIR / f"{stem}.trace.jsonl", traces)
     write_jsonl(OUT_DIR / f"{stem}.jsonl", preds)
     write_jsonl(OUT_DIR / f"{stem}__fallback.jsonl", with_fallback(preds, args.set))

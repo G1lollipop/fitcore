@@ -1,0 +1,27 @@
+{
+  "arm": "vllm:gemma-4-e2b",
+  "pipeline": "r6.0",
+  "set": "test",
+  "prompt_version": "r2-p2",
+  "parse_arm": "vllm:gemma-4-e2b",
+  "select_shots": "few",
+  "catalog": "r3",
+  "n": 166,
+  "cached": 227,
+  "called": 94,
+  "failed": 0,
+  "batches": [
+    {
+      "alias": "gemma-4-e2b",
+      "repo": "google/gemma-4-E2B-it",
+      "revision": "4adf15748de9e1a0097b6274cee9c15836c41c37",
+      "vllm": "0.34.0",
+      "gpu": "L4",
+      "load_s": 168.7,
+      "generate_s": 8.18,
+      "n": 94,
+      "wall_s": 217.6
+    }
+  ],
+  "tag": "r6"
+}

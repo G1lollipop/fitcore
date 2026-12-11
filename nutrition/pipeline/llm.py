@@ -114,7 +114,9 @@ class VLLM(Cached):
     def _fill(self, convs):
         import modal
 
-        generate = modal.Function.from_name("fitcore-nutrition-bakeoff", "generate")
+        from serve.bakeoff_modal import function_name
+
+        generate = modal.Function.from_name("fitcore-nutrition-bakeoff", function_name(self.model))
         t0 = time.perf_counter()
         out = generate.remote(self.model, convs, max_tokens=200)
         info = {k: v for k, v in out.items() if k != "replies"}

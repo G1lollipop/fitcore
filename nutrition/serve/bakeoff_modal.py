@@ -6,8 +6,9 @@ Called from ``eval/run.py --backend vllm``; it can also be smoke-tested directly
 
     modal run serve/bakeoff_modal.py --model qwen3.5-0.8b
 
-Pinned: the vLLM version, every model revision, and the GPU (L4, 24 GB). Weights are
-cached in the ``nutrition-hf-cache`` Volume so only the first run downloads them.
+Pinned: the vLLM version, every model revision, and the GPU: L4 (24 GB) by default, L40S (48 GB)
+for the R6.2 models whose bf16 weights leave the L4 no room (``LARGE``). Weights are cached in the
+``nutrition-hf-cache`` Volume so only the first run downloads them.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ import modal
 
 VLLM_VERSION = "0.34.0"
 GPU = "L4"
+GPU_LARGE = "L40S"
 
 # alias -> (Hugging Face repo, pinned revision). All Apache 2.0, ungated.
 MODELS = {
@@ -25,7 +27,17 @@ MODELS = {
     "qwen3.5-2b": ("Qwen/Qwen3.5-2B", "15852e8c16360a2fea060d615a32b45270f8a8fc"),
     "qwen3.5-4b": ("Qwen/Qwen3.5-4B", "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"),
     "gemma-4-e2b": ("google/gemma-4-E2B-it", "4adf15748de9e1a0097b6274cee9c15836c41c37"),
+    # R6.2 size ladder: 8.0B and 9.7B parameters, ~16 and ~19 GB in bf16.
+    "gemma-4-e4b": ("google/gemma-4-E4B-it", "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c"),
+    "qwen3.5-9b": ("Qwen/Qwen3.5-9B", "c202236235762e1c871ad0ccb60c8ee5ba337b9a"),
 }
+LARGE = {"gemma-4-e4b", "qwen3.5-9b"}
+
+
+def function_name(alias: str) -> str:
+    """The Modal function that serves this alias: ``generate`` (L4) or ``generate_large`` (L40S)."""
+    return "generate_large" if alias in LARGE else "generate"
+
 
 app = modal.App("fitcore-nutrition-bakeoff")
 hf_cache = modal.Volume.from_name("nutrition-hf-cache", create_if_missing=True)
@@ -37,9 +49,22 @@ image = (
 )
 
 
-@app.function(image=image, gpu=GPU, volumes={"/cache": hf_cache, "/runs": runs_vol}, timeout=40 * 60)
+VOLUMES = {"/cache": hf_cache, "/runs": runs_vol}
+
+
+@app.function(image=image, gpu=GPU, volumes=VOLUMES, timeout=40 * 60)
 def generate(alias: str, conversations: list[list[dict]], max_tokens: int = 512) -> dict:
     """Greedy-decode one reply per conversation. Returns texts plus load and generation timings."""
+    return _generate(alias, conversations, max_tokens, GPU)
+
+
+@app.function(image=image, gpu=GPU_LARGE, volumes=VOLUMES, timeout=40 * 60)
+def generate_large(alias: str, conversations: list[list[dict]], max_tokens: int = 512) -> dict:
+    """``generate`` on an L40S, for the models in ``LARGE``."""
+    return _generate(alias, conversations, max_tokens, GPU_LARGE)
+
+
+def _generate(alias: str, conversations: list[list[dict]], max_tokens: int, gpu: str) -> dict:
     from vllm import LLM, SamplingParams
 
     if alias.startswith("run:"):  # a fine-tuned run's merged weights (train/sft_modal.py)
@@ -84,7 +109,7 @@ def generate(alias: str, conversations: list[list[dict]], max_tokens: int = 512)
         "repo": repo,
         "revision": revision,
         "vllm": VLLM_VERSION,
-        "gpu": GPU,
+        "gpu": gpu,
         "load_s": round(load_s, 1),
         "generate_s": round(gen_s, 2),
         "replies": replies,
@@ -95,7 +120,8 @@ def generate(alias: str, conversations: list[list[dict]], max_tokens: int = 512)
 def smoke(model: str = "qwen3.5-0.8b"):
     from common.fewshot import messages
 
-    out = generate.remote(model, [messages("two eggs"), messages("lunch")])
+    fn = generate_large if model in LARGE else generate
+    out = fn.remote(model, [messages("two eggs"), messages("lunch")])
     print({k: v for k, v in out.items() if k != "replies"})
     for r in out["replies"]:
         print(repr(r["text"][:300]), r["finish"])

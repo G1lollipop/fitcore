@@ -1,0 +1,27 @@
+{
+  "arm": "vllm:qwen3.5-4b",
+  "pipeline": "r6.0",
+  "set": "test",
+  "prompt_version": "r2-p2",
+  "parse_arm": "vllm:qwen3.5-4b",
+  "select_shots": "few",
+  "catalog": "r3",
+  "n": 166,
+  "cached": 234,
+  "called": 93,
+  "failed": 0,
+  "batches": [
+    {
+      "alias": "qwen3.5-4b",
+      "repo": "Qwen/Qwen3.5-4B",
+      "revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+      "vllm": "0.34.0",
+      "gpu": "L4",
+      "load_s": 239.1,
+      "generate_s": 14.98,
+      "n": 93,
+      "wall_s": 260.9
+    }
+  ],
+  "tag": "r6"
+}
