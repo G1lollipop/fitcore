@@ -283,6 +283,26 @@ phrase dropped. 3,242 train (1,229 in new wording), 220 val. Spot check: 50 of 5
 guard fixes; inherited R3 labels still include some wrong ones. Details:
 `nutrition/eval/results/r6-3-realistic-mentions.md`.
 
+**R6.4 pilot (December 10, about $0.6): ties its base.** LoRA on Gemma 4 E4B, 1k of selector-v4,
+L40S, 10.1 min. R6 dev alone: 73.9% against untuned E4B's 75.4% (9 vs 7 discordant, p = 0.80);
++10.9% over R5's E2B LoRA (p = 0.006). Losses are mostly the plainest-entry label policy ("fried
+rice" → without meat, pizza → no cheese) and drink portions. Full run re-estimated at about $1.4.
+Details: `nutrition/eval/results/r6-4-e4b-pilot.md`.
+
+**R6.4 pilot 2 (December 10, about $0.6): no gain.** Label fix (no "no meat"/"no cheese" variants
+for plain mentions, selector-v5) and standard drink servings in code (pipeline r6.4, re-scored from
+cache). Pilot 1 now ties untuned E4B (75.4% each); pilot 2 on selector-v5 trails (72.5%, p = 0.50)
+and still picks removal variants, so the bias isn't from the labels. Full run not started. R6 so far
+about $1.85.
+
+**R6.5 done (December 11, about $0.35): all three criteria met by P6, the untuned E4B pipeline.**
+Pre-registered (`r6-5-preregistration.md`), run once on the sealed `phrases-v2` and `quantity-v2`:
+P6 87.2% in range with fallback, against v1 39.1% (+48.1, CI [+39.1, +57.1]) and Gemini direct 78.8%
+(+8.3, CI [+0.6, +16.0]); 38/40 foods scale. Secondary: +10.9 over R5's fine-tuned selector
+(p = 0.005). Caveat: 55% of phrases-v2 rows are ones where P6 picks the reference's own USDA entry
+(37% on dev); on the rest Gemini direct is better. Not deployed; v1 stays in production until the
+owner decides. Details: `nutrition/eval/results/r6-5-test.md`.
+
 **What would count as "the story went further":**
 - the fine-tuned selector beats its own untuned base on a fresh test set (R5 could not show this, p = 0.34), and
 - alone, it holds up on unseen phrasing (R5: 55%), or

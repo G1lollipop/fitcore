@@ -21,6 +21,8 @@ come from an explicit, reviewable rule rather than a model:
      "raw", plus for a cooking word, minus for skin
    - for fruit: plus for "raw"
    - a small plus for SR Legacy / Foundation (lab-analyzed) over FNDDS (survey recipes)
+   - minus (3 each) for removing a usual part of the dish the user didn't ask to remove:
+     "Pizza, no cheese", "Pot pie, no meat", "Sloppy joe, no bun" (``REMOVED``, R6.4)
 3. The best score wins; ties keep the retriever's order.
 
 The first version was measured once on dev retrieval mentions and lost to plain retriever top 1
@@ -34,6 +36,13 @@ standalone picker on the 99 dev retrieval mentions: 68, against 67 for retriever
 plain-entry choices (apple, shrimp, chicken thigh and breast, sweet potato) and returns None for
 alias and brand mentions with no candidate containing the user's words (latte, McNuggets); generic
 training mentions are built from FDC words, so they never hit that case.
+
+R6.4 (selector-v5): "no X" / "without X" phrases were neutral, so a generic mention picked a variant
+with a usual component removed. The R6.4 pilot learned it ("fried rice" -> "without meat", "pizza"
+-> "no cheese"), and 65 generic labels in selector-v4 had it ("pot pie" -> "no meat"). Removing one
+of ``COMPONENTS`` now costs as much as an unsaid word. Removing sauce counts only for dishes defined
+by their sauce (barbecue), so "grilled chicken" may still pick "grilled without sauce".
+selector-v1 to v4 were built before this change.
 """
 
 from __future__ import annotations
@@ -65,6 +74,13 @@ COOKED = re.compile(
     r"\b(?:cooked|boiled|baked|roasted|broiled|grilled|dry heat|steamed|braised|stewed)\b", re.I
 )
 RAW = re.compile(r"\braw\b", re.I)
+# Usual parts of a dish. "No meat" on a pot pie is another food; "without salt" is not (PLAIN).
+COMPONENTS = {
+    "meat", "cheese", "bun", "bread", "noodle", "rice", "dressing", "filling", "crust", "bean",
+    "frosting", "icing", "gravy", "tortilla", "topping", "egg", "potato", "vegetable", "fruit",
+}  # fmt: skip
+SAUCE_DISHES = {"barbecue", "bbq"}
+REMOVAL = re.compile(r"\b(?:no|without)\s+([a-z]+)", re.I)
 # SR Legacy / Foundation food groups usually eaten cooked: poultry, sausages, pork, beef, fish,
 # legumes, lamb/veal/game, cereal grains and pasta. FNDDS (WWEIA categories): meats, poultry and
 # seafood 2002-2404, cured meats 26xx, beans 2802 -- not eggs (25xx), nuts and seeds (2804) or soy (2806).
@@ -142,10 +158,21 @@ def extra_words(e: Entry, said: set[str]) -> set[str]:
     return content_words(d) - said - NEUTRAL - WRAPPER_WORDS
 
 
+def removed(e: Entry, said: set[str]) -> int:
+    """Usual components the entry leaves out and the user didn't ask to leave out."""
+    n = 0
+    for m in REMOVAL.finditer(e.description):
+        part = next(iter(content_words(m.group(1))), "")
+        sauce = part in ("sauce", "sauces") and bool(said & SAUCE_DISHES)
+        if (part in COMPONENTS or sauce) and not ({"no", "without"} & said and part in said):
+            n += 1
+    return n
+
+
 def plainness(e: Entry, mention: str) -> float:
     said = content_words(mention)
     d = e.description
-    score = -3.0 * len(extra_words(e, said))
+    score = -3.0 * len(extra_words(e, said)) - 3.0 * removed(e, said)
     score -= 1.5 * min(1, _unsaid(VAGUE, d, said))  # "NS as to part, NS as to skin" counts once
     score -= 2.0 * _unsaid(ADDED, d, said) + 3.0 * _unsaid(PROCESSED, d, said)
     score += 2 * len(PLAIN.findall(d))

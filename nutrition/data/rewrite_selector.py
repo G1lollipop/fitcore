@@ -25,6 +25,11 @@ different gold foods keep the most common one; the rest are dropped.
 Leakage: a rewrite close to the mention of any eval phrase (phrases-v1 dev and test, phrases-v2) is
 dropped, by ``data.make_examples.near_duplicate`` on normalized words.
 
+selector-v5 (R6.4, ``--version selector-v5``): v4 with one label fix. A generic example whose gold
+food leaves out a usual part of the dish the mention didn't ask to leave out ("pot pie" -> "Pot pie,
+no meat"; ``pipeline.preference.removed``) is relabelled with the corrected policy over its new
+candidates, and its portion is chosen as R3 chose it (``data.make_selector.portion_label``).
+
 Writes data/build/selector-v4/{train,val}.jsonl + stats.json, data/rewrites-r6.3.jsonl (every
 rewrite, committed), and a 50-row spot-check sheet, eval/drafts/r6-3-rewrites-review.csv.
 """
@@ -41,7 +46,7 @@ from pathlib import Path
 
 from data.foods import BUILD_DIR
 from data.make_examples import near_duplicate, normalize
-from data.make_selector import question
+from data.make_selector import portion_label, question
 from data.rebalance_selector import strict_none
 from pipeline.catalog import catalog_words, load
 from pipeline.preference import content_words
@@ -217,6 +222,28 @@ def rebuild(ex: dict, new: str, retriever, by_id: dict, vocab, stats: Counter) -
         return None
     gold = by_id[ex["gold_fdc_id"]]
     ids = [c.fdc_id for c in cands]
+    if CONFIG.get("relabel_removed") and ex["kind"] == "generic":
+        from pipeline.preference import preferred, removed
+
+        if removed(gold, content_words(ex["mention"])):
+            idx = preferred(ex["mention"], cands)
+            if idx is None or removed(cands[idx], content_words(ex["mention"])):
+                stats["drop_removed_label_no_alternative"] += 1
+                return None
+            letter = portion_label(cands[idx], key, ex["unit"], None, None)
+            if letter is False:
+                stats["drop_relabel_portion_unknown"] += 1
+                return None
+            stats["relabel_removed"] += 1
+            answer = {"pick": idx + 1, "portion": letter}
+            return {
+                **base,
+                "relabelled_from": gold.fdc_id,
+                "candidates": ids,
+                "gold_fdc_id": cands[idx].fdc_id,
+                "gold_rank": idx + 1,
+                **question(key, 1.0, ex["unit"], cands, answer),
+            }
     if gold.fdc_id not in ids:
         if not content_words(new) & content_words(ex["mention"]):
             stats["drop_gold_lost_no_shared_word"] += 1
@@ -260,7 +287,10 @@ def one_entry_per_food(rows: list[dict], stats: Counter) -> list[dict]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--version", default="selector-v4", choices=["selector-v4", "selector-v5"])
     args = ap.parse_args()
+    CONFIG["version"] = args.version
+    CONFIG["relabel_removed"] = args.version == "selector-v5"
     from pipeline.llm import VLLM
 
     src = BUILD_DIR / CONFIG["source"]
@@ -332,6 +362,13 @@ def main() -> int:
     # Sampled by v2's stable ids, so a rebuild keeps (nearly) the same rows and their decisions.
     by_source = sorted(train, key=lambda r: r["source_id"])
     sample = random.Random(CONFIG["seed"]).sample(by_source, CONFIG["spot_check"])
+    if CONFIG["relabel_removed"]:  # the rewrite spot check belongs to v4; list v5's relabels instead
+        for r in train:
+            if "relabelled_from" in r:
+                print(f"relabel: {r['original_mention']!r}: {by_id[r['relabelled_from']].description!r}"
+                      f" -> {by_id[r['gold_fdc_id']].description!r}")  # fmt: skip
+        print(json.dumps({k: v for k, v in report.items() if k != "config"}, indent=2))
+        return 0
     sheet = EVAL_DIR / "drafts" / "r6-3-rewrites-review.csv"
     decided = {}  # a rebuild keeps the decisions on rows whose wording didn't change
     if sheet.exists():

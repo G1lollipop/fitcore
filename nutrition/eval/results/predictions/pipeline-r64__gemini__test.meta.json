@@ -1,0 +1,15 @@
+{
+  "arm": "gemini",
+  "pipeline": "r6.4",
+  "set": "test",
+  "prompt_version": "r2-p2",
+  "parse_arm": "gemini",
+  "select_shots": "few",
+  "catalog": "r3",
+  "n": 166,
+  "cached": 326,
+  "called": 0,
+  "failed": 0,
+  "batches": [],
+  "tag": "r64"
+}

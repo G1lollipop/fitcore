@@ -1,0 +1,21 @@
+# R6.4 pilot: 1k examples of selector-v4 (realistic mentions, R6.0 prompts; data/rewrite_selector.py)
+# on Gemma 4 E4B, the size R6.2 chose. Same optimizer settings as the R4 E2B selector runs, so the
+# base model and the data are what change. On an L40S: E4B's bf16 weights (~16 GB) leave an L4 no
+# room for training.
+run_name: gemma4-e4b-sel-v4-pilot-1
+base_model: google/gemma-4-E4B-it
+base_revision: 4ecc2ba63bcac23ba4a767fc87025b1450f84c9c
+data_version: selector-v4
+gpu: L40S
+max_train_examples: 1000
+max_val_examples: 200
+seed: 20261210
+epochs: 1
+batch_size: 8
+grad_accum: 2
+learning_rate: 2.0e-4
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+max_length: 1536
+eval_steps: 20

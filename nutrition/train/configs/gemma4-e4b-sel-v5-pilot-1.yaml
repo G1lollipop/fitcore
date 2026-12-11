@@ -1,0 +1,20 @@
+# R6.4 pilot 2: as gemma4-e4b-sel-v4-pilot-1, on selector-v5 (v4 with the removal-label fix:
+# generic labels no longer pick "Pot pie, no meat" for "pot pie"; pipeline/preference.py removed()).
+# Only the data changes.
+run_name: gemma4-e4b-sel-v5-pilot-1
+base_model: google/gemma-4-E4B-it
+base_revision: 4ecc2ba63bcac23ba4a767fc87025b1450f84c9c
+data_version: selector-v5
+gpu: L40S
+max_train_examples: 1000
+max_val_examples: 200
+seed: 20261210
+epochs: 1
+batch_size: 8
+grad_accum: 2
+learning_rate: 2.0e-4
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+max_length: 1536
+eval_steps: 20

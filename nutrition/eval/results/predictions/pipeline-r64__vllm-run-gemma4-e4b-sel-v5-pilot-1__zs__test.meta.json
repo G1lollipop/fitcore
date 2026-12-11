@@ -1,0 +1,27 @@
+{
+  "arm": "vllm:run:gemma4-e4b-sel-v5-pilot-1",
+  "pipeline": "r6.4",
+  "set": "test",
+  "prompt_version": "r2-p2",
+  "parse_arm": "vllm:gemma-4-e4b",
+  "select_shots": "zero",
+  "catalog": "r3",
+  "n": 166,
+  "cached": 11,
+  "called": 143,
+  "failed": 0,
+  "batches": [
+    {
+      "alias": "run:gemma4-e4b-sel-v5-pilot-1",
+      "repo": "/runs/gemma4-e4b-sel-v5-pilot-1/merged",
+      "revision": null,
+      "vllm": "0.34.0",
+      "gpu": "L40S",
+      "load_s": 140.5,
+      "generate_s": 4.76,
+      "n": 143,
+      "wall_s": 182.8
+    }
+  ],
+  "tag": "r64"
+}

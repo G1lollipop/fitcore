@@ -292,3 +292,52 @@ def test_entries_without_portions_are_dropped_for_counts_but_kept_for_weights():
     assert candidates_for("large egg", "large", r, vocab)[1] == [egg]
     assert candidates_for("egg", "g", r, vocab)[1] == [no_portions, egg]
     assert candidates_for("egg", None, _FakeRetriever([no_portions]), vocab)[1] == [no_portions]
+
+
+# ---------------------------------------------------------------- R6.4: removal labels, drink sizes
+def _entry_named(description: str):
+    from pipeline.catalog import load
+
+    return next(e for e in load() if e.description == description)
+
+
+@pytest.mark.parametrize(
+    ("description", "mention", "expected"),
+    [
+        ("Pizza, no cheese, thin crust", "pizza", 1),
+        ("Pot pie, no meat", "pot pie", 1),
+        ("Pot pie, no meat", "pot pie no meat", 0),  # the user asked for it
+        ("Barbecue beef, no sauce", "bbq beef", 1),  # sauce defines barbecue
+        ("Chicken drumstick, grilled without sauce, skin not eaten", "grilled chicken drumstick", 0),
+        ("Beans, black, mature seeds, cooked, boiled, without salt", "black beans", 0),
+    ],
+)
+def test_removed_counts_usual_parts_left_out(description, mention, expected):
+    from pipeline.preference import content_words, removed
+
+    assert removed(_entry_named(description), content_words(mention)) == expected
+
+
+@pytest.mark.parametrize(
+    ("description", "unit", "fl_oz"),
+    [
+        ("Beer", None, 12.0),  # "two beers": one standard drink each
+        ("Alcoholic beverage, wine, table, red", None, 5.0),
+        ("Orange juice, 100%, NFS", "glass", 8.0),  # not the "with ice" fl oz
+        ("Milk, whole", "glass", 8.0),
+    ],
+)
+def test_household_drink_sizes(description, unit, fl_oz):
+    from pipeline.compute import VOLUME_ML, _volume_portion, household_grams
+
+    e = _entry_named(description)
+    base = _volume_portion(e)
+    per_fl_oz = base.grams / (VOLUME_ML[base.unit] / VOLUME_ML["fl oz"])
+    assert household_grams(unit, e) == pytest.approx(fl_oz * per_fl_oz, rel=1e-6)
+
+
+def test_household_leaves_coconut_milk_and_mixed_drinks():
+    from pipeline.compute import household_grams
+
+    assert household_grams("glass", _entry_named("Coconut milk")) is None
+    assert household_grams(None, _entry_named("Vodka and water")) is None

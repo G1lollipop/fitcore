@@ -36,7 +36,8 @@ LARGE = {"gemma-4-e4b", "qwen3.5-9b"}
 
 def function_name(alias: str) -> str:
     """The Modal function that serves this alias: ``generate`` (L4) or ``generate_large`` (L40S)."""
-    return "generate_large" if alias in LARGE else "generate"
+    large = alias in LARGE or alias.startswith("run:gemma4-e4b")  # fine-tuned E4B runs (R6.4)
+    return "generate_large" if large else "generate"
 
 
 app = modal.App("fitcore-nutrition-bakeoff")
@@ -120,7 +121,7 @@ def _generate(alias: str, conversations: list[list[dict]], max_tokens: int, gpu:
 def smoke(model: str = "qwen3.5-0.8b"):
     from common.fewshot import messages
 
-    fn = generate_large if model in LARGE else generate
+    fn = generate_large if function_name(model) == "generate_large" else generate
     out = fn.remote(model, [messages("two eggs"), messages("lunch")])
     print({k: v for k, v in out.items() if k != "replies"})
     for r in out["replies"]:

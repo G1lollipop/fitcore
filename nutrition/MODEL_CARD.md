@@ -1,6 +1,22 @@
 # Model card: FitCore nutrition model
 
-## v2 candidate: `gemma4-e2b-sel-v2-full-1` (evaluated, **not shipped**)
+## v2 candidate P6: untuned Gemma 4 E4B pipeline (R6.5: criteria met, **not deployed**)
+
+No fine-tuned weights: `google/gemma-4-E4B-it` (revision 4ecc2ba6) parses the phrase and picks a
+USDA entry and portion from 8 retrieved candidates with few-shot prompts (r2-p2); code computes grams
+and macros (pipeline r6.4); a phrase with an unresolved food takes Gemini 3.5 Flash-Lite's estimate.
+Served by vLLM 0.34.0 on an L40S (its bf16 weights don't leave an L4 room).
+
+On the sealed `phrases-v2` (156 scored): 87.2% kcal in range [81.0, 91.5] against v1's 39.1% and
+Gemini direct's 78.8%; 38 of 40 foods scale with the count. Its lead over Gemini comes from phrases
+where it picks the reference's own USDA entry; on the R6 dev set it trailed Gemini direct by 3.6
+points. Details and limits: [`eval/results/r6-5-test.md`](eval/results/r6-5-test.md).
+
+Known limitations: brand items (12/17, against Gemini's 15/17), "none" for some branded snacks (Oreo
+in quantity-v2), a different portion for counts than for one of some foods (glazed donut), and two
+food phrases called "unknown" out of 162.
+
+## Earlier v2 candidate: `gemma4-e2b-sel-v2-full-1` (R5, evaluated, **not shipped**)
 
 Plan: [`docs/nutrition-model-v2-plan.md`](../docs/nutrition-model-v2-plan.md). Test result:
 [`eval/results/r5-test.md`](eval/results/r5-test.md).

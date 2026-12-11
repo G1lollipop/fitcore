@@ -1,0 +1,11 @@
+{
+  "arm": "rules",
+  "pipeline": "r6.4",
+  "set": "test",
+  "prompt_version": "rules",
+  "parse_arm": "rules",
+  "select_shots": "few",
+  "catalog": "r3",
+  "n": 166,
+  "tag": "r64"
+}

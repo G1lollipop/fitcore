@@ -54,7 +54,7 @@ from pipeline.retrieve import Retriever
 
 EVAL_DIR = Path(__file__).resolve().parent
 OUT_DIR = EVAL_DIR / "results" / "predictions"
-PIPELINE_VERSION = "r6.0"
+PIPELINE_VERSION = "r6.4"  # r6.0 + standard drink servings for counts and glasses (pipeline/compute.py)
 GEMINI_DIRECT = OUT_DIR / "gemini__gemini-3.5-flash-lite__{set}.jsonl"
 
 # The rule arm's only way to say "unknown": every word is a meal or goal word. Hand-written.

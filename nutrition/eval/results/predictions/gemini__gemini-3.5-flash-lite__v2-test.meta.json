@@ -1,0 +1,13 @@
+{
+  "backend": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "prompt_version": "p1",
+  "schema_version": "v2.0",
+  "set": "v2-test",
+  "n_items": 174,
+  "n_predictions": 174,
+  "cached": 167,
+  "called": 7,
+  "provider_failures": 0,
+  "skipped_by_limit": 0
+}

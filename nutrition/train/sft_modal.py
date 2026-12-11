@@ -2,7 +2,8 @@
 
     modal run train/sft_modal.py --config train/configs/gemma4-e2b-pilot.yaml
 
-One YAML config per run (``train/configs/``). The run reads its data from the
+One YAML config per run (``train/configs/``). A config may set ``gpu: L40S`` (R6.4: Gemma 4 E4B's
+bf16 weights leave an L4 no room); the default is an L4. The run reads its data from the
 ``nutrition-data`` Volume (``python -m train.upload_data`` puts it there), trains a LoRA
 adapter with TRL's SFTTrainer, and writes everything to the ``nutrition-runs`` Volume under
 ``/runs/<run_name>/``:
@@ -75,13 +76,21 @@ def _messages(row: dict) -> dict:
     }
 
 
-@app.function(
-    image=image,
-    gpu="L4",
-    volumes={"/data": data_vol, "/runs": runs_vol, "/cache": hf_cache},
-    timeout=4 * 60 * 60,
-)
+TRAIN_KW = {"image": image, "volumes": {"/data": data_vol, "/runs": runs_vol, "/cache": hf_cache},
+            "timeout": 4 * 60 * 60}  # fmt: skip
+
+
+@app.function(gpu="L4", **TRAIN_KW)
 def train(cfg: dict) -> dict:
+    return _train(cfg)
+
+
+@app.function(gpu="L40S", **TRAIN_KW)
+def train_large(cfg: dict) -> dict:
+    return _train(cfg)
+
+
+def _train(cfg: dict) -> dict:
     import hashlib
     import os
     import random
@@ -198,9 +207,21 @@ def train(cfg: dict) -> dict:
     return {k: v for k, v in metrics.items() if k != "log_history"}
 
 
-@app.function(image=image, gpu="L4", volumes={"/runs": runs_vol, "/cache": hf_cache}, timeout=30 * 60)
+MERGE_KW = {"image": image, "volumes": {"/runs": runs_vol, "/cache": hf_cache}, "timeout": 30 * 60}
+
+
+@app.function(gpu="L4", **MERGE_KW)
 def merge(run_name: str, base_model: str, base_revision: str) -> list[str]:
     """Rebuild ``/runs/<run_name>/merged`` from the base model and the saved adapter."""
+    return _merge(run_name, base_model, base_revision)
+
+
+@app.function(gpu="L40S", **MERGE_KW)
+def merge_large(run_name: str, base_model: str, base_revision: str) -> list[str]:
+    return _merge(run_name, base_model, base_revision)
+
+
+def _merge(run_name: str, base_model: str, base_revision: str) -> list[str]:
     import torch
     from peft import PeftModel
     from transformers import AutoModelForImageTextToText, AutoProcessor, AutoTokenizer
@@ -223,7 +244,9 @@ def main(config: str, merge_only: bool = False):
 
     cfg = yaml.safe_load(Path(config).read_text(encoding="utf-8"))
     cfg["config_file"] = config
+    large = cfg.get("gpu", "L4") == "L40S"
     if merge_only:  # the adapter exists but merged/ is missing or incomplete
-        print(merge.remote(cfg["run_name"], cfg["base_model"], cfg["base_revision"]))
+        fn = merge_large if large else merge
+        print(fn.remote(cfg["run_name"], cfg["base_model"], cfg["base_revision"]))
         return
-    print(json.dumps(train.remote(cfg), indent=2, default=str))
+    print(json.dumps((train_large if large else train).remote(cfg), indent=2, default=str))

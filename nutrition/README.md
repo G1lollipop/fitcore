@@ -5,38 +5,52 @@ Data, evaluation, training and serving for the model that turns one food phrase
 [`docs/nutrition-model-v2-plan.md`](../docs/nutrition-model-v2-plan.md). Every reported
 number must reproduce from a command in this file and a committed config.
 
-## Results (R5, `phrases-test`, run once, pre-registered)
+## Results (R6.5, `phrases-v2`, run once, pre-registered)
 
 The v2 design: a model **picks** a USDA entry and a portion from retrieved candidates, and code
 **computes** grams and macros. Every number traces to a USDA row. A food the selector can't
 resolve falls back to Gemini's estimate, as Quick Log does today.
 
-| Arm (n = 138 scored phrases) | kcal in range [95% CI] |
+| Arm (n = 156 scored phrases, fresh set) | kcal in range [95% CI] |
 | --- | --- |
-| v1, production today (fine-tuned Qwen2.5-3B, direct macros) | 44.9% [36.9, 53.3] |
-| Untuned Qwen3.5-4B pipeline + Gemini fallback | 73.9% [66.0, 80.5] |
-| **P: LoRA Gemma 4 E2B selector + Gemini fallback (the candidate)** | **78.3% [70.7, 84.3]** |
-| Gemini 3.5 Flash-Lite answering directly | 82.6% [75.4, 88.0] |
-| Gemini as the selector in the same pipeline + fallback | 84.1% [77.0, 89.2] |
+| v1, production today (fine-tuned Qwen2.5-3B, direct macros) | 39.1% [31.8, 46.9] |
+| R5's candidate (LoRA Gemma 4 E2B selector) + fallback | 76.3% [69.0, 82.3] |
+| Gemini 3.5 Flash-Lite answering directly | 78.8% [71.8, 84.5] |
+| **P6: untuned Gemma 4 E4B pipeline + Gemini fallback (the candidate)** | **87.2% [81.0, 91.5]** |
+| Gemini as the selector in the same pipeline + fallback | 87.8% [81.8, 92.1] |
 
-- **Beats v1:** +33.3 points [+23.2, +42.8], McNemar p < 0.0001 (criterion 1 met).
-- **Does not ship:** the CI against Gemini reaches −11.6 points (limit −10), and counts scale
-  for 31 of 40 foods (limit 90%). The plan's rule says it doesn't ship, so production still runs v1.
-- **The LoRA itself is not shown to help:** +4.3 points over the untuned 4B pipeline, p = 0.34.
-  Alone, the selector falls to 55% on mentions phrased unlike its synthetic training data.
-- **What did help:** the architecture. Retrieve-select-compute plus an abstaining selector beats
-  direct-macro fine-tuning (Phase 4: 56% on dev, below the untuned model's 65%).
+- **All three criteria met:** +48.1 points over v1 [+39.1, +57.1]; +8.3 over Gemini direct
+  [+0.6, +16.0] (the limit was −10); counts scale for 38 of 40 foods (limit 90%).
+- **R6 beat R5 on fresh data:** +10.9 points over R5's fine-tuned selector, p = 0.005. Alone, R5's
+  LoRA drops to 50% on unseen phrasing; untuned E4B holds 81.6%.
+- **Caveat:** P6's lead over Gemini comes from phrases where it picks the reference's own USDA
+  entry (55% of this set, 37% of the dev set). Where it picks another entry, Gemini direct is
+  better (85.7% against 75.7%), and on the dev set P6 trailed Gemini by 3.6 points. See
+  [r6-5-test.md](eval/results/r6-5-test.md).
+- **Fine-tuning didn't help at this size:** two LoRA pilots on realistic-mention data tied or
+  trailed untuned E4B on dev ([r6-4](eval/results/r6-4-e4b-pilot.md)). What helped: the architecture
+  (R1–R4), model size (R6.2) and pipeline fixes (R6.0).
+- **Not deployed:** production still runs v1. Shipping P6 is a separate decision (Quick Log check,
+  serving cost of E4B on an L40S).
+
+Earlier, R5 on `phrases-test` (now the R6 dev set): v1 44.9%, R5's candidate 78.3%, Gemini direct
+82.6%; criterion 1 met, 2 and 3 not ([r5-test.md](eval/results/r5-test.md)).
 
 Write-ups, in order: [phase 2 baselines](eval/results/phase2-baselines.md) ·
 [phase 4 direct fine-tunes](eval/results/phase4-first-runs.md) · [R1 retrieval](eval/results/r1-retrieval.md) ·
 [R2 pipeline](eval/results/r2-pipeline.md) · [R2b catalog](eval/results/r2b-catalog.md) ·
 [R3 selector data](eval/results/r3-selector-data.md) · [R4 selector runs](eval/results/r4-selector-pilot.md) ·
-[R5 pre-registration](eval/results/r5-preregistration.md) · [R5 test](eval/results/r5-test.md).
-Recorded Modal spend from Phase 4 through R5: about $5.30 (Phase 4 $1.70, R2–R2b $0.30, R4 $2.95, R5 $0.35).
+[R5 pre-registration](eval/results/r5-preregistration.md) · [R5 test](eval/results/r5-test.md) ·
+[R6.2 size ladder](eval/results/r6-2-size-ladder.md) · [R6.3 realistic mentions](eval/results/r6-3-realistic-mentions.md) ·
+[R6.4 E4B pilots](eval/results/r6-4-e4b-pilot.md) · [R6.5 pre-registration](eval/results/r6-5-preregistration.md) ·
+[R6.5 test](eval/results/r6-5-test.md).
+Recorded Modal spend from Phase 4 through R6: about $7.50 (Phase 4 $1.70, R2–R2b $0.30, R4 $2.95,
+R5 $0.35, R6 about $2.2).
 
-Reproduce the R5 table from the committed predictions (no model calls):
+Reproduce the R6.5 and R5 tables from the committed predictions (no model calls):
 
 ```bash
+python -m eval.r65_report
 python -m eval.r5_report
 ```
 

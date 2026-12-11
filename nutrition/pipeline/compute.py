@@ -81,7 +81,7 @@ def weighable(entry: Entry, unit: str | None) -> bool:
 
 
 def _volume_portion(entry: Entry) -> Portion | None:
-    vols = [p for p in entry.portions if p.unit in VOLUME_ML]
+    vols = [p for p in entry.portions if p.unit in VOLUME_ML and "with ice" not in p.label]  # ice is air
     order = ["cup", "tbsp", "fl oz", "tsp", "ml", "l"]
     return min(vols, key=lambda p: order.index(p.unit)) if vols else None
 
@@ -185,11 +185,24 @@ def rule_portion(unit: str | None, mention: str, entry: Entry) -> Portion | None
 # name differs. Standard drinks are from the Dietary Guidelines for Americans 2020-2025 (5 fl oz of
 # wine, 12 fl oz of beer, 1.5 fl oz of spirits); 20 fl oz is the US single-serve soda and sports
 # drink bottle, 12 fl oz the can. Applied by code whatever the selector chose; measured on dev only.
+# R6.4: a count with no unit ("two beers", key COUNT) is one standard drink, and "a glass" of juice,
+# milk or water is 8 fl oz (one cup), the size USDA's own "1 glass" portions use. Chosen after the
+# R6.4 pilot picked a 40 fl oz bottle for "two beers" and a school carton for "a glass of OJ".
+COUNT = "(count)"
 HOUSEHOLD_FL_OZ = [
-    (re.compile(r"\bwine\b(?!.*\b(?:cooking|vinegar)\b)", re.I), {"glass": 5.0}),
-    (re.compile(r"\bbeer\b", re.I), {"can": 12.0, "bottle": 12.0}),
-    (re.compile(r"\b(?:whiskey|vodka|gin|rum|tequila|liquor|distilled)\b", re.I), {"shot": 1.5}),
+    (re.compile(r"\bwine\b(?!.*\b(?:cooking|vinegar)\b)", re.I), {"glass": 5.0, COUNT: 5.0}),
+    (re.compile(r"\bbeer\b", re.I), {"can": 12.0, "bottle": 12.0, COUNT: 12.0}),
+    (
+        re.compile(r"\b(?:whiskey|vodka|gin|rum|tequila|liquor|distilled)\b(?!.*\band\b)", re.I),
+        {"shot": 1.5, COUNT: 1.5},
+    ),  # fmt: skip
     (re.compile(r"\b(?:soft drink|cola|sports drink)\b", re.I), {"bottle": 20.0, "can": 12.0}),
+    (
+        re.compile(
+            r"^(?!.*\b(?:coconut|evaporated|condensed)\b).*\b(?:juice|milk|water|lemonade|iced tea)\b", re.I
+        ),
+        {"glass": 8.0},
+    ),  # fmt: skip
 ]
 
 
@@ -200,9 +213,7 @@ def household_grams(unit: str | None, entry: Entry) -> float | None:
     the product's own size. The default replaces generic portions ("1 glass") and picks among
     several sizes ("1 bottle (12 fl oz)", "1 bottle (20 fl oz)").
     """
-    if not unit:
-        return None
-    raw = _singular(unit.lower().strip())
+    raw = _singular(unit.lower().strip()) if unit else COUNT
     listed = [p for p in entry.portions if p.unit == raw]
     if len(listed) == 1 and re.search(r"\d", listed[0].label[1:]):
         return None
