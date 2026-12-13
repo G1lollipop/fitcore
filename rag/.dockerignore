@@ -1,20 +1,74 @@
+# Secrets and local environment files (including nested)
 .env
-.venv/
-__pycache__/
-*.py[cod]
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.crt
+**/*.cer
 
-# Local vector store and sessions (the cloud uses Supabase)
+# Local tools, virtualenvs, VCS, OS metadata
+.venv/
+venv/
+**/.venv/
+**/venv/
+.claude/
+**/.claude/
+.git/
+.gitignore
+**/.DS_Store
+**/Thumbs.db
+
+# Python caches and build artifacts (including nested)
+**/__pycache__/
+**/*.py[cod]
+**/*.egg-info/
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+
+# Logs
+**/*.log
+**/*.err
+
+# Coverage output
+coverage/
+htmlcov/
+**/.coverage
+**/.coverage.*
+**/coverage.xml
+**/lcov.info
+
+# Local vector stores, databases, and dedup state (cloud uses Supabase)
 chroma/
-chat_history/
+**/*.sqlite
+**/*.sqlite3
+**/*.db
 md5.text
 
-# Evaluation reports
-eval/eval_report_*.json
+# Local chat sessions
+chat_history/
+
+# Model artifacts and offline training data/scripts
+models/
+training/
+
+# Temporary evaluation reports and unit tests
+eval/*_report_*.json
+tests/
+
+# Bulk local harvests and scratch ingestion lists (preserve tracked seed corpus & manifests)
+data/auto_epmc_*.txt
+data/kb_*.txt
+data/cloud_remaining.txt
+data/*scratch*
+data/*.tmp
 
 # Internal docs
 docs/
 md/
-
-# Dev tools
-*.egg-info/
-.pytest_cache/

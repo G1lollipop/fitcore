@@ -7,9 +7,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy the dependency file first to leverage Docker layer caching (skip reinstall when deps are unchanged)
+# Copy the dependency file first to leverage Docker layer caching (skip reinstall when deps are unchanged).
+# Once constraints-prod.txt is generated on Linux python:3.11-slim via scripts/lock_deps.sh,
+# pass `-c constraints-prod.txt` to pin transitive dependencies.
 COPY requirements-prod.txt .
-RUN pip install --no-cache-dir -r requirements-prod.txt
+RUN pip install --no-cache-dir -r requirements-prod.txt && pip check
 
 # Copy the source code (excluding what's in .dockerignore)
 COPY . .
