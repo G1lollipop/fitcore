@@ -1,0 +1,20 @@
+# R7b pilot (eval/results/r7b-preregistration.md): as gemma4-e4b-sel-v5-pilot-1, on Gemma 4 E2B.
+# Only run_name, base_model and base_revision change, and gpu is omitted (default L4), so the base
+# model is the one thing that differs from the E4B v5 pilot. The base pin equals
+# serve/bakeoff_modal.py MODELS["gemma-4-e2b"], the untuned R7a baseline.
+run_name: gemma4-e2b-sel-v5-pilot-1-retry1
+base_model: google/gemma-4-E2B-it
+base_revision: 4adf15748de9e1a0097b6274cee9c15836c41c37
+data_version: selector-v5
+max_train_examples: 1000
+max_val_examples: 200
+seed: 20261210
+epochs: 1
+batch_size: 8
+grad_accum: 2
+learning_rate: 2.0e-4
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+max_length: 1536
+eval_steps: 20

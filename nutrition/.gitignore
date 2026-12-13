@@ -10,3 +10,10 @@ eval/cache/
 *.gguf
 # Predictions on draft (unfrozen) sets are scratch output, never reported
 eval/results/predictions/*candidates*
+# Local-only R8 run artifacts
+eval/results/bench/r8-*/
+eval/results/r8-cache-runs/
+eval/results/predictions/pipeline-r7a__*.json
+eval/results/predictions/pipeline-r7a__*.jsonl
+eval/results/predictions/pipeline-r7b__*.json
+eval/results/predictions/pipeline-r7b__*.jsonl
