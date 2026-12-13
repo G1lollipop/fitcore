@@ -489,6 +489,12 @@ function printReport(scores: (CaseScore & { source: string; model: string | null
 
 async function main() {
   const args = parseArgs(process.argv.slice(2))
+  if (args.live && process.env.NUTRITION_V2_URL !== undefined) {
+    console.error(
+      'Live Quick Log evaluation is unavailable while NUTRITION_V2_URL is configured; the live report supports the v1 nutrition endpoint only.'
+    )
+    process.exit(1)
+  }
   const parser = (await import('../quick-log-parser')) as typeof import('../quick-log-parser') & {
     QWEN_BUDGET_MS?: number
   }

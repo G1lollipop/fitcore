@@ -9,21 +9,26 @@
  *
  * Flow: Gemini splits the input into segments and estimates each food's
  * nutrition in the same reply (or returns an empty list when the input logs
- * nothing: a question, reminder, plan, skipped meal) → the Modal Qwen nutrition model estimates each
- * food segment within a time budget; a food whose Qwen call misses the budget
- * or fails transiently keeps Gemini's (validated) estimate → `toQuickLogItems`
- * normalizes the segments into the rows and results the action commits.
+ * nothing: a question, reminder, plan, skipped meal) → the configured Modal
+ * nutrition model estimates each food segment within a time budget; a call
+ * that misses the budget or fails transiently keeps Gemini's (validated)
+ * estimate → `toQuickLogItems` normalizes the segments into the rows and
+ * results the action commits.
  */
 
 import { randomUUID } from 'crypto'
 import { createChatCompletion, type ChatClient } from '@/lib/ai/chat-completion'
 import { AI_FAST_MODELS, failoverReason } from '@/lib/ai/model'
-import { fetchNutritionApi, type NutritionApiResponse } from '@/lib/ai/nutrition-client'
+import {
+  fetchNutritionApi,
+  UnknownNutritionEstimateError,
+  type NutritionApiResponse,
+} from '@/lib/ai/nutrition-client'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import { z } from 'zod'
 
 /** Where a saved food's calories and macros came from. */
-export type NutritionSource = 'qwen' | 'gemini'
+export type NutritionSource = 'qwen' | 'gemma-v2' | 'gemini'
 
 export type QuickLogFoodResult = {
   kind: 'food'
@@ -97,16 +102,15 @@ Rules:
 export interface QuickLogParserOptions {
   /** Chat client for the split step; defaults to the app's Gemini client. Lets the eval record or replay replies. */
   chatClient?: ChatClient
-  /** Nutrition estimator for food segments; defaults to the Modal Qwen endpoint. */
+  /** Nutrition estimator for food segments; defaults to the configured Modal endpoint. */
   fetchNutrition?: (meal: string) => Promise<NutritionApiResponse>
-  /** Per-food Qwen budget in ms; defaults to QUICK_LOG_QWEN_BUDGET_MS, else {@link QWEN_BUDGET_MS}. */
+  /** Per-food model budget in ms; defaults to QUICK_LOG_QWEN_BUDGET_MS, else {@link QWEN_BUDGET_MS}. */
   qwenBudgetMs?: number
 }
 
 /**
- * How long each food's Qwen call may take before Gemini's estimate is used
- * instead. Warm Qwen calls took 5.9–7.4 s in the November 19 baseline; cold
- * starts took 20–56 s or more (docs/quick-log-eval.md).
+ * How long each food's nutrition call may take before Gemini's estimate is
+ * used instead. Kept at 8 s for the existing serving path.
  */
 export const QWEN_BUDGET_MS = 8_000
 
@@ -140,7 +144,7 @@ export function usableGeminiEstimate(segment: ParsedSegment): NutritionApiRespon
   return parsed.success ? parsed.data : null
 }
 
-/** Qwen did not answer within the budget and there was no usable Gemini estimate. */
+/** The nutrition model did not answer within the budget and Gemini had no usable estimate. */
 class NutritionTimeoutError extends Error {
   constructor(budgetMs: number) {
     super(`The nutrition model did not answer within ${budgetMs} ms`)
@@ -148,29 +152,29 @@ class NutritionTimeoutError extends Error {
   }
 }
 
-type QwenOutcome =
+type NutritionOutcome =
   | { kind: 'answer'; nutrition: NutritionApiResponse }
   | { kind: 'failed'; error: unknown }
   | { kind: 'late' }
 
 /**
- * Waits for one Qwen call up to the budget. A call that answers later is left
+ * Waits for one nutrition call up to the budget. A call that answers later is left
  * to finish on its own and its answer is ignored: the entry is saved once,
  * from what was known at the budget.
  */
 async function qwenWithin(
   call: Promise<NutritionApiResponse>,
   budgetMs: number
-): Promise<QwenOutcome> {
+): Promise<NutritionOutcome> {
   let timer: ReturnType<typeof setTimeout> | undefined
-  const late = new Promise<QwenOutcome>((resolve) => {
+  const late = new Promise<NutritionOutcome>((resolve) => {
     timer = setTimeout(() => resolve({ kind: 'late' }), budgetMs)
   })
   try {
     return await Promise.race([
       call.then(
-        (nutrition): QwenOutcome => ({ kind: 'answer', nutrition }),
-        (error): QwenOutcome => ({ kind: 'failed', error })
+        (nutrition): NutritionOutcome => ({ kind: 'answer', nutrition }),
+        (error): NutritionOutcome => ({ kind: 'failed', error })
       ),
       late,
     ])
@@ -248,10 +252,11 @@ export async function splitQuickLog(
 /**
  * Step 2: estimate nutrition for every food segment, all foods in parallel.
  *
- * Each food uses the specialized Qwen model when it returns a valid result
- * within the budget. When it misses the budget or fails transiently (429/5xx,
- * network), the food keeps Gemini's estimate from the split reply, if usable.
- * Anything else — a non-transient Qwen error, or no usable estimate from
+ * Each food uses the configured nutrition model when it returns a valid result
+ * within the budget. An explicit v2 `unknown` response, a call that misses the
+ * budget, or a transient failure (429/5xx, network) lets the food keep
+ * Gemini's estimate from the split reply, if usable. Anything else — a
+ * non-transient error, or no usable estimate from
  * either source — fails the whole entry, as before: everything finishes
  * before the single atomic database write.
  */
@@ -268,9 +273,22 @@ export async function addNutrition(
       if (!description) throw new Error('Food segment is missing its description')
       const outcome = await qwenWithin(estimate(description), budgetMs)
       if (outcome.kind === 'answer') {
-        return { ...segment, ...outcome.nutrition, nutrition_source: 'qwen' }
+        const { nutritionSource, ...nutrition } = outcome.nutrition
+        return {
+          ...segment,
+          ...nutrition,
+          nutrition_source: nutritionSource ?? 'qwen',
+        }
       }
-      if (outcome.kind === 'failed' && !isTransientAiFailure(outcome.error)) throw outcome.error
+      const explicitUnknown =
+        outcome.kind === 'failed' && outcome.error instanceof UnknownNutritionEstimateError
+      if (
+        outcome.kind === 'failed' &&
+        !explicitUnknown &&
+        !isTransientAiFailure(outcome.error)
+      ) {
+        throw outcome.error
+      }
       const fallback = usableGeminiEstimate(segment)
       if (!fallback) {
         throw outcome.kind === 'late' ? new NutritionTimeoutError(budgetMs) : outcome.error

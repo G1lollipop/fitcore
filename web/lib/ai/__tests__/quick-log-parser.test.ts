@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/openaiClient', () => ({ openai: {} }))
 
 import type { ChatClient } from '../chat-completion'
+import { UnknownNutritionEstimateError } from '../nutrition-client'
 import {
   addNutrition,
   isTransientAiFailure,
@@ -52,6 +53,14 @@ describe('addNutrition with the Gemini fallback', () => {
     expect(food).toMatchObject({ ...QWEN, nutrition_source: 'qwen' })
   })
 
+  it('records v2 estimates as gemma-v2', async () => {
+    const [food] = await addNutrition([eggs], {
+      fetchNutrition: () => after(5, { ...QWEN, nutritionSource: 'gemma-v2' }),
+      qwenBudgetMs: 200,
+    })
+    expect(food).toMatchObject({ ...QWEN, nutrition_source: 'gemma-v2' })
+  })
+
   it("saves Gemini's estimate when Qwen misses the budget, without waiting for it", async () => {
     let settled = false
     const late = after(300, QWEN).then((v) => {
@@ -79,6 +88,24 @@ describe('addNutrition with the Gemini fallback', () => {
       qwenBudgetMs: 200,
     })
     expect(food).toMatchObject({ ...GEMINI, nutrition_source: 'gemini' })
+  })
+
+  it('uses a validated Gemini estimate for an explicit v2 unknown', async () => {
+    const [food] = await addNutrition([eggs], {
+      fetchNutrition: () => Promise.reject(new UnknownNutritionEstimateError()),
+      qwenBudgetMs: 200,
+    })
+    expect(food).toMatchObject({ ...GEMINI, nutrition_source: 'gemini' })
+  })
+
+  it('fails closed on v2 unknown when no validated Gemini estimate exists', async () => {
+    const unknown = new UnknownNutritionEstimateError()
+    await expect(
+      addNutrition([{ kind: 'food', food_name: 'unidentified meal' }], {
+        fetchNutrition: () => Promise.reject(unknown),
+        qwenBudgetMs: 200,
+      })
+    ).rejects.toBe(unknown)
   })
 
   it('does not fall back on a non-transient Qwen error', async () => {

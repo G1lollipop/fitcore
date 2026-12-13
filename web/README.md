@@ -59,6 +59,8 @@ npm run eval:quicklog -- --subset
 
 ## Operations
 
+Quick Log uses v1 unless the server is configured for the [v2 nutrition endpoint](../nutrition/serve/README.md). Keep proxy credentials on the server. The standalone walkthrough always uses fixed v1 examples.
+
 - The frontend deploys from the `web/` root directory on Vercel. The RAG service deploys independently from `rag/`. See the [development guide](../DEVELOPMENT.md).
 - The web RAG client has a fixed **30-second** request timeout. If `RAG_API_KEY` is enabled, configure the same value on the Next.js server and RAG server.
 - Supabase migrations are incremental operational changes. An empty database is not a supported way to replay the migration history into a production-equivalent project. Do not replay migration history against a deployed database. Follow [Supabase operations](../docs/supabase-operations.md).

@@ -36,7 +36,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/openaiClient', () => ({
   openai: { chat: { completions: { create: mocks.completion } } },
 }))
-vi.mock('@/lib/ai/nutrition-client', () => ({ fetchNutritionApi: mocks.nutrition }))
+vi.mock('@/lib/ai/nutrition-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/ai/nutrition-client')>()),
+  fetchNutritionApi: mocks.nutrition,
+}))
 vi.mock('@/lib/supabaseClient', () => ({ supabase: { rpc: mocks.rpc } }))
 vi.mock('@/lib/auth/require-user', () => ({
   authedUserId: async () => ({ ok: true, userId: '11111111-2222-4333-8444-555555555555' }),

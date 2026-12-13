@@ -38,16 +38,17 @@ import sys
 from pathlib import Path
 
 from eval.score import load_items
-from pipeline.catalog import CATALOG_VERSION, catalog_words
-from pipeline.compute import canonical_mention, grams_for, household_grams, macros, rule_portion, weighable
+from pipeline.catalog import CATALOG_VERSION
+from pipeline.compute import rule_portion
+from pipeline.inference import candidates_for as _shared_candidates_for
+from pipeline.inference import compute_selected_item, resolved_totals
+from pipeline.prompts import MAX_CANDIDATES as MAX_CANDIDATES
 from pipeline.prompts import (
-    MAX_CANDIDATES,
     PROMPT_VERSION,
     parse_messages,
     read_parse,
     read_select,
     select_messages,
-    shown_portions,
 )
 from pipeline.quantity import parse as rule_parse
 from pipeline.retrieve import Retriever
@@ -98,10 +99,7 @@ def candidates_for(mention: str, unit: str | None, retriever, vocab: frozenset[s
     """(canonical mention, top candidates) for one parsed food. Both depend only on the food and
     the unit, never on the count, so "an egg" and "two eggs" get the same choice (R6.0). Candidates
     code can't weigh for the unit are dropped, unless that would leave none."""
-    key = canonical_mention(mention, catalog_words() if vocab is None else vocab)
-    deep = [h.entry for h in retriever.search(key, 3 * MAX_CANDIDATES)]
-    cands = [c for c in deep if weighable(c, unit)][:MAX_CANDIDATES] or deep[:MAX_CANDIDATES]
-    return key, cands
+    return _shared_candidates_for(mention, unit, retriever, vocab)
 
 
 def select_step(arm: str, llm, queue: list[dict], few_shot: bool = True) -> None:
@@ -160,37 +158,7 @@ def run(
         if sel is None or sel["pick"] is None:
             it["outcome"] = "unreadable" if sel is None else "none"
             continue
-        entry = cands[sel["pick"]]
-        pidx = sel["portion"]
-        if arm == "rules":
-            portion = entry.portions[pidx] if pidx is not None else None
-        else:
-            shown = shown_portions(entry, key, it["unit"])
-            portion = shown[pidx] if pidx is not None and pidx < len(shown) else None
-        portion_by = "model" if portion else None
-        grams = grams_for(it["qty"], it["unit"], entry, portion, sel["grams"])
-        hh = household_grams(it["unit"], entry)
-        if hh is not None:
-            # A standard drink or bottle size, whatever portion was chosen (pipeline/compute.py).
-            portion, portion_by, grams = None, "household", it["qty"] * hh
-        if grams is None:
-            # The selector named the food but no portion or weight ("2 bananas" -> portion null):
-            # code takes the listed portion that names the unit, or a medium one, as the rule arm does.
-            portion = rule_portion(it["unit"], key, entry)
-            portion_by = "rule" if portion else None
-            grams = grams_for(it["qty"], it["unit"], entry, portion, sel["grams"])
-        it.update(
-            pick=entry.fdc_id,
-            pick_rank=sel["pick"] + 1,
-            pick_description=entry.description,
-            portion=portion.label if portion else None,
-            portion_by=portion_by,
-            per_unit_g=sel["grams"],
-        )
-        if grams is None or grams <= 0:
-            it["outcome"] = "no_weight"
-            continue
-        it.update(grams=round(grams, 1), outcome="ok", **macros(entry, grams))
+        it.update(compute_selected_item(it, key, cands, sel, rules=arm == "rules"))
 
     preds = []
     for t in traces:
@@ -201,8 +169,7 @@ def run(
             row.update(valid=True, status="unknown")
         elif all(i["outcome"] == "ok" for i in t["items"]):
             row.update(valid=True, status="ok")
-            for m in ("kcal", "protein", "carbs", "fat"):
-                row[m] = round(sum(i[m] for i in t["items"]), 1)
+            row.update(resolved_totals(t["items"]))
         else:
             row.update(valid=True, status="ok", resolved=False)  # no estimate: scored as a miss
         preds.append(row)

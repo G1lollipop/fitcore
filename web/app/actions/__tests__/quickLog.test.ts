@@ -4,12 +4,16 @@ const mocks = vi.hoisted(() => ({
   completion: vi.fn(), nutrition: vi.fn(), rpc: vi.fn(), auth: vi.fn(), revalidate: vi.fn(),
 }))
 vi.mock('@/lib/openaiClient', () => ({ openai: { chat: { completions: { create: mocks.completion } } } }))
-vi.mock('@/lib/ai/nutrition-client', () => ({ fetchNutritionApi: mocks.nutrition }))
+vi.mock('@/lib/ai/nutrition-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/ai/nutrition-client')>()),
+  fetchNutritionApi: mocks.nutrition,
+}))
 vi.mock('@/lib/supabaseClient', () => ({ supabase: { rpc: mocks.rpc } }))
 vi.mock('@/lib/auth/require-user', () => ({ authedUserId: mocks.auth }))
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidate }))
 
 import { quickLog } from '../quickLog'
+import { UnknownNutritionEstimateError } from '@/lib/ai/nutrition-client'
 
 const requestId = '8f6fdf1b-47ac-479c-b494-aef4429ba457'
 const food = { kind: 'food', food_name: 'a turkey sandwich', calories: 999 }
@@ -126,6 +130,21 @@ describe('unified quick logging', () => {
       p_food_rows: [expect.objectContaining({ calories: 420, protein: 28, carbs: 40, fat: 15 })],
       p_items: [expect.objectContaining({ kind: 'food', nutritionSource: 'gemini' }), expect.objectContaining({ kind: 'workout' })],
     }))
+  })
+
+  it('does not commit a v2 unknown meal when Gemini supplied no usable estimate', async () => {
+    split([{ kind: 'food', food_name: 'unidentified meal' }])
+    mocks.nutrition.mockRejectedValue(new UnknownNutritionEstimateError())
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    expect(await quickLog('an unidentified meal', requestId)).toEqual({
+      success: false,
+      error: 'AI_PARSE_FAILED',
+    })
+    expect(mocks.rpc.mock.calls.map(([name]) => name)).toEqual([
+      'get_quick_log_result',
+      'get_quick_log_result',
+    ])
   })
 
   it('recovers a committed retry without calling either AI service', async () => {

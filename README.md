@@ -49,7 +49,7 @@ The [inference case study](./nutrition/eval/results/r8-systems-review.md) explai
 
 ## Production and research boundary
 
-The app uses **v1**, a fine-tuned Qwen2.5-3B endpoint on Modal. In the [v2 research pipeline](./nutrition/README.md), untuned Gemma 4 E4B selects a food and portion from retrieved USDA candidates. Code computes grams and nutrients, with Gemini available for unresolved phrases. Deploying v2 still requires end-to-end Quick Log checks and a serving-cost decision.
+Quick Log defaults to **v1**, a fine-tuned Qwen2.5-3B endpoint on Modal. In the [v2 pipeline](./nutrition/README.md), untuned Gemma 4 E4B selects a food and portion from retrieved USDA candidates. Code computes grams and nutrients, with Gemini available for unresolved phrases. The [v2 serving guide](./nutrition/serve/README.md) covers the opt-in endpoint, live checks and rollback.
 
 ## Reproduction and write integrity
 

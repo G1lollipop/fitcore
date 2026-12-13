@@ -30,8 +30,8 @@ resolve falls back to Gemini's estimate, as Quick Log does today.
 - **Fine-tuning didn't help at this size:** two LoRA pilots on realistic-mention data tied or
   trailed untuned E4B on dev ([r6-4](eval/results/r6-4-e4b-pilot.md)). What helped: the architecture
   (R1–R4), model size (R6.2) and pipeline fixes (R6.0).
-- **Not deployed:** production still runs v1. Shipping P6 is a separate decision (Quick Log check,
-  serving cost of E4B on an L40S).
+- **Serving:** v1 remains the default. The [P6 service guide](serve/README.md) covers the separate
+  Modal endpoint, authenticated preview, eight-second budget and rollback procedure.
 
 Earlier, R5 on `phrases-test` (now the R6 dev set): v1 44.9%, R5's candidate 78.3%, Gemini direct
 82.6%; criterion 1 met, 2 and 3 not ([r5-test.md](eval/results/r5-test.md)).

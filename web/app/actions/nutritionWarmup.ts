@@ -1,9 +1,12 @@
 'use server'
 
 import { NUTRITION_PARSE_API_URL } from '@/lib/ai/model'
+import { hasNutritionV2UrlConfigured } from '@/lib/ai/nutrition-client'
 import { getUserIdOrNull } from '@/lib/auth/require-user'
 
 export async function warmupNutritionApi(): Promise<void> {
+  // v2 may use a dedicated GPU worker, so avoid waking it on dashboard load.
+  if (hasNutritionV2UrlConfigured()) return
   // Only signed-in users may wake the GPU endpoint (it bills per cold start).
   if (!(await getUserIdOrNull())) return
   try {
