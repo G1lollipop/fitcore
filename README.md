@@ -1,118 +1,68 @@
 # FitCore
 
-FitCore is an AI-powered fitness and nutrition app that makes food logging easier and gives users context-aware coaching. It combines a Next.js frontend, a FastAPI retrieval service, Supabase data and authentication, and AI models for chat and nutrition extraction.
+FitCore is a mobile-first, AI-logging-first fitness app. A meal photo or one sentence turns food into a structured log. A sentence can also log a workout. An evidence-grounded coach answers fitness questions using personal context and cited knowledge sources.
 
-**Live app:** [fitcore-web-eight.vercel.app](https://fitcore-web-eight.vercel.app/) — tap **Try the demo** on the sign-in page to look around without an account (a private guest account with a week of sample data and a small AI allowance, deleted after 3 days)
+**Live demo:** [fitcore-web-eight.vercel.app](https://fitcore-web-eight.vercel.app/) — select **Try the demo** on the sign-in page for a guest account seeded with a week of sample data. Guest accounts have a small AI allowance and are deleted after three days.
 
-## What it does
+**For engineering reviewers:** the [evaluation evidence map](./docs/evaluation.md) covers Quick Log, write integrity, RAG and agent evaluation. The [nutrition v2 inference case study](./nutrition/eval/results/r8-systems-review.md) is a research benchmark, not deployed, and includes a [calculator check of its headline ratio](./nutrition/eval/results/r8-cache-study.md#check-the-headline-arithmetic-yourself).
 
-- Logs food from natural-language descriptions, voice transcripts, and photos.
-- Brings nutrition and training records into a mobile-first daily view.
-- Grounds coaching answers with a retrieval pipeline that combines vector search and BM25, with optional reranking.
+## How it works
 
-## Explore the code
-
-- [`web/`](./web) contains the Next.js app, authenticated user flows, food logging, and chat UI.
-- [`rag/`](./rag) contains the FastAPI retrieval service.
-- [`DEVELOPMENT.md`](./DEVELOPMENT.md) explains architecture, API contracts, ingestion, testing, and troubleshooting.
-
-The frontend and backend are managed together in a single monorepo:
-
-```
-Fitcore/
-├── web/   # Frontend: Next.js 16 (App Router) + React 19 + Supabase (Auth + data)
-└── rag/   # Backend: FastAPI + LangChain RAG retrieval service (Google Gemini)
-```
+- **Quick Log:** Gemini parses natural language into food and workout entries. Meal photos go through a vision model. For foods, a nutrition service estimates nutrients. A validated Gemini estimate remains available if that service is slow or temporarily unavailable.
+- **AI coach:** a server-side agent can read personal context and retrieve cited evidence. It is a read-only surface. Logging stays on the home screen.
+- **Mobile-first interaction:** the Today view puts logging first, while Record combines nutrition and training history. Secondary detail opens behind taps instead of extending the main page scroll.
 
 ## Architecture
 
 ```mermaid
-flowchart TD
-    Browser["Browser (React 19 client components)"]
-    Auth["Supabase Auth<br/>(proxy.ts middleware · Google + email/password)"]
-    Actions["Server Actions<br/>(web/app/actions/*)"]
-    ChatAPI["/api/ai/chat (SSE)<br/>route.ts"]
-    Supabase[("Supabase<br/>Auth + logs/plans/stats/chat")]
-    LLM["Google Gemini<br/>(generation / vision)"]
-    Embeddings["Gemini embeddings<br/>(gemini-embedding-001)"]
-    NutritionAPI["Modal · Qwen2.5-3B<br/>(food nutrition parsing)"]
-    RAG["RAG service FastAPI (rag/)<br/>/v1/retrieve · /v1/chat · /v1/chat/stream"]
-
-    Browser -->|"protected routes"| Auth
-    Browser -->|"data read/write<br/>(userId injected server-side via requireUserId())"| Actions
-    Browser -->|"chat"| ChatAPI
-    Actions --> Supabase
-    Actions -->|"Quick Log food/workout splitting"| LLM
-    Actions -->|"food nutrition<br/>(quickLog segments)"| NutritionAPI
-    ChatAPI -->|"personal context user-context.ts"| Supabase
-    ChatAPI -->|"generation"| LLM
-    ChatAPI -->|"knowledge retrieval rag-client.ts"| RAG
-    RAG -->|"vector embeddings"| Embeddings
-    RAG -->|"vector + BM25 fusion · rerank"| RAG
+flowchart LR
+    Browser["Next.js app"] -->|"web/app/auth-form.tsx · sign-in"| Auth[("Supabase Auth")]
+    Browser -->|"business data"| Actions["Server Actions"]
+    Browser --> Chat["AI chat API · SSE"]
+    Actions --> DB[("Supabase · business data")]
+    Actions --> Gemini["Gemini · log parsing / vision"]
+    Actions --> Qwen["Modal · Qwen2.5-3B nutrition"]
+    Chat --> Context["Personal context · Supabase"]
+    Chat --> Agent["Gemini agent"]
+    Agent --> RAG["FastAPI RAG service"]
+    RAG --> Retrieval["Vector search + BM25 fusion"]
+    Retrieval --> KB[("Chroma or Supabase pgvector")]
+    KBSeed["Curated knowledge sources"] --> Ingest["Chunk + embed ingestion"]
+    Ingest --> KB
 ```
 
-> Note: the frontend never talks to Supabase directly — all data access goes through Server Actions (`web/lib/supabaseClient.ts` is `server-only` + service-role). The frontend calls the backend RAG service via `RAG_SERVICE_URL` (default `http://127.0.0.1:8000`).
->
-> For the full development guide (architecture details, API contracts, ingestion, testing, troubleshooting), see [`DEVELOPMENT.md`](./DEVELOPMENT.md).
+The browser signs in directly with Supabase Auth through `web/app/auth-form.tsx`. Business-data reads and writes run through server-side actions. The coach retrieves relevant chunks through the RAG service, which combines vector search with BM25 and can optionally rerank results. `rag/training/` contains reranker training work and a hard-negative mining script. RAG evaluation methods are documented in [`rag/eval/README.md`](./rag/eval/README.md).
 
-### Mobile-first UX principle
+## Evaluation snapshot
 
-FitCore is designed as a phone app first. **Every main page must fit entirely inside one phone viewport without vertical scrolling.** Cards show only the highest-priority summary; longer lists, charts, and detailed editors live behind taps that open full-screen sheets. Cards themselves may be internally scrollable, but the main page scroll is avoided.
+> **Evaluation overview for engineers:** see [`docs/evaluation.md`](./docs/evaluation.md) for the full evidence map (Quick Log, nutrition fallback, database integrity, RAG retrieval/reranking, faithfulness, abstention, and agent tool selection).
 
-For the next AI logging validation round, use the [measurement definitions](./docs/ai-logging-metrics.md) and [five-person phone test kit](./docs/mobile-usability-test.md).
+The Quick Log parser's small intent evaluation used a fixed `gemini-3.5-flash-lite` model with failover disabled, across 16 fresh inputs and one run per input per arm. The revised parser had **0 false saves in 7 non-log cases**, **0 missed entries in 6 genuine-log cases**, and **0 errors in 3 mixed cases**. The aggregate and method are documented in [the Quick Log evaluation notes](./docs/quick-log-eval.md).
 
-## Subprojects
+This was a small, human-authored sample with one run per case. The same author wrote the prompt and cases, and the fixed-model setup does not exercise production failover.
 
-| Directory | Description | Docs |
-|------|------|------|
-| [`web/`](./web) | Frontend single-page app; the home route `/` contains two tabs: **Today / Record** (Today = daily command center with Quick Log + AI coach; Record = past nutrition + training under one shared date, with 7-day trend charts). The app is **AI-logging-first**: the fastest path from "I want to log this" to "it's logged" is the protagonist; the coach answers evidence-grounded questions, while plan creation and editing live on Today. | [`web/README.md`](./web/README.md) |
-| [`rag/`](./rag) | RAG retrieval service: vector retrieval + BM25 fusion, optional reranking, adaptive topK | [`DEVELOPMENT.md`](./DEVELOPMENT.md) |
+**Nutrition v2 research benchmark (not deployed):**
+- **Benchmarked step:** the v2 pipeline's LLM step, which picks the matching USDA food, served with vLLM.
+- **Model comparison:** untuned Gemma 4 E4B was in range on 104 of 138 dev phrases, against 89 for Gemma 4 E2B. That made E4B the research quality reference.
+- **Prefix-caching control (pre-registered):** E4B ran on one NVIDIA L40S per condition, with the same 143 prompts repeated. At batch size 32, throughput was 8.7× higher with vLLM prefix caching ON than OFF (63.6 vs 7.3 requests/s).
 
-## Local setup
+This is a repeated-prompt benchmark, not a latency, cache-hit-rate or production measurement. See the [case study](./nutrition/eval/results/r8-systems-review.md) and its [calculator check](./nutrition/eval/results/r8-cache-study.md#check-the-headline-arithmetic-yourself).
 
-### 1. Backend RAG service (rag/)
+## Production and research boundary
 
-```bash
-cd rag
-python -m venv .venv
-.venv/Scripts/pip install -r requirements-dev.txt   # Windows
-# source .venv/bin/activate && pip install -r requirements-dev.txt  # macOS/Linux
+The deployed app uses the **v1 Modal Qwen2.5-3B nutrition endpoint**. [`nutrition/`](./nutrition/README.md) is a separate, in-progress v2 research track with USDA-labeled data, an evaluation harness, Modal training, and vLLM serving. The v2 pipeline, its model choices and its benchmark settings are research results; none of them is deployed. RAG grounds answers in ingested sources and embeddings.
 
-cp .env.example .env          # at minimum set GOOGLE_AI_STUDIO_API_KEY
-python scripts/ingest_seed_kb.py   # ingest the seed knowledge base (first run)
-uvicorn backend_api:app --host 0.0.0.0 --port 8000
-```
+## Reproduction and write integrity
 
-### 2. Frontend (web/)
+- **Local parser replay and database checks:** from `web/`, run `npm ci` to install dependencies, then `npm run eval:quicklog -- --subset` to replay recorded Quick Log cases without model API calls, and `npm run test:db` to run transactional checks against an embedded temporary PostgreSQL instance. The database check does not require Supabase credentials. The replay is a local diagnostic: it reads the combined `quick-log-cases.json` file before filtering by split, so it is not isolated from frozen splits and is deferred from CI ([details](./docs/evaluation.md#evidence-types--boundaries)).
+- **RAG evaluation and ingestion:** see [`rag/README.md`](./rag/README.md) and [`rag/eval/README.md`](./rag/eval/README.md) for the service setup, source ingestion, and evaluation entry points.
+- **Idempotent writes:** Quick Log commits segments and daily totals in one database RPC keyed by a request ID. Completed training sessions use a transactional RPC with request IDs and revision checks, so retries cannot silently replace a newer session.
+- **Database limits:** recorded model replay does not recreate database state, and the repository cannot rebuild the hosted production database from zero. Do not replay migration history against a deployed database. Follow [Supabase operations](./docs/supabase-operations.md) for migration handling.
 
-```bash
-cd web
-cp .env.local.example .env.local   # configure Supabase / RAG_SERVICE_URL, etc.
-npm install
-npm run dev
-```
+## Project guides
 
-Open http://localhost:3000 to use the app.
-
-## Deployment
-
-In the monorepo the frontend and backend deploy independently:
-
-### Frontend → Vercel
-
-When creating/linking a project on Vercel, set the **Root Directory** to `web` (Settings → General → Root Directory).
-Everything else follows Next.js defaults; for environment variables see `web/.env.local.example`.
-
-### Backend → Render
-
-The repo root already has `render.yaml` (a Blueprint) whose `rootDir: rag` points at the backend subdirectory.
-Connect this repo on Render using the **Blueprint** flow and it will be detected automatically;
-secrets marked `sync: false` (`GOOGLE_AI_STUDIO_API_KEY`, `SUPABASE_*`, `UPSTASH_*`, etc.) are entered manually in the Render Dashboard.
-
-> The frontend's `RAG_SERVICE_URL` must point at the public address of the backend service on Render.
-
-## Tech stack
-
-- **Frontend**: Next.js 16, React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Supabase (Auth + data)
-- **AI models**: Gemini generation defaults to `gemini-3.5-flash-lite` (the largest free daily quota), then tries `gemini-4-hydrogen`, `gemini-3.8-flash` and `gemini-3.6-flash` when a model is out of quota (HTTP 429), unavailable (HTTP 503) or too slow; RAG embeddings use `gemini-embedding-001` (768 dimensions by default), and text-food nutrition parsing uses the existing fine-tuned Qwen2.5-3B service on Modal.
-- **Backend**: Python 3.11, FastAPI, LangChain 1.x, Chroma / Supabase pgvector
+- [`DEVELOPMENT.md`](./DEVELOPMENT.md) — architecture, setup, environment, API contracts, and troubleshooting.
+- [`web/README.md`](./web/README.md) — frontend structure and commands.
+- [`rag/README.md`](./rag/README.md) — retrieval service and reproducibility.
+- [`nutrition/README.md`](./nutrition/README.md) — v2 research track entry point.
+- [`docs/README.md`](./docs/README.md) — documentation index.
