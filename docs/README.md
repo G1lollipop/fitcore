@@ -2,6 +2,7 @@
 
 ## Project guides
 
+- [Quick Log demo](./demo.md) — try a live guest account or step through a local simulation of parsing, nutrition fallback and retries.
 - [Development guide](../DEVELOPMENT.md) — local setup, architecture, environment variables, API contracts, deployment, and troubleshooting.
 - [Frontend guide](../web/README.md) — Next.js app structure and development commands.
 - [RAG service guide](../rag/README.md) — retrieval service setup, ingestion, and evaluation entry points.
@@ -12,6 +13,8 @@
 
 ## Evaluation and ML workflow
 
+- [Nutrition quality on held-out phrases](../nutrition/eval/results/r6-5-test.md) — paired comparison of v1, the USDA pipeline and direct Gemini estimates.
+- [Inference engineering case study](../nutrition/eval/results/r8-systems-review.md) — the speed and quality trade-off, token alignment and the prefix-cache experiment.
 - [Evaluation evidence & reproduction guide](./evaluation.md) — interviewer summary table, Quick Log tracked-results inventory, RAG/Agent harness map, and scoped verification commands.
 - [Quick Log evaluation](./quick-log-eval.md) — parser intent, nutrition fallback, replay methodology, aggregate results, and known limitations.
 - [RAG evaluation guide](../rag/eval/README.md) — retrieval and answer evaluation workflow.

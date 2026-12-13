@@ -2,7 +2,9 @@
 
 The web app is a mobile-first Next.js application. Today prioritizes AI logging; Record combines nutrition and training history. The coach is a read-only, evidence-grounded assistant.
 
-**Live demo:** [fitcore-web-eight.vercel.app](https://fitcore-web-eight.vercel.app/)
+[Live guest app](https://fitcore-web-eight.vercel.app/) · [Quick Log walkthrough](../docs/demo.md)
+
+Open [`public/quick-log-demo.html`](./public/quick-log-demo.html) directly in a browser or visit `/quick-log-demo.html` on a running web server. The standalone page uses fixed samples, no credentials and no database. The live app uses [anonymous sign-in and sample data](./app/actions/demo.ts).
 
 ## Application flow
 

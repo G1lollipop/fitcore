@@ -1,14 +1,18 @@
 # FitCore
 
-FitCore is a mobile-first, AI-logging-first fitness app. A meal photo or one sentence turns food into a structured log. A sentence can also log a workout. An evidence-grounded coach answers fitness questions using personal context and cited knowledge sources.
+**Log a meal and a workout in one sentence.** FitCore turns “I ate two eggs and ran for 20 minutes” into separate entries, updates daily totals and lets you correct the result. A meal photo can also start a food log. The read-only coach answers questions using personal context and retrieved sources.
 
-**Live demo:** [fitcore-web-eight.vercel.app](https://fitcore-web-eight.vercel.app/) — select **Try the demo** on the sign-in page for a guest account seeded with a week of sample data. Guest accounts have a small AI allowance and are deleted after three days.
+[Run the interactive demo](https://fitcore-web-eight.vercel.app/quick-log-demo.html) · [Try the live app](https://fitcore-web-eight.vercel.app/) · [Evaluation results](#evaluation-snapshot) · [Local setup](./DEVELOPMENT.md)
 
-**For engineering reviewers:** the [evaluation evidence map](./docs/evaluation.md) covers Quick Log, write integrity, RAG and agent evaluation. The [nutrition v2 inference case study](./nutrition/eval/results/r8-systems-review.md) is a research benchmark, not deployed, and includes a [calculator check of its headline ratio](./nutrition/eval/results/r8-cache-study.md#check-the-headline-arithmetic-yourself).
+[![FitCore interactive walkthrough showing a sample nutrition dashboard and how Quick Log handles a request](./docs/quick-log-demo.png)](https://fitcore-web-eight.vercel.app/quick-log-demo.html)
+
+**Interactive demo** · Choose a sample, inspect the result and retry the same request. The simulation uses fixed examples and keeps all changes in memory. You can also [download the HTML file](https://github.com/G1lollipop/fitcore/raw/refs/heads/main/web/public/quick-log-demo.html) and open it offline. [Demo guide and implementation links](./docs/demo.md)
+
+**Live app** · Select **Try the demo** on the sign-in page. Guest accounts start with a week of sample data, have limited AI usage and expire after three days.
 
 ## How it works
 
-- **Quick Log:** Gemini parses natural language into food and workout entries. Meal photos go through a vision model. For foods, a nutrition service estimates nutrients. A validated Gemini estimate remains available if that service is slow or temporarily unavailable.
+- **Quick Log** — [Gemini splits the sentence](./web/lib/ai/quick-log-parser.ts) into foods and workouts. Each food gets an eight-second budget by default for a Qwen estimate. A timeout or transient failure keeps Gemini’s validated estimate. [One database transaction](./web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql) saves the entries and totals together. Retrying the same request ID and input returns the original result.
 - **AI coach:** a server-side agent can read personal context and retrieve cited evidence. It is a read-only surface. Logging stays on the home screen.
 - **Mobile-first interaction:** the Today view puts logging first, while Record combines nutrition and training history. Secondary detail opens behind taps instead of extending the main page scroll.
 
@@ -31,26 +35,21 @@ flowchart LR
     Ingest --> KB
 ```
 
-The browser signs in directly with Supabase Auth through `web/app/auth-form.tsx`. Business-data reads and writes run through server-side actions. The coach retrieves relevant chunks through the RAG service, which combines vector search with BM25 and can optionally rerank results. `rag/training/` contains reranker training work and a hard-negative mining script. RAG evaluation methods are documented in [`rag/eval/README.md`](./rag/eval/README.md).
+The [Next.js and TypeScript frontend](./web/README.md) uses Supabase Auth. Server actions resolve the user before reading or writing data. The [chat route](./web/app/api/ai/chat/route.ts) streams responses and can query the [Python and FastAPI retrieval service](./rag/README.md). Retrieval combines vector search with BM25 and supports optional reranking. See [reranker training and hard-negative mining](./rag/training/) and [retrieval evaluation](./rag/eval/README.md).
 
 ## Evaluation snapshot
 
-> **Evaluation overview for engineers:** see [`docs/evaluation.md`](./docs/evaluation.md) for the full evidence map (Quick Log, nutrition fallback, database integrity, RAG retrieval/reranking, faithfulness, abstention, and agent tool selection).
+| Engineering question | Observed result | Scope and evidence |
+| --- | --- | --- |
+| Can the parser recognize when to save nothing? | False saves fell from **4/7 to 0/7**. The revised parser missed **0/6** genuine entries and made **0/3** mixed-input errors. | [16 author-written cases](./docs/quick-log-eval.md), one run per input per version, fixed Gemini 3.5 Flash-Lite with failover disabled. |
+| Does selecting a USDA entry improve calorie estimates? | The v2 pipeline with fallback put **136/156 (87.2%)** estimates in the reference range versus **61/156 (39.1%)** for v1. The paired gain was **48.1 percentage points** (95% CI 39.1–57.1). | [Pre-registered held-out evaluation](./nutrition/eval/results/r6-5-test.md). This compares complete approaches. Both the model and the computation changed. |
+| How much does prompt reuse affect a speed benchmark? | Median throughput with vLLM prefix caching on was **63.58 requests/s** versus **7.28** off, a ratio of **8.73×**. | [Six timed passes](./nutrition/eval/results/r8-cache-study.md#check-the-headline-arithmetic-yourself), batch size 32, 143 repeated prompts, one L40S per condition. Performance on new requests remains open. |
 
-The Quick Log parser's small intent evaluation used a fixed `gemini-3.5-flash-lite` model with failover disabled, across 16 fresh inputs and one run per input per arm. The revised parser had **0 false saves in 7 non-log cases**, **0 missed entries in 6 genuine-log cases**, and **0 errors in 3 mixed cases**. The aggregate and method are documented in [the Quick Log evaluation notes](./docs/quick-log-eval.md).
-
-This was a small, human-authored sample with one run per case. The same author wrote the prompt and cases, and the fixed-model setup does not exercise production failover.
-
-**Nutrition v2 research benchmark (not deployed):**
-- **Benchmarked step:** the v2 pipeline's LLM step, which picks the matching USDA food, served with vLLM.
-- **Model comparison:** untuned Gemma 4 E4B was in range on 104 of 138 dev phrases, against 89 for Gemma 4 E2B. That made E4B the research quality reference.
-- **Prefix-caching control (pre-registered):** E4B ran on one NVIDIA L40S per condition, with the same 143 prompts repeated. At batch size 32, throughput was 8.7× higher with vLLM prefix caching ON than OFF (63.6 vs 7.3 requests/s).
-
-This is a repeated-prompt benchmark, not a latency, cache-hit-rate or production measurement. See the [case study](./nutrition/eval/results/r8-systems-review.md) and its [calculator check](./nutrition/eval/results/r8-cache-study.md#check-the-headline-arithmetic-yourself).
+The [inference case study](./nutrition/eval/results/r8-systems-review.md) explains the model trade-off, a failed benchmark and the cache control. The [evaluation guide](./docs/evaluation.md) covers test isolation, retrieval, answer quality and agent routing.
 
 ## Production and research boundary
 
-The deployed app uses the **v1 Modal Qwen2.5-3B nutrition endpoint**. [`nutrition/`](./nutrition/README.md) is a separate, in-progress v2 research track with USDA-labeled data, an evaluation harness, Modal training, and vLLM serving. The v2 pipeline, its model choices and its benchmark settings are research results; none of them is deployed. RAG grounds answers in ingested sources and embeddings.
+The app uses **v1**, a fine-tuned Qwen2.5-3B endpoint on Modal. In the [v2 research pipeline](./nutrition/README.md), untuned Gemma 4 E4B selects a food and portion from retrieved USDA candidates. Code computes grams and nutrients, with Gemini available for unresolved phrases. Deploying v2 still requires end-to-end Quick Log checks and a serving-cost decision.
 
 ## Reproduction and write integrity
 

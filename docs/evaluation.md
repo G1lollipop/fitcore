@@ -2,10 +2,11 @@
 
 This guide summarizes how FitCore evaluates its AI logging, retrieval, generation, agent routing, and database integrity—distinguishing **historical live runs**, **offline replays**, **stubbed/isolated tests**, and **configured CI thresholds**.
 
-## Quick reference for interviewers
+## Quick reference for reviewers
 
 | Question | System evaluated | Primary metrics | Evidence & source | Key limitation |
 |---|---|---|---|---|
+| Does the v2 pipeline improve calorie estimates over v1? | Direct estimates versus USDA retrieval, portion selection and calculation | Paired change in the share of estimates within the reference calorie range | [Held-out comparison](#nutrition-quality-on-held-out-phrases-r65) · [Original results](../nutrition/eval/results/r6-5-test.md) | 156 scored phrases. The model and computation both change. |
 | Does Quick Log understand natural-language meals, workouts, and non-log sentences? | Quick Log parser (`splitQuickLog` + `toQuickLogItems`) | Understood entries, false saves on no-log, missed items, extra items | [Root README snapshot](../README.md#evaluation-snapshot); [parser eval runner](../web/lib/ai/eval/eval-quick-log.ts); [scorer](../web/lib/ai/eval/quick-log-scoring.ts) | Published snapshot is 16 human-authored inputs, 1 run/case, fixed `gemini-3.5-flash-lite` with failover disabled |
 | Does nutrition estimation degrade gracefully when Qwen is slow or unavailable? | Quick Log nutrition step (`addNutrition` + Qwen 8s budget + Gemini fallback) | `kcalInRange`, `proteinInRange`, `medianAbsPctError`, `savedSource` (`qwen` vs `gemini`) | [Parser unit tests](../web/lib/ai/__tests__/quick-log-parser.test.ts); [scorer](../web/lib/ai/eval/quick-log-scoring.ts) | Unit tests stub model/API responses; live accuracy requires live API runs (`--live`) |
 | How fast are Quick Log parsing and RAG `/v1/chat`? | Quick Log pipeline; standalone RAG `/v1/chat` | `splitMs`, `nutritionMs` (`qwenBudgetMs` records configured budget, not latency); `latency_ms` | [Quick Log runner](../web/lib/ai/eval/eval-quick-log.ts); [RAG chat evaluator](../rag/eval/evaluate.py) | [RAG README historical latency](../rag/README.md#historical-snapshot) is unverified (env/model/date unconfirmed) |
@@ -24,6 +25,23 @@ This guide summarizes how FitCore evaluates its AI logging, retrieval, generatio
   - `npm run test:db` ([vitest.db.config.ts](../web/vitest.db.config.ts)) runs real PostgreSQL 17 (`embedded-postgres`) with production SQL migrations applied verbatim, while stubbing AI, auth, and the PostgREST hop. It is a local command; it needs no Supabase credentials.
   - `pytest` in `rag/` ([rag-ci.yml](../.github/workflows/rag-ci.yml)) tests retrieval/generation metric helpers, API schemas, routing, and history validation offline.
 - **Legacy RAG snapshot:** The aggregate numbers in [rag/README.md](../rag/README.md#historical-snapshot) (`1.000` relevance, `0.853` completeness, `1.000` accuracy, `17,586 ms` latency, `3.0` citations) are **unverified** (model, corpus, backend, run date, and config unconfirmed) and must not be cited as a current baseline.
+
+## Nutrition quality on held-out phrases (R6.5)
+
+The [pre-registered evaluation](../nutrition/eval/results/r6-5-preregistration.md) included 174 phrases, of which 156 had a reference calorie range. The [results](../nutrition/eval/results/r6-5-test.md) compare the same scored phrases. Each phrase contributes one in-range or out-of-range result.
+
+| Approach | In range |
+| --- | ---: |
+| v1 fine-tuned Qwen2.5-3B, direct estimate | 61/156 (39.1%) |
+| Gemini 3.5 Flash-Lite, direct estimate | 123/156 (78.8%) |
+| v2 Gemma 4 E4B selector and USDA calculations | 133/156 (85.3%) |
+| Same v2 pipeline with Gemini fallback | 136/156 (87.2%) |
+
+The v2 pipeline with fallback gained 82 hits on phrases v1 missed and lost 7 hits on phrases v1 got right. The paired gain was (82 − 7) / 156 = **48.1 percentage points**. This compares systems that differ in model, retrieval and arithmetic. It cannot isolate the effect of fine-tuning.
+
+**Where v2 struggled.** The selector picked the reference USDA entry on 55% of scored phrases, up from 37% on the development set. On the other 70 held-out phrases, v2 scored 75.7% in range and direct Gemini scored 85.7%. This [post hoc breakdown](../nutrition/eval/results/r6-5-test.md#caveat-the-set-favors-a-catalog-based-pipeline-more-than-the-dev-set-did) suggests testing more foods with ambiguous catalog matches before choosing a serving model.
+
+The [interactive demo](./demo.md) illustrates the deployed logging flow. Its example values are synthetic and contribute no evaluation data.
 
 ## Nutrition v2 inference benchmark (R8, research only)
 
