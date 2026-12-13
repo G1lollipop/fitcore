@@ -19,8 +19,6 @@
     "**/dist",
     "build",
     "**/build",
-    ".opencode",
-    "**/.opencode",
     ".vercel",
     "**/.vercel",
     "chroma",

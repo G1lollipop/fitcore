@@ -10,7 +10,6 @@
     "**/out",
     "**/dist",
     "**/build",
-    "**/.opencode",
     "**/.vercel",
     "**/chroma",
     "**/data",

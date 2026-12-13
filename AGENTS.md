@@ -90,52 +90,31 @@ A few "counterintuitive" spots that trip people up on first read:
 - The API contract files `rag/app/schemas/*.py` are marked LOCKED; changes require front/back coordination.
 - Never commit any `.env` / `.env.local` (secrets).
 
-## Cursor Cloud specific instructions
+## Local development setup
 
-### Dependencies and image
-
-- On VM startup, dependencies are refreshed by the `install` step in `.cursor/environment.json`; the base image is in `.cursor/Dockerfile` (Node 20 + `python3-venv`).
-- Always use `rag/.venv/bin/...` for the backend; don't rely on the global Python.
-- `ruff` is not in `requirements-dev.txt`; when you need to lint: `rag/.venv/bin/pip install ruff && rag/.venv/bin/ruff check .`
-
-### Environment variables (Secrets → local files)
-
-Secrets are injected into the process environment by the Cursor Dashboard; they are **not** automatically written to `.env` / `.env.local`. Before starting services, copy from the examples and fill in the values:
+Copy the example environment files and add the required Supabase and Gemini credentials:
 
 ```bash
-cp rag/.env.example rag/.env
-cp web/.env.local.example web/.env.local
-# Write the Dashboard secrets into the corresponding variables (at least Supabase and the Gemini/OpenAI-compatible key)
+cp -n rag/.env.example rag/.env
+cp -n web/.env.local.example web/.env.local
 ```
 
-| Purpose | File | Required variables |
-|------|------|----------|
-| RAG service | `rag/.env` | `GOOGLE_AI_STUDIO_API_KEY` (also accepts `GEMINI_API_KEY` / legacy `DASHSCOPE_API_KEY`); for cloud, `RERANKER_ENABLED=false` is recommended |
-| Next.js | `web/.env.local` | Supabase URL + `NEXT_PUBLIC_SUPABASE_ANON_KEY` + `SUPABASE_SERVICE_ROLE_KEY`, `RAG_SERVICE_URL=http://127.0.0.1:8000`, `GOOGLE_AI_STUDIO_API_KEY` (`OPENAI_API_KEY` is optional, only when pointing at another compatible provider) |
-
-Without a valid Supabase key, `npm run dev` will still start, but visiting a protected page redirects to `/sign-in` because no session can be established. Google login requires configuring the provider and callback URLs (including `<domain>/auth/callback`) in the Supabase Dashboard.
-
-### Startup order
+Start the services in this order:
 
 1. **RAG** (`:8000`): `cd rag && ./.venv/bin/uvicorn backend_api:app --host 0.0.0.0 --port 8000`
-2. **(First run) ingest**: `./.venv/bin/python scripts/ingest_seed_kb.py` (needs a valid `GOOGLE_AI_STUDIO_API_KEY` for Gemini embeddings)
+2. **First run only**, ingest the seed knowledge base: `cd rag && ./.venv/bin/python scripts/ingest_seed_kb.py` (requires `GOOGLE_AI_STUDIO_API_KEY` for Gemini embeddings).
 3. **Frontend** (`:3000`): `cd web && npm run dev`
 
-Health check: `curl http://127.0.0.1:8000/v1/health` → `{"status":"healthy"}`
+Check the RAG service at `http://127.0.0.1:8000/v1/health`; it should return `{"status":"healthy"}`. The backend commands above use the `rag/.venv` environment; on Windows, use its `Scripts` executables.
 
-For long-running dev servers, prefer a tmux session (e.g. `rag-dev-server`, `web-dev-server`) so logs stay easy to inspect rather than launching one-off background processes.
-
-### Verification commands (no code changes)
+Common verification commands:
 
 | Subproject | Command |
 |--------|------|
-| Backend tests | `cd rag && ./.venv/bin/python -m pytest` |
-| Backend lint | `cd rag && ./.venv/bin/ruff check .` (a few pre-existing style warnings, non-blocking) |
-| Frontend lint / types | `cd web && npm run lint && npm run typecheck` |
-| Quick Log save integrity (throwaway PostgreSQL) | `cd web && npm run test:db` |
-| Quick Log understanding, replayed (no API calls) | `cd web && npm run eval:quicklog -- --subset` |
-| Frontend build | `cd web && npm run build` (doesn't depend on auth at runtime; can verify compilation offline) |
+| Backend tests and lint | `cd rag && ./.venv/bin/python -m pytest` and `./.venv/bin/ruff check .` |
+| Frontend lint and types | `cd web && npm run lint && npm run typecheck` |
+| Quick Log save integrity | `cd web && npm run test:db` |
+| Quick Log replay evaluation | `cd web && npm run eval:quicklog -- --subset` |
+| Frontend build | `cd web && npm run build` |
 
-### External SaaS (not started locally)
-
-Supabase and DashScope are managed services; full E2E (login, dashboard, AI chat) requires the secrets above.
+See [`DEVELOPMENT.md`](./DEVELOPMENT.md) for platform-specific setup and troubleshooting.
