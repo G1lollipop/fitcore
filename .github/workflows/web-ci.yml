@@ -1,6 +1,7 @@
-# Per-PR frontend gate: ESLint + tsc typecheck + production build. No secrets
-# required (build runs with dummy env; routes are server-rendered on demand and
-# don't hit external services at build time).
+# Per-PR frontend gate: ESLint, typecheck, unit tests, and production build. The
+# Quick Log scoring suite is excluded because it imports the combined frozen
+# cases file. No secrets are required (build uses dummy env and does not call
+# external services).
 #
 # Lives at the REPO ROOT because GitHub Actions only runs workflows from
 # .github/workflows/ at the root. All steps run inside web/ via
@@ -19,10 +20,14 @@ concurrency:
   group: web-ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   web:
-    name: Frontend (lint · typecheck · build)
+    name: Frontend (lint · typecheck · test · build)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: web
@@ -46,6 +51,12 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Unit tests
+        env:
+          CI: 'true'
+        # This suite imports the combined frozen Quick Log cases file.
+        run: npx vitest run --exclude=lib/ai/eval/__tests__/quick-log-scoring.test.ts
+
       - name: Build
         env:
           # Dummy values so module imports resolve without real secrets. The app
@@ -56,3 +67,29 @@ jobs:
           RAG_SERVICE_URL: http://127.0.0.1:8000
           GOOGLE_AI_STUDIO_API_KEY: ci-dummy
         run: npm run build
+
+  db:
+    name: Database integrity (embedded PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Database integrity tests
+        env:
+          CI: 'true'
+        run: npm run test:db

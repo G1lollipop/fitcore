@@ -280,15 +280,6 @@ export async function addNutrition(
   )
 }
 
-/** Split and estimate: the segments `quickLog` turns into rows. */
-export async function parseQuickLog(
-  userInput: string,
-  options: QuickLogParserOptions = {}
-): Promise<ParsedSegment[]> {
-  const { segments } = await splitQuickLog(userInput, options)
-  return addNutrition(segments, options)
-}
-
 /**
  * True when parsing failed because a model could not answer right now — every
  * Gemini model out of quota, unavailable or too slow, or the nutrition model

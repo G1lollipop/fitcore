@@ -121,7 +121,7 @@ function splitReturns(segments: unknown[]) {
 async function stored() {
   const q = async (sql: string) => (await pool.query(sql, [USER, today])).rows
   const food = await q(
-    `select id, food_name, calories from public.food_logs where user_id = $1 and date = $2 order by food_name`
+    `select id, food_name, calories from public.food_logs where user_id = $1 and date = $2 order by food_name collate "C"`
   )
   const workouts = await q(
     `select id, workout_name, duration_minutes, calories_burned from public.workout_logs where user_id = $1 and date = $2`
@@ -304,9 +304,9 @@ describe('one food parse failing in a mixed entry, with no Gemini estimate to fa
     expect(retry.success).toBe(true)
     const afterRetry = await stored()
     expect(afterRetry.food.map((f) => f.food_name)).toEqual([
-      'a bowl of rice',
+      'Bowl of rice',
+      'Two eggs',
       'earlier oatmeal',
-      'two eggs',
     ])
     expect(afterRetry.workouts).toHaveLength(1)
     expect(afterRetry.totals).toEqual(AFTER_ONE_ENTRY)
@@ -379,16 +379,16 @@ describe('nutrition fallback: Gemini estimate when Qwen misses its budget', () =
     const expected = expectedTotals([EARLIER, NUTRITION['two eggs'], GEMINI_RICE], 330, 30)
     const saved = await stored()
     expect(saved.food.map((f) => [f.food_name, f.calories])).toEqual([
-      ['a bowl of rice', GEMINI_RICE.calories],
+      ['Bowl of rice', GEMINI_RICE.calories],
+      ['Two eggs', NUTRITION['two eggs'].calories],
       ['earlier oatmeal', EARLIER.calories],
-      ['two eggs', NUTRITION['two eggs'].calories],
     ])
     expect(saved.workouts).toHaveLength(1)
     expect(saved.totals).toEqual(expected)
     expect(await storedItems()).toEqual([
       [
-        ['two eggs', 'qwen'],
-        ['a bowl of rice', 'gemini'],
+        ['Two eggs', 'qwen'],
+        ['Bowl of rice', 'gemini'],
         ['Running', null],
       ],
     ])
@@ -416,7 +416,7 @@ describe('nutrition fallback: Gemini estimate when Qwen misses its budget', () =
     expect(mocks.completion).not.toHaveBeenCalled()
     expect(mocks.nutrition).not.toHaveBeenCalled()
     expect(await stored()).toEqual(afterFirst)
-    expect(afterFirst.food.find((f) => f.food_name === 'a bowl of rice')?.calories).toBe(
+    expect(afterFirst.food.find((f) => f.food_name === 'Bowl of rice')?.calories).toBe(
       GEMINI_RICE.calories
     )
   })
@@ -506,7 +506,7 @@ describe('nothing to log: Gemini returns an empty list', () => {
     const result = await quickLog('I ate two eggs. Is creatine safe?', requestId)
     expect(result.success).toBe(true)
     const s = await stored()
-    expect(s.food.map((f) => f.food_name)).toEqual(['earlier oatmeal', 'two eggs'])
+    expect(s.food.map((f) => f.food_name)).toEqual(['Two eggs', 'earlier oatmeal'])
     expect(s.workouts).toEqual([])
     expect(s.totals).toEqual(expectedTotals([EARLIER, NUTRITION['two eggs']], 0, 0))
     expect(s.requests).toEqual([{ request_id: requestId, committed: true }])
