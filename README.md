@@ -4,6 +4,20 @@
 
 [Run the interactive demo](https://fitcore-web-eight.vercel.app/quick-log-demo.html) · [Try the live app](https://fitcore-web-eight.vercel.app/) · [Evaluation results](#evaluation-snapshot) · [Local setup](./DEVELOPMENT.md)
 
+## Engineering highlights
+
+FitCore replaced direct calorie prediction with a retrieval pipeline. On **156 held-out food phrases**, v1 placed **39.1%** of estimates inside the reference calorie range. With Gemini fallback, v2 reached **87.2%**, a gain of **48.1 percentage points**. The [pre-registered comparison](./nutrition/eval/results/r6-5-test.md) measures the complete systems offline. Quick Log gives each food eight seconds in production.
+
+| Contribution | Implementation and evidence |
+| --- | --- |
+| Built a nutrition pipeline grounded in USDA data | [BM25 and dense retrieval](./nutrition/pipeline/retrieve.py) surface candidates. Untuned Gemma 4 E4B selects a food and portion. [Python computes the nutrients](./nutrition/pipeline/inference.py). Without fallback, v2 reached **85.3%** in range and scaled quantities correctly for **38/40 foods**. |
+| Tested when fine-tuning helps | [Controlled comparisons](./nutrition/eval/results/r7a-controls.md) held parsing and candidates fixed. Matching the prompts exposed an inconclusive LoRA gain on development data. The deployed pipeline uses the untuned model. |
+| Deployed authenticated inference on Modal and Vercel | [vLLM on an NVIDIA L40S](./nutrition/serve/p6_modal.py) serves Quick Log through a [server-side client](./web/lib/ai/nutrition-client.ts). In an [isolated endpoint test](./nutrition/serve/README.md#isolated-l40s-check-december-13-2026), three sequential warm food estimates took **0.90–0.97 s** each. The cold request took **134 s**. |
+| Protected writes across retries | [Quick Log](./web/app/actions/quickLog.ts) saves a mixed food and workout entry in one transaction. [PostgreSQL integration tests](./web/supabase/tests/quick-log/quick-log-integrity.db.test.ts) exercise duplicate requests and concurrent saves. |
+| Built a read-only coach with cited answers | The [streaming agent](./web/lib/ai/agent.ts) can use personal context and retrieve evidence from FastAPI. Separate evaluations check [retrieval quality](./rag/eval/README.md) and [tool selection](./web/lib/ai/eval/eval-agent.ts). |
+
+## Try FitCore
+
 [![FitCore interactive walkthrough showing a sample nutrition dashboard and how Quick Log handles a request](./docs/quick-log-demo.png)](https://fitcore-web-eight.vercel.app/quick-log-demo.html)
 
 **Interactive demo** · Choose a sample, inspect the result and retry the same request. The simulation uses fixed examples and keeps all changes in memory. You can also [download the HTML file](https://github.com/G1lollipop/fitcore/raw/refs/heads/main/web/public/quick-log-demo.html) and open it offline. [Demo guide and implementation links](./docs/demo.md)
@@ -12,7 +26,7 @@
 
 ## How it works
 
-- **Quick Log** — [Gemini splits the sentence](./web/lib/ai/quick-log-parser.ts) into foods and workouts. Each food gets an eight-second budget by default for a Qwen estimate. A timeout or transient failure keeps Gemini’s validated estimate. [One database transaction](./web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql) saves the entries and totals together. Retrying the same request ID and input returns the original result.
+- **Quick Log** — [Gemini splits the sentence](./web/lib/ai/quick-log-parser.ts) into foods and workouts and supplies a backup estimate for each food. Quick Log queries v2 in parallel with a default eight-second budget per food. On a timeout, transient error or explicit abstention, it can use a validated backup. Without a usable estimate the write fails. [One database transaction](./web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql) commits all entries and totals together.
 - **AI coach:** a server-side agent can read personal context and retrieve cited evidence. It is a read-only surface. Logging stays on the home screen.
 - **Mobile-first interaction:** the Today view puts logging first, while Record combines nutrition and training history. Secondary detail opens behind taps instead of extending the main page scroll.
 
@@ -25,7 +39,9 @@ flowchart LR
     Browser --> Chat["AI chat API · SSE"]
     Actions --> DB[("Supabase · business data")]
     Actions --> Gemini["Gemini · log parsing / vision"]
-    Actions --> Qwen["Modal · Qwen2.5-3B nutrition"]
+    Actions --> Nutrition["Modal · vLLM · Gemma 4 E4B"]
+    Nutrition --> USDA["USDA retrieval and portion selection"]
+    USDA --> Macros["Python · grams and nutrients"]
     Chat --> Context["Personal context · Supabase"]
     Chat --> Agent["Gemini agent"]
     Agent --> RAG["FastAPI RAG service"]
@@ -47,9 +63,11 @@ The [Next.js and TypeScript frontend](./web/README.md) uses Supabase Auth. Serve
 
 The [inference case study](./nutrition/eval/results/r8-systems-review.md) explains the model trade-off, a failed benchmark and the cache control. The [evaluation guide](./docs/evaluation.md) covers test isolation, retrieval, answer quality and agent routing.
 
-## Production and research boundary
+## What runs in production
 
-Quick Log defaults to **v1**, a fine-tuned Qwen2.5-3B endpoint on Modal. In the [v2 pipeline](./nutrition/README.md), untuned Gemma 4 E4B selects a food and portion from retrieved USDA candidates. Code computes grams and nutrients, with Gemini available for unresolved phrases. The [v2 serving guide](./nutrition/serve/README.md) covers the opt-in endpoint, live checks and rollback.
+The hosted app uses **nutrition v2** for text-based Quick Log. The [serving guide](./nutrition/serve/README.md) documents the rollout, endpoint measurements and rollback. Environments without the v2 URL use the previous fine-tuned Qwen2.5-3B service. The offline walkthrough uses fixed v1 examples.
+
+The deployment and endpoint were checked separately. A signed-in production save, production latency distribution and actual fallback rate remain unmeasured. The **8.73×** cache result above applies only to repeated selector prompts.
 
 ## Reproduction and write integrity
 
@@ -63,5 +81,5 @@ Quick Log defaults to **v1**, a fine-tuned Qwen2.5-3B endpoint on Modal. In the 
 - [`DEVELOPMENT.md`](./DEVELOPMENT.md) — architecture, setup, environment, API contracts, and troubleshooting.
 - [`web/README.md`](./web/README.md) — frontend structure and commands.
 - [`rag/README.md`](./rag/README.md) — retrieval service and reproducibility.
-- [`nutrition/README.md`](./nutrition/README.md) — v2 research track entry point.
+- [`nutrition/README.md`](./nutrition/README.md) — v2 model selection, evaluation and serving.
 - [`docs/README.md`](./docs/README.md) — documentation index.

@@ -4,6 +4,8 @@
 
 ## Try the walkthrough
 
+The walkthrough uses fixed examples from the earlier Qwen service. The [hosted app](https://fitcore-web-eight.vercel.app/) uses [nutrition v2](../nutrition/serve/README.md) for text-based food logging.
+
 Open `web/public/quick-log-demo.html` directly in a browser. No install, API key or account is required. The sample dashboard and trace run entirely in memory. Refreshing the page starts over.
 
 ![Sample Quick Log dashboard and processing trace](./quick-log-demo.png)
@@ -27,4 +29,4 @@ Live actions can write to the guest account and consume its limited AI allowance
 
 ## What runs where
 
-The app calls the v1 nutrition endpoint for text-based food entries. [Meal photos](../web/app/actions/parseFoodFromPhoto.ts) use a separate vision path. The [coach](../web/app/api/ai/chat/route.ts) can retrieve evidence and answer questions without writing logs. The [v2 nutrition experiments](../nutrition/README.md) run separately from both demos.
+The app calls the v2 nutrition endpoint for text-based food entries. [Meal photos](../web/app/actions/parseFoodFromPhoto.ts) use a separate vision path. The [coach](../web/app/api/ai/chat/route.ts) can retrieve evidence and answer questions without writing logs. The [offline benchmarks](../nutrition/README.md) run separately from both demos.

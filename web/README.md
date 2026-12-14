@@ -16,7 +16,7 @@ flowchart LR
     Actions --> Data[("Supabase business data")]
     Actions --> QuickLog["Quick Log · Gemini"]
     Actions --> Photo["Meal photo action · Gemini vision"]
-    QuickLog --> Nutrition["Modal Qwen2.5-3B"]
+    QuickLog --> Nutrition["Modal · Gemma 4 E4B + USDA"]
     Chat --> Context["Personal context · Supabase"]
     Chat --> Agent["Read-only coach agent"]
     Agent --> Retrieve["RAG service · /v1/retrieve"]
@@ -29,9 +29,7 @@ The coach can read personal context and retrieve evidence. It cannot write logs 
 
 ## Nutrition pipeline
 
-Production food parsing uses the **v1 Modal Qwen2.5-3B** nutrition endpoint. Gemini first structures Quick Log input and supplies a validated estimate. Qwen estimates each food in parallel. If a Qwen call times out or fails transiently, the saved item can use Gemini's estimate. Meal photos use Gemini vision.
-
-The separate [nutrition v2 research track](../nutrition/README.md) is in progress. Its training and evaluation work is not the production nutrition path.
+Production Quick Log uses [nutrition v2](../nutrition/README.md). Gemini structures the input and supplies backup estimates. The server calls the authenticated Modal endpoint in parallel for each food. On a timeout, transient error or explicit abstention, Quick Log can use a validated Gemini estimate. Meal photos use Gemini vision.
 
 ## Local development
 

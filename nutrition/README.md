@@ -8,15 +8,15 @@ number must reproduce from a command in this file and a committed config.
 ## Results (R6.5, `phrases-v2`, run once, pre-registered)
 
 The v2 design: a model **picks** a USDA entry and a portion from retrieved candidates, and code
-**computes** grams and macros. Every number traces to a USDA row. A food the selector can't
-resolve falls back to Gemini's estimate, as Quick Log does today.
+**computes** grams and macros. Resolved estimates trace to USDA rows. Gemini supplies a separate
+fallback for unresolved foods. [Production Quick Log](serve/README.md) also has a time budget.
 
 | Arm (n = 156 scored phrases, fresh set) | kcal in range [95% CI] |
 | --- | --- |
-| v1, production today (fine-tuned Qwen2.5-3B, direct macros) | 39.1% [31.8, 46.9] |
+| v1 baseline (fine-tuned Qwen2.5-3B, direct macros) | 39.1% [31.8, 46.9] |
 | R5's candidate (LoRA Gemma 4 E2B selector) + fallback | 76.3% [69.0, 82.3] |
 | Gemini 3.5 Flash-Lite answering directly | 78.8% [71.8, 84.5] |
-| **P6: untuned Gemma 4 E4B pipeline + Gemini fallback (the candidate)** | **87.2% [81.0, 91.5]** |
+| **P6, untuned Gemma 4 E4B pipeline + Gemini fallback** | **87.2% [81.0, 91.5]** |
 | Gemini as the selector in the same pipeline + fallback | 87.8% [81.8, 92.1] |
 
 - **All three criteria met:** +48.1 points over v1 [+39.1, +57.1]; +8.3 over Gemini direct
@@ -27,11 +27,11 @@ resolve falls back to Gemini's estimate, as Quick Log does today.
   entry (55% of this set, 37% of the dev set). Where it picks another entry, Gemini direct is
   better (85.7% against 75.7%), and on the dev set P6 trailed Gemini by 3.6 points. See
   [r6-5-test.md](eval/results/r6-5-test.md).
-- **Fine-tuning didn't help at this size:** two LoRA pilots on realistic-mention data tied or
-  trailed untuned E4B on dev ([r6-4](eval/results/r6-4-e4b-pilot.md)). What helped: the architecture
-  (R1–R4), model size (R6.2) and pipeline fixes (R6.0).
-- **Serving:** v1 remains the default. The [P6 service guide](serve/README.md) covers the separate
-  Modal endpoint, authenticated preview, eight-second budget and rollback procedure.
+- **Model selection.** The [R6.4 LoRA pilots](eval/results/r6-4-e4b-pilot.md) compared different
+  prompts. With prompts matched, [R7a](eval/results/r7a-controls.md) found an inconclusive
+  +2.9 percentage point gain for the v4 adapter on dev (95% CI −2.2 to +8.0).
+- **Serving.** Production uses P6. The [service guide](serve/README.md) covers the authenticated
+  Modal endpoint, eight-second budget and v1 rollback.
 
 Earlier, R5 on `phrases-test` (now the R6 dev set): v1 44.9%, R5's candidate 78.3%, Gemini direct
 82.6%; criterion 1 met, 2 and 3 not ([r5-test.md](eval/results/r5-test.md)).
@@ -135,7 +135,7 @@ python -m eval.r5_report
 ```bash
 python -m eval.build_sets draft     # specs → drafts + review sheet (eval/drafts/README.md)
 python -m eval.build_sets freeze    # after review → eval/sets/phrases-{dev,test}.jsonl + MANIFEST
-python -m eval.run --backend v1 --set dev                      # production Modal endpoint
+python -m eval.run --backend v1 --set dev                      # legacy v1 Modal endpoint
 python -m eval.run --backend gemini --set dev                  # gemini-3.5-flash-lite (--model to change)
 python -m eval.score --set dev --pred A.jsonl --pred B.jsonl   # B vs A, paired
 ```

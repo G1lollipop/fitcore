@@ -1,6 +1,6 @@
 # Nutrition v2 serving
 
-Quick Log uses v1 by default. The v2 candidate serves the [R6.5 P6 pipeline](../eval/results/r6-5-test.md) on a separate Modal app. The benchmark apps under this directory run offline batches and do not serve Quick Log requests.
+Production Quick Log uses the [R6.5 P6 pipeline](../eval/results/r6-5-test.md) on a dedicated Modal app. The Vercel production deployment of [f406bdd](https://github.com/G1lollipop/fitcore/commit/f406bdd) was verified on December 13, 2026 with all three v2 settings scoped to Production. The production domain served the login page and demo. The endpoint check below used synthetic inputs. A signed-in save through the deployed web app remains unverified.
 
 ## Request path
 
@@ -50,7 +50,7 @@ All seven requests returned HTTP 200. Six responses arrived within eight seconds
 
 The first deployment attempts exposed conflicting Hub dependencies, a cache mount collision and a second retriever created while building few-shot examples. The final image uses separate cache paths and reuses the serving retriever for examples. A CPU build check exercises the prediction path with scripted model replies and real retrieval before GPU startup.
 
-The test app was stopped and its temporary credentials removed. Keep v1 as the default until a cold-start strategy has been tested against realistic request spacing.
+After the isolated test, the app was stopped and the temporary credentials removed. The production rollout redeployed the service with a dedicated token. The cold-start delay remains an open issue for infrequent requests.
 
 ## Cutover and rollback
 
