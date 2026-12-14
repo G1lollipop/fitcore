@@ -2,11 +2,13 @@
 
 **Log a meal and a workout in one sentence.** FitCore turns “I ate two eggs and ran for 20 minutes” into separate entries, updates daily totals and lets you correct the result. A meal photo can also start a food log. The read-only coach answers questions using personal context and retrieved sources.
 
-[Run the interactive demo](https://fitcore-web-eight.vercel.app/quick-log-demo.html) · [Try the live app](https://fitcore-web-eight.vercel.app/) · [Evaluation results](#evaluation-snapshot) · [Local setup](./DEVELOPMENT.md)
+[Try the fixed-example demo](https://fitcore-web-eight.vercel.app/quick-log-demo.html) · [Open the live app](https://fitcore-web-eight.vercel.app/) · [Architecture](#architecture) · [Evaluation results](#evaluation-snapshot) · [Local setup](./DEVELOPMENT.md)
 
 ## Engineering highlights
 
-FitCore replaced direct calorie prediction with a retrieval pipeline. On **156 held-out food phrases**, v1 placed **39.1%** of estimates inside the reference calorie range. With Gemini fallback, v2 reached **87.2%**, a gain of **48.1 percentage points**. The [pre-registered comparison](./nutrition/eval/results/r6-5-test.md) measures the complete systems offline. Quick Log gives each food eight seconds in production.
+**How close are the calorie estimates?** FitCore replaced direct prediction with USDA food retrieval, Gemma selection and nutrient calculations in Python. On **156 scored, held-out food phrases**, the share of estimates within the reference calorie range rose from **39.1% to 87.2%** with Gemini fallback. The [pre-registered offline comparison](./nutrition/eval/results/r6-5-test.md) evaluates the two complete pipelines.
+
+**What if a request times out or is retried?** Quick Log gives each food an [eight-second default budget](./web/lib/ai/quick-log-parser.ts). It can use a validated backup estimate and commits the entries and daily totals in [one PostgreSQL transaction](./web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql). A per-user request ID protects against duplicate saves.
 
 | Contribution | Implementation and evidence |
 | --- | --- |
