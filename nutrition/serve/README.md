@@ -11,6 +11,8 @@ Quick Log uses v1 by default. The v2 candidate serves the [R6.5 P6 pipeline](../
 
 ## Before deployment
 
+The image installs vLLM 0.34.0 and FastEmbed 0.9.1 in separate Python environments because their Hugging Face Hub requirements conflict. A local [embedding worker](p6_embed.py) loads the cached BGE model offline and returns 384-dimensional query vectors to the existing hybrid retriever. The worker stays alive across queries in the same container.
+
 Run from `nutrition/` with the nutrition virtual environment. Confirm that the local catalog and vectors match the P6 image inputs. They are generated locally and excluded from Git.
 
 | Local input | SHA-256 |
@@ -24,9 +26,31 @@ Check the target Modal workspace and environment. The model uses the existing `n
 
 Deploy only the v2 app from the nutrition environment with `modal deploy -m serve.p6_modal`. Module mode preserves the package name inside the image. Use the endpoint printed by Modal. The service requires [Modal proxy authentication](https://modal.com/docs/guide/webhook-proxy-auth). Keep the proxy credentials in server-side secret storage and out of command history, source files, browser bundles and request logs.
 
+Check whether the new proxy token is scoped. For a scoped token, grant access to the environment that hosts the v2 app before testing. A newly created token without that grant returned HTTP 401 in the isolated deployment. Delete temporary test tokens after the run.
+
 - Verify that an unauthenticated request is rejected. Use synthetic phrases for authenticated checks. Check all four returned fields, an unresolved phrase, a doubled quantity and two foods in parallel.
 - Measure a cold request separately from warm requests. Record the fraction of responses available within Quick Log’s default eight-second budget, the fallback fraction, queueing under concurrent load and billed time. A fast fallback can hide a slow model. Dashboard loads skip GPU warmup when v2 is configured.
 - [R8 engine loads](../eval/results/r8-cache-study.md) took roughly two minutes. R8 measured repeated selector prompts. It did not measure the end-to-end service. A scaled-down container may miss the budget on its first request.
+
+## Isolated L40S check, December 13, 2026
+
+One scaled-down container received seven synthetic POSTs through the authenticated HTTPS endpoint. Times include the client round trip. The client rejected redirects and waited longer than the web app so the cold response could be measured. An unauthenticated probe returned 401. A new scoped token also returned 401 shortly after the environment grant and succeeded on retry after 60 seconds. The table excludes those authentication attempts.
+
+| Request | Seconds | Result | kcal | Protein (g) | Carbs (g) | Fat (g) |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| 100 g raw apple, cold | 133.995 | ok | 61 | 0.2 | 14.8 | 0.1 |
+| 100 g raw apple, warm | 0.967 | ok | 61 | 0.2 | 14.8 | 0.1 |
+| 200 g raw apple | 0.903 | ok | 122 | 0.3 | 29.6 | 0.3 |
+| 1 banana | 0.954 | ok | 105 | 1.3 | 27.0 | 0.4 |
+| Unrecognizable phrase | 0.394 | unknown | — | — | — | — |
+| 1 apple, concurrent | 1.488 | ok | 122 | 0.3 | 29.6 | 0.3 |
+| 1 banana, concurrent | 0.826 | ok | 105 | 1.3 | 27.0 | 0.4 |
+
+All seven requests returned HTTP 200. Six responses arrived within eight seconds, including the abstention. Five supplied usable estimates within budget. With valid Gemini estimates, the web parser would fall back for the cold request and the abstention. This sample measures the model endpoint only. It does not establish a production fallback rate, p95 latency or accuracy. The test bypassed the web app, Gemini and database writes.
+
+The first deployment attempts exposed conflicting Hub dependencies, a cache mount collision and a second retriever created while building few-shot examples. The final image uses separate cache paths and reuses the serving retriever for examples. A CPU build check exercises the prediction path with scripted model replies and real retrieval before GPU startup.
+
+The test app was stopped and its temporary credentials removed. Keep v1 as the default until a cold-start strategy has been tested against realistic request spacing.
 
 ## Cutover and rollback
 

@@ -2,6 +2,7 @@ import { NUTRITION_PARSE_API_URL } from '@/lib/ai/model'
 import { z } from 'zod'
 
 const FETCH_TIMEOUT_MS = 60_000
+const NUTRITION_V2_MODAL_HOST = 'g1lollipop--nutrition-v2.us-east.modal.run'
 const nutritionSchema = z.object({
   calories: z.number().finite().nonnegative(),
   protein: z.number().finite().nonnegative(),
@@ -99,9 +100,11 @@ function isAllowedModalUrl(value: string): boolean {
     const url = new URL(value)
     // Modal credentials may only go to one actual *.modal.run host over HTTPS.
     // Disallow custom ports, user info, and fragments that can hide a bad URL.
+    const modalHostname = url.hostname.toLowerCase()
     return (
       url.protocol === 'https:' &&
-      /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.modal\.run$/i.test(url.hostname) &&
+      (modalHostname === NUTRITION_V2_MODAL_HOST ||
+        /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.modal\.run$/.test(modalHostname)) &&
       (url.port === '' || url.port === '443') &&
       !url.username &&
       !url.password &&

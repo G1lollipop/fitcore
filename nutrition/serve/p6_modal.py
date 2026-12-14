@@ -2,13 +2,19 @@
 
 This file defines one authenticated Modal POST endpoint. The endpoint accepts either
 ``{"meal": "..."}`` or the fixed ``{"warmup": true}`` marker. It never stores or logs
-request text, model replies, or exceptions.
+request text, model replies, or exception messages.
 """
 
 from __future__ import annotations
 
+import atexit
 import hashlib
+import json
+import logging
 import math
+import os
+import subprocess
+import threading
 from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -16,6 +22,7 @@ from typing import Any
 import modal
 
 from data.foods import BUILD_DIR
+from pipeline.retrieve import Retriever
 
 try:
     from fastapi import Request
@@ -41,10 +48,28 @@ MAX_MEAL_CHARS = 2000
 SCALEDOWN_WINDOW_SECONDS = 60
 
 EMBED_MODEL = "BAAI/bge-small-en-v1.5"
+EMBEDDING_DIMENSION = 384
 FASTEMBED_VERSION = "0.9.1"
+FASTEMBED_VENV = "/opt/embed-venv"
+FASTEMBED_PYTHON = f"{FASTEMBED_VENV}/bin/python"
+FASTEMBED_CACHE_DIR = "/opt/fastembed-cache"
+EMBED_WORKER_PATH = "/opt/fitcore/nutrition/serve/p6_embed.py"
+EMBED_WORKER_PASSTHROUGH_ENV = ("LD_LIBRARY_PATH", "PATH", "HOME", "LANG")
+EMBED_WORKER_THREAD_ENV = {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "ORT_NUM_THREADS": "1",
+    "RAYON_NUM_THREADS": "1",
+    "TOKENIZERS_PARALLELISM": "false",
+}
+FASTEMBED_INSTALL_COMMAND = (
+    f"{FASTEMBED_PYTHON} -m pip install --no-cache-dir fastembed=={FASTEMBED_VERSION}"
+)
 FASTEMBED_PREWARM_COMMAND = (
-    f"python -c 'from fastembed import TextEmbedding; TextEmbedding(\"{EMBED_MODEL}\", "
-    "cache_dir=\"/opt/fastembed-cache\")'"
+    f"{FASTEMBED_PYTHON} -c 'from fastembed import TextEmbedding; "
+    f"TextEmbedding(\"{EMBED_MODEL}\", cache_dir=\"{FASTEMBED_CACHE_DIR}\")'"
 )
 
 IMAGE_ROOT = PurePosixPath("/opt/fitcore/nutrition")
@@ -55,6 +80,7 @@ IMAGE_BUILD_DIR = IMAGE_ROOT / "data" / "build"
 RUNTIME_SOURCE_FILES = (
     "serve/__init__.py",
     "serve/p6_modal.py",
+    "serve/p6_embed.py",
     "data/__init__.py",
     "data/foods.py",
     "pipeline/__init__.py",
@@ -71,6 +97,68 @@ CATALOG_ARTIFACTS = {
     "catalog-emb-32a1b79133c3.npy": "3cd32a8611085770cb61717ad26f1af117e9dcfe410b522e80a4987ea8234cec",
 }
 
+P6_RETRIEVER_PROBE_COMMAND = r"""python - <<'PY'
+import sys
+import types
+
+modal = types.ModuleType("modal")
+
+class _Image:
+    @classmethod
+    def debian_slim(cls, **kwargs):
+        return cls()
+    def uv_pip_install(self, *args):
+        return self
+    def env(self, *args):
+        return self
+    def run_commands(self, *args):
+        return self
+    def add_local_file(self, *args, **kwargs):
+        return self
+
+class _App:
+    def __init__(self, name):
+        self.name = name
+    def function(self, **kwargs):
+        return lambda function: function
+
+class _Volume:
+    @staticmethod
+    def from_name(name, **kwargs):
+        return types.SimpleNamespace(name=name)
+
+modal.Image = _Image
+modal.App = _App
+modal.Volume = _Volume
+modal.fastapi_endpoint = lambda **kwargs: (lambda function: function)
+sys.modules["modal"] = modal
+
+import serve.p6_modal as service
+retriever = service._P6Retriever(diagnostic=True)
+try:
+    assert retriever.search("raw apple", 3)
+    from pipeline.inference import predict
+
+    class _SyntheticLLM:
+        def __init__(self):
+            self.calls = 0
+        def batch(self, conversations):
+            self.calls += 1
+            if self.calls == 1:
+                return ['{"status":"ok","items":[{"mention":"apple","qty":1,"unit":null}]}']
+            if self.calls == 2:
+                return ['{"pick":1,"portion":"a"}' for _ in conversations]
+            raise AssertionError("unexpected model batch")
+
+    llm = _SyntheticLLM()
+    result = predict("raw apple", llm, retriever)
+    assert result.get("status") == "ok"
+    assert all(key in result for key in ("calories", "protein", "carbs", "fat"))
+    assert llm.calls == 2
+finally:
+    retriever._p6_embedder.close()
+PY"""
+
 _NUTRITION_ROOT = Path(__file__).resolve().parents[1]
 
 app = modal.App(APP_NAME)
@@ -78,11 +166,8 @@ hf_cache = modal.Volume.from_name("nutrition-hf-cache", create_if_missing=False)
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .uv_pip_install(
-        f"vllm=={VLLM_VERSION}",
-        f"fastembed=={FASTEMBED_VERSION}",
-        "pandas>=2.2",
-    )
+    .uv_pip_install(f"vllm=={VLLM_VERSION}")
+    .uv_pip_install("pandas>=2.2")
     .env(
         {
             "HF_HOME": "/cache/hf",
@@ -92,9 +177,13 @@ image = (
             "PYTHONPATH": str(IMAGE_ROOT),
         }
     )
-    # Bake the embedding model into the image so Retriever does not need to fetch it
-    # while handling a request. This runs only when Modal builds the image.
-    .run_commands(FASTEMBED_PREWARM_COMMAND)
+    # Keep fastembed's older huggingface-hub requirement out of vLLM's environment. Bake its
+    # model cache before runtime workers are forced offline.
+    .run_commands(
+        f"python -m venv {FASTEMBED_VENV}",
+        FASTEMBED_INSTALL_COMMAND,
+        FASTEMBED_PREWARM_COMMAND,
+    )
 )
 
 for _relative_path in RUNTIME_SOURCE_FILES:
@@ -111,9 +200,11 @@ for _artifact_name in CATALOG_ARTIFACTS:
         copy=True,
     )
 
-image = image.env({"PYTHONPATH": str(IMAGE_ROOT)})
+RUNTIME_HF_HOME = "/vol-gemma/hf"
+image = image.env({"PYTHONPATH": str(IMAGE_ROOT), "HF_HOME": RUNTIME_HF_HOME})
+image = image.run_commands(P6_RETRIEVER_PROBE_COMMAND)
 
-VOLUMES = {"/cache": hf_cache}
+VOLUMES = {"/vol-gemma": hf_cache}
 
 
 class ServiceHTTPError(Exception):
@@ -127,6 +218,115 @@ class ServiceHTTPError(Exception):
 
 class InvalidRequest(ValueError):
     pass
+
+
+class _P6Embedder:
+    """Proxy query vectors from one long-lived fastembed process in the isolated venv."""
+
+    def __init__(self, *, diagnostic: bool = False):
+        self._process: subprocess.Popen | None = None
+        self._diagnostic = diagnostic
+        self._lock = threading.Lock()
+        atexit.register(self.close)
+
+    def query_embed(self, queries):
+        for query in queries:
+            yield self._query(query)
+
+    def _start(self) -> subprocess.Popen:
+        child_env = {key: os.environ[key] for key in EMBED_WORKER_PASSTHROUGH_ENV if key in os.environ}
+        child_env.update(
+            {
+                "HF_HOME": "/cache/hf",
+                "HF_HUB_OFFLINE": "1",
+                "FASTEMBED_CACHE_PATH": FASTEMBED_CACHE_DIR,
+                "PYTHONUNBUFFERED": "1",
+                **EMBED_WORKER_THREAD_ENV,
+            }
+        )
+        process = subprocess.Popen(
+            [FASTEMBED_PYTHON, EMBED_WORKER_PATH],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=None if self._diagnostic else subprocess.DEVNULL,
+            text=True,
+            encoding="utf-8",
+            bufsize=1,
+            env=child_env,
+        )
+        self._process = process
+        return process
+
+    def _query(self, query: str) -> list[float]:
+        if not isinstance(query, str):
+            raise RuntimeError("embedding worker received invalid input")
+        with self._lock:
+            process = self._process
+            if process is None or process.poll() is not None:
+                process = self._start()
+            if process.stdin is None or process.stdout is None:
+                self._process = None
+                raise RuntimeError("embedding worker is unavailable")
+            try:
+                process.stdin.write(json.dumps(query, ensure_ascii=False) + "\n")
+                process.stdin.flush()
+                line = process.stdout.readline()
+                response = json.loads(line) if line else None
+            except Exception:
+                self._release(process)
+                raise RuntimeError("embedding worker is unavailable") from None
+            if not isinstance(response, list) or len(response) != EMBEDDING_DIMENSION:
+                self._release(process)
+                raise RuntimeError("embedding worker is unavailable")
+            if any(
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+                for value in response
+            ):
+                self._release(process)
+                raise RuntimeError("embedding worker returned an invalid vector")
+            vector = [float(value) for value in response]
+            if not any(value != 0 for value in vector):
+                self._release(process)
+                raise RuntimeError("embedding worker returned an invalid vector")
+            return vector
+
+    def _release(self, process: subprocess.Popen) -> None:
+        if self._process is process:
+            self._process = None
+        try:
+            if process.stdin is not None:
+                process.stdin.close()
+        except Exception:
+            pass
+        try:
+            if process.poll() is None:
+                process.terminate()
+            process.wait(timeout=2)
+        except Exception:
+            try:
+                process.kill()
+            except Exception:
+                pass
+
+    def close(self) -> None:
+        process, self._process = self._process, None
+        if process is None:
+            return
+        self._release(process)
+
+
+class _P6Retriever(Retriever):
+    """Injected embedding transport; inherited retrieval and RRF stay unchanged."""
+
+    def __init__(self, *, diagnostic: bool = False):
+        super().__init__()
+        self._p6_embedder = _P6Embedder(diagnostic=diagnostic)
+
+    @property
+    def _embedder(self):
+        return self._p6_embedder
 
 
 def _http_error(status_code: int, detail: str) -> Exception:
@@ -203,8 +403,6 @@ def _get_runtime() -> tuple[_VllmChat, Any]:
 
     from vllm import LLM, SamplingParams
 
-    from pipeline.retrieve import Retriever
-
     engine = LLM(
         model=MODEL_REPO,
         revision=MODEL_REVISION,
@@ -214,7 +412,7 @@ def _get_runtime() -> tuple[_VllmChat, Any]:
         seed=0,
     )
     llm = _VllmChat(engine, SamplingParams(temperature=0.0, max_tokens=MAX_TOKENS))
-    retriever = Retriever()
+    retriever = _P6Retriever()
     _RUNTIME = llm, retriever
     return _RUNTIME
 
@@ -240,6 +438,30 @@ def _public_result(result: object) -> dict[str, Any]:
     return {"status": "ok", **macros}
 
 
+def _safe_frame_summary(exc: BaseException) -> str:
+    frames = []
+    current = exc.__traceback__
+    while current is not None:
+        filename = Path(current.tb_frame.f_code.co_filename).name
+        frames.append(f"{filename}:{current.tb_lineno}")
+        current = current.tb_next
+    return ",".join(frames[-8:]) or "none"
+
+
+def _log_internal_failure(stage: str, exc: BaseException) -> None:
+    logging.getLogger("fitcore.p6").error(
+        "P6 internal failure stage=%s exception_type=%s frames=%s",
+        stage,
+        type(exc).__name__,
+        _safe_frame_summary(exc),
+    )
+
+
+def _raise_unavailable(stage: str, exc: BaseException) -> None:
+    _log_internal_failure(stage, exc)
+    raise _http_error(503, "temporarily_unavailable") from None
+
+
 def handle_payload(payload: object) -> dict[str, Any]:
     """Validate and run one request, returning only a sanitized public result."""
     try:
@@ -249,19 +471,26 @@ def handle_payload(payload: object) -> dict[str, Any]:
 
     try:
         llm, retriever = _get_runtime()
+    except Exception as exc:
+        _raise_unavailable("runtime", exc)
+
+    try:
         from pipeline.inference import predict
 
         # A warmup always uses this fixed synthetic phrase, never a caller-supplied meal.
         result = predict("one banana", llm, retriever) if is_warmup else predict(meal, llm, retriever)
+    except Exception as exc:
+        _raise_unavailable("inference", exc)
+
+    try:
         public_result = _public_result(result)
         if is_warmup:
             if public_result.get("status") != "ok":
                 raise RuntimeError("warmup inference did not resolve")
             return {"status": "ready"}
         return public_result
-    except Exception:
-        # Keep exception text and request text out of HTTP bodies and application logs.
-        raise _http_error(503, "temporarily_unavailable") from None
+    except Exception as exc:
+        _raise_unavailable("validation", exc)
 
 
 async def _handle_http_request(request: Request) -> dict[str, Any]:

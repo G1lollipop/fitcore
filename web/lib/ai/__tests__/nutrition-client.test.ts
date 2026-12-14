@@ -68,6 +68,19 @@ describe('nutrition API response validation', () => {
     )
   })
 
+  it('accepts the deployed nutrition v2 us-east Modal host', async () => {
+    const url = 'https://g1lollipop--nutrition-v2.us-east.modal.run'
+    stubV2(url)
+    const nutrition = { status: 'ok', calories: 350, protein: 25, carbs: 35, fat: 12 }
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(nutrition)))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(fetchNutritionApi('a turkey sandwich')).resolves.toMatchObject({
+      nutritionSource: 'gemma-v2',
+    })
+    expect(fetchMock).toHaveBeenCalledWith(url, expect.objectContaining({ redirect: 'error' }))
+  })
+
   it('treats an explicit v2 unknown as a distinct fallback signal', async () => {
     stubV2()
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ status: 'unknown' }))))
@@ -82,6 +95,9 @@ describe('nutrition API response validation', () => {
     ['bare domain', 'https://modal.run'],
     ['suffix attack', 'https://fitcore.modal.run.attacker.test'],
     ['subdomain attack', 'https://modal.run.attacker.test'],
+    ['arbitrary nested Modal host', 'https://another.us-east.modal.run'],
+    ['nested under deployed host', 'https://evil.g1lollipop--nutrition-v2.us-east.modal.run'],
+    ['suffix after deployed host', 'https://g1lollipop--nutrition-v2.us-east.modal.run.attacker.test'],
     ['custom port', 'https://fitcore-nutrition-v2.modal.run:8443'],
     ['embedded user info', 'https://user:password@fitcore-nutrition-v2.modal.run'],
   ])('rejects an unsafe v2 URL (%s) before fetching', async (_label, url) => {

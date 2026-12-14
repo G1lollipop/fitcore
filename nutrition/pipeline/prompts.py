@@ -131,13 +131,14 @@ def select_question(mention: str, qty: float, unit: str | None, cands: list[Entr
 
 
 @lru_cache(maxsize=1)
-def _select_example_turns() -> tuple[tuple[str, str], ...]:
-    from pipeline.retrieve import Retriever
+def _select_example_turns(retriever=None) -> tuple[tuple[str, str], ...]:
+    if retriever is None:
+        from pipeline.retrieve import Retriever
 
-    r = Retriever()
+        retriever = Retriever()
     turns = []
     for mention, qty, unit, ans in SELECT_EXAMPLES:
-        cands = [h.entry for h in r.search(mention, MAX_CANDIDATES)]
+        cands = [h.entry for h in retriever.search(mention, MAX_CANDIDATES)]
         if ans.get("none"):
             assert not any("acai" in c.description.lower() and "bowl" in c.description.lower() for c in cands)
             reply: dict = {"pick": "none"}
@@ -160,12 +161,22 @@ def _select_example_turns() -> tuple[tuple[str, str], ...]:
 
 
 def select_messages(
-    mention: str, qty: float, unit: str | None, cands: list[Entry], few_shot: bool = True
+    mention: str,
+    qty: float,
+    unit: str | None,
+    cands: list[Entry],
+    few_shot: bool = True,
+    retriever=None,
 ) -> list[dict]:
     """The select conversation. ``few_shot=False`` is the zero-shot form the selector LoRA is
-    trained on (data/make_selector.py): the system prompt and the one question."""
+    trained on (data/make_selector.py): the system prompt and the one question. ``retriever`` reuses
+    the caller's catalog when building few-shot examples; omitted callers keep the default path."""
     msgs = [{"role": "system", "content": SELECT_SYSTEM}]
-    for q, a in _select_example_turns() if few_shot else ():
+    if few_shot:
+        examples = _select_example_turns(retriever) if retriever is not None else _select_example_turns()
+    else:
+        examples = ()
+    for q, a in examples:
         msgs += [{"role": "user", "content": q}, {"role": "assistant", "content": a}]
     msgs.append({"role": "user", "content": select_question(mention, qty, unit, cands)})
     return msgs

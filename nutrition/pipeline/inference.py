@@ -232,7 +232,14 @@ def predict(meal: str, llm, retriever) -> dict[str, Any]:
             return unknown
         queue.append({**item, "_key": key, "_candidates": candidates})
     conversations = [
-        select_messages(item["_key"], 1, item["unit"], item["_candidates"], few_shot=True)
+        select_messages(
+            item["_key"],
+            1,
+            item["unit"],
+            item["_candidates"],
+            few_shot=True,
+            retriever=retriever,
+        )
         for item in queue
     ]
     select_replies = llm.batch(conversations)

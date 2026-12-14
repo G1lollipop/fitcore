@@ -73,8 +73,36 @@ def _offline_few_shot(monkeypatch: pytest.MonkeyPatch) -> None:
     # Preserve the R6.4 few-shot conversation shape without loading the real catalog or eval data.
     monkeypatch.setattr(
         "pipeline.prompts._select_example_turns",
-        lambda: (("Prior safe example", '{"pick":1,"portion":"a"}'),),
+        lambda *_args: (("Prior safe example", '{"pick":1,"portion":"a"}'),),
     )
+
+
+def test_few_shot_examples_reuse_injected_retriever_and_keep_default_call(monkeypatch) -> None:
+    import pipeline.prompts as prompts
+
+    apple = _entry(
+        1,
+        "Apple, raw",
+        "apple",
+        52,
+        0.3,
+        13.8,
+        0.2,
+        Portion("1 medium", 182, "medium", "size"),
+    )
+    retriever = MemoryRetriever([apple])
+    calls = []
+
+    def examples(*args):
+        calls.append(args)
+        return (("safe example", '{"pick":1,"portion":"a"}'),)
+
+    monkeypatch.setattr(prompts, "_select_example_turns", examples)
+
+    prompts.select_messages("apple", 1, None, [apple], retriever=retriever)
+    prompts.select_messages("apple", 1, None, [apple])
+
+    assert calls == [(retriever,), ()]
 
 
 def test_compound_meal_uses_r64_selection_and_quantity_computation() -> None:
