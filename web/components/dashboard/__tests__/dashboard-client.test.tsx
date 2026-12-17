@@ -1,0 +1,134 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MotionGlobalConfig } from 'framer-motion'
+import type { ReactNode } from 'react'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { DashboardData, DietLogItem } from '@/app/actions/types'
+import { en } from '@/lib/i18n/dictionaries/en'
+import { nutritionRangeKey } from '@/lib/queries/history'
+import { DashboardClient } from '../dashboard-client'
+
+// The meals on the server. Reads and writes below go through this list.
+const { db } = vi.hoisted(() => ({ db: { meals: [] as DietLogItem[] } }))
+
+vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: async () => dashboard() }))
+vi.mock('@/app/actions/history', () => ({
+  getNutritionByDate: async () => ({
+    goals: { calories: 2000, protein: 150, carbs: 200, fat: 70 },
+    dietLogs: db.meals,
+  }),
+}))
+vi.mock('@/app/actions/logFood', () => ({
+  deleteDietLog: async (id: string) => {
+    db.meals = db.meals.filter((meal) => meal.id !== id)
+    return { success: true }
+  },
+}))
+vi.mock('@/app/actions/updateDietLog', () => ({
+  updateDietLog: async (id: string, next: DietLogItem) => {
+    db.meals = db.meals.map((meal) => (meal.id === id ? next : meal))
+    return { success: true }
+  },
+}))
+vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
+vi.mock('@/app/actions/nutritionWarmup', () => ({ warmupNutritionApi: vi.fn() }))
+vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }))
+
+// Only the Today card matters here.
+vi.mock('@/components/layout/app-shell', () => ({
+  AppShell: ({ children }: { children: ReactNode }) => <>{children}</>,
+}))
+vi.mock('@/components/dashboard/nutrition-targets-dialog', () => ({
+  NutritionTargetsDialog: () => null,
+}))
+vi.mock('@/components/dashboard/home-plan-section', () => ({ HomePlanSection: () => null }))
+vi.mock('@/components/dashboard/weekly-activity', () => ({ WeeklyActivity: () => null }))
+vi.mock('@/components/dashboard/coach-ask-bar', () => ({ CoachAskBar: () => null }))
+vi.mock('@/components/dashboard/home-log-bar', () => ({ HomeLogBar: () => null }))
+vi.mock('@/components/history/history-center', () => ({ HistoryCenter: () => null }))
+
+const meal = (id: string, food_name: string, calories: number): DietLogItem => ({
+  id,
+  food_name,
+  calories,
+  protein: 10,
+  carbs: 20,
+  fat: 5,
+  logged_at: '2026-12-17T18:00:00.000Z',
+})
+
+function dashboard(): DashboardData {
+  const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
+    db.meals.reduce((total, m) => total + m[key], 0)
+  return {
+    goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
+    today: {
+      total_calories: sum('calories'),
+      total_protein: sum('protein'),
+      total_carbs: sum('carbs'),
+      total_fat: sum('fat'),
+      calories_burned: 0,
+      workout_duration: 0,
+      diet_logs: db.meals,
+      workout_logs: [],
+    },
+  }
+}
+
+/** The large number inside the calorie ring. */
+const ring = () => screen.getByText(/^[\d,]+$/, { selector: 'span.text-2xl' })
+const expectRing = (calories: string) => waitFor(() => expect(ring().textContent).toBe(calories))
+
+async function openTodaysMeals() {
+  const user = userEvent.setup({ delay: null })
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })
+  // A week the Record tab has already loaded.
+  const recordWeek = [...nutritionRangeKey, '2026-12-11', '2026-12-17']
+  client.setQueryData(recordWeek, {})
+  render(
+    <QueryClientProvider client={client}>
+      <DashboardClient userId="user-1" userName="Sam" initialDashboardData={dashboard()} />
+    </QueryClientProvider>
+  )
+  await expectRing('700')
+  await user.click(screen.getByRole('button', { name: /today's meals/i }))
+  await within(screen.getByRole('dialog')).findByText('Rice bowl')
+  return { user, recordIsStale: () => client.getQueryState(recordWeek)!.isInvalidated }
+}
+
+// The ring's number counts up for about a second; jump straight to the total.
+beforeAll(() => {
+  MotionGlobalConfig.skipAnimations = true
+})
+afterAll(() => {
+  MotionGlobalConfig.skipAnimations = false
+})
+beforeEach(() => {
+  db.meals = [meal('m1', 'Rice bowl', 500), meal('m2', 'Two eggs', 200)]
+})
+
+describe("changing a meal in Today's meals", () => {
+  it('updates the calorie ring and the Record tab after a delete', async () => {
+    const { user, recordIsStale } = await openTodaysMeals()
+    expect(recordIsStale()).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: en.nutrition.deleteAria('Two eggs') }))
+
+    await expectRing('500')
+    expect(recordIsStale()).toBe(true)
+  })
+
+  it('updates the calorie ring and the Record tab after an edit', async () => {
+    const { user, recordIsStale } = await openTodaysMeals()
+
+    await user.click(screen.getByRole('button', { name: en.nutrition.editAria('Rice bowl') }))
+    const calories = await screen.findByLabelText(en.logForm.edit.calories)
+    await user.clear(calories)
+    await user.type(calories, '650')
+    await user.click(screen.getByRole('button', { name: en.logForm.edit.save }))
+
+    await expectRing('850')
+    expect(recordIsStale()).toBe(true)
+  })
+})

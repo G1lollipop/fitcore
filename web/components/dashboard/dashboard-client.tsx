@@ -142,6 +142,7 @@ export function DashboardClient({
           fat={dashboardData?.today.total_fat}
           fatGoal={dashboardData?.goals.target_fat}
           onTargetsSaved={handleLogSuccess}
+          onDietChanged={handleLogSuccess}
           className="shrink-0"
         />
 
