@@ -70,7 +70,7 @@ export function QuickLogBar() {
       return
     }
 
-    const requestId = takeRequestId(trimmed)
+    const requestId = takeRequestId(userId, trimmed)
 
     // Optimistic UX: close the dialog and stash the input into recents
     // immediately. Parsing happens off the critical path via the toast.
@@ -88,7 +88,7 @@ export function QuickLogBar() {
         const res = await quickLog(trimmed, requestId)
         loading.dismiss()
         if (!res.success) {
-          rememberFailedRequest(trimmed, requestId)
+          rememberFailedRequest(userId, trimmed, requestId)
           trackLoggingEvent('FitCore Logging Failed', {
             source: 'text',
             entry_point: 'floating_quick_log',
@@ -127,7 +127,7 @@ export function QuickLogBar() {
         toast({ title: t.logForm.quick.logged, description: summarizeResults(res.items, t) })
       } catch {
         loading.dismiss()
-        rememberFailedRequest(trimmed, requestId)
+        rememberFailedRequest(userId, trimmed, requestId)
         if (!outcomeTracked) {
           trackLoggingEvent('FitCore Logging Failed', {
             source: 'text',

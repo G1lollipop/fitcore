@@ -13,7 +13,12 @@ import { getTodayDate } from '@/lib/utils/date'
 import { useSpeechInput } from '@/lib/hooks/use-speech-input'
 import type { DietLogItem } from '@/app/actions/types'
 import { cn } from '@/lib/utils'
-import { rememberFailedRequest, takeRequestId } from '@/lib/utils/quick-log-request-id'
+import {
+  rememberFailedRequest,
+  takeFailedRequest,
+  takeRequestId,
+  useCanRetry,
+} from '@/lib/utils/quick-log-request-id'
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
 interface HomeLogBarProps {
   userId?: string
@@ -49,10 +54,21 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
   const speechBaseRef = useRef('')
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const [text, setText] = useState('')
+  /** `failedId`: the text is a failed entry put back here, not edited or sent since. */
+  const [draft, setDraft] = useState<{ text: string; failedId?: string }>({ text: '' })
+  const { text } = draft
   const [pendingCount, setPendingCount] = useState(0)
-  const [feedback, setFeedback] = useState<Feedback | null>(null)
+  const [lastFeedback, setFeedback] = useState<Feedback | null>(null)
   const [manualOpen, setManualOpen] = useState(false)
+
+  // The ⌘K bar can retry a failed entry too. Then hide our Retry (it returns if
+  // that attempt fails as well) and empty the input, where Enter would log the
+  // entry a second time.
+  const retry = lastFeedback?.kind === 'error' ? lastFeedback.retry : undefined
+  const canRetry = useCanRetry(userId, retry?.requestId)
+  const feedback = retry && !canRetry ? null : lastFeedback
+  const draftCanRetry = useCanRetry(userId, draft.failedId)
+  if (draft.failedId && !draftCanRetry) setDraft({ text: '' })
 
   useEffect(
     () => () => {
@@ -73,29 +89,17 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
     feedbackTimer.current = setTimeout(() => setFeedback(null), 5000)
   }, [])
 
-  // The last failed submission. Re-submitting the same text (from the input,
-  // where it is put back on failure) reuses its request id, so a request
-  // that did commit but whose response was lost is not saved twice. Earlier
-  // failures are found by `takeRequestId`.
-  const lastFailedRef = useRef<{ text: string; requestId: string } | null>(null)
-
   /** Put a failed entry back in the input — unless the user has typed something new since. */
   const restoreInput = useCallback((failedText: string, requestId: string) => {
-    lastFailedRef.current = { text: failedText, requestId }
-    rememberFailedRequest(failedText, requestId)
-    setText((current) => (current.trim() ? current : failedText))
+    setDraft((current) =>
+      current.text.trim() ? current : { text: failedText, failedId: requestId }
+    )
   }, [])
 
   const submit = useCallback(
     (raw: string, retryRequestId?: string) => {
       const trimmed = raw.trim()
       if (!trimmed) return
-      const failed = lastFailedRef.current
-      const requestId = takeRequestId(
-        trimmed,
-        retryRequestId ?? (failed?.text === trimmed ? failed.requestId : undefined)
-      )
-      lastFailedRef.current = null
       const startedAt = performance.now()
       trackLoggingEvent('FitCore Logging Attempt', {
         source: 'text',
@@ -111,13 +115,17 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
         showFeedback({ kind: 'error', text: t.logForm.quick.loginFirst })
         return
       }
+      const requestId = retryRequestId
+        ? takeFailedRequest(userId, retryRequestId)
+        : takeRequestId(userId, trimmed)
+      if (!requestId) return // already retried from the ⌘K bar
 
       setFeedback(null)
       if (feedbackTimer.current) clearTimeout(feedbackTimer.current)
 
       // Clear + keep the input usable immediately — the user can log again
       // without waiting for the model.
-      setText('')
+      setDraft({ text: '' })
 
       const today = getTodayDate()
       const tempId = `pending-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
@@ -147,6 +155,7 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
             })
             outcomeTracked = true
             history.removeFood(today, tempId)
+            rememberFailedRequest(userId, trimmed, requestId)
             restoreInput(trimmed, requestId)
             showFeedback({
               kind: 'error',
@@ -191,6 +200,7 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
             })
           }
           history.removeFood(today, tempId)
+          rememberFailedRequest(userId, trimmed, requestId)
           restoreInput(trimmed, requestId)
           // A thrown error is a transport failure (offline, server crashed);
           // its message is technical, or masked by Next in production.
@@ -211,7 +221,7 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
     lang: t.common.locale,
     onTranscript: (transcript) => {
       const base = speechBaseRef.current
-      setText(base ? `${base} ${transcript}` : transcript)
+      setDraft({ text: base ? `${base} ${transcript}` : transcript })
     },
     onError: (error) => {
       if (error === 'no-speech' || error === 'aborted') return
@@ -285,7 +295,7 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
             ref={inputRef}
             type="text"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => setDraft({ text: e.target.value })}
             onKeyDown={onKeyDown}
             placeholder={speech.listening ? t.logForm.quick.micListening : t.logForm.quick.homeSubtitle}
             aria-label={t.logForm.quick.homeTitle}

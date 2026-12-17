@@ -97,7 +97,7 @@ All 6 tests pass.
 
 Mutation check: removing the stored-result check from `commit_quick_log` makes both concurrency tests fail (3 copies saved), so the suite detects duplicates.
 
-**Scope of "saved once":** for submissions that carry the same request id — a retry after a lost response, or copies arriving at the same time — the `quickLog` action and the production SQL functions store each item once and keep the day's totals right, on PostgreSQL 17 with the production function definitions. Not covered: the PostgREST/supabase-js transport (replaced by an adapter), the production base tables (reproduced, not dumped), how the two log bars choose a request id (covered by `web/components/log-form/__tests__/quick-log-retry.test.tsx`), and submissions that get a new id — a double-tapped quick-add chip, a retry after editing the text, or, in the ⌘K bar, the same text sent again more than 10 minutes after it failed.
+**Scope of "saved once":** for submissions that carry the same request id — a retry after a lost response, or copies arriving at the same time — the `quickLog` action and the production SQL functions store each item once and keep the day's totals right, on PostgreSQL 17 with the production function definitions. Not covered: the PostgREST/supabase-js transport (replaced by an adapter), the production base tables (reproduced, not dumped), how the two log bars choose a request id (covered by `web/components/log-form/__tests__/quick-log-retry.test.tsx`), and submissions that get a new id — a double-tapped quick-add chip, a retry after editing the text, or the same text sent again more than 10 minutes after it failed (the home bar's Retry button has no such limit).
 
 ### 3. How long did the user wait? (live)
 

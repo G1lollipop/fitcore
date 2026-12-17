@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { QuickLogResponse } from '@/app/actions/quickLog'
 import { HomeLogBar } from '@/components/dashboard/home-log-bar'
 import { en } from '@/lib/i18n/dictionaries/en'
+import { rememberFailedRequest, takeFailedRequest } from '@/lib/utils/quick-log-request-id'
 import { MealPhotoProvider } from '../meal-photo-context'
 import { QuickLogProvider } from '../quick-log-provider'
 
@@ -34,15 +35,18 @@ const sentIds = () => quickLog.mock.calls.map(([, requestId]) => requestId)
 /** Both bars, mounted together as they are on the home page. */
 function renderBars() {
   const user = userEvent.setup({ delay: null })
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <QuickLogProvider userId="user-1">
+  const client = new QueryClient()
+  const bars = (userId: string) => (
+    <QueryClientProvider client={client}>
+      <QuickLogProvider userId={userId}>
         <MealPhotoProvider>
-          <HomeLogBar userId="user-1" />
+          <HomeLogBar userId={userId} />
         </MealPhotoProvider>
       </QuickLogProvider>
     </QueryClientProvider>
   )
+  const { rerender } = render(bars('user-1'))
+  const switchUser = (userId: string) => rerender(bars(userId))
 
   const settle = async (count: number) => {
     await waitFor(() => expect(quickLog).toHaveBeenCalledTimes(count))
@@ -52,7 +56,6 @@ function renderBars() {
   /** Type an entry into the ⌘K bar, or pick it from that bar's Recent list. */
   const logInFloatingBar = async (entry: string, { fromRecent = false } = {}) => {
     const count = quickLog.mock.calls.length
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     act(() => (document.activeElement as HTMLElement | null)?.blur())
     await user.keyboard('{Control>}k{/Control}')
     const bar = await screen.findByRole('dialog')
@@ -62,6 +65,7 @@ function renderBars() {
     expect(input).toHaveValue(entry)
     await user.type(input, '{Enter}')
     await settle(count + 1)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   }
 
   const homeInput = () => screen.getByLabelText(text.homeTitle, { selector: 'input' })
@@ -72,8 +76,29 @@ function renderBars() {
     await settle(count + 1)
   }
 
-  return { user, settle, logInFloatingBar, homeInput, logInHomeBar }
+  return {
+    user,
+    settle,
+    switchUser,
+    logInFloatingBar,
+    homeInput,
+    logInHomeBar,
+    log: { home: logInHomeBar, floating: logInFloatingBar },
+  }
 }
+
+/** Keeps a submission in flight until the test saves or loses it. */
+function holdResponse() {
+  let settle!: { save: () => void; lose: () => void }
+  const response = new Promise<QuickLogResponse>((resolve, reject) => {
+    settle = { save: () => resolve(saved), lose: () => reject(new Error('Failed to fetch')) }
+  })
+  quickLog.mockImplementationOnce(() => response)
+  return { save: () => act(async () => settle.save()), lose: () => act(async () => settle.lose()) }
+}
+
+/** The home bar's Retry. By text, so that one hidden from screen readers still counts. */
+const retryButton = () => screen.queryByText(text.retry)
 
 beforeAll(() => {
   MotionGlobalConfig.skipAnimations = true
@@ -93,22 +118,27 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const failures = [
+  ['its response was lost', lost],
+  ['the server reported an error', async () => refused],
+] as const
+
 describe('floating Quick Log bar', () => {
-  it.each([
-    ['its response was lost', lost],
-    ['the server reported an error', async () => refused],
-  ])('retries with the original request id after %s, then starts afresh', async (_why, fail) => {
-    const { logInFloatingBar } = renderBars()
-    quickLog.mockImplementationOnce(fail)
+  it.each(failures)(
+    'retries with the original request id after %s, then starts afresh',
+    async (_why, fail) => {
+      const { logInFloatingBar } = renderBars()
+      quickLog.mockImplementationOnce(fail)
 
-    await logInFloatingBar('two eggs')
-    await logInFloatingBar('two eggs', { fromRecent: true })
-    await logInFloatingBar('two eggs', { fromRecent: true })
+      await logInFloatingBar('two eggs')
+      await logInFloatingBar('two eggs', { fromRecent: true })
+      await logInFloatingBar('two eggs', { fromRecent: true })
 
-    const [failed, retry, secondHelping] = sentIds()
-    expect(retry).toBe(failed)
-    expect(secondHelping).not.toBe(failed)
-  })
+      const [failed, retry, secondHelping] = sentIds()
+      expect(retry).toBe(failed)
+      expect(secondHelping).not.toBe(failed)
+    }
+  )
 
   it('keeps reusing the id while retries keep failing', async () => {
     const { logInFloatingBar } = renderBars()
@@ -147,50 +177,37 @@ describe('floating Quick Log bar', () => {
     const [first, second] = sentIds()
     expect(second).not.toBe(first)
   })
-
-  it('treats the same text as a new entry once the failure is 10 minutes old', async () => {
-    const { logInFloatingBar } = renderBars()
-    quickLog.mockImplementationOnce(lost).mockImplementationOnce(lost)
-
-    await logInFloatingBar('two eggs')
-    vi.setSystemTime((now += 9 * MINUTE))
-    await logInFloatingBar('two eggs')
-    vi.setSystemTime((now += 10 * MINUTE))
-    await logInFloatingBar('two eggs')
-
-    const [failed, soonAfter, later] = sentIds()
-    expect(soonAfter).toBe(failed)
-    expect(later).not.toBe(failed)
-  })
 })
 
 describe('home Quick Log bar', () => {
-  it('reuses the request id for the Retry button, then starts afresh', async () => {
-    const { user, settle, logInHomeBar } = renderBars()
-    quickLog.mockImplementationOnce(lost)
+  it.each(failures)(
+    'reuses the request id for Retry after %s, then starts afresh',
+    async (_why, fail) => {
+      const { user, settle, logInHomeBar } = renderBars()
+      quickLog.mockImplementationOnce(fail)
 
-    await logInHomeBar('two eggs')
-    // Retry is always a retry, however long it has been on screen.
-    vi.setSystemTime((now += 30 * MINUTE))
-    await user.click(screen.getByRole('button', { name: text.retry }))
-    await settle(2)
-    await logInHomeBar('two eggs')
+      await logInHomeBar('two eggs')
+      // Retry is always a retry, however long it has been on screen.
+      vi.setSystemTime((now += 30 * MINUTE))
+      await user.click(screen.getByRole('button', { name: text.retry }))
+      await settle(2)
+      await logInHomeBar('two eggs')
 
-    const [failed, retry, secondHelping] = sentIds()
-    expect(retry).toBe(failed)
-    expect(secondHelping).not.toBe(failed)
-  })
+      const [failed, retry, secondHelping] = sentIds()
+      expect(retry).toBe(failed)
+      expect(secondHelping).not.toBe(failed)
+    }
+  )
 
   it('reuses the right id when two entries fail and the first is back in the input', async () => {
     const { user, settle, homeInput, logInHomeBar } = renderBars()
-    const failures: (() => void)[] = []
-    const failLater = () =>
-      new Promise<never>((_, reject) => failures.push(() => reject(new Error('Failed to fetch'))))
-    quickLog.mockImplementationOnce(failLater).mockImplementationOnce(failLater)
+    const eggsResponse = holdResponse()
+    const riceResponse = holdResponse()
 
     await logInHomeBar('two eggs')
     await logInHomeBar('rice bowl')
-    for (const fail of failures) await act(async () => fail())
+    await eggsResponse.lose()
+    await riceResponse.lose()
     expect(homeInput()).toHaveValue('two eggs')
     await user.type(homeInput(), '{Enter}')
     await settle(3)
@@ -198,16 +215,192 @@ describe('home Quick Log bar', () => {
     const [eggs, , eggsRetry] = sentIds()
     expect(eggsRetry).toBe(eggs)
   })
+})
 
-  it('recognises a retry of an entry that failed in the floating bar', async () => {
-    const { logInFloatingBar, logInHomeBar } = renderBars()
+describe('retries across both bars', () => {
+  const directions = [
+    ['home', 'floating'],
+    ['floating', 'home'],
+  ] as const
+
+  it.each(directions)(
+    'a failure in the %s bar, retried from the %s bar, is over: the same text is then a new meal',
+    async (first, second) => {
+      const { log } = renderBars()
+      quickLog.mockImplementationOnce(lost)
+
+      await log[first]('two eggs')
+      await log[second]('two eggs')
+      await log[first]('two eggs')
+      await log[second]('two eggs')
+
+      const [failed, retry, newMeal, anotherMeal] = sentIds()
+      expect(retry).toBe(failed)
+      expect(new Set([failed, newMeal, anotherMeal]).size).toBe(3)
+    }
+  )
+
+  it.each([...directions, ['home', 'home'], ['floating', 'floating']] as const)(
+    'the same text counts as a retry for 10 minutes (failed in the %s bar, sent in the %s bar)',
+    async (first, second) => {
+      const { log } = renderBars()
+      quickLog.mockImplementationOnce(lost).mockImplementationOnce(lost)
+
+      await log[first]('two eggs')
+      vi.setSystemTime((now += 9 * MINUTE))
+      await log[second]('two eggs')
+      vi.setSystemTime((now += 10 * MINUTE))
+      await log[second]('two eggs')
+
+      const [failed, soonAfter, later] = sentIds()
+      expect(soonAfter).toBe(failed)
+      expect(later).not.toBe(failed)
+    }
+  )
+
+  it('clears the Retry button and the leftover text once the other bar gets the entry through', async () => {
+    const { homeInput, logInHomeBar, logInFloatingBar } = renderBars()
     quickLog.mockImplementationOnce(lost)
 
-    await logInFloatingBar('two eggs')
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await logInHomeBar('two eggs')
+    expect(retryButton()).toBeInTheDocument()
+    expect(homeInput()).toHaveValue('two eggs')
+    await logInFloatingBar('two eggs')
 
-    const [failed, retry] = sentIds()
-    expect(retry).toBe(failed)
+    expect(retryButton()).not.toBeInTheDocument()
+    expect(homeInput()).toHaveValue('')
+  })
+
+  it('leaves the other failed entry alone when one of two gets through', async () => {
+    const { user, settle, homeInput, logInHomeBar, logInFloatingBar } = renderBars()
+    const eggsResponse = holdResponse()
+    const riceResponse = holdResponse()
+
+    await logInHomeBar('two eggs')
+    await logInHomeBar('rice bowl')
+    await eggsResponse.lose() // back in the input
+    await riceResponse.lose() // offered as Retry
+    await logInFloatingBar('rice bowl')
+    expect(retryButton()).not.toBeInTheDocument()
+    expect(homeInput()).toHaveValue('two eggs')
+    await user.type(homeInput(), '{Enter}')
+    await settle(4)
+
+    const [eggs, rice, riceRetry, eggsRetry] = sentIds()
+    expect(riceRetry).toBe(rice)
+    expect(eggsRetry).toBe(eggs)
+  })
+
+  it('keeps leftover text that was edited since', async () => {
+    const { user, homeInput, logInHomeBar, logInFloatingBar } = renderBars()
+    quickLog.mockImplementationOnce(lost)
+
+    await logInHomeBar('two eggs')
+    await user.type(homeInput(), ' and toast')
+    await logInFloatingBar('two eggs')
+
+    expect(homeInput()).toHaveValue('two eggs and toast')
+  })
+
+  it('offers Retry again, with the same id, when the other bar fails too', async () => {
+    const { user, settle, logInHomeBar, logInFloatingBar } = renderBars()
+    quickLog.mockImplementationOnce(lost)
+
+    await logInHomeBar('two eggs')
+    const secondResponse = holdResponse()
+    await logInFloatingBar('two eggs')
+    expect(retryButton()).not.toBeInTheDocument() // it is being sent right now
+    await secondResponse.lose()
+    vi.setSystemTime((now += 30 * MINUTE)) // an explicit Retry has no time limit
+    await user.click(await screen.findByRole('button', { name: text.retry }))
+    await settle(3)
+
+    expect(new Set(sentIds()).size).toBe(1)
+  })
+
+  it.each(['home', 'floating'] as const)(
+    'keeps two identical entries sent at once apart when only the one from the %s bar fails',
+    async (failing) => {
+      const { log } = renderBars()
+      const response = { home: holdResponse(), floating: holdResponse() }
+
+      await log.home('two eggs')
+      await log.floating('two eggs')
+      await response[failing].lose()
+      await response[failing === 'home' ? 'floating' : 'home'].save()
+      await log.home('two eggs')
+      await log.floating('two eggs')
+
+      const [home, floating, retry, newMeal] = sentIds()
+      expect(floating).not.toBe(home)
+      expect(retry).toBe({ home, floating }[failing])
+      expect([home, floating]).not.toContain(newMeal)
+    }
+  )
+
+  it('retries two identical entries once each when both fail', async () => {
+    const { log } = renderBars()
+    const responses = [holdResponse(), holdResponse()]
+
+    await log.home('two eggs')
+    await log.floating('two eggs')
+    for (const response of responses) await response.lose()
+    await log.floating('two eggs')
+    await log.floating('two eggs')
+    await log.home('two eggs')
+
+    const [home, floating, retry, otherRetry, newMeal] = sentIds()
+    expect(new Set([retry, otherRetry])).toEqual(new Set([home, floating]))
+    expect([home, floating]).not.toContain(newMeal)
+  })
+
+  it('gives a failed request to an explicit Retry only once, and only to its own user', () => {
+    rememberFailedRequest('user-1', 'two eggs', 'request-1')
+
+    expect(takeFailedRequest('user-2', 'request-1')).toBeUndefined()
+    expect(takeFailedRequest('user-1', 'request-1')).toBe('request-1')
+    expect(takeFailedRequest('user-1', 'request-1')).toBeUndefined()
+  })
+
+  it("never applies one user's failed entries to another user", async () => {
+    const { switchUser, homeInput, log } = renderBars()
+    quickLog.mockImplementationOnce(lost).mockImplementationOnce(lost)
+
+    await log.floating('rice bowl')
+    await log.home('two eggs')
+    expect(retryButton()).toBeInTheDocument()
+
+    switchUser('user-2')
+    expect(retryButton()).not.toBeInTheDocument()
+    expect(homeInput()).toHaveValue('')
+    await log.home('rice bowl')
+    await log.floating('two eggs')
+
+    switchUser('user-1')
+    await log.home('rice bowl')
+    await log.floating('two eggs')
+
+    const [rice, eggs, otherRice, otherEggs, riceRetry, eggsRetry] = sentIds()
+    expect(new Set([rice, eggs, otherRice, otherEggs]).size).toBe(4)
+    expect(riceRetry).toBe(rice)
+    expect(eggsRetry).toBe(eggs)
+  })
+
+  it('keeps a failure that arrives after an account switch with the user who sent it', async () => {
+    const { switchUser, homeInput, log } = renderBars()
+    const response = holdResponse()
+
+    await log.home('two eggs')
+    switchUser('user-2')
+    await response.lose()
+    expect(retryButton()).not.toBeInTheDocument()
+    expect(homeInput()).toHaveValue('')
+    await log.home('two eggs')
+    switchUser('user-1')
+    await log.home('two eggs')
+
+    const [first, otherUser, retry] = sentIds()
+    expect(otherUser).not.toBe(first)
+    expect(retry).toBe(first)
   })
 })
