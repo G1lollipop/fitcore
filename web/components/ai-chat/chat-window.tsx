@@ -28,11 +28,15 @@ interface ChatWindowProps {
 const PANEL_EASE = [0.22, 1, 0.36, 1] as const
 
 export function ChatWindow(props: ChatWindowProps) {
-  const bottomRef = useRef<HTMLDivElement>(null)
+  // Both layouts are mounted and CSS hides one of them, so each needs its own
+  // scroll target. Scrolling the hidden one does nothing.
+  const mobileBottomRef = useRef<HTMLDivElement>(null)
+  const desktopBottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    mobileBottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    desktopBottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [props.messages, props.isTyping])
 
   // Escape closes the coach, as it does every other sheet and dialog.
@@ -47,8 +51,8 @@ export function ChatWindow(props: ChatWindowProps) {
 
   return (
     <>
-      <MobileSheet {...props} bottomRef={bottomRef} inputRef={inputRef} />
-      <DesktopDock {...props} bottomRef={bottomRef} inputRef={inputRef} />
+      <MobileSheet {...props} bottomRef={mobileBottomRef} inputRef={inputRef} />
+      <DesktopDock {...props} bottomRef={desktopBottomRef} inputRef={inputRef} />
     </>
   )
 }
