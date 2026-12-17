@@ -12,6 +12,7 @@ import { quickLog, type QuickLogResult } from '@/app/actions/quickLog'
 import { useDashboardActions } from '@/lib/queries/dashboard'
 import { useSpeechInput } from '@/lib/hooks/use-speech-input'
 import { cn } from '@/lib/utils'
+import { rememberFailedRequest, takeRequestId } from '@/lib/utils/quick-log-request-id'
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
 
 /**
@@ -49,7 +50,6 @@ export function QuickLogBar() {
   const handleSubmit = useCallback(() => {
     const trimmed = text.trim()
     if (!trimmed) return
-    const requestId = crypto.randomUUID()
     const startedAt = performance.now()
     trackLoggingEvent('FitCore Logging Attempt', {
       source: 'text',
@@ -70,6 +70,8 @@ export function QuickLogBar() {
       return
     }
 
+    const requestId = takeRequestId(trimmed)
+
     // Optimistic UX: close the dialog and stash the input into recents
     // immediately. Parsing happens off the critical path via the toast.
     setOpen(false)
@@ -86,6 +88,7 @@ export function QuickLogBar() {
         const res = await quickLog(trimmed, requestId)
         loading.dismiss()
         if (!res.success) {
+          rememberFailedRequest(trimmed, requestId)
           trackLoggingEvent('FitCore Logging Failed', {
             source: 'text',
             entry_point: 'floating_quick_log',
@@ -124,6 +127,7 @@ export function QuickLogBar() {
         toast({ title: t.logForm.quick.logged, description: summarizeResults(res.items, t) })
       } catch {
         loading.dismiss()
+        rememberFailedRequest(trimmed, requestId)
         if (!outcomeTracked) {
           trackLoggingEvent('FitCore Logging Failed', {
             source: 'text',

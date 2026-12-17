@@ -13,6 +13,7 @@ import { getTodayDate } from '@/lib/utils/date'
 import { useSpeechInput } from '@/lib/hooks/use-speech-input'
 import type { DietLogItem } from '@/app/actions/types'
 import { cn } from '@/lib/utils'
+import { rememberFailedRequest, takeRequestId } from '@/lib/utils/quick-log-request-id'
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
 interface HomeLogBarProps {
   userId?: string
@@ -74,12 +75,14 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
 
   // The last failed submission. Re-submitting the same text (from the input,
   // where it is put back on failure) reuses its request id, so a request
-  // that did commit but whose response was lost is not saved twice.
+  // that did commit but whose response was lost is not saved twice. Earlier
+  // failures are found by `takeRequestId`.
   const lastFailedRef = useRef<{ text: string; requestId: string } | null>(null)
 
   /** Put a failed entry back in the input — unless the user has typed something new since. */
   const restoreInput = useCallback((failedText: string, requestId: string) => {
     lastFailedRef.current = { text: failedText, requestId }
+    rememberFailedRequest(failedText, requestId)
     setText((current) => (current.trim() ? current : failedText))
   }, [])
 
@@ -88,8 +91,10 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
       const trimmed = raw.trim()
       if (!trimmed) return
       const failed = lastFailedRef.current
-      const requestId =
-        retryRequestId ?? (failed?.text === trimmed ? failed.requestId : crypto.randomUUID())
+      const requestId = takeRequestId(
+        trimmed,
+        retryRequestId ?? (failed?.text === trimmed ? failed.requestId : undefined)
+      )
       lastFailedRef.current = null
       const startedAt = performance.now()
       trackLoggingEvent('FitCore Logging Attempt', {
