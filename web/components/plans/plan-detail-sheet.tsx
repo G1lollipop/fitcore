@@ -170,13 +170,16 @@ export function PlanDetailSheet({
     setLocalPreview(preview ?? null)
   }
 
+  // A preview lasts for one opening: once the parent closes the sheet (plan
+  // applied, Escape, X), drop it, or it would hold the sheet open.
+  if (!plan && !preview && localPreview) setLocalPreview(null)
+
   // Seed editable state whenever the source plan or preview changes.
   // When a preview is active it takes precedence, so the sheet shows the
-  // generated plan instead of the original one being edited.
-  const sourceKey = localPreview
-    ? `preview:${localPreview.name}`
-    : plan?.id ?? null
-  const [seededKey, setSeededKey] = useState<string | null>(null)
+  // generated plan instead of the original one being edited. Previews are
+  // told apart by object, since an adjusted plan often keeps its name.
+  const sourceKey = localPreview ?? plan?.id ?? null
+  const [seededKey, setSeededKey] = useState<PlanPreviewPayload | string | null>(null)
   if (sourceKey && sourceKey !== seededKey) {
     setSeededKey(sourceKey)
     if (localPreview) {
