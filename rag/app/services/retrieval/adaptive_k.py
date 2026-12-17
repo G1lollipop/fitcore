@@ -15,8 +15,8 @@ def compute_retrieval_k(query: str) -> int:
       - Simple factual (definition / single value)             -> k=3
       - Default medium complexity                              -> k=5
 
-    Note: the keyword signal lists below are substring-matched against the
-    query text.
+    Note: the keyword signal lists below are lowercase and substring-matched
+    against the lowercased query text.
     """
     _COMPLEX_SIGNALS = [
         "difference",
@@ -46,7 +46,7 @@ def compute_retrieval_k(query: str) -> int:
         "how many days",
     ]
 
-    q = query.strip()
+    q = query.strip().lower()
     complex_hits = sum(1 for s in _COMPLEX_SIGNALS if s in q)
     simple_hits = sum(1 for s in _SIMPLE_SIGNALS if s in q)
     char_count = len(q)

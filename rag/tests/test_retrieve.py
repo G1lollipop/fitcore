@@ -1,5 +1,7 @@
 """Contract tests for POST /v1/retrieve."""
 
+import pytest
+
 
 def test_retrieve_response_shape(client):
     r = client.post(
@@ -49,3 +51,18 @@ def test_retrieve_topk_above_range_falls_back_to_adaptive(client, stub_rag):
     query falls into the medium tier (k=5)."""
     client.post("/v1/retrieve", json={"query": "protein", "topK": 99})
     assert stub_rag.retrieve_calls[-1]["k"] == 5
+
+
+@pytest.mark.parametrize(
+    ("query", "k"),
+    [
+        ("What is creatine?", 3),  # asks for a definition
+        ("Protein after training", 5),  # matches no signal
+        ("How to plan a deload?", 8),  # matches two complex signals
+    ],
+)
+def test_retrieve_adaptive_k_ignores_capital_letters(client, stub_rag, query, k):
+    """The same question gets the same number of documents however it is typed."""
+    for text in (query, query.lower(), query.upper()):
+        client.post("/v1/retrieve", json={"query": text, "topK": 0})
+    assert [call["k"] for call in stub_rag.retrieve_calls] == [k, k, k]
