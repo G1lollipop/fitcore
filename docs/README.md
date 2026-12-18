@@ -12,6 +12,16 @@
 - [Supabase operations](./supabase-operations.md) — database access, migrations, and operational limits.
 - [Dependency updates](./dependency-updates.md) — Dependabot groups and limits, tracking security advisories, ignored version ranges, and refreshing the Nutrition CI lock.
 
+## Repository layout
+
+| Area | Role | Key paths |
+| --- | --- | --- |
+| Production web app | Next.js 16 frontend, server actions, AI clients, Supabase migrations & DB tests | `web/app/`, `web/components/`, `web/hooks/`, `web/lib/ai/`, `web/supabase/` |
+| Production RAG service | FastAPI retrieval & chat service (`app/ingest/` holds reusable library helpers) | `rag/app/`, `rag/backend_api.py` |
+| Production nutrition serving (v2) | Deployed Modal vLLM + BGE embedding worker (`serve.p6_modal`) | `nutrition/serve/p6_modal.py`, `nutrition/serve/p6_embed.py` |
+| Offline ML pipelines & CLI tools | Catalog building, training, retrieval/ingest CLIs, historical experiments | `nutrition/{common,data,pipeline,train}/`, `nutrition/serve/{bakeoff_modal,r8_*}.py`, `rag/scripts/` |
+| Evaluation & archives | Offline harnesses, aggregate reports, historical UI design docs | `web/lib/ai/eval/`, `nutrition/eval/`, `rag/eval/`, `docs/archive/` |
+
 ## Evaluation and ML workflow
 
 - [Nutrition quality on held-out phrases](../nutrition/eval/results/r6-5-test.md) — paired comparison of v1, the USDA pipeline and direct Gemini estimates.
@@ -22,7 +32,9 @@
 - [AI logging metric definitions](./ai-logging-metrics.md) — measurement definitions for future logging validation.
 - [Mobile usability test kit](./mobile-usability-test.md) — small-sample phone test procedure.
 
-From `web/`, run `npm ci` to install dependencies. Then `npm run eval:quicklog -- --subset` replays recorded outputs without model API calls, and `npm run test:db` runs transactional checks against an embedded temporary PostgreSQL instance without Supabase credentials. These checks do not recreate hosted database state. The repository cannot rebuild the deployed database from zero. Do not replay migration history against a deployed database. See [Supabase operations](./supabase-operations.md).
+From `web/`, run `npm ci` to install dependencies, and `npm run test:db` to run transactional checks against an embedded temporary PostgreSQL instance without Supabase credentials. These checks do not recreate hosted database state. The repository cannot rebuild the deployed database from zero. Do not replay migration history against a deployed database. See [Supabase operations](./supabase-operations.md).
+
+**Evaluation isolation boundary:** `npm run eval:quicklog -- --subset` replays recorded outputs locally without model API calls, but it reads the combined frozen `quick-log-cases.json` file before filtering by split, so it is a local diagnostic rather than an isolated CI check. In GitHub Actions, `.github/workflows/web-ci.yml` excludes `lib/ai/eval/__tests__/quick-log-scoring.test.ts` for the same reason, and `.github/workflows/nutrition-ci.yml` uses sparse checkout to omit `nutrition/eval/{sets,drafts,results}/`. See [Evaluation evidence & boundaries](./evaluation.md#evidence-types--boundaries).
 
 ## UI design archive
 

@@ -9,7 +9,7 @@ import { useHistoryActions } from '@/lib/queries/history'
 import { useMealPhoto } from '@/components/log-form/meal-photo-context'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { getTodayDate } from '@/lib/utils/date'
-import { useSpeechInput } from '@/lib/hooks/use-speech-input'
+import { useSpeechInput } from '@/hooks/use-speech-input'
 import type { DietLogItem } from '@/app/actions/types'
 import { cn } from '@/lib/utils'
 import {
