@@ -185,13 +185,14 @@ describe('Quick Log A4 safety and Ctrl+K immediate reconciliation', () => {
         })
       }
       if (failureKind === 'history-cache') {
-        let confirmed = false
+        let shouldThrow = false
         mocks.quickLog.mockImplementationOnce(async () => {
-          confirmed = true
+          shouldThrow = true
           return savedMixed
         })
         vi.spyOn(client, 'setQueriesData').mockImplementation((filters, updater) => {
-          if (confirmed && Array.isArray(filters.queryKey) && filters.queryKey[0] === 'nutrition') {
+          if (shouldThrow && Array.isArray(filters.queryKey) && filters.queryKey[0] === 'nutrition') {
+            shouldThrow = false
             throw new Error('history range patch crashed')
           }
           return origSetQueriesData(filters, updater)
