@@ -1,0 +1,92 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { TodayWorkoutInfo } from '@/app/actions/types'
+import { en } from '@/lib/i18n/dictionaries/en'
+import { createTrainingSession, logSet, saveTrainingSession } from '@/lib/training/session-state'
+import { HomePlanSection } from '../home-plan-section'
+
+const { getCurrentPlanLight } = vi.hoisted(() => ({ getCurrentPlanLight: vi.fn() }))
+
+vi.mock('@/app/actions/generatePlan', () => ({
+  previewWorkoutPlan: vi.fn(),
+  confirmWorkoutPlan: vi.fn(),
+  generateWorkoutPlan: vi.fn(),
+}))
+vi.mock('@/app/actions/plans', () => ({
+  getCurrentPlanLight,
+  deletePlan: vi.fn(),
+  updatePlanStructure: vi.fn(),
+  createCustomPlan: vi.fn(),
+  setCurrentPlan: vi.fn(),
+}))
+vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
+vi.mock('@/components/training/training-mode', () => ({ TrainingMode: () => null }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
+
+const info: TodayWorkoutInfo = {
+  plan: { id: 'plan-1', name: 'My plan' },
+  todayDay: { id: 'day-1', name: 'Day 1', isRestDay: false },
+  exercises: [],
+}
+
+/** An unfinished workout with one logged set, stored the way the training screen stores it. */
+function seedDraft(date: string, dayName: string) {
+  const draft = logSet(
+    createTrainingSession('plan-1', {
+      name: dayName,
+      rest_day: false,
+      exercises: [{ name: 'Row', sets: 3, reps_min: 8, reps_max: 12, weight: null }],
+    }),
+    0,
+    1,
+    40,
+    10
+  )
+  saveTrainingSession(draft, { userId: 'user-1', planId: 'plan-1', dayId: '', date })
+}
+
+function renderSection() {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <HomePlanSection info={info} userId="user-1" />
+    </QueryClientProvider>
+  )
+}
+
+const banner = () => screen.queryByText(en.training.mode.inProgress)
+
+beforeEach(() => {
+  localStorage.clear()
+  vi.clearAllMocks()
+  getCurrentPlanLight.mockResolvedValue({
+    success: true,
+    data: { plan: { id: 'plan-1', name: 'My plan', structure: { days: [] } } },
+  })
+  vi.useFakeTimers({ toFake: ['Date'] })
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+describe('the in-progress workout banner on Today', () => {
+  it("offers today's unfinished workout", async () => {
+    vi.setSystemTime(new Date('2026-07-08T18:00:00Z')) // 13:00 in Chicago
+    seedDraft('2026-07-08', 'Pull Day')
+    renderSection()
+
+    await waitFor(() => expect(banner()).toBeInTheDocument())
+    expect(screen.getByText('Pull Day')).toBeInTheDocument()
+  })
+
+  it('does not offer a workout stored under another date', async () => {
+    vi.setSystemTime(new Date('2026-07-08T13:00:00Z')) // 08:00 in Chicago
+    seedDraft('2026-07-07', 'Pull Day')
+    seedDraft('2026-07-09', 'Leg Day')
+    renderSection()
+
+    await waitFor(() => expect(getCurrentPlanLight).toHaveBeenCalled())
+    expect(banner()).not.toBeInTheDocument()
+  })
+})
