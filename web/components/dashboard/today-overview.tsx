@@ -110,7 +110,6 @@ export function TodayOverview({
           </div>
 
           <TodayMetrics
-            embedded
             protein={protein}
             proteinGoal={proteinGoal}
             carbs={carbs}
