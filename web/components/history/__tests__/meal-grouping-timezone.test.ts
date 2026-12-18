@@ -1,17 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The timelines import server actions; keep the service-role client out of the test.
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
-vi.mock('@/app/actions/logWorkout', () => ({
-  deleteWorkoutLog: vi.fn(),
-  updateWorkoutLog: vi.fn(),
-  createWorkoutLog: vi.fn(),
-}))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
-
-import { bucketByLoggedAt as recordSlot } from '@/components/history/day-timeline'
-import { bucketByLoggedAt as mealSheetSlot } from '@/components/nutrition/meal-timeline'
+import { mealSlotOf } from '@/lib/utils/meal-slot'
 import { minutesOfDay, resolveLogTimestamp } from '@/lib/utils/date'
 
 /**
@@ -59,8 +48,7 @@ describe('meal grouping uses the app time zone (America/Chicago), not the browse
       expect(date).toBe('2026-07-05')
       expect(loggedAt).toBe('2026-07-05T17:00:00.000Z') // stored in UTC: noon CDT
       expect(minutesOfDay(loggedAt)).toBe(12 * 60)
-      expect(recordSlot(loggedAt)).toBe('lunch')
-      expect(mealSheetSlot(loggedAt)).toBe('lunch')
+      expect(mealSlotOf(loggedAt)).toBe('lunch')
     }
   )
 
@@ -70,9 +58,8 @@ describe('meal grouping uses the app time zone (America/Chicago), not the browse
 
     // What browser-local grouping would see (01:00 the next morning)...
     expect(new Date(loggedAt).getHours()).toBe(1)
-    // ...versus what both timelines use.
-    expect(recordSlot(loggedAt)).toBe('lunch')
-    expect(mealSheetSlot(loggedAt)).toBe('lunch')
+    // ...versus what both timelines now share.
+    expect(mealSlotOf(loggedAt)).toBe('lunch')
   })
 
   it.each([
@@ -86,31 +73,24 @@ describe('meal grouping uses the app time zone (America/Chicago), not the browse
 
     expect(date).toBe(day)
     expect(loggedAt).toBe(expectedUtc)
-    expect(recordSlot(loggedAt)).toBe('lunch')
-    expect(mealSheetSlot(loggedAt)).toBe('lunch')
+    expect(mealSlotOf(loggedAt)).toBe('lunch')
   })
 
   it('groups same-day meals by the app zone clock too', () => {
     pretendBrowserIsIn('Asia/Shanghai')
     // 08:00 / 19:00 / 23:30 in America/Chicago (CDT) on 7 July.
-    expect(recordSlot('2026-07-07T13:00:00Z')).toBe('breakfast')
-    expect(mealSheetSlot('2026-07-07T13:00:00Z')).toBe('breakfast')
-    expect(recordSlot('2026-07-08T00:00:00Z')).toBe('dinner')
-    expect(mealSheetSlot('2026-07-08T00:00:00Z')).toBe('dinner')
-    expect(recordSlot('2026-07-08T04:30:00Z')).toBe('lateNight')
-    expect(mealSheetSlot('2026-07-08T04:30:00Z')).toBe('lateNight')
+    expect(mealSlotOf('2026-07-07T13:00:00Z')).toBe('breakfast')
+    expect(mealSlotOf('2026-07-08T00:00:00Z')).toBe('dinner')
+    expect(mealSlotOf('2026-07-08T04:30:00Z')).toBe('lateNight')
   })
 
   it('groups by the wall clock across a daylight-saving change', () => {
     // 08:00 on the Saturday before and the Sunday of the spring change: the
     // same meal, although the two instants are 23 hours apart.
-    expect(recordSlot('2026-03-07T14:00:00Z')).toBe('breakfast') // 08:00 CST
-    expect(recordSlot('2026-03-08T13:00:00Z')).toBe('breakfast') // 08:00 CDT
-    expect(mealSheetSlot('2026-03-07T14:00:00Z')).toBe('breakfast')
-    expect(mealSheetSlot('2026-03-08T13:00:00Z')).toBe('breakfast')
+    expect(mealSlotOf('2026-03-07T14:00:00Z')).toBe('breakfast') // 08:00 CST
+    expect(mealSlotOf('2026-03-08T13:00:00Z')).toBe('breakfast') // 08:00 CDT
     // 19:00 on the Sunday clocks go back is dinner, 01:00 UTC the next day.
-    expect(recordSlot('2026-11-02T01:00:00Z')).toBe('dinner')
-    expect(mealSheetSlot('2026-11-02T01:00:00Z')).toBe('dinner')
+    expect(mealSlotOf('2026-11-02T01:00:00Z')).toBe('dinner')
   })
 
   it('reads an entry written under the old Asia/Shanghai calendar on the Chicago clock', () => {
@@ -120,7 +100,6 @@ describe('meal grouping uses the app time zone (America/Chicago), not the browse
     // listed under — is untouched (see app/actions/__tests__/history.test.ts).
     const legacyBackdatedLunch = '2026-07-05T04:00:00Z'
     expect(minutesOfDay(legacyBackdatedLunch)).toBe(23 * 60)
-    expect(recordSlot(legacyBackdatedLunch)).toBe('lateNight')
-    expect(mealSheetSlot(legacyBackdatedLunch)).toBe('lateNight')
+    expect(mealSlotOf(legacyBackdatedLunch)).toBe('lateNight')
   })
 })

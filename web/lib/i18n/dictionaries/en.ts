@@ -181,6 +181,7 @@ export const en = {
       dinner: 'Dinner',
       lateNight: 'Late night',
     },
+    workoutsHeading: 'Workouts',
     empty: {
       title: 'No meals logged yet',
       description: 'Add one with the box above or ⌘K',

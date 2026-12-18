@@ -6,7 +6,7 @@ import { Dumbbell, Pencil, Plus, Trash2, UtensilsCrossed } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useT } from '@/lib/i18n/provider'
 import { useHistoryActions } from '@/lib/queries/history'
-import { minutesOfDay } from '@/lib/utils/date'
+import { MEAL_ORDER, groupByMealSlot, type MealSlot } from '@/lib/utils/meal-slot'
 import { workoutSummary } from '@/lib/utils/workout-summary'
 import { EmptyState } from '@/components/ui/empty-state'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
@@ -28,31 +28,16 @@ interface DayTimelineProps {
 }
 
 type TimelineItem =
-  | { kind: 'diet'; data: DietLogItem; slot: string }
+  | { kind: 'diet'; data: DietLogItem; slot: MealSlot }
   | { kind: 'workout'; data: WorkoutLogItem }
 
-const MEAL_ORDER = ['breakfast', 'lunch', 'snack', 'dinner', 'lateNight'] as const
-
-/**
- * Meal slot by the hour in the app's time zone (not the browser's), matching
- * the zone the entry's day and any back-dated noon timestamp were written in.
- */
-export function bucketByLoggedAt(iso: string): string {
-  const h = Math.floor(minutesOfDay(iso) / 60)
-  if (h < 10) return 'breakfast'
-  if (h < 13) return 'lunch'
-  if (h < 16) return 'snack'
-  if (h < 21) return 'dinner'
-  return 'lateNight'
-}
-
-const SLOT_LABELS: Record<string, string> = {
-  breakfast: '🥣 Breakfast',
-  lunch: '🥗 Lunch',
-  snack: '🍪 Snack',
-  dinner: '🍽️ Dinner',
-  lateNight: '🌙 Late Night',
-  workout: '🏋️ Workouts',
+const SLOT_EMOJI: Record<MealSlot | 'workout', string> = {
+  breakfast: '🥣',
+  lunch: '🥗',
+  snack: '🍪',
+  dinner: '🍽️',
+  lateNight: '🌙',
+  workout: '🏋️',
 }
 
 export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }: DayTimelineProps) {
@@ -84,20 +69,9 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
   const timelineItems = useMemo((): TimelineItem[] => {
     const items: TimelineItem[] = []
 
-    const dietLogs = dietData?.dietLogs ?? []
-    const grouped = new Map<string, DietLogItem[]>()
-    for (const log of dietLogs) {
-      const slot = bucketByLoggedAt(log.logged_at)
-      const arr = grouped.get(slot) || []
-      arr.push(log)
-      grouped.set(slot, arr)
-    }
-
+    const grouped = groupByMealSlot(dietData?.dietLogs ?? [])
     for (const slot of MEAL_ORDER) {
-      const inSlot = [...(grouped.get(slot) ?? [])].sort(
-        (a, b) => new Date(a.logged_at).getTime() - new Date(b.logged_at).getTime()
-      )
-      for (const log of inSlot) {
+      for (const log of grouped[slot]) {
         items.push({ kind: 'diet', data: log, slot })
       }
     }
@@ -206,7 +180,7 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
     )
   }
 
-  let lastSlot = ''
+  let lastSlot: MealSlot | 'workout' | '' = ''
 
   return (
     <>
@@ -223,7 +197,9 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
                 {isNewSlot && (
                   <div className="flex items-center gap-2 pb-1 pt-2 first:pt-0">
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {SLOT_LABELS[slot] ?? slot}
+                      {slot === 'workout'
+                        ? `${SLOT_EMOJI.workout} ${t.nutrition.workoutsHeading}`
+                        : `${SLOT_EMOJI[slot]} ${t.nutrition.meals[slot]}`}
                     </span>
                   </div>
                 )}

@@ -150,4 +150,36 @@ describe('DayTimeline (Record)', () => {
     expect(mocks.deleteWorkoutLog).toHaveBeenCalledWith('w-1')
     expect(onChange).toHaveBeenCalledTimes(1)
   })
+
+  it('uses Today boundaries for the five unified time ranges and keeps dictionary labels', () => {
+    // 2026-07-07 CDT (UTC-5):
+    //   02:00 -> 07:00Z (was Breakfast in Record, now Late night at bottom of same day)
+    //   10:15 -> 15:15Z (was Lunch in Record, now Breakfast)
+    //   13:00 -> 18:00Z (was Snack in Record, now Lunch)
+    //   16:10 -> 21:10Z (was Dinner in Record, now Snack)
+    //   21:15 -> 2026-07-08T02:15Z (was Late Night in Record, now Dinner)
+    renderTimeline([
+      diet('d-early', 'Midnight oats', '2026-07-07T07:00:00Z'),
+      diet('d-b', 'Brunch toast', '2026-07-07T15:15:00Z'),
+      diet('d-l', 'Beef burrito bowl', '2026-07-07T18:00:00Z'),
+      diet('d-s', 'Protein shake', '2026-07-07T21:10:00Z'),
+      diet('d-d', 'Late pasta', '2026-07-08T02:15:00Z'),
+    ])
+
+    const ordered = [
+      screen.getByText('🥣 Breakfast'),
+      screen.getByText('Brunch toast'),
+      screen.getByText('🥗 Lunch'),
+      screen.getByText('Beef burrito bowl'),
+      screen.getByText('🍪 Snack'),
+      screen.getByText('Protein shake'),
+      screen.getByText('🍽️ Dinner'),
+      screen.getByText('Late pasta'),
+      screen.getByText('🌙 Late night'),
+      screen.getByText('Midnight oats'),
+    ]
+    for (let i = 0; i < ordered.length - 1; i++) {
+      expect(ordered[i].compareDocumentPosition(ordered[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+  })
 })

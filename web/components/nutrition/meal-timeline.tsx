@@ -7,14 +7,13 @@ import { deleteDietLog } from '@/app/actions/logFood'
 import { useToast } from '@/hooks/use-toast'
 import { sumMacros } from '@/lib/metrics/macros'
 import { cn } from '@/lib/utils'
-import { APP_TIME_ZONE, minutesOfDay } from '@/lib/utils/date'
+import { formatClock } from '@/lib/utils/date'
+import { MEAL_ORDER, groupByMealSlot, type MealSlot } from '@/lib/utils/meal-slot'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { EmptyState } from '@/components/ui/empty-state'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import type { DietLogItem } from '@/app/actions/types'
-
-type MealSlot = 'breakfast' | 'lunch' | 'snack' | 'dinner' | 'lateNight'
 
 interface MealConfig {
   slot: MealSlot
@@ -23,52 +22,12 @@ interface MealConfig {
   accent: string
 }
 
-// Canonical render order. Late-night sits at the bottom only when populated.
-const MEAL_ORDER: readonly MealSlot[] = [
-  'breakfast',
-  'lunch',
-  'snack',
-  'dinner',
-  'lateNight',
-] as const
-
 const MEAL_CONFIG: Record<MealSlot, MealConfig> = {
   breakfast: { slot: 'breakfast', icon: Coffee, accent: 'var(--color-chart-2)' },
   lunch: { slot: 'lunch', icon: Salad, accent: 'var(--color-primary)' },
   snack: { slot: 'snack', icon: Cookie, accent: 'var(--color-accent)' },
   dinner: { slot: 'dinner', icon: UtensilsCrossed, accent: 'var(--color-chart-3)' },
   lateNight: { slot: 'lateNight', icon: Moon, accent: 'var(--color-chart-5)' },
-}
-
-/**
- * Bucket a logged-at ISO timestamp into a meal slot by its time of day in the
- * app's time zone — the zone the entry's calendar day and any back-dated noon
- * were written in — not the browser's, which would file a back-dated "lunch"
- * under another meal for anyone outside that zone.
- * Boundaries are inclusive of the start, exclusive of the end:
- *   breakfast  04:00–10:30
- *   lunch      10:30–14:30
- *   snack      14:30–17:00
- *   dinner     17:00–21:30
- *   lateNight  21:30–04:00
- */
-export function bucketByLoggedAt(iso: string): MealSlot {
-  const minutes = minutesOfDay(iso)
-  if (minutes >= 240 && minutes < 630) return 'breakfast' // 04:00–10:30
-  if (minutes >= 630 && minutes < 870) return 'lunch' // 10:30–14:30
-  if (minutes >= 870 && minutes < 1020) return 'snack' // 14:30–17:00
-  if (minutes >= 1020 && minutes < 1290) return 'dinner' // 17:00–21:30
-  return 'lateNight' // 21:30–04:00 (wraps midnight)
-}
-
-function formatTime(iso: string, locale: string): string {
-  // Same zone as the meal grouping, so the clock shown matches the slot.
-  return new Date(iso).toLocaleTimeString(locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: APP_TIME_ZONE,
-  })
 }
 
 interface MealTimelineProps {
@@ -86,24 +45,7 @@ interface MealTimelineProps {
 export function MealTimeline({ logs, userId, onChange, className }: MealTimelineProps) {
   const t = useT()
   const [editing, setEditing] = useState<DietLogItem | null>(null)
-  const groups = useMemo(() => {
-    const buckets: Record<MealSlot, DietLogItem[]> = {
-      breakfast: [],
-      lunch: [],
-      snack: [],
-      dinner: [],
-      lateNight: [],
-    }
-    for (const log of logs) {
-      buckets[bucketByLoggedAt(log.logged_at)].push(log)
-    }
-    for (const slot of MEAL_ORDER) {
-      buckets[slot].sort(
-        (a, b) => new Date(a.logged_at).getTime() - new Date(b.logged_at).getTime()
-      )
-    }
-    return buckets
-  }, [logs])
+  const groups = useMemo(() => groupByMealSlot(logs), [logs])
 
   const populated = MEAL_ORDER.filter((slot) => groups[slot].length > 0)
 
@@ -275,7 +217,7 @@ function MealRow({ log, userId, onChange, onEdit, accent }: MealRowProps) {
           </p>
         ) : (
           <p className="truncate text-[11px] text-muted-foreground tabular-nums">
-            {formatTime(log.logged_at, t.common.locale)} · {log.calories} kcal ·{' '}
+            {formatClock(log.logged_at)} · {log.calories} kcal ·{' '}
             {t.nutrition.macroLine(log.protein, log.carbs, log.fat)}
           </p>
         )}
