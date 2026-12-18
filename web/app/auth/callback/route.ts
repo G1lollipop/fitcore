@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createAuthServerClient } from '@/lib/supabase/server'
+import { safeNextPath } from '@/lib/auth/safe-next-path'
 
 /**
  * OAuth / email-confirmation callback.
@@ -12,7 +13,8 @@ import { createAuthServerClient } from '@/lib/supabase/server'
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const next = searchParams.get('next') ?? '/'
+  // `next` comes from the URL, so only a path on this site is followed.
+  const next = safeNextPath(searchParams.get('next'), origin)
 
   if (code) {
     const supabase = await createAuthServerClient()
