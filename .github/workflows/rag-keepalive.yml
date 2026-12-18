@@ -28,6 +28,9 @@ concurrency:
   group: rag-keepalive
   cancel-in-progress: false
 
+# The job only sends an HTTP request; it needs no repository access.
+permissions: {}
+
 jobs:
   ping:
     name: Ping /v1/health
