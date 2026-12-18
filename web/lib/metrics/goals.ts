@@ -29,15 +29,22 @@ export interface GoalColumns {
   target_fat: number | null
 }
 
-/** Map a `user_settings` row to nutrition goals, falling back on null or 0 (`||`). */
+/**
+ * Map a `user_settings` row to nutrition goals.
+ *
+ * - Calories must be a positive daily target (settings validation rejects 0
+ *   calories as invalid), so null/undefined/0 fall back to the default (`||`).
+ * - Macro targets allow 0 (`updateDietPlan` accepts and persists 0 for
+ *   protein, carbs, and fat), so only null/undefined fall back (`??`).
+ */
 export function goalsFromSettings(
   row: Partial<GoalColumns> | null | undefined
 ): NutritionGoals {
   return {
     calories: row?.target_calories || DEFAULT_NUTRITION_GOALS.calories,
-    protein: row?.target_protein || DEFAULT_NUTRITION_GOALS.protein,
-    carbs: row?.target_carbs || DEFAULT_NUTRITION_GOALS.carbs,
-    fat: row?.target_fat || DEFAULT_NUTRITION_GOALS.fat,
+    protein: row?.target_protein ?? DEFAULT_NUTRITION_GOALS.protein,
+    carbs: row?.target_carbs ?? DEFAULT_NUTRITION_GOALS.carbs,
+    fat: row?.target_fat ?? DEFAULT_NUTRITION_GOALS.fat,
   }
 }
 

@@ -22,7 +22,7 @@ describe('shared nutrition goals helpers', () => {
     })
   })
 
-  it('falls back on null, undefined, and 0 fields while keeping configured values', () => {
+  it('falls back on missing values and zero calories while preserving zero macro targets', () => {
     expect(goalsFromSettings(null)).toEqual(DEFAULT_NUTRITION_GOALS)
     expect(goalsFromSettings(undefined)).toEqual(DEFAULT_NUTRITION_GOALS)
     expect(
@@ -32,17 +32,48 @@ describe('shared nutrition goals helpers', () => {
         target_carbs: 0,
         target_fat: 0,
       })
-    ).toEqual(DEFAULT_NUTRITION_GOALS)
+    ).toEqual({
+      calories: 2500,
+      protein: 0,
+      carbs: 0,
+      fat: 0,
+    })
+    expect(
+      goalsFromSettings({
+        target_calories: 2200,
+        target_protein: 0,
+        target_carbs: 0,
+        target_fat: 0,
+      })
+    ).toEqual({
+      calories: 2200,
+      protein: 0,
+      carbs: 0,
+      fat: 0,
+    })
     expect(
       goalsFromSettings({
         target_calories: 1900,
         target_protein: 160,
         target_carbs: null,
-        target_fat: 55,
+        target_fat: undefined,
       })
     ).toEqual({
       calories: 1900,
       protein: 160,
+      carbs: 300,
+      fat: 80,
+    })
+    expect(
+      goalsFromSettings({
+        target_calories: 2100,
+        target_protein: 0,
+        target_carbs: null,
+        target_fat: 55,
+      })
+    ).toEqual({
+      calories: 2100,
+      protein: 0,
       carbs: 300,
       fat: 55,
     })

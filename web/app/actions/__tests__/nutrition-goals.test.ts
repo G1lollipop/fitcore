@@ -112,53 +112,124 @@ describe('shared default nutrition goals behavior', () => {
     )
   })
 
-  it('falls back to defaults when stored target columns are 0 or null', async () => {
+  it('preserves valid zero macro targets while falling back on invalid zero calories across dashboard, daily, and range reads', async () => {
+    mocks.tables.user_settings = [
+      {
+        user_id: 'user-1',
+        target_calories: 2200,
+        target_protein: 0,
+        target_carbs: 0,
+        target_fat: 0,
+      },
+    ]
+
+    expect((await getDashboardData())?.goals).toEqual({
+      target_calories: 2200,
+      target_protein: 0,
+      target_carbs: 0,
+      target_fat: 0,
+    })
+    expect((await getNutritionByDate('2026-07-07')).goals).toEqual({
+      calories: 2200,
+      protein: 0,
+      carbs: 0,
+      fat: 0,
+    })
+    expect((await getNutritionRange('2026-07-07', '2026-07-07'))['2026-07-07'].goals).toEqual({
+      calories: 2200,
+      protein: 0,
+      carbs: 0,
+      fat: 0,
+    })
+
+    // Invalid 0 calories still falls back to 2500 while 0 macros are preserved.
     mocks.tables.user_settings = [
       {
         user_id: 'user-1',
         target_calories: 0,
-        target_protein: null,
-        target_carbs: 0,
-        target_fat: null,
+        target_protein: 0,
+        target_carbs: null,
+        target_fat: 0,
       },
     ]
 
-    const dash = await getDashboardData()
-    expect(dash?.goals).toEqual({
+    expect((await getDashboardData())?.goals).toEqual({
       target_calories: 2500,
-      target_protein: 150,
+      target_protein: 0,
       target_carbs: 300,
-      target_fat: 80,
+      target_fat: 0,
     })
-    expect((await getNutritionByDate('2026-07-07')).goals).toEqual(EXPECTED_DEFAULTS)
-    expect((await getNutritionRange('2026-07-07', '2026-07-07'))['2026-07-07'].goals).toEqual(
-      EXPECTED_DEFAULTS
-    )
+    expect((await getNutritionByDate('2026-07-07')).goals).toEqual({
+      calories: 2500,
+      protein: 0,
+      carbs: 300,
+      fat: 0,
+    })
+    expect((await getNutritionRange('2026-07-07', '2026-07-07'))['2026-07-07'].goals).toEqual({
+      calories: 2500,
+      protein: 0,
+      carbs: 300,
+      fat: 0,
+    })
   })
 
-  it('keeps configured values and fills only missing/zero fields', async () => {
+  it('keeps mixed zero, null, undefined, and positive targets across dashboard, daily, and range reads', async () => {
     mocks.tables.user_settings = [
       {
         user_id: 'user-1',
         target_calories: 2100,
         target_protein: 180,
         target_carbs: null,
-        target_fat: 65,
+        target_fat: 0,
       },
     ]
 
-    const dash = await getDashboardData()
-    expect(dash?.goals).toEqual({
+    expect((await getDashboardData())?.goals).toEqual({
       target_calories: 2100,
       target_protein: 180,
       target_carbs: 300,
-      target_fat: 65,
+      target_fat: 0,
     })
     expect((await getNutritionByDate('2026-07-07')).goals).toEqual({
       calories: 2100,
       protein: 180,
       carbs: 300,
-      fat: 65,
+      fat: 0,
+    })
+    expect((await getNutritionRange('2026-07-07', '2026-07-07'))['2026-07-07'].goals).toEqual({
+      calories: 2100,
+      protein: 180,
+      carbs: 300,
+      fat: 0,
+    })
+
+    mocks.tables.user_settings = [
+      {
+        user_id: 'user-1',
+        target_calories: undefined,
+        target_protein: 0,
+        target_carbs: 240,
+        target_fat: undefined,
+      },
+    ]
+
+    expect((await getDashboardData())?.goals).toEqual({
+      target_calories: 2500,
+      target_protein: 0,
+      target_carbs: 240,
+      target_fat: 80,
+    })
+    expect((await getNutritionByDate('2026-07-07')).goals).toEqual({
+      calories: 2500,
+      protein: 0,
+      carbs: 240,
+      fat: 80,
+    })
+    expect((await getNutritionRange('2026-07-07', '2026-07-07'))['2026-07-07'].goals).toEqual({
+      calories: 2500,
+      protein: 0,
+      carbs: 240,
+      fat: 80,
     })
   })
 
