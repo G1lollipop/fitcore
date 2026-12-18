@@ -36,7 +36,7 @@ jobs:
         working-directory: nutrition
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             /nutrition/
@@ -46,7 +46,7 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           # The Modal serving image (serve/p6_modal.py) runs Python 3.12.
           python-version: '3.12'
