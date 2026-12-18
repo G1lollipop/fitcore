@@ -10,6 +10,8 @@ import { getTodayDate } from '@/lib/utils/date'
 
 /** A finished session can't plausibly run longer than this; guards a stale/forged `startedAt`. */
 const MAX_SESSION_MINUTES = 12 * 60
+const MAX_EXERCISES = 100
+const MAX_SETS_PER_EXERCISE = 200
 
 const finishTrainingSchema = z.object({
   // Generated once per session on the device and reused on every retry; the
@@ -33,13 +35,29 @@ const finishTrainingSchema = z.object({
               reps: z.number().int().min(0).max(10_000).nullable(),
             })
           )
-          .max(200),
+          .max(MAX_SETS_PER_EXERCISE),
       })
     )
-    .max(100),
+    .max(MAX_EXERCISES),
 })
 
 export type FinishTrainingInput = z.infer<typeof finishTrainingSchema>
+
+/**
+ * zod 3 checks every entry of an array before it applies `.max()`, so an
+ * oversized list costs time and memory in proportion to its length
+ * (GHSA-mrhx-c7xc-m3w5). The list limits are therefore checked by length
+ * first; anything that is not a list is left for the schema to reject.
+ */
+function listsWithinLimits(input: unknown): boolean {
+  const exercises = (input as { exercises?: unknown } | null)?.exercises
+  if (!Array.isArray(exercises)) return true
+  if (exercises.length > MAX_EXERCISES) return false
+  return exercises.every((exercise) => {
+    const sets = (exercise as { completedSets?: unknown } | null)?.completedSets
+    return !Array.isArray(sets) || sets.length <= MAX_SETS_PER_EXERCISE
+  })
+}
 
 /**
  * Persist a finished in-app training session: one summary `workout_logs` row
@@ -68,6 +86,9 @@ export async function finishTrainingSession(
   if (!a.ok) return a.result
   const userId = a.userId
 
+  if (!listsWithinLimits(input)) {
+    return { success: false, error: ActionError.VALIDATION_FAILED }
+  }
   const parsed = finishTrainingSchema.safeParse(input)
   if (!parsed.success) {
     return { success: false, error: ActionError.VALIDATION_FAILED }
