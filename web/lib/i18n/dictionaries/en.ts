@@ -82,12 +82,10 @@ export const en = {
 
   history: {
     title: 'Record',
-    dietTitle: 'Nutrition',
     last7Days: 'Last 7 days',
     caloriesTrend: 'Calories',
     macroTrend: 'Macros',
     workoutTrend: 'Workouts',
-    sessions: 'Sessions',
     durationTrend: 'Duration',
   },
 
@@ -123,19 +121,11 @@ export const en = {
     } as Record<string, string>,
     goalsTitle: 'Nutrition goals',
     reassessGoals: 'Reassess nutrition goals',
-    recalc: 'Recalculate',
-    calories: 'Calories (kcal)',
-    protein: 'Protein (g)',
-    carbs: 'Carbs (g)',
-    fat: 'Fat (g)',
     appearanceTitle: 'Appearance',
     save: 'Save changes',
     saving: 'Saving…',
     saved: 'Settings saved',
     saveFailed: 'Failed to save settings',
-    recalcDone: 'Goals recalculated from your profile',
-    recalcFailed: 'Could not recalculate goals',
-    profileIncomplete: 'Fill in age, height, and weight first',
     signOut: 'Sign out',
   },
 
@@ -169,10 +159,6 @@ export const en = {
       totalBurn: 'Burn',
       weekLabel: (month: string, week: number) => `${month}, Week ${week}`,
     },
-    hero: {
-      remaining: (n: number) => `${n} kcal left`,
-      workoutDuration: 'Workout time',
-    },
     targets: {
       label: 'Daily targets',
       edit: 'Edit targets',
@@ -188,7 +174,6 @@ export const en = {
     prevDay: 'Previous day',
     nextDay: 'Next day',
     backToToday: 'Back to today',
-    logFailed: 'Log failed',
     addInput: {
       parsing: 'Parsing…',
     },
@@ -228,7 +213,6 @@ export const en = {
       saveConflict:
         'A different version of this workout was already saved. Your changes are still here.',
       inProgress: 'Workout in progress',
-      resume: 'Resume',
     },
   },
 
@@ -254,9 +238,6 @@ export const en = {
       deleteSuccessDesc: 'Plan removed',
       deleteFailed: 'Delete failed',
       workoutDefaultName: 'Workout',
-      logFailed: 'Log failed',
-      title: 'My Plans',
-      create: 'Create plan',
     },
     ai: {
       title: 'Let AI build my plan',
@@ -270,16 +251,6 @@ export const en = {
       failed: 'Generation failed',
       tryLater: 'Please try again or rephrase',
       orManual: 'or create manually',
-    },
-    edit: {
-      title: 'Edit plan',
-      editAria: (name: string) => `Edit ${name}`,
-      nameLabel: 'Plan name',
-      cancel: 'Cancel',
-      save: 'Save',
-      saving: 'Saving…',
-      success: 'Saved',
-      failed: 'Save failed',
     },
     editor: {
       title: 'Create plan',
@@ -340,28 +311,6 @@ export const en = {
       noExercises: 'No exercises',
       editDayAria: (label: string) => `Edit ${label}`,
       weightPlaceholder: 'Weight',
-    },
-    filter: {
-      all: 'All',
-    },
-    wizard: {
-      steps: {
-        1: 'Basics',
-        2: 'Schedule',
-        3: 'Pick exercises',
-        4: 'Review & create',
-      } as Record<number, string>,
-      exercises: {
-        hint: 'Pick exercises for each workout day. At least one day needs exercises.',
-        exercisesCount: (n: number) => `${n} exercises`,
-        overflow: (n: number) => `+ ${n} more`,
-        noExercises: 'No exercises yet',
-      },
-      review: {
-        goal: 'Goal',
-        rest: 'Rest',
-        exercisesCount: (n: number) => `${n} exercises`,
-      },
     },
   },
 
@@ -527,7 +476,6 @@ export const en = {
     busy: 'The coach is busy right now. Please ask again in a minute.',
     interrupted: 'The answer was cut off. Please ask again.',
     requestFailed: (status: number) => `Request failed (${status})`,
-    cantAnswer: 'Sorry, I can’t answer right now. Please try again later.',
     citations: 'Citations',
     tools: (list: string) => `Tools: ${list}`,
     modeLabel: {
@@ -548,13 +496,6 @@ export const en = {
     ],
     home: {
       title: 'AI Coach',
-      subtitle: 'Ask anything about fitness and nutrition',
-      placeholder: 'Ask the coach a fitness question…',
-      chips: [
-        'Is creatine worth taking?',
-        'How do I fix lower back pain when squatting?',
-        'Am I getting enough protein today?',
-      ],
     },
     inputPlaceholder: 'Ask the AI coach a fitness question…',
     send: 'Send',
