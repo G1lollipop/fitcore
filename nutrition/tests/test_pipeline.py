@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from eval.retrieval_set import head, words
@@ -295,10 +297,22 @@ def test_entries_without_portions_are_dropped_for_counts_but_kept_for_weights():
 
 
 # ---------------------------------------------------------------- R6.4: removal labels, drink sizes
-def _entry_named(description: str):
-    from pipeline.catalog import load
+# These run on a small synthetic catalog (the foods they name, with the same kinds of portions as
+# catalog r3 but made-up weights), and again on the real catalog wherever it has been built.
+SYNTHETIC_CATALOG = Path(__file__).parent / "fixtures" / "catalog-synthetic.jsonl"
 
-    return next(e for e in load() if e.description == description)
+
+@pytest.fixture(scope="module", params=["synthetic", "real"])
+def entry_named(request):
+    from pipeline import catalog
+
+    if request.param == "synthetic":
+        entries = catalog.load(SYNTHETIC_CATALOG)
+    elif catalog.CATALOG_PATH.exists():
+        entries = catalog.load()
+    else:
+        pytest.skip("local catalog r3 not present")
+    return lambda description: next(e for e in entries if e.description == description)
 
 
 @pytest.mark.parametrize(
@@ -312,10 +326,10 @@ def _entry_named(description: str):
         ("Beans, black, mature seeds, cooked, boiled, without salt", "black beans", 0),
     ],
 )
-def test_removed_counts_usual_parts_left_out(description, mention, expected):
+def test_removed_counts_usual_parts_left_out(entry_named, description, mention, expected):
     from pipeline.preference import content_words, removed
 
-    assert removed(_entry_named(description), content_words(mention)) == expected
+    assert removed(entry_named(description), content_words(mention)) == expected
 
 
 @pytest.mark.parametrize(
@@ -327,17 +341,17 @@ def test_removed_counts_usual_parts_left_out(description, mention, expected):
         ("Milk, whole", "glass", 8.0),
     ],
 )
-def test_household_drink_sizes(description, unit, fl_oz):
+def test_household_drink_sizes(entry_named, description, unit, fl_oz):
     from pipeline.compute import VOLUME_ML, _volume_portion, household_grams
 
-    e = _entry_named(description)
+    e = entry_named(description)
     base = _volume_portion(e)
     per_fl_oz = base.grams / (VOLUME_ML[base.unit] / VOLUME_ML["fl oz"])
     assert household_grams(unit, e) == pytest.approx(fl_oz * per_fl_oz, rel=1e-6)
 
 
-def test_household_leaves_coconut_milk_and_mixed_drinks():
+def test_household_leaves_coconut_milk_and_mixed_drinks(entry_named):
     from pipeline.compute import household_grams
 
-    assert household_grams("glass", _entry_named("Coconut milk")) is None
-    assert household_grams(None, _entry_named("Vodka and water")) is None
+    assert household_grams("glass", entry_named("Coconut milk")) is None
+    assert household_grams(None, entry_named("Vodka and water")) is None

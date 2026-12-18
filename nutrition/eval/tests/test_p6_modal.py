@@ -97,6 +97,14 @@ def test_catalog_artifact_hashes_are_checked_using_synthetic_files(tmp_path, mon
         service._verify_catalog_artifacts(tmp_path)
 
 
+@pytest.mark.skipif(
+    not all((Path(service.BUILD_DIR) / name).is_file() for name in service.CATALOG_ARTIFACTS),
+    reason="local catalog artifacts not present",
+)
+def test_local_catalog_artifacts_match_their_pinned_hashes():
+    service._verify_catalog_artifacts()
+
+
 def test_runtime_uses_pinned_vllm_settings_and_narrow_batch_adapter(monkeypatch):
     captured = {}
 
@@ -119,8 +127,17 @@ def test_runtime_uses_pinned_vllm_settings_and_narrow_batch_adapter(monkeypatch)
     fake_vllm.LLM = FakeEngine
     fake_vllm.SamplingParams = FakeSamplingParams
     monkeypatch.setitem(sys.modules, "vllm", fake_vllm)
+    order = []
     retriever = object()
-    monkeypatch.setattr(service, "_P6Retriever", lambda: retriever)
+
+    def make_retriever():
+        order.append("retriever")
+        return retriever
+
+    # The real artifacts are checked above (test_local_catalog_artifacts_match_their_pinned_hashes);
+    # here only that the runtime checks them before it builds the retriever.
+    monkeypatch.setattr(service, "_verify_catalog_artifacts", lambda: order.append("verify"))
+    monkeypatch.setattr(service, "_P6Retriever", make_retriever)
     monkeypatch.setattr(service, "_RUNTIME", None)
 
     llm, actual_retriever = service._get_runtime()
@@ -128,6 +145,7 @@ def test_runtime_uses_pinned_vllm_settings_and_narrow_batch_adapter(monkeypatch)
     replies = llm.batch(conversations)
 
     assert actual_retriever is retriever
+    assert order == ["verify", "retriever"]
     assert captured["engine"] == {
         "model": "google/gemma-4-E4B-it",
         "revision": "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c",
