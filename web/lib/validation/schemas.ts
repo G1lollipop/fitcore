@@ -83,7 +83,17 @@ export const planMetaSchema = z.object({
     .max(7, ActionError.FREQUENCY_INVALID),
 });
 
-/** Pulls the first error code out of a ZodError for the action's `error` field. */
+const ACTION_ERROR_CODES: ReadonlySet<string> = new Set(Object.values(ActionError));
+
+/**
+ * The action's `error` field for a failed parse: the first issue's ActionError
+ * code when the schema set one (the client localizes it with `tError`),
+ * otherwise VALIDATION_FAILED. zod's own wording ("Invalid input: expected
+ * number…") is never returned, since `tError` would show it to the user as is.
+ */
 export function firstZodError(err: z.ZodError): string {
-  return err.issues[0]?.message ?? ActionError.VALIDATION_FAILED;
+  const message = err.issues[0]?.message;
+  return message !== undefined && ACTION_ERROR_CODES.has(message)
+    ? message
+    : ActionError.VALIDATION_FAILED;
 }
