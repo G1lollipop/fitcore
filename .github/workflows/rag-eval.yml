@@ -28,7 +28,7 @@ jobs:
   # blow the Gemini embedding free-tier quota).
   retrieval-gate:
     name: Retrieval regression gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -36,10 +36,12 @@ jobs:
       run:
         working-directory: rag
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -69,7 +71,7 @@ jobs:
 
       - name: Upload retrieval report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rag-retrieval-report-${{ github.run_id }}
           path: rag/eval/retrieval_report_*.json
@@ -85,7 +87,7 @@ jobs:
   # the local models/ artifact is gitignored and not present in CI.
   reranker-gate:
     name: Reranker regression gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -93,10 +95,12 @@ jobs:
       run:
         working-directory: rag
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -131,7 +135,7 @@ jobs:
 
       - name: Upload reranker report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rag-reranker-report-${{ github.run_id }}
           path: rag/eval/retrieval_report_*.json
@@ -141,7 +145,7 @@ jobs:
   # ── Agent Step-1 tool-selection regression gate (Node + Gemini) ─────────────
   agent-gate:
     name: Agent tool-selection gate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 25
     permissions:
       contents: read
@@ -149,12 +153,14 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '20'
+          node-version-file: .nvmrc
           cache: 'npm'
           cache-dependency-path: web/package-lock.json
 
@@ -168,7 +174,7 @@ jobs:
 
       - name: Upload agent eval report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: agent-eval-report-${{ github.run_id }}
           path: web/lib/ai/eval/agent_eval_report_*.json
@@ -180,7 +186,7 @@ jobs:
   # backend. Manual only: each run consumes Gemini quota for chat and judging.
   answer-eval:
     name: Answer-level + faithfulness + abstention
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     permissions:
       contents: read
@@ -193,10 +199,12 @@ jobs:
       ACCURACY_THRESHOLD: ${{ inputs.accuracy_threshold || '0.95' }}
       RETRIEVAL_MIN_SCORE: ${{ inputs.retrieval_min_score || '0.35' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -305,7 +313,7 @@ jobs:
 
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rag-answer-reports-${{ github.run_id }}
           path: |
@@ -319,7 +327,7 @@ jobs:
         # produced. Always upload the backend log; otherwise those failures hide
         # the actual exception behind the final gate step.
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rag-backend-log-${{ github.run_id }}
           path: rag/backend.log
