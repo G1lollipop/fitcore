@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionGlobalConfig } from 'framer-motion'
@@ -116,11 +116,9 @@ describe('DayTimeline (Record)', () => {
 
   it('requires two taps to delete a meal row and resets after 3 seconds', async () => {
     vi.useFakeTimers()
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const { onChange } = renderTimeline([diet('d-1', 'Oatmeal', '2026-07-07T13:00:00Z')])
 
-    const firstTap = screen.getByRole('button', { name: 'Delete' })
-    await user.click(firstTap)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(mocks.deleteDietLog).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Tap again to delete' })).toHaveTextContent('Delete?')
 
@@ -132,8 +130,10 @@ describe('DayTimeline (Record)', () => {
     expect(mocks.deleteDietLog).not.toHaveBeenCalled()
 
     // Two quick taps delete
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
-    await user.click(screen.getByRole('button', { name: 'Tap again to delete' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Tap again to delete' }))
+    })
     expect(mocks.deleteDietLog).toHaveBeenCalledTimes(1)
     expect(mocks.deleteDietLog).toHaveBeenCalledWith('d-1')
     expect(onChange).toHaveBeenCalledTimes(1)
