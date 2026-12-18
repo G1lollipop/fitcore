@@ -60,7 +60,8 @@ const emptyDashboard: DashboardData = {
   },
 }
 
-function setup(userId: string | undefined = 'user-1') {
+function setup(userIdArg: string | null = 'user-1') {
+  const userId = userIdArg ?? undefined
   const user = userEvent.setup({ delay: null })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const today = getTodayDate()
@@ -233,7 +234,7 @@ describe('Quick Log feedback, placeholder lifecycle, and telemetry', () => {
   })
 
   it('home bar handles signed-out submission inline with authentication_required telemetry', async () => {
-    const { submitHome } = setup(undefined)
+    const { submitHome } = setup(null)
 
     await submitHome('apple')
     await waitFor(() => expect(screen.getByText(text.loginFirst)).toBeInTheDocument())
