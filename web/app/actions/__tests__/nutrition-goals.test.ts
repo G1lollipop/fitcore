@@ -93,7 +93,7 @@ beforeEach(() => {
     user_settings: [],
     food_logs: [],
     workout_logs: [],
-    workout_plans: [{ id: 'plan-1', user_id: 'user-1', name: 'PPL', structure: null }],
+    workout_plans: [{ id: 'plan-1', creator_id: 'user-1', name: 'PPL', structure: null }],
   }
 })
 
