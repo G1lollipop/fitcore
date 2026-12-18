@@ -6,6 +6,7 @@ import type { NutritionDayData } from '@/app/actions/history'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
 import { DEFAULT_NUTRITION_GOALS } from '@/lib/metrics/goals'
+import { quickLogItemsToRows } from './quick-log-rows'
 
 /**
  * React Query keys for the per-day and Record-range caches. Centralised here so
@@ -95,34 +96,10 @@ export function useHistoryActions() {
    * items are visible (and editable) the instant the user opens Record.
    */
   const applyResolvedQuickLog = useCallback(
-    (dateStr: string, tempId: string, items: QuickLogResult[]) => {
-      const nowIso = new Date().toISOString()
-      const foods: DietLogItem[] = []
-      const workouts: WorkoutLogItem[] = []
-      for (const item of items) {
-        if (item.kind === 'food') {
-          foods.push({
-            id: item.id,
-            food_name: item.name,
-            calories: item.calories,
-            protein: item.protein,
-            carbs: item.carbs,
-            fat: item.fat,
-            logged_at: nowIso,
-          })
-        } else {
-          workouts.push({
-            id: item.id,
-            workout_name: item.name,
-            sets: item.sets,
-            duration_minutes: item.durationMinutes,
-            calories_burned: item.caloriesBurned,
-            logged_at: nowIso,
-          })
-        }
-      }
+    (dateStr: string, tempId: string | undefined, items: QuickLogResult[]) => {
+      const { foods, workouts } = quickLogItemsToRows(items, new Date().toISOString())
       patchNutrition(dateStr, (logs) => {
-        const existing = logs.filter((log) => log.id !== tempId)
+        const existing = tempId ? logs.filter((log) => log.id !== tempId) : logs
         const ids = new Set(existing.map((log) => log.id))
         return [...existing, ...foods.filter((log) => !ids.has(log.id))]
       })
