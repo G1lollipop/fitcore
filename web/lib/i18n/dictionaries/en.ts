@@ -459,7 +459,6 @@ export const en = {
     coach: 'AI Coach',
     switchSession: 'Switch conversation',
     newSession: 'New conversation',
-    loadingShort: 'Loading…',
     loading: 'Loading conversations…',
     clearSession: 'Clear this conversation',
     closeChat: 'Close chat',

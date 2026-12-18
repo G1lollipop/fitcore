@@ -1,8 +1,8 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { ChevronDown, Loader2, Trash2, X } from 'lucide-react'
-import { useEffect, useRef, type RefObject } from 'react'
+import { ChevronDown, Loader2, Trash2, X, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
 import type { ChatConversationSummary } from '@/app/actions/chat'
@@ -25,14 +25,41 @@ interface ChatWindowProps {
   onSend: (text: string) => void
 }
 
+type PanelVariant = 'phone' | 'desktop'
+
 const PANEL_EASE = [0.22, 1, 0.36, 1] as const
+
+const PANEL_CONFIG: Record<
+  PanelVariant,
+  {
+    closeIcon: LucideIcon
+    closeLabel: 'closeChat' | 'close'
+    iconSize: 14 | 16
+    wrapControls: boolean
+    bodyClassName: string
+  }
+> = {
+  phone: {
+    closeIcon: ChevronDown,
+    closeLabel: 'closeChat',
+    iconSize: 16,
+    wrapControls: false,
+    bodyClassName: 'flex min-h-0 flex-1 flex-col rounded-b-2xl bg-background pb-14',
+  },
+  desktop: {
+    closeIcon: X,
+    closeLabel: 'close',
+    iconSize: 14,
+    wrapControls: true,
+    bodyClassName: 'relative flex min-h-0 flex-1 flex-col',
+  },
+}
 
 export function ChatWindow(props: ChatWindowProps) {
   // Both layouts are mounted and CSS hides one of them, so each needs its own
   // scroll target. Scrolling the hidden one does nothing.
   const mobileBottomRef = useRef<HTMLDivElement>(null)
   const desktopBottomRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     mobileBottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -51,34 +78,17 @@ export function ChatWindow(props: ChatWindowProps) {
 
   return (
     <>
-      <MobileSheet {...props} bottomRef={mobileBottomRef} inputRef={inputRef} />
-      <DesktopDock {...props} bottomRef={desktopBottomRef} inputRef={inputRef} />
+      <PhoneFrame>
+        <CoachPanelContent {...props} variant="phone" bottomRef={mobileBottomRef} />
+      </PhoneFrame>
+      <DesktopFrame>
+        <CoachPanelContent {...props} variant="desktop" bottomRef={desktopBottomRef} />
+      </DesktopFrame>
     </>
   )
 }
 
-interface VariantProps extends ChatWindowProps {
-  bottomRef: RefObject<HTMLDivElement | null>
-  inputRef: RefObject<HTMLInputElement | null>
-}
-
-function MobileSheet({
-  conversationId,
-  sessionOptions,
-  isLoadingHistory,
-  messages,
-  isTyping,
-  input,
-  setInput,
-  onClose,
-  onSwitchConversation,
-  onStartNewChat,
-  onClearHistory,
-  onSend,
-  bottomRef,
-  inputRef,
-}: VariantProps) {
-  const t = useT()
+function PhoneFrame({ children }: { children: ReactNode }) {
   return (
     <motion.div
       key="ai-chat-mobile"
@@ -88,63 +98,12 @@ function MobileSheet({
       transition={{ duration: 0.35, ease: PANEL_EASE }}
       className="flex fixed inset-0 z-50 flex-col bg-background/95 backdrop-blur-xl md:hidden"
     >
-      <ChatHeader
-        compact={false}
-        conversationId={conversationId}
-        sessionOptions={sessionOptions}
-        isTyping={isTyping}
-        onSwitchConversation={onSwitchConversation}
-        onStartNewChat={onStartNewChat}
-        rightControls={
-          <>
-            <IconButton
-              onClick={onClearHistory}
-              ariaLabel={t.aiChat.clearSession}
-              tone="destructive"
-            >
-              <Trash2 size={16} />
-            </IconButton>
-            <IconButton onClick={onClose} ariaLabel={t.aiChat.closeChat}>
-              <ChevronDown size={16} />
-            </IconButton>
-          </>
-        }
-      />
-      <div className="flex min-h-0 flex-1 flex-col rounded-b-2xl bg-background pb-14">
-        {isLoadingHistory ? (
-          <Spinner />
-        ) : (
-          <ChatBody
-            messages={messages}
-            isTyping={isTyping}
-            input={input}
-            setInput={setInput}
-            onSend={onSend}
-            bottomRef={bottomRef}
-            inputRef={inputRef}
-          />
-        )}
-      </div>
+      {children}
     </motion.div>
   )
 }
 
-function DesktopDock({
-  conversationId,
-  sessionOptions,
-  isLoadingHistory,
-  messages,
-  isTyping,
-  input,
-  setInput,
-  onClose,
-  onSwitchConversation,
-  onStartNewChat,
-  onClearHistory,
-  onSend,
-  bottomRef,
-  inputRef,
-}: VariantProps) {
+function DesktopFrame({ children }: { children: ReactNode }) {
   const t = useT()
   return (
     <motion.aside
@@ -163,31 +122,63 @@ function DesktopDock({
       )}
     >
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary/[0.02] to-transparent" />
+      {children}
+    </motion.aside>
+  )
+}
 
+interface CoachPanelContentProps extends ChatWindowProps {
+  variant: PanelVariant
+  bottomRef: RefObject<HTMLDivElement | null>
+}
+
+function CoachPanelContent({
+  variant,
+  conversationId,
+  sessionOptions,
+  isLoadingHistory,
+  messages,
+  isTyping,
+  input,
+  setInput,
+  onClose,
+  onSwitchConversation,
+  onStartNewChat,
+  onClearHistory,
+  onSend,
+  bottomRef,
+}: CoachPanelContentProps) {
+  const t = useT()
+  const config = PANEL_CONFIG[variant]
+  const CloseIcon = config.closeIcon
+  const controls = (
+    <>
+      <IconButton
+        onClick={onClearHistory}
+        ariaLabel={t.aiChat.clearSession}
+        tone="destructive"
+      >
+        <Trash2 size={config.iconSize} />
+      </IconButton>
+      <IconButton onClick={onClose} ariaLabel={t.aiChat[config.closeLabel]}>
+        <CloseIcon size={config.iconSize} />
+      </IconButton>
+    </>
+  )
+
+  return (
+    <>
       <ChatHeader
-        compact={false}
         conversationId={conversationId}
         sessionOptions={sessionOptions}
         isTyping={isTyping}
         onSwitchConversation={onSwitchConversation}
         onStartNewChat={onStartNewChat}
         rightControls={
-          <div className="flex items-center gap-1">
-            <IconButton
-              onClick={onClearHistory}
-              ariaLabel={t.aiChat.clearSession}
-              tone="destructive"
-            >
-              <Trash2 size={14} />
-            </IconButton>
-            <IconButton onClick={onClose} ariaLabel={t.aiChat.close}>
-              <X size={14} />
-            </IconButton>
-          </div>
+          config.wrapControls ? <div className="flex items-center gap-1">{controls}</div> : controls
         }
       />
-
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className={config.bodyClassName}>
         {isLoadingHistory ? (
           <Spinner />
         ) : (
@@ -198,11 +189,10 @@ function DesktopDock({
             setInput={setInput}
             onSend={onSend}
             bottomRef={bottomRef}
-            inputRef={inputRef}
           />
         )}
       </div>
-    </motion.aside>
+    </>
   )
 }
 
