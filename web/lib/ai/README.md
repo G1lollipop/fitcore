@@ -1,6 +1,6 @@
 # `web/lib/ai/` — Production AI modules & evaluation boundary
 
-Production server-side AI modules for FitCore's web app live directly in this directory. Offline evaluation harnesses live in `web/lib/ai/eval/` and are kept separate from runtime imports and public CI checks.
+Production server-side AI modules for FitCore's web app live directly in this directory. Offline evaluation harnesses live in `web/lib/ai/eval/` and are kept separate from runtime imports. Web CI still type-checks evaluation source files; only the Vitest step excludes `lib/ai/eval/__tests__/quick-log-scoring.test.ts` because it reads the combined frozen cases file.
 
 ## Production modules
 
@@ -25,4 +25,4 @@ Production server-side AI modules for FitCore's web app live directly in this di
 
 - **Fallback order:** Do not call `openai.chat.completions.create` or the Gemini SDK with a single model directly. Use `createChatCompletion`, `streamChatCompletion`, or `generateVisionJson` so model order and timeout guards stay centralized in `model.ts`.
 - **Server-only credentials:** `openai-compatible-client.ts`, `gemini-client.ts`, `nutrition-client.ts`, `rag-client.ts`, and `user-context.ts` must never be imported from Client Components.
-- **Evaluation isolation:** `web/lib/ai/eval/` holds offline evaluation tooling and frozen cases. `.github/workflows/web-ci.yml` excludes `lib/ai/eval/__tests__/quick-log-scoring.test.ts` because it reads the combined frozen cases file before split filtering. See [`docs/evaluation.md`](../../../docs/evaluation.md) for evidence boundaries.
+- **Evaluation isolation:** `web/lib/ai/eval/` holds offline evaluation tooling and frozen cases. `.github/workflows/web-ci.yml` still type-checks evaluation source files; its Vitest step excludes `lib/ai/eval/__tests__/quick-log-scoring.test.ts` because it reads the combined frozen cases file before split filtering. See [`docs/evaluation.md`](../../../docs/evaluation.md) for evidence boundaries.
