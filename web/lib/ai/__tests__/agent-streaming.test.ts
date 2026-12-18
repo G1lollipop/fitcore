@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), rag: vi.fn() }))
 const rag = mocks.rag
-vi.mock('@/lib/openaiClient', () => ({ openai: { chat: { completions: { create: mocks.create } } } }))
+vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.create } } } }))
 vi.mock('@/lib/ai/rag-client', () => ({ chatWithRagRetrieve: mocks.rag }))
 vi.mock('@/lib/ai/model', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/ai/model')>()),

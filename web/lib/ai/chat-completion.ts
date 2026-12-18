@@ -9,7 +9,7 @@
  */
 
 import type OpenAI from "openai"
-import { openai } from "@/lib/openaiClient"
+import { openai } from "@/lib/ai/openai-compatible-client"
 import {
   AttemptTimeoutError,
   cancellationError,

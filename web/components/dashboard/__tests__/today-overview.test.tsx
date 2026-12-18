@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
-vi.mock('@/lib/openaiClient', () => ({
+vi.mock('@/lib/ai/openai-compatible-client', () => ({
   openai: { chat: { completions: { create: vi.fn() } } },
 }))
 

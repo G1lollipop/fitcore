@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // The default client only needs to import; split tests pass their own.
-vi.mock('@/lib/openaiClient', () => ({ openai: {} }))
+vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: {} }))
 
 import type { ChatClient } from '../chat-completion'
 import { UnknownNutritionEstimateError } from '../nutrition-client'
