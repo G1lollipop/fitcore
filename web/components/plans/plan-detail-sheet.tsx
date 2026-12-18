@@ -30,7 +30,9 @@ import { cn } from '@/lib/utils'
 import { updatePlanStructure } from '@/app/actions/plans'
 import { getTodayDate, weekdayIndex } from '@/lib/utils/date'
 import { previewWorkoutPlan } from '@/app/actions/generatePlan'
-import { normalizePlanStructure, type PlanStructure, type PlanPreviewPayload } from '@/lib/plans/types'
+import { type PlanPreviewPayload } from '@/lib/plans/types'
+import { rowsToStructure, structureToRows } from '@/lib/plans/editor-rows'
+import { useDragReorder, usePlanRows } from './use-plan-rows'
 
 /** Minimal shape needed to open the detail sheet for a plan. */
 export interface DetailPlan {
@@ -38,61 +40,6 @@ export interface DetailPlan {
   name: string
   description?: string | null
   structure?: unknown
-}
-
-interface ExerciseRow {
-  name: string
-  sets: string
-  repsMin: string
-  repsMax: string
-  weight: string
-}
-
-interface DayRow {
-  name: string
-  rest: boolean
-  exercises: ExerciseRow[]
-}
-
-function structureToDays(structure: unknown): DayRow[] {
-  const norm = normalizePlanStructure(structure)
-  return norm.days.map((d) => ({
-    name: d.name,
-    rest: d.rest_day,
-    exercises: d.exercises.map((e) => ({
-      name: e.name,
-      sets: e.sets != null ? String(e.sets) : '',
-      repsMin: e.reps_min != null ? String(e.reps_min) : '',
-      repsMax: e.reps_max != null ? String(e.reps_max) : '',
-      weight: e.weight != null ? String(e.weight) : '',
-    })),
-  }))
-}
-
-function daysToStructure(days: DayRow[]): PlanStructure {
-  return {
-    days: days.map((d, i) => {
-      if (d.rest) return { name: d.name.trim() || 'Rest', rest_day: true, exercises: [] }
-      const exercises = d.exercises
-        .filter((e) => e.name.trim())
-        .map((e) => ({
-          name: e.name.trim(),
-          sets: e.sets ? Number(e.sets) : null,
-          reps_min: e.repsMin ? Number(e.repsMin) : null,
-          reps_max: e.repsMax ? Number(e.repsMax) : null,
-          weight: e.weight ? Number(e.weight) : null,
-        }))
-      return {
-        name: d.name.trim() || `Day ${i + 1}`,
-        rest_day: exercises.length === 0,
-        exercises,
-      }
-    }),
-  }
-}
-
-function blankExercise(): ExerciseRow {
-  return { name: '', sets: '3', repsMin: '8', repsMax: '12', weight: '' }
 }
 
 /**
@@ -149,13 +96,22 @@ export function PlanDetailSheet({
   const { toast } = useToast()
   const weekdays = t.training.calendar.weekDaysMonFirst
 
-  const [days, setDays] = useState<DayRow[]>([])
+  const {
+    days,
+    setDays,
+    patchDay,
+    toggleRest,
+    patchExercise,
+    addExercise,
+    removeExercise,
+    moveExercise,
+  } = usePlanRows(() => [])
   const [saving, setSaving] = useState(false)
   const [instruction, setInstruction] = useState('')
   const [adjusting, setAdjusting] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
   const [selectedDayIdx, setSelectedDayIdx] = useState<number | null>(null)
-  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null)
+  const { overKey: dragOverIdx, resetDrag, itemProps } = useDragReorder<number>()
 
   // Local preview state lets the user iterate with "Ask AI to adjust" without
   // forcing the parent to re-render for every regeneration.
@@ -183,75 +139,25 @@ export function PlanDetailSheet({
   if (sourceKey && sourceKey !== seededKey) {
     setSeededKey(sourceKey)
     if (localPreview) {
-      setDays(structureToDays({ days: localPreview.days }))
+      setDays(structureToRows({ days: localPreview.days }))
     } else if (plan) {
-      setDays(structureToDays(plan.structure))
+      setDays(structureToRows(plan.structure))
     } else {
       setDays([])
     }
     setInstruction('')
     setAiOpen(false)
     setSelectedDayIdx(null)
-    setDragOverIdx(null)
+    resetDrag()
   }
 
   const busy = saving || adjusting || deleting || confirming
-
-  const patchDay = (idx: number, patch: Partial<DayRow>) =>
-    setDays((prev) => prev.map((d, i) => (i === idx ? { ...d, ...patch } : d)))
-
-  const toggleRest = (idx: number) =>
-    setDays((prev) =>
-      prev.map((d, i) => {
-        if (i !== idx) return d
-        const rest = !d.rest
-        return {
-          ...d,
-          rest,
-          exercises: rest ? [] : d.exercises.length ? d.exercises : [blankExercise()],
-        }
-      })
-    )
-
-  const patchExercise = (dayIdx: number, exIdx: number, patch: Partial<ExerciseRow>) =>
-    setDays((prev) =>
-      prev.map((d, i) =>
-        i === dayIdx
-          ? { ...d, exercises: d.exercises.map((e, j) => (j === exIdx ? { ...e, ...patch } : e)) }
-          : d
-      )
-    )
-
-  const addExercise = (dayIdx: number) =>
-    setDays((prev) =>
-      prev.map((d, i) => (i === dayIdx ? { ...d, exercises: [...d.exercises, blankExercise()] } : d))
-    )
-
-  const removeExercise = (dayIdx: number, exIdx: number) =>
-    setDays((prev) =>
-      prev.map((d, i) =>
-        i === dayIdx ? { ...d, exercises: d.exercises.filter((_, j) => j !== exIdx) } : d
-      )
-    )
-
-  const moveExercise = (dayIdx: number, from: number, to: number) => {
-    if (from === to) return
-    setDays((prev) =>
-      prev.map((d, i) => {
-        if (i !== dayIdx) return d
-        const exercises = [...d.exercises]
-        const [moved] = exercises.splice(from, 1)
-        exercises.splice(to, 0, moved!)
-        return { ...d, exercises }
-      })
-    )
-  }
 
   const handleSave = async () => {
     if (!plan) return
     setSaving(true)
     try {
-      const res = await updatePlanStructure(plan.id, daysToStructure(days))
+      const res = await updatePlanStructure(plan.id, rowsToStructure(days, 'null'))
       if (res.success) {
         toast({ title: t.plans.detail.saved })
         onSaved()
@@ -302,7 +208,7 @@ export function PlanDetailSheet({
 
   const handleConfirm = async () => {
     if (!localPreview) return
-    const structure = daysToStructure(days)
+    const structure = rowsToStructure(days, 'null')
     const updated: PlanPreviewPayload = {
       ...localPreview,
       days: structure.days,
@@ -384,23 +290,7 @@ export function PlanDetailSheet({
                 {selectedDay.exercises.map((ex, exIdx) => (
                   <div
                     key={exIdx}
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData('text/plain', String(exIdx))
-                      e.dataTransfer.effectAllowed = 'move'
-                    }}
-                    onDragOver={(e) => {
-                      e.preventDefault()
-                      setDragOverIdx(exIdx)
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault()
-                      const from = Number(e.dataTransfer.getData('text/plain'))
-                      moveExercise(selectedDayIdx, from, exIdx)
-                      setDragOverIdx(null)
-                    }}
-                    onDragEnd={() => setDragOverIdx(null)}
-                    onDragLeave={() => setDragOverIdx(null)}
+                    {...itemProps(exIdx, exIdx, (from, to) => moveExercise(selectedDayIdx, from, to))}
                     className={cn(
                       'rounded-xl border border-border bg-card p-3.5 shadow-sm transition-colors',
                       dragOverIdx === exIdx && 'border-primary/60 bg-primary/5'
@@ -495,28 +385,16 @@ export function PlanDetailSheet({
               </div>
             )}
 
-            {isPreview ? (
-              <div className="space-y-2">
-                <Button onClick={handleConfirm} disabled={busy} className="w-full gap-2">
-                  {confirming ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
-                  {confirming ? t.plans.detail.applying : t.plans.detail.applyPlan}
-                </Button>
-                <Button
-                  type="button"
-                  onClick={handleDiscard}
-                  disabled={busy}
-                  variant="outline"
-                  className="w-full"
-                >
-                  {t.plans.detail.discard}
-                </Button>
-              </div>
-            ) : (
-              <Button onClick={handleSave} disabled={busy} className="w-full gap-2">
-                {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-                {saving ? t.plans.detail.saving : t.plans.detail.save}
-              </Button>
-            )}
+            <PlanSheetActions
+              isPreview={isPreview}
+              busy={busy}
+              saving={saving}
+              confirming={confirming}
+              onConfirm={handleConfirm}
+              onDiscard={handleDiscard}
+              onSave={handleSave}
+              t={t}
+            />
           </div>
         ) : (
           /* ── Level 1: week overview ─────────────────────────────────── */
@@ -680,28 +558,16 @@ export function PlanDetailSheet({
               </div>
             </div>
 
-            {isPreview ? (
-              <div className="space-y-2">
-                <Button onClick={handleConfirm} disabled={busy} className="w-full gap-2">
-                  {confirming ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
-                  {confirming ? t.plans.detail.applying : t.plans.detail.applyPlan}
-                </Button>
-                <Button
-                  type="button"
-                  onClick={handleDiscard}
-                  disabled={busy}
-                  variant="outline"
-                  className="w-full"
-                >
-                  {t.plans.detail.discard}
-                </Button>
-              </div>
-            ) : (
-              <Button onClick={handleSave} disabled={busy} className="w-full gap-2">
-                {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-                {saving ? t.plans.detail.saving : t.plans.detail.save}
-              </Button>
-            )}
+            <PlanSheetActions
+              isPreview={isPreview}
+              busy={busy}
+              saving={saving}
+              confirming={confirming}
+              onConfirm={handleConfirm}
+              onDiscard={handleDiscard}
+              onSave={handleSave}
+              t={t}
+            />
 
             {!isPreview && onDelete && (
               <Button
@@ -719,5 +585,53 @@ export function PlanDetailSheet({
         )}
       </SheetContent>
     </Sheet>
+  )
+}
+
+interface PlanSheetActionsProps {
+  isPreview: boolean
+  busy: boolean
+  saving: boolean
+  confirming: boolean
+  onConfirm: () => void
+  onDiscard: () => void
+  onSave: () => void
+  t: ReturnType<typeof useT>
+}
+
+function PlanSheetActions({
+  isPreview,
+  busy,
+  saving,
+  confirming,
+  onConfirm,
+  onDiscard,
+  onSave,
+  t,
+}: PlanSheetActionsProps) {
+  if (isPreview) {
+    return (
+      <div className="space-y-2">
+        <Button onClick={onConfirm} disabled={busy} className="w-full gap-2">
+          {confirming ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
+          {confirming ? t.plans.detail.applying : t.plans.detail.applyPlan}
+        </Button>
+        <Button
+          type="button"
+          onClick={onDiscard}
+          disabled={busy}
+          variant="outline"
+          className="w-full"
+        >
+          {t.plans.detail.discard}
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <Button onClick={onSave} disabled={busy} className="w-full gap-2">
+      {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+      {saving ? t.plans.detail.saving : t.plans.detail.save}
+    </Button>
   )
 }

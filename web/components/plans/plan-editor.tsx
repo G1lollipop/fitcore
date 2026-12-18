@@ -16,36 +16,9 @@ import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { createCustomPlan, setCurrentPlan, type CustomPlanDay } from '@/app/actions/plans'
-
-interface ExerciseRow {
-  name: string
-  sets: string
-  repsMin: string
-  repsMax: string
-}
-
-interface DayRow {
-  name: string
-  rest: boolean
-  exercises: ExerciseRow[]
-}
-
-function blankExercise(): ExerciseRow {
-  return { name: '', sets: '3', repsMin: '8', repsMax: '12' }
-}
-
-function initialDays(): DayRow[] {
-  // Default: Mon/Wed/Fri training, rest otherwise — a sensible starting point.
-  return Array.from({ length: 7 }, (_, i) => {
-    const training = i === 0 || i === 2 || i === 4
-    return {
-      name: training ? `Day ${Math.floor(i / 2) + 1}` : 'Rest',
-      rest: !training,
-      exercises: training ? [blankExercise()] : [],
-    }
-  })
-}
+import { createCustomPlan, setCurrentPlan } from '@/app/actions/plans'
+import { rowsToStructure, starterWeekRows } from '@/lib/plans/editor-rows'
+import { useDragReorder, usePlanRows } from './use-plan-rows'
 
 interface PlanEditorProps {
   open: boolean
@@ -65,83 +38,27 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
   const weekdays = t.training.calendar.weekDaysMonFirst
 
   const [name, setName] = useState('')
-  const [days, setDays] = useState<DayRow[]>(initialDays)
+  const {
+    days,
+    setDays,
+    patchDay,
+    toggleRest,
+    patchExercise,
+    addExercise,
+    removeExercise,
+    moveExercise,
+  } = usePlanRows(starterWeekRows)
   const [saving, setSaving] = useState(false)
-  const [dragOverIdx, setDragOverIdx] = useState<{ dayIdx: number; exIdx: number } | null>(null)
-
-  const patchDay = (idx: number, patch: Partial<DayRow>) =>
-    setDays((prev) => prev.map((d, i) => (i === idx ? { ...d, ...patch } : d)))
-
-  const toggleRest = (idx: number) =>
-    setDays((prev) =>
-      prev.map((d, i) => {
-        if (i !== idx) return d
-        const rest = !d.rest
-        return {
-          ...d,
-          rest,
-          exercises: rest ? [] : d.exercises.length ? d.exercises : [blankExercise()],
-        }
-      })
-    )
-
-  const patchExercise = (dayIdx: number, exIdx: number, patch: Partial<ExerciseRow>) =>
-    setDays((prev) =>
-      prev.map((d, i) =>
-        i === dayIdx
-          ? { ...d, exercises: d.exercises.map((e, j) => (j === exIdx ? { ...e, ...patch } : e)) }
-          : d
-      )
-    )
-
-  const addExercise = (dayIdx: number) =>
-    setDays((prev) =>
-      prev.map((d, i) => (i === dayIdx ? { ...d, exercises: [...d.exercises, blankExercise()] } : d))
-    )
-
-  const removeExercise = (dayIdx: number, exIdx: number) =>
-    setDays((prev) =>
-      prev.map((d, i) =>
-        i === dayIdx ? { ...d, exercises: d.exercises.filter((_, j) => j !== exIdx) } : d
-      )
-    )
-
-  const moveExercise = (dayIdx: number, from: number, to: number) => {
-    if (from === to) return
-    setDays((prev) =>
-      prev.map((d, i) => {
-        if (i !== dayIdx) return d
-        const exercises = [...d.exercises]
-        const [moved] = exercises.splice(from, 1)
-        exercises.splice(to, 0, moved!)
-        return { ...d, exercises }
-      })
-    )
-  }
+  const { overKey, resetDrag, itemProps } = useDragReorder<string>()
 
   const reset = () => {
     setName('')
-    setDays(initialDays())
-    setDragOverIdx(null)
+    setDays(starterWeekRows())
+    resetDrag()
   }
 
   const handleSave = async () => {
-    const planDays: CustomPlanDay[] = days.map((d, i) => {
-      if (d.rest) return { name: d.name.trim() || 'Rest', rest_day: true, exercises: [] }
-      const exercises = d.exercises
-        .filter((e) => e.name.trim())
-        .map((e) => ({
-          name: e.name.trim(),
-          sets: Number(e.sets) || 3,
-          reps_min: Number(e.repsMin) || 8,
-          reps_max: Number(e.repsMax) || 12,
-        }))
-      return {
-        name: d.name.trim() || `Day ${i + 1}`,
-        rest_day: exercises.length === 0,
-        exercises,
-      }
-    })
+    const { days: planDays } = rowsToStructure(days, 'default')
 
     const trainingDays = planDays.filter((d) => !d.rest_day)
     if (trainingDays.length === 0) {
@@ -231,29 +148,15 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
 
                 {!day.rest && (
                   <div className="mt-2 space-y-2">
-                    {day.exercises.map((ex, exIdx) => (
+                    {day.exercises.map((ex, exIdx) => {
+                      const dragKey = `${dayIdx}:${exIdx}`
+                      return (
                       <div
                         key={exIdx}
-                        draggable
-                        onDragStart={(e) => {
-                          e.dataTransfer.setData('text/plain', String(exIdx))
-                          e.dataTransfer.effectAllowed = 'move'
-                        }}
-                        onDragOver={(e) => {
-                          e.preventDefault()
-                          setDragOverIdx({ dayIdx, exIdx })
-                        }}
-                        onDrop={(e) => {
-                          e.preventDefault()
-                          const from = Number(e.dataTransfer.getData('text/plain'))
-                          moveExercise(dayIdx, from, exIdx)
-                          setDragOverIdx(null)
-                        }}
-                        onDragEnd={() => setDragOverIdx(null)}
-                        onDragLeave={() => setDragOverIdx(null)}
+                        {...itemProps(dragKey, exIdx, (from, to) => moveExercise(dayIdx, from, to))}
                         className={cn(
                           'flex items-center gap-1 rounded-lg border border-transparent p-1 transition-colors',
-                          dragOverIdx?.dayIdx === dayIdx && dragOverIdx?.exIdx === exIdx
+                          overKey === dragKey
                             ? 'border-primary/60 bg-primary/5'
                             : 'bg-transparent'
                         )}
@@ -306,7 +209,7 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
                           <Trash2 size={13} />
                         </button>
                       </div>
-                    ))}
+                    )})}
                     <button
                       type="button"
                       onClick={() => addExercise(dayIdx)}
