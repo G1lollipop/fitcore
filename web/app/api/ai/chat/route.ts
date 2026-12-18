@@ -43,8 +43,9 @@ async function saveTrace(
   }
 }
 
+const MESSAGE_REQUIRED = "message is required"
 const requestSchema = z.object({
-  message: z.string().trim().min(1, "message is required"),
+  message: z.string({ error: MESSAGE_REQUIRED }).trim().min(1, MESSAGE_REQUIRED),
   conversationId: z.string().trim().optional(),
 })
 
@@ -132,8 +133,10 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null)
   const parsed = requestSchema.safeParse(body)
   if (!parsed.success) {
+    // Only this route's own wording goes back to the client, never zod's.
+    const issue = parsed.error.issues[0]?.message
     return new Response(
-      JSON.stringify({ error: parsed.error.issues[0]?.message ?? "Invalid request" }),
+      JSON.stringify({ error: issue === MESSAGE_REQUIRED ? issue : "Invalid request" }),
       { status: 400 }
     )
   }

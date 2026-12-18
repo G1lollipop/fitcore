@@ -141,6 +141,32 @@ describe('addNutrition with the Gemini fallback', () => {
     ).rejects.toBe(error)
   })
 
+  it('accepts Gemini estimates up to the bounds and keeps only the four numbers', () => {
+    const atBounds = { calories: 5000, protein: 500, carbs: 1000, fat: 500 }
+    const segment = { kind: 'food', food_name: 'feast', ...atBounds, note: 'x' } as ParsedSegment
+    expect(usableGeminiEstimate(segment)).toEqual(atBounds)
+    expect(
+      usableGeminiEstimate({
+        kind: 'food',
+        food_name: 'tea',
+        calories: 0,
+        protein: 0,
+        carbs: 0.1,
+        fat: 0,
+      })
+    ).toEqual({ calories: 0, protein: 0, carbs: 0.1, fat: 0 })
+
+    for (const outside of [
+      { ...atBounds, calories: 5000.5 },
+      { ...atBounds, protein: 500.5 },
+      { ...atBounds, carbs: 1001 },
+      { ...atBounds, fat: Infinity },
+      { ...atBounds, calories: Number.NaN },
+    ]) {
+      expect(usableGeminiEstimate({ kind: 'food', food_name: 'feast', ...outside })).toBeNull()
+    }
+  })
+
   it('mixes sources per food in one entry and passes workouts through', async () => {
     const result = await addNutrition([eggs, rice, run], {
       fetchNutrition: (meal) => (meal === 'two eggs' ? after(5, QWEN) : after(300, QWEN)),

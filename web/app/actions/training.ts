@@ -16,13 +16,15 @@ const MAX_SETS_PER_EXERCISE = 200
 const finishTrainingSchema = z.object({
   // Generated once per session on the device and reused on every retry; the
   // database uses it as the workout's id, which is what makes retries safe.
-  requestId: z.string().uuid(),
+  // z.guid() is the 8-4-4-4-12 hex form that zod 3's .uuid() accepted;
+  // zod 4's z.uuid() would also require RFC 9562 version/variant digits.
+  requestId: z.guid(),
   // The session's edit counter at the moment this snapshot was taken. The
   // database refuses to replace a stored snapshot with an older one.
   revision: z.number().int().min(0).max(2_147_483_647),
-  planId: z.string().uuid(),
+  planId: z.guid(),
   workoutName: z.string().trim().min(1).max(200),
-  startedAt: z.string().datetime(),
+  startedAt: z.iso.datetime(),
   exercises: z
     .array(
       z.object({
@@ -31,7 +33,7 @@ const finishTrainingSchema = z.object({
           .array(
             z.object({
               setNumber: z.number().int().min(1).max(1000),
-              weightKg: z.number().finite().min(0).max(2000).nullable(),
+              weightKg: z.number().min(0).max(2000).nullable(),
               reps: z.number().int().min(0).max(10_000).nullable(),
             })
           )

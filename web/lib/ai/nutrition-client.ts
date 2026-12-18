@@ -4,20 +4,20 @@ import { z } from 'zod'
 const FETCH_TIMEOUT_MS = 60_000
 const NUTRITION_V2_MODAL_HOST = 'g1lollipop--nutrition-v2.us-east.modal.run'
 const nutritionSchema = z.object({
-  calories: z.number().finite().nonnegative(),
-  protein: z.number().finite().nonnegative(),
-  carbs: z.number().finite().nonnegative(),
-  fat: z.number().finite().nonnegative(),
+  calories: z.number().nonnegative(),
+  protein: z.number().nonnegative(),
+  carbs: z.number().nonnegative(),
+  fat: z.number().nonnegative(),
 })
 
 const nutritionV2ResponseSchema = z.discriminatedUnion('status', [
   z
     .object({
       status: z.literal('ok'),
-      calories: z.number().finite().nonnegative(),
-      protein: z.number().finite().nonnegative(),
-      carbs: z.number().finite().nonnegative(),
-      fat: z.number().finite().nonnegative(),
+      calories: z.number().nonnegative(),
+      protein: z.number().nonnegative(),
+      carbs: z.number().nonnegative(),
+      fat: z.number().nonnegative(),
     })
     .strict(),
   z.object({ status: z.literal('unknown') }).strict(),

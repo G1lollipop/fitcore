@@ -127,10 +127,10 @@ function qwenBudget(options: QuickLogParserOptions): number {
  */
 const geminiEstimateSchema = z
   .object({
-    calories: z.number().finite().min(0).max(5000),
-    protein: z.number().finite().min(0).max(500),
-    carbs: z.number().finite().min(0).max(1000),
-    fat: z.number().finite().min(0).max(500),
+    calories: z.number().min(0).max(5000),
+    protein: z.number().min(0).max(500),
+    carbs: z.number().min(0).max(1000),
+    fat: z.number().min(0).max(500),
   })
   .refine((n) => n.calories + n.protein + n.carbs + n.fat > 0)
 
