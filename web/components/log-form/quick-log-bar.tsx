@@ -8,12 +8,19 @@ import { useToast } from '@/hooks/use-toast'
 import { useQuickLog } from '@/hooks/use-quick-log'
 import { useT } from '@/lib/i18n/provider'
 import { tError, type Dictionary } from '@/lib/i18n'
-import { quickLog, type QuickLogResult } from '@/app/actions/quickLog'
 import { useDashboardActions } from '@/lib/queries/dashboard'
+import { useHistoryActions } from '@/lib/queries/history'
 import { useSpeechInput } from '@/lib/hooks/use-speech-input'
+import { getTodayDate } from '@/lib/utils/date'
 import { cn } from '@/lib/utils'
-import { rememberFailedRequest, takeRequestId } from '@/lib/utils/quick-log-request-id'
-import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
+import { takeRequestId } from '@/lib/utils/quick-log-request-id'
+import {
+  runSafely,
+  sendQuickLog,
+  startQuickLogAttempt,
+  summarizeQuickLogItems,
+  trackQuickLogSignedOut,
+} from '@/lib/utils/quick-log-submit'
 
 /**
  * Floating "⌘K" command bar.
@@ -28,6 +35,7 @@ export function QuickLogBar() {
   const { toast } = useToast()
   const t = useT()
   const { applyQuickLogItems } = useDashboardActions()
+  const history = useHistoryActions()
   const inputRef = useRef<HTMLInputElement>(null)
   const speechBaseRef = useRef('')
 
@@ -50,18 +58,9 @@ export function QuickLogBar() {
   const handleSubmit = useCallback(() => {
     const trimmed = text.trim()
     if (!trimmed) return
-    const startedAt = performance.now()
-    trackLoggingEvent('FitCore Logging Attempt', {
-      source: 'text',
-      entry_point: 'floating_quick_log',
-    })
+    const startedAt = startQuickLogAttempt('floating_quick_log')
     if (!userId) {
-      trackLoggingEvent('FitCore Logging Failed', {
-        source: 'text',
-        entry_point: 'floating_quick_log',
-        failure_reason: 'authentication_required',
-        elapsed_ms: elapsedLoggingMs(startedAt),
-      })
+      trackQuickLogSignedOut('floating_quick_log', startedAt)
       toast({
         variant: 'destructive',
         title: t.logForm.quick.notLoggedIn,
@@ -83,69 +82,49 @@ export function QuickLogBar() {
     })
 
     void (async () => {
-      let outcomeTracked = false
-      try {
-        const res = await quickLog(trimmed, requestId)
-        loading.dismiss()
-        if (!res.success) {
-          rememberFailedRequest(userId, trimmed, requestId)
-          trackLoggingEvent('FitCore Logging Failed', {
-            source: 'text',
-            entry_point: 'floating_quick_log',
-            failure_reason: 'request_failed',
-            elapsed_ms: elapsedLoggingMs(startedAt),
-          })
-          outcomeTracked = true
+      const outcome = await sendQuickLog({
+        userId,
+        text: trimmed,
+        requestId,
+        entryPoint: 'floating_quick_log',
+        startedAt,
+      })
+      runSafely('dismiss loading toast', () => loading.dismiss())
+      if (outcome.kind === 'refused' || outcome.kind === 'lost') {
+        runSafely('failure toast', () =>
           toast({
             variant: 'destructive',
             title: t.logForm.quick.logFailed,
-            description: tError(t, res.error),
+            description:
+              outcome.kind === 'refused'
+                ? tError(t, outcome.error)
+                : t.logForm.quick.tryLater,
           })
-          return
-        }
-        if (res.nothingToLog) {
-          trackLoggingEvent('FitCore Logging Nothing To Log', {
-            source: 'text',
-            entry_point: 'floating_quick_log',
-            elapsed_ms: elapsedLoggingMs(startedAt),
-          })
-          outcomeTracked = true
-          toast({ title: t.logForm.quick.nothingToLog })
-          return
-        }
-        trackLoggingEvent('FitCore Logging Completed', {
-          source: 'text',
-          entry_point: 'floating_quick_log',
-          elapsed_ms: elapsedLoggingMs(startedAt),
-          item_count: res.items.length,
-        })
-        outcomeTracked = true
-        // Patch the dashboard cache with the parsed items so the rings/totals
-        // update instantly; `onLogged` then runs a background reconcile.
-        applyQuickLogItems(res.items)
-        onLogged?.()
-        toast({ title: t.logForm.quick.logged, description: summarizeResults(res.items, t) })
-      } catch {
-        loading.dismiss()
-        rememberFailedRequest(userId, trimmed, requestId)
-        if (!outcomeTracked) {
-          trackLoggingEvent('FitCore Logging Failed', {
-            source: 'text',
-            entry_point: 'floating_quick_log',
-            failure_reason: 'request_failed',
-            elapsed_ms: elapsedLoggingMs(startedAt),
-          })
-        }
-        toast({
-          variant: 'destructive',
-          title: t.logForm.quick.logFailed,
-          // A thrown error is a transport failure; its message is technical
-          // (or masked by Next in production).
-          description: t.logForm.quick.tryLater,
-        })
+        )
+        return
       }
+      if (outcome.kind === 'nothingToLog') {
+        runSafely('nothing-to-log toast', () =>
+          toast({ title: t.logForm.quick.nothingToLog })
+        )
+        return
+      }
+      // Confirmed save (A4): downstream UI/cache/callback failures must never
+      // reclassify this save as failed or restore its request id.
+      runSafely('dashboard patch', () => applyQuickLogItems(outcome.items))
+      runSafely('history patch', () =>
+        history.applyResolvedQuickLog(getTodayDate(), undefined, outcome.items)
+      )
+      runSafely('onLogged callback', () => onLogged?.())
+      let description: string | undefined
+      runSafely('summary formatting', () => {
+        description = summarizeQuickLogItems(outcome.items, t)
+      })
+      runSafely('toast update', () =>
+        toast({ title: t.logForm.quick.logged, description })
+      )
     })()
-  }, [text, userId, toast, onLogged, setOpen, t, applyQuickLogItems])
+  }, [text, userId, toast, onLogged, setOpen, t, applyQuickLogItems, history])
 
   const speech = useSpeechInput({
     lang: t.common.locale,
@@ -431,23 +410,4 @@ function Kbd({ children }: { children: React.ReactNode }) {
       {children}
     </kbd>
   )
-}
-
-function summarizeResults(items: QuickLogResult[], t: Dictionary): string {
-  const parts: string[] = []
-  const foods = items.filter(
-    (i): i is Extract<QuickLogResult, { kind: 'food' }> => i.kind === 'food'
-  )
-  const workouts = items.filter(
-    (i): i is Extract<QuickLogResult, { kind: 'workout' }> => i.kind === 'workout'
-  )
-  if (foods.length) {
-    const total = foods.reduce((acc, f) => acc + f.calories, 0)
-    parts.push(t.logForm.quick.summaryFood(foods.length, total))
-  }
-  if (workouts.length) {
-    const total = workouts.reduce((acc, w) => acc + w.caloriesBurned, 0)
-    parts.push(t.logForm.quick.summaryWorkout(workouts.length, total))
-  }
-  return parts.join(' · ')
 }

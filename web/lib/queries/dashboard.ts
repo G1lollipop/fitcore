@@ -9,6 +9,7 @@ import type {
   WorkoutLogItem,
 } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
+import { quickLogItemsToRows } from './quick-log-rows'
 
 /**
  * Single cache key for the home dashboard payload (always "today" scoped).
@@ -64,38 +65,22 @@ export function useDashboardActions() {
         const workoutLogs = [...next.workout_logs]
         const foodIds = new Set(dietLogs.map((log) => log.id))
         const workoutIds = new Set(workoutLogs.map((log) => log.id))
-        const nowIso = new Date().toISOString()
-        for (const item of items) {
-          if (item.kind === 'food') {
-            if (foodIds.has(item.id)) continue
-            foodIds.add(item.id)
-            dietLogs.push({
-              id: item.id,
-              food_name: item.name,
-              calories: item.calories,
-              protein: item.protein,
-              carbs: item.carbs,
-              fat: item.fat,
-              logged_at: nowIso,
-            })
-            next.total_calories += item.calories
-            next.total_protein += item.protein
-            next.total_carbs += item.carbs
-            next.total_fat += item.fat
-          } else {
-            if (workoutIds.has(item.id)) continue
-            workoutIds.add(item.id)
-            workoutLogs.push({
-              id: item.id,
-              workout_name: item.name,
-              sets: item.sets,
-              duration_minutes: item.durationMinutes,
-              calories_burned: item.caloriesBurned,
-              logged_at: nowIso,
-            })
-            next.calories_burned += item.caloriesBurned
-            next.workout_duration += item.durationMinutes
-          }
+        const { foods, workouts } = quickLogItemsToRows(items, new Date().toISOString())
+        for (const row of foods) {
+          if (foodIds.has(row.id)) continue
+          foodIds.add(row.id)
+          dietLogs.push(row)
+          next.total_calories += row.calories
+          next.total_protein += row.protein
+          next.total_carbs += row.carbs
+          next.total_fat += row.fat
+        }
+        for (const row of workouts) {
+          if (workoutIds.has(row.id)) continue
+          workoutIds.add(row.id)
+          workoutLogs.push(row)
+          next.calories_burned += row.calories_burned
+          next.workout_duration += row.duration_minutes
         }
         next.diet_logs = dietLogs
         next.workout_logs = workoutLogs

@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Camera, Check, CornerDownLeft, Loader2, Mic, PencilLine, RotateCcw } from 'lucide-react'
 import { useT } from '@/lib/i18n/provider'
-import { tError, type Dictionary } from '@/lib/i18n'
-import { quickLog, type QuickLogResult } from '@/app/actions/quickLog'
+import { tError } from '@/lib/i18n'
 import { useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
 import { useMealPhoto } from '@/components/log-form/meal-photo-context'
@@ -14,12 +13,17 @@ import { useSpeechInput } from '@/lib/hooks/use-speech-input'
 import type { DietLogItem } from '@/app/actions/types'
 import { cn } from '@/lib/utils'
 import {
-  rememberFailedRequest,
   takeFailedRequest,
   takeRequestId,
   useCanRetry,
 } from '@/lib/utils/quick-log-request-id'
-import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
+import {
+  runSafely,
+  sendQuickLog,
+  startQuickLogAttempt,
+  summarizeQuickLogItems,
+  trackQuickLogSignedOut,
+} from '@/lib/utils/quick-log-submit'
 interface HomeLogBarProps {
   userId?: string
   /** Background reconcile after a successful optimistic patch. */
@@ -100,18 +104,9 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
     (raw: string, retryRequestId?: string) => {
       const trimmed = raw.trim()
       if (!trimmed) return
-      const startedAt = performance.now()
-      trackLoggingEvent('FitCore Logging Attempt', {
-        source: 'text',
-        entry_point: 'home_log_bar',
-      })
+      const startedAt = startQuickLogAttempt('home_log_bar')
       if (!userId) {
-        trackLoggingEvent('FitCore Logging Failed', {
-          source: 'text',
-          entry_point: 'home_log_bar',
-          failure_reason: 'authentication_required',
-          elapsed_ms: elapsedLoggingMs(startedAt),
-        })
+        trackQuickLogSignedOut('home_log_bar', startedAt)
         showFeedback({ kind: 'error', text: t.logForm.quick.loginFirst })
         return
       }
@@ -143,72 +138,54 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
       setPendingCount((c) => c + 1)
 
       void (async () => {
-        let outcomeTracked = false
         try {
-          const res = await quickLog(trimmed, requestId)
-          if (!res.success) {
-            trackLoggingEvent('FitCore Logging Failed', {
-              source: 'text',
-              entry_point: 'home_log_bar',
-              failure_reason: 'request_failed',
-              elapsed_ms: elapsedLoggingMs(startedAt),
-            })
-            outcomeTracked = true
-            history.removeFood(today, tempId)
-            rememberFailedRequest(userId, trimmed, requestId)
+          const outcome = await sendQuickLog({
+            userId,
+            text: trimmed,
+            requestId,
+            entryPoint: 'home_log_bar',
+            startedAt,
+          })
+          if (outcome.kind === 'refused' || outcome.kind === 'lost') {
+            runSafely('remove placeholder', () => history.removeFood(today, tempId))
             restoreInput(trimmed, requestId)
             showFeedback({
               kind: 'error',
-              text: tError(t, res.error),
+              text:
+                outcome.kind === 'refused'
+                  ? tError(t, outcome.error)
+                  : t.logForm.quick.tryLater,
               retry: { text: trimmed, requestId },
             })
             return
           }
-          if (res.nothingToLog) {
+          if (outcome.kind === 'nothingToLog') {
             // A question, reminder or plan: drop the placeholder, touch no
             // totals, and say so without an error or a retry.
-            trackLoggingEvent('FitCore Logging Nothing To Log', {
-              source: 'text',
-              entry_point: 'home_log_bar',
-              elapsed_ms: elapsedLoggingMs(startedAt),
-            })
-            outcomeTracked = true
-            history.removeFood(today, tempId)
-            showFeedback({ kind: 'info', text: t.logForm.quick.nothingToLog })
+            runSafely('remove placeholder', () => history.removeFood(today, tempId))
+            runSafely('feedback update', () =>
+              showFeedback({ kind: 'info', text: t.logForm.quick.nothingToLog })
+            )
             return
           }
-          trackLoggingEvent('FitCore Logging Completed', {
-            source: 'text',
-            entry_point: 'home_log_bar',
-            elapsed_ms: elapsedLoggingMs(startedAt),
-            item_count: res.items.length,
-          })
-          outcomeTracked = true
-          // Patch the dashboard rings/totals + splice the resolved rows into
-          // today's History caches, then reconcile against the server.
-          applyQuickLogItems(res.items)
-          history.applyResolvedQuickLog(today, tempId, res.items)
-          onLogged?.()
-          showFeedback({ kind: 'success', text: summarize(res.items, t) })
-        } catch {
-          if (!outcomeTracked) {
-            trackLoggingEvent('FitCore Logging Failed', {
-              source: 'text',
-              entry_point: 'home_log_bar',
-              failure_reason: 'request_failed',
-              elapsed_ms: elapsedLoggingMs(startedAt),
-            })
+          // Confirmed save (A4): downstream UI/cache/callback failures must
+          // never reclassify this save as failed or restore its request id.
+          runSafely('dashboard patch', () => applyQuickLogItems(outcome.items))
+          const historyPatched = runSafely('history patch', () =>
+            history.applyResolvedQuickLog(today, tempId, outcome.items)
+          )
+          if (!historyPatched) {
+            runSafely('remove placeholder', () => history.removeFood(today, tempId))
           }
-          history.removeFood(today, tempId)
-          rememberFailedRequest(userId, trimmed, requestId)
-          restoreInput(trimmed, requestId)
-          // A thrown error is a transport failure (offline, server crashed);
-          // its message is technical, or masked by Next in production.
-          showFeedback({
-            kind: 'error',
-            text: t.logForm.quick.tryLater,
-            retry: { text: trimmed, requestId },
+          runSafely('onLogged callback', () => onLogged?.())
+          let feedbackText = t.logForm.quick.logged
+          runSafely('summary formatting', () => {
+            const summary = summarizeQuickLogItems(outcome.items, t)
+            if (summary) feedbackText = `${t.logForm.quick.logged} · ${summary}`
           })
+          runSafely('feedback update', () =>
+            showFeedback({ kind: 'success', text: feedbackText })
+          )
         } finally {
           setPendingCount((c) => Math.max(0, c - 1))
         }
@@ -396,23 +373,4 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
       />
     </section>
   )
-}
-
-function summarize(items: QuickLogResult[], t: Dictionary): string {
-  const parts: string[] = []
-  const foods = items.filter(
-    (i): i is Extract<QuickLogResult, { kind: 'food' }> => i.kind === 'food'
-  )
-  const workouts = items.filter(
-    (i): i is Extract<QuickLogResult, { kind: 'workout' }> => i.kind === 'workout'
-  )
-  if (foods.length) {
-    const total = foods.reduce((acc, f) => acc + f.calories, 0)
-    parts.push(t.logForm.quick.summaryFood(foods.length, total))
-  }
-  if (workouts.length) {
-    const total = workouts.reduce((acc, w) => acc + w.caloriesBurned, 0)
-    parts.push(t.logForm.quick.summaryWorkout(workouts.length, total))
-  }
-  return `${t.logForm.quick.logged} · ${parts.join(' · ')}`
 }
