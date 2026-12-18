@@ -61,7 +61,7 @@ httpx==0.29.0
     # via
     #   -r requirements.txt
     #   huggingface-hub
-huggingface-hub==1.33.0
+huggingface-hub==2.6.0
     # via
     #   fastembed
     #   tokenizers
