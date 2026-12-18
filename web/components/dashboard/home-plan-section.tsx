@@ -17,7 +17,7 @@ import { PlanEditor } from '@/components/plans/plan-editor'
 import { PlanDetailSheet, type DetailPlan } from '@/components/plans/plan-detail-sheet'
 import { TrainingMode } from '@/components/training/training-mode'
 import {
-  findResumableTrainingSession,
+  loadTrainingSession,
   type TrainingSession,
 } from '@/lib/training/session-state'
 import { getTodayDate } from '@/lib/utils/date'
@@ -86,15 +86,10 @@ export function HomePlanSection({ info, todayWorkoutLogs, userId, onLogged, clas
       return
     }
     // The same lookup the training screen uses, so the banner offers exactly
-    // the draft that Resume will open (including one from before the app's
-    // time zone changed).
-    const found = findResumableTrainingSession({
-      userId,
-      planId: info.plan.id,
-      dayId: '',
-      date: getTodayDate(),
-    })
-    setActiveSession(found?.session ?? null)
+    // the draft that Resume will open.
+    setActiveSession(
+      loadTrainingSession({ userId, planId: info.plan.id, dayId: '', date: getTodayDate() })
+    )
   }, [trainingOpen, userId, info])
 
   // Full active-plan structure (needed for the expanded sheet). The dashboard

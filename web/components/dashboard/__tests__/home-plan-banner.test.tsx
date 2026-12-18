@@ -80,6 +80,15 @@ describe('the in-progress workout banner on Today', () => {
     expect(screen.getByText('Pull Day')).toBeInTheDocument()
   })
 
+  it("does not offer a workout stored under the next day's date in the afternoon", async () => {
+    vi.setSystemTime(new Date('2026-07-08T18:00:00Z')) // 13:00 in Chicago, 02:00 on 9 July in Shanghai
+    seedDraft('2026-07-09', 'Leg Day')
+    renderSection()
+
+    await waitFor(() => expect(getCurrentPlanLight).toHaveBeenCalled())
+    expect(banner()).not.toBeInTheDocument()
+  })
+
   it('does not offer a workout stored under another date', async () => {
     vi.setSystemTime(new Date('2026-07-08T13:00:00Z')) // 08:00 in Chicago
     seedDraft('2026-07-07', 'Pull Day')

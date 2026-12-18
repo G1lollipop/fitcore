@@ -200,6 +200,21 @@ describe('TrainingMode — drafts follow the America/Chicago calendar', () => {
     expect(storedDates()).toEqual([date])
   })
 
+  it("does not resume a draft stored under the next day's date", () => {
+    // Left by a device clock that ran ahead (or, before Nov 2026, by the old
+    // Asia/Shanghai calendar, which this afternoon already calls 9 July).
+    const ahead = logSet(createTrainingSession('plan-1', pushDay()), 0, 1, 55, 5)
+    saveTrainingSession(ahead, { ...where, date: '2026-07-09' })
+    const untouched = localStorage.getItem(keyFor('2026-07-09'))
+
+    at('2026-07-08T18:00:00Z') // 13:00 in Chicago
+    render(<TrainingMode {...props} />)
+
+    expect(screen.queryByText(/55kg/)).not.toBeInTheDocument()
+    expect(stored('2026-07-08').exercises[0].completedSets).toEqual([])
+    expect(localStorage.getItem(keyFor('2026-07-09'))).toBe(untouched)
+  })
+
   it('starts a fresh workout over an unreadable stored value', () => {
     at('2026-07-08T18:00:00Z')
     localStorage.setItem(keyFor('2026-07-08'), '{"planId": "plan-1", "exercises": [')
