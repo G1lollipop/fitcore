@@ -7,7 +7,7 @@ Production server-side AI modules for FitCore's web app live directly in this di
 | Module | Responsibility |
 | --- | --- |
 | `model.ts` | Pure Gemini model fallback ordering, timeout limits, error classification, and sampling compatibility helpers (no SDK client created). |
-| `openai-compatible-client.ts` | Shared OpenAI SDK client pointed at Gemini's OpenAI-compatible endpoint (`GOOGLE_AI_STUDIO_API_KEY` by default; `OPENAI_API_KEY` / `OPENAI_BASE_URL` override when set). Server-only. |
+| `openai-compatible-client.ts` | Shared OpenAI SDK client pointed at Gemini's OpenAI-compatible endpoint (`GOOGLE_AI_STUDIO_API_KEY` by default; `OPENAI_API_KEY` / `OPENAI_BASE_URL` override when set). Server-only. *(A temporary re-export remains at `web/lib/openaiClient.ts` until `eval/eval-quick-log.ts` updates its relative import.)* |
 | `chat-completion.ts` | `createChatCompletion` and `streamChatCompletion` wrappers applying fallback order, attempt/total timeouts, and pre-text-only streaming failover. |
 | `gemini-client.ts` | Native `@google/generative-ai` client for meal-photo vision JSON (`generateVisionJson`) with the same fallback contract. Server-only. |
 | `quick-log-parser.ts` | Pure natural-language splitting, nutrition-service orchestration, timeout/backup fallback selection, and normalization shared by `app/actions/quickLog.ts` and offline evaluation. |
