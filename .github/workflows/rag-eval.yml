@@ -36,10 +36,10 @@ jobs:
       run:
         working-directory: rag
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -69,7 +69,7 @@ jobs:
 
       - name: Upload retrieval report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rag-retrieval-report-${{ github.run_id }}
           path: rag/eval/retrieval_report_*.json
@@ -93,10 +93,10 @@ jobs:
       run:
         working-directory: rag
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -131,7 +131,7 @@ jobs:
 
       - name: Upload reranker report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rag-reranker-report-${{ github.run_id }}
           path: rag/eval/retrieval_report_*.json
@@ -149,10 +149,10 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '20'
           cache: 'npm'
@@ -168,7 +168,7 @@ jobs:
 
       - name: Upload agent eval report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: agent-eval-report-${{ github.run_id }}
           path: web/lib/ai/eval/agent_eval_report_*.json
@@ -193,10 +193,10 @@ jobs:
       ACCURACY_THRESHOLD: ${{ inputs.accuracy_threshold || '0.95' }}
       RETRIEVAL_MIN_SCORE: ${{ inputs.retrieval_min_score || '0.35' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
           cache: 'pip'
@@ -305,7 +305,7 @@ jobs:
 
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rag-answer-reports-${{ github.run_id }}
           path: |
@@ -319,7 +319,7 @@ jobs:
         # produced. Always upload the backend log; otherwise those failures hide
         # the actual exception behind the final gate step.
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rag-backend-log-${{ github.run_id }}
           path: rag/backend.log

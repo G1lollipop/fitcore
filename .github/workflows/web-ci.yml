@@ -33,14 +33,29 @@ jobs:
         working-directory: web
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '20'
           cache: 'npm'
           cache-dependency-path: web/package-lock.json
+
+      - name: Lockfile uses the public npm registry
+        # A lockfile written through a registry mirror (mirror URLs, or entries with no version
+        # for packages the mirror lacks) makes npm ci fail here and on Vercel with "Invalid Version".
+        run: |
+          node -e '
+            const { packages } = require("./package-lock.json")
+            const bad = Object.entries(packages).filter(([path, p]) => path && !p.link &&
+              (!p.version || (p.resolved && !p.resolved.startsWith("https://registry.npmjs.org/"))))
+            for (const [path, p] of bad) {
+              const what = p.version ? `resolves to ${p.resolved}` : "has no version"
+              console.log(`::error file=web/package-lock.json::${path} ${what}. Rebuild the lockfile with npm install --package-lock-only --registry=https://registry.npmjs.org`)
+            }
+            process.exit(bad.length ? 1 : 0)
+          '
 
       - name: Install dependencies
         run: npm ci
@@ -77,10 +92,10 @@ jobs:
         working-directory: web
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '20'
           cache: 'npm'
