@@ -209,7 +209,9 @@ On the Windows dev machine, add `-p no:cacheprovider --basetemp=<a new temp path
 
 CI ([`nutrition-ci.yml`](../.github/workflows/nutrition-ci.yml)) runs `ruff check .` and pytest on
 Python 3.12, the Modal image's version, with the versions pinned in
-[`requirements-ci.txt`](requirements-ci.txt) (the command that regenerates it is at its top). Its
+[`requirements-ci.txt`](requirements-ci.txt) (the command that regenerates it is at its top; see
+[Dependency updates](../docs/dependency-updates.md#nutrition-ci-lock-refresh-with-its-resolver) for
+when and how to refresh it). Its
 checkout leaves out `eval/sets`, `eval/drafts` and `eval/results`, so it skips the few-shot overlap
 test, which reads every frozen set. Tests that need the local catalog use a synthetic one in
 `tests/fixtures` or skip.

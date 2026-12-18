@@ -1,10 +1,21 @@
-# Dependabot version updates: weekly, grouped, a few pull requests at a time.
+# Dependabot version updates: grouped, few pull requests at a time.
+# The full policy, including how security advisories are tracked and when the
+# ignore rule below is reviewed, is in docs/dependency-updates.md.
 #
-# - Minor and patch updates arrive as one grouped pull request per directory;
-#   major updates arrive one per package, so breaking changes are reviewed alone.
-# - A release must be a week old (two weeks for a major) before it is proposed.
-# - Dependabot alerts and security updates are repository settings; this file
-#   does not turn them on.
+# - This file configures version updates only. Dependabot alerts and
+#   Dependabot security updates are repository settings that this file does
+#   not turn on; do not assume they are on. Check the repository's security
+#   settings.
+# - If security updates are turned on: an ignore rule here may also stop
+#   Dependabot from proposing a security fix inside the ignored range. That is
+#   why there is only one, it is narrow, and it has a review trigger. Check
+#   any advisory for an ignored package by hand.
+# - Framework packages (Next.js, React and their types) never share a pull
+#   request with routine updates, and framework majors never share one with
+#   framework minor and patch releases.
+# - A release must be a week old (two weeks for a major) before it is
+#   proposed. GitHub documents this waiting period as applying to version
+#   updates only.
 # - Merging an update under rag/ makes Render rebuild and redeploy the RAG
 #   service. Review those like any production change.
 version: 2
@@ -16,17 +27,72 @@ updates:
       day: monday
       time: '06:00'
       timezone: America/Chicago
-    open-pull-requests-limit: 5
+    # Room for the framework and routine groups plus two other updates.
+    open-pull-requests-limit: 4
     cooldown:
       default-days: 7
       semver-major-days: 14
     commit-message:
       prefix: deps(web)
+    ignore:
+      # The runtime is Node 24 (.nvmrc, used by CI). Types for a newer Node
+      # describe APIs the runtime does not have; 24.x updates still arrive.
+      # Review when .nvmrc changes, and by 2027-06-30 at the latest.
+      - dependency-name: '@types/node'
+        versions: ['>=25.0.0']
     groups:
+      # Upgraded together and apart from routine updates: react and react-dom
+      # must match, and Next.js declares which React it supports. Minor and
+      # patch releases (where framework security fixes usually land) are kept
+      # apart from majors, so a pending major never holds them back.
+      web-framework:
+        patterns:
+          - next
+          - '@next/*'
+          - eslint-config-next
+          - react
+          - react-dom
+          - '@types/react'
+          - '@types/react-dom'
+        update-types: [minor, patch]
+      web-framework-major:
+        patterns:
+          - next
+          - '@next/*'
+          - eslint-config-next
+          - react
+          - react-dom
+          - '@types/react'
+          - '@types/react-dom'
+        update-types: [major]
+      # The test toolchain is upgraded together: @testing-library/jest-dom 8
+      # requires vitest 5 (peer dependency), so a major of either alone fails
+      # `npm install`. Their minor and patch releases go with the routine group.
+      web-test-toolchain-major:
+        patterns:
+          - vitest
+          - '@vitest/*'
+          - '@testing-library/*'
+          - '@vitejs/plugin-react'
+          - jsdom
+        update-types: [major]
       web-minor-and-patch:
         patterns: ['*']
+        exclude-patterns:
+          - next
+          - '@next/*'
+          - eslint-config-next
+          - react
+          - react-dom
+          - '@types/react'
+          - '@types/react-dom'
         update-types: [minor, patch]
+    # Any other major update arrives on its own, so a breaking change is
+    # reviewed alone.
 
+  # Version updates paused until rag/ has a dependency lock: its requirements
+  # files hold only lower bounds, so these updates would raise bounds without
+  # changing what gets installed. Re-enable when the lock lands.
   - package-ecosystem: pip
     directory: /rag
     schedule:
@@ -34,40 +100,30 @@ updates:
       day: monday
       time: '06:00'
       timezone: America/Chicago
-    open-pull-requests-limit: 3
-    cooldown:
-      default-days: 7
-      semver-major-days: 14
+    open-pull-requests-limit: 0
     commit-message:
       prefix: deps(rag)
-    groups:
-      rag-minor-and-patch:
-        patterns: ['*']
-        update-types: [minor, patch]
 
+  # Version updates paused: requirements-ci.txt is a lock compiled by
+  # `uv pip compile` (the command is at its top). Dependabot edits pinned
+  # lines one at a time without re-resolving, so it proposed pins that other
+  # pins rule out. The lock is refreshed with its resolver instead (see
+  # docs/dependency-updates.md). No ignore rules, so nothing here hides a fix.
   - package-ecosystem: pip
     directory: /nutrition
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '06:00'
       timezone: America/Chicago
-    open-pull-requests-limit: 3
-    cooldown:
-      default-days: 7
-      semver-major-days: 14
+    open-pull-requests-limit: 0
     commit-message:
       prefix: deps(nutrition)
-    groups:
-      nutrition-minor-and-patch:
-        patterns: ['*']
-        update-types: [minor, patch]
 
+  # Actions are pinned by commit SHA; monthly keeps the pins current.
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '06:00'
       timezone: America/Chicago
     open-pull-requests-limit: 2

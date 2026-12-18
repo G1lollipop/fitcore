@@ -10,6 +10,7 @@
 - [Nutrition v2](../nutrition/README.md) — model selection, held-out results and [production serving](../nutrition/serve/README.md).
 - [Nutrition v2 plan](./nutrition-model-v2-plan.md) — research plan and evaluation scope.
 - [Supabase operations](./supabase-operations.md) — database access, migrations, and operational limits.
+- [Dependency updates](./dependency-updates.md) — Dependabot groups and limits, tracking security advisories, ignored version ranges, and refreshing the Nutrition CI lock.
 
 ## Evaluation and ML workflow
 
