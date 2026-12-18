@@ -15,7 +15,6 @@ interface ChatHeaderProps {
   onSwitchConversation: (cid: string) => void
   onStartNewChat: () => void
   rightControls?: ReactNode
-  compact?: boolean
 }
 
 export function ChatHeader({
@@ -25,26 +24,15 @@ export function ChatHeader({
   onSwitchConversation,
   onStartNewChat,
   rightControls,
-  compact = false,
 }: ChatHeaderProps) {
   const t = useT()
   return (
-    <div
-      className={cn(
-        'flex items-center gap-3 border-b border-border/50 shrink-0 bg-background/60 backdrop-blur-xl',
-        compact ? 'px-3 py-2.5' : 'px-4 py-3.5'
-      )}
-    >
-      <div
-        className={cn(
-          'relative flex items-center justify-center rounded-xl bg-gradient-to-br from-primary/25 to-accent/20 shadow-sm shrink-0 overflow-hidden text-primary',
-          compact ? 'w-7 h-7' : 'w-9 h-9'
-        )}
-      >
-        <CoachAvatar size={compact ? 20 : 24} />
+    <div className="flex shrink-0 items-center gap-3 border-b border-border/50 bg-background/60 px-4 py-3.5 backdrop-blur-xl">
+      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-primary/25 to-accent/20 text-primary shadow-sm">
+        <CoachAvatar size={24} />
       </div>
 
-      <div className={cn('flex-1 min-w-0 flex flex-col', compact ? 'gap-0.5' : 'gap-1')}>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-center gap-2">
           <p className="text-sm font-semibold text-foreground leading-none">{t.aiChat.coach}</p>
           <span className="relative flex h-2 w-2">
@@ -82,24 +70,17 @@ export function ChatHeader({
               />
             </div>
           ) : (
-            <span className="text-[11px] text-muted-foreground">
-              {compact ? t.aiChat.loadingShort : t.aiChat.loading}
-            </span>
+            <span className="text-[11px] text-muted-foreground">{t.aiChat.loading}</span>
           )}
 
           <button
             type="button"
             onClick={onStartNewChat}
             disabled={isTyping}
-            className={cn(
-              'shrink-0 inline-flex items-center justify-center rounded-lg border border-border/60',
-              'bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground hover:border-primary/30',
-              'transition-colors disabled:opacity-50',
-              compact ? 'h-6 w-6' : 'h-7 w-7'
-            )}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-secondary/50 text-muted-foreground transition-colors hover:border-primary/30 hover:bg-secondary hover:text-foreground disabled:opacity-50"
             aria-label={t.aiChat.newSession}
           >
-            <MessageSquarePlus size={compact ? 13 : 15} />
+            <MessageSquarePlus size={15} />
           </button>
         </div>
       </div>

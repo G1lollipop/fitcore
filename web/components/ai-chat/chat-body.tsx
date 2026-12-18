@@ -19,7 +19,6 @@ interface ChatBodyProps {
   setInput: (v: string) => void
   onSend: (text: string) => void
   bottomRef: RefObject<HTMLDivElement | null>
-  inputRef: RefObject<HTMLInputElement | null>
 }
 
 export function ChatBody({
@@ -29,7 +28,6 @@ export function ChatBody({
   setInput,
   onSend,
   bottomRef,
-  inputRef,
 }: ChatBodyProps) {
   const showWaiting = isTyping && !messages.some((m) => m.isStreaming)
   const showStarters = !isTyping && messages.filter((m) => m.role === 'user').length === 0
@@ -66,7 +64,6 @@ export function ChatBody({
         setInput={setInput}
         onSend={onSend}
         isTyping={isTyping}
-        inputRef={inputRef}
       />
     </>
   )

@@ -1,7 +1,6 @@
 'use client'
 
 import { Loader2, Send } from 'lucide-react'
-import { type RefObject } from 'react'
 import { useT } from '@/lib/i18n/provider'
 
 interface ChatInputProps {
@@ -9,13 +8,12 @@ interface ChatInputProps {
   setInput: (v: string) => void
   onSend: (text: string) => void
   isTyping: boolean
-  inputRef: RefObject<HTMLInputElement | null>
 }
 
 /**
  * Suggestion chips, text input, and send button.
  */
-export function ChatInput({ input, setInput, onSend, isTyping, inputRef }: ChatInputProps) {
+export function ChatInput({ input, setInput, onSend, isTyping }: ChatInputProps) {
   const t = useT()
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -44,7 +42,6 @@ export function ChatInput({ input, setInput, onSend, isTyping, inputRef }: ChatI
       <div className="flex shrink-0 items-center gap-2 bg-background px-3 pb-3 pt-1">
         <div className="relative flex-1">
           <input
-            ref={inputRef}
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
