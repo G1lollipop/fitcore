@@ -151,6 +151,44 @@ describe('nutrition API response validation', () => {
     await expect(fetchNutritionApi('sandwich')).rejects.toThrow('invalid response')
   })
 
+  it('accepts a zero estimate from v1 and keeps only its four numbers', async () => {
+    vi.stubEnv('NUTRITION_V2_URL', undefined)
+    const reply = { calories: 0, protein: 0, carbs: 0, fat: 0, model: 'qwen2.5-3b', extra: true }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(reply))))
+    expect(await fetchNutritionApi('a glass of water')).toEqual({
+      calories: 0,
+      protein: 0,
+      carbs: 0,
+      fat: 0,
+    })
+  })
+
+  it('accepts a zero v2 estimate but rejects v2 replies with unknown properties', async () => {
+    stubV2()
+    const zeros = { status: 'ok', calories: 0, protein: 0, carbs: 0, fat: 0 }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(zeros))))
+    expect(await fetchNutritionApi('black coffee')).toEqual({
+      calories: 0,
+      protein: 0,
+      carbs: 0,
+      fat: 0,
+      nutritionSource: 'gemma-v2',
+    })
+
+    for (const reply of [
+      { ...zeros, calories: 350, model_version: 'p6' },
+      { status: 'unknown', reason: 'no match' },
+      { status: 'ok', calories: 350, protein: 25, carbs: 35, fat: '12' },
+      null,
+      [zeros],
+    ]) {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(reply))))
+      await expect(fetchNutritionApi('sandwich'), JSON.stringify(reply)).rejects.toThrow(
+        'invalid response'
+      )
+    }
+  })
+
   it('does not follow a redirect or expose the endpoint in request errors', async () => {
     stubV2()
     const fetchMock = vi.fn().mockRejectedValue(new TypeError('fetch failed for https://secret.modal.run'))

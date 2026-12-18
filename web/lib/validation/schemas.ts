@@ -11,8 +11,11 @@ import { ActionError } from '@/lib/errors';
  * the database.
  */
 
-/** Non-negative, finite macro/quantity with a generous sanity ceiling. */
-const macro = z.number().finite().min(0).max(100_000);
+/**
+ * Non-negative macro/quantity with a generous sanity ceiling. `z.number()`
+ * already rejects NaN and ±Infinity (zod 4), so no separate finite check.
+ */
+const macro = z.number().min(0).max(100_000);
 
 export const dietLogInputSchema = z.object({
   // id / logged_at are server-managed in some paths; keep them lenient.

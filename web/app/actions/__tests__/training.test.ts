@@ -493,4 +493,93 @@ describe('finishTrainingSession', () => {
     expect(await finishTrainingSession(atLimits)).toEqual(saved(3))
     expect(mocks.rpc.mock.calls[0][1].p_sets).toHaveLength(200)
   })
+
+  it('accepts the same id formats as before and rejects malformed ones', async () => {
+    fakeDatabase()
+    const invalid = { success: false, error: 'VALIDATION_FAILED' }
+    // A device id from crypto.randomUUID(), an upper-case id, and an 8-4-4-4-12 hex id
+    // without RFC version digits: all were accepted before the zod 4 upgrade.
+    for (const id of [
+      crypto.randomUUID(),
+      '2B1D6F0E-3C4A-4B5D-9E8F-7A6B5C4D3E2F',
+      '2b1d6f0e-3c4a-0b5d-0e8f-7a6b5c4d3e2f',
+    ]) {
+      expect(await finishTrainingSession({ ...input, requestId: id, planId: id })).toEqual({
+        success: true,
+        workoutLogId: id,
+        revision: 3,
+      })
+    }
+    for (const id of [
+      '2b1d6f0e3c4a4b5d9e8f7a6b5c4d3e2f',
+      '{2b1d6f0e-3c4a-4b5d-9e8f-7a6b5c4d3e2f}',
+      '',
+    ]) {
+      expect(await finishTrainingSession({ ...input, requestId: id })).toEqual(invalid)
+    }
+    expect(await finishTrainingSession({ ...input, startedAt: '2026-07-08T04:00:00Z' })).toEqual(
+      saved(3)
+    )
+    for (const startedAt of ['2026-07-08T04:00:00+02:00', '2026-07-08']) {
+      expect(await finishTrainingSession({ ...input, startedAt })).toEqual(invalid)
+    }
+  })
+
+  it('checks every set value at its bounds', async () => {
+    fakeDatabase()
+    const withSets = (completedSets: unknown[]) =>
+      ({ ...input, exercises: [{ name: 'Bench Press', completedSets }] }) as FinishTrainingInput
+    expect(
+      await finishTrainingSession(
+        withSets([
+          { setNumber: 1000, weightKg: 2000, reps: 10_000 },
+          { setNumber: 1, weightKg: 0, reps: 0 },
+          { setNumber: 2, weightKg: null, reps: null },
+        ])
+      )
+    ).toEqual(saved(3))
+    expect(mocks.rpc).toHaveBeenCalledTimes(1)
+
+    const set = { setNumber: 1, weightKg: 60, reps: 5 }
+    for (const bad of [
+      { ...set, setNumber: 0 },
+      { ...set, setNumber: 1001 },
+      { ...set, setNumber: 1.5 },
+      { ...set, weightKg: -1 },
+      { ...set, weightKg: 2000.5 },
+      { ...set, weightKg: Infinity },
+      { ...set, weightKg: '60' },
+      { ...set, reps: 10_001 },
+      { ...set, reps: 2.5 },
+      { setNumber: 1, reps: 5 },
+    ]) {
+      expect(await finishTrainingSession(withSets([bad])), JSON.stringify(bad)).toEqual({
+        success: false,
+        error: 'VALIDATION_FAILED',
+      })
+    }
+    expect(mocks.rpc).toHaveBeenCalledTimes(1)
+  })
+
+  it('passes only known fields to the database', async () => {
+    fakeDatabase()
+    const withExtras = {
+      ...input,
+      userId: 'someone-else',
+      exercises: [
+        {
+          name: 'Bench Press',
+          notes: 'felt heavy',
+          completedSets: [{ setNumber: 1, weightKg: 60, reps: 10, rpe: 9 }],
+        },
+      ],
+    } as unknown as FinishTrainingInput
+
+    expect(await finishTrainingSession(withExtras)).toEqual(saved(3))
+    const args = mocks.rpc.mock.calls[0][1]
+    expect(args.p_user_id).toBe('user-1')
+    expect(args.p_sets).toEqual([
+      { exercise_name: 'Bench Press', set_number: 1, weight_kg: 60, reps: 10 },
+    ])
+  })
 })

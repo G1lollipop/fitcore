@@ -16,12 +16,10 @@ type UserSettingsUpdate = Database['public']['Tables']['user_settings']['Update'
  */
 const calorieTarget = z
   .number()
-  .finite()
   .min(800, ActionError.CALORIE_TARGET_INVALID)
   .max(10_000, ActionError.CALORIE_TARGET_INVALID);
 const macroTarget = z
   .number()
-  .finite()
   .min(0, ActionError.MACRO_TARGET_INVALID)
   .max(2_000, ActionError.MACRO_TARGET_INVALID);
 
