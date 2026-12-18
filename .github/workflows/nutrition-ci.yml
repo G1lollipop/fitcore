@@ -1,0 +1,66 @@
+# Per-PR nutrition gate: ruff lint + pytest on CPU. No GPU, no model calls and
+# no secrets. The ruff format check is not enforced yet: three files are not
+# formatted, and repository-wide formatting is deferred.
+#
+# The checkout leaves out the frozen evaluation data (eval/sets, eval/drafts,
+# eval/results), so CI never reads evaluation cases or per-case results. Tests
+# that need the locally built catalog run on a synthetic fixture or skip.
+#
+# Lives at the REPO ROOT because GitHub Actions only runs workflows from
+# .github/workflows/ at the root. All steps run inside nutrition/ via
+# defaults.run.working-directory.
+name: Nutrition CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['nutrition/**', '.github/workflows/nutrition-ci.yml']
+  push:
+    branches: [main]
+    paths: ['nutrition/**', '.github/workflows/nutrition-ci.yml']
+
+concurrency:
+  group: nutrition-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  nutrition:
+    name: Nutrition (ruff · pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: nutrition
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            /nutrition/
+            !/nutrition/eval/sets/
+            !/nutrition/eval/drafts/
+            !/nutrition/eval/results/
+          sparse-checkout-cone-mode: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          # The Modal serving image (serve/p6_modal.py) runs Python 3.12.
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: nutrition/requirements-ci.txt
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements-ci.txt
+          pip check
+
+      - name: Ruff lint
+        run: ruff check .
+
+      - name: Pytest
+        # This test reads every frozen evaluation set, which the checkout leaves out.
+        run: pytest -q --deselect tests/test_fewshot.py::test_fewshot_examples_are_not_eval_phrases

@@ -207,6 +207,13 @@ set stores the sampled example ids and a hash, and a script downloads the rows.
 
 On the Windows dev machine, add `-p no:cacheprovider --basetemp=<a new temp path>` to pytest.
 
+CI ([`nutrition-ci.yml`](../.github/workflows/nutrition-ci.yml)) runs `ruff check .` and pytest on
+Python 3.12, the Modal image's version, with the versions pinned in
+[`requirements-ci.txt`](requirements-ci.txt) (the command that regenerates it is at its top). Its
+checkout leaves out `eval/sets`, `eval/drafts` and `eval/results`, so it skips the few-shot overlap
+test, which reads every frozen set. Tests that need the local catalog use a synthetic one in
+`tests/fixtures` or skip.
+
 ## Layout
 
 | Path | Contents |
