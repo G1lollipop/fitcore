@@ -14,15 +14,12 @@ export const ActionError = {
   AI_PARSE_EMPTY: 'AI_PARSE_EMPTY',
   /** Every AI model (or the nutrition model) was out of quota, unavailable, or too slow. */
   AI_UNAVAILABLE: 'AI_UNAVAILABLE',
-  DB_QUERY_FAILED: 'DB_QUERY_FAILED',
   DB_INSERT_FAILED: 'DB_INSERT_FAILED',
   DB_UPDATE_FAILED: 'DB_UPDATE_FAILED',
   DB_DELETE_FAILED: 'DB_DELETE_FAILED',
   RECORD_NOT_FOUND: 'RECORD_NOT_FOUND',
-  TODAY_RECORD_NOT_FOUND: 'TODAY_RECORD_NOT_FOUND',
   ORIGINAL_RECORD_GONE: 'ORIGINAL_RECORD_GONE',
   PLAN_NOT_FOUND: 'PLAN_NOT_FOUND',
-  EXERCISE_NOT_FOUND: 'EXERCISE_NOT_FOUND',
   SAVE_FAILED: 'SAVE_FAILED',
   /** A different version of the same record is already stored; nothing was overwritten. */
   SAVE_CONFLICT: 'SAVE_CONFLICT',
