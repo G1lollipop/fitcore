@@ -439,6 +439,39 @@ describe('finishTrainingSession', () => {
     expect(mocks.rpc).not.toHaveBeenCalled()
   })
 
+  it('checks the set limit on every exercise and leaves other bad input to the schema', async () => {
+    const invalid = { success: false, error: 'VALIDATION_FAILED' }
+    let reads = 0
+    const lastTooLong = [
+      ...Array.from({ length: 99 }, () => ({ name: 'Plank', completedSets: [] })),
+      {
+        name: 'Bench Press',
+        completedSets: Array.from(
+          { length: 201 },
+          (_, i) =>
+            new Proxy(
+              { setNumber: i + 1, weightKg: 60, reps: 5 },
+              { get: (target, key, receiver) => (reads++, Reflect.get(target, key, receiver)) }
+            )
+        ),
+      },
+    ]
+    expect(await finishTrainingSession({ ...input, exercises: lastTooLong })).toEqual(invalid)
+    // Rejected by the length check, before any set was validated.
+    expect(reads).toBe(0)
+
+    // Not lists at all: the guard lets them through and the schema rejects them as before.
+    const notLists = [
+      null,
+      { ...input, exercises: 'Bench Press' },
+      { ...input, exercises: [{ name: 'Bench Press', completedSets: null }] },
+    ]
+    for (const value of notLists) {
+      expect(await finishTrainingSession(value as unknown as FinishTrainingInput)).toEqual(invalid)
+    }
+    expect(mocks.rpc).not.toHaveBeenCalled()
+  })
+
   it('still accepts lists at the limits', async () => {
     fakeDatabase()
     const fullExercise = {
