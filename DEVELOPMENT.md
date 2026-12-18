@@ -13,7 +13,7 @@ Use this guide for local setup and operations. See [web/README.md](web/README.md
 
 ## Requirements and local setup
 
-Requirements: Node.js 20+, npm, Python 3.11, Supabase credentials, and a Google AI Studio key for live AI features.
+Requirements: Node.js 24 (the version in [`.nvmrc`](./.nvmrc), which Web CI also uses; `nvm use` or `fnm use` picks it up), npm, Python 3.11, Supabase credentials, and a Google AI Studio key for live AI features.
 
 Start RAG before the frontend when local evidence retrieval is needed. The local RAG vector-store default is Chroma.
 

@@ -6,15 +6,18 @@
 # Lives at the REPO ROOT because GitHub Actions only runs workflows from
 # .github/workflows/ at the root. All steps run inside web/ via
 # defaults.run.working-directory.
+#
+# Node comes from the repo-root .nvmrc, the same file local development uses.
+# It does not set Vercel's runtime, which follows the Vercel project settings.
 name: Web CI
 
 on:
   pull_request:
     branches: [main]
-    paths: ['web/**', '.github/workflows/web-ci.yml']
+    paths: ['web/**', '.nvmrc', '.github/workflows/web-ci.yml']
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/web-ci.yml']
+    paths: ['web/**', '.nvmrc', '.github/workflows/web-ci.yml']
 
 concurrency:
   group: web-ci-${{ github.ref }}
@@ -38,7 +41,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version-file: .nvmrc
           cache: 'npm'
           cache-dependency-path: web/package-lock.json
 
@@ -97,7 +100,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version-file: .nvmrc
           cache: 'npm'
           cache-dependency-path: web/package-lock.json
 
