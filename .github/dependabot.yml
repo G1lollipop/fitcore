@@ -1,10 +1,17 @@
-# Dependabot version updates: weekly, grouped, a few pull requests at a time.
+# Dependabot version updates: grouped, few pull requests at a time.
 #
-# - Minor and patch updates arrive as one grouped pull request per directory;
-#   major updates arrive one per package, so breaking changes are reviewed alone.
+# - Routine minor and patch updates arrive as one grouped pull request per
+#   directory. Framework packages (Next.js, React and their types) have their
+#   own group, so a framework upgrade is never mixed into routine updates.
+#   Other major updates arrive one per package, so breaking changes are
+#   reviewed alone.
 # - A release must be a week old (two weeks for a major) before it is proposed.
+#   This waiting period does not apply to security updates.
 # - Dependabot alerts and security updates are repository settings; this file
-#   does not turn them on.
+#   does not turn them on. Security updates are not grouped here and have their
+#   own fixed limit, so open-pull-requests-limit does not hold them back. The
+#   ignore rules below are deliberately narrow (exact packages and version
+#   ranges that cannot be installed here), and alerts are shown regardless.
 # - Merging an update under rag/ makes Render rebuild and redeploy the RAG
 #   service. Review those like any production change.
 version: 2
@@ -16,17 +23,53 @@ updates:
       day: monday
       time: '06:00'
       timezone: America/Chicago
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
     cooldown:
       default-days: 7
       semver-major-days: 14
     commit-message:
       prefix: deps(web)
+    ignore:
+      # The runtime is Node 24 (.nvmrc, used by CI). Types for a newer Node
+      # describe APIs the runtime does not have. Raise this with .nvmrc.
+      - dependency-name: '@types/node'
+        versions: ['>=25.0.0']
     groups:
+      # Upgraded together and on their own: react and react-dom must match, and
+      # Next.js declares which React it supports. Includes major updates.
+      web-framework:
+        patterns:
+          - next
+          - '@next/*'
+          - eslint-config-next
+          - react
+          - react-dom
+          - '@types/react'
+          - '@types/react-dom'
+      # @testing-library/jest-dom 8 requires vitest 5 (peer dependency), so a
+      # major of either alone fails `npm install`. Propose those majors together.
+      web-test-runner-major:
+        patterns:
+          - vitest
+          - '@vitest/*'
+          - '@testing-library/jest-dom'
+        update-types: [major]
       web-minor-and-patch:
         patterns: ['*']
+        exclude-patterns:
+          - next
+          - '@next/*'
+          - eslint-config-next
+          - react
+          - react-dom
+          - '@types/react'
+          - '@types/react-dom'
         update-types: [minor, patch]
 
+  # Version updates paused until rag/ has a dependency lock: its requirements
+  # files hold only lower bounds, so these updates would raise bounds without
+  # changing what gets installed. Security updates are unaffected (separate
+  # limit). Re-enable when the constraints files land.
   - package-ecosystem: pip
     directory: /rag
     schedule:
@@ -34,40 +77,58 @@ updates:
       day: monday
       time: '06:00'
       timezone: America/Chicago
-    open-pull-requests-limit: 3
-    cooldown:
-      default-days: 7
-      semver-major-days: 14
+    open-pull-requests-limit: 0
     commit-message:
       prefix: deps(rag)
-    groups:
-      rag-minor-and-patch:
-        patterns: ['*']
-        update-types: [minor, patch]
 
+  # requirements-ci.txt is compiled by `uv pip compile` from requirements.txt.
+  # Dependabot bumps each pinned line on its own without re-resolving, so it can
+  # propose a pin that another pinned package rules out. Local-only subproject
+  # (CI and evaluation, not deployed): monthly is enough.
   - package-ecosystem: pip
     directory: /nutrition
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '06:00'
       timezone: America/Chicago
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 2
+    # Leave the lower bounds in requirements.txt alone when they already allow
+    # the new release; only the compiled pins change.
+    versioning-strategy: increase-if-necessary
     cooldown:
       default-days: 7
       semver-major-days: 14
     commit-message:
       prefix: deps(nutrition)
+    ignore:
+      # Upper bounds declared by fastembed 0.9.1 (retrieval embeddings). A pin
+      # past them cannot be installed. Revisit when fastembed is upgraded.
+      - dependency-name: huggingface-hub
+        versions: ['>=2.0']
+      - dependency-name: loguru
+        versions: ['>=0.8']
+      - dependency-name: tokenizers
+        versions: ['>=1.0']
+      - dependency-name: pillow
+        versions: ['>=14.0']
+      - dependency-name: mmh3
+        versions: ['>=6.0']
+      - dependency-name: py-rust-stemmers
+        versions: ['>=0.2']
+      - dependency-name: tqdm
+        versions: ['>=5']
+      - dependency-name: requests
+        versions: ['>=3']
     groups:
       nutrition-minor-and-patch:
         patterns: ['*']
         update-types: [minor, patch]
 
+  # Actions are pinned by commit SHA; monthly keeps the pins current.
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: '06:00'
       timezone: America/Chicago
     open-pull-requests-limit: 2
