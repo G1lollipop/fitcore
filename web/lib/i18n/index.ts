@@ -3,7 +3,7 @@ import type { Language } from './config'
 
 export type { Dictionary } from './dictionaries/en'
 export type { Language } from './config'
-export { LANGUAGES, DEFAULT_LANGUAGE, HTML_LANG, isLanguage } from './config'
+export { DEFAULT_LANGUAGE } from './config'
 
 const DICTIONARIES: Record<Language, Dictionary> = { en }
 
