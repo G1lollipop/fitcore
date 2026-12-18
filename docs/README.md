@@ -18,8 +18,9 @@
 | --- | --- | --- |
 | Production web app | Next.js 16 frontend, server actions, AI clients, Supabase migrations & DB tests | `web/app/`, `web/components/`, `web/hooks/`, `web/lib/ai/`, `web/supabase/` |
 | Production RAG service | FastAPI retrieval & chat service (`app/ingest/` holds reusable library helpers) | `rag/app/`, `rag/backend_api.py` |
-| Production nutrition serving (v2) | Deployed Modal vLLM + BGE embedding worker (`serve.p6_modal`) | `nutrition/serve/p6_modal.py`, `nutrition/serve/p6_embed.py` |
-| Offline ML pipelines & CLI tools | Catalog building, training, retrieval/ingest CLIs, historical experiments | `nutrition/{common,data,pipeline,train}/`, `nutrition/serve/{bakeoff_modal,r8_*}.py`, `rag/scripts/` |
+| Production nutrition entrypoint (v2) | Deployed Modal vLLM + BGE embedding worker (`serve.p6_modal`) | `nutrition/serve/p6_modal.py`, `nutrition/serve/p6_embed.py` |
+| Shared nutrition inference infrastructure | Used by both `serve.p6_modal` (`pipeline.retrieve.Retriever`, `pipeline.inference.predict`, `data.foods.BUILD_DIR`) and offline ML workflows | `nutrition/pipeline/`, `nutrition/data/foods.py` |
+| Offline ML workflows, CLIs & historical research | Catalog building, training, ingest/maintenance CLIs, and non-deployed Modal research runners | `nutrition/{common,train}/`, remaining `nutrition/data/`, `nutrition/serve/{bakeoff_modal,r8_*}.py`, `rag/scripts/` |
 | Evaluation & archives | Offline harnesses, aggregate reports, historical UI design docs | `web/lib/ai/eval/`, `nutrition/eval/`, `rag/eval/`, `docs/archive/` |
 
 ## Evaluation and ML workflow
