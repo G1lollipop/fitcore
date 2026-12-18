@@ -16,7 +16,7 @@ export interface EmptyStateProps {
    * `inset`  — slimmer card with a 20px icon, for empty states *inside*
    *            another card (e.g. "no meals today" inside Nutrition).
    * `inline` — text-only single-line message, for tight spots (e.g. an
-   *            empty list cell inside a wizard step).
+   *            empty list cell).
    */
   size?: 'hero' | 'inset' | 'inline'
   /** Optional CTA / footnote rendered below the description. */
@@ -31,7 +31,7 @@ export interface EmptyStateProps {
  * Three sizes (`hero` | `inset` | `inline`) cover the audit findings:
  *   • `hero`   — section-level, like "No workout plans yet"
  *   • `inset`  — card-level, like the nutrition timeline's "no meals" card
- *   • `inline` — terse line, like wizard step warnings
+ *   • `inline` — terse line, like an empty list cell
  *
  * Animates in with the same `[0.16, 1, 0.3, 1]` ease as the rest of the
  * Calm Athletic surfaces.

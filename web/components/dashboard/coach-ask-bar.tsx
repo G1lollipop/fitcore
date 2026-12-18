@@ -13,8 +13,8 @@ interface CoachAskBarProps {
 /**
  * Slim AI coach entry for the home tab. The coach is the *secondary* surface
  * (logging is the protagonist), so this is a single tappable row that opens the
- * coach rather than a full input card. The floating action dock + the coach
- * widget own the actual conversation UI.
+ * coach rather than a full input card. The coach widget owns the actual
+ * conversation UI.
  */
 export function CoachAskBar({ className }: CoachAskBarProps) {
   const t = useT()

@@ -20,12 +20,12 @@ interface AIChatWidgetProps {
  *   • Open/close state (sharable across the app)         → `useCoach`
  *   • Right-docked desktop / full-sheet mobile panel    → `<ChatWindow>`
  *
- * Opening is driven by `CoachProvider` (the home hero + action dock), and the
+ * Opening is driven by `CoachProvider` (the home coach bar), and the
  * panel auto-sends any prompt queued by the surface that opened it.
  */
 export function AIChatWidget({ userId }: AIChatWidgetProps) {
-  // Open/closed state now lives in CoachProvider so the home hero, the action
-  // dock and suggestion chips can all open the coach (and queue a prompt).
+  // Open/closed state lives in CoachProvider so the home coach bar can open the
+  // coach (and queue a prompt).
   const { isOpen, close, consumePrompt } = useCoach()
   const [input, setInput] = useState('')
 

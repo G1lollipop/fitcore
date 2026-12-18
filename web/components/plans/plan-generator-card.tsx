@@ -12,15 +12,15 @@ import { tError } from '@/lib/i18n'
 interface PlanGeneratorCardProps {
   /** Called after a plan is generated (and set current) so the list refreshes. */
   onGenerated: () => void
-  /** Secondary affordance: open the manual wizard. */
+  /** Secondary affordance: open the manual plan editor. */
   onManual: () => void
 }
 
 /**
- * Primary CTA for the Plans tab: an AI-first plan builder. The user describes
- * their goal in one line and the coach produces a full structured plan
- * (`generateWorkoutPlan`), which is then set as the current plan. The manual
- * wizard is demoted to a secondary text link.
+ * AI-first plan builder shown in the home plan section when there is no active
+ * plan. The user describes their goal in one line and the coach produces a full
+ * structured plan (`generateWorkoutPlan`), which is then set as the current
+ * plan. The manual editor (`PlanEditor`) is a secondary text link.
  */
 export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardProps) {
   const t = useT()

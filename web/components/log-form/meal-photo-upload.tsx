@@ -108,9 +108,9 @@ function ConfidenceBadge({ value, t }: { value: number; t: Dictionary }) {
 }
 
 /**
- * Meal-photo FAB with the "async parse + smart preview" flow:
+ * Meal-photo upload with the "async parse + smart preview" flow:
  *
- *   FAB click → file picker
+ *   camera button (home Quick Log bar) → file picker
  *     ↓ (immediate, no dialog)
  *   Loading toast "Recognizing…"
  *     ↓ background parse via Gemini
@@ -323,7 +323,7 @@ export function MealPhotoUpload({ onSuccess }: Props) {
     [processPhoto]
   );
 
-  // Expose the picker to the unified action dock instead of a standalone FAB.
+  // Expose the picker so the home Quick Log bar's camera button can open it.
   useEffect(() => {
     registerOpener(() => fileInputRef.current?.click());
     return () => registerOpener(null);
@@ -425,7 +425,7 @@ export function MealPhotoUpload({ onSuccess }: Props) {
 
   return (
     <>
-      {/* Picker is triggered by the unified action dock via MealPhotoProvider. */}
+      {/* Picker is opened by the home Quick Log bar via MealPhotoProvider. */}
       <input
         ref={fileInputRef}
         type="file"

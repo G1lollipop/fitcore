@@ -1,6 +1,6 @@
 /**
  * Macro / calorie aggregation shared by the Record tab's trend charts and
- * weekly summary. Pure and easy to unit-test.
+ * Today's meal timeline. Pure and easy to unit-test.
  */
 
 export interface DietLogLike {

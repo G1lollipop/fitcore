@@ -275,8 +275,6 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                     value={formData.age}
                     onChange={(value) => updateFormData("age", value)}
                     placeholder={t.onboarding.agePlaceholder}
-                    min={10}
-                    max={100}
                   />
                 </div>
               </div>
@@ -296,8 +294,6 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                     onChange={(value) => updateFormData("height", value)}
                     placeholder={t.onboarding.heightPlaceholder}
                     unit="cm"
-                    min={100}
-                    max={250}
                   />
 
                   <NumberField
@@ -306,8 +302,6 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                     onChange={(value) => updateFormData("weight", value)}
                     placeholder={t.onboarding.weightPlaceholder}
                     unit="kg"
-                    min={30}
-                    max={300}
                   />
                 </div>
               </div>
@@ -463,16 +457,12 @@ function NumberField({
   onChange,
   placeholder,
   unit,
-  min,
-  max,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
   placeholder: string
   unit?: string
-  min?: number
-  max?: number
 }) {
   return (
     <div>

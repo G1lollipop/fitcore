@@ -29,10 +29,10 @@ const AIChatWidget = dynamic(
 )
 
 /**
- * Meal-photo FAB — opens a dialog that captures/uploads a meal photo, runs
- * Gemini vision to estimate macros, and saves to today's diet log after the
- * user confirms. Lazy because the dialog + image-compress code is only
- * needed when the user clicks the FAB.
+ * Meal-photo upload — opened from the camera button in the home Quick Log bar;
+ * runs Gemini vision to estimate macros and saves to today's diet log after the
+ * user confirms. Lazy because the dialog + image-compress code is only needed
+ * once a photo is picked.
  */
 const MealPhotoUpload = dynamic(
   () => import('@/components/log-form/meal-photo-upload').then((m) => m.MealPhotoUpload),
@@ -100,8 +100,8 @@ export function DashboardClient({
   const displayName = userName || t.greeting.defaultUserName
 
   // Generic "something changed" hook: kick a non-blocking background refetch
-  // to reconcile the cache. Surfaces that already know the delta (quick-log,
-  // water) patch the cache directly and this just confirms against the server.
+  // to reconcile the cache. Surfaces that already know the delta (quick-log)
+  // patch the cache directly and this just confirms against the server.
   //
   // Also reconciles today's History caches (`['nutrition'|'workouts', today]`),
   // so an entry logged from the home Quick Log / meal photo shows up the moment
@@ -130,7 +130,7 @@ export function DashboardClient({
         active={activeNav === 'dashboard'}
         className="flex min-h-[calc(100dvh_-_12rem)] flex-col gap-2 md:min-h-0 md:gap-4"
       >
-        {/* Status first: combined today overview (calorie ring + macros/water). */}
+        {/* Status first: combined today overview (calorie ring + macros). */}
         <TodayOverview
           userId={userId}
           kcalIntake={dashboardData?.today.total_calories}

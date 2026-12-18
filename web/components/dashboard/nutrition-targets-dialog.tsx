@@ -38,8 +38,8 @@ interface FormState {
 const EMPTY: FormState = { calories: '', protein: '', carbs: '', fat: '' }
 
 /**
- * Dialog for editing the user's daily nutrition targets (calories / macros /
- * water) right where the home overview shows the matching progress. Values can
+ * Dialog for editing the user's daily nutrition targets (calories / macros)
+ * right where the home overview shows the matching progress. Values can
  * be edited by hand or recomputed from the body profile via AI (the same engine
  * onboarding uses). Replaces the standalone Diet Plan card that lived on the
  * retired Plans tab.

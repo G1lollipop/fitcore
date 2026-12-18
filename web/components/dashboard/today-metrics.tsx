@@ -4,15 +4,12 @@ import { motion } from 'framer-motion'
 import { useT } from '@/lib/i18n/provider'
 
 interface TodayMetricsProps {
-  userId?: string
   protein?: number
   proteinGoal?: number
   carbs?: number
   carbsGoal?: number
   fat?: number
   fatGoal?: number
-  /** Render without its own glass card (for the combined overview). */
-  embedded?: boolean
 }
 
 const MACRO_COLORS = {

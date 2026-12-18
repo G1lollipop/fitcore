@@ -6,7 +6,7 @@ import { getUserSettings } from '@/app/actions/onboarding'
 
 /**
  * Single cache key for the user's settings row (body profile + nutrition
- * targets + water goal). Both the Settings sheet and the Edit-targets dialog
+ * targets). Both the Settings sheet and the Edit-targets dialog
  * read from this one entry so opening either is instant once it's warm.
  */
 export const USER_SETTINGS_KEY = ['user-settings'] as const

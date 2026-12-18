@@ -37,7 +37,7 @@ interface TodayOverviewProps {
 
 /**
  * Combined "today overview" card: the calorie ring + intake/burn/minutes stats
- * and the macro/water progress bars share a single glass card (instead of two
+ * and the macro progress bars share a single glass card (instead of two
  * stacked cards). Merging them removes a card's worth of vertical chrome so the
  * home tab stays closer to one phone screen.
  */
@@ -110,7 +110,6 @@ export function TodayOverview({
           </div>
 
           <TodayMetrics
-            embedded
             protein={protein}
             proteinGoal={proteinGoal}
             carbs={carbs}
