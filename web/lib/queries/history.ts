@@ -92,30 +92,6 @@ export function useHistoryActions() {
   )
 
   /**
-   * Swap a resolved food row into place (matched by its temp placeholder id).
-   * `next === null` removes the placeholder.
-   */
-  const replaceFood = useCallback(
-    (dateStr: string, tempId: string, next: DietLogItem | null) => {
-      patchNutrition(dateStr, (logs) => {
-        const filtered = logs.filter((d) => d.id !== tempId)
-        return next ? [...filtered, next] : filtered
-      })
-    },
-    [patchNutrition]
-  )
-
-  const replaceWorkout = useCallback(
-    (dateStr: string, tempId: string, next: WorkoutLogItem | null) => {
-      patchWorkouts(dateStr, (logs) => {
-        const filtered = logs.filter((w) => w.id !== tempId)
-        return next ? [...filtered, next] : filtered
-      })
-    },
-    [patchWorkouts]
-  )
-
-  /**
    * Reconcile a resolved quick-log against a day: drop the generic pending
    * placeholder, then splice the parsed foods/workouts into their caches so the
    * items are visible (and editable) the instant the user opens History.
@@ -177,14 +153,10 @@ export function useHistoryActions() {
   )
 
   return {
-    patchNutrition,
-    patchWorkouts,
     addPendingFood,
     removeFood,
     addPendingWorkout,
     removeWorkout,
-    replaceFood,
-    replaceWorkout,
     applyResolvedQuickLog,
     invalidateDate,
   }
