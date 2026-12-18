@@ -19,10 +19,9 @@ interface MealPhotoContextValue {
 const MealPhotoContext = createContext<MealPhotoContextValue | null>(null)
 
 /**
- * Decouples the meal-photo file picker from its FAB so the unified action
- * dock can trigger it. The `MealPhotoUpload` widget still owns the picker +
- * parsing pipeline; it just registers an opener here instead of rendering
- * its own floating button.
+ * Decouples the meal-photo file picker from the button that opens it (the
+ * camera button in the home Quick Log bar). The `MealPhotoUpload` widget still
+ * owns the picker + parsing pipeline; it just registers an opener here.
  */
 export function MealPhotoProvider({ children }: { children: ReactNode }) {
   const opener = useRef<(() => void) | null>(null)

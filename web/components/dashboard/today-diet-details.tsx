@@ -14,8 +14,8 @@ interface TodayDietDetailsProps {
 
 /**
  * Inline "today's detailed diet" list shown when the home overview card is
- * expanded. Reuses the History nutrition query (`['nutrition', today]` +
- * `getNutritionByDate`) so the cache stays in sync with the History tab, and
+ * expanded. Reads the day nutrition query (`['nutrition', today]` +
+ * `getNutritionByDate`), which the logging surfaces patch optimistically, and
  * renders the editable <MealTimeline>. On any edit/delete it invalidates that
  * key and lets the parent reconcile the dashboard rings.
  */

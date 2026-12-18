@@ -12,8 +12,8 @@ interface QuickLogProviderProps {
 
 /**
  * Owns the open/close state for the floating command bar and binds the
- * global ⌘K / Ctrl+K shortcut. Mounts the modal + the mobile FAB once at
- * the shell level so any descendant trigger can call open() via context.
+ * global ⌘K / Ctrl+K shortcut. Mounts the bar once at the shell level so any
+ * descendant can call open() via context.
  */
 export function QuickLogProvider({ userId, onLogged, children }: QuickLogProviderProps) {
   const [open, setOpen] = useState(false)

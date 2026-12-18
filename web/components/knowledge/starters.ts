@@ -17,9 +17,10 @@ export interface KnowledgeTopic {
 }
 
 /**
- * Curated topic + starter-question seed for the Knowledge Exploration Center's
- * empty state. Kept as plain constants (the corpus and answers are English) so
- * the i18n dictionary only carries UI chrome.
+ * Curated topic + starter-question seed; the coach's empty state
+ * (`chat-body.tsx`) shows the first question of the first four topics. Kept as
+ * plain constants (the corpus and answers are English) so the i18n dictionary
+ * only carries UI chrome.
  */
 export const KNOWLEDGE_TOPICS: readonly KnowledgeTopic[] = [
   {

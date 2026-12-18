@@ -53,7 +53,7 @@ interface SettingsSheetProps {
 
 /**
  * Account + body profile settings. Nutrition targets are reassessed from here
- * (links to onboarding) and edited on the Plans tab.
+ * (links to onboarding) and edited in the targets dialog on Today.
  */
 export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProps) {
   const t = useT()

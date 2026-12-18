@@ -7,11 +7,10 @@ import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
 
 /**
- * React Query keys for the History page, matched to the queries in
- * `diet-day-section.tsx` (`['nutrition', dateStr]`) and
- * `workout-day-section.tsx` (`['workouts', dateStr]`). Centralised here so the
- * logging surfaces (home Quick Log, add-food, add-workout) can patch and
- * invalidate the same day the History tab reads without stringly-typed drift.
+ * React Query keys for the per-day and Record-range caches. Centralised here so
+ * the logging surfaces (home Quick Log, add-food, add-workout) and the views that
+ * read these caches patch and invalidate the same entries without
+ * stringly-typed drift.
  */
 export const nutritionKey = (dateStr: string) => ['nutrition', dateStr] as const
 export const workoutsKey = (dateStr: string) => ['workouts', dateStr] as const
@@ -94,7 +93,7 @@ export function useHistoryActions() {
   /**
    * Reconcile a resolved quick-log against a day: drop the generic pending
    * placeholder, then splice the parsed foods/workouts into their caches so the
-   * items are visible (and editable) the instant the user opens History.
+   * items are visible (and editable) the instant the user opens Record.
    */
   const applyResolvedQuickLog = useCallback(
     (dateStr: string, tempId: string, items: QuickLogResult[]) => {

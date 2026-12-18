@@ -37,9 +37,8 @@ export interface NutritionDayData {
 /**
  * Diet logs + macro goals for an arbitrary date, scoped to the signed-in user.
  *
- * Replaces the previous client-side direct Supabase reads in
- * `nutrition-center.tsx`: with the anon key removed from the browser, all data
- * access flows through here so the server can enforce ownership.
+ * With the anon key removed from the browser, all data access flows through
+ * here so the server can enforce ownership.
  */
 export async function getNutritionByDate(dateStr: string): Promise<NutritionDayData> {
   const userId = await getUserIdOrNull();
@@ -131,8 +130,7 @@ export async function getNutritionRange(
 
 /**
  * Workout logs grouped by date over an inclusive [start, end] range, scoped to
- * the signed-in user. Replaces the client-side direct read in
- * `training-history.tsx`.
+ * the signed-in user.
  */
 export async function getWorkoutHistory(
   startStr: string,
