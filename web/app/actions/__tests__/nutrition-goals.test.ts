@@ -13,7 +13,9 @@ vi.mock('@/lib/auth/require-user', () => ({
   getUserIdOrNull: mocks.userId,
   authedUserId: async () => {
     const id = await mocks.userId()
-    return id ? { userId: id, isGuest: false } : null
+    return id
+      ? { ok: true, userId: id, isGuest: false }
+      : { ok: false, result: { success: false, error: 'UNAUTHORIZED' } }
   },
 }))
 
