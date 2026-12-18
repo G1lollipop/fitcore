@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
 import { formatCalendarDate, getTodayDate } from '@/lib/utils/date'
+import { DEFAULT_NUTRITION_GOALS } from '@/lib/metrics/goals'
 
 interface TodayHeroProps {
   kcalIntake?: number
@@ -59,7 +60,7 @@ function useTickUp(target: number, duration = 1.1) {
 
 export function TodayHero({
   kcalIntake = 0,
-  kcalGoal = 2500,
+  kcalGoal = DEFAULT_NUTRITION_GOALS.calories,
   className,
   embedded = false,
 }: TodayHeroProps) {

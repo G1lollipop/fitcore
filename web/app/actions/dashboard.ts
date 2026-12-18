@@ -5,6 +5,7 @@ import { Database } from '@/lib/database.types';
 import { addDays, getTodayDate, weekdayIndex } from '@/lib/utils/date';
 import { getUserIdOrNull } from '@/lib/auth/require-user';
 import { calculateTodayWorkout } from '@/lib/plans/today-workout';
+import { defaultGoalColumns, goalsFromSettings, toUserGoals } from '@/lib/metrics/goals';
 import type {
   DashboardData,
   DietLogItem,
@@ -87,13 +88,6 @@ async function getTodayWorkoutData(userId: string): Promise<TodayWorkoutInfo> {
   }
 }
 
-const DEFAULT_GOALS: UserGoals = {
-  target_calories: 2500,
-  target_protein: 150,
-  target_carbs: 300,
-  target_fat: 80,
-};
-
 async function getUserGoals(userId: string): Promise<UserGoals> {
   const { data, error } = await supabase
     .from('user_settings')
@@ -103,15 +97,10 @@ async function getUserGoals(userId: string): Promise<UserGoals> {
 
   if (error) {
     console.error('[getUserGoals] Query error:', error.message);
-    return DEFAULT_GOALS;
+    return defaultGoalColumns();
   }
 
-  return {
-    target_calories: data?.target_calories || DEFAULT_GOALS.target_calories,
-    target_protein: data?.target_protein || DEFAULT_GOALS.target_protein,
-    target_carbs: data?.target_carbs || DEFAULT_GOALS.target_carbs,
-    target_fat: data?.target_fat || DEFAULT_GOALS.target_fat,
-  };
+  return toUserGoals(goalsFromSettings(data));
 }
 
 const TREND_DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
