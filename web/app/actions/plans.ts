@@ -7,6 +7,7 @@ import { authedUserId } from '@/lib/auth/require-user';
 import { planMetaSchema, firstZodError } from '@/lib/validation/schemas';
 import { ActionError } from '@/lib/errors';
 import { getTodayDate } from '@/lib/utils/date';
+import { defaultGoalColumns } from '@/lib/metrics/goals';
 import {
   emptyPlanStructure,
   normalizePlanStructure,
@@ -231,10 +232,7 @@ export async function setCurrentPlan(planId: string) {
         user_id: userId,
         current_plan_id: planId,
         current_plan_start_date: today,
-        target_calories: 2500,
-        target_protein: 150,
-        target_carbs: 300,
-        target_fat: 80,
+        ...defaultGoalColumns(),
       });
       if (insertError) throw new Error(insertError.message);
     }

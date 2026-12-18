@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import type { NutritionDayData } from '@/app/actions/history'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
+import { DEFAULT_NUTRITION_GOALS } from '@/lib/metrics/goals'
 
 /**
  * React Query keys for the per-day and Record-range caches. Centralised here so
@@ -17,8 +18,6 @@ export const workoutsKey = (dateStr: string) => ['workouts', dateStr] as const
 /** Prefixes of the Record tab's date-range queries (see `history-center.tsx`). */
 export const nutritionRangeKey = ['nutrition', 'range'] as const
 export const workoutsRangeKey = ['workouts', 'range'] as const
-
-const FALLBACK_GOALS = { calories: 2500, protein: 150, carbs: 300, fat: 80 } as const
 
 /**
  * Optimistic cache mutators + invalidation for the History day caches.
@@ -37,7 +36,7 @@ export function useHistoryActions() {
   const patchNutrition = useCallback(
     (dateStr: string, fn: (logs: DietLogItem[]) => DietLogItem[]) => {
       qc.setQueryData<NutritionDayData>(nutritionKey(dateStr), (old) => ({
-        goals: old?.goals ?? { ...FALLBACK_GOALS },
+        goals: old?.goals ?? { ...DEFAULT_NUTRITION_GOALS },
         dietLogs: fn(old?.dietLogs ?? []),
       }))
       qc.setQueriesData<Record<string, NutritionDayData>>({ queryKey: nutritionRangeKey }, (old) =>

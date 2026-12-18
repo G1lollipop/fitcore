@@ -3,6 +3,7 @@
 import { supabase } from '@/lib/supabaseClient';
 import { getUserIdOrNull } from '@/lib/auth/require-user';
 import { addDays, isDateStr } from '@/lib/utils/date';
+import { DEFAULT_NUTRITION_GOALS, goalsFromSettings, type NutritionGoals } from '@/lib/metrics/goals';
 import type { DietLogItem, WorkoutLogItem } from './types';
 
 /**
@@ -27,10 +28,8 @@ function daysInRange(startStr: string, endStr: string): string[] | null {
   return days;
 }
 
-const DEFAULT_GOALS = { calories: 2500, protein: 150, carbs: 300, fat: 80 } as const;
-
 export interface NutritionDayData {
-  goals: { calories: number; protein: number; carbs: number; fat: number };
+  goals: NutritionGoals;
   dietLogs: DietLogItem[];
 }
 
@@ -43,7 +42,7 @@ export interface NutritionDayData {
 export async function getNutritionByDate(dateStr: string): Promise<NutritionDayData> {
   const userId = await getUserIdOrNull();
   if (!userId || !isDateStr(dateStr)) {
-    return { goals: { ...DEFAULT_GOALS }, dietLogs: [] };
+    return { goals: { ...DEFAULT_NUTRITION_GOALS }, dietLogs: [] };
   }
 
   const [settingsRes, logsRes] = await Promise.all([
@@ -60,13 +59,7 @@ export async function getNutritionByDate(dateStr: string): Promise<NutritionDayD
       .order('logged_at', { ascending: true }),
   ]);
 
-  const settings = settingsRes.data;
-  const goals = {
-    calories: settings?.target_calories || DEFAULT_GOALS.calories,
-    protein: settings?.target_protein || DEFAULT_GOALS.protein,
-    carbs: settings?.target_carbs || DEFAULT_GOALS.carbs,
-    fat: settings?.target_fat || DEFAULT_GOALS.fat,
-  };
+  const goals = goalsFromSettings(settingsRes.data);
 
   const dietLogs = (logsRes.data as DietLogItem[] | null) ?? [];
 
@@ -104,13 +97,7 @@ export async function getNutritionRange(
       .order('logged_at', { ascending: true }),
   ]);
 
-  const settings = settingsRes.data;
-  const goals = {
-    calories: settings?.target_calories || DEFAULT_GOALS.calories,
-    protein: settings?.target_protein || DEFAULT_GOALS.protein,
-    carbs: settings?.target_carbs || DEFAULT_GOALS.carbs,
-    fat: settings?.target_fat || DEFAULT_GOALS.fat,
-  };
+  const goals = goalsFromSettings(settingsRes.data);
 
   const grouped: Record<string, NutritionDayData> = {};
   for (const row of (logsRes.data ?? []) as (DietLogItem & { date: string })[]) {
