@@ -31,7 +31,7 @@ concurrency:
 jobs:
   ping:
     name: Ping /v1/health
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Ping health endpoint

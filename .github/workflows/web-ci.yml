@@ -9,6 +9,8 @@
 #
 # Node comes from the repo-root .nvmrc, the same file local development uses.
 # It does not set Vercel's runtime, which follows the Vercel project settings.
+# Actions are pinned to full commit SHAs (version in the trailing comment) and
+# the runner to an explicit Ubuntu release; Dependabot proposes action updates.
 name: Web CI
 
 on:
@@ -29,17 +31,17 @@ permissions:
 jobs:
   web:
     name: Frontend (lint · typecheck · test · build)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     defaults:
       run:
         working-directory: web
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: 'npm'
@@ -88,17 +90,17 @@ jobs:
 
   db:
     name: Database integrity (embedded PostgreSQL)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     defaults:
       run:
         working-directory: web
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: 'npm'
