@@ -1,0 +1,147 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { ComponentProps } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { en } from '@/lib/i18n/dictionaries/en'
+import { KNOWLEDGE_TOPICS } from '@/components/knowledge/starters'
+import { ChatWindow } from '../chat-window'
+import type { Message } from '../types'
+
+vi.mock('@/app/actions/chat', () => ({ submitMessageFeedback: vi.fn() }))
+
+const baseProps = (): ComponentProps<typeof ChatWindow> => ({
+  conversationId: 'c1',
+  sessionOptions: [
+    { conversationId: 'c1', preview: 'Session One', lastAt: '2026-12-18T12:00:00Z' },
+    { conversationId: 'c2', preview: 'Session Two', lastAt: '2026-12-18T11:00:00Z' },
+  ],
+  isLoadingHistory: false,
+  messages: [],
+  isTyping: false,
+  input: '',
+  setInput: vi.fn(),
+  onClose: vi.fn(),
+  onSwitchConversation: vi.fn(),
+  onStartNewChat: vi.fn(),
+  onClearHistory: vi.fn(),
+  onSend: vi.fn(),
+})
+
+beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn()
+})
+afterEach(() => {
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+})
+
+describe('ChatWindow layouts (C1 regression)', () => {
+  it('mounts separate phone and desktop containers with distinct close labels and complementary role only on desktop', async () => {
+    const user = userEvent.setup({ delay: null })
+    const props = baseProps()
+    const { container } = render(<ChatWindow {...props} />)
+
+    const [phone, desktop] = Array.from(container.children) as [HTMLElement, HTMLElement]
+    expect(phone).toHaveClass('md:hidden')
+    expect(phone).not.toHaveAttribute('role', 'complementary')
+    expect(desktop).toHaveClass('hidden', 'md:flex')
+    expect(desktop).toHaveAttribute('role', 'complementary')
+    expect(desktop).toHaveAttribute('aria-label', en.aiChat.coach)
+
+    await user.click(within(phone).getByRole('button', { name: en.aiChat.closeChat }))
+    await user.click(within(desktop).getByRole('button', { name: en.aiChat.close }))
+    expect(props.onClose).toHaveBeenCalledTimes(2)
+
+    await user.click(within(phone).getByRole('button', { name: en.aiChat.clearSession }))
+    await user.click(within(desktop).getByRole('button', { name: en.aiChat.clearSession }))
+    expect(props.onClearHistory).toHaveBeenCalledTimes(2)
+
+    await user.click(within(phone).getByRole('button', { name: en.aiChat.newSession }))
+    await user.click(within(desktop).getByRole('button', { name: en.aiChat.newSession }))
+    expect(props.onStartNewChat).toHaveBeenCalledTimes(2)
+
+    await user.selectOptions(within(phone).getByRole('combobox', { name: en.aiChat.switchSession }), 'c2')
+    await user.selectOptions(within(desktop).getByRole('combobox', { name: en.aiChat.switchSession }), 'c2')
+    expect(props.onSwitchConversation).toHaveBeenCalledTimes(2)
+    expect(props.onSwitchConversation).toHaveBeenCalledWith('c2')
+  })
+
+  it('shows history spinner and header loading label when conversation id is empty', () => {
+    const { container } = render(
+      <ChatWindow {...baseProps()} conversationId="" isLoadingHistory />
+    )
+    const [phone, desktop] = Array.from(container.children) as [HTMLElement, HTMLElement]
+
+    expect(within(phone).getByText('Loading...')).toBeInTheDocument()
+    expect(within(desktop).getByText('Loading...')).toBeInTheDocument()
+    expect(within(phone).getByText(en.aiChat.loading)).toBeInTheDocument()
+    expect(within(desktop).getByText(en.aiChat.loading)).toBeInTheDocument()
+  })
+
+  it('renders starters when there are no user messages and hides them while typing or after a user message', () => {
+    const firstStarter = KNOWLEDGE_TOPICS[0]!.questions[0]
+    const { container, rerender } = render(<ChatWindow {...baseProps()} />)
+    const [phone, desktop] = Array.from(container.children) as [HTMLElement, HTMLElement]
+
+    expect(within(phone).getByRole('button', { name: firstStarter })).toBeInTheDocument()
+    expect(within(desktop).getByRole('button', { name: firstStarter })).toBeInTheDocument()
+
+    rerender(<ChatWindow {...baseProps()} isTyping />)
+    expect(within(phone).queryByRole('button', { name: firstStarter })).not.toBeInTheDocument()
+    expect(within(desktop).queryByRole('button', { name: firstStarter })).not.toBeInTheDocument()
+
+    const userMsg: Message = { id: 'u1', role: 'user', content: 'Hi', timestamp: '10:00' }
+    rerender(<ChatWindow {...baseProps()} messages={[userMsg]} />)
+    expect(within(phone).queryByRole('button', { name: firstStarter })).not.toBeInTheDocument()
+  })
+
+  it('preserves streaming text, citations, tool states, keyboard Enter send, and Escape close', async () => {
+    const user = userEvent.setup({ delay: null })
+    const props = baseProps()
+    const messages: Message[] = [
+      { id: 'u1', role: 'user', content: 'Protein target?', timestamp: '10:00' },
+      {
+        id: 'a1',
+        role: 'assistant',
+        content: 'Aim for 1.6-2.2 g/kg.',
+        timestamp: '10:01',
+        mode: 'hybrid',
+        toolsUsed: ['get_user_stats'],
+        citations: [
+          { title: 'Protein Guide', source: 'ISSN Position Stand', snippet: '1.6-2.2 g/kg' },
+        ],
+        isStreaming: true,
+      },
+    ]
+
+    const { container } = render(<ChatWindow {...props} messages={messages} input="Tell me more" />)
+    const [, desktop] = Array.from(container.children) as [HTMLElement, HTMLElement]
+
+    expect(within(desktop).getByText(/Aim for 1\.6-2\.2 g\/kg\./)).toBeInTheDocument()
+    expect(within(desktop).getByText(/get_user_stats/)).toBeInTheDocument()
+    expect(within(desktop).getByText(/ISSN Position Stand/)).toBeInTheDocument()
+
+    const input = within(desktop).getByRole('textbox')
+    await user.click(input)
+    await user.keyboard('{Shift>}{Enter}{/Shift}')
+    expect(props.onSend).not.toHaveBeenCalled()
+    await user.keyboard('{Enter}')
+    expect(props.onSend).toHaveBeenCalledTimes(1)
+    expect(props.onSend).toHaveBeenCalledWith('Tell me more')
+
+    await user.keyboard('{Escape}')
+    expect(props.onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('respects preventDefault on Escape and exposes no mutation controls', () => {
+    const props = baseProps()
+    render(<ChatWindow {...props} />)
+
+    const prevented = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true })
+    prevented.preventDefault()
+    document.dispatchEvent(prevented)
+    expect(props.onClose).not.toHaveBeenCalled()
+
+    // Ensure the coach stays read-only: no food/workout logging or plan editing buttons.
+    expect(screen.queryByRole('button', { name: /create plan|log meal/i })).not.toBeInTheDocument()
+  })
+})
