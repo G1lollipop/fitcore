@@ -1,4 +1,7 @@
-FROM python:3.11-slim
+# Exact Python patch release and multi-arch image digest, so rebuilds are reproducible.
+# Bump deliberately, together with python-version in .github/workflows/rag-ci.yml,
+# then re-run scripts/lock_deps.sh (it reads this line).
+FROM python:3.11.18-slim-trixie@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
 
 WORKDIR /app
 
@@ -7,11 +10,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy the dependency file first to leverage Docker layer caching (skip reinstall when deps are unchanged).
-# Once constraints-prod.txt is generated on Linux python:3.11-slim via scripts/lock_deps.sh,
-# pass `-c constraints-prod.txt` to pin transitive dependencies.
-COPY requirements-prod.txt .
-RUN pip install --no-cache-dir -r requirements-prod.txt && pip check
+# Copy the dependency files first to leverage Docker layer caching (skip reinstall when deps are unchanged).
+# constraints-prod.txt pins every transitive dependency with hashes; regenerate it with
+# scripts/lock_deps.sh, never with pip freeze. pip is pinned because it enforces those hashes.
+COPY requirements-prod.txt constraints-prod.txt ./
+RUN pip install --no-cache-dir pip==26.3.1 \
+    && pip install --no-cache-dir -r requirements-prod.txt -c constraints-prod.txt \
+    && pip check
 
 # Copy the source code (excluding what's in .dockerignore)
 COPY . .
