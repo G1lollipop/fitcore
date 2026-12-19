@@ -2,7 +2,7 @@
  * Server-side Google Gemini client.
  *
  * Used by the meal-photo vision tool. The chat/parsing flows talk to Gemini
- * through its OpenAI-compatible endpoint (see lib/openaiClient.ts); this native
+ * through its OpenAI-compatible endpoint (see lib/ai/openai-compatible-client.ts); this native
  * client is kept for the vision API, which the compat layer doesn't cover as
  * cleanly (inline image data + forced JSON mime type).
  *

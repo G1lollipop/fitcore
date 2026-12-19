@@ -33,7 +33,7 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
 }))
 
-vi.mock('@/lib/openaiClient', () => ({
+vi.mock('@/lib/ai/openai-compatible-client', () => ({
   openai: { chat: { completions: { create: mocks.completion } } },
 }))
 vi.mock('@/lib/ai/nutrition-client', async (importOriginal) => ({

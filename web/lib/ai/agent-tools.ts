@@ -5,7 +5,7 @@
 import type { CoachChatMessage } from "@/lib/ai/types"
 
 export const AGENT_TOOLS: Parameters<
-  typeof import("@/lib/openaiClient").openai.chat.completions.create
+  typeof import("@/lib/ai/openai-compatible-client").openai.chat.completions.create
 >[0]["tools"] = [
   {
     type: "function",
@@ -75,7 +75,7 @@ export function buildAgentPlanMessages(params: {
   message: string
   conversationHistory?: CoachChatMessage[]
 }): Parameters<
-  typeof import("@/lib/openaiClient").openai.chat.completions.create
+  typeof import("@/lib/ai/openai-compatible-client").openai.chat.completions.create
 >[0]["messages"] {
   const { message, conversationHistory = [] } = params
   return [

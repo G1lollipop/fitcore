@@ -3,7 +3,7 @@ import OpenAI from 'openai'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The shared client needs a key at import time; these tests bring their own.
-vi.mock('@/lib/openaiClient', () => ({ openai: {} }))
+vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: {} }))
 
 import { createChatCompletion, streamChatCompletion, type ChatClient } from '@/lib/ai/chat-completion'
 import {

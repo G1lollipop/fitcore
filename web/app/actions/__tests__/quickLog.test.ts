@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   completion: vi.fn(), nutrition: vi.fn(), rpc: vi.fn(), auth: vi.fn(), revalidate: vi.fn(),
 }))
-vi.mock('@/lib/openaiClient', () => ({ openai: { chat: { completions: { create: mocks.completion } } } }))
+vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.completion } } } }))
 vi.mock('@/lib/ai/nutrition-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/ai/nutrition-client')>()),
   fetchNutritionApi: mocks.nutrition,
