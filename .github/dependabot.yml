@@ -90,9 +90,9 @@ updates:
     # Any other major update arrives on its own, so a breaking change is
     # reviewed alone.
 
-  # Version updates paused until rag/ has a dependency lock: its requirements
-  # files hold only lower bounds, so these updates would raise bounds without
-  # changing what gets installed. Re-enable when the lock lands.
+  # Keep scheduled RAG version PRs paused. Regenerate both hashed constraints
+  # together with rag/scripts/lock_deps.sh so CI retains every production pin.
+  # See docs/dependency-updates.md for the refresh and review steps.
   - package-ecosystem: pip
     directory: /rag
     schedule:

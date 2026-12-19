@@ -128,6 +128,19 @@ For Google generation, the default order is `gemini-3.5-flash-lite`, `gemini-4-h
 
 Routing and model defaults live in [web/lib/ai/model.ts](web/lib/ai/model.ts), [web/lib/ai/chat-completion.ts](web/lib/ai/chat-completion.ts), [web/lib/ai/gemini-client.ts](web/lib/ai/gemini-client.ts), and [rag/app/infra/llm_routing.py](rag/app/infra/llm_routing.py).
 
+### Reproduce the RAG CI environment
+
+The local setup above lets pip select packages for your operating system. To match CI on Linux x86-64, use Python 3.11.18 in a fresh virtual environment and run these commands from `rag/`.
+
+```sh
+python -m pip install pip==26.3.1
+python -m pip install -r requirements-dev.txt -c constraints-dev.txt
+python -m pip check
+python -m pytest -q
+```
+
+The [production image](./rag/Dockerfile) uses the smaller production lock. See [dependency maintenance](./docs/dependency-updates.md#rag-dependency-locks) for how to refresh both files together.
+
 ## Verification
 
 Run commands from the matching subproject. Evaluations that call AI services require their configured credentials.
@@ -138,11 +151,11 @@ Frontend:
 cd web
 npm run lint
 npm run typecheck
-npm test
+npx vitest run --exclude=lib/ai/eval/__tests__/quick-log-scoring.test.ts
 npm run test:db
-npm run eval:quicklog -- --subset
-npm run eval:agent
 ~~~
+
+These test commands match Web CI. Run evaluations separately. Both unfiltered `npm test` and `npm run eval:quicklog -- --subset` load the combined frozen cases file, even when replay selects only a subset. Avoid both when those cases must stay sealed. The agent evaluation runs with `npm run eval:agent`.
 
 RAG backend on Windows:
 
