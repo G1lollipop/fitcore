@@ -53,7 +53,7 @@ npm run test:db
 npm run eval:quicklog -- --subset
 ```
 
-`npm run test:db` uses an embedded temporary PostgreSQL instance and does not require Supabase credentials. The Quick Log subset command replays recorded model outputs without making model API calls. See [the evaluation notes](../docs/quick-log-eval.md) for scope and limitations.
+`npm run test:db` uses an embedded temporary PostgreSQL instance and does not require Supabase credentials. The Quick Log subset command replays recorded model outputs locally without making model API calls, reading the combined frozen cases file before filtering by split; `.github/workflows/web-ci.yml` excludes `lib/ai/eval/__tests__/quick-log-scoring.test.ts` for the same reason. See [evaluation boundaries](../docs/evaluation.md#evidence-types--boundaries) and [the evaluation notes](../docs/quick-log-eval.md) for scope and limitations.
 
 ## Operations
 
