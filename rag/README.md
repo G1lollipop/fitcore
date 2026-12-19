@@ -51,13 +51,16 @@ cp -n .env.example .env
 
 ### Reproducible Linux dependency locks
 
-Do not generate production pins with `pip freeze` from a Windows or macOS `.venv`. To resolve and verify Python 3.11 `linux/amd64` constraints against the exact `python:3.11-slim` Docker target and build prerequisites, run from `rag/` with Docker running:
+`requirements-*.txt` state what the service needs; `constraints-prod.txt` and `constraints-dev.txt` pin every transitive version, with hashes, for Python 3.11 on `linux/amd64`. The `Dockerfile` installs with `-c constraints-prod.txt` and RAG CI installs with `-c constraints-dev.txt`. The dev file contains every production pin unchanged, so CI tests the versions production installs. Both use pip 26.3.1, which checks the hashes. The base image (`python:3.11.18-slim-trixie`, pinned by digest) and CI's `python-version` name the same Python release.
+
+Do not generate pins with `pip freeze` from a Windows or macOS `.venv`. To regenerate the files, run from `rag/` with Docker running:
 
 ```sh
-bash scripts/lock_deps.sh
+bash scripts/lock_deps.sh                                   # reproduces the committed files
+LOCK_CUTOFF=2027-01-15T00:00:00Z bash scripts/lock_deps.sh  # moves to a newer cutoff
 ```
 
-The script stages only `requirements-prod.txt` and `requirements-dev.txt` in a clean temporary directory (never mounting `rag/` writable or exposing local `.env` files), installs `build-essential`, runs `pip-compile` inside a `--platform linux/amd64` `python:3.11-slim` container to produce `constraints-prod.txt` and `constraints-dev.txt`, verifies `torch`, `sentence-transformers`, and `accelerate` are absent from `constraints-prod.txt`, and checks both clean isolated venv installs with `pip check` before publishing either constraints file. Prior outputs are preserved if verification fails. Once generated and verified, pass `-c constraints-prod.txt` in `Dockerfile` and `-c constraints-dev.txt` in CI.
+The script stages only `requirements-prod.txt` and `requirements-dev.txt` in a clean temporary directory (never mounting `rag/` writable or exposing local `.env` files) and works inside the `Dockerfile`'s own base image. There, uv 0.14.0 resolves both files against PyPI as it stood at `LOCK_CUTOFF` (`--exclude-newer`), resolving the dev file with the prod file as a constraint. The script then checks that `torch`, `sentence-transformers` and `accelerate` are absent from `constraints-prod.txt` and that the dev file carries every production pin, and installs each file into a clean venv with pip 26.3.1, followed by `pip check`. It publishes the files only if all of that passes, and refuses a cutoff in the future, because the result would change until that moment passes. To update dependencies, choose a past cutoff, change `LOCK_CUTOFF`'s default in the script to it, regenerate, and review the diff. If you bump the base image, pip or Python, change the `Dockerfile`, the script and `.github/workflows/rag-ci.yml` together.
 
 For a local Chroma run, Supabase credentials are not needed. For pgvector, configure the Supabase URL and service-role key in the local environment. Keep secrets out of source control.
 
