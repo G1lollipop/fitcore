@@ -9,7 +9,7 @@ How dependency updates reach this repository, how security advisories are tracke
 | Directory | Schedule | Open PRs at most | Notes |
 | --- | --- | --- | --- |
 | `web/` (npm) | weekly, Monday | 4 | Grouped (see below). A release must be 7 days old, 14 for a major. |
-| `rag/` (pip) | — | 0 (paused) | Its requirements files hold only lower bounds, so version updates would raise bounds without changing what gets installed. Re-enable once `rag/` has a lock. |
+| `rag/` (pip) | — | 0 (paused) | [Refresh both hashed constraints files together](#rag-dependency-locks) so CI tests the versions installed in production. |
 | `nutrition/` (pip) | — | 0 (paused) | `requirements-ci.txt` is a compiled lock; it is refreshed with its resolver ([below](#nutrition-ci-lock-refresh-with-its-resolver)). |
 | GitHub Actions | monthly | 2 | One grouped PR; actions are pinned by commit SHA. |
 
@@ -32,7 +32,7 @@ Whether or not they are on, advisories stay visible this way:
   - Before merging any dependency pull request, and at least monthly, run `npm audit` and `npm audit --omit=dev` in `web/`, against the official registry (`--registry=https://registry.npmjs.org`).
   - Every Web CI run also prints npm's audit summary during `npm ci`. That line is informational: the job does not fail on advisories.
 - **`rag/` and `nutrition/`**
-  - There is no automated advisory check today.
+  - Neither Python CI workflow runs `pip-audit`. Review GitHub alerts separately.
   - `pip-audit` against the installed environment, or against `nutrition/requirements-ci.txt`, is the manual option.
   - Adding it to CI is an open decision.
 - **Framework releases**
@@ -57,6 +57,15 @@ To review an entry:
 1. Check that the reason still holds.
 2. Then remove the rule, narrow it, or set a new review date, and record the decision in the pull request that changes this table.
 3. A new ignore rule needs a row here, with a reason, a review trigger and a date.
+
+## RAG dependency locks
+
+The [Dockerfile](../rag/Dockerfile) installs production requirements with `constraints-prod.txt`. [RAG CI](../.github/workflows/rag-ci.yml) installs development requirements with `constraints-dev.txt` and checks that it contains every production pin. Changing a requirement alone can leave the installed version unchanged or make the constraints impossible to satisfy.
+
+1. Review the affected requirements and any security fix. For a refresh, set the default `LOCK_CUTOFF` in [the script](../rag/scripts/lock_deps.sh) to a past UTC timestamp that includes the intended releases.
+2. With Docker running, run `bash scripts/lock_deps.sh` from `rag/`. The script resolves the two sets, verifies clean installs and runs `pip check`. See the [Linux lock guide](../rag/README.md#reproducible-linux-dependency-locks) for tool versions and image updates.
+3. Review additions, removals and version changes in both files. Commit the cutoff and both regenerated files together. Check RAG CI and build the production image before rollout.
+4. After merging, verify the commit in Render's Deploys view and check `/v1/health` and `/v1/health/ready`. A healthy response alone does not identify the deployed commit.
 
 ## Nutrition CI lock: refresh with its resolver
 

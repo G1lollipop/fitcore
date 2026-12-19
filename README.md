@@ -17,6 +17,7 @@
 | Deployed authenticated inference on Modal and Vercel | [vLLM on an NVIDIA L40S](./nutrition/serve/p6_modal.py) serves Quick Log through a [server-side client](./web/lib/ai/nutrition-client.ts). In an [isolated endpoint test](./nutrition/serve/README.md#isolated-l40s-check-december-13-2026), three sequential warm food estimates took **0.90–0.97 s** each. The cold request took **134 s**. |
 | Protected writes across retries | [Quick Log](./web/app/actions/quickLog.ts) saves a mixed food and workout entry in one transaction. [PostgreSQL integration tests](./web/supabase/tests/quick-log/quick-log-integrity.db.test.ts) exercise duplicate requests and concurrent saves. |
 | Built a read-only coach with cited answers | The [streaming agent](./web/lib/ai/agent.ts) can use personal context and retrieve evidence from FastAPI. Separate evaluations check [retrieval quality](./rag/eval/README.md) and [tool selection](./web/lib/ai/eval/eval-agent.ts). |
+| Made RAG dependency installs reproducible | The [lock script](./rag/scripts/lock_deps.sh) resolves production and test dependencies with hashes in the [pinned Python image](./rag/Dockerfile). [RAG CI](./.github/workflows/rag-ci.yml) checks that the test lock includes every production version before running the backend suite. |
 
 ## Try FitCore
 
