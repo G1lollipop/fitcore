@@ -46,13 +46,13 @@ describe('PlanEditor characterization', () => {
     render(<PlanEditor open onOpenChange={onOpenChange} onCreated={onCreated} />)
 
     // Three default training days (Mon, Wed, Fri) have exercise name inputs.
-    const exerciseInputs = screen.getAllByPlaceholderText(en.plans.editor.exercisePlaceholder)
+    const exerciseInputs = screen.getAllByPlaceholderText(en.plans.detail.exercisePlaceholder)
     expect(exerciseInputs).toHaveLength(3)
 
     // Enter name only on Day 1 (leave Day 2 & Day 3 blank so they drop and become rest).
     await user.type(exerciseInputs[0]!, 'Bench Press')
-    const setsInputs = screen.getAllByLabelText(en.plans.editor.setsShort)
-    const repsInputs = screen.getAllByLabelText(en.plans.editor.repsShort)
+    const setsInputs = screen.getAllByLabelText(en.plans.detail.setsShort)
+    const repsInputs = screen.getAllByLabelText(en.plans.detail.repsShort)
     await user.clear(setsInputs[0]!)
     await user.type(setsInputs[0]!, '0')
     await user.clear(repsInputs[0]!) // blank -> 8
@@ -90,17 +90,17 @@ describe('PlanEditor characterization', () => {
     // Toggle Mon off (clears exercises) then back on (adds one blank row).
     const restCheckboxes = screen.getAllByRole('checkbox')
     await user.click(restCheckboxes[0]!)
-    expect(screen.getAllByPlaceholderText(en.plans.editor.exercisePlaceholder)).toHaveLength(2)
+    expect(screen.getAllByPlaceholderText(en.plans.detail.exercisePlaceholder)).toHaveLength(2)
     await user.click(restCheckboxes[0]!)
-    expect(screen.getAllByPlaceholderText(en.plans.editor.exercisePlaceholder)).toHaveLength(3)
+    expect(screen.getAllByPlaceholderText(en.plans.detail.exercisePlaceholder)).toHaveLength(3)
 
     // Add second exercise to Mon and reorder first -> second via drag & drop.
-    await user.click(screen.getAllByRole('button', { name: en.plans.editor.addExercise })[0]!)
-    const exInputs = screen.getAllByPlaceholderText(en.plans.editor.exercisePlaceholder)
+    await user.click(screen.getAllByRole('button', { name: en.plans.detail.addExercise })[0]!)
+    const exInputs = screen.getAllByPlaceholderText(en.plans.detail.exercisePlaceholder)
     await user.type(exInputs[0]!, 'First')
     await user.type(exInputs[1]!, 'Second')
 
-    const handles = screen.getAllByRole('button', { name: en.plans.editor.dragToReorder })
+    const handles = screen.getAllByRole('button', { name: en.plans.detail.dragToReorder })
     const row0 = handles[0]!.parentElement!
     const row1 = handles[1]!.parentElement!
     const dt = createDataTransfer()
@@ -135,7 +135,7 @@ describe('PlanEditor characterization', () => {
     const onCreated = vi.fn()
     render(<PlanEditor open onOpenChange={onOpenChange} onCreated={onCreated} />)
 
-    await user.type(screen.getAllByPlaceholderText(en.plans.editor.exercisePlaceholder)[0]!, 'Squat')
+    await user.type(screen.getAllByPlaceholderText(en.plans.detail.exercisePlaceholder)[0]!, 'Squat')
     await user.click(screen.getByRole('button', { name: en.plans.editor.create }))
 
     await waitFor(() =>
@@ -159,7 +159,7 @@ describe('PlanEditor characterization', () => {
     const onOpenChange = vi.fn()
     render(<PlanEditor open onOpenChange={onOpenChange} onCreated={vi.fn()} />)
 
-    await user.type(screen.getAllByPlaceholderText(en.plans.editor.exercisePlaceholder)[0]!, 'Deadlift')
+    await user.type(screen.getAllByPlaceholderText(en.plans.detail.exercisePlaceholder)[0]!, 'Deadlift')
     await user.click(screen.getByRole('button', { name: en.plans.editor.create }))
     await waitFor(() => expect(mocks.createCustomPlan).toHaveBeenCalledTimes(1))
 

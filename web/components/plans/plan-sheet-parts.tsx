@@ -1,0 +1,152 @@
+'use client'
+
+import { GripVertical, Plus, Trash2 } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { Input } from '@/components/ui/input'
+import { useT } from '@/lib/i18n/provider'
+import type { ExerciseRow } from '@/lib/plans/editor-rows'
+import { cn } from '@/lib/utils'
+import type { useDragReorder } from './use-plan-rows'
+
+interface ExerciseFieldsProps {
+  dayIdx: number
+  exercises: ExerciseRow[]
+  /** The create form saves no weights, so it does not ask for them. */
+  showWeight?: boolean
+  drag: ReturnType<typeof useDragReorder<string>>
+  onPatch: (dayIdx: number, exIdx: number, patch: Partial<ExerciseRow>) => void
+  onAdd: (dayIdx: number) => void
+  onRemove: (dayIdx: number, exIdx: number) => void
+  onMove: (dayIdx: number, from: number, to: number) => void
+}
+
+/**
+ * The exercises of one day as ruled rows: the name gets a full line, the numbers
+ * the line under it. Rows are reordered by dragging.
+ */
+export function ExerciseFields({
+  dayIdx,
+  exercises,
+  showWeight = false,
+  drag,
+  onPatch,
+  onAdd,
+  onRemove,
+  onMove,
+}: ExerciseFieldsProps) {
+  const t = useT()
+  const text = t.plans.detail
+
+  const number = (exIdx: number, key: 'sets' | 'repsMin' | 'repsMax' | 'weight', label: string) => (
+    <Input
+      value={exercises[exIdx]![key]}
+      onChange={(e) => onPatch(dayIdx, exIdx, { [key]: e.target.value })}
+      type="number"
+      inputMode={key === 'weight' ? 'decimal' : 'numeric'}
+      // Half-kilo weights are normal; without it the field reports them invalid.
+      step={key === 'weight' ? 'any' : 1}
+      aria-label={label}
+      placeholder={key === 'weight' ? '–' : undefined}
+      className="px-1 text-center font-bold"
+    />
+  )
+
+  return (
+    <div>
+      {exercises.map((ex, exIdx) => {
+        const dragKey = `${dayIdx}:${exIdx}`
+        return (
+          <div
+            key={exIdx}
+            {...drag.itemProps(dragKey, exIdx, (from, to) => onMove(dayIdx, from, to))}
+            className={cn(
+              'border-t border-border py-3 transition-colors',
+              drag.overKey === dragKey && 'border-foreground bg-secondary'
+            )}
+          >
+            <div className="flex items-center">
+              <button
+                type="button"
+                aria-label={text.dragToReorder}
+                className="-ml-2 flex h-11 w-9 shrink-0 cursor-grab items-center justify-center text-muted-foreground active:cursor-grabbing"
+              >
+                <GripVertical size={16} aria-hidden />
+              </button>
+              <Input
+                value={ex.name}
+                onChange={(e) => onPatch(dayIdx, exIdx, { name: e.target.value })}
+                aria-label={text.exerciseName}
+                placeholder={text.exercisePlaceholder}
+                className="flex-1 font-semibold placeholder:font-normal md:text-[15px]"
+              />
+              <button
+                type="button"
+                onClick={() => onRemove(dayIdx, exIdx)}
+                aria-label={t.common.delete}
+                className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-destructive"
+              >
+                <Trash2 size={16} aria-hidden />
+              </button>
+            </div>
+            <div
+              className={cn(
+                'mt-2 grid gap-3 pr-9 pl-7 max-[359px]:gap-2 max-[359px]:px-0',
+                showWeight ? 'grid-cols-[1fr_2fr_1.25fr]' : 'grid-cols-[1fr_2fr]'
+              )}
+            >
+              <NumberGroup label={text.setsShort}>{number(exIdx, 'sets', text.setsShort)}</NumberGroup>
+              <NumberGroup label={text.repsShort}>
+                {number(exIdx, 'repsMin', text.repsShort)}
+                <span className="shrink-0 text-sm text-muted-foreground">–</span>
+                {number(exIdx, 'repsMax', text.repsShort)}
+              </NumberGroup>
+              {showWeight && (
+                <NumberGroup label={text.weightShort}>
+                  {number(exIdx, 'weight', text.weightShort)}
+                </NumberGroup>
+              )}
+            </div>
+          </div>
+        )
+      })}
+      <button
+        type="button"
+        onClick={() => onAdd(dayIdx)}
+        className="flex h-11 w-full items-center gap-1.5 border-t border-border text-sm font-bold text-foreground underline-offset-4 hover:underline"
+      >
+        <Plus size={16} aria-hidden />
+        {text.addExercise}
+      </button>
+    </div>
+  )
+}
+
+function NumberGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <span aria-hidden className="text-[13px] text-muted-foreground">
+        {label}
+      </span>
+      <div className="mt-0.5 flex items-center gap-1.5">{children}</div>
+    </div>
+  )
+}
+
+/** The action bar under a plan sheet's scrolling part, clear of the home indicator. */
+export function PlanSheetFooter({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex shrink-0 gap-2 border-t border-border bg-background px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      {children}
+    </div>
+  )
+}
+
+export function RestToggle({ checked, onChange }: { checked: boolean; onChange: () => void }) {
+  const t = useT()
+  return (
+    <label className="flex h-11 shrink-0 cursor-pointer items-center gap-2 text-sm font-medium text-foreground">
+      <input type="checkbox" checked={checked} onChange={onChange} className="size-5 accent-foreground" />
+      {t.plans.detail.restDay}
+    </label>
+  )
+}

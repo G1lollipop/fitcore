@@ -71,7 +71,7 @@ describe('PlanDetailSheet characterization', () => {
     const onOpenChange = vi.fn()
     render(<PlanDetailSheet plan={samplePlan} onOpenChange={onOpenChange} onSaved={onSaved} />)
 
-    // Drill into Day 1 (Upper) and clear Bench's weight while leaving Row's sets='0' and reps_min='' intact.
+    // Open Day 1 (Upper) and clear Bench's weight while leaving Row's sets='0' and reps_min='' intact.
     await user.click(screen.getByRole('button', { name: en.plans.detail.editDayAria('Upper') }))
     const weightInputs = screen.getAllByLabelText(en.plans.detail.weightShort)
     await user.clear(weightInputs[0]!)
@@ -113,28 +113,46 @@ describe('PlanDetailSheet characterization', () => {
     ).toEqual(['Row', 'Bench'])
 
     // Toggle rest off on a rest day adds one blank row with 3/8/12 and empty weight.
-    await user.click(screen.getByRole('button', { name: en.plans.detail.back }))
     await user.click(screen.getAllByRole('button', { name: en.plans.detail.editDayAria('Rest') })[0]!)
     await user.click(screen.getByRole('checkbox'))
     expect(screen.getByLabelText(en.plans.detail.setsShort)).toHaveValue(3)
     expect(screen.getByLabelText(en.plans.detail.weightShort)).toHaveValue(null)
   })
 
-  it('shows today card using the America/Chicago weekday around UTC midnight', () => {
+  it('shows seven lines, says rest once per rest day, and opens one day in place', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} />)
+    expect(screen.getAllByRole('listitem')).toHaveLength(7)
+    expect(screen.getAllByText('Rest')).toHaveLength(5)
+    expect(screen.queryByText(en.plans.detail.restDay)).not.toBeInTheDocument()
+
+    const upper = screen.getByRole('button', { name: en.plans.detail.editDayAria('Upper') })
+    await user.click(upper)
+    expect(upper).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getAllByLabelText(en.plans.detail.exerciseName).map((i) => (i as HTMLInputElement).value)).toEqual([
+      'Bench',
+      'Row',
+    ])
+    await user.click(screen.getByRole('button', { name: en.plans.detail.editDayAria('Lower') }))
+    expect(upper).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByLabelText(en.plans.detail.exerciseName)).toHaveValue('Squat')
+  })
+
+  it('marks today using the America/Chicago weekday around UTC midnight', () => {
     // 2026-07-06T03:00:00Z is Monday 03:00 UTC, but Sunday 22:00 CDT (index 6 = Rest).
     vi.setSystemTime(new Date('2026-07-06T03:00:00Z'))
-    render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} />)
-    expect(screen.getByText(en.plans.detail.todayRest)).toBeInTheDocument()
+    const { unmount } = render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} />)
+    const todayRow = () => screen.getAllByRole('listitem').findIndex((li) => li.querySelector('[aria-current="date"]'))
+    expect(todayRow()).toBe(6)
+    unmount()
 
     // 2026-07-06T06:00:00Z is Monday 01:00 CDT (index 0 = Upper).
     vi.setSystemTime(new Date('2026-07-06T06:00:00Z'))
     render(<PlanDetailSheet plan={{ ...samplePlan, id: 'plan-2' }} onOpenChange={vi.fn()} onSaved={vi.fn()} />)
-    expect(screen.getByText(/Bench · 3×8-12 · 60kg/)).toBeInTheDocument()
+    expect(todayRow()).toBe(0)
   })
 
   it('supports repeated same-name AI adjustments, edited preview Apply, Discard, and failed save recovery', async () => {
-    // Tuesday in Chicago: on a Monday, day 1 would also show in the Today card and getByText would match twice.
-    vi.setSystemTime(new Date('2026-07-07T17:00:00Z'))
     const previewA: PlanPreviewPayload = {
       name: 'Upper / Lower',
       frequency_per_week: 1,
