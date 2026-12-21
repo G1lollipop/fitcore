@@ -1,13 +1,20 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The default client only needs to import; split tests pass their own.
 vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: {} }))
 
-import type { ChatClient } from '../chat-completion'
+import { createChatCompletion, type ChatClient } from '../chat-completion'
+import {
+  AI_ATTEMPT_TIMEOUT_MS,
+  AI_TOTAL_TIMEOUT_MS,
+  AttemptTimeoutError,
+  GEMINI_GENERATION_MODELS,
+} from '../model'
 import {
   addNutrition,
   isTransientAiFailure,
   QUICK_LOG_SYSTEM_PROMPT,
+  QUICK_LOG_TIMEOUTS,
   splitQuickLog,
   toQuickLogItems,
   usableGeminiEstimate,
@@ -156,6 +163,98 @@ describe('splitQuickLog: nothing to log vs an unusable reply', () => {
       chatClient: replies(JSON.stringify({ items: [eggs] })),
     })
     expect(split).toEqual({ segments: [eggs], model: 'stub-model', nothingToLog: false })
+  })
+})
+
+describe('splitQuickLog: time limits', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  /** A client whose first `hanging` models never answer; records when each model starts and is cancelled. */
+  function stalling(hanging: number) {
+    const start = Date.now()
+    const started: { model: string; atMs: number }[] = []
+    const cancelled: { model: string; atMs: number }[] = []
+    const create = (params: { model: string }, request: { signal: AbortSignal }) => {
+      const { model } = params
+      started.push({ model, atMs: Date.now() - start })
+      if (started.length > hanging) {
+        return Promise.resolve({
+          model,
+          choices: [{ message: { content: JSON.stringify({ items: [eggs] }) } }],
+        })
+      }
+      request.signal.addEventListener('abort', () =>
+        cancelled.push({ model, atMs: Date.now() - start })
+      )
+      return new Promise(() => {})
+    }
+    const client = { chat: { completions: { create } } } as unknown as ChatClient
+    return { client, started, cancelled }
+  }
+
+  const [FIRST, SECOND, THIRD, FOURTH] = GEMINI_GENERATION_MODELS
+
+  it('gives each model 8 s and the whole parse 25 s', () => {
+    expect(QUICK_LOG_TIMEOUTS).toEqual({ attemptTimeoutMs: 8_000, totalTimeoutMs: 25_000 })
+  })
+
+  it('cancels a hung model after 8 s and uses the next one', async () => {
+    const { client, started, cancelled } = stalling(1)
+    const pending = splitQuickLog('two eggs', { chatClient: client })
+
+    await vi.advanceTimersByTimeAsync(7_999)
+    expect(started).toEqual([{ model: FIRST, atMs: 0 }])
+    await vi.advanceTimersByTimeAsync(1)
+
+    expect(await pending).toEqual({ segments: [eggs], model: SECOND, nothingToLog: false })
+    expect(cancelled).toEqual([{ model: FIRST, atMs: 8_000 }])
+  })
+
+  it('fails as retryable after 25 s when every model hangs', async () => {
+    const { client, started, cancelled } = stalling(Infinity)
+    const start = Date.now()
+    const pending = splitQuickLog('two eggs', { chatClient: client }).catch((error: unknown) => ({
+      error,
+      atMs: Date.now() - start,
+    }))
+    await vi.advanceTimersByTimeAsync(AI_TOTAL_TIMEOUT_MS)
+
+    const failure = (await pending) as { error: unknown; atMs: number }
+    expect(failure.atMs).toBe(25_000)
+    expect(failure.error).toBeInstanceOf(AttemptTimeoutError)
+    expect(isTransientAiFailure(failure.error)).toBe(true)
+    // The last model gets what is left of the total.
+    expect(started).toEqual([
+      { model: FIRST, atMs: 0 },
+      { model: SECOND, atMs: 8_000 },
+      { model: THIRD, atMs: 16_000 },
+      { model: FOURTH, atMs: 24_000 },
+    ])
+    expect(cancelled.at(-1)).toEqual({ model: FOURTH, atMs: 25_000 })
+  })
+
+  it('leaves the default limits of other callers at 30 s and 75 s', async () => {
+    expect([AI_ATTEMPT_TIMEOUT_MS, AI_TOTAL_TIMEOUT_MS]).toEqual([30_000, 75_000])
+
+    const { client, started, cancelled } = stalling(1)
+    const pending = createChatCompletion(
+      GEMINI_GENERATION_MODELS,
+      { messages: [{ role: 'user', content: 'hello' }] },
+      { client }
+    )
+    await vi.advanceTimersByTimeAsync(29_999)
+    expect(started).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1)
+
+    expect((await pending).model).toBe(SECOND)
+    expect(cancelled).toEqual([{ model: FIRST, atMs: 30_000 }])
   })
 })
 
