@@ -346,8 +346,3 @@ for (const variable of settingsToCheck) {
     )
   }
 }
-
-/** Custom fine-tuned nutrition parsing API (replaces Gemini for food logging). */
-export const NUTRITION_PARSE_API_URL =
-  process.env.NUTRITION_PARSE_API_URL ||
-  "https://g1lollipop--fitcore-nutrition-api-analyze-meal.modal.run"

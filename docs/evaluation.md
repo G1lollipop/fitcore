@@ -8,8 +8,8 @@ This guide summarizes how FitCore evaluates its AI logging, retrieval, generatio
 |---|---|---|---|---|
 | Does the v2 pipeline improve calorie estimates over v1? | Direct estimates versus USDA retrieval, portion selection and calculation | Paired change in the share of estimates within the reference calorie range | [Held-out comparison](#nutrition-quality-on-held-out-phrases-r65) · [Original results](../nutrition/eval/results/r6-5-test.md) | 156 scored phrases. The model and computation both change. |
 | Does Quick Log understand natural-language meals, workouts, and non-log sentences? | Quick Log parser (`splitQuickLog` + `toQuickLogItems`) | Understood entries, false saves on no-log, missed items, extra items | [Root README snapshot](../README.md#evaluation-snapshot); [parser eval runner](../web/lib/ai/eval/eval-quick-log.ts); [scorer](../web/lib/ai/eval/quick-log-scoring.ts) | Published snapshot is 16 human-authored inputs, 1 run/case, fixed `gemini-3.5-flash-lite` with failover disabled |
-| How does Quick Log handle slow or unresolved estimates? | Per-food deadline, abstention and Gemini fallback | Recorded source, success or refusal to save | [Parser tests](../web/lib/ai/__tests__/quick-log-parser.test.ts) and [v2 endpoint timings](../nutrition/serve/README.md#isolated-l40s-check-december-13-2026) | Parser tests use stubs. The legacy live evaluator refuses to run with v2 configured. |
-| How fast are Quick Log parsing and RAG `/v1/chat`? | Quick Log pipeline; standalone RAG `/v1/chat` | `splitMs`, `nutritionMs` (`qwenBudgetMs` records configured budget, not latency); `latency_ms` | [Quick Log runner](../web/lib/ai/eval/eval-quick-log.ts); [RAG chat evaluator](../rag/eval/evaluate.py) | [RAG README historical latency](../rag/README.md#historical-snapshot) is unverified (env/model/date unconfirmed) |
+| How does Quick Log handle a missing or implausible estimate? | Validation of Gemini's per-food estimate | Success or refusal to save | [Parser tests](../web/lib/ai/__tests__/quick-log-parser.test.ts) and [network test](../web/app/actions/__tests__/quickLog.gemini-only.test.ts) | Tests use stubs. |
+| How fast are Quick Log parsing and RAG `/v1/chat`? | Quick Log pipeline; standalone RAG `/v1/chat` | `splitMs` (older recordings also carry `nutritionMs` and `qwenBudgetMs` from the former nutrition-model step); `latency_ms` | [Quick Log runner](../web/lib/ai/eval/eval-quick-log.ts); [RAG chat evaluator](../rag/eval/evaluate.py) | [RAG README historical latency](../rag/README.md#historical-snapshot) is unverified (env/model/date unconfirmed) |
 | Are Quick Log writes and guest limits transactionally safe under retries? | `commit_quick_log`, `consume_guest_ai_credit`, `delete_expired_guest_accounts` | Idempotency, daily-total consistency, concurrent credit enforcement | [`npm run test:db`](../web/vitest.db.config.ts); [Quick Log DB tests](../web/supabase/tests/quick-log/quick-log-integrity.db.test.ts); [Guest DB tests](../web/supabase/tests/guest/guest-accounts.db.test.ts) | Runs against throwaway `embedded-postgres` with stubbed AI, auth, and PostgREST hop |
 | Does RAG retrieve the right evidence chunks (and can reranking help)? | Vector + BM25 ensemble (`/v1/retrieve` / `RagService`) + optional CrossEncoder | `anchor_recall@k`, `anchor_hit@k`, `anchor_mrr@k`, `false_retrieval_rate`; optional `--judge` `context_precision@k` | [Retrieval evaluator](../rag/eval/eval_retrieval.py); [RAG eval guide](../rag/eval/README.md) | Requires ingested KB (`Chroma` or `Supabase`); `--judge` requires Gemini API quota; CI workflow is manual-only |
 | Are RAG answers grounded and does the backend abstain out-of-scope? | Standalone RAG `/v1/chat` (not the production web coach) | `faithfulness`, `answer_relevancy`; abstention `precision`/`recall`/`F1`; `relevance`/`completeness`/`accuracy` | [Faithfulness eval](../rag/eval/eval_faithfulness.py); [Abstention eval](../rag/eval/eval_abstention.py); [Chat eval](../rag/eval/evaluate.py) | Evaluates `/v1/chat` with empty `userContext`, not the production web Agent (`/api/ai/chat` + `/v1/retrieve`) |
@@ -37,6 +37,8 @@ The [pre-registered evaluation](../nutrition/eval/results/r6-5-preregistration.m
 | v2 Gemma 4 E4B selector and USDA calculations | 133/156 (85.3%) |
 | Same v2 pipeline with Gemini fallback | 136/156 (87.2%) |
 
+Quick Log uses the second approach, Gemini's direct estimate, although its production prompt differs from the one evaluated here.
+
 The v2 pipeline with fallback gained 82 hits on phrases v1 missed and lost 7 hits on phrases v1 got right. The paired gain was (82 − 7) / 156 = **48.1 percentage points**. This compares systems that differ in model, retrieval and arithmetic. It cannot isolate the effect of fine-tuning.
 
 **Where v2 struggled.** The selector picked the reference USDA entry on 55% of scored phrases, up from 37% on the development set. On the other 70 held-out phrases, v2 scored 75.7% in range and direct Gemini scored 85.7%. This [post hoc breakdown](../nutrition/eval/results/r6-5-test.md#caveat-the-set-favors-a-catalog-based-pipeline-more-than-the-dev-set-did) suggests testing more foods with ambiguous catalog matches when evaluating future versions.
@@ -45,7 +47,7 @@ The [interactive demo](./demo.md) uses fixed v1 examples to illustrate fallback 
 
 ## Nutrition v2 inference benchmark (R8, research only)
 
-Production uses [v2](../nutrition/serve/README.md). R8 separately benchmarks the
+Quick Log runs on Gemini and does not call [v2](../nutrition/serve/README.md). R8 benchmarks the
 v2 pipeline's food-selection step on a frozen, non-sealed dev workload of 143
 unique prompts with 138 scored phrases. Its model choices and benchmark settings are research
 results, not deployments.

@@ -9,7 +9,8 @@ number must reproduce from a command in this file and a committed config.
 
 The v2 design: a model **picks** a USDA entry and a portion from retrieved candidates, and code
 **computes** grams and macros. Resolved estimates trace to USDA rows. Gemini supplies a separate
-fallback for unresolved foods. [Production Quick Log](serve/README.md) also has a time budget.
+fallback for unresolved foods. Quick Log does not call this pipeline: it runs
+entirely on Gemini. The fine-tuned v1 model is hosted on Hugging Face ([model card](MODEL_CARD.md)).
 
 | Arm (n = 156 scored phrases, fresh set) | kcal in range [95% CI] |
 | --- | --- |
@@ -30,8 +31,8 @@ fallback for unresolved foods. [Production Quick Log](serve/README.md) also has 
 - **Model selection.** The [R6.4 LoRA pilots](eval/results/r6-4-e4b-pilot.md) compared different
   prompts. With prompts matched, [R7a](eval/results/r7a-controls.md) found an inconclusive
   +2.9 percentage point gain for the v4 adapter on dev (95% CI −2.2 to +8.0).
-- **Serving.** Production uses P6. The [service guide](serve/README.md) covers the authenticated
-  Modal endpoint, eight-second budget and v1 rollback.
+- **Serving.** P6 served Quick Log on Modal in December 2026, until Quick Log moved to Gemini alone to
+  avoid cold starts. The [service guide](serve/README.md) keeps the deployment steps and measurements.
 
 Earlier, R5 on `phrases-test` (now the R6 dev set): v1 44.9%, R5's candidate 78.3%, Gemini direct
 82.6%; criterion 1 met, 2 and 3 not ([r5-test.md](eval/results/r5-test.md)).

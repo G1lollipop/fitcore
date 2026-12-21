@@ -1,13 +1,15 @@
 # Nutrition v2 serving
 
-Production Quick Log uses the [R6.5 P6 pipeline](../eval/results/r6-5-test.md) on a dedicated Modal app. The Vercel production deployment of [f406bdd](https://github.com/G1lollipop/fitcore/commit/f406bdd) was verified on December 13, 2026 with all three v2 settings scoped to Production. The production domain served the login page and demo. The endpoint check below used synthetic inputs. A signed-in save through the deployed web app remains unverified.
+> **Not in the Quick Log path.** Quick Log runs entirely on Gemini and never calls Modal, so no Modal app or `NUTRITION_*` setting is needed for it. The fine-tuned model is hosted on Hugging Face ([model card](../MODEL_CARD.md)). This guide is kept to redeploy the service for research; statements about the web app below describe the December 2026 rollout.
+
+The service runs the [R6.5 P6 pipeline](../eval/results/r6-5-test.md) on a dedicated Modal app. The Vercel production deployment of [f406bdd](https://github.com/G1lollipop/fitcore/commit/f406bdd) was verified on December 13, 2026 with all three v2 settings scoped to Production. The production domain served the login page and demo. The endpoint check below used synthetic inputs. A signed-in save through the deployed web app remains unverified.
 
 ## Components in this directory
 
 | Component | Status | Role |
 | --- | --- | --- |
-| `p6_modal.py`, `p6_embed.py` | **Deployed production (v2)** | Authenticated Modal vLLM + BGE embedding worker serving Quick Log (`modal deploy -m serve.p6_modal`). |
-| v1 Qwen2.5-3B endpoint *(external to this directory)* | **Rollback service (v1)** | Selected automatically when `NUTRITION_V2_URL` is unset in an environment. Kept unchanged during v2 rollout. |
+| `p6_modal.py`, `p6_embed.py` | **Former production (v2)** | Authenticated Modal vLLM + BGE embedding worker (`modal deploy -m serve.p6_modal`). |
+| v1 Qwen2.5-3B endpoint *(external to this directory)* | **Former production (v1)** | Fine-tuned model. The web app no longer calls it. |
 | `bakeoff_modal.py` | Historical / offline research | Ephemeral batch-generation runner (`LLM.chat`) for model bake-offs; `nutrition/pipeline/llm.py` imports `function_name` from it. |
 | `r8_bench_core.py`, `r8_bench_modal.py` | Historical / offline research | Ephemeral R8 A/B pilot (`modal run --detach --execute` only; never deployed as a service). |
 | `r8_cache_core.py`, `r8_cache_modal.py` | Historical / offline research | Ephemeral R8 prefix-caching study (`modal run --detach --execute` only; never deployed as a service). |
@@ -62,7 +64,9 @@ The first deployment attempts exposed conflicting Hub dependencies, a cache moun
 
 After the isolated test, the app was stopped and the temporary credentials removed. The production rollout redeployed the service with a dedicated token. The cold-start delay remains an open issue for infrequent requests.
 
-## Cutover and rollback
+## Cutover and rollback (historical)
+
+The web app no longer reads these settings. Restoring this path means restoring its client from Git history.
 
 First set `NUTRITION_V2_URL`, `NUTRITION_V2_MODAL_KEY` and `NUTRITION_V2_MODAL_SECRET` for a preview deployment only. Verify a successful v2 estimate, Gemini fallback, an unchanged retry and the no-write path for an empty split. Check recorded sources (`gemma-v2`, `gemini` or `qwen` for v1). The existing Quick Log live evaluator assumes v1 and refuses to run when v2 is configured. Promote the same settings to production only after validating the cost and latency of the live candidate.
 

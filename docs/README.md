@@ -2,12 +2,12 @@
 
 ## Project guides
 
-- [Quick Log demo](./demo.md) — try a live guest account or step through a local simulation of parsing, nutrition fallback and retries.
+- [Quick Log demo](./demo.md) — try a live guest account or step through a local simulation of parsing, nutrition estimates and retries.
 - [Development guide](../DEVELOPMENT.md) — local setup, architecture, environment variables, API contracts, deployment, and troubleshooting.
 - [Frontend guide](../web/README.md) — Next.js app structure and development commands.
 - [RAG service guide](../rag/README.md) — retrieval service setup, ingestion, and evaluation entry points.
 - [RAG reranker training](../rag/training/) — reranker training workflow with a hard-negative mining script.
-- [Nutrition v2](../nutrition/README.md) — model selection, held-out results and [production serving](../nutrition/serve/README.md).
+- [Nutrition v2](../nutrition/README.md) — model selection, held-out results and [Modal serving](../nutrition/serve/README.md).
 - [Nutrition v2 plan](./nutrition-model-v2-plan.md) — research plan and evaluation scope.
 - [Supabase operations](./supabase-operations.md) — database access, migrations, and operational limits.
 - [Dependency updates](./dependency-updates.md) — Dependabot policy, security advisories, [RAG production and test locks](./dependency-updates.md#rag-dependency-locks), and the Nutrition CI lock.
@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | Production web app | Next.js 16 frontend, server actions, AI clients, Supabase migrations & DB tests | `web/app/`, `web/components/`, `web/hooks/`, `web/lib/ai/`, `web/supabase/` |
 | Production RAG service | FastAPI retrieval & chat service (`app/ingest/` holds reusable library helpers) | `rag/app/`, `rag/backend_api.py` |
-| Production nutrition entrypoint (v2) | Deployed Modal vLLM + BGE embedding worker (`serve.p6_modal`) | `nutrition/serve/p6_modal.py`, `nutrition/serve/p6_embed.py` |
+| Nutrition v2 serving (not called by the web app) | Modal vLLM + BGE embedding worker (`serve.p6_modal`) | `nutrition/serve/p6_modal.py`, `nutrition/serve/p6_embed.py` |
 | Shared nutrition inference infrastructure | Used by both `serve.p6_modal` (`pipeline.retrieve.Retriever`, `pipeline.inference.predict`, `data.foods.BUILD_DIR`) and offline ML workflows | `nutrition/pipeline/`, `nutrition/data/foods.py` |
 | Offline ML workflows, CLIs & historical research | Catalog building, training, ingest/maintenance CLIs, and non-deployed Modal research runners | `nutrition/{common,train}/`, remaining `nutrition/data/`, `nutrition/serve/{bakeoff_modal,r8_*}.py`, `rag/scripts/` |
 | Evaluation & archives | Offline harnesses, aggregate reports, historical UI design docs | `web/lib/ai/eval/`, `nutrition/eval/`, `rag/eval/`, `docs/archive/` |

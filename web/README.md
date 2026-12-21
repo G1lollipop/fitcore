@@ -14,9 +14,8 @@ flowchart LR
     Browser -->|"business data"| Actions["Server Actions"]
     Browser -->|"chat · SSE"| Chat["/api/ai/chat"]
     Actions --> Data[("Supabase business data")]
-    Actions --> QuickLog["Quick Log · Gemini"]
+    Actions --> QuickLog["Quick Log · Gemini parsing and nutrition"]
     Actions --> Photo["Meal photo action · Gemini vision"]
-    QuickLog --> Nutrition["Modal · Gemma 4 E4B + USDA"]
     Chat --> Context["Personal context · Supabase"]
     Chat --> Agent["Read-only coach agent"]
     Agent --> Retrieve["RAG service · /v1/retrieve"]
@@ -29,7 +28,7 @@ The coach can read personal context and retrieve evidence. It cannot write logs 
 
 ## Nutrition pipeline
 
-Production Quick Log uses [nutrition v2](../nutrition/README.md). Gemini structures the input and supplies backup estimates. The server calls the authenticated Modal endpoint in parallel for each food. On a timeout, transient error or explicit abstention, Quick Log can use a validated Gemini estimate. Meal photos use Gemini vision.
+Quick Log runs entirely on Gemini. One request structures the input and estimates each food's nutrition; the server validates the estimates before saving. It never calls Modal. The [nutrition models](../nutrition/README.md) are kept for research. Meal photos use Gemini vision.
 
 ## Local development
 
@@ -57,7 +56,7 @@ npm run eval:quicklog -- --subset
 
 ## Operations
 
-Quick Log uses v1 unless the server is configured for the [v2 nutrition endpoint](../nutrition/serve/README.md). Keep proxy credentials on the server. The standalone walkthrough always uses fixed v1 examples.
+Quick Log needs only Gemini credentials. The former `NUTRITION_*` and `QUICK_LOG_QWEN_BUDGET_MS` settings are ignored. The standalone walkthrough always uses fixed v1 examples.
 
 - The frontend deploys from the `web/` root directory on Vercel. The RAG service deploys independently from `rag/`. See the [development guide](../DEVELOPMENT.md).
 - The web RAG client has a fixed **30-second** request timeout. If `RAG_API_KEY` is enabled, configure the same value on the Next.js server and RAG server.

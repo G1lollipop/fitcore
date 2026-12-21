@@ -1,6 +1,10 @@
 # Model card: FitCore nutrition model
 
-## v2 candidate P6: untuned Gemma 4 E4B pipeline (R6.5: criteria met, **not deployed**)
+**Runtime status (December 2026):** Quick Log runs entirely on Gemini and calls none of these models.
+The fine-tuned v1 weights are hosted on Hugging Face as `G1lollipop/qwen2.5-3b-nutrition-final` (not
+publicly visible when last checked, on December 3, 2026). Modal is not needed for Quick Log.
+
+## v2 candidate P6: untuned Gemma 4 E4B pipeline (R6.5: criteria met, **not used by Quick Log**)
 
 No fine-tuned weights: `google/gemma-4-E4B-it` (revision 4ecc2ba6) parses the phrase and picks a
 USDA entry and portion from 8 retrieved candidates with few-shot prompts (r2-p2); code computes grams
@@ -31,7 +35,7 @@ A selector, not a nutrition model. It never outputs calories or macros.
 | Retrieve | Hybrid BM25 + bge-small over a USDA FoodData Central catalog (r3), top 8 |
 | Select | **This model:** LoRA (r 16, α 32) on `google/gemma-4-E2B-it` @ `4adf157`, picks one candidate and a portion, or answers "none" |
 | Compute | Code: grams from the USDA portion table or household defaults, macros = grams × per-gram USDA values |
-| Fallback | A phrase with any unresolved food takes Gemini 3.5 Flash-Lite's estimate, as Quick Log does |
+| Fallback | A phrase with any unresolved food takes Gemini 3.5 Flash-Lite's estimate |
 
 - **Training data:** selector-v2, 4,091 synthetic examples built from USDA descriptions and a code
   labelling policy, rebalanced to 35% rank-1 answers and 16% "none"
@@ -63,7 +67,7 @@ so it does not replace v1.
 - **Pipeline bugs, not model errors:** the plural unit "grams" isn't read as a weight, and Foundation
   entries without portions give no weight.
 
-## v1 (production since July 2026)
+## v1 (fine-tuned Qwen2.5-3B; in production from July 2026, no longer called)
 
 What could be recovered on December 3, 2026, read-only, from the Modal workspace. Its training
 notebook is lost, so everything below comes from deployed artifacts, not from training records.

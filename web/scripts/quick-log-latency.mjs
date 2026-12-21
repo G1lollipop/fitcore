@@ -20,10 +20,9 @@
  *   node scripts/quick-log-latency.mjs --scenario warm --runs 3 \
  *     --server-log ../path/to/next-start.log --out results.jsonl
  *
- * Scenarios (labels only; the caller controls how long Modal was idle):
- *   warm        page already open, the page-load warmup ping suppressed
- *   cold-open   like warm, but run after the nutrition model has been idle
- *   cold-fresh  fresh page load with the app's warmup ping
+ * Scenarios:
+ *   warm   one page stays open for every run
+ *   fresh  a new page load before every run
  *
  * Every page open waits --typing-ms (default 8 s) before submitting, as a user
  * would while typing; later runs on the same page wait --gap-ms.
@@ -52,7 +51,6 @@ const OUT = opt('--out')
 const IDLE_NOTE = opt('--idle-note', '')
 const STATE = process.env.FITCORE_E2E_STATE
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-const WARMUP_KEY = 'nutrition_api_last_warmup'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -113,34 +111,7 @@ function serverTiming(requestId) {
   return null
 }
 
-/**
- * Qwen calls that missed the fallback budget settle after the response and are
- * logged as late-qwen lines (fallback build only); their durations show
- * whether the nutrition model was cold. Waits up to `waitMs` for `expected`.
- */
-async function lateQwen(requestId, expected, waitMs) {
-  const deadline = Date.now() + waitMs
-  for (;;) {
-    const found = []
-    if (SERVER_LOG && fs.existsSync(SERVER_LOG)) {
-      for (const line of fs.readFileSync(SERVER_LOG, 'utf8').split(/\r?\n/)) {
-        const i = line.indexOf('[quickLog:late-qwen] ')
-        if (i < 0) continue
-        try {
-          const parsed = JSON.parse(line.slice(i + '[quickLog:late-qwen] '.length))
-          if (parsed.requestId === requestId) found.push({ ms: parsed.ms, ok: parsed.ok })
-        } catch {
-          // ignore partial lines
-        }
-      }
-    }
-    if (found.length >= expected || Date.now() >= deadline) return found
-    await sleep(1000)
-  }
-}
-
 function labelAction(body) {
-  if (body === '[]') return 'page-load warmup (no-argument action)'
   if (body.includes('user-settings')) return 'settings prefetch'
   return 'other server action'
 }
@@ -153,19 +124,8 @@ async function signIn(page) {
   await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'), { timeout: 60_000 })
 }
 
-async function openHome(context, { suppressWarmup }) {
+async function openHome(context) {
   const page = await context.newPage()
-  await page.addInitScript(
-    ({ key, suppress }) => {
-      try {
-        if (suppress) localStorage.setItem(key, String(Date.now()))
-        else localStorage.removeItem(key)
-      } catch {
-        // storage unavailable
-      }
-    },
-    { key: WARMUP_KEY, suppress: suppressWarmup }
-  )
   await page.addInitScript(probe)
 
   const actions = []
@@ -227,10 +187,6 @@ async function measure(page, actions) {
   }
   const server = serverTiming(requestId)
   const done = p.confirmed ?? p.error
-  const settledInTime = server?.nutritionMs?.length ?? 0
-  const foods = server?.nutritionSources?.length ?? 0
-  const late =
-    server && foods > settledInTime ? await lateQwen(requestId, foods - settledInTime, 75_000) : []
   return {
     outcome: p.confirmed ? 'confirmed' : 'error',
     message: p.message,
@@ -244,9 +200,7 @@ async function measure(page, actions) {
       model: server.model ?? null,
       outcome: server.outcome,
       marks: server.marks,
-      nutritionMs: server.nutritionMs ?? [],
       nutritionSources: server.nutritionSources ?? null,
-      lateQwen: late,
       submitToServerStartMs: Math.round(server.startedAt - p.submit),
       serverTotalMs: server.endedAt - server.startedAt,
       serverEndToFeedbackMs: Math.round(done - server.endedAt),
@@ -269,11 +223,11 @@ async function main() {
     let home = null
     for (let run = 1; run <= RUNS; run++) {
       let typed = 0
-      if (SCENARIO === 'cold-fresh' || !home) {
+      if (SCENARIO === 'fresh' || !home) {
         if (home) await home.page.close()
-        home = await openHome(context, { suppressWarmup: SCENARIO !== 'cold-fresh' })
+        home = await openHome(context)
         // Time to type the sentence after the page appears; also lets the
-        // page-load server actions (settings prefetch, warmup) get going.
+        // page-load server actions (settings prefetch) get going.
         await sleep(TYPING_MS)
         typed = TYPING_MS
       } else {

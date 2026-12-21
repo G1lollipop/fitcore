@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache';
 import { createHash, randomUUID } from 'crypto';
 import { supabase } from '@/lib/supabaseClient';
-import { fetchNutritionApi } from '@/lib/ai/nutrition-client';
 import {
   addNutrition,
   isTransientAiFailure,
@@ -43,7 +42,6 @@ function startTiming() {
   const startedAt = Date.now();
   const marks: Record<string, number> = {};
   const extra: Record<string, unknown> = {};
-  let flushed = false;
   return {
     mark(name: string) {
       if (enabled) marks[name] = Date.now() - startedAt;
@@ -53,17 +51,9 @@ function startTiming() {
     },
     flush(outcome: string) {
       if (!enabled) return;
-      flushed = true;
       console.info(
         '[quickLog:timing] ' +
           JSON.stringify({ startedAt, endedAt: Date.now(), outcome, marks, ...extra })
-      );
-    },
-    /** A Qwen call that settled after the response was decided (its answer is ignored). */
-    lateQwen(ms: number, ok: boolean) {
-      if (!enabled || !flushed) return;
-      console.info(
-        '[quickLog:late-qwen] ' + JSON.stringify({ requestId: extra.requestId, ms, ok, settledAt: Date.now() })
       );
     },
   };
@@ -97,7 +87,7 @@ async function getCommittedQuickLog(
 /**
  * Single-shot quick-log entrypoint for the natural-language command bar.
  *
- * Flow: Gemini splits food/workouts → Qwen estimates food nutrition → an atomic RPC
+ * Flow: Gemini splits food/workouts and estimates food nutrition → an atomic RPC
  * inserts every item and refreshes today's aggregate. The request id makes a
  * repeated delivery return the original result instead of inserting again.
  * When Gemini says the input logs nothing, the action writes nothing (no rows,
@@ -140,24 +130,7 @@ export async function quickLog(
     timing.mark('split');
     timing.set('model', split.model);
     nothingToLog = split.nothingToLog;
-    // Qwen calls that settle before the response is logged appear here; any
-    // that miss the budget and settle later are logged as late-qwen lines.
-    const nutritionMs: number[] = [];
-    timing.set('nutritionMs', nutritionMs);
-    segments = await addNutrition(split.segments, {
-      fetchNutrition: async (meal) => {
-        const started = Date.now();
-        let ok = false;
-        try {
-          const nutrition = await fetchNutritionApi(meal);
-          ok = true;
-          return nutrition;
-        } finally {
-          nutritionMs.push(Date.now() - started);
-          timing.lateQwen(Date.now() - started, ok);
-        }
-      },
-    });
+    segments = addNutrition(split.segments);
     timing.mark('nutrition');
     timing.set(
       'nutritionSources',
