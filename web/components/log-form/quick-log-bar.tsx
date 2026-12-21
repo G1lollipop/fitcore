@@ -31,7 +31,7 @@ import {
  * working (or queue another entry) without waiting on the dialog.
  */
 export function QuickLogBar() {
-  const { open, setOpen, userId, onLogged } = useQuickLog()
+  const { open, setOpen, userId, onLogged, onSaved } = useQuickLog()
   const { toast } = useToast()
   const t = useT()
   const { applyQuickLogItems } = useDashboardActions()
@@ -115,6 +115,7 @@ export function QuickLogBar() {
       runSafely('history patch', () =>
         history.applyResolvedQuickLog(getTodayDate(), undefined, outcome.items)
       )
+      runSafely('result view', () => onSaved?.(trimmed, outcome.items))
       runSafely('onLogged callback', () => onLogged?.())
       let description: string | undefined
       runSafely('summary formatting', () => {
@@ -124,7 +125,7 @@ export function QuickLogBar() {
         toast({ title: t.logForm.quick.logged, description })
       )
     })()
-  }, [text, userId, toast, onLogged, setOpen, t, applyQuickLogItems, history])
+  }, [text, userId, toast, onLogged, onSaved, setOpen, t, applyQuickLogItems, history])
 
   const speech = useSpeechInput({
     lang: t.common.locale,
@@ -173,7 +174,7 @@ export function QuickLogBar() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.18 }}
-                className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
+                className="fixed inset-0 z-50 bg-black/45"
               />
             </DialogPrimitive.Overlay>
 
@@ -185,7 +186,7 @@ export function QuickLogBar() {
                 transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                 className={cn(
                   'fixed left-1/2 top-[max(1rem+env(safe-area-inset-top),12dvh)] z-50 max-h-[calc(88dvh-1rem)] w-[min(92vw,640px)] -translate-x-1/2',
-                  'glass-strong overflow-y-auto rounded-2xl'
+                  'border border-border bg-popover overflow-y-auto rounded-2xl'
                 )}
               >
                 <DialogPrimitive.Title className="sr-only">

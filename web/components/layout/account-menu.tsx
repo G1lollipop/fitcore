@@ -7,26 +7,24 @@ interface AccountMenuProps {
   userName: string
 }
 
-/**
- * Account avatar button. Clicking it opens the Settings sheet directly.
- * On mobile it renders inline as the leftmost element inside the floating
- * tab-bar pill; on desktop the same entry point lives in the sidebar footer
- * via the UserProfile row.
- */
+/** Account initial in the top bar. Opens the Settings sheet. */
 export function AccountMenu({ userName }: AccountMenuProps) {
   const t = useT()
   const { open: openSettings } = useSettings()
-  const displayName = userName || t.sidebar.myAccount
+  const displayName = userName || t.nav.myAccount
   const initial = displayName.trim().charAt(0).toUpperCase() || '?'
 
   return (
+    // 44px target around a 34px circle; the margin lines the circle up with the page edge.
     <button
       type="button"
       onClick={openSettings}
-      aria-label={t.sidebar.account}
-      className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground transition-colors hover:bg-secondary/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      aria-label={t.nav.account}
+      className="group -mr-[5px] flex size-11 shrink-0 items-center justify-center rounded-full outline-none"
     >
-      {initial}
+      <span className="flex size-[34px] items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground transition-opacity group-hover:opacity-85 group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-background">
+        {initial}
+      </span>
     </button>
   )
 }

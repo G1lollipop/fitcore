@@ -92,11 +92,12 @@ function PhoneFrame({ children }: { children: ReactNode }) {
   return (
     <motion.div
       key="ai-chat-mobile"
-      initial={{ y: '100%' }}
-      animate={{ y: 0 }}
-      exit={{ y: '100%' }}
-      transition={{ duration: 0.35, ease: PANEL_EASE }}
-      className="flex fixed inset-0 z-50 flex-col bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.15 }}
+      // Stops above the tab bar, where Coach is the current tab.
+      className="flex fixed inset-x-0 top-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] z-50 flex-col bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
     >
       {children}
     </motion.div>
@@ -117,7 +118,6 @@ function DesktopFrame({ children }: { children: ReactNode }) {
       className={cn(
         'fixed inset-y-0 right-0 z-50 hidden w-full max-w-[420px] flex-col',
         'border-l border-border bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)]',
-        'shadow-[-8px_0_40px_-16px_rgba(0,0,0,0.2)]',
         'md:flex'
       )}
     >

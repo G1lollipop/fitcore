@@ -12,19 +12,18 @@ const files = readdirSync(fontDir).filter((name) => name.endsWith('.woff2'))
 
 const faces = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(([, body]) => ({
   family: /font-family:\s*'([^']+)'/.exec(body)?.[1],
-  weight: /font-weight:\s*(\d+)/.exec(body)?.[1],
+  weight: /font-weight:\s*([\d ]+)/.exec(body)?.[1],
   url: /url\('([^']+)'\)/.exec(body)?.[1],
   range: /unicode-range:\s*([^;]+);/.exec(body)?.[1].replace(/\s+/g, ' '),
 }))
 const webFaces = faces.filter((face) => face.url)
 
 describe('self-hosted fonts', () => {
-  it('keeps the weights the app loaded from Google Fonts', () => {
+  it('covers every weight the app uses with one variable font', () => {
     const weights = (family: string) => [
       ...new Set(webFaces.filter((face) => face.family === family).map((face) => face.weight)),
     ]
-    expect(weights('Inter')).toEqual(['400', '500', '600', '700'])
-    expect(weights('Space Grotesk')).toEqual(['500', '700'])
+    expect(weights('Schibsted Grotesk')).toEqual(['400 900'])
   })
 
   it('points every rule at a file in public/fonts and uses every file', () => {
@@ -41,13 +40,13 @@ describe('self-hosted fonts', () => {
     }
   })
 
-  it('preloads the Latin file of each family', () => {
-    const latin = webFaces.filter((face) => face.range?.startsWith('U+0000-00FF'))
+  it('preloads the Latin and digit files', () => {
+    const latin = webFaces.filter((face) => /^U\+00[03]0-00/.test(face.range ?? ''))
     expect([...new Set(latin.map((face) => face.url))].sort()).toEqual([...PRELOADED_FONTS].sort())
   })
 
   it('gives each family its size-adjusted fallback and ships its license', () => {
-    for (const family of ['Inter', 'Space Grotesk']) {
+    for (const family of ['Schibsted Grotesk']) {
       expect(faces.some((face) => face.family === `${family} Fallback`)).toBe(true)
       expect(css).toContain(`'${family}', '${family} Fallback'`)
       expect(existsSync(path.join(fontDir, `${family.replace(' ', '')}-OFL.txt`))).toBe(true)

@@ -1,11 +1,11 @@
 import { preload } from 'react-dom'
 
-// Inter (400–700) and Space Grotesk (500, 700) are self-hosted: see app/fonts.css. Like
-// next/font before, preload the Latin files so they download with the page; the other
-// subsets load only when a page shows their characters.
+// Schibsted Grotesk (variable, 400–900) is self-hosted: see app/fonts.css. Preload the Latin
+// and digit files so they download with the page; Latin Extended loads only when a page shows
+// its characters.
 export const PRELOADED_FONTS = [
-  '/fonts/inter-latin.b7d69baf.woff2',
-  '/fonts/space-grotesk-latin.a0d054c4.woff2',
+  '/fonts/schibsted-grotesk-latin.4c8b93f4.woff2',
+  '/fonts/schibsted-grotesk-digits.15a12e37.woff2',
 ]
 
 export function preloadFonts() {

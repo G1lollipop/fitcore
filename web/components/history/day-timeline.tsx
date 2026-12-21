@@ -218,7 +218,7 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-foreground">{item.data.food_name}</p>
-                        <p className="text-xs text-muted-foreground tabular-nums">
+                        <p className="text-xs text-muted-foreground">
                           {item.data.pending ? t.logForm.quick.homeSubmitting : `${item.data.calories} kcal`}
                           {!item.data.pending && item.data.protein != null ? ` · P${item.data.protein}` : ''}
                           {!item.data.pending && item.data.carbs != null ? ` · C${item.data.carbs}` : ''}
@@ -228,12 +228,12 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
                     </>
                   ) : (
                     <>
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-chart-3/15 text-chart-3">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                         <Dumbbell size={15} />
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-foreground">{item.data.workout_name}</p>
-                        <p className="text-xs text-muted-foreground tabular-nums">
+                        <p className="text-xs text-muted-foreground">
                           {workoutSummary(item.data)}
                         </p>
                       </div>
@@ -269,7 +269,7 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
                             }}
                             className={
                               armed
-                                ? 'flex h-10 items-center justify-center gap-1 rounded-lg bg-destructive px-2.5 text-xs font-medium text-white'
+                                ? 'flex h-10 items-center justify-center gap-1 rounded-lg bg-destructive px-2.5 text-xs font-medium text-destructive-foreground'
                                 : 'flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive'
                             }
                             aria-label={armed ? 'Tap again to delete' : 'Delete'}

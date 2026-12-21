@@ -96,10 +96,10 @@ function ConfidenceBadge({ value, t }: { value: number; t: Dictionary }) {
   const pct = Math.round(value * 100);
   const tone =
     value >= 0.75
-      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+      ? 'bg-secondary text-foreground'
       : value >= 0.5
-        ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
-        : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300';
+        ? 'bg-mark text-mark-foreground'
+        : 'bg-destructive text-destructive-foreground';
   return (
     <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${tone}`}>
       {t.logForm.photo.aiConfidence(pct)}

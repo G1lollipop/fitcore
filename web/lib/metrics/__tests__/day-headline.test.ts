@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest'
+import { dayHeadline } from '../day-headline'
+
+const base = {
+  entryCount: 3,
+  calories: 1280,
+  calorieGoal: 2680,
+  protein: 104,
+  proteinGoal: 168,
+  nowMinutes: 15 * 60,
+}
+
+describe('dayHeadline', () => {
+  it.each([
+    [8, 'Nothing logged yet. Start with breakfast.'],
+    [13, 'Nothing logged yet. Start with lunch.'],
+    [20, 'Nothing logged yet. Add what you remember.'],
+  ])('empty day at %i:00', (hour, text) =>
+    expect(dayHeadline({ ...base, entryCount: 0, calories: 0, protein: 0, nowMinutes: hour * 60 })).toBe(text)
+  )
+
+  it('compares calories with the time of day', () => {
+    expect(dayHeadline(base)).toBe('On pace. 64 g of protein to go.')
+    expect(dayHeadline({ ...base, nowMinutes: 8 * 60 })).toBe('Ahead of pace. 64 g of protein to go.')
+    expect(dayHeadline({ ...base, nowMinutes: 20 * 60 })).toBe('Plenty of room left. 64 g of protein to go.')
+  })
+
+  it('switches to calories once protein is covered or has no target', () => {
+    expect(dayHeadline({ ...base, protein: 170 })).toBe('On pace. 1,400 calories left.')
+    expect(dayHeadline({ ...base, proteinGoal: 0 })).toBe('On pace. 1,400 calories left.')
+  })
+
+  it('states a full or exceeded day plainly', () => {
+    expect(dayHeadline({ ...base, calories: 2600 })).toBe('Calories are about full. 64 g of protein to go.')
+    expect(dayHeadline({ ...base, calories: 2860, protein: 170 })).toBe(
+      '180 calories over today. Protein is covered.'
+    )
+    expect(dayHeadline({ ...base, calories: 2860, proteinGoal: 0 })).toBe('180 calories over today.')
+  })
+})

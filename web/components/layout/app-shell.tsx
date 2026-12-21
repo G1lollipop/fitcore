@@ -1,48 +1,33 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { SidebarNav } from './sidebar-nav'
-import { MobileTabBar } from './mobile-tab-bar'
-import { QuickLogProvider } from '@/components/log-form/quick-log-provider'
+import type { QuickLogResult } from '@/app/actions/quickLog'
 import { CoachProvider } from '@/components/ai-chat/coach-context'
 import { MealPhotoProvider } from '@/components/log-form/meal-photo-context'
+import { QuickLogProvider } from '@/components/log-form/quick-log-provider'
 import { SettingsProvider } from '@/components/settings/settings-context'
+import { MobileTabBar } from './mobile-tab-bar'
+import { TopBar } from './top-bar'
 
 interface AppShellProps {
   activeNav: string
   onNavChange: (id: string) => void
   userName: string
-  /** Renders to the right of the sidebar. */
   children: ReactNode
-  /** Optional floating overlay slot (used for the AI chat widget). */
+  /** Optional overlay slot (the coach panel and the meal-photo dialog). */
   overlay?: ReactNode
-  /** Auth'd user id, passed down to the floating quick-log command bar. */
+  /** Auth'd user id, passed down to the ⌘K command bar. */
   userId?: string
   /** Fired after a successful quick-log submission so the page can refetch. */
   onQuickLogged?: () => void
+  /** Receives what the ⌘K bar saved, so Today can show it for checking. */
+  onQuickLogSaved?: (text: string, items: QuickLogResult[]) => void
   /** Fired after profile/goals are saved in Settings so the page can refetch. */
   onProfileSaved?: () => void
 }
 
 /**
- * Outer chrome for the dashboard. Composes the desktop sidebar rail, the
- * scrollable content region, and the mobile floating chrome (a single centered
- * tab-bar pill whose leftmost element is the account avatar). There is no top
- * header bar.
- *
- *   ┌────────────────────────────────────────────────┐
- *   │ [SidebarRail] │  Scroll region (children)      │
- *   │               │                                │
- *   │   md+ only    │             …                  │
- *   │               │                                │
- *   │               │  ┌──────────────────────────┐  │  ← MobileTabBar floats
- *   │               │  │ ⦿ | [tab][tab][tab][tab] │  │     bottom-center on mobile
- *   │               │  └──────────────────────────┘  │     (avatar merged in)
- *   └────────────────────────────────────────────────┘
- *
- * The previous version inlined all of this into `app/page.tsx`. Pulling it
- * into a dedicated component lets future pages (settings, knowledge base)
- * reuse the same shell without copy-paste.
+ * Outer chrome: a top bar at every width, plus the tab bar on phones.
  */
 export function AppShell({
   activeNav,
@@ -52,28 +37,26 @@ export function AppShell({
   overlay,
   userId,
   onQuickLogged,
+  onQuickLogSaved,
   onProfileSaved,
 }: AppShellProps) {
   return (
-    <QuickLogProvider userId={userId} onLogged={onQuickLogged}>
+    <QuickLogProvider userId={userId} onLogged={onQuickLogged} onSaved={onQuickLogSaved}>
       <CoachProvider>
         <MealPhotoProvider>
           <SettingsProvider onSaved={onProfileSaved}>
-          <div className="flex min-h-dvh">
-            <SidebarNav activeNav={activeNav} onNavChange={onNavChange} userName={userName} />
+            <div className="flex min-h-dvh flex-col">
+              <TopBar activeNav={activeNav} onNavChange={onNavChange} userName={userName} />
 
-            <main className="flex-1 flex flex-col min-w-0">
-              {/* Phone padding clears the status bar and the floating tab pill
-                  (56px + 12px gap); `--page-h` in globals.css subtracts the same
-                  amount. The max width keeps cards from stretching on a desktop. */}
-              <div className="mx-auto w-full max-w-6xl flex-1 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:px-8 md:py-6">
+              {/* The phone's 1rem of vertical padding and the tab bar are what
+                  `--page-h` in globals.css subtracts; keep the two in step. */}
+              <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pt-1 pb-[calc(var(--tabbar-h)+0.75rem+env(safe-area-inset-bottom))] md:px-8 md:py-7">
                 {children}
-              </div>
-            </main>
+              </main>
 
-            <MobileTabBar activeNav={activeNav} onNavChange={onNavChange} userName={userName} />
-            {overlay}
-          </div>
+              <MobileTabBar activeNav={activeNav} onNavChange={onNavChange} />
+              {overlay}
+            </div>
           </SettingsProvider>
         </MealPhotoProvider>
       </CoachProvider>

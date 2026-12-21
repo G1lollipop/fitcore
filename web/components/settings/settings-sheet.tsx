@@ -252,7 +252,7 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
                     You&apos;re using the demo
                   </p>
                   <p>
-                    AI actions left: <span className="font-semibold text-foreground tabular-nums">{demo.aiLeft} of {demo.aiLimit}</span>.
+                    AI actions left: <span className="font-semibold text-foreground">{demo.aiLeft} of {demo.aiLimit}</span>.
                     This guest account and its data are deleted after three days, or when you sign out.
                   </p>
                 </div>

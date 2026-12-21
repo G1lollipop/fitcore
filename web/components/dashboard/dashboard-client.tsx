@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import { AppShell } from '@/components/layout/app-shell'
 import { TodayOverview } from '@/components/dashboard/today-overview'
@@ -8,13 +8,20 @@ import { HomePlanSection } from '@/components/dashboard/home-plan-section'
 import { WeeklyActivity } from '@/components/dashboard/weekly-activity'
 import { CoachAskBar } from '@/components/dashboard/coach-ask-bar'
 import { HomeLogBar } from '@/components/dashboard/home-log-bar'
-import { TabActiveProvider } from '@/components/dashboard/tab-active-context'
+import { TodayHeadline } from '@/components/dashboard/today-headline'
+import { QuickLogResultPanel } from '@/components/dashboard/quick-log-result'
+import type { DayEntry } from '@/components/dashboard/entry-row'
+import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
+import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'
 import { HistoryCenter } from '@/components/history/history-center'
 import { useDashboardData, useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
 import { usePrefetchUserSettings } from '@/lib/queries/settings'
 import { getTodayDate } from '@/lib/utils/date'
 import type { DashboardData } from '@/app/actions/types'
+import type { QuickLogResult } from '@/app/actions/quickLog'
+import { DEFAULT_NUTRITION_GOALS } from '@/lib/metrics/goals'
+import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
 
 /**
@@ -61,7 +68,7 @@ export function DashboardClient({
   const [activeNav, setActiveNav] = useState('dashboard')
   // Dashboard payload now lives in the React Query cache (seeded with the
   // server-fetched data). Logging surfaces patch this cache optimistically,
-  // so the rings/totals update instantly without a blocking full refetch.
+  // so the totals update instantly without a blocking full refetch.
   const { data: dashboardData } = useDashboardData(initialDashboardData)
   const { invalidate } = useDashboardActions()
   const { invalidateDate } = useHistoryActions()
@@ -88,6 +95,44 @@ export function DashboardClient({
     invalidateDate(getTodayDate())
   }, [invalidate, invalidateDate])
 
+  // The last Quick Log, shown for checking, and every entry the AI estimated
+  // this session that has not been checked. Neither is stored: after a reload
+  // the entries are ordinary ones.
+  const [lastLog, setLastLog] = useState<{ sentence: string; ids: string[] } | null>(null)
+  const [markedIds, setMarkedIds] = useState<ReadonlySet<string>>(new Set())
+  const [editing, setEditing] = useState<DayEntry | null>(null)
+
+  const handleQuickLogSaved = useCallback((sentence: string, items: QuickLogResult[]) => {
+    const ids = items.map((item) => item.id)
+    setLastLog({ sentence, ids })
+    setMarkedIds((prev) => new Set([...prev, ...ids]))
+  }, [])
+
+  const unmark = useCallback((ids: string[]) => {
+    setMarkedIds((prev) => new Set([...prev].filter((id) => !ids.includes(id))))
+  }, [])
+
+  const today = dashboardData?.today
+  const goals = dashboardData?.goals
+  // Read back from today's logs, so an edit or delete anywhere shows here too.
+  const resultEntries = useMemo(() => {
+    const byId = new Map<string, DayEntry>()
+    for (const log of today?.diet_logs ?? []) byId.set(log.id, { kind: 'food', log })
+    for (const log of today?.workout_logs ?? []) byId.set(log.id, { kind: 'workout', log })
+    return (lastLog?.ids ?? []).flatMap((id) => byId.get(id) ?? [])
+  }, [lastLog, today])
+  const showResult = lastLog !== null && resultEntries.length > 0
+  const resultIds = useMemo(
+    () => new Set(resultEntries.map((entry) => entry.log.id)),
+    [resultEntries]
+  )
+  const entryCount = (today?.diet_logs.length ?? 0) + (today?.workout_logs.length ?? 0)
+
+  const handleEdited = () => {
+    if (editing) unmark([editing.log.id])
+    handleLogSuccess()
+  }
+
   return (
     <AppShell
       activeNav={activeNav}
@@ -95,6 +140,7 @@ export function DashboardClient({
       userName={displayName}
       userId={userId}
       onQuickLogged={handleLogSuccess}
+      onQuickLogSaved={handleQuickLogSaved}
       onProfileSaved={handleLogSuccess}
       overlay={
         <>
@@ -103,47 +149,91 @@ export function DashboardClient({
         </>
       }
     >
+      {/* Phone: one screen, with the log bar at the bottom in thumb reach. The
+          two column wrappers dissolve there (`contents`) and `order` places their
+          parts. From md the log bar follows the headline, where the eye starts. */}
       <TabPanel
         active={activeNav === 'dashboard'}
-        className="flex min-h-(--page-h) flex-col gap-2.5 short-phone:gap-2 md:min-h-0 md:gap-4 lg:grid lg:grid-cols-2"
+        className="flex min-h-(--page-h) flex-col md:min-h-0 md:gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-0"
       >
-        {/* Status first: combined today overview (calorie ring + macros). */}
-        <TodayOverview
-          userId={userId}
-          kcalIntake={dashboardData?.today.total_calories}
-          kcalGoal={dashboardData?.goals.target_calories}
-          protein={dashboardData?.today.total_protein}
-          proteinGoal={dashboardData?.goals.target_protein}
-          carbs={dashboardData?.today.total_carbs}
-          carbsGoal={dashboardData?.goals.target_carbs}
-          fat={dashboardData?.today.total_fat}
-          fatGoal={dashboardData?.goals.target_fat}
-          onTargetsSaved={handleLogSuccess}
-          onDietChanged={handleLogSuccess}
-          className="shrink-0"
-        />
+        <div className="contents md:flex md:min-w-0 md:flex-col lg:pr-12">
+          <TodayHeadline
+            override={showResult ? t.dashboard.result.title : undefined}
+            entryCount={entryCount}
+            calories={today?.total_calories ?? 0}
+            calorieGoal={goals?.target_calories ?? DEFAULT_NUTRITION_GOALS.calories}
+            protein={today?.total_protein ?? 0}
+            proteinGoal={goals?.target_protein ?? 0}
+            onTargetsSaved={handleLogSuccess}
+            className="shrink-0"
+          />
 
-        {/* The single active plan lives on home now (the Plans tab was retired):
-            today's slice by default, tap to expand the full week, or a compact
-            create surface when there's no active plan yet. */}
-        <HomePlanSection
-          info={dashboardData?.todayWorkout ?? null}
-          todayWorkoutLogs={dashboardData?.today.workout_logs}
-          userId={userId}
-          onLogged={handleLogSuccess}
-          className="shrink-0"
-        />
+          <HomeLogBar
+            userId={userId}
+            onLogged={handleLogSuccess}
+            onSaved={handleQuickLogSaved}
+            showExamples={entryCount === 0}
+            className="shrink-0 max-md:order-3 max-md:pt-2 md:mt-5"
+          />
 
-        {/* Secondary trend — desktop only so the mobile home stays single-screen. */}
-        <WeeklyActivity data={dashboardData?.weeklyTrend} className="hidden md:block lg:col-span-2" />
+          {showResult && (
+            <QuickLogResultPanel
+              sentence={lastLog.sentence}
+              entries={resultEntries}
+              markedIds={markedIds}
+              onEdit={setEditing}
+              onDone={() => {
+                unmark(lastLog.ids)
+                setLastLog(null)
+              }}
+              onChanged={handleLogSuccess}
+              className="max-md:order-1 max-md:mt-4 short-phone:mt-2 md:mt-6"
+            />
+          )}
 
-        {/* Phone: thumb zone at the bottom, logging first, then the secondary coach.
-            From md up there is no thumb zone and the bottom is below the fold,
-            so the same block leads the page. */}
-        <div className="mt-auto flex shrink-0 flex-col gap-2.5 md:order-first md:mt-0 lg:col-span-2 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-4">
-          <HomeLogBar userId={userId} onLogged={handleLogSuccess} />
-          <CoachAskBar />
+          <TodayOverview
+            userId={userId}
+            dietLogs={today?.diet_logs}
+            workoutLogs={today?.workout_logs}
+            kcalGoal={goals?.target_calories}
+            protein={today?.total_protein}
+            proteinGoal={goals?.target_protein}
+            carbs={today?.total_carbs}
+            carbsGoal={goals?.target_carbs}
+            fat={today?.total_fat}
+            fatGoal={goals?.target_fat}
+            markedIds={markedIds}
+            resultIds={resultIds}
+            onEdit={setEditing}
+            onDietChanged={handleLogSuccess}
+            className={cn('max-md:order-1 max-md:flex-1 md:mt-8', !showResult && 'max-md:mt-5 short-phone:mt-3')}
+          />
         </div>
+
+        <aside className="contents md:flex md:flex-col md:gap-8 lg:border-l lg:border-border lg:pl-8">
+          {/* Today's slice of the active plan, or a way to create one. */}
+          <HomePlanSection
+            info={dashboardData?.todayWorkout ?? null}
+            todayWorkoutLogs={today?.workout_logs}
+            userId={userId}
+            onLogged={handleLogSuccess}
+            className={cn('shrink-0 max-md:order-2', showResult && 'max-md:hidden')}
+          />
+          {/* Secondary, so not on phones: Record has the week, and Coach is a tab. */}
+          <WeeklyActivity data={dashboardData?.weeklyTrend} className="max-md:hidden" />
+          <CoachAskBar className="max-md:hidden" />
+        </aside>
+
+        <DietLogEditDialog
+          log={editing?.kind === 'food' ? editing.log : null}
+          onClose={() => setEditing(null)}
+          onSuccess={handleEdited}
+        />
+        <WorkoutLogEditDialog
+          log={editing?.kind === 'workout' ? editing.log : null}
+          onClose={() => setEditing(null)}
+          onSuccess={handleEdited}
+        />
       </TabPanel>
 
       <TabPanel active={activeNav === 'nutrition'} prefetch>
@@ -193,8 +283,7 @@ function TabPanel({
 
   return (
     <div hidden={!active} className={active ? className : undefined}>
-      {/* Lets infinite-animation children freeze while the tab is hidden. */}
-      <TabActiveProvider value={active}>{children}</TabActiveProvider>
+      {children}
     </div>
   )
 }

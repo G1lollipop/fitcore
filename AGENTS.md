@@ -30,7 +30,7 @@ This is a phone app. **Every main page must fit entirely inside one phone viewpo
 - **Keep pages short.** The home tab in particular should read as a single screen — avoid layouts that force the user to scroll down to reach important content. Put primary actions in the thumb zone.
 - Prefer compact, glanceable cards over long stacked lists. Desktop-only secondary content (e.g. weekly trend) is gated with `hidden md:block`; don't add long content to the mobile flow.
 - **Card content rule:** a card on a main page shows only the highest-priority summary. If a card naturally contains a long list (e.g. a training day's exercises, a meal timeline, a chart), the card itself can be **internally scrollable** (`max-h-* overflow-y-auto`), or — preferably — the card is tappable and opens a **full-screen sheet/detail** with the full content. Don't push long card bodies into the main page scroll.
-- **Navigation stays compact:** keep the bottom tab bar to the essential tabs (Today / Record). Don't add routes/tabs casually — new capability usually belongs inside an existing tab, a card, the coach, or a full-screen detail sheet, not a new top-level destination.
+- **Navigation stays compact:** keep the bottom tab bar to the essential tabs (Today / Record / Coach; Coach opens the coach panel over the current view). Don't add routes/tabs casually — new capability usually belongs inside an existing tab, a card, the coach, or a full-screen detail sheet, not a new top-level destination.
 - Before adding a new section/card to a screen, check it won't push the screen past one viewport on mobile; if it would, make it collapsible, scrollable inside the card, desktop-only, or move it into a detail sheet.
 
 ## Repo structure

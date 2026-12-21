@@ -196,7 +196,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
             <span className="truncate text-sm font-semibold text-foreground">{session.dayName}</span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
-            <span className="text-sm tabular-nums text-muted-foreground">
+            <span className="text-sm text-muted-foreground">
               {formatElapsed(elapsed)}
             </span>
             <button

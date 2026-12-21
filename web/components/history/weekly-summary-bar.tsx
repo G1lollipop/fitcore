@@ -59,9 +59,9 @@ export function WeeklySummaryBar({
   }, [dietWeekData, workoutWeekData, todayStr])
 
   return (
-    <div className="glass glass-highlight shrink-0 rounded-2xl py-1.5 pl-3.5 pr-1.5">
+    <div className="border border-border bg-card shrink-0 rounded-2xl py-1.5 pl-3.5 pr-1.5">
       <div className="flex items-center justify-between">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
           <span className="font-semibold text-foreground">This week</span>
           <span>{totals.kcal.toLocaleString()} kcal</span>
           <span>{totals.workouts} workouts</span>

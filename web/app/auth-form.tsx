@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Leaf, Loader2, PlayCircle } from 'lucide-react'
+import { Loader2, PlayCircle } from 'lucide-react'
 import { createAuthBrowserClient } from '@/lib/supabase/client'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
@@ -106,20 +106,13 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   }
 
   return (
-    <div className="glass-strong glass-highlight rounded-2xl p-5 md:p-8">
-      <div className="mb-5 flex flex-col items-center text-center">
-        <div className="mb-3 flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary shadow-sm">
-            <Leaf className="h-5 w-5 text-primary-foreground" strokeWidth={2.5} />
-          </span>
-          <span className="font-display text-xl font-semibold tracking-tight text-foreground">
-            FitCore
-          </span>
-        </div>
-        <h1 className="font-display text-2xl font-semibold text-foreground">
+    <div className="p-1">
+      <div className="mb-5 flex flex-col items-start">
+        <span className="font-display mb-6 text-xl font-black text-foreground">FitCore</span>
+        <h1 className="font-display text-4xl font-extrabold leading-none text-foreground">
           {isSignUp ? t.auth.signUpTitle : t.auth.signInTitle}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-3 text-base text-muted-foreground">
           {isSignUp ? t.auth.signUpSubtitle : t.auth.signInSubtitle}
         </p>
       </div>
@@ -137,13 +130,13 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         )}
         {demoLoading ? t.auth.startingDemo : t.auth.tryDemo}
       </button>
-      <p className="mb-5 mt-2 text-center text-xs text-muted-foreground">{t.auth.tryDemoHint}</p>
+      <p className="mb-5 mt-2 text-xs text-muted-foreground">{t.auth.tryDemoHint}</p>
 
       <button
         type="button"
         onClick={handleGoogle}
         disabled={loading || demoLoading}
-        className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary disabled:opacity-50"
+        className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-input bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary disabled:opacity-50"
       >
         <GoogleIcon />
         {t.auth.continueWithGoogle}
@@ -190,7 +183,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         </div>
 
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {info && <p role="status" className="text-sm text-success">{info}</p>}
+        {info && <p role="status" className="text-sm font-medium text-foreground">{info}</p>}
 
         <button
           type="submit"

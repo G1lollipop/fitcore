@@ -62,7 +62,7 @@ function SetRowInput({
         value={weight}
         onChange={(e) => setWeight(e.target.value)}
         placeholder="kg"
-        className="h-11 w-16 min-w-0 rounded-lg border border-input bg-card px-1.5 text-center text-base font-medium tabular-nums outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-9 md:text-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="h-11 w-16 min-w-0 rounded-lg border border-input bg-card px-1.5 text-center text-base font-medium outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-9 md:text-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       <span className="text-xs text-muted-foreground">×</span>
       <input
@@ -72,7 +72,7 @@ function SetRowInput({
         value={reps}
         onChange={(e) => setReps(e.target.value)}
         placeholder="reps"
-        className="h-11 w-16 min-w-0 rounded-lg border border-input bg-card px-1.5 text-center text-base font-medium tabular-nums outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-9 md:text-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="h-11 w-16 min-w-0 rounded-lg border border-input bg-card px-1.5 text-center text-base font-medium outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-9 md:text-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       {/* An outlined "Log" button: a solid green check here read as a set
           already done, while finished sets looked fainter than open ones. */}
@@ -115,7 +115,7 @@ function CompletedSetRow({
       <span className="shrink-0 text-xs font-medium text-muted-foreground">
         Set {set.setNumber}
       </span>
-      <span className="flex-1 text-sm font-semibold text-foreground tabular-nums">
+      <span className="flex-1 text-sm font-semibold text-foreground">
         {set.weightKg != null && `${set.weightKg}kg`}
         {set.weightKg != null && set.reps != null && ' × '}
         {set.reps != null && `${set.reps} reps`}

@@ -109,8 +109,8 @@ export function HistoryCenter({ userId, onLogSuccess }: HistoryCenterProps) {
           <ChevronLeft size={18} />
         </button>
 
-        <label className="glass relative flex h-10 min-w-36 cursor-pointer items-center justify-center rounded-full px-4 transition-colors focus-within:ring-[3px] focus-within:ring-ring/50 hover:border-primary/40 md:h-9">
-          <span className="text-sm font-medium text-foreground tabular-nums">
+        <label className="border border-border bg-card relative flex h-10 min-w-36 cursor-pointer items-center justify-center rounded-full px-4 transition-colors focus-within:ring-[3px] focus-within:ring-ring/50 hover:border-primary/40 md:h-9">
+          <span className="text-sm font-medium text-foreground">
             {formatCalendarDate(selectedStr, t.common.locale, {
               month: 'short',
               day: 'numeric',
@@ -153,7 +153,7 @@ export function HistoryCenter({ userId, onLogSuccess }: HistoryCenterProps) {
       </div>
 
       {/* Day timeline card */}
-      <div className="glass min-h-0 overflow-y-auto overscroll-contain rounded-2xl p-3 md:overflow-visible md:p-5">
+      <div className="border border-border bg-card min-h-0 overflow-y-auto overscroll-contain rounded-2xl p-3 md:overflow-visible md:p-5">
         <DayTimeline
           dateStr={selectedStr}
           userId={userId}

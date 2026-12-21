@@ -11,7 +11,7 @@ const SettingsContext = createContext<SettingsContextValue | null>(null)
 
 /**
  * Owns the Settings panel's open state and renders the sheet once, so any
- * descendant (sidebar, top-bar) can trigger it via `useSettings().open()`.
+ * descendant (e.g. the top bar) can trigger it via `useSettings().open()`.
  * `onSaved` lets the host refetch dashboard data after profile/goal edits.
  */
 export function SettingsProvider({

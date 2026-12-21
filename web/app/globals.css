@@ -11,156 +11,112 @@
 @custom-variant short-phone (@media (max-width: 767px) and (max-height: 700px));
 
 /* ──────────────────────────────────────────────────────────────────────────
-   "Aurora Glass" palette
+   "Marked Up" palette
    ──────────────────────────────────────────────────────────────────────────
-   A premium, airy system built on three visual layers:
+   A day in FitCore is one written page: you write a line, the AI marks it up.
 
-     1. Aurora     — a soft, low-saturation gradient mesh painted on <body>.
-                     Mint → teal → lavender → cream (light); deep teal →
-                     emerald → indigo (dark).
-     2. Glass      — translucent, blurred container surfaces (sidebar, top-bar,
-                     hero/summary cards, overlays). Used for *containers*, never
-                     for data-dense lists/forms, to protect legibility + perf.
-     3. Content    — solid, high-contrast text / numbers / charts on opaque
-                     `--card` surfaces where reading speed matters.
+     • Ink on a cool grey page. Hairlines separate things; boxes are kept for
+       what you act on (the log input, a dialog). No gradients, no glass.
+     • `--mark` (yellow) means exactly one thing: the AI estimated this value and
+       nobody has checked it yet. It is only ever a fill behind ink text, never a
+       text colour, and never the only signal (it is 1.2:1 on the page).
+     • `--destructive` (red) means over goal, an error, or deleting.
+     • Everything else is ink or grey, charts included: series are told apart by
+       label and position, not hue.
 
-   Brand hue is a brighter emerald/teal than the previous forest green.
-   All colors are oklch so we can interpolate / tint them at runtime.
+   Text pairs are at least 4.5:1 in both themes, input borders at least 3:1.
    ────────────────────────────────────────────────────────────────────── */
 
 :root {
   /* Surfaces */
-  --background: oklch(0.982 0.006 185);          /* cool near-white (aurora shows through) */
-  --foreground: oklch(0.18 0.02 175);           /* near-black with a hint of teal */
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.02 175);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.02 175);
+  --background: #f3f5f7;
+  --foreground: #14161a;
+  --card: #ffffff;
+  --card-foreground: #14161a;
+  --popover: #ffffff;
+  --popover-foreground: #14161a;
 
-  /* Brand — emerald/teal, deep enough for white text and for text on white (AA) */
-  --primary: oklch(0.53 0.115 168);
-  --primary-foreground: oklch(0.99 0 0);
+  /* Ink is the action colour */
+  --primary: #14161a;
+  --primary-foreground: #ffffff;
 
-  /* Neutrals — cool, faintly teal-tinted gray */
-  --secondary: oklch(0.95 0.012 195);
-  --secondary-foreground: oklch(0.3 0.02 185);
-  --muted: oklch(0.96 0.008 195);
-  --muted-foreground: oklch(0.5 0.015 195);
+  /* Tonal fills */
+  --secondary: #e6e9ed;
+  --secondary-foreground: #14161a;
+  --muted: #e6e9ed;
+  --muted-foreground: #5b616b;
+  --accent: #d5d9df;
+  --accent-foreground: #14161a;
 
-  /* Accent — soft lavender, used for secondary data + "highlight" moments */
-  --accent: oklch(0.72 0.11 300);
-  --accent-foreground: oklch(0.99 0 0);
+  /* AI-estimated, not checked yet */
+  --mark: #ffe14a;
+  --mark-foreground: #14161a;
 
-  /* States */
-  --destructive: oklch(0.58 0.21 25);
-  --destructive-foreground: oklch(0.99 0 0);
-  --success: oklch(0.66 0.15 162);
+  /* Over goal, error, delete */
+  --destructive: #c2261b;
+  --destructive-foreground: #ffffff;
 
-  /* Lines + inputs */
-  --border: oklch(0.9 0.012 195);
-  --input: oklch(0.93 0.012 195);
-  --ring: oklch(0.53 0.115 168);
+  /* Lines and inputs */
+  --border: #d5d9df;
+  --input: #858b95;
+  --ring: #14161a;
 
-  /* Charts — emerald, teal, lavender, amber, coral */
-  --chart-1: oklch(0.64 0.14 168);
-  --chart-2: oklch(0.66 0.12 210);
-  --chart-3: oklch(0.66 0.13 300);
-  --chart-4: oklch(0.82 0.15 95);
-  --chart-5: oklch(0.62 0.18 25);
+  /* Charts: ink, then lighter greys. chart-5 is reserved for "over goal". */
+  --chart-1: #14161a;
+  --chart-2: #6f7682;
+  --chart-3: #b4bac4;
+  --chart-4: #959ca7;
+  --chart-5: #c2261b;
 
-  /* ── Aurora mesh stops (painted on <body>) ── */
-  --aurora-1: oklch(0.9 0.09 168);              /* mint */
-  --aurora-2: oklch(0.89 0.08 205);             /* teal */
-  --aurora-3: oklch(0.9 0.07 300);              /* lavender */
-  --aurora-4: oklch(0.95 0.05 95);              /* warm cream */
-  --aurora-opacity: 0.28;
+  --radius: 0.5rem;                             /* 4px marks → 8px controls → 12px boxes */
 
-  /* ── Glass surface tokens ── */
-  --glass-bg: oklch(1 0 0 / 0.8);
-  --glass-bg-strong: oklch(1 0 0 / 0.96);
-  --glass-border: oklch(0.88 0.014 195 / 0.7);
-  --glass-highlight: oklch(1 0 0 / 0.7);
-  --glass-blur: 14px;
-  --glass-shadow: 0 1px 2px oklch(0.4 0.04 195 / 0.05), 0 10px 24px -16px oklch(0.4 0.04 195 / 0.2);
-
-  /* Sidebar surface — glass over aurora */
-  --sidebar: oklch(1 0 0 / 0.55);
-  --sidebar-foreground: oklch(0.25 0.018 175);
-  --sidebar-primary: oklch(0.53 0.115 168);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.95 0.012 195);
-  --sidebar-accent-foreground: oklch(0.25 0.018 175);
-  --sidebar-border: oklch(1 0 0 / 0.5);
-  --sidebar-ring: oklch(0.53 0.115 168);
-
-  --radius: 0.75rem;                            /* soft corners: 8px chips → 12px controls → 20px cards */
-
-  /* Height left for a phone page between the status bar and the floating tab
-     bar. Keep in step with the padding in components/layout/app-shell.tsx. */
-  --page-h: calc(100dvh - 6.25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  /* Phone chrome. `--page-h` is what is left for a page between the top bar and
+     the tab bar, minus the page padding in components/layout/app-shell.tsx. */
+  --topbar-h: 3rem;
+  --tabbar-h: 3.5rem;
+  --page-h: calc(
+    100dvh - var(--topbar-h) - var(--tabbar-h) - 1rem - env(safe-area-inset-top) -
+      env(safe-area-inset-bottom)
+  );
 }
 
 .dark {
-  --background: oklch(0.16 0.018 200);
-  --foreground: oklch(0.95 0.006 185);
-  --card: oklch(0.21 0.02 195);
-  --card-foreground: oklch(0.95 0.006 185);
-  --popover: oklch(0.21 0.02 195);
-  --popover-foreground: oklch(0.95 0.006 185);
+  --background: #121417;
+  --foreground: #f1f3f5;
+  --card: #1c1f24;
+  --card-foreground: #f1f3f5;
+  --popover: #252930;
+  --popover-foreground: #f1f3f5;
 
-  --primary: oklch(0.74 0.15 168);              /* brighter for contrast on dark */
-  --primary-foreground: oklch(0.14 0.02 195);
+  --primary: #f1f3f5;
+  --primary-foreground: #14161a;
 
-  --secondary: oklch(0.27 0.02 195);
-  --secondary-foreground: oklch(0.92 0.01 185);
-  --muted: oklch(0.24 0.016 195);
-  --muted-foreground: oklch(0.7 0.014 195);
+  --secondary: #2a2e35;
+  --secondary-foreground: #f1f3f5;
+  --muted: #2a2e35;
+  --muted-foreground: #a3aab5;
+  --accent: #3a4049;
+  --accent-foreground: #f1f3f5;
 
-  --accent: oklch(0.74 0.12 300);
-  --accent-foreground: oklch(0.14 0.02 300);
+  --mark: #ffe14a;
+  --mark-foreground: #14161a;
 
-  --destructive: oklch(0.62 0.22 25);
-  --destructive-foreground: oklch(0.98 0 0);
-  --success: oklch(0.72 0.15 162);
+  --destructive: #ff8a7d;
+  --destructive-foreground: #14161a;
 
-  --border: oklch(0.32 0.016 195);
-  --input: oklch(0.28 0.016 195);
-  --ring: oklch(0.74 0.15 168);
+  --border: #2e333a;
+  --input: #757c88;
+  --ring: #f1f3f5;
 
-  --chart-1: oklch(0.74 0.15 168);
-  --chart-2: oklch(0.72 0.13 210);
-  --chart-3: oklch(0.72 0.14 300);
-  --chart-4: oklch(0.82 0.15 95);
-  --chart-5: oklch(0.68 0.2 25);
-
-  /* ── Aurora mesh (dark) ── */
-  --aurora-1: oklch(0.5 0.12 172);              /* deep emerald */
-  --aurora-2: oklch(0.46 0.11 220);             /* deep teal */
-  --aurora-3: oklch(0.45 0.12 300);             /* indigo */
-  --aurora-4: oklch(0.4 0.07 165);              /* dark green */
-  --aurora-opacity: 0.3;
-
-  /* ── Glass (dark) ── */
-  --glass-bg: oklch(0.22 0.02 195 / 0.75);
-  --glass-bg-strong: oklch(0.21 0.02 195 / 0.97);
-  --glass-border: oklch(1 0 0 / 0.1);
-  --glass-highlight: oklch(1 0 0 / 0.14);
-  --glass-blur: 14px;
-  --glass-shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 10px 24px -16px oklch(0 0 0 / 0.6);
-
-  --sidebar: oklch(0.2 0.02 195 / 0.55);
-  --sidebar-foreground: oklch(0.85 0.01 185);
-  --sidebar-primary: oklch(0.74 0.15 168);
-  --sidebar-primary-foreground: oklch(0.14 0.02 195);
-  --sidebar-accent: oklch(0.27 0.02 195);
-  --sidebar-accent-foreground: oklch(0.92 0.01 185);
-  --sidebar-border: oklch(1 0 0 / 0.08);
-  --sidebar-ring: oklch(0.74 0.15 168);
+  --chart-1: #f1f3f5;
+  --chart-2: #8b929e;
+  --chart-3: #4d545f;
+  --chart-4: #6a717d;
+  --chart-5: #ff8a7d;
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), 'Inter', 'Helvetica Neue', sans-serif;
-  --font-heading: var(--font-space-grotesk), 'Space Grotesk', sans-serif;
+  --font-sans: var(--font-schibsted-grotesk), 'Helvetica Neue', sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -178,7 +134,8 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
-  --color-success: var(--success);
+  --color-mark: var(--mark);
+  --color-mark-foreground: var(--mark-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -187,20 +144,12 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: calc(var(--radius) + 4px);
 }
 
 @layer base {
@@ -220,30 +169,11 @@
 
   body {
     @apply text-foreground antialiased;
-    font-feature-settings: 'cv11', 'ss01';        /* Inter stylistic alternates */
     text-rendering: optimizeLegibility;
     min-height: 100dvh;
     /* viewport-fit=cover draws under the notch in landscape. */
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
-  }
-
-  /* ── Aurora mesh ──
-     Soft radial blobs behind the page. A fixed layer rather than
-     `background-attachment: fixed`, which iOS Safari ignores: there the
-     gradients stretched over the whole document and shifted with its height. */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0 0 auto;
-    height: 100lvh;
-    z-index: -1;
-    pointer-events: none;
-    background-image:
-      radial-gradient(at 12% 12%, color-mix(in oklch, var(--aurora-1) calc(var(--aurora-opacity) * 100%), transparent) 0px, transparent 45%),
-      radial-gradient(at 88% 8%, color-mix(in oklch, var(--aurora-2) calc(var(--aurora-opacity) * 100%), transparent) 0px, transparent 45%),
-      radial-gradient(at 78% 92%, color-mix(in oklch, var(--aurora-3) calc(var(--aurora-opacity) * 100%), transparent) 0px, transparent 50%),
-      radial-gradient(at 18% 85%, color-mix(in oklch, var(--aurora-4) calc(var(--aurora-opacity) * 100%), transparent) 0px, transparent 50%);
   }
 
   button,
@@ -253,11 +183,9 @@
     touch-action: manipulation; /* no double-tap zoom on controls */
   }
 
-  /* Editorial numerals via Space Grotesk + tabular figures */
+  /* Headlines and headline numbers: the same family, set tighter. */
   .font-display {
-    font-family: var(--font-heading);
-    font-feature-settings: 'tnum', 'ss01';
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
   }
 
   /* Slimmer scrollbars, theme-aware via CSS vars */
@@ -284,66 +212,6 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
-    }
-  }
-}
-
-/* ──────────────────────────────────────────────────────────────────────────
-   Glass surfaces
-   ──────────────────────────────────────────────────────────────────────────
-   `.glass` is the standard translucent container; `.glass-strong` is a less
-   transparent variant for surfaces that sit over busier backgrounds (overlays,
-   the auth card). A faint top highlight border sells the "pane of glass" read.
-
-   IMPORTANT: reserve glass for *containers*. Data-dense lists, tables, and
-   forms should keep solid `bg-card` so text stays at full contrast and we
-   avoid stacking many blurred layers (GPU cost).
-   ────────────────────────────────────────────────────────────────────── */
-
-@layer components {
-  .glass {
-    background-color: var(--glass-bg);
-    backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--glass-shadow);
-  }
-
-  .glass-strong {
-    background-color: var(--glass-bg-strong);
-    backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--glass-shadow);
-  }
-
-  /* Subtle inner top-edge highlight, like light catching glass. */
-  .glass-highlight {
-    position: relative;
-  }
-  .glass-highlight::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding-top: 1px;
-    background: linear-gradient(
-      to bottom,
-      var(--glass-highlight),
-      transparent 40%
-    );
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-
-  /* Fallback for browsers / devices without backdrop-filter: drop to an
-     opaque surface so text never loses contrast. */
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass,
-    .glass-strong {
-      background-color: var(--card);
     }
   }
 }

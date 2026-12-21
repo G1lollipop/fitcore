@@ -89,13 +89,15 @@ export const en = {
   nav: {
     dashboard: 'Today',
     nutrition: 'Record',
-    shortDashboard: 'Today',
-    shortNutrition: 'Record',
+    coach: 'Coach',
+    main: 'Main navigation',
+    account: 'Account menu',
+    myAccount: 'My Account',
   },
 
   greeting: {
     // Time-of-day greeting was removed from the header; `defaultUserName`
-    // survives as the sidebar/account fallback label.
+    // survives as the account fallback label.
     defaultUserName: 'there',
   },
 
@@ -126,16 +128,6 @@ export const en = {
     signOut: 'Sign out',
   },
 
-  sidebar: {
-    myAccount: 'My Account',
-    mainNav: 'Main navigation',
-    reassess: 'Reassess nutrition',
-    collapse: 'Collapse',
-    expand: 'Expand sidebar',
-    collapseSidebar: 'Collapse sidebar',
-    account: 'Account menu',
-  },
-
   dashboard: {
     weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     todayPlan: {
@@ -147,14 +139,18 @@ export const en = {
       exercisesN: (n: number) => `${n} exercises`,
       moreExercises: (n: number) => `+${n} more`,
       viewWeek: 'View week',
+      next: 'Next',
+      today: 'Today',
+      done: 'Done',
+      start: 'Start',
+      startLong: 'Start training',
+      again: 'Again',
+      againLong: 'Train again',
     },
     weeklyTrend: {
-      title: 'Weekly Trend',
-      intake: 'Intake',
-      burn: 'Burn',
-      totalIntake: 'Weekly intake',
-      totalBurn: 'Burn',
-      weekLabel: (month: string, week: number) => `${month}, Week ${week}`,
+      title: 'This week',
+      eaten: 'eaten',
+      burned: 'burned',
     },
     targets: {
       edit: 'Edit targets',
@@ -163,6 +159,24 @@ export const en = {
     },
     overview: {
       todaysMeals: "Today's meals",
+      noMeals: 'No meals yet',
+      items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`,
+      empty: 'What you log shows up here.',
+      pending: 'Working it out…',
+      left: (kcal: string) => `${kcal} left`,
+      over: (kcal: string) => `${kcal} over`,
+      eaten: (kcal: string) => `${kcal} eaten`,
+      chartAria: (eaten: string, goal: string, rest: string) =>
+        `${eaten} of ${goal} kcal eaten, ${rest}`,
+      estimated: 'AI estimate, not checked yet',
+      burned: 'burned',
+    },
+    result: {
+      title: 'Logged. Tap anything yellow to correct it.',
+      undo: 'Undo',
+      undoing: 'Undoing…',
+      done: 'Looks right',
+      undoFailed: 'Could not undo everything',
     },
   },
 
@@ -341,7 +355,8 @@ export const en = {
       summaryFood: (n: number, kcal: number) => `${n} food (+${kcal} kcal)`,
       summaryWorkout: (n: number, kcal: number) => `${n} workouts (−${kcal} kcal)`,
       homeTitle: 'Quick Log',
-      homeSubtitle: 'Log a meal or workout in one line — AI does the math',
+      homeSubtitle: 'What did you eat or lift?',
+      manual: 'Add by hand',
       homeSubmitting: 'Logging…',
       retry: 'Retry',
       micStart: 'Voice input',
@@ -491,7 +506,7 @@ export const en = {
       'Am I getting enough protein?',
     ],
     home: {
-      title: 'AI Coach',
+      title: 'Ask the coach',
     },
     inputPlaceholder: 'Ask the AI coach a fitness question…',
     send: 'Send',

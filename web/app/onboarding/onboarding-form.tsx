@@ -25,7 +25,6 @@ import {
   Beef,
   Wheat,
   Droplet,
-  Zap,
 } from "lucide-react"
 
 const TOTAL_STEPS = 3
@@ -177,13 +176,8 @@ export default function OnboardingForm({ userName }: { userName: string }) {
       <div className="flex-1 flex items-center justify-center px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:p-8">
         <div className="w-full max-w-lg">
           <div className="text-center mb-6">
-            <div className="flex items-center justify-center gap-2 mb-4">
-              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-primary">
-                <Zap className="w-5 h-5 text-primary-foreground" strokeWidth={2.5} />
-              </div>
-              <span className="font-bold text-xl tracking-tight text-foreground">FitCore</span>
-            </div>
-            <h1 className="text-2xl font-bold text-foreground mb-2">
+            <p className="font-display mb-4 text-xl font-black text-foreground">FitCore</p>
+            <h1 className="font-display text-3xl font-extrabold leading-tight text-foreground mb-2">
               {isReassess
                 ? t.onboarding.reassessTitle
                 : t.onboarding.welcomeTitle(userName || t.onboarding.defaultName)}
@@ -235,7 +229,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
             </div>
           </div>
 
-          <div className="glass-strong glass-highlight rounded-2xl p-5 md:p-8">
+          <div className="border border-border bg-card rounded-2xl p-5 md:p-8">
             {currentStep === 1 && (
               <div className="space-y-6">
                 <div className="text-center mb-6">
@@ -365,7 +359,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
 
                       <div className="bg-card rounded-lg p-3 text-center">
                         <div className="flex items-center justify-center gap-1 mb-1">
-                          <Beef className="w-4 h-4 text-chart-1" />
+                          <Beef className="w-4 h-4 text-foreground" />
                           <span className="text-xs text-muted-foreground">{t.onboarding.protein}</span>
                         </div>
                         <div className="text-xl font-bold text-foreground">{recommendation.targetProtein}g</div>
@@ -374,7 +368,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
 
                       <div className="bg-card rounded-lg p-3 text-center">
                         <div className="flex items-center justify-center gap-1 mb-1">
-                          <Wheat className="w-4 h-4 text-chart-2" />
+                          <Wheat className="w-4 h-4 text-foreground" />
                           <span className="text-xs text-muted-foreground">{t.onboarding.carbs}</span>
                         </div>
                         <div className="text-xl font-bold text-foreground">{recommendation.targetCarbs}g</div>
@@ -383,7 +377,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
 
                       <div className="bg-card rounded-lg p-3 text-center">
                         <div className="flex items-center justify-center gap-1 mb-1">
-                          <Droplet className="w-4 h-4 text-chart-3" />
+                          <Droplet className="w-4 h-4 text-foreground" />
                           <span className="text-xs text-muted-foreground">{t.onboarding.fat}</span>
                         </div>
                         <div className="text-xl font-bold text-foreground">{recommendation.targetFat}g</div>

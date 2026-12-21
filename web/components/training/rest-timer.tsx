@@ -31,7 +31,7 @@ export function RestTimer({ duration = 90, onSkip, onComplete }: RestTimerProps)
   return (
     <div className="flex items-center justify-between">
       <span className="text-xs text-muted-foreground">Rest</span>
-      <span className="text-lg font-semibold tabular-nums text-foreground">
+      <span className="text-lg font-semibold text-foreground">
         {minutes}:{seconds.toString().padStart(2, '0')}
       </span>
       <button

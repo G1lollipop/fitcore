@@ -39,7 +39,7 @@ export function ChatInput({ input, setInput, onSend, isTyping }: ChatInputProps)
         ))}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 bg-card px-4 pt-1.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <div className="flex shrink-0 items-center gap-2 bg-card px-4 pt-1.5 pb-3 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <div className="relative flex-1">
           <input
             type="text"

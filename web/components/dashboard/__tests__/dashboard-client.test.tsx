@@ -31,6 +31,11 @@ vi.mock('@/app/actions/updateDietLog', () => ({
     return { success: true }
   },
 }))
+vi.mock('@/app/actions/logWorkout', () => ({
+  deleteWorkoutLog: vi.fn(),
+  updateWorkoutLog: vi.fn(),
+  createWorkoutLog: vi.fn(),
+}))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }))
 
@@ -75,9 +80,9 @@ function dashboard(): DashboardData {
   }
 }
 
-/** The large number inside the calorie ring. */
-const ring = () => screen.getByText(/^[\d,]+$/, { selector: 'span.text-2xl' })
-const expectRing = (calories: string) => waitFor(() => expect(ring().textContent).toBe(calories))
+/** The total beside the calorie line. */
+const expectEaten = (calories: string) =>
+  waitFor(() => expect(screen.getByTestId('calories-eaten').textContent).toBe(`${calories} eaten`))
 
 async function openTodaysMeals() {
   const user = userEvent.setup({ delay: null })
@@ -90,13 +95,12 @@ async function openTodaysMeals() {
       <DashboardClient userId="user-1" userName="Sam" initialDashboardData={dashboard()} />
     </QueryClientProvider>
   )
-  await expectRing('700')
+  await expectEaten('700')
   await user.click(screen.getByRole('button', { name: /today's meals/i }))
   await within(screen.getByRole('dialog')).findByText('Rice bowl')
   return { user, recordIsStale: () => client.getQueryState(recordWeek)!.isInvalidated }
 }
 
-// The ring's number counts up for about a second; jump straight to the total.
 beforeAll(() => {
   MotionGlobalConfig.skipAnimations = true
 })
@@ -108,17 +112,17 @@ beforeEach(() => {
 })
 
 describe("changing a meal in Today's meals", () => {
-  it('updates the calorie ring and the Record tab after a delete', async () => {
+  it('updates the calorie line and the Record tab after a delete', async () => {
     const { user, recordIsStale } = await openTodaysMeals()
     expect(recordIsStale()).toBe(false)
 
     await user.click(screen.getByRole('button', { name: en.nutrition.deleteAria('Two eggs') }))
 
-    await expectRing('500')
+    await expectEaten('500')
     expect(recordIsStale()).toBe(true)
   })
 
-  it('updates the calorie ring and the Record tab after an edit', async () => {
+  it('updates the calorie line and the Record tab after an edit', async () => {
     const { user, recordIsStale } = await openTodaysMeals()
 
     await user.click(screen.getByRole('button', { name: en.nutrition.editAria('Rice bowl') }))
@@ -127,7 +131,7 @@ describe("changing a meal in Today's meals", () => {
     await user.type(calories, '650')
     await user.click(screen.getByRole('button', { name: en.logForm.edit.save }))
 
-    await expectRing('850')
+    await expectEaten('850')
     expect(recordIsStale()).toBe(true)
   })
 })

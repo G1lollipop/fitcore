@@ -178,7 +178,7 @@ export function HomePlanSection({ info, todayWorkoutLogs, userId, onLogged, clas
 
   // ── Has active plan → today slice + expandable full week ────────────────
   return (
-    <div className={cn('flex flex-col gap-2.5', className)}>
+    <div className={cn('flex flex-col', className)}>
       {activeSession && !trainingOpen && (
         <ActiveSessionBanner
           startedAt={activeSession.startedAt}
@@ -190,12 +190,10 @@ export function HomePlanSection({ info, todayWorkoutLogs, userId, onLogged, clas
       <TodayPlanCard
         info={info}
         doneToday={doneToday}
-        userId={userId}
-        onLogged={onLogged}
         onExpand={() => setSheetOpen(true)}
         onStartTraining={() => setTrainingOpen(true)}
-        onCreate={() => setEditorOpen(true)}
-        className="flex-1"
+        // A running workout takes the row's place where there is no room for both.
+        className={cn(activeSession && !trainingOpen && 'short-phone:hidden')}
       />
 
       <PlanDetailSheet

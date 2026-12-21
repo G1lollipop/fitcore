@@ -118,7 +118,7 @@ export function TrendCharts({ dietWeekData, workoutWeekData, todayStr }: TrendCh
         <ChartLegend
           items={[
             { color: 'var(--chart-1)', label: t.common.kcal },
-            ...(goal > 0 ? [{ color: 'var(--chart-5)', label: `Goal ${goal.toLocaleString()}`, dashed: true }] : []),
+            ...(goal > 0 ? [{ color: 'var(--muted-foreground)', label: `Goal ${goal.toLocaleString()}`, dashed: true }] : []),
           ]}
         />
         <div className="h-40 w-full">
@@ -144,7 +144,7 @@ export function TrendCharts({ dietWeekData, workoutWeekData, todayStr }: TrendCh
                 <ReferenceLine
                   y={goal}
                   ifOverflow="extendDomain"
-                  stroke="var(--chart-5)"
+                  stroke="var(--muted-foreground)"
                   strokeDasharray="5 5"
                   strokeWidth={1}
                 />
@@ -200,7 +200,7 @@ export function TrendCharts({ dietWeekData, workoutWeekData, todayStr }: TrendCh
         <ChartLegend
           items={[
             { color: 'var(--chart-1)', label: `${t.history.durationTrend} (min, left)` },
-            { color: 'var(--chart-5)', label: `${t.common.kcal} burned (right)` },
+            { color: 'var(--chart-3)', label: `${t.common.kcal} burned (right)` },
           ]}
         />
         <div className="h-40 w-full">
@@ -222,7 +222,7 @@ export function TrendCharts({ dietWeekData, workoutWeekData, todayStr }: TrendCh
                 labelFormatter={fullDateLabel}
               />
               <Bar yAxisId="left" dataKey="minutes" name={t.history.durationTrend} fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
-              <Bar yAxisId="right" dataKey="kcal" name={t.common.kcal} fill="var(--chart-5)" radius={[4, 4, 0, 0]} />
+              <Bar yAxisId="right" dataKey="kcal" name={t.common.kcal} fill="var(--chart-3)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

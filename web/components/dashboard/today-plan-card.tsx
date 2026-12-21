@@ -1,208 +1,108 @@
 'use client'
 
-import { Check, ChevronRight, Coffee, Dumbbell, Play } from 'lucide-react'
-import { useT } from '@/lib/i18n/provider'
 import type { TodayWorkoutInfo } from '@/app/actions/types'
+import { Button } from '@/components/ui/button'
+import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
 
 interface TodayPlanCardProps {
-  info: TodayWorkoutInfo
+  info: NonNullable<TodayWorkoutInfo>
   /** Today's plan day already has a finished workout logged. */
   doneToday?: boolean
-  userId?: string
-  /** Kept for API compatibility; workout logging now happens inside the full-week detail sheet. */
-  onLogged?: () => void
-  /** Expand the active plan into the full-week detail sheet. */
+  /** Open the active plan's full week. */
   onExpand?: () => void
   /** Launch the full-screen training mode for today's workout. */
   onStartTraining?: () => void
-  /** Start the create-a-plan flow when there's no active plan. */
-  onCreate?: () => void
   className?: string
 }
 
-const VISIBLE_EXERCISE_COUNT = 4
+type Exercise = NonNullable<TodayWorkoutInfo>['exercises'][number]
+
+/** "3 × 8–10", or whichever half is known. */
+function setsByReps({ sets, repsMin, repsMax }: Exercise): string {
+  const reps =
+    repsMin == null ? null : repsMax != null && repsMax !== repsMin ? `${repsMin}–${repsMax}` : `${repsMin}`
+  return [sets, reps].filter((part) => part != null).join(' × ')
+}
 
 /**
- * "Today's plan" card for the home tab.
- *
- * Surfaces the daily slice of the active plan as a compact card with a
- * glanceable exercise list. Tapping anywhere expands the full week;
- * per-exercise logging lives inside that detail sheet so the home tab stays
- * single-screen on mobile.
+ * Today's slice of the plan: one row on phones and tablets, the full exercise
+ * list in the desktop side column. The heading opens the week; Start is its
+ * sibling, because controls cannot be nested.
  */
 export function TodayPlanCard({
   info,
   doneToday = false,
-  userId: _userId,
-  onLogged: _onLogged,
   onExpand,
   onStartTraining,
-  onCreate,
   className,
 }: TodayPlanCardProps) {
   const t = useT()
-  const exercises = info?.exercises ?? []
-  const isRest = info?.todayDay?.isRestDay ?? false
+  const text = t.dashboard.todayPlan
+  const isRest = info.todayDay?.isRestDay ?? false
+  const { exercises } = info
 
-  // ── No active plan ──────────────────────────────────────────────────────
-  if (!info) {
-    return (
-      <Shell className={className}>
-        <button
-          type="button"
-          onClick={onCreate}
-          className="-m-1.5 flex min-h-11 w-[calc(100%+0.75rem)] items-center gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-secondary/60"
-        >
-          <Badge tone="muted">
-            <Dumbbell size={14} />
-          </Badge>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-foreground">{t.dashboard.todayPlan.noPlanTitle}</p>
-            <p className="truncate text-xs text-muted-foreground">{t.dashboard.todayPlan.noPlanCta}</p>
-          </div>
-          <ChevronRight size={16} className="shrink-0 text-muted-foreground" />
-        </button>
-      </Shell>
-    )
-  }
+  const title = isRest ? text.restTitle : info.todayDay?.name || text.trainToday
+  const label = isRest ? text.today : doneToday ? text.done : text.next
 
-  // ── Rest day ────────────────────────────────────────────────────────────
-  if (isRest) {
-    return (
-      <Shell className={className}>
-        <button
-          type="button"
-          onClick={onExpand}
-          className="-m-1.5 flex min-h-11 w-[calc(100%+0.75rem)] items-center gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-secondary/60"
-        >
-          <Badge tone="accent">
-            <Coffee size={14} />
-          </Badge>
-          <div className="min-w-0 flex-1">
-            <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-              <span className="shrink-0">{t.dashboard.todayPlan.restTitle}</span>
-              {info.plan?.name && (
-                <span className="truncate text-xs font-normal text-muted-foreground">
-                  · {info.plan.name}
-                </span>
-              )}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">{t.dashboard.todayPlan.restCopy}</p>
-          </div>
-          <ChevronRight size={16} className="shrink-0 text-muted-foreground" />
-        </button>
-      </Shell>
-    )
-  }
-
-  // ── Workout day ─────────────────────────────────────────────────────────
-  const dayName = info.todayDay?.name || t.dashboard.todayPlan.trainToday
-  const visibleExercises = exercises.slice(0, VISIBLE_EXERCISE_COUNT)
-  const overflowCount = Math.max(0, exercises.length - VISIBLE_EXERCISE_COUNT)
-
-  return (
-    <Shell className={className}>
-      <button
-        type="button"
-        onClick={onExpand}
-        className="-m-1.5 flex w-[calc(100%+0.75rem)] flex-1 items-start gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-secondary/60"
-      >
-        <Badge tone="primary">
-          <Dumbbell size={14} />
-        </Badge>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground">
-              <span className="truncate">{dayName}</span>
-              <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                · {t.dashboard.todayPlan.exercisesN(exercises.length)}
-              </span>
-            </p>
-            <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-muted-foreground">
-              {t.dashboard.todayPlan.viewWeek}
-              <ChevronRight size={14} />
-            </span>
-          </div>
-
-          {exercises.length > 0 && (
-            <ul className="mt-2 space-y-1 short-phone:hidden">
-              {visibleExercises.map((exercise) => (
-                <li key={exercise.id} className="flex items-center justify-between gap-2">
-                  <span className="truncate text-xs text-muted-foreground">
-                    {exercise.exerciseName}
-                  </span>
-                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                    {exercise.sets != null && `${exercise.sets}×`}
-                    {exercise.repsMin != null &&
-                      `${exercise.repsMin}${exercise.repsMax != null && exercise.repsMax !== exercise.repsMin ? `-${exercise.repsMax}` : ''}`}
-                  </span>
-                </li>
-              ))}
-              {overflowCount > 0 && (
-                <li className="text-xs font-medium text-primary">
-                  {t.dashboard.todayPlan.moreExercises(overflowCount)}
-                </li>
-              )}
-            </ul>
-          )}
-
-        </div>
-      </button>
-
-      {/* A sibling of the card button, not a child: nested controls are invalid
-          HTML and screen readers skip the inner one. */}
-      {onStartTraining && (
-        <button
-          type="button"
-          onClick={onStartTraining}
-          className={cn(
-            'mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors',
-            doneToday
-              ? 'border border-primary/40 bg-primary/10 text-primary hover:bg-primary/15'
-              : 'bg-primary text-primary-foreground hover:bg-primary/90'
-          )}
-        >
-          {doneToday ? (
-            <>
-              <Check size={16} />
-              Done today · Train again
-            </>
-          ) : (
-            <>
-              <Play size={16} />
-              Start Training
-            </>
-          )}
-        </button>
-      )}
-    </Shell>
-  )
-}
-
-function Shell({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <section
       className={cn(
-        'glass glass-highlight relative flex flex-col justify-center overflow-hidden rounded-2xl p-3.5 md:p-5',
+        'flex items-center gap-3 border-t-2 border-foreground lg:block lg:border-0',
         className
       )}
     >
-      {children}
-    </section>
-  )
-}
+      <button
+        type="button"
+        onClick={onExpand}
+        className="flex min-h-15 min-w-0 flex-1 items-center gap-2 text-left lg:block lg:min-h-0 lg:w-full"
+      >
+        <span className="w-16 shrink-0 text-[13px] text-muted-foreground lg:hidden">{label}</span>
+        <span className="min-w-0 flex-1">
+          <span className="font-display block truncate text-base leading-tight font-bold lg:text-[2rem] lg:font-extrabold">
+            {title}
+          </span>
+          <span className="block truncate text-[13px] text-muted-foreground lg:mt-1.5 lg:text-[15px] lg:whitespace-normal">
+            {isRest ? (
+              <span className="max-lg:hidden">{text.restCopy} </span>
+            ) : (
+              <>
+                {text.exercisesN(exercises.length)}
+                {' · '}
+              </>
+            )}
+            <span className="underline decoration-border underline-offset-4">{text.viewWeek}</span>
+          </span>
+        </span>
+      </button>
 
-function Badge({ tone, children }: { tone: 'primary' | 'accent' | 'muted'; children: React.ReactNode }) {
-  const toneClass =
-    tone === 'primary'
-      ? 'bg-primary/15 text-primary'
-      : tone === 'accent'
-        ? 'bg-accent/20 text-foreground'
-        : 'bg-secondary text-muted-foreground'
-  return (
-    <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl', toneClass)}>
-      {children}
-    </span>
+      {!isRest && exercises.length > 0 && (
+        <ul className="mt-4 hidden border-b border-border lg:block">
+          {exercises.map((exercise) => (
+            <li
+              key={exercise.id}
+              className="grid grid-cols-[minmax(0,1fr)_auto_3.25rem] gap-3 border-t border-border py-2.5 text-[15px]"
+            >
+              <span>{exercise.exerciseName}</span>
+              <span className="text-muted-foreground">{setsByReps(exercise)}</span>
+              <span className="text-right text-muted-foreground">
+                {exercise.weight ? `${exercise.weight} kg` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!isRest && onStartTraining && (
+        <Button
+          variant={doneToday ? 'outline' : 'default'}
+          onClick={onStartTraining}
+          className="h-11 shrink-0 px-5 md:h-11 font-bold lg:mt-4 lg:h-12 lg:w-full"
+        >
+          <span className="lg:hidden">{doneToday ? text.again : text.start}</span>
+          <span className="max-lg:hidden">{doneToday ? text.againLong : text.startLong}</span>
+        </Button>
+      )}
+    </section>
   )
 }

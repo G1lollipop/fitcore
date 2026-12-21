@@ -13,13 +13,13 @@ export function AuthTabs({ active }: { active: 'sign-in' | 'sign-up' }) {
     // In the page flow: positioned over it, the tabs covered the card's logo on
     // small and landscape phones.
     <div className="flex shrink-0 justify-end">
-      <div className="glass flex items-center gap-1 rounded-xl p-1">
+      <div className="flex items-center gap-1">
         <Link
           href="/sign-in"
           className={
             active === 'sign-in'
-              ? 'flex h-10 items-center px-4 rounded-lg text-sm font-medium bg-primary text-primary-foreground transition-colors'
-              : 'flex h-10 items-center px-4 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors'
+              ? 'flex h-10 items-center px-4 text-sm font-semibold text-foreground shadow-[inset_0_-2px_var(--foreground)]'
+              : 'flex h-10 items-center px-4 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors'
           }
         >
           {t.auth.signIn}
@@ -28,8 +28,8 @@ export function AuthTabs({ active }: { active: 'sign-in' | 'sign-up' }) {
           href="/sign-up"
           className={
             active === 'sign-up'
-              ? 'flex h-10 items-center px-4 rounded-lg text-sm font-medium bg-primary text-primary-foreground transition-colors'
-              : 'flex h-10 items-center px-4 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors'
+              ? 'flex h-10 items-center px-4 text-sm font-semibold text-foreground shadow-[inset_0_-2px_var(--foreground)]'
+              : 'flex h-10 items-center px-4 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors'
           }
         >
           {t.auth.signUp}

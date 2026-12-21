@@ -25,9 +25,9 @@ interface MealConfig {
 const MEAL_CONFIG: Record<MealSlot, MealConfig> = {
   breakfast: { slot: 'breakfast', icon: Coffee, accent: 'var(--color-chart-2)' },
   lunch: { slot: 'lunch', icon: Salad, accent: 'var(--color-primary)' },
-  snack: { slot: 'snack', icon: Cookie, accent: 'var(--color-accent)' },
+  snack: { slot: 'snack', icon: Cookie, accent: 'var(--color-chart-4)' },
   dinner: { slot: 'dinner', icon: UtensilsCrossed, accent: 'var(--color-chart-3)' },
-  lateNight: { slot: 'lateNight', icon: Moon, accent: 'var(--color-chart-5)' },
+  lateNight: { slot: 'lateNight', icon: Moon, accent: 'var(--color-chart-4)' },
 }
 
 interface MealTimelineProps {
@@ -120,7 +120,7 @@ function MealSection({ config, logs, userId, onChange, onEdit, isLast }: MealSec
       )}
 
       <span
-        className="absolute left-0 top-0 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card shadow-sm"
+        className="absolute left-0 top-0 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card"
         style={{ color: config.accent }}
         aria-hidden
       >
@@ -131,12 +131,12 @@ function MealSection({ config, logs, userId, onChange, onEdit, isLast }: MealSec
         <h4 className="text-sm font-semibold text-foreground">{t.nutrition.meals[config.slot]}</h4>
         <span
           // Tint the pill, not its text: the accents are too light to read.
-          className="rounded-full px-2 py-0.5 text-xs font-medium tabular-nums text-foreground"
+          className="rounded-full px-2 py-0.5 text-xs font-medium text-foreground"
           style={{ backgroundColor: `color-mix(in oklch, ${config.accent} 16%, transparent)` }}
         >
           {totals.calories} kcal
         </span>
-        <span className="text-xs text-muted-foreground tabular-nums">
+        <span className="text-xs text-muted-foreground">
           {t.nutrition.macroLine(totals.protein, totals.carbs, totals.fat)}
         </span>
       </header>
@@ -214,7 +214,7 @@ function MealRow({ log, userId, onChange, onEdit, accent }: MealRowProps) {
             {t.nutrition.addInput.parsing}
           </p>
         ) : (
-          <p className="truncate text-[11px] text-muted-foreground tabular-nums">
+          <p className="truncate text-[11px] text-muted-foreground">
             {formatClock(log.logged_at)} · {log.calories} kcal ·{' '}
             {t.nutrition.macroLine(log.protein, log.carbs, log.fat)}
           </p>
