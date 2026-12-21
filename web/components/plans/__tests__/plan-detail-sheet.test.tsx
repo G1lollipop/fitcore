@@ -133,6 +133,8 @@ describe('PlanDetailSheet characterization', () => {
   })
 
   it('supports repeated same-name AI adjustments, edited preview Apply, Discard, and failed save recovery', async () => {
+    // Tuesday in Chicago: on a Monday, day 1 would also show in the Today card and getByText would match twice.
+    vi.setSystemTime(new Date('2026-07-07T17:00:00Z'))
     const previewA: PlanPreviewPayload = {
       name: 'Upper / Lower',
       frequency_per_week: 1,
