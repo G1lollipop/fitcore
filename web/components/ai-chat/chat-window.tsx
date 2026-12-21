@@ -174,7 +174,7 @@ function CoachPanelContent({
         onSwitchConversation={onSwitchConversation}
         onStartNewChat={onStartNewChat}
         rightControls={
-          config.wrapControls ? <div className="flex items-center gap-1">{controls}</div> : controls
+          config.wrapControls ? <div className="flex items-center">{controls}</div> : controls
         }
       />
       <div className={config.bodyClassName}>
@@ -209,7 +209,7 @@ function IconButton({ onClick, ariaLabel, tone = 'default', children }: IconButt
       onClick={onClick}
       aria-label={ariaLabel}
       className={cn(
-        'flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary md:size-9',
+        'flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors max-[359px]:size-10 md:size-10',
         tone === 'destructive' ? 'hover:text-destructive' : 'hover:text-foreground'
       )}
     >
@@ -222,7 +222,7 @@ function Spinner() {
   return (
     <div className="flex flex-1 items-center justify-center">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 size={18} className="animate-spin text-primary" />
+        <Loader2 size={18} className="animate-spin" />
         <span>Loading...</span>
       </div>
     </div>

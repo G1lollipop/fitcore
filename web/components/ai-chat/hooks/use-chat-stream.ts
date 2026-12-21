@@ -5,7 +5,7 @@ import type { AgentSSEEvent } from '@/lib/ai/types'
 import { useLanguage } from '@/lib/i18n/provider'
 import type { Dictionary } from '@/lib/i18n'
 import type { Message } from '../types'
-import { nowHHMM } from '../utils'
+import { nowLabel } from '../utils'
 
 interface UseChatStreamArgs {
   conversationId: string
@@ -151,7 +151,7 @@ export function useChatStream({
         id: Date.now().toString(),
         role: 'user',
         content: trimmed,
-        timestamp: nowHHMM(),
+        timestamp: nowLabel(),
       }
       setMessages((prev) => [...prev, userMsg])
       setIsTyping(true)
@@ -165,7 +165,7 @@ export function useChatStream({
           id: aiMsgId,
           role: 'assistant',
           content: '',
-          timestamp: nowHHMM(),
+          timestamp: nowLabel(),
           isStreaming: true,
         },
       ])

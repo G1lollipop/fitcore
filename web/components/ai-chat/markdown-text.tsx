@@ -1,6 +1,7 @@
 'use client'
 
 import { Fragment, useMemo } from 'react'
+import { figureRows, leadFigure } from '@/lib/ai/answer-figures'
 import { parseMarkdown, type InlineNode } from '@/lib/ai/markdown'
 
 function Inline({ nodes }: { nodes: InlineNode[] }) {
@@ -9,12 +10,12 @@ function Inline({ nodes }: { nodes: InlineNode[] }) {
       {nodes.map((node, i) => {
         switch (node.type) {
           case 'strong':
-            return <strong key={i} className="font-semibold">{node.text}</strong>
+            return <strong key={i} className="font-bold">{node.text}</strong>
           case 'em':
             return <em key={i}>{node.text}</em>
           case 'code':
             return (
-              <code key={i} className="rounded bg-secondary/70 px-1 py-px font-mono text-[12px]">
+              <code key={i} className="rounded-xs bg-secondary px-1 py-px font-mono text-[13px]">
                 {node.text}
               </code>
             )
@@ -26,25 +27,48 @@ function Inline({ nodes }: { nodes: InlineNode[] }) {
   )
 }
 
-/** A coach reply's Markdown rendered as elements (no raw HTML). */
+/**
+ * A coach reply's Markdown rendered as elements (no raw HTML). A number the
+ * answer opens with is set large above it, and lists of numbers become a table.
+ */
 export function MarkdownText({ text }: { text: string }) {
   const blocks = useMemo(() => parseMarkdown(text), [text])
+  const figure = leadFigure(blocks)
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
+      {/* The sentence below says it again in context, so it is only seen here. */}
+      {figure && (
+        <p aria-hidden className="font-display text-[2.4rem] leading-none font-black text-balance">
+          {figure}
+        </p>
+      )}
       {blocks.map((block, i) => {
         if (block.type === 'heading') {
           return (
-            <p key={i} className="font-semibold">
+            <p key={i} className="pt-1 text-base font-extrabold">
               <Inline nodes={block.content} />
             </p>
           )
         }
         if (block.type === 'list') {
+          const rows = figureRows(block.items)
+          if (rows) {
+            return (
+              <dl key={i} className="border-b border-border">
+                {rows.map((row, j) => (
+                  <div key={j} className="flex justify-between gap-4 border-t border-border py-2">
+                    <dt className="text-muted-foreground">{row.label}</dt>
+                    <dd className="text-right font-bold">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )
+          }
           const ListTag = block.ordered ? 'ol' : 'ul'
           return (
             <ListTag
               key={i}
-              className={`space-y-1 pl-4 ${block.ordered ? 'list-decimal' : 'list-disc'}`}
+              className={`space-y-1.5 pl-5 marker:text-muted-foreground ${block.ordered ? 'list-decimal' : 'list-disc'}`}
             >
               {block.items.map((item, j) => (
                 <li key={j}>

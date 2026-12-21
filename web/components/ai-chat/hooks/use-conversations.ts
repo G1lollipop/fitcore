@@ -15,25 +15,16 @@ import {
 import { useT } from '@/lib/i18n/provider'
 import type { Dictionary } from '@/lib/i18n'
 import type { Message } from '../types'
-import { nowHHMM } from '../utils'
+import { nowLabel } from '../utils'
 
 /** Initial assistant greeting shown for fresh conversations. */
-function welcomeMessage(t: Dictionary): Message {
-  return {
-    id: '0',
-    role: 'assistant',
-    content: t.aiChat.welcome,
-    timestamp: nowHHMM(),
-  }
-}
-
 /** Message shown right after the user clears their conversation. */
 function clearedMessage(t: Dictionary): Message {
   return {
     id: '0',
     role: 'assistant',
     content: t.aiChat.cleared,
-    timestamp: nowHHMM(),
+    timestamp: nowLabel(),
   }
 }
 
@@ -90,11 +81,11 @@ export function useConversations(userId: string): UseConversationsResult {
           }))
         )
       } else {
-        setMessages([welcomeMessage(t)])
+        setMessages([])
       }
       setIsLoadingHistory(false)
     },
-    [t]
+    []
   )
 
   // Initial mount: load history for the (lazy-initialised) conversation and
@@ -139,9 +130,9 @@ export function useConversations(userId: string): UseConversationsResult {
     const next = createConversationId(userId)
     persistConversationId(userId, next)
     setConversationId(next)
-    setMessages([welcomeMessage(t)])
+    setMessages([])
     void refreshSummaries()
-  }, [userId, refreshSummaries, t])
+  }, [userId, refreshSummaries])
 
   const clearHistory = useCallback(async () => {
     if (!conversationId) return

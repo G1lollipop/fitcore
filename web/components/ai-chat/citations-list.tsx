@@ -8,41 +8,33 @@ export function CitationsList({ citations }: { citations: Citation[] }) {
   const t = useT()
   if (citations.length === 0) return null
   return (
-    <div className="mt-1.5 w-full max-w-[min(100%,20rem)] rounded-xl border border-border/70 bg-card px-3 py-2 space-y-1.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {t.aiChat.citations}
-      </p>
-      <ul className="space-y-2">
+    <section className="mt-5">
+      <h4 className="pb-1.5 text-sm text-muted-foreground">{t.aiChat.citations}</h4>
+      <ol className="border-b border-border">
         {citations.map((c, i) => (
-          <li
-            key={c.id ?? `${c.source}-${i}`}
-            className="text-xs leading-snug text-foreground/85"
-          >
-            <span className="font-medium text-foreground">
-              {i + 1}. {c.title}
-            </span>
-            {c.source ? (
-              <div className="mt-0.5 text-muted-foreground break-all">
-                {isHttpUrl(c.source) ? (
+          <li key={c.id ?? `${c.source}-${i}`} className="flex gap-3 border-t border-border py-2.5 text-sm">
+            <span className="w-4 shrink-0 text-muted-foreground">{i + 1}</span>
+            <div className="min-w-0 flex-1">
+              <p className="leading-snug font-bold">{c.title}</p>
+              {c.source &&
+                (isHttpUrl(c.source) ? (
                   <a
                     href={c.source.trim()}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="underline underline-offset-2 hover:text-primary transition-colors"
+                    // Padding makes a one-line link a full touch target.
+                    className="-my-1.5 block truncate py-2.5 text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
                   >
                     {c.source}
                   </a>
                 ) : (
-                  <span>{c.source}</span>
-                )}
-              </div>
-            ) : null}
-            {c.snippet ? (
-              <p className="mt-0.5 text-muted-foreground line-clamp-2">{c.snippet}</p>
-            ) : null}
+                  <p className="mt-0.5 wrap-anywhere text-muted-foreground">{c.source}</p>
+                ))}
+              {c.snippet && <p className="mt-0.5 line-clamp-2 text-muted-foreground">{c.snippet}</p>}
+            </div>
           </li>
         ))}
-      </ul>
-    </div>
+      </ol>
+    </section>
   )
 }
