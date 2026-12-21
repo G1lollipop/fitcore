@@ -6,15 +6,15 @@
 
 ## Engineering highlights
 
-**How close are the calorie estimates?** FitCore replaced direct prediction with USDA food retrieval, Gemma selection and nutrient calculations in Python. On **156 scored, held-out food phrases**, the share of estimates within the reference calorie range rose from **39.1% to 87.2%** with Gemini fallback. The [pre-registered offline comparison](./nutrition/eval/results/r6-5-test.md) evaluates the two complete pipelines.
+**How close are the calorie estimates?** The nutrition research pipeline replaced direct prediction with USDA food retrieval, Gemma selection and nutrient calculations in Python. On **156 scored, held-out food phrases**, the share of estimates within the reference calorie range rose from **39.1% to 87.2%** with Gemini fallback. The [pre-registered offline comparison](./nutrition/eval/results/r6-5-test.md) evaluates the two complete pipelines. Quick Log itself now uses Gemini's direct estimates, which scored **78.8%** on the same phrases, to avoid GPU cold starts.
 
-**What if a request times out or is retried?** Quick Log gives each food an [eight-second default budget](./web/lib/ai/quick-log-parser.ts). It can use a validated backup estimate and commits the entries and daily totals in [one PostgreSQL transaction](./web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql). A per-user request ID protects against duplicate saves.
+**What if a request times out or is retried?** Quick Log moves through an [ordered list of Gemini models](./web/lib/ai/model.ts) within a bounded total time. It [validates each food estimate](./web/lib/ai/quick-log-parser.ts) and commits the entries and daily totals in [one PostgreSQL transaction](./web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql). A per-user request ID protects against duplicate saves.
 
 | Contribution | Implementation and evidence |
 | --- | --- |
 | Built a nutrition pipeline grounded in USDA data | [BM25 and dense retrieval](./nutrition/pipeline/retrieve.py) surface candidates. Untuned Gemma 4 E4B selects a food and portion. [Python computes the nutrients](./nutrition/pipeline/inference.py). Without fallback, v2 reached **85.3%** in range and scaled quantities correctly for **38/40 foods**. |
-| Tested when fine-tuning helps | [Controlled comparisons](./nutrition/eval/results/r7a-controls.md) held parsing and candidates fixed. Matching the prompts exposed an inconclusive LoRA gain on development data. The deployed pipeline uses the untuned model. |
-| Deployed authenticated inference on Modal and Vercel | [vLLM on an NVIDIA L40S](./nutrition/serve/p6_modal.py) serves Quick Log through a [server-side client](./web/lib/ai/nutrition-client.ts). In an [isolated endpoint test](./nutrition/serve/README.md#isolated-l40s-check-december-13-2026), three sequential warm food estimates took **0.90–0.97 s** each. The cold request took **134 s**. |
+| Tested when fine-tuning helps | [Controlled comparisons](./nutrition/eval/results/r7a-controls.md) held parsing and candidates fixed. Matching the prompts exposed an inconclusive LoRA gain on development data. The selected pipeline uses the untuned model. |
+| Built authenticated GPU inference on Modal | [vLLM on an NVIDIA L40S](./nutrition/serve/p6_modal.py) served the pipeline behind proxy authentication. In an [isolated endpoint test](./nutrition/serve/README.md#isolated-l40s-check-december-13-2026), three sequential warm food estimates took **0.90–0.97 s** each. The cold request took **134 s**, which is why Quick Log no longer depends on it. |
 | Protected writes across retries | [Quick Log](./web/app/actions/quickLog.ts) saves a mixed food and workout entry in one transaction. [PostgreSQL integration tests](./web/supabase/tests/quick-log/quick-log-integrity.db.test.ts) exercise duplicate requests and concurrent saves. |
 | Built a read-only coach with cited answers | The [streaming agent](./web/lib/ai/agent.ts) can use personal context and retrieve evidence from FastAPI. Separate evaluations check [retrieval quality](./rag/eval/README.md) and [tool selection](./web/lib/ai/eval/eval-agent.ts). |
 | Made RAG dependency installs reproducible | The [lock script](./rag/scripts/lock_deps.sh) resolves production and test dependencies with hashes in the [pinned Python image](./rag/Dockerfile). [RAG CI](./.github/workflows/rag-ci.yml) checks that the test lock includes every production version before running the backend suite. |
@@ -29,7 +29,7 @@
 
 ## How it works
 
-- **Quick Log** — [Gemini splits the sentence](./web/lib/ai/quick-log-parser.ts) into foods and workouts and supplies a backup estimate for each food. Quick Log queries v2 in parallel with a default eight-second budget per food. On a timeout, transient error or explicit abstention, it can use a validated backup. Without a usable estimate the write fails. [One database transaction](./web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql) commits all entries and totals together.
+- **Quick Log** — [Gemini splits the sentence](./web/lib/ai/quick-log-parser.ts) into foods and workouts and estimates each food's nutrition in the same request. Quick Log makes no Modal call. Without a usable estimate the write fails. [One database transaction](./web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql) commits all entries and totals together.
 - **AI coach:** a server-side agent can read personal context and retrieve cited evidence. It is a read-only surface. Logging stays on the home screen.
 - **Mobile-first interaction:** the Today view puts logging first, while Record combines nutrition and training history. Secondary detail opens behind taps instead of extending the main page scroll.
 
@@ -41,10 +41,7 @@ flowchart LR
     Browser -->|"business data"| Actions["Server Actions"]
     Browser --> Chat["AI chat API · SSE"]
     Actions --> DB[("Supabase · business data")]
-    Actions --> Gemini["Gemini · log parsing / vision"]
-    Actions --> Nutrition["Modal · vLLM · Gemma 4 E4B"]
-    Nutrition --> USDA["USDA retrieval and portion selection"]
-    USDA --> Macros["Python · grams and nutrients"]
+    Actions --> Gemini["Gemini · log parsing, nutrition estimates, vision"]
     Chat --> Context["Personal context · Supabase"]
     Chat --> Agent["Gemini agent"]
     Agent --> RAG["FastAPI RAG service"]
@@ -68,9 +65,9 @@ The [inference case study](./nutrition/eval/results/r8-systems-review.md) explai
 
 ## What runs in production
 
-The hosted app uses **nutrition v2** for text-based Quick Log. The [serving guide](./nutrition/serve/README.md) documents the rollout, endpoint measurements and rollback. Environments without the v2 URL use the previous fine-tuned Qwen2.5-3B service. The offline walkthrough uses fixed v1 examples.
+Text-based Quick Log runs **entirely on Gemini**, with no Modal calls and no GPU cold starts. The nutrition models are not in the request path. Their training, evaluation and [serving code](./nutrition/serve/README.md) stay in this repository, and the fine-tuned Qwen2.5-3B model is hosted on Hugging Face ([model card](./nutrition/MODEL_CARD.md)). The offline walkthrough uses fixed v1 examples.
 
-The deployment and endpoint were checked separately. A signed-in production save, production latency distribution and actual fallback rate remain unmeasured. The **8.73×** cache result above applies only to repeated selector prompts.
+A signed-in production save and the production latency distribution remain unmeasured. The **8.73×** cache result above applies only to repeated selector prompts.
 
 ## Reproduction and write integrity
 

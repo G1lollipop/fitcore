@@ -36,7 +36,7 @@ Run `web/supabase/tests/production_hardening.sql` with a database-owner connecti
 - a training session's summary and sets commit together, a repeated request ID rewrites the same workout (sets replaced, original day kept, totals not double counted), a save older than the stored revision changes nothing and is reported as `stale`, resending the stored snapshot is confirmed as `unchanged` without rewriting or duplicating anything, a different snapshot at the stored revision (or a save aimed at a workout that is not a training session) changes nothing and is reported as `conflict`, an identical retry of an untouched session is still confirmed, a retry (identical or newer) after the workout was edited in Record is a `conflict` and leaves the edit in place, a retry after the workout was deleted in Record is a `conflict` and does not re-create it, a malformed set leaves nothing behind, and another user's ID cannot rewrite the log.
 - on `workout_logs`, a signed-in user can create, edit and delete their own workouts through every normal field but is refused (`insufficient_privilege`) when an insert or update names `session_revision` or `session_snapshot_hash`; no client role holds insert or update on those two columns, and the service role holds them on every column.
 
-All synthetic writes are rolled back. This verifies the database layer; it does not measure live Gemini/Qwen quality, latency, or the mobile interface.
+All synthetic writes are rolled back. This verifies the database layer; it does not measure live Gemini quality, latency, or the mobile interface.
 
 The knowledge retrieval RPCs were also executed successfully as `service_role` after moving pgvector. Follow any change with fresh security/performance advisors and explicit privilege checks.
 

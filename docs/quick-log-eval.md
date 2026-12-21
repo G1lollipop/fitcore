@@ -2,6 +2,8 @@
 
 Baseline of the home Quick Log path ("I ate two eggs and a bowl of rice, then ran three miles.") on November 19, 2026, against the code on `main` at `8c73ea1` (the parser was moved into `web/lib/ai/quick-log-parser.ts` without changing its prompt, model order or normalization). It answers three questions: did FitCore understand the entry, did it save the result correctly, and how long did the user wait. The [nutrition fallback comparison](#nutrition-fallback-baseline-vs-candidate) tests the change this baseline recommends, and the [non-log input](#non-log-input-old-parser-vs-revised) section at the end tests the runner-up.
 
+> **Current behavior:** Quick Log now runs entirely on Gemini and never calls Modal. The Qwen and Modal results below are historical; they describe the versions measured in November 2026.
+
 Every number below says where it came from: **live** (real Gemini and Modal calls), **replay** (recorded live responses fed back through the same parser and failover code), or **stub** (deterministic test doubles).
 
 ## How to rerun
@@ -11,14 +13,14 @@ From `web/`:
 | What | Command | API calls |
 | --- | --- | --- |
 | Understanding, from recordings | `npm run eval:quicklog -- --subset` | none (replay) |
-| Understanding, live | `npm run eval:quicklog -- --live --subset` (cap with `--max-gemini-calls`) | Gemini + Modal |
-| Understanding, live on one pinned model (eval only) | `npm run eval:quicklog -- --live --split intent --allow-holdout --model gemini-3.5-flash-lite` | that Gemini model only + Modal |
+| Understanding, live | `npm run eval:quicklog -- --live --subset` (cap with `--max-gemini-calls`) | Gemini |
+| Understanding, live on one pinned model (eval only) | `npm run eval:quicklog -- --live --split intent --allow-holdout --model gemini-3.5-flash-lite` | that Gemini model only |
 | Save correctness | `npm run test:db` | none (stubs, throwaway PostgreSQL 17) |
-| Latency | `QUICK_LOG_TIMING=1 npx next start -p 3100`, then `node scripts/quick-log-latency.mjs --scenario warm\|cold-open\|cold-fresh --server-log <log>` | Gemini + Modal + Supabase |
+| Latency | `QUICK_LOG_TIMING=1 npx next start -p 3100`, then `node scripts/quick-log-latency.mjs --scenario warm\|fresh --server-log <log>` | Gemini + Supabase |
 
 - Labeled inputs: `web/lib/ai/eval/quick-log-cases.json` (33 dev cases, 17 of them in the live subset; 11 frozen holdout cases; 16 frozen intent cases). The baseline below used the first 29 dev cases; the one, two and three egg cases were added for the fallback comparison, and "I ate two eggs. Is creatine safe?" for the non-log fix.
 - `--model` sends every split to one model with no failover, for the eval only; production keeps its order (`web/lib/ai/model.ts`). Those recordings replay only with the same `--model`, so the default replay stays on production-order recordings. Scoring rules are in the file and in `quick-log-scoring.ts`.
-- Recordings: `web/lib/ai/eval/fixtures/quick-log-recordings.json` (every Gemini attempt, including 429/503/timeouts, and every Qwen response, also after the parser's budget moved on). Replay uses the latest complete recording made with the current prompt, so baseline and candidate recordings sit side by side; `--qwen-late` replays as if every Qwen call missed the budget.
+- Recordings: `web/lib/ai/eval/fixtures/quick-log-recordings.json` (every Gemini attempt, including 429/503/timeouts, and, in older recordings, every Qwen response). Replay uses the latest complete recording made with the current prompt, so baseline and candidate recordings sit side by side. Replay saves Gemini's estimate and shows any recorded Qwen answer for comparison only.
 - Holdout: run on November 26–27 with the candidate and the scoring rules fixed; all 11 pairs have valid results (a Gemini model answered both halves). Run it only when checking a fix, baseline and fix side by side: `--split holdout --allow-holdout`.
 
 ## Method

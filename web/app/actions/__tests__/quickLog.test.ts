@@ -1,28 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  completion: vi.fn(), nutrition: vi.fn(), rpc: vi.fn(), auth: vi.fn(), revalidate: vi.fn(),
+  completion: vi.fn(), rpc: vi.fn(), auth: vi.fn(), revalidate: vi.fn(),
 }))
 vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.completion } } } }))
-vi.mock('@/lib/ai/nutrition-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/ai/nutrition-client')>()),
-  fetchNutritionApi: mocks.nutrition,
-}))
 vi.mock('@/lib/supabaseClient', () => ({ supabase: { rpc: mocks.rpc } }))
 vi.mock('@/lib/auth/require-user', () => ({ authedUserId: mocks.auth }))
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidate }))
 
 import { quickLog } from '../quickLog'
-import { UnknownNutritionEstimateError } from '@/lib/ai/nutrition-client'
 
 const requestId = '8f6fdf1b-47ac-479c-b494-aef4429ba457'
-const food = { kind: 'food', food_name: 'a turkey sandwich', calories: 999 }
+const food = { kind: 'food', food_name: 'a turkey sandwich', calories: 350, protein: 25, carbs: 35, fat: 12 }
 const workout = { kind: 'workout', workout_name: 'Walking', duration_minutes: 30, calories_burned: 120 }
 
 beforeEach(() => {
   vi.resetAllMocks()
   mocks.auth.mockResolvedValue({ ok: true, userId: 'test-user' })
-  mocks.nutrition.mockResolvedValue({ calories: 350, protein: 25, carbs: 35, fat: 12 })
   mocks.rpc.mockImplementation(async (name, args) => name === 'get_quick_log_result'
     ? { data: null, error: null }
     : { data: { items: args.p_items }, error: null })
@@ -33,16 +27,20 @@ function split(items: unknown[]) {
 }
 
 describe('unified quick logging', () => {
-  it('uses Qwen nutrition for food and commits food and workout together', async () => {
+  it('saves the Gemini nutrition for food and commits food and workout together', async () => {
     split([food, workout])
     const result = await quickLog('I ate a turkey sandwich and walked for 30 minutes', requestId)
     expect(result.success).toBe(true)
-    expect(mocks.nutrition).toHaveBeenCalledWith('a turkey sandwich')
+    // One Gemini request covers the split and the nutrition.
+    expect(mocks.completion).toHaveBeenCalledTimes(1)
     expect(mocks.rpc).toHaveBeenCalledWith('commit_quick_log', expect.objectContaining({
       p_request_id: requestId,
       p_food_rows: [expect.objectContaining({ calories: 350, protein: 25 })],
       p_workout_rows: [expect.objectContaining({ workout_name: 'Walking', duration_minutes: 30 })],
-      p_items: [expect.objectContaining({ kind: 'food' }), expect.objectContaining({ kind: 'workout' })],
+      p_items: [
+        expect.objectContaining({ kind: 'food', nutritionSource: 'gemini' }),
+        expect.objectContaining({ kind: 'workout' }),
+      ],
     }))
   })
 
@@ -70,9 +68,7 @@ describe('unified quick logging', () => {
       expect(params.response_format).toEqual({ type: 'json_object' })
       expect(params.messages).toEqual(requests[0].messages)
     }
-    // The fallback model's structured reply is what gets logged; food macros
-    // still come from the Modal nutrition service, not from Gemini.
-    expect(mocks.nutrition).toHaveBeenCalledWith('a turkey sandwich')
+    // The fallback model's structured reply is what gets logged, macros included.
     expect(mocks.rpc).toHaveBeenCalledWith('commit_quick_log', expect.objectContaining({
       p_food_rows: [expect.objectContaining({ calories: 350, protein: 25 })],
       p_workout_rows: [expect.objectContaining({ workout_name: 'Walking' })],
@@ -104,40 +100,16 @@ describe('unified quick logging', () => {
     expect(mocks.rpc.mock.calls.every(([name]) => name === 'get_quick_log_result')).toBe(true)
   })
 
-  it('keeps workout-only logging independent of the nutrition service', async () => {
+  it('logs a workout on its own', async () => {
     split([workout])
     expect((await quickLog('I walked for 30 minutes', requestId)).success).toBe(true)
-    expect(mocks.nutrition).not.toHaveBeenCalled()
     expect(mocks.rpc).toHaveBeenCalledWith('commit_quick_log', expect.objectContaining({ p_food_rows: [] }))
   })
 
-  it('does not save the workout if food nutrition parsing fails', async () => {
-    split([food, workout])
-    mocks.nutrition.mockRejectedValue(new Error('Modal API returned 503'))
+  it('saves nothing, not even the workout, when Gemini gave no usable nutrition for a food', async () => {
+    split([{ kind: 'food', food_name: 'unidentified meal' }, workout])
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(await quickLog('sandwich and walking', requestId)).toEqual({ success: false, error: 'AI_UNAVAILABLE' })
-    expect(mocks.rpc.mock.calls.every(([name]) => name === 'get_quick_log_result')).toBe(true)
-    expect(mocks.revalidate).not.toHaveBeenCalled()
-  })
-
-  it("commits Gemini's estimate for a food whose nutrition call fails transiently", async () => {
-    const estimated = { kind: 'food', food_name: 'a turkey sandwich', calories: 420, protein: 28, carbs: 40, fat: 15 }
-    split([estimated, workout])
-    mocks.nutrition.mockRejectedValue(new Error('Modal API returned 503'))
-    const result = await quickLog('sandwich and walking', requestId)
-    expect(result.success).toBe(true)
-    expect(mocks.rpc).toHaveBeenCalledWith('commit_quick_log', expect.objectContaining({
-      p_food_rows: [expect.objectContaining({ calories: 420, protein: 28, carbs: 40, fat: 15 })],
-      p_items: [expect.objectContaining({ kind: 'food', nutritionSource: 'gemini' }), expect.objectContaining({ kind: 'workout' })],
-    }))
-  })
-
-  it('does not commit a v2 unknown meal when Gemini supplied no usable estimate', async () => {
-    split([{ kind: 'food', food_name: 'unidentified meal' }])
-    mocks.nutrition.mockRejectedValue(new UnknownNutritionEstimateError())
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-
-    expect(await quickLog('an unidentified meal', requestId)).toEqual({
+    expect(await quickLog('an unidentified meal and walking', requestId)).toEqual({
       success: false,
       error: 'AI_PARSE_FAILED',
     })
@@ -145,14 +117,14 @@ describe('unified quick logging', () => {
       'get_quick_log_result',
       'get_quick_log_result',
     ])
+    expect(mocks.revalidate).not.toHaveBeenCalled()
   })
 
-  it('recovers a committed retry without calling either AI service', async () => {
+  it('recovers a committed retry without calling Gemini', async () => {
     const saved = { items: [{ kind: 'food', id: 'saved-id', name: 'sandwich', calories: 350, protein: 25, carbs: 35, fat: 12 }] }
     mocks.rpc.mockResolvedValue({ data: saved, error: null })
     expect(await quickLog('sandwich', requestId)).toEqual({ success: true, ...saved })
     expect(mocks.completion).not.toHaveBeenCalled()
-    expect(mocks.nutrition).not.toHaveBeenCalled()
     expect(mocks.rpc).toHaveBeenCalledTimes(1)
   })
 
@@ -168,7 +140,6 @@ describe('unified quick logging', () => {
     expect(await quickLog('is creatine safe to take every day?', requestId)).toEqual({
       success: true, nothingToLog: true, items: [],
     })
-    expect(mocks.nutrition).not.toHaveBeenCalled()
     // Only the two idempotency lookups ran: no commit_quick_log, no request record.
     expect(mocks.rpc.mock.calls.map(([name]) => name)).toEqual(['get_quick_log_result', 'get_quick_log_result'])
     expect(mocks.revalidate).not.toHaveBeenCalled()

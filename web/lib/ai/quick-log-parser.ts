@@ -9,25 +9,25 @@
  *
  * Flow: Gemini splits the input into segments and estimates each food's
  * nutrition in the same reply (or returns an empty list when the input logs
- * nothing: a question, reminder, plan, skipped meal) → the configured Modal
- * nutrition model estimates each food segment within a time budget; a call
- * that misses the budget or fails transiently keeps Gemini's (validated)
- * estimate → `toQuickLogItems` normalizes the segments into the rows and
- * results the action commits.
+ * nothing: a question, reminder, plan, skipped meal) → `addNutrition`
+ * validates those estimates → `toQuickLogItems` normalizes the segments into
+ * the rows and results the action commits.
+ *
+ * Gemini is the only model Quick Log calls. The FitCore nutrition models in
+ * `nutrition/` (Modal) are not part of this path, whatever the environment says.
  */
 
 import { randomUUID } from 'crypto'
 import { createChatCompletion, type ChatClient } from '@/lib/ai/chat-completion'
 import { AI_FAST_MODELS, failoverReason } from '@/lib/ai/model'
-import {
-  fetchNutritionApi,
-  UnknownNutritionEstimateError,
-  type NutritionApiResponse,
-} from '@/lib/ai/nutrition-client'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import { z } from 'zod'
 
-/** Where a saved food's calories and macros came from. */
+/**
+ * Where a saved food's calories and macros came from. New entries are always
+ * `gemini`; the others appear on results saved while Quick Log called the
+ * FitCore nutrition models.
+ */
 export type NutritionSource = 'qwen' | 'gemma-v2' | 'gemini'
 
 export type QuickLogFoodResult = {
@@ -68,6 +68,9 @@ export interface ParsedSegment {
   nutrition_source?: NutritionSource
 }
 
+// The "used when the dedicated nutrition model is unavailable" note is from when
+// Quick Log had a second model. It is kept so the prompt stays the one the
+// recorded evaluation measured (replay matches recordings by prompt hash).
 export const QUICK_LOG_SYSTEM_PROMPT = `You are FitCore's quick-log parser. The user types one message into a logging bar. Extract the food they ate and the workouts they did as structured items, and nothing else.
 
 Return JSON: { "items": ParsedSegment[] }
@@ -102,39 +105,28 @@ Rules:
 export interface QuickLogParserOptions {
   /** Chat client for the split step; defaults to the app's Gemini client. Lets the eval record or replay replies. */
   chatClient?: ChatClient
-  /** Nutrition estimator for food segments; defaults to the configured Modal endpoint. */
-  fetchNutrition?: (meal: string) => Promise<NutritionApiResponse>
-  /** Per-food model budget in ms; defaults to QUICK_LOG_QWEN_BUDGET_MS, else {@link QWEN_BUDGET_MS}. */
-  qwenBudgetMs?: number
+}
+
+export interface NutritionEstimate {
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
 }
 
 /**
- * How long each food's nutrition call may take before Gemini's estimate is
- * used instead. Kept at 8 s for the existing serving path.
+ * Gemini's estimate is used only when it is complete and plausible for a
+ * single logged item: four finite, non-negative numbers within loose bounds.
+ * Four explicit zeros are valid (water, diet soda); a missing number is not.
  */
-export const QWEN_BUDGET_MS = 8_000
+const geminiEstimateSchema = z.object({
+  calories: z.number().min(0).max(5000),
+  protein: z.number().min(0).max(500),
+  carbs: z.number().min(0).max(1000),
+  fat: z.number().min(0).max(500),
+})
 
-function qwenBudget(options: QuickLogParserOptions): number {
-  if (options.qwenBudgetMs !== undefined) return options.qwenBudgetMs
-  const configured = Number(process.env.QUICK_LOG_QWEN_BUDGET_MS)
-  return Number.isFinite(configured) && configured > 0 ? configured : QWEN_BUDGET_MS
-}
-
-/**
- * Gemini's own estimate is used only when it is complete and plausible for a
- * single logged item: four finite, non-negative numbers within loose bounds,
- * and not all zero (a reply that left the fields at 0 is not an estimate).
- */
-const geminiEstimateSchema = z
-  .object({
-    calories: z.number().min(0).max(5000),
-    protein: z.number().min(0).max(500),
-    carbs: z.number().min(0).max(1000),
-    fat: z.number().min(0).max(500),
-  })
-  .refine((n) => n.calories + n.protein + n.carbs + n.fat > 0)
-
-export function usableGeminiEstimate(segment: ParsedSegment): NutritionApiResponse | null {
+export function usableGeminiEstimate(segment: ParsedSegment): NutritionEstimate | null {
   const parsed = geminiEstimateSchema.safeParse({
     calories: segment.calories,
     protein: segment.protein,
@@ -142,45 +134,6 @@ export function usableGeminiEstimate(segment: ParsedSegment): NutritionApiRespon
     fat: segment.fat,
   })
   return parsed.success ? parsed.data : null
-}
-
-/** The nutrition model did not answer within the budget and Gemini had no usable estimate. */
-class NutritionTimeoutError extends Error {
-  constructor(budgetMs: number) {
-    super(`The nutrition model did not answer within ${budgetMs} ms`)
-    this.name = 'TimeoutError'
-  }
-}
-
-type NutritionOutcome =
-  | { kind: 'answer'; nutrition: NutritionApiResponse }
-  | { kind: 'failed'; error: unknown }
-  | { kind: 'late' }
-
-/**
- * Waits for one nutrition call up to the budget. A call that answers later is left
- * to finish on its own and its answer is ignored: the entry is saved once,
- * from what was known at the budget.
- */
-async function qwenWithin(
-  call: Promise<NutritionApiResponse>,
-  budgetMs: number
-): Promise<NutritionOutcome> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const late = new Promise<NutritionOutcome>((resolve) => {
-    timer = setTimeout(() => resolve({ kind: 'late' }), budgetMs)
-  })
-  try {
-    return await Promise.race([
-      call.then(
-        (nutrition): NutritionOutcome => ({ kind: 'answer', nutrition }),
-        (error): NutritionOutcome => ({ kind: 'failed', error })
-      ),
-      late,
-    ])
-  } finally {
-    clearTimeout(timer)
-  }
 }
 
 export interface QuickLogSplit {
@@ -250,64 +203,30 @@ export async function splitQuickLog(
 }
 
 /**
- * Step 2: estimate nutrition for every food segment, all foods in parallel.
- *
- * Each food uses the configured nutrition model when it returns a valid result
- * within the budget. An explicit v2 `unknown` response, a call that misses the
- * budget, or a transient failure (429/5xx, network) lets the food keep
- * Gemini's estimate from the split reply, if usable. Anything else — a
- * non-transient error, or no usable estimate from
- * either source — fails the whole entry, as before: everything finishes
- * before the single atomic database write.
+ * Step 2: check the nutrition Gemini gave for every food segment in the split
+ * reply. No further model call is made. A food without a usable estimate fails
+ * the whole entry: everything is checked before the single atomic database write.
  */
-export async function addNutrition(
-  segments: ParsedSegment[],
-  options: QuickLogParserOptions = {}
-): Promise<ParsedSegment[]> {
-  const estimate = options.fetchNutrition ?? fetchNutritionApi
-  const budgetMs = qwenBudget(options)
-  return Promise.all(
-    segments.map(async (segment): Promise<ParsedSegment> => {
-      if (segment.kind !== 'food') return segment
-      const description = segment.food_name?.trim()
-      if (!description) throw new Error('Food segment is missing its description')
-      const outcome = await qwenWithin(estimate(description), budgetMs)
-      if (outcome.kind === 'answer') {
-        const { nutritionSource, ...nutrition } = outcome.nutrition
-        return {
-          ...segment,
-          ...nutrition,
-          nutrition_source: nutritionSource ?? 'qwen',
-        }
-      }
-      const explicitUnknown =
-        outcome.kind === 'failed' && outcome.error instanceof UnknownNutritionEstimateError
-      if (
-        outcome.kind === 'failed' &&
-        !explicitUnknown &&
-        !isTransientAiFailure(outcome.error)
-      ) {
-        throw outcome.error
-      }
-      const fallback = usableGeminiEstimate(segment)
-      if (!fallback) {
-        throw outcome.kind === 'late' ? new NutritionTimeoutError(budgetMs) : outcome.error
-      }
-      return { ...segment, ...fallback, nutrition_source: 'gemini' }
-    })
-  )
+export function addNutrition(segments: ParsedSegment[]): ParsedSegment[] {
+  return segments.map((segment) => {
+    if (segment.kind !== 'food') return segment
+    if (!segment.food_name?.trim()) throw new Error('Food segment is missing its description')
+    const estimate = usableGeminiEstimate(segment)
+    if (!estimate) throw new Error('Gemini gave no usable nutrition estimate for a food segment')
+    return { ...segment, ...estimate, nutrition_source: 'gemini' }
+  })
 }
 
 /**
  * True when parsing failed because a model could not answer right now — every
- * Gemini model out of quota, unavailable or too slow, or the nutrition model
- * timing out or overloaded — so the same input is worth retrying later.
+ * Gemini model out of quota, unavailable or too slow — so the same input is
+ * worth retrying later.
  */
 export function isTransientAiFailure(error: unknown): boolean {
   if (failoverReason(error) !== null) return true
   if (!(error instanceof Error)) return false
   if (error.name === 'AbortError' || error.name === 'TimeoutError') return true
-  return /Modal API returned (429|5\d\d)|fetch failed/.test(error.message)
+  return /fetch failed/.test(error.message)
 }
 
 export interface QuickLogItems {
@@ -320,7 +239,6 @@ export interface QuickLogItems {
  * The food's name as listed in the app: "a banana" → "Banana", "an apple and
  * peanut butter" → "Apple and peanut butter". Only a lone leading article is
  * dropped; portions the user wrote ("2 eggs", "30g whey") stay as they are.
- * The nutrition model still gets the user's own words, where "a" means one.
  */
 export function displayFoodName(raw: string | undefined): string {
   const name = (raw ?? '').trim().replace(/^(a|an|the)\s+(?=\S)/i, '')
@@ -355,7 +273,7 @@ export function toQuickLogItems(segments: ParsedSegment[], nowIso: string): Quic
         protein,
         carbs,
         fat,
-        nutritionSource: seg.nutrition_source ?? 'qwen',
+        nutritionSource: seg.nutrition_source ?? 'gemini',
       })
     } else {
       const id = randomUUID()

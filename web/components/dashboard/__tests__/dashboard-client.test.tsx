@@ -32,7 +32,6 @@ vi.mock('@/app/actions/updateDietLog', () => ({
   },
 }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
-vi.mock('@/app/actions/nutritionWarmup', () => ({ warmupNutritionApi: vi.fn() }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }))
 
 // Only the Today card matters here.

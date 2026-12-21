@@ -7,7 +7,7 @@ Use this guide for local setup and operations. See [web/README.md](web/README.md
 - The browser uses Supabase Auth with the public URL and anon key for sign-in, OAuth, and its cookie session. Business data reads and writes go through Next.js Server Actions and the server-only service-role client. The service-role key bypasses RLS and must never reach the browser.
 - Coach chat streams through Next.js at `/api/ai/chat`. The server-side Agent calls RAG `/v1/retrieve` when it needs evidence. RAG `/v1/chat` and `/v1/chat/stream` are standalone backend endpoints; the current frontend does not call them. The standalone Knowledge tab has been retired and evidence Q&A now lives in the coach.
 - Meal photos are submitted through the `parseFoodFromPhoto` Server Action, which calls Gemini Vision.
-- Gemini splits Quick Log entries and provides a backup estimate. Production calls [nutrition v2](./nutrition/serve/README.md) for each food. A timeout, transient failure or explicit abstention can use the validated backup.
+- Gemini splits Quick Log entries and estimates each food's nutrition in the same request. Quick Log does not call Modal. The [nutrition models](./nutrition/README.md) are kept for research and evaluation.
 - Guest AI defaults are 5 actions per guest and 25 actions across all guests in a rolling 24 hours. Signed-up users are not limited.
 - Calendar dates use `America/Chicago`; use `web/lib/utils/date.ts` rather than deriving log dates from the machine clock.
 
@@ -61,11 +61,7 @@ The checked-in example files are templates. Keep real `.env` and `.env.local` fi
 | `GOOGLE_AI_STUDIO_API_KEY` | Gemini chat, parsing, and vision. |
 | `RAG_SERVICE_URL` | RAG backend URL; local default is `http://127.0.0.1:8000`. |
 | `RAG_API_KEY` | Optional server-side key; when enabled, set the same value in rag/.env. |
-| `QUICK_LOG_QWEN_BUDGET_MS` | Per-food budget for either nutrition endpoint in milliseconds. The legacy name remains in use. Default 8000. |
 | `GUEST_AI_LIMIT`, `GUEST_AI_DAILY_LIMIT` | Guest total and rolling 24-hour limits; defaults are 5 and 25. |
-| `NUTRITION_PARSE_API_URL` | Optional override for the legacy v1 Modal endpoint when the v2 URL is unset. |
-| `NUTRITION_V2_URL` | Authenticated HTTPS Modal endpoint used in production. Omit for local v1 routing. |
-| `NUTRITION_V2_MODAL_KEY`, `NUTRITION_V2_MODAL_SECRET` | Server-only proxy credentials required with the v2 URL. |
 | `AI_CHAT_MODEL`, `AI_FAST_MODEL`, `GEMINI_VISION_MODEL` | Optional Gemini model overrides. |
 | `OPENAI_API_KEY`, `OPENAI_BASE_URL` | Optional OpenAI-compatible web text-generation override. |
 
@@ -188,7 +184,7 @@ The backend deploys through the root `render.yaml` Blueprint, which sets `rootDi
 | Local RAG returns no chunks | Confirm ingestion completed, the selected vector backend is populated, and Supabase vector dimensions match `EMBEDDING_DIM`. |
 | RAG HTTP evaluation returns 401 | The evaluator does not send `X-API-Key`; use an unauthenticated local service. |
 | Login redirects to onboarding repeatedly | Confirm the Supabase Auth callback URLs and that the account has a `user_settings` row. |
-| Meal-photo or Quick Log AI call fails | Check Gemini credentials. For v2, verify the Modal token's environment grant. Fallback requires a valid Gemini estimate. |
+| Meal-photo or Quick Log AI call fails | Check Gemini credentials and quota. Quick Log saves nothing when Gemini gives no usable estimate for a food. |
 
 ## Supabase migration safety
 

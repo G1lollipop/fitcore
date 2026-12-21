@@ -5,7 +5,7 @@
  * Runs the real `quickLog` server action against a real PostgreSQL 17 with the
  * production Quick Log functions (`commit_quick_log`, `get_quick_log_result`,
  * `recompute_daily_stats`) applied verbatim. Stubbed: sign-in, the Gemini
- * split, the Modal nutrition model (deterministic outputs), `revalidatePath`,
+ * reply (deterministic segments and nutrition), `revalidatePath`,
  * and the PostgREST hop — `supabase.rpc` is replaced by an adapter that makes
  * the same named-argument call in its own transaction as `service_role`, as
  * PostgREST does for each request. Rows and daily totals are then read
@@ -15,30 +15,15 @@
  */
 
 import pg from 'pg'
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  inject,
-  it,
-  vi,
-} from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, inject, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   completion: vi.fn(),
-  nutrition: vi.fn(),
   rpc: vi.fn(),
 }))
 
 vi.mock('@/lib/ai/openai-compatible-client', () => ({
   openai: { chat: { completions: { create: mocks.completion } } },
-}))
-vi.mock('@/lib/ai/nutrition-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/ai/nutrition-client')>()),
-  fetchNutritionApi: mocks.nutrition,
 }))
 vi.mock('@/lib/supabaseClient', () => ({ supabase: { rpc: mocks.rpc } }))
 vi.mock('@/lib/auth/require-user', () => ({
@@ -51,22 +36,20 @@ import { getTodayDate } from '@/lib/utils/date'
 
 const USER = '11111111-2222-4333-8444-555555555555'
 const TEXT = 'I ate two eggs and a bowl of rice, then ran three miles.'
-const SEGMENTS = [
-  { kind: 'food', food_name: 'two eggs' },
-  { kind: 'food', food_name: 'a bowl of rice' },
-  {
-    kind: 'workout',
-    workout_name: 'Running',
-    sets: null,
-    duration_minutes: 30,
-    calories_burned: 330,
-  },
-]
-const NUTRITION: Record<string, { calories: number; protein: number; carbs: number; fat: number }> =
-  {
-    'two eggs': { calories: 143, protein: 13, carbs: 1, fat: 10 },
-    'a bowl of rice': { calories: 205, protein: 4, carbs: 45, fat: 0 },
-  }
+const NUTRITION = {
+  'two eggs': { calories: 143, protein: 13, carbs: 1, fat: 10 },
+  'a bowl of rice': { calories: 205, protein: 4, carbs: 45, fat: 0 },
+}
+const EGGS = { kind: 'food', food_name: 'two eggs', ...NUTRITION['two eggs'] }
+const RICE = { kind: 'food', food_name: 'a bowl of rice', ...NUTRITION['a bowl of rice'] }
+const RUN = {
+  kind: 'workout',
+  workout_name: 'Running',
+  sets: null,
+  duration_minutes: 30,
+  calories_burned: 330,
+}
+const SEGMENTS = [EGGS, RICE, RUN]
 // An entry already logged earlier the same day: totals must add to it.
 const EARLIER = { calories: 300, protein: 10, carbs: 54, fat: 5 }
 
@@ -170,11 +153,6 @@ afterAll(async () => {
 beforeEach(async () => {
   vi.clearAllMocks()
   mocks.rpc.mockImplementation(rpcViaPostgres)
-  mocks.nutrition.mockImplementation(async (meal: string) => {
-    const n = NUTRITION[meal]
-    if (!n) throw new Error(`unexpected nutrition call for "${meal}"`)
-    return n
-  })
   splitReturns(SEGMENTS)
   for (const table of ['food_logs', 'workout_logs', 'quick_log_requests']) {
     await pool.query(`delete from public.${table} where user_id = $1`, [USER])
@@ -198,15 +176,13 @@ describe('retry with the same request id after the committed response was lost',
     expect(afterFirst.workouts).toHaveLength(1)
     expect(afterFirst.totals).toEqual(AFTER_ONE_ENTRY)
 
-    // The response never reached the browser; the user taps Retry. The AI
-    // services are down by now, which must not matter.
+    // The response never reached the browser; the user taps Retry. Gemini
+    // is down by now, which must not matter.
     mocks.completion.mockReset().mockRejectedValue(Object.assign(new Error('503'), { status: 503 }))
-    mocks.nutrition.mockReset().mockRejectedValue(new Error('Modal API returned 503'))
     const retry = await quickLog(TEXT, requestId)
 
     expect(retry).toEqual(first)
     expect(mocks.completion).not.toHaveBeenCalled()
-    expect(mocks.nutrition).not.toHaveBeenCalled()
     expect(await stored()).toEqual(afterFirst)
     expect(afterFirst.requests).toEqual([{ request_id: requestId, committed: true }])
   })
@@ -253,7 +229,6 @@ describe('two concurrent submissions with the same request id', () => {
     expect(s.requests).toEqual([{ request_id: requestId, committed: true }])
     // Both copies were parsed before the database deduplicated them.
     expect(mocks.completion).toHaveBeenCalledTimes(2)
-    expect(mocks.nutrition).toHaveBeenCalledTimes(4)
   })
 
   it('saves one copy in each of 25 unforced rounds of 3 simultaneous submissions', async () => {
@@ -278,31 +253,35 @@ describe('two concurrent submissions with the same request id', () => {
   })
 })
 
-describe('one food parse failing in a mixed entry, with no Gemini estimate to fall back on', () => {
+describe('a parse failing in a mixed entry', () => {
   it.each([
-    ['the nutrition model returns 503', () => Promise.reject(new Error('Modal API returned 503'))],
     [
-      'the nutrition call times out',
-      () =>
-        Promise.reject(
-          Object.assign(new Error('This operation was aborted'), { name: 'AbortError' })
-        ),
+      'Gemini is unavailable',
+      'AI_UNAVAILABLE',
+      () => mocks.completion.mockRejectedValue(Object.assign(new Error('503'), { status: 503 })),
     ],
-  ])('saves nothing when %s, then saves every item once on retry', async (_label, failRice) => {
+    [
+      'Gemini gave no nutrition for one food',
+      'AI_PARSE_FAILED',
+      () => splitReturns([EGGS, { kind: 'food', food_name: 'a bowl of rice' }, RUN]),
+    ],
+    [
+      'Gemini gave invalid nutrition for one food',
+      'AI_PARSE_FAILED',
+      () => splitReturns([EGGS, { ...RICE, calories: -5 }, RUN]),
+    ],
+  ])('saves nothing when %s, then saves every item once on retry', async (_label, error, fail) => {
     const requestId = crypto.randomUUID()
-    mocks.nutrition.mockImplementation(async (meal: string) =>
-      meal === 'a bowl of rice' ? failRice() : NUTRITION[meal]
-    )
-    const failed = await quickLog(TEXT, requestId)
-    expect(failed).toEqual({ success: false, error: 'AI_UNAVAILABLE' })
+    fail()
+    expect(await quickLog(TEXT, requestId)).toEqual({ success: false, error })
     const afterFailure = await stored()
-    expect(afterFailure.food.map((f) => f.food_name)).toEqual(['earlier oatmeal'])
+    expect(afterFailure.food.map((f) => f.food_name)).toEqual(['earlier oatmeal']) // not even the eggs
     expect(afterFailure.workouts).toEqual([]) // the run is not saved either
     expect(afterFailure.totals).toEqual(BEFORE_ENTRY)
     expect(afterFailure.requests).toEqual([])
 
-    // The service recovers; the user taps Retry (same request id).
-    mocks.nutrition.mockImplementation(async (meal: string) => NUTRITION[meal])
+    // Gemini recovers; the user taps Retry (same request id).
+    splitReturns(SEGMENTS)
     const retry = await quickLog(TEXT, requestId)
     expect(retry.success).toBe(true)
     const afterRetry = await stored()
@@ -328,142 +307,6 @@ describe('outside the guarantee: the same text under a new request id', () => {
   })
 })
 
-describe('nutrition fallback: Gemini estimate when Qwen misses its budget', () => {
-  // Gemini's split reply now carries its own estimate for each food.
-  const GEMINI_EGGS = { calories: 150, protein: 12, carbs: 2, fat: 11 }
-  const GEMINI_RICE = { calories: 240, protein: 4, carbs: 53, fat: 0 }
-  const WITH_ESTIMATES = [
-    { kind: 'food', food_name: 'two eggs', ...GEMINI_EGGS },
-    { kind: 'food', food_name: 'a bowl of rice', ...GEMINI_RICE },
-    SEGMENTS[2],
-  ]
-  // What a late Qwen answer for the rice would have said: it must never be saved.
-  const LATE_RICE = { calories: 999, protein: 99, carbs: 99, fat: 99 }
-  const BUDGET_MS = 150
-  const LATE_MS = 700
-  let lateSettled: Promise<unknown>[] = []
-
-  /** Eggs answer at once; the rice answers only after the budget. */
-  function riceIsLate() {
-    mocks.nutrition.mockImplementation((meal: string) => {
-      if (meal === 'two eggs') return Promise.resolve(NUTRITION['two eggs'])
-      const late = new Promise((resolve) => setTimeout(() => resolve(LATE_RICE), LATE_MS))
-      lateSettled.push(late)
-      return late
-    })
-  }
-
-  const storedItems = async () =>
-    (
-      await pool.query(`select result from public.quick_log_requests where user_id = $1`, [USER])
-    ).rows.map((r) =>
-      r.result.items.map((i: { name: string; nutritionSource?: string }) => [
-        i.name,
-        i.nutritionSource ?? null,
-      ])
-    )
-
-  beforeEach(() => {
-    lateSettled = []
-    vi.stubEnv('QUICK_LOG_QWEN_BUDGET_MS', String(BUDGET_MS))
-    splitReturns(WITH_ESTIMATES)
-  })
-  afterEach(() => {
-    vi.unstubAllEnvs()
-  })
-
-  it('saves one food from Qwen and one from Gemini, once, and the late Qwen answer writes nothing', async () => {
-    riceIsLate()
-    const started = Date.now()
-    const result = await quickLog(TEXT, crypto.randomUUID())
-    expect(Date.now() - started).toBeLessThan(LATE_MS) // did not wait for the late answer
-    expect(result.success).toBe(true)
-
-    const expected = expectedTotals([EARLIER, NUTRITION['two eggs'], GEMINI_RICE], 330, 30)
-    const saved = await stored()
-    expect(saved.food.map((f) => [f.food_name, f.calories])).toEqual([
-      ['Bowl of rice', GEMINI_RICE.calories],
-      ['Two eggs', NUTRITION['two eggs'].calories],
-      ['earlier oatmeal', EARLIER.calories],
-    ])
-    expect(saved.workouts).toHaveLength(1)
-    expect(saved.totals).toEqual(expected)
-    expect(await storedItems()).toEqual([
-      [
-        ['Two eggs', 'qwen'],
-        ['Bowl of rice', 'gemini'],
-        ['Running', null],
-      ],
-    ])
-
-    // Let the late Qwen answer arrive, then look again.
-    await Promise.all(lateSettled)
-    await new Promise((r) => setTimeout(r, 100))
-    expect(await stored()).toEqual(saved)
-  })
-
-  it('returns the original mixed-source items on a retry after a lost response, without parsing again', async () => {
-    riceIsLate()
-    const requestId = crypto.randomUUID()
-    const first = await quickLog(TEXT, requestId)
-    expect(first.success).toBe(true)
-    await Promise.all(lateSettled)
-    const afterFirst = await stored()
-
-    // Qwen is warm by the time of the retry and would now answer for the rice.
-    mocks.completion.mockClear()
-    mocks.nutrition.mockReset().mockImplementation(async () => LATE_RICE)
-    const retry = await quickLog(TEXT, requestId)
-
-    expect(retry).toEqual(first)
-    expect(mocks.completion).not.toHaveBeenCalled()
-    expect(mocks.nutrition).not.toHaveBeenCalled()
-    expect(await stored()).toEqual(afterFirst)
-    expect(afterFirst.food.find((f) => f.food_name === 'Bowl of rice')?.calories).toBe(
-      GEMINI_RICE.calories
-    )
-  })
-
-  it.each([
-    [
-      'Qwen misses the budget and Gemini gave no estimate',
-      () => {
-        splitReturns([
-          WITH_ESTIMATES[0],
-          { kind: 'food', food_name: 'a bowl of rice' },
-          SEGMENTS[2],
-        ])
-        riceIsLate()
-      },
-    ],
-    [
-      'Qwen returns 503 and Gemini’s estimate is invalid',
-      () => {
-        splitReturns([
-          WITH_ESTIMATES[0],
-          { kind: 'food', food_name: 'a bowl of rice', ...GEMINI_RICE, calories: -5 },
-          SEGMENTS[2],
-        ])
-        mocks.nutrition.mockImplementation(async (meal: string) => {
-          if (meal === 'two eggs') return NUTRITION['two eggs']
-          throw new Error('Modal API returned 503')
-        })
-      },
-    ],
-  ])('saves nothing when neither estimate is usable (%s)', async (_label, arrange) => {
-    arrange()
-    const result = await quickLog(TEXT, crypto.randomUUID())
-    expect(result).toEqual({ success: false, error: 'AI_UNAVAILABLE' })
-    await Promise.all(lateSettled)
-    await new Promise((r) => setTimeout(r, 100))
-    const s = await stored()
-    expect(s.food.map((f) => f.food_name)).toEqual(['earlier oatmeal']) // not even the eggs
-    expect(s.workouts).toEqual([])
-    expect(s.totals).toEqual(BEFORE_ENTRY)
-    expect(s.requests).toEqual([])
-  })
-})
-
 describe('nothing to log: Gemini returns an empty list', () => {
   // The five inputs that were saved anyway before the non-log fix. The stub
   // decides what Gemini says; whether the real model says it is measured by
@@ -482,7 +325,6 @@ describe('nothing to log: Gemini returns an empty list', () => {
       splitReturns([])
       const result = await quickLog(input, crypto.randomUUID())
       expect(result).toEqual({ success: true, nothingToLog: true, items: [] })
-      expect(mocks.nutrition).not.toHaveBeenCalled()
       const s = await stored()
       expect(s.food.map((f) => f.food_name)).toEqual(['earlier oatmeal'])
       expect(s.workouts).toEqual([])
@@ -504,7 +346,7 @@ describe('nothing to log: Gemini returns an empty list', () => {
   })
 
   it('saves only the eggs from "I ate two eggs. Is creatine safe?", once', async () => {
-    splitReturns([{ kind: 'food', food_name: 'two eggs' }])
+    splitReturns([EGGS])
     const requestId = crypto.randomUUID()
     const result = await quickLog('I ate two eggs. Is creatine safe?', requestId)
     expect(result.success).toBe(true)

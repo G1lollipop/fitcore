@@ -4,7 +4,7 @@
 
 ## Try the walkthrough
 
-The walkthrough uses fixed examples from the earlier Qwen service. The [hosted app](https://fitcore-web-eight.vercel.app/) uses [nutrition v2](../nutrition/serve/README.md) for text-based food logging.
+The walkthrough uses fixed examples from the earlier Qwen service. The [hosted app](https://fitcore-web-eight.vercel.app/) now uses Gemini alone for text-based food logging, so the Qwen budget and fallback below are historical.
 
 Open `web/public/quick-log-demo.html` directly in a browser. No install, API key or account is required. The sample dashboard and trace run entirely in memory. Refreshing the page starts over.
 
@@ -14,7 +14,7 @@ Open `web/public/quick-log-demo.html` directly in a browser. No install, API key
 | --- | --- | --- |
 | Select **Meal + workout** and press **Log sample** | The salmon bowl and walk take the timeline from 3 to 5 entries. Intake rises from 1,260 to 1,770 kcal. Calories burned rise from 310 to 442. | [Parse and convert segments](../web/lib/ai/quick-log-parser.ts) |
 | Press **Retry same request** | The original result returns. The timeline stays at 5 entries and the totals stay unchanged. | [Request lookup](../web/app/actions/quickLog.ts) and [atomic database write](../web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql) |
-| Press **Reset**, then log **Nutrition timeout fallback** | Qwen misses its eight-second budget. The sandwich keeps Gemini’s validated 495 kcal estimate. The simulation shows this immediately. | [Nutrition budget and fallback](../web/lib/ai/quick-log-parser.ts) |
+| Press **Reset**, then log **Nutrition timeout fallback** | Qwen misses its eight-second budget. The sandwich keeps Gemini’s validated 495 kcal estimate. The simulation shows this immediately. | Historical. The app now [validates Gemini's estimate](../web/lib/ai/quick-log-parser.ts) with no second model. |
 | Choose **Nothing to log** and run the example | The reminder leaves all totals unchanged. No food, workout or request record is saved. | [No-op and retry tests](../web/supabase/tests/quick-log/quick-log-integrity.db.test.ts) |
 
 The walkthrough uses fixed examples to make failure paths repeatable. The [database tests](../web/vitest.db.config.ts) exercise real PostgreSQL transactions with model calls stubbed. For measured results, see the [evaluation guide](./evaluation.md).
@@ -29,4 +29,4 @@ Live actions can write to the guest account and consume its limited AI allowance
 
 ## What runs where
 
-The app calls the v2 nutrition endpoint for text-based food entries. [Meal photos](../web/app/actions/parseFoodFromPhoto.ts) use a separate vision path. The [coach](../web/app/api/ai/chat/route.ts) can retrieve evidence and answer questions without writing logs. The [offline benchmarks](../nutrition/README.md) run separately from both demos.
+The app uses Gemini for text-based food entries and does not call Modal. [Meal photos](../web/app/actions/parseFoodFromPhoto.ts) use a separate vision path. The [coach](../web/app/api/ai/chat/route.ts) can retrieve evidence and answer questions without writing logs. The [offline benchmarks](../nutrition/README.md) run separately from both demos.
