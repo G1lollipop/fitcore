@@ -10,6 +10,7 @@ import { useMealPhoto } from '@/components/log-form/meal-photo-context'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { getTodayDate } from '@/lib/utils/date'
 import { useSpeechInput } from '@/hooks/use-speech-input'
+import type { QuickLogContextValue } from '@/hooks/use-quick-log'
 import type { QuickLogResult } from '@/app/actions/quickLog'
 import type { DietLogItem } from '@/app/actions/types'
 import { cn } from '@/lib/utils'
@@ -28,8 +29,8 @@ import {
 
 interface HomeLogBarProps {
   userId?: string
-  /** Background reconcile after a successful optimistic patch. */
-  onLogged?: () => void
+  /** See `onLogged` in `QuickLogContextValue`. */
+  onLogged?: QuickLogContextValue['onLogged']
   /**
    * Receives the typed line and the entries it became. A page that shows them
    * replaces this bar's own one-line confirmation.
@@ -185,14 +186,18 @@ export function HomeLogBar({
           }
           // Confirmed save (A4): downstream UI/cache/callback failures must
           // never reclassify this save as failed or restore its request id.
-          runSafely('dashboard patch', () => applyQuickLogItems(outcome.items))
+          const { stamp } = outcome
+          const dashboardPatched = runSafely('dashboard patch', () =>
+            applyQuickLogItems(outcome.items, stamp?.loggedAt)
+          )
           const historyPatched = runSafely('history patch', () =>
-            history.applyResolvedQuickLog(today, tempId, outcome.items)
+            history.applyResolvedQuickLog(today, tempId, outcome.items, stamp?.loggedAt)
           )
           if (!historyPatched) {
             runSafely('remove placeholder', () => history.removeFood(today, tempId))
           }
-          runSafely('onLogged callback', () => onLogged?.())
+          const exact = dashboardPatched && historyPatched && stamp?.date === today
+          runSafely('onLogged callback', () => onLogged?.(exact ? today : undefined))
           if (onSaved && runSafely('result view', () => onSaved(trimmed, outcome.items))) return
           let feedbackText = t.logForm.quick.logged
           runSafely('summary formatting', () => {
@@ -241,13 +246,14 @@ export function HomeLogBar({
 
   // Manual structured food entry (secondary to the AI path). The dialog inserts
   // the row server-side for today; here we patch the dashboard rings + today's
-  // History cache so it shows instantly, then reconcile.
+  // History cache with it, so there is nothing to read back.
   const handleManualCreated = useCallback(
     (created?: DietLogItem) => {
       if (!created) return
       applyDietLog(created)
-      history.addPendingFood(getTodayDate(), created)
-      onLogged?.()
+      const today = getTodayDate()
+      history.addPendingFood(today, created)
+      onLogged?.(today)
       showFeedback({ kind: 'success', text: t.logForm.create.foodAdded })
     },
     [applyDietLog, history, onLogged, showFeedback, t]

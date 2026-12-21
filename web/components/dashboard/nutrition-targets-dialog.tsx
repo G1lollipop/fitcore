@@ -47,8 +47,8 @@ const EMPTY: FormState = { calories: '', protein: '', carbs: '', fat: '' }
 export function NutritionTargetsDialog({ open, onOpenChange, onSaved }: NutritionTargetsDialogProps) {
   const t = useT()
   const { toast } = useToast()
-  // Shared cache: warmed on home mount, so opening the dialog is instant.
-  const { data: settings, isPending } = useUserSettings()
+  // Read on the first open and cached, shared with the Settings sheet.
+  const { data: settings, isLoading } = useUserSettings(open)
   const invalidateUserSettings = useInvalidateUserSettings()
   const [saving, setSaving] = useState(false)
   const [recalculating, setRecalculating] = useState(false)
@@ -72,11 +72,11 @@ export function NutritionTargetsDialog({ open, onOpenChange, onSaved }: Nutritio
   }, [settings])
 
   // Seed the targets from the cached settings when the dialog opens, using the
-  // render-time "adjust state on prop change" pattern (no effect, no
-  // fetch-on-open). If the cache is warm this seeds on the first open render
+  // render-time "adjust state on prop change" pattern (no effect). If the
+  // cache is warm this seeds on the first open render
   // (no skeleton); otherwise it waits for the query to resolve. Reopening
   // reflects the latest saved values.
-  if (open && !seeded && !isPending) {
+  if (open && !seeded && !isLoading) {
     setForm(
       settings
         ? {

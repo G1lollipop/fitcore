@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { createAuthBrowserClient } from '@/lib/supabase/client'
@@ -27,6 +28,11 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [info, setInfo] = useState<string | null>(null)
 
   const [demoLoading, setDemoLoading] = useState(false)
+
+  // Whoever used this tab before is signed out; the next account must not start
+  // from their cached data.
+  const queryClient = useQueryClient()
+  useEffect(() => queryClient.clear(), [queryClient])
 
   const isSignUp = mode === 'sign-up'
 

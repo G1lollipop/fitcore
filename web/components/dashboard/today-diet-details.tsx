@@ -1,14 +1,15 @@
 'use client'
 
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { getNutritionByDate } from '@/app/actions/history'
 import { MealTimeline } from '@/components/nutrition/meal-timeline'
 import { Skeleton } from '@/components/ui/skeleton'
+import { nutritionKey } from '@/lib/queries/history'
 import { getTodayDate } from '@/lib/utils/date'
 
 interface TodayDietDetailsProps {
   userId?: string
-  /** Reconcile the dashboard (rings/macros) after an edit in the meal list. */
+  /** Refresh the dashboard after an edit here, which brings this list with it. */
   onDietChanged?: () => void
 }
 
@@ -16,16 +17,14 @@ interface TodayDietDetailsProps {
  * "Today's meals" list shown in the sheet the home overview card opens; the
  * sheet does the scrolling. Reads the day nutrition query (`['nutrition', today]` +
  * `getNutritionByDate`), which the logging surfaces patch optimistically, and
- * renders the editable <MealTimeline>. On any edit/delete it invalidates that
- * key and lets the parent reconcile the dashboard rings.
+ * renders the editable <MealTimeline>. After an edit or delete the parent reads
+ * the dashboard again, which also updates this query.
  */
 export function TodayDietDetails({ userId, onDietChanged }: TodayDietDetailsProps) {
-  const qc = useQueryClient()
   const today = getTodayDate()
-  const nutritionKey = ['nutrition', today] as const
 
   const { data, isLoading } = useQuery({
-    queryKey: nutritionKey,
+    queryKey: nutritionKey(today),
     queryFn: () => getNutritionByDate(today),
     enabled: !!userId,
   })
@@ -43,10 +42,7 @@ export function TodayDietDetails({ userId, onDietChanged }: TodayDietDetailsProp
     <MealTimeline
       logs={data?.dietLogs ?? []}
       userId={userId}
-      onChange={() => {
-        void qc.invalidateQueries({ queryKey: nutritionKey })
-        onDietChanged?.()
-      }}
+      onChange={onDietChanged}
     />
   )
 }

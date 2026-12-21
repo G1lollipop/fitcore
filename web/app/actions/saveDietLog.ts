@@ -1,6 +1,5 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { supabase } from '@/lib/supabaseClient';
 import { getTodayDate, resolveLogTimestamp } from '@/lib/utils/date';
 import { authedUserId } from '@/lib/auth/require-user';
@@ -64,6 +63,5 @@ export async function saveDietLog(
 
   await recomputeDailyStats(userId, date);
 
-  revalidatePath('/');
   return { success: true, data: { ...item, logged_at: loggedAt } };
 }

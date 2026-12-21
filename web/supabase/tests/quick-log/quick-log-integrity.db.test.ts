@@ -5,7 +5,7 @@
  * Runs the real `quickLog` server action against a real PostgreSQL 17 with the
  * production Quick Log functions (`commit_quick_log`, `get_quick_log_result`,
  * `recompute_daily_stats`) applied verbatim. Stubbed: sign-in, the Gemini
- * reply (deterministic segments and nutrition), `revalidatePath`,
+ * reply (deterministic segments and nutrition),
  * and the PostgREST hop — `supabase.rpc` is replaced by an adapter that makes
  * the same named-argument call in its own transaction as `service_role`, as
  * PostgREST does for each request. Rows and daily totals are then read
@@ -29,7 +29,6 @@ vi.mock('@/lib/supabaseClient', () => ({ supabase: { rpc: mocks.rpc } }))
 vi.mock('@/lib/auth/require-user', () => ({
   authedUserId: async () => ({ ok: true, userId: '11111111-2222-4333-8444-555555555555' }),
 }))
-vi.mock('next/cache', () => ({ revalidatePath: () => {} }))
 
 import { quickLog } from '@/app/actions/quickLog'
 import { getTodayDate } from '@/lib/utils/date'
@@ -181,7 +180,7 @@ describe('retry with the same request id after the committed response was lost',
     mocks.completion.mockReset().mockRejectedValue(Object.assign(new Error('503'), { status: 503 }))
     const retry = await quickLog(TEXT, requestId)
 
-    expect(retry).toEqual(first)
+    expect(retry).toEqual({ success: true, items: first.success && first.items })
     expect(mocks.completion).not.toHaveBeenCalled()
     expect(await stored()).toEqual(afterFirst)
     expect(afterFirst.requests).toEqual([{ request_id: requestId, committed: true }])
@@ -221,7 +220,7 @@ describe('two concurrent submissions with the same request id', () => {
     // other on that transaction's uncommitted request row.
     expect(waiting.map((w) => w.wait_event).sort()).toEqual(['advisory', 'transactionid'])
     expect(a.success && b.success).toBe(true)
-    expect(b).toEqual(a)
+    expect(b.success && b.items).toEqual(a.success && a.items)
     const s = await stored()
     expect(s.food).toHaveLength(3)
     expect(s.workouts).toHaveLength(1)
@@ -244,7 +243,7 @@ describe('two concurrent submissions with the same request id', () => {
       const requestId = crypto.randomUUID()
       const results = await Promise.all([1, 2, 3].map(() => quickLog(TEXT, requestId)))
       expect(results.every((r) => r.success)).toBe(true)
-      expect(new Set(results.map((r) => JSON.stringify(r))).size).toBe(1)
+      expect(new Set(results.map((r) => JSON.stringify(r.success && r.items))).size).toBe(1)
       const s = await stored()
       if (s.food.length !== 3 || s.workouts.length !== 1) duplicates.push(round)
       expect(s.totals).toEqual(AFTER_ONE_ENTRY)

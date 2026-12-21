@@ -33,7 +33,7 @@ Nutrition is scored separately and only where the input pins a defensible range:
 
 ### 2. Save correctness
 
-`web/supabase/tests/quick-log/quick-log-integrity.db.test.ts` runs the real `quickLog` server action against a real PostgreSQL 17.11 (embedded-postgres) with the production functions from `20261015140111_quick_log_atomic_idempotency.sql` applied verbatim. Stubbed: sign-in, the Gemini split and the Modal nutrition model (deterministic outputs), `revalidatePath`, and the PostgREST hop (`supabase.rpc` is replaced by an adapter that makes the same named-argument call in one transaction as `service_role`). Rows and daily totals are read directly from the tables, with an earlier entry already logged that day.
+`web/supabase/tests/quick-log/quick-log-integrity.db.test.ts` runs the real `quickLog` server action against a real PostgreSQL 17.11 (embedded-postgres) with the production functions from `20261015140111_quick_log_atomic_idempotency.sql` applied verbatim. Stubbed: sign-in, the Gemini split and the Modal nutrition model (deterministic outputs), and the PostgREST hop (`supabase.rpc` is replaced by an adapter that makes the same named-argument call in one transaction as `service_role`). Rows and daily totals are read directly from the tables, with an earlier entry already logged that day.
 
 ### 3. Latency
 

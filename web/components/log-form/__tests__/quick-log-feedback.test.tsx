@@ -47,6 +47,7 @@ const singleFoodSaved: QuickLogResponse = {
 }
 
 const emptyDashboard: DashboardData = {
+  date: getTodayDate(),
   goals: { target_calories: 2500, target_protein: 150, target_carbs: 300, target_fat: 80 },
   today: {
     total_calories: 0,

@@ -48,19 +48,18 @@ const EMPTY_FORM: FormState = {
 interface SettingsSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSaved?: () => void
 }
 
 /**
  * Account + body profile settings. Nutrition targets are reassessed from here
  * (links to onboarding) and edited in the targets dialog on Today.
  */
-export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProps) {
+export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   const t = useT()
   const router = useRouter()
   const { toast } = useToast()
-  // Shared cache: warmed on home mount, so opening the sheet is instant.
-  const { data: settings, isPending } = useUserSettings()
+  // Read on the first open and cached, shared with the targets dialog.
+  const { data: settings, isLoading } = useUserSettings(open)
   const invalidateUserSettings = useInvalidateUserSettings()
   const [saving, setSaving] = useState(false)
   const [seeded, setSeeded] = useState(false)
@@ -75,10 +74,10 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
   const isGuest = demo?.isGuest === true
 
   // Seed the form from the cached settings when the sheet opens, using the
-  // render-time "adjust state on prop change" pattern (no effect, no
-  // fetch-on-open). If the cache is warm this seeds on the first open render
+  // render-time "adjust state on prop change" pattern (no effect). If the
+  // cache is warm this seeds on the first open render
   // (no skeleton); otherwise it waits for the query to resolve.
-  if (open && !seeded && !isPending) {
+  if (open && !seeded && !isLoading) {
     setForm(
       settings
         ? {
@@ -115,7 +114,6 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
       if (res.success) {
         invalidateUserSettings()
         toast({ title: t.settings.saved })
-        onSaved?.()
         onOpenChange(false)
       } else {
         toast({ variant: 'destructive', title: t.settings.saveFailed, description: tError(t, res.error) })
@@ -123,7 +121,7 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
     } finally {
       setSaving(false)
     }
-  }, [form, invalidateUserSettings, onSaved, onOpenChange, t, toast])
+  }, [form, invalidateUserSettings, onOpenChange, t, toast])
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

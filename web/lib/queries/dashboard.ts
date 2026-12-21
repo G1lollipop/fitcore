@@ -6,9 +6,11 @@ import { getDashboardData } from '@/app/actions/dashboard'
 import type {
   DashboardData,
   DietLogItem,
+  WeeklyTrendData,
   WorkoutLogItem,
 } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
+import { syncDay } from './history'
 import { quickLogItemsToRows } from './quick-log-rows'
 
 /**
@@ -19,25 +21,55 @@ import { quickLogItemsToRows } from './quick-log-rows'
 export const DASHBOARD_KEY = ['dashboard', 'today'] as const
 
 export function useDashboardData(initialData: DashboardData | null) {
+  const qc = useQueryClient()
   return useQuery({
     queryKey: DASHBOARD_KEY,
     queryFn: async () => {
       const data = await getDashboardData()
+      // The payload holds today's rows, so Record's copy of today follows it
+      // without reads of its own.
+      if (data) {
+        const { diet_logs: dietLogs, workout_logs: workoutLogs } = data.today
+        syncDay(qc, data.date, { dietLogs, workoutLogs })
+      }
       return data
     },
     // Seed first paint from the server component; never refetch on mount.
     initialData,
+    // Kept for the session. If it were dropped while another page is open,
+    // Back would start from `initialData` as it was before anything was logged.
+    gcTime: Infinity,
   })
 }
 
 type TodayPatch = (today: DashboardData['today']) => DashboardData['today']
+
+/** The week's chart, with today's cell set to today's totals. */
+function withToday(trend: WeeklyTrendData, today: DashboardData['today']): WeeklyTrendData {
+  const days = trend.days.map((day) =>
+    day.isToday
+      ? {
+          ...day,
+          kcalIntake: today.total_calories,
+          kcalBurn: today.calories_burned,
+          workoutMinutes: today.workout_duration,
+        }
+      : day
+  )
+  return { days, maxKcal: Math.max(0, ...days.flatMap((day) => [day.kcalIntake, day.kcalBurn])) }
+}
 
 function applyTodayPatch(
   prev: DashboardData | null | undefined,
   patch: TodayPatch
 ): DashboardData | null {
   if (!prev) return prev ?? null
-  return { ...prev, today: patch(prev.today) }
+  const today = patch(prev.today)
+  return {
+    ...prev,
+    today,
+    weeklyTrend: prev.weeklyTrend && withToday(prev.weeklyTrend, today),
+  }
 }
 
 /**
@@ -58,14 +90,14 @@ export function useDashboardActions() {
 
   /** Apply parsed quick-log items (food + workout) to today's totals + logs. */
   const applyQuickLogItems = useCallback(
-    (items: QuickLogResult[]) => {
+    (items: QuickLogResult[], loggedAt = new Date().toISOString()) => {
       patchToday((today) => {
         const next = { ...today }
         const dietLogs = [...next.diet_logs]
         const workoutLogs = [...next.workout_logs]
         const foodIds = new Set(dietLogs.map((log) => log.id))
         const workoutIds = new Set(workoutLogs.map((log) => log.id))
-        const { foods, workouts } = quickLogItemsToRows(items, new Date().toISOString())
+        const { foods, workouts } = quickLogItemsToRows(items, loggedAt)
         for (const row of foods) {
           if (foodIds.has(row.id)) continue
           foodIds.add(row.id)

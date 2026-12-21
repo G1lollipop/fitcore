@@ -1,6 +1,5 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { createHash, randomUUID } from 'crypto';
 import { supabase } from '@/lib/supabaseClient';
 import {
@@ -26,8 +25,15 @@ export type {
 type FoodLogInsert = Database['public']['Tables']['food_logs']['Insert'];
 type WorkoutLogInsert = Database['public']['Tables']['workout_logs']['Insert'];
 
+/** The calendar day and time the rows of one Quick Log were stored under. */
+export type QuickLogStamp = { date: string; loggedAt: string };
+
 export type QuickLogResponse =
-  | { success: true; items: QuickLogResult[]; nothingToLog?: undefined }
+  /**
+   * `stamp` is set when this call wrote the rows. A repeated delivery returns
+   * the items of an earlier call, whose day and time are not known here.
+   */
+  | { success: true; items: QuickLogResult[]; stamp?: QuickLogStamp; nothingToLog?: undefined }
   /** The input logs nothing (a question, reminder, plan, skipped meal): no rows, no writes. */
   | { success: true; items: []; nothingToLog: true }
   | { success: false; error: string };
@@ -113,7 +119,6 @@ export async function quickLog(
   const cached = await getCommittedQuickLog(userId, resolvedRequestId, requestHash);
   timing.mark('lookup');
   if (cached) {
-    if (cached.success) revalidatePath('/');
     timing.flush(cached.success ? 'replayed' : 'lookup_failed');
     return cached;
   }
@@ -141,7 +146,6 @@ export async function quickLog(
     // if a transient AI failure prevents parsing the retry.
     const cached = await getCommittedQuickLog(userId, resolvedRequestId, requestHash);
     if (cached) {
-      if (cached.success) revalidatePath('/');
       timing.flush('replayed_after_parse_error');
       return cached;
     }
@@ -162,7 +166,6 @@ export async function quickLog(
     // A request with this id may have committed while this one was parsing.
     const cached = await getCommittedQuickLog(userId, resolvedRequestId, requestHash);
     if (cached) {
-      if (cached.success) revalidatePath('/');
       timing.flush('replayed_after_empty_parse');
       return cached;
     }
@@ -177,7 +180,8 @@ export async function quickLog(
   }
 
   const today = getTodayDate();
-  const { dietLogs, workoutLogs, results } = toQuickLogItems(segments, new Date().toISOString());
+  const loggedAt = new Date().toISOString();
+  const { dietLogs, workoutLogs, results } = toQuickLogItems(segments, loggedAt);
 
   const foodRows: FoodLogInsert[] = dietLogs.map((d) => ({
     id: d.id,
@@ -226,8 +230,13 @@ export async function quickLog(
 
   const committedItems = data.items as unknown as QuickLogResult[];
 
-  revalidatePath('/');
   timing.set('items', committedItems.length);
   timing.flush('saved');
-  return { success: true, items: committedItems };
+  // Another delivery of this request may have committed first; its items come back.
+  const wroteThese = committedItems[0]?.id === results[0]?.id;
+  return {
+    success: true,
+    items: committedItems,
+    ...(wroteThese && { stamp: { date: today, loggedAt } }),
+  };
 }

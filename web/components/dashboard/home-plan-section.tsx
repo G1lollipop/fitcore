@@ -1,20 +1,19 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence } from 'framer-motion'
-import { getCurrentPlanLight, deletePlan } from '@/app/actions/plans'
+import { deletePlan } from '@/app/actions/plans'
 import { confirmWorkoutPlan } from '@/app/actions/generatePlan'
-import { DASHBOARD_KEY } from '@/lib/queries/dashboard'
+import { useDashboardActions } from '@/lib/queries/dashboard'
 import type { PlanPreviewPayload, PlanDay } from '@/lib/plans/types'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
-import type { TodayWorkoutInfo, WorkoutLogItem } from '@/app/actions/types'
+import type { CurrentPlan, TodayWorkoutInfo, WorkoutLogItem } from '@/app/actions/types'
 import { TodayPlanCard } from '@/components/dashboard/today-plan-card'
 import { PlanGeneratorCard } from '@/components/plans/plan-generator-card'
 import { PlanEditor } from '@/components/plans/plan-editor'
-import { PlanDetailSheet, type DetailPlan } from '@/components/plans/plan-detail-sheet'
+import { PlanDetailSheet } from '@/components/plans/plan-detail-sheet'
 import { TrainingMode } from '@/components/training/training-mode'
 import {
   loadTrainingSession,
@@ -24,21 +23,15 @@ import { getTodayDate } from '@/lib/utils/date'
 import { cn } from '@/lib/utils'
 import { ActiveSessionBanner } from '@/components/dashboard/active-session-banner'
 
-/** Loose shape for the active plan row (body lives in `structure`). */
-interface PlanRow {
-  id: string
-  name: string
-  description?: string | null
-  structure?: unknown
-}
-
 interface HomePlanSectionProps {
   /** Today's workout slice from the dashboard payload (null → no active plan). */
   info: TodayWorkoutInfo
+  /** The whole active plan from the same payload, for the expanded sheet. */
+  currentPlan?: CurrentPlan | null
   /** Today's logged workouts, to tell whether today's plan day is done. */
   todayWorkoutLogs?: WorkoutLogItem[]
   userId?: string
-  /** Refresh dashboard after a successful batch log from the today card. */
+  /** Refresh the dashboard after a finished training session. */
   onLogged?: () => void
   className?: string
 }
@@ -55,9 +48,15 @@ interface HomePlanSectionProps {
  * The collapsed home view stays short (just today); the full week only appears
  * after the user taps to expand.
  */
-export function HomePlanSection({ info, todayWorkoutLogs, userId, onLogged, className }: HomePlanSectionProps) {
+export function HomePlanSection({
+  info,
+  currentPlan = null,
+  todayWorkoutLogs,
+  userId,
+  onLogged,
+  className,
+}: HomePlanSectionProps) {
   const t = useT()
-  const qc = useQueryClient()
   const { toast } = useToast()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editorOpen, setEditorOpen] = useState(false)
@@ -93,32 +92,9 @@ export function HomePlanSection({ info, todayWorkoutLogs, userId, onLogged, clas
     )
   }, [trainingOpen, userId, info])
 
-  // Full active-plan structure (needed for the expanded sheet). The dashboard
-  // payload only carries today's slice, so we fetch the whole plan separately.
-  const { data: currentPlan } = useQuery({
-    queryKey: ['plans'],
-    queryFn: async () => {
-      const res = await getCurrentPlanLight()
-      return res.success && res.data ? (res.data.plan as PlanRow) : null
-    },
-    enabled: !!userId,
-  })
-
-  // Refresh both the plan cache (this section) and the dashboard payload (the
-  // today card + rings) whenever the active plan changes.
-  const refreshPlan = useCallback(() => {
-    void qc.invalidateQueries({ queryKey: ['plans'] })
-    void qc.invalidateQueries({ queryKey: DASHBOARD_KEY })
-  }, [qc])
-
-  const detailPlan: DetailPlan | null = currentPlan
-    ? {
-        id: currentPlan.id,
-        name: currentPlan.name,
-        description: currentPlan.description,
-        structure: currentPlan.structure,
-      }
-    : null
+  // The dashboard payload carries both the today slice and the whole plan, so
+  // one refresh covers any change to the active plan.
+  const { invalidate: refreshPlan } = useDashboardActions()
 
   const handleDelete = useCallback(async () => {
     if (!currentPlan || deleting) return
@@ -197,7 +173,7 @@ export function HomePlanSection({ info, todayWorkoutLogs, userId, onLogged, clas
       />
 
       <PlanDetailSheet
-        plan={sheetOpen ? detailPlan : null}
+        plan={sheetOpen ? currentPlan : null}
         onOpenChange={setSheetOpen}
         onSaved={refreshPlan}
         onDelete={handleDelete}
@@ -231,9 +207,7 @@ export function HomePlanSection({ info, todayWorkoutLogs, userId, onLogged, clas
                 title: 'Workout saved',
                 description: `${info.todayDay?.name ?? 'Workout'} is in today's Record.`,
               })
-              refreshPlan()
-              // The finished workout is a new log: refresh Today's totals and
-              // the Record tab like every other logging surface does.
+              // The finished workout is a new log that only the server has.
               onLogged?.()
             }}
           />

@@ -2,15 +2,16 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { TodayWorkoutInfo } from '@/app/actions/types'
+import type { CurrentPlan, DashboardData, TodayWorkoutInfo } from '@/app/actions/types'
 import { en } from '@/lib/i18n/dictionaries/en'
 import type { PlanPreviewPayload } from '@/lib/plans/types'
+import { useDashboardData } from '@/lib/queries/dashboard'
 import { HomePlanSection } from '../home-plan-section'
 
-const { previewWorkoutPlan, confirmWorkoutPlan, getCurrentPlanLight, toast } = vi.hoisted(() => ({
+const { previewWorkoutPlan, confirmWorkoutPlan, getDashboardData, toast } = vi.hoisted(() => ({
   previewWorkoutPlan: vi.fn(),
   confirmWorkoutPlan: vi.fn(),
-  getCurrentPlanLight: vi.fn(),
+  getDashboardData: vi.fn(),
   toast: vi.fn(),
 }))
 
@@ -20,13 +21,12 @@ vi.mock('@/app/actions/generatePlan', () => ({
   generateWorkoutPlan: vi.fn(),
 }))
 vi.mock('@/app/actions/plans', () => ({
-  getCurrentPlanLight,
   deletePlan: vi.fn(),
   updatePlanStructure: vi.fn(),
   createCustomPlan: vi.fn(),
   setCurrentPlan: vi.fn(),
 }))
-vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
+vi.mock('@/app/actions/dashboard', () => ({ getDashboardData }))
 vi.mock('@/components/training/training-mode', () => ({ TrainingMode: () => null }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 
@@ -51,6 +51,38 @@ const info: TodayWorkoutInfo = {
   exercises: [],
 }
 
+// Stands in for the server: applying a plan makes it the current one.
+let current: CurrentPlan
+
+const dashboard = (): DashboardData => ({
+  date: '2026-07-08',
+  goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
+  today: {
+    total_calories: 0,
+    total_protein: 0,
+    total_carbs: 0,
+    total_fat: 0,
+    calories_burned: 0,
+    workout_duration: 0,
+    diet_logs: [],
+    workout_logs: [],
+  },
+  todayWorkout: info,
+  currentPlan: current,
+})
+
+/** The section fed from the dashboard payload, as the home page does. */
+function Home({ initial }: { initial: DashboardData }) {
+  const { data } = useDashboardData(initial)
+  return (
+    <HomePlanSection
+      info={data?.todayWorkout ?? null}
+      currentPlan={data?.currentPlan}
+      userId="user-1"
+    />
+  )
+}
+
 const sheet = () => screen.getByRole('dialog')
 const button = (name: string) => within(sheet()).getByRole('button', { name })
 
@@ -64,8 +96,10 @@ const expectClosed = () =>
 async function openSheet() {
   const user = userEvent.setup({ delay: null })
   render(
-    <QueryClientProvider client={new QueryClient()}>
-      <HomePlanSection info={info} userId="user-1" />
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })}
+    >
+      <Home initial={dashboard()} />
     </QueryClientProvider>
   )
   const reopen = async () => {
@@ -84,16 +118,20 @@ async function openSheet() {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  // Stands in for the server: applying a plan makes it the current one.
-  let current = { id: 'plan-1', name: 'My plan', structure: { days: weekOf('', 'Row').days } }
-  getCurrentPlanLight.mockImplementation(async () => ({ success: true, data: { plan: current } }))
+  current = { id: 'plan-1', name: 'My plan', description: null, structure: { days: weekOf('', 'Row').days } }
+  getDashboardData.mockImplementation(async () => dashboard())
   confirmWorkoutPlan.mockImplementation(async (plan: PlanPreviewPayload) => {
-    current = { id: 'plan-2', name: plan.name, structure: { days: plan.days } }
+    current = { id: 'plan-2', name: plan.name, description: null, structure: { days: plan.days } }
     return { success: true, data: { id: 'plan-2' } }
   })
 })
 
 describe('adjusting the plan with AI', () => {
+  it('opens on the plan the page came with, without reading it again', async () => {
+    await openSheet()
+    expect(getDashboardData).not.toHaveBeenCalled()
+  })
+
   it('closes once the plan is applied, and reopens on the saved plan', async () => {
     previewWorkoutPlan.mockResolvedValue({ success: true, data: weekOf('New plan', 'Squat') })
     const { user, reopen, adjust } = await openSheet()

@@ -6,7 +6,7 @@ import { QuickLogBar } from './quick-log-bar'
 
 interface QuickLogProviderProps {
   userId?: string
-  onLogged?: () => void
+  onLogged?: QuickLogContextValue['onLogged']
   onSaved?: QuickLogContextValue['onSaved']
   children: ReactNode
 }

@@ -11,7 +11,6 @@ vi.mock('@/lib/supabaseClient', () => ({ supabase: { rpc: mocks.rpc } }))
 vi.mock('@/lib/auth/require-user', () => ({
   authedUserId: async () => ({ ok: true, userId: 'test-user' }),
 }))
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 const LEGACY_MODAL_ENV = {
   NUTRITION_PARSE_API_URL: 'https://legacy-v1.modal.run',

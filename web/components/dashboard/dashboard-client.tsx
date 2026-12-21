@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import { AppShell } from '@/components/layout/app-shell'
 import { TodayOverview } from '@/components/dashboard/today-overview'
@@ -14,10 +14,8 @@ import type { DayEntry } from '@/components/dashboard/entry-row'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'
 import { HistoryCenter } from '@/components/history/history-center'
-import { useDashboardData, useDashboardActions } from '@/lib/queries/dashboard'
-import { useHistoryActions } from '@/lib/queries/history'
-import { usePrefetchUserSettings } from '@/lib/queries/settings'
-import { getTodayDate } from '@/lib/utils/date'
+import { useDashboardData } from '@/lib/queries/dashboard'
+import { useLogChanges } from '@/lib/queries/log-changes'
 import type { DashboardData } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
 import { DEFAULT_NUTRITION_GOALS } from '@/lib/metrics/goals'
@@ -56,8 +54,8 @@ interface DashboardClientProps {
  * Interactive client shell for the home experience.
  *
  * Data fetching and auth happen in the server component (`app/page.tsx`); this
- * component owns only client-side concerns: nav switching and refetching
- * dashboard data after a successful log.
+ * component owns only client-side concerns: nav switching and keeping the
+ * cached data current after a change.
  */
 export function DashboardClient({
   userId,
@@ -70,30 +68,9 @@ export function DashboardClient({
   // server-fetched data). Logging surfaces patch this cache optimistically,
   // so the totals update instantly without a blocking full refetch.
   const { data: dashboardData } = useDashboardData(initialDashboardData)
-  const { invalidate } = useDashboardActions()
-  const { invalidateDate } = useHistoryActions()
-
-  // Warm the shared user-settings cache right after the home mounts so the
-  // Settings sheet and Edit-targets dialog open instantly (both read the same
-  // `getUserSettings()` row). Non-blocking: doesn't affect first paint.
-  const prefetchUserSettings = usePrefetchUserSettings()
-  useEffect(() => {
-    prefetchUserSettings()
-  }, [prefetchUserSettings])
+  const { refreshToday, handleLogged, handleDayChanged, handleTargetsSaved } = useLogChanges()
 
   const displayName = userName || t.greeting.defaultUserName
-
-  // Generic "something changed" hook: kick a non-blocking background refetch
-  // to reconcile the cache. Surfaces that already know the delta (quick-log)
-  // patch the cache directly and this just confirms against the server.
-  //
-  // Also reconciles today's History caches (`['nutrition'|'workouts', today]`),
-  // so an entry logged from the home Quick Log / meal photo shows up the moment
-  // the user opens History instead of staying stale until a manual refresh.
-  const handleLogSuccess = useCallback(() => {
-    invalidate()
-    invalidateDate(getTodayDate())
-  }, [invalidate, invalidateDate])
 
   // The last Quick Log, shown for checking, and every entry the AI estimated
   // this session that has not been checked. Neither is stored: after a reload
@@ -130,7 +107,7 @@ export function DashboardClient({
 
   const handleEdited = () => {
     if (editing) unmark([editing.log.id])
-    handleLogSuccess()
+    refreshToday()
   }
 
   return (
@@ -139,13 +116,12 @@ export function DashboardClient({
       onNavChange={setActiveNav}
       userName={displayName}
       userId={userId}
-      onQuickLogged={handleLogSuccess}
+      onQuickLogged={handleLogged}
       onQuickLogSaved={handleQuickLogSaved}
-      onProfileSaved={handleLogSuccess}
       overlay={
         <>
           <AIChatWidget userId={userId} />
-          <MealPhotoUpload userId={userId} onSuccess={handleLogSuccess} />
+          <MealPhotoUpload userId={userId} onSuccess={refreshToday} />
         </>
       }
     >
@@ -164,13 +140,13 @@ export function DashboardClient({
             calorieGoal={goals?.target_calories ?? DEFAULT_NUTRITION_GOALS.calories}
             protein={today?.total_protein ?? 0}
             proteinGoal={goals?.target_protein ?? 0}
-            onTargetsSaved={handleLogSuccess}
+            onTargetsSaved={handleTargetsSaved}
             className="shrink-0"
           />
 
           <HomeLogBar
             userId={userId}
-            onLogged={handleLogSuccess}
+            onLogged={handleLogged}
             onSaved={handleQuickLogSaved}
             showExamples={entryCount === 0}
             className="shrink-0 max-md:order-3 max-md:pt-2 md:mt-5"
@@ -186,13 +162,14 @@ export function DashboardClient({
                 unmark(lastLog.ids)
                 setLastLog(null)
               }}
-              onChanged={handleLogSuccess}
+              onChanged={handleLogged}
               className="max-md:order-1 max-md:mt-4 short-phone:mt-2 md:mt-6"
             />
           )}
 
           <TodayOverview
             userId={userId}
+            date={dashboardData?.date}
             dietLogs={today?.diet_logs}
             workoutLogs={today?.workout_logs}
             kcalGoal={goals?.target_calories}
@@ -205,7 +182,7 @@ export function DashboardClient({
             markedIds={markedIds}
             resultIds={resultIds}
             onEdit={setEditing}
-            onDietChanged={handleLogSuccess}
+            onDietChanged={refreshToday}
             className={cn('max-md:order-1 max-md:flex-1 md:mt-8', !showResult && 'max-md:mt-5 short-phone:mt-3')}
           />
         </div>
@@ -214,9 +191,10 @@ export function DashboardClient({
           {/* Today's slice of the active plan, or a way to create one. */}
           <HomePlanSection
             info={dashboardData?.todayWorkout ?? null}
+            currentPlan={dashboardData?.currentPlan}
             todayWorkoutLogs={today?.workout_logs}
             userId={userId}
-            onLogged={handleLogSuccess}
+            onLogged={refreshToday}
             className={cn('shrink-0 max-md:order-2', showResult && 'max-md:hidden')}
           />
           {/* Secondary, so not on phones: Record has the week, and Coach is a tab. */}
@@ -239,7 +217,7 @@ export function DashboardClient({
       <TabPanel active={activeNav === 'nutrition'} prefetch>
         <HistoryCenter
           userId={userId}
-          onLogSuccess={handleLogSuccess}
+          onDayChanged={handleDayChanged}
           markedIds={markedIds}
           onChecked={(id) => unmark([id])}
         />

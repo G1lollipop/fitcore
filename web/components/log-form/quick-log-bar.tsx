@@ -111,12 +111,17 @@ export function QuickLogBar() {
       }
       // Confirmed save (A4): downstream UI/cache/callback failures must never
       // reclassify this save as failed or restore its request id.
-      runSafely('dashboard patch', () => applyQuickLogItems(outcome.items))
-      runSafely('history patch', () =>
-        history.applyResolvedQuickLog(getTodayDate(), undefined, outcome.items)
+      const { items, stamp } = outcome
+      const today = getTodayDate()
+      const dashboardPatched = runSafely('dashboard patch', () =>
+        applyQuickLogItems(items, stamp?.loggedAt)
       )
+      const historyPatched = runSafely('history patch', () =>
+        history.applyResolvedQuickLog(today, undefined, items, stamp?.loggedAt)
+      )
+      const exact = dashboardPatched && historyPatched && stamp?.date === today
       runSafely('result view', () => onSaved?.(trimmed, outcome.items))
-      runSafely('onLogged callback', () => onLogged?.())
+      runSafely('onLogged callback', () => onLogged?.(exact ? today : undefined))
       let description: string | undefined
       runSafely('summary formatting', () => {
         description = summarizeQuickLogItems(outcome.items, t)

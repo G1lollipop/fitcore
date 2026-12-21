@@ -1,6 +1,5 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { supabase } from '@/lib/supabaseClient';
 import { authedUserId } from '@/lib/auth/require-user';
 import { dietLogInputSchema, firstZodError } from '@/lib/validation/schemas';
@@ -55,6 +54,5 @@ export async function updateDietLog(
 
   await recomputeDailyStats(userId, updated[0].date);
 
-  revalidatePath('/');
   return { success: true };
 }

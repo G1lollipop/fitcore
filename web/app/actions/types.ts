@@ -61,9 +61,20 @@ export type TodayWorkoutInfo = {
   exercises: { id: string; text: string; exerciseName: string; sets?: number; repsMin?: number; repsMax?: number; weight?: number }[];
 } | null;
 
+/** The active plan with its whole week, as the plan sheet shows and edits it. */
+export type CurrentPlan = {
+  id: string;
+  name: string;
+  description: string | null;
+  structure: unknown;
+};
+
 export type DashboardData = {
+  /** The app's calendar day (`YYYY-MM-DD`) that `today` was read for. */
+  date: string;
   goals: UserGoals;
   today: TodayStats;
   weeklyTrend?: WeeklyTrendData;
   todayWorkout?: TodayWorkoutInfo;
+  currentPlan?: CurrentPlan | null;
 };

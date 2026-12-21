@@ -6,15 +6,12 @@ import { en } from '@/lib/i18n/dictionaries/en'
 import { createTrainingSession, logSet, saveTrainingSession } from '@/lib/training/session-state'
 import { HomePlanSection } from '../home-plan-section'
 
-const { getCurrentPlanLight } = vi.hoisted(() => ({ getCurrentPlanLight: vi.fn() }))
-
 vi.mock('@/app/actions/generatePlan', () => ({
   previewWorkoutPlan: vi.fn(),
   confirmWorkoutPlan: vi.fn(),
   generateWorkoutPlan: vi.fn(),
 }))
 vi.mock('@/app/actions/plans', () => ({
-  getCurrentPlanLight,
   deletePlan: vi.fn(),
   updatePlanStructure: vi.fn(),
   createCustomPlan: vi.fn(),
@@ -59,10 +56,6 @@ const banner = () => screen.queryByText(en.training.mode.inProgress)
 beforeEach(() => {
   localStorage.clear()
   vi.clearAllMocks()
-  getCurrentPlanLight.mockResolvedValue({
-    success: true,
-    data: { plan: { id: 'plan-1', name: 'My plan', structure: { days: [] } } },
-  })
   vi.useFakeTimers({ toFake: ['Date'] })
 })
 
@@ -80,22 +73,20 @@ describe('the in-progress workout banner on Today', () => {
     expect(screen.getByText('Pull Day')).toBeInTheDocument()
   })
 
-  it("does not offer a workout stored under the next day's date in the afternoon", async () => {
+  it("does not offer a workout stored under the next day's date in the afternoon", () => {
     vi.setSystemTime(new Date('2026-07-08T18:00:00Z')) // 13:00 in Chicago, 02:00 on 9 July in Shanghai
     seedDraft('2026-07-09', 'Leg Day')
     renderSection()
 
-    await waitFor(() => expect(getCurrentPlanLight).toHaveBeenCalled())
     expect(banner()).not.toBeInTheDocument()
   })
 
-  it('does not offer a workout stored under another date', async () => {
+  it('does not offer a workout stored under another date', () => {
     vi.setSystemTime(new Date('2026-07-08T13:00:00Z')) // 08:00 in Chicago
     seedDraft('2026-07-07', 'Pull Day')
     seedDraft('2026-07-09', 'Leg Day')
     renderSection()
 
-    await waitFor(() => expect(getCurrentPlanLight).toHaveBeenCalled())
     expect(banner()).not.toBeInTheDocument()
   })
 })

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ auth: vi.fn(), update: vi.fn(), revalidate: vi.fn() }))
+const mocks = vi.hoisted(() => ({ auth: vi.fn(), update: vi.fn() }))
 vi.mock('@/lib/auth/require-user', () => ({ authedUserId: mocks.auth }))
 vi.mock('@/lib/supabaseClient', () => ({
   supabase: {
@@ -11,7 +11,6 @@ vi.mock('@/lib/supabaseClient', () => ({
     }),
   },
 }))
-vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidate }))
 
 import { updateDietPlan, updateUserSettings, type UpdateSettingsInput } from '../settings'
 

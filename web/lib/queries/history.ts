@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { NutritionDayData } from '@/app/actions/history'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
@@ -21,6 +21,66 @@ export const nutritionRangeKey = ['nutrition', 'range'] as const
 export const workoutsRangeKey = ['workouts', 'range'] as const
 
 /**
+ * Patch a day in every loaded Record range that holds it — Record renders from
+ * those, so the change shows there at once instead of after a refetch (several
+ * seconds: server actions run one at a time).
+ */
+function patchRanges<T>(
+  qc: QueryClient,
+  queryKey: readonly string[],
+  dateStr: string,
+  fn: (day: T) => T
+) {
+  // Writing data marks a query fresh. One waiting to be read again still has to be.
+  const invalidated = qc
+    .getQueryCache()
+    .findAll({ queryKey, predicate: (query) => query.state.isInvalidated })
+  qc.setQueriesData<Record<string, T>>({ queryKey }, (old) => {
+    const day = old?.[dateStr]
+    return day ? { ...old, [dateStr]: fn(day) } : undefined // undefined: leave it alone
+  })
+  for (const query of invalidated) query.invalidate()
+}
+
+function patchNutrition(
+  qc: QueryClient,
+  dateStr: string,
+  fn: (logs: DietLogItem[]) => DietLogItem[]
+) {
+  qc.setQueryData<NutritionDayData>(nutritionKey(dateStr), (old) => ({
+    goals: old?.goals ?? { ...DEFAULT_NUTRITION_GOALS },
+    dietLogs: fn(old?.dietLogs ?? []),
+  }))
+  patchRanges<NutritionDayData>(qc, nutritionRangeKey, dateStr, (day) => ({
+    ...day,
+    dietLogs: fn(day.dietLogs),
+  }))
+}
+
+function patchWorkouts(
+  qc: QueryClient,
+  dateStr: string,
+  fn: (logs: WorkoutLogItem[]) => WorkoutLogItem[]
+) {
+  qc.setQueryData<WorkoutLogItem[]>(workoutsKey(dateStr), (old) => fn(old ?? []))
+  patchRanges(qc, workoutsRangeKey, dateStr, fn)
+}
+
+/**
+ * Make a day's cached entries the ones the server just returned, in the day
+ * caches and in Record. Lines still being parsed are only known here, so they
+ * stay.
+ */
+export function syncDay(
+  qc: QueryClient,
+  dateStr: string,
+  rows: { dietLogs: DietLogItem[]; workoutLogs: WorkoutLogItem[] }
+) {
+  patchNutrition(qc, dateStr, (logs) => [...rows.dietLogs, ...logs.filter((log) => log.pending)])
+  patchWorkouts(qc, dateStr, () => rows.workoutLogs)
+}
+
+/**
  * Optimistic cache mutators + invalidation for the History day caches.
  *
  * These mirror `useDashboardActions` (which owns the home "today" cache): the
@@ -31,63 +91,35 @@ export const workoutsRangeKey = ['workouts', 'range'] as const
 export function useHistoryActions() {
   const qc = useQueryClient()
 
-  // Each patch also goes to every loaded Record range that holds the day —
-  // Record renders from those, so the change shows there at once instead of
-  // after a refetch (several seconds: server actions run one at a time).
-  const patchNutrition = useCallback(
-    (dateStr: string, fn: (logs: DietLogItem[]) => DietLogItem[]) => {
-      qc.setQueryData<NutritionDayData>(nutritionKey(dateStr), (old) => ({
-        goals: old?.goals ?? { ...DEFAULT_NUTRITION_GOALS },
-        dietLogs: fn(old?.dietLogs ?? []),
-      }))
-      qc.setQueriesData<Record<string, NutritionDayData>>({ queryKey: nutritionRangeKey }, (old) =>
-        old?.[dateStr]
-          ? { ...old, [dateStr]: { ...old[dateStr], dietLogs: fn(old[dateStr].dietLogs) } }
-          : old
-      )
-    },
-    [qc]
-  )
-
-  const patchWorkouts = useCallback(
-    (dateStr: string, fn: (logs: WorkoutLogItem[]) => WorkoutLogItem[]) => {
-      qc.setQueryData<WorkoutLogItem[]>(workoutsKey(dateStr), (old) => fn(old ?? []))
-      qc.setQueriesData<Record<string, WorkoutLogItem[]>>({ queryKey: workoutsRangeKey }, (old) =>
-        old?.[dateStr] ? { ...old, [dateStr]: fn(old[dateStr]) } : old
-      )
-    },
-    [qc]
-  )
-
   /** Insert a pending food placeholder into a day's nutrition cache. */
   const addPendingFood = useCallback(
     (dateStr: string, item: DietLogItem) => {
-      patchNutrition(dateStr, (logs) => [...logs, item])
+      patchNutrition(qc, dateStr, (logs) => [...logs, item])
     },
-    [patchNutrition]
+    [qc]
   )
 
   /** Remove a food row (used to drop a failed placeholder). */
   const removeFood = useCallback(
     (dateStr: string, id: string) => {
-      patchNutrition(dateStr, (logs) => logs.filter((d) => d.id !== id))
+      patchNutrition(qc, dateStr, (logs) => logs.filter((d) => d.id !== id))
     },
-    [patchNutrition]
+    [qc]
   )
 
   /** Insert a pending workout placeholder into a day's workout cache. */
   const addPendingWorkout = useCallback(
     (dateStr: string, item: WorkoutLogItem) => {
-      patchWorkouts(dateStr, (logs) => [...logs, item])
+      patchWorkouts(qc, dateStr, (logs) => [...logs, item])
     },
-    [patchWorkouts]
+    [qc]
   )
 
   const removeWorkout = useCallback(
     (dateStr: string, id: string) => {
-      patchWorkouts(dateStr, (logs) => logs.filter((w) => w.id !== id))
+      patchWorkouts(qc, dateStr, (logs) => logs.filter((w) => w.id !== id))
     },
-    [patchWorkouts]
+    [qc]
   )
 
   /**
@@ -96,19 +128,24 @@ export function useHistoryActions() {
    * items are visible (and editable) the instant the user opens Record.
    */
   const applyResolvedQuickLog = useCallback(
-    (dateStr: string, tempId: string | undefined, items: QuickLogResult[]) => {
-      const { foods, workouts } = quickLogItemsToRows(items, new Date().toISOString())
-      patchNutrition(dateStr, (logs) => {
+    (
+      dateStr: string,
+      tempId: string | undefined,
+      items: QuickLogResult[],
+      loggedAt = new Date().toISOString()
+    ) => {
+      const { foods, workouts } = quickLogItemsToRows(items, loggedAt)
+      patchNutrition(qc, dateStr, (logs) => {
         const existing = tempId ? logs.filter((log) => log.id !== tempId) : logs
         const ids = new Set(existing.map((log) => log.id))
         return [...existing, ...foods.filter((log) => !ids.has(log.id))]
       })
-      if (workouts.length) patchWorkouts(dateStr, (logs) => {
+      if (workouts.length) patchWorkouts(qc, dateStr, (logs) => {
         const ids = new Set(logs.map((log) => log.id))
         return [...logs, ...workouts.filter((log) => !ids.has(log.id))]
       })
     },
-    [patchNutrition, patchWorkouts]
+    [qc]
   )
 
   /**
@@ -127,6 +164,18 @@ export function useHistoryActions() {
     [qc]
   )
 
+  /** Refetch one kind of entry in the loaded Record ranges that hold the day. */
+  const invalidateRecordDay = useCallback(
+    (dateStr: string, kind: 'food' | 'workout') => {
+      void qc.invalidateQueries({
+        queryKey: kind === 'food' ? nutritionRangeKey : workoutsRangeKey,
+        predicate: ({ queryKey: [, , start, end] }) =>
+          (start as string) <= dateStr && dateStr <= (end as string),
+      })
+    },
+    [qc]
+  )
+
   return {
     addPendingFood,
     removeFood,
@@ -134,5 +183,6 @@ export function useHistoryActions() {
     removeWorkout,
     applyResolvedQuickLog,
     invalidateDate,
+    invalidateRecordDay,
   }
 }

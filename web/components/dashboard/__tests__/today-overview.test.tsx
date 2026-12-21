@@ -2,6 +2,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { getNutritionByDate } from '@/app/actions/history'
 
 vi.mock('@/lib/ai/openai-compatible-client', () => ({
   openai: { chat: { completions: { create: vi.fn() } } },
@@ -46,7 +47,7 @@ import { TodayOverview } from '@/components/dashboard/today-overview'
 
 function renderWithQuery(ui: React.ReactElement) {
   const qc = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
   })
   return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>)
 }
@@ -102,6 +103,18 @@ describe('TodayOverview', () => {
       </QueryClientProvider>
     )
     expect(row()).toHaveTextContent(/AI estimate, not checked yet/)
+  })
+
+  it("starts the day's meals from the page's rows instead of reading them again", () => {
+    vi.mocked(getNutritionByDate).mockClear()
+    renderWithQuery(<TodayOverview {...baseProps} userId="user-1" date="2026-07-08" />)
+    expect(getNutritionByDate).not.toHaveBeenCalled()
+  })
+
+  it("reads today when the page's rows are yesterday's", () => {
+    vi.mocked(getNutritionByDate).mockClear()
+    renderWithQuery(<TodayOverview {...baseProps} userId="user-1" date="2026-07-07" />)
+    expect(getNutritionByDate).toHaveBeenCalledWith('2026-07-08')
   })
 
   it('renders macro labels Protein, Carbs, Fat (full words)', () => {

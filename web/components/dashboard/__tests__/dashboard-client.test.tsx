@@ -6,7 +6,9 @@ import type { ReactNode } from 'react'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DashboardData, DietLogItem } from '@/app/actions/types'
 import { en } from '@/lib/i18n/dictionaries/en'
+import type { NutritionDayData } from '@/app/actions/history'
 import { nutritionRangeKey } from '@/lib/queries/history'
+import { addDays, getTodayDate } from '@/lib/utils/date'
 import { DashboardClient } from '../dashboard-client'
 
 // The meals on the server. Reads and writes below go through this list.
@@ -66,6 +68,7 @@ function dashboard(): DashboardData {
   const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
     db.meals.reduce((total, m) => total + m[key], 0)
   return {
+    date: getTodayDate(),
     goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
     today: {
       total_calories: sum('calories'),
@@ -88,8 +91,10 @@ async function openTodaysMeals() {
   const user = userEvent.setup({ delay: null })
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })
   // A week the Record tab has already loaded.
-  const recordWeek = [...nutritionRangeKey, '2026-12-11', '2026-12-17']
-  client.setQueryData(recordWeek, {})
+  const today = getTodayDate()
+  const recordWeek = [...nutritionRangeKey, addDays(today, -6), today]
+  const goals = { calories: 2000, protein: 150, carbs: 200, fat: 70 }
+  client.setQueryData(recordWeek, { [today]: { goals, dietLogs: db.meals } })
   render(
     <QueryClientProvider client={client}>
       <DashboardClient userId="user-1" userName="Sam" initialDashboardData={dashboard()} />
@@ -98,7 +103,11 @@ async function openTodaysMeals() {
   await expectEaten('700')
   await user.click(screen.getByRole('button', { name: /today's meals/i }))
   await within(screen.getByRole('dialog')).findByText('Rice bowl')
-  return { user, recordIsStale: () => client.getQueryState(recordWeek)!.isInvalidated }
+  const recordCalories = () =>
+    client
+      .getQueryData<Record<string, NutritionDayData>>(recordWeek)!
+      [today]!.dietLogs.map((log) => log.calories)
+  return { user, recordCalories }
 }
 
 beforeAll(() => {
@@ -113,17 +122,17 @@ beforeEach(() => {
 
 describe("changing a meal in Today's meals", () => {
   it('updates the calorie line and the Record tab after a delete', async () => {
-    const { user, recordIsStale } = await openTodaysMeals()
-    expect(recordIsStale()).toBe(false)
+    const { user, recordCalories } = await openTodaysMeals()
+    expect(recordCalories()).toEqual([500, 200])
 
     await user.click(screen.getByRole('button', { name: en.nutrition.deleteAria('Two eggs') }))
 
     await expectEaten('500')
-    expect(recordIsStale()).toBe(true)
+    expect(recordCalories()).toEqual([500])
   })
 
   it('updates the calorie line and the Record tab after an edit', async () => {
-    const { user, recordIsStale } = await openTodaysMeals()
+    const { user, recordCalories } = await openTodaysMeals()
 
     await user.click(screen.getByRole('button', { name: new RegExp(`^${en.nutrition.editAria('Rice bowl')}`) }))
     const calories = await screen.findByLabelText(en.logForm.edit.calories)
@@ -132,6 +141,6 @@ describe("changing a meal in Today's meals", () => {
     await user.click(screen.getByRole('button', { name: en.logForm.edit.save }))
 
     await expectEaten('850')
-    expect(recordIsStale()).toBe(true)
+    expect(recordCalories()).toEqual([650, 200])
   })
 })
