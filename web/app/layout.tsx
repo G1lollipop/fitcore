@@ -9,9 +9,14 @@ import './fonts.css'
 import './globals.css'
 
 export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  // Draw under the notch and home indicator; the chrome pads itself with
+  // env(safe-area-inset-*). Zoom is deliberately not restricted.
+  viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#eaf3f0' },
-    { media: '(prefers-color-scheme: dark)', color: '#13201e' },
+    { media: '(prefers-color-scheme: light)', color: '#f3faf8' },
+    { media: '(prefers-color-scheme: dark)', color: '#07100f' },
   ],
 }
 

@@ -34,7 +34,7 @@ export function ChatBody({
 
   return (
     <>
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4 scroll-smooth">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain scroll-smooth px-4 py-4">
         {messages.length === 0 && !isTyping && (
           <WelcomeMessage />
         )}
@@ -47,10 +47,10 @@ export function ChatBody({
 
         {showWaiting && (
           <div className="flex gap-2.5">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/25 to-accent/20 text-primary">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary">
               <CoachAvatar size={20} />
             </div>
-            <div className="rounded-2xl rounded-tl-md border border-border/40 bg-card/60 px-4 py-3 shadow-sm backdrop-blur-sm">
+            <div className="rounded-2xl rounded-tl-md border border-border/70 bg-card px-2 py-1">
               <TypingIndicator />
             </div>
           </div>
@@ -73,7 +73,7 @@ function WelcomeMessage() {
   const t = useT()
   return (
     <div className="flex flex-col items-center gap-3 pt-6 pb-2 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 to-accent/10 shadow-sm ring-1 ring-primary/10">
+      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/12">
         <Bot size={24} className="text-primary" />
       </div>
       <div>
@@ -92,7 +92,7 @@ function ChatStarters({ onPick }: { onPick: (q: string) => void }) {
     <div className="px-1 pt-2">
       <div className="mb-3 flex items-center gap-2">
         <Sparkles size={12} className="text-primary" />
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           {t.aiChat.startersTitle}
         </p>
       </div>
@@ -102,7 +102,7 @@ function ChatStarters({ onPick }: { onPick: (q: string) => void }) {
             key={q}
             type="button"
             onClick={() => onPick(q)}
-            className="group flex w-full items-center gap-3 rounded-xl border border-border/50 bg-card/40 px-3.5 py-3 text-left text-[13px] text-foreground/85 shadow-sm backdrop-blur-sm transition-all hover:border-primary/30 hover:bg-card/70 hover:shadow-md hover:text-foreground"
+            className="group flex w-full items-center gap-3 rounded-xl border border-border/70 bg-card px-3.5 py-3 text-left text-sm text-foreground transition-colors hover:border-primary/40 hover:bg-secondary/50"
           >
             <span className="flex-1 leading-snug">{q}</span>
             <ArrowUpRight

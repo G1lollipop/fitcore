@@ -152,43 +152,43 @@ export function NutritionTargetsDialog({ open, onOpenChange, onSaved }: Nutritio
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="font-display text-base">{t.dashboard.targets.title}</DialogTitle>
-          <DialogDescription className="text-[11px]">{t.dashboard.targets.subtitle}</DialogDescription>
+          <DialogDescription className="text-xs">{t.dashboard.targets.subtitle}</DialogDescription>
         </DialogHeader>
 
         {loading ? (
           <Skeleton className="h-56 w-full rounded-2xl" />
         ) : (
           <>
-            <div className="flex justify-end">
+            <div className="-my-2 flex justify-end">
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={handleRecalc}
                 disabled={recalculating}
-                className="h-8 shrink-0 text-xs"
+                className="shrink-0 text-xs"
               >
                 {recalculating ? <Loader2 size={13} className="animate-spin" /> : <Calculator size={13} />}
                 {t.plans.dietPlan.recalc}
               </Button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3">
               <Field label={t.plans.dietPlan.calories}>
-                <Input className="h-9 text-sm" type="number" inputMode="numeric" value={form.calories} onChange={(e) => set('calories', e.target.value)} />
+                <Input type="number" inputMode="numeric" value={form.calories} onChange={(e) => set('calories', e.target.value)} />
               </Field>
               <Field label={t.plans.dietPlan.protein}>
-                <Input className="h-9 text-sm" type="number" inputMode="numeric" value={form.protein} onChange={(e) => set('protein', e.target.value)} />
+                <Input type="number" inputMode="numeric" value={form.protein} onChange={(e) => set('protein', e.target.value)} />
               </Field>
               <Field label={t.plans.dietPlan.carbs}>
-                <Input className="h-9 text-sm" type="number" inputMode="numeric" value={form.carbs} onChange={(e) => set('carbs', e.target.value)} />
+                <Input type="number" inputMode="numeric" value={form.carbs} onChange={(e) => set('carbs', e.target.value)} />
               </Field>
               <Field label={t.plans.dietPlan.fat}>
-                <Input className="h-9 text-sm" type="number" inputMode="numeric" value={form.fat} onChange={(e) => set('fat', e.target.value)} />
+                <Input type="number" inputMode="numeric" value={form.fat} onChange={(e) => set('fat', e.target.value)} />
               </Field>
             </div>
 
-            <Button type="button" onClick={handleSave} disabled={saving} className="h-10 w-full gap-2">
+            <Button type="button" onClick={handleSave} disabled={saving} className="w-full gap-2">
               {saving ? <Loader2 size={14} className="animate-spin" /> : null}
               {saving ? t.plans.dietPlan.saving : t.plans.dietPlan.save}
             </Button>
@@ -204,7 +204,7 @@ function Field({ label, children }: { label: string; children: React.ReactElemen
   const id = useId()
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className="text-[10px] text-muted-foreground">{label}</Label>
+      <Label htmlFor={id} className="text-xs text-muted-foreground">{label}</Label>
       {cloneElement(children, { id })}
     </div>
   )

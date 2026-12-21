@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion'
 import { ChevronRight, Pencil, UtensilsCrossed } from 'lucide-react'
 import { useState } from 'react'
-import { TodayHero } from '@/components/dashboard/today-hero'
+import { TodayHeading, TodayHero } from '@/components/dashboard/today-hero'
 import { TodayMetrics } from '@/components/dashboard/today-metrics'
 import { TodayDietDetails } from '@/components/dashboard/today-diet-details'
 import { NutritionTargetsDialog } from '@/components/dashboard/nutrition-targets-dialog'
@@ -72,43 +72,34 @@ export function TodayOverview({
         // overflow-clip, not overflow-hidden: the glows below overflow the
         // card, and an overflow-hidden box can still be scrolled by focus
         // returning to a control, which slid the date and ring out of view.
-        'glass glass-highlight relative overflow-clip rounded-2xl p-3 md:p-4',
+        'glass glass-highlight relative flex flex-col overflow-clip rounded-2xl p-3.5 md:p-5',
         className
       )}
     >
-      {/* Decorative glows: positioned, so they paint above the card's controls
-          ("Edit targets" sits under the top-right one) — never catch taps. */}
-      <div className="pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full bg-primary/5 blur-3xl" aria-hidden />
-      <div className="pointer-events-none absolute -bottom-24 -left-12 h-48 w-48 rounded-full bg-accent/10 blur-3xl" aria-hidden />
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <TodayHeading />
+        <button
+          type="button"
+          onClick={() => setTargetsOpen(true)}
+          aria-label={t.dashboard.targets.edit}
+          className="-my-1 -mr-2 inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10 md:h-9"
+        >
+          <Pencil size={13} />
+          <span className="max-[359px]:hidden">{t.dashboard.targets.edit}</span>
+        </button>
+      </div>
 
-      <div className="flex items-stretch gap-3 md:gap-4">
+      <div className="flex flex-1 items-center gap-4 md:gap-6">
         {/* Left: calorie ring */}
         <div className="shrink-0">
           <TodayHero
-            embedded
             kcalIntake={kcalIntake}
             kcalGoal={kcalGoal}
           />
         </div>
 
         {/* Right: macro targets */}
-        <div className="min-w-0 flex-1 self-stretch flex flex-col">
-          <div className="mb-1.5 flex items-center justify-between gap-1 md:mb-2">
-            <span className="truncate whitespace-nowrap text-[11px] font-medium text-muted-foreground">
-              {t.dashboard.targets.label}
-            </span>
-            <button
-              type="button"
-              onClick={() => setTargetsOpen(true)}
-              aria-label={t.dashboard.targets.edit}
-              className="-my-2 -mr-1.5 inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 text-[11px] font-medium text-primary transition-colors hover:text-primary/80"
-            >
-              <Pencil size={12} />
-              {/* Icon only on a phone: the text wrapped onto two lines there. */}
-              <span className="hidden sm:inline">{t.dashboard.targets.edit}</span>
-            </button>
-          </div>
-
+        <div className="min-w-0 flex-1">
           <TodayMetrics
             protein={protein}
             proteinGoal={proteinGoal}
@@ -125,13 +116,13 @@ export function TodayOverview({
           <button
             type="button"
             suppressHydrationWarning
-            className="relative mt-3 flex w-full items-center justify-between rounded-xl border border-border/50 bg-card/40 px-3 py-2 text-left transition-colors hover:border-primary/40 md:py-2.5"
+            className="relative mt-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-xl bg-secondary/60 px-3 text-left transition-colors hover:bg-secondary"
           >
             <span className="inline-flex items-center gap-2 text-xs font-medium text-foreground">
               <UtensilsCrossed size={14} className="text-primary" aria-hidden />
               {t.dashboard.overview.todaysMeals}
             </span>
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               {(() => {
                 const dietLogs = dietSummary?.dietLogs ?? []
                 const count = dietLogs.length
@@ -148,7 +139,7 @@ export function TodayOverview({
           <SheetHeader className="px-4 pt-5 pb-2">
             <SheetTitle className="font-display text-lg">{t.dashboard.overview.todaysMeals}</SheetTitle>
           </SheetHeader>
-          <div className="flex-1 overflow-y-auto px-4 pb-6">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
             <TodayDietDetails userId={userId} onDietChanged={onDietChanged} />
           </div>
         </SheetContent>

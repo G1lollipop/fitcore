@@ -128,7 +128,7 @@ export function DashboardClient({
     >
       <TabPanel
         active={activeNav === 'dashboard'}
-        className="flex min-h-[calc(100dvh_-_12rem)] flex-col gap-2 md:min-h-0 md:gap-4"
+        className="flex min-h-(--page-h) flex-col gap-2.5 short-phone:gap-2 md:min-h-0 md:gap-4 lg:grid lg:grid-cols-2"
       >
         {/* Status first: combined today overview (calorie ring + macros). */}
         <TodayOverview
@@ -158,10 +158,12 @@ export function DashboardClient({
         />
 
         {/* Secondary trend — desktop only so the mobile home stays single-screen. */}
-        <WeeklyActivity data={dashboardData?.weeklyTrend} className="hidden md:block" />
+        <WeeklyActivity data={dashboardData?.weeklyTrend} className="hidden md:block lg:col-span-2" />
 
-        {/* Thumb zone: high-frequency logging first, then the secondary coach. */}
-        <div className="mt-auto flex shrink-0 flex-col gap-2 md:mt-0 md:gap-3">
+        {/* Phone: thumb zone at the bottom, logging first, then the secondary coach.
+            From md up there is no thumb zone and the bottom is below the fold,
+            so the same block leads the page. */}
+        <div className="mt-auto flex shrink-0 flex-col gap-2.5 md:order-first md:mt-0 lg:col-span-2 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-4">
           <HomeLogBar userId={userId} onLogged={handleLogSuccess} />
           <CoachAskBar />
         </div>

@@ -105,13 +105,13 @@ export function WeeklyActivity({ data, className }: WeeklyActivityProps) {
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
       className={cn('glass glass-highlight rounded-2xl p-5', className)}
     >
-      <header className="mb-5 flex items-end justify-between">
+      <header className="mb-4 flex items-end justify-between">
         <div>
           <h2 className="font-display text-base font-semibold text-foreground">
             {t.dashboard.weeklyTrend.title}
           </h2>
         </div>
-        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <Legend
             swatchClass="bg-primary"
             icon={<UtensilsCrossed size={11} />}
@@ -159,7 +159,7 @@ export function WeeklyActivity({ data, className }: WeeklyActivityProps) {
               )}
               <div
                 className={cn(
-                  'relative flex h-24 w-full items-end justify-center overflow-hidden rounded-xl border transition-colors',
+                  'relative flex h-20 w-full items-end justify-center overflow-hidden rounded-xl border transition-colors',
                   day.isToday
                     ? 'border-primary/60 bg-primary/[0.04] ring-2 ring-primary/10'
                     : 'border-border/60'
@@ -202,7 +202,7 @@ export function WeeklyActivity({ data, className }: WeeklyActivityProps) {
               </div>
               <span
                 className={cn(
-                  'text-[11px] tabular-nums',
+                  'text-xs tabular-nums',
                   day.isToday ? 'font-semibold text-primary' : 'text-muted-foreground'
                 )}
               >
@@ -213,7 +213,7 @@ export function WeeklyActivity({ data, className }: WeeklyActivityProps) {
         })}
       </motion.div>
 
-      <footer className="mt-5 flex items-center justify-between border-t border-border/60 pt-4 text-[11px] text-muted-foreground">
+      <footer className="mt-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
         <span>
           {t.dashboard.weeklyTrend.totalIntake}{' '}
           <span className="font-semibold tabular-nums text-foreground">{totalIntake.toLocaleString()}</span> kcal

@@ -48,32 +48,38 @@ function SetRowInput({
     <form
       onSubmit={handleSubmit}
       data-set-number={setNumber}
-      className="flex items-center gap-2 rounded-lg border border-border/50 bg-card/40 px-3 py-2"
+      className="flex items-center gap-2 rounded-xl border border-border/70 bg-card py-1.5 pl-3 pr-1.5"
     >
-      <span className="text-[11px] font-medium text-muted-foreground w-20 shrink-0">
+      <span className="min-w-0 flex-1 text-xs font-medium text-muted-foreground">
         {label}
       </span>
       <input
         type="number"
+        inputMode="decimal"
+        // Without it the browser rejects half-kilo weights such as 22.5.
+        step="any"
+        aria-label={`Set ${setNumber} weight in kg`}
         value={weight}
         onChange={(e) => setWeight(e.target.value)}
         placeholder="kg"
-        className="w-14 rounded-md border border-border/50 bg-background px-1.5 py-1 text-center text-xs tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="h-11 w-16 min-w-0 rounded-lg border border-input bg-card px-1.5 text-center text-base font-medium tabular-nums outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-9 md:text-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
-      <span className="text-[11px] text-muted-foreground">×</span>
+      <span className="text-xs text-muted-foreground">×</span>
       <input
         type="number"
+        inputMode="numeric"
+        aria-label={`Set ${setNumber} reps`}
         value={reps}
         onChange={(e) => setReps(e.target.value)}
         placeholder="reps"
-        className="w-14 rounded-md border border-border/50 bg-background px-1.5 py-1 text-center text-xs tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="h-11 w-16 min-w-0 rounded-lg border border-input bg-card px-1.5 text-center text-base font-medium tabular-nums outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-9 md:text-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       {/* An outlined "Log" button: a solid green check here read as a set
           already done, while finished sets looked fainter than open ones. */}
       <button
         type="submit"
         aria-label={`Log set ${setNumber}`}
-        className="ml-auto flex h-8 items-center justify-center gap-1 rounded-lg border border-primary/50 px-2.5 text-[11px] font-semibold text-primary hover:bg-primary/10 transition-colors"
+        className="flex h-11 min-w-12 shrink-0 items-center justify-center gap-1 rounded-lg border border-primary/50 px-3 text-sm font-semibold text-primary hover:bg-primary/10 transition-colors md:h-9"
       >
         Log
       </button>
@@ -85,9 +91,9 @@ function SetRowInput({
             e.stopPropagation()
             onRemove()
           }}
-          className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/40 hover:text-destructive hover:bg-destructive/10 transition-colors"
+          className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground md:h-9 hover:text-destructive hover:bg-destructive/10 transition-colors"
         >
-          <X size={12} />
+          <X size={15} />
         </button>
       )}
     </form>
@@ -102,19 +108,19 @@ function CompletedSetRow({
   onRemove?: () => void
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 group">
+    <div className="flex items-center gap-2 group min-h-14 rounded-xl border border-primary/25 bg-primary/8 py-1.5 pl-3 pr-1.5 md:min-h-12">
       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
         <Check size={12} strokeWidth={3} aria-label="Done" />
       </span>
-      <span className="text-[11px] font-medium text-foreground w-20 shrink-0">
+      <span className="shrink-0 text-xs font-medium text-muted-foreground">
         Set {set.setNumber}
       </span>
-      <span className="text-xs font-medium text-foreground tabular-nums flex-1">
+      <span className="flex-1 text-sm font-semibold text-foreground tabular-nums">
         {set.weightKg != null && `${set.weightKg}kg`}
         {set.weightKg != null && set.reps != null && ' × '}
         {set.reps != null && `${set.reps} reps`}
       </span>
-      {/* Always visible on touch screens, which have no hover. */}
+      {/* Hidden until hover only for a real mouse; touch screens have no hover. */}
       {onRemove && (
         <button
           type="button"
@@ -123,9 +129,9 @@ function CompletedSetRow({
             onRemove()
           }}
           aria-label="Remove set"
-          className="shrink-0 flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground/40 hover:text-destructive hover:bg-destructive/10 transition-colors md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:focus-visible:opacity-100 md:size-9"
         >
-          <X size={12} />
+          <X size={15} />
         </button>
       )}
     </div>
@@ -156,7 +162,7 @@ export function SetLogger({
 
   return (
     <div className="space-y-2">
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Target: {targetSets} set{targetSets !== 1 ? 's' : ''}
       </p>
 
@@ -199,7 +205,7 @@ export function SetLogger({
         onClick={() =>
           setExtraSlotIds((ids) => [...ids, 'extra-' + Date.now() + '-' + ids.length])
         }
-        className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border/50 py-2 text-[11px] font-medium text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors"
+        className="flex w-full items-center justify-center gap-1.5 min-h-11 rounded-xl border border-dashed border-border text-xs font-medium text-muted-foreground hover:border-primary/40 hover:text-primary transition-colors"
       >
         <Plus size={12} />
         Add Set

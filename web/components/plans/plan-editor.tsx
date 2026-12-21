@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Dumbbell, GripVertical, Loader2, Plus, Trash2 } from 'lucide-react'
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -98,13 +99,13 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
 
   return (
     <Sheet open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
-      <SheetContent side="right" className="w-full overflow-y-auto bg-background p-0 sm:max-w-lg">
-        <SheetHeader className="border-b border-border bg-card px-5 py-4">
+      <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-lg">
+        <SheetHeader className="border-b border-border bg-card py-4 pl-5">
           <SheetTitle className="font-display text-base">{t.plans.editor.title}</SheetTitle>
-          <SheetDescription className="text-[11px]">{t.plans.editor.subtitle}</SheetDescription>
+          <SheetDescription className="text-xs">{t.plans.editor.subtitle}</SheetDescription>
         </SheetHeader>
 
-        <div className="space-y-5 p-5">
+        <SheetBody className="space-y-5 px-5 pt-5">
           <div className="space-y-1.5">
             <Label htmlFor="plan-editor-name">{t.plans.editor.nameLabel}</Label>
             <Input
@@ -125,7 +126,7 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
                 )}
               >
                 <div className="flex items-center gap-2">
-                  <span className="w-8 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <span className="w-8 shrink-0 text-xs font-semibold text-muted-foreground">
                     {weekdays[dayIdx]}
                   </span>
                   <Input
@@ -133,14 +134,14 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
                     onChange={(e) => patchDay(dayIdx, { name: e.target.value })}
                     placeholder={t.plans.editor.dayNamePlaceholder}
                     disabled={day.rest}
-                    className="h-8 flex-1"
+                    className="flex-1"
                   />
-                  <label className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
+                  <label className="flex h-11 shrink-0 items-center gap-1.5 text-xs text-muted-foreground md:h-9">
                     <input
                       type="checkbox"
                       checked={day.rest}
                       onChange={() => toggleRest(dayIdx)}
-                      className="accent-primary"
+                      className="size-4 accent-primary"
                     />
                     {t.plans.editor.restDay}
                   </label>
@@ -155,7 +156,9 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
                         key={exIdx}
                         {...itemProps(dragKey, exIdx, (from, to) => moveExercise(dayIdx, from, to))}
                         className={cn(
-                          'flex items-center gap-1 rounded-lg border border-transparent p-1 transition-colors',
+                          // Phone: name on the first line, numbers on the second. On one
+                          // line the name field shrank to a few letters.
+                          'flex flex-wrap items-center gap-1.5 rounded-lg border border-transparent py-1 transition-colors sm:flex-nowrap',
                           overKey === dragKey
                             ? 'border-primary/60 bg-primary/5'
                             : 'bg-transparent'
@@ -164,7 +167,7 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
                         <button
                           type="button"
                           aria-label={t.plans.editor.dragToReorder}
-                          className="flex shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground active:cursor-grabbing"
+                          className="flex h-11 w-6 shrink-0 cursor-grab items-center justify-center rounded text-muted-foreground active:cursor-grabbing"
                         >
                           <GripVertical size={14} />
                         </button>
@@ -172,7 +175,7 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
                           value={ex.name}
                           onChange={(e) => patchExercise(dayIdx, exIdx, { name: e.target.value })}
                           placeholder={t.plans.editor.exercisePlaceholder}
-                          className="h-8 flex-1"
+                          className="w-auto grow basis-[calc(100%-5rem)] sm:basis-0"
                         />
                         <Input
                           value={ex.sets}
@@ -180,40 +183,40 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
                           type="number"
                           inputMode="numeric"
                           aria-label={t.plans.editor.setsShort}
-                          className="h-8 w-11 px-1 text-center"
+                          className="order-1 ml-7.5 w-14 px-1 text-center sm:order-none sm:ml-0 sm:w-11"
                         />
-                        <span className="text-[10px] text-muted-foreground">×</span>
+                        <span className="order-1 text-xs text-muted-foreground sm:order-none">×</span>
                         <Input
                           value={ex.repsMin}
                           onChange={(e) => patchExercise(dayIdx, exIdx, { repsMin: e.target.value })}
                           type="number"
                           inputMode="numeric"
                           aria-label={t.plans.editor.repsShort}
-                          className="h-8 w-11 px-1 text-center"
+                          className="order-1 w-14 px-1 text-center sm:order-none sm:w-11"
                         />
-                        <span className="text-[10px] text-muted-foreground">-</span>
+                        <span className="order-1 text-xs text-muted-foreground sm:order-none">-</span>
                         <Input
                           value={ex.repsMax}
                           onChange={(e) => patchExercise(dayIdx, exIdx, { repsMax: e.target.value })}
                           type="number"
                           inputMode="numeric"
                           aria-label={t.plans.editor.repsShort}
-                          className="h-8 w-11 px-1 text-center"
+                          className="order-1 w-14 px-1 text-center sm:order-none sm:w-11"
                         />
                         <button
                           type="button"
                           onClick={() => removeExercise(dayIdx, exIdx)}
                           aria-label={t.common.delete}
-                          className="flex h-8 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                          className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground md:size-8 transition-colors hover:bg-destructive/10 hover:text-destructive"
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={15} />
                         </button>
                       </div>
                     )})}
                     <button
                       type="button"
                       onClick={() => addExercise(dayIdx)}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
+                      className="inline-flex h-10 items-center gap-1 rounded-lg px-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10 md:h-8"
                     >
                       <Plus size={12} />
                       {t.plans.editor.addExercise}
@@ -224,11 +227,13 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
             ))}
           </div>
 
-          <Button onClick={handleSave} disabled={saving} className="w-full gap-2">
-            {saving ? <Loader2 size={15} className="animate-spin" /> : <Dumbbell size={15} />}
-            {saving ? t.plans.editor.creating : t.plans.editor.create}
-          </Button>
-        </div>
+          <div className="sticky bottom-0 z-10 -mx-5 border-t border-border bg-card px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+            <Button onClick={handleSave} disabled={saving} className="w-full gap-2">
+              {saving ? <Loader2 size={15} className="animate-spin" /> : <Dumbbell size={15} />}
+              {saving ? t.plans.editor.creating : t.plans.editor.create}
+            </Button>
+          </div>
+        </SheetBody>
       </SheetContent>
     </Sheet>
   )

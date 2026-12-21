@@ -34,7 +34,7 @@ const PANEL_CONFIG: Record<
   {
     closeIcon: LucideIcon
     closeLabel: 'closeChat' | 'close'
-    iconSize: 14 | 16
+    iconSize: 16 | 18
     wrapControls: boolean
     bodyClassName: string
   }
@@ -42,14 +42,14 @@ const PANEL_CONFIG: Record<
   phone: {
     closeIcon: ChevronDown,
     closeLabel: 'closeChat',
-    iconSize: 16,
+    iconSize: 18,
     wrapControls: false,
-    bodyClassName: 'flex min-h-0 flex-1 flex-col rounded-b-2xl bg-background pb-14',
+    bodyClassName: 'flex min-h-0 flex-1 flex-col',
   },
   desktop: {
     closeIcon: X,
     closeLabel: 'close',
-    iconSize: 14,
+    iconSize: 16,
     wrapControls: true,
     bodyClassName: 'relative flex min-h-0 flex-1 flex-col',
   },
@@ -96,7 +96,7 @@ function PhoneFrame({ children }: { children: ReactNode }) {
       animate={{ y: 0 }}
       exit={{ y: '100%' }}
       transition={{ duration: 0.35, ease: PANEL_EASE }}
-      className="flex fixed inset-0 z-50 flex-col bg-background/95 backdrop-blur-xl md:hidden"
+      className="flex fixed inset-0 z-50 flex-col bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
     >
       {children}
     </motion.div>
@@ -116,12 +116,11 @@ function DesktopFrame({ children }: { children: ReactNode }) {
       transition={{ duration: 0.3, ease: PANEL_EASE }}
       className={cn(
         'fixed inset-y-0 right-0 z-50 hidden w-full max-w-[420px] flex-col',
-        'border-l border-border/50 bg-background/80 backdrop-blur-2xl',
-        'shadow-[-8px_0_40px_-8px_rgba(0,0,0,0.12)]',
+        'border-l border-border bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)]',
+        'shadow-[-8px_0_40px_-16px_rgba(0,0,0,0.2)]',
         'md:flex'
       )}
     >
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary/[0.02] to-transparent" />
       {children}
     </motion.aside>
   )
@@ -210,7 +209,7 @@ function IconButton({ onClick, ariaLabel, tone = 'default', children }: IconButt
       onClick={onClick}
       aria-label={ariaLabel}
       className={cn(
-        'flex h-8 w-8 items-center justify-center rounded-xl border border-border/60 bg-secondary/50 text-muted-foreground transition-all hover:border-primary/30 hover:bg-secondary hover:shadow-sm',
+        'flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary md:size-9',
         tone === 'destructive' ? 'hover:text-destructive' : 'hover:text-foreground'
       )}
     >

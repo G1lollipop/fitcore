@@ -16,6 +16,7 @@ import {
 import { useState } from 'react'
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -231,23 +232,23 @@ export function PlanDetailSheet({
 
   return (
     <Sheet open={plan != null || localPreview != null} onOpenChange={(next) => !busy && onOpenChange(next)}>
-      <SheetContent side="right" className="w-full overflow-y-auto bg-background p-0 sm:max-w-lg">
-        <SheetHeader className="border-b border-border bg-card px-5 py-4">
-          <SheetTitle className="font-display text-base">
+      <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-lg">
+        <SheetHeader className="border-b border-border bg-card py-4 pl-5">
+          <SheetTitle className="font-display text-base leading-snug">
             {isPreview ? t.plans.detail.reviewTitle : plan?.name || t.plans.detail.title}
           </SheetTitle>
-          <SheetDescription className="text-[11px]">
+          <SheetDescription className="text-xs">
             {isPreview ? t.plans.detail.reviewSubtitle : t.plans.detail.subtitle}
           </SheetDescription>
         </SheetHeader>
 
         {selectedDay && selectedDayIdx != null ? (
           /* ── Level 2: single-day editor ─────────────────────────────── */
-          <div className="space-y-5 p-5">
+          <SheetBody className="space-y-5 px-5 pt-5">
             <button
               type="button"
               onClick={() => setSelectedDayIdx(null)}
-              className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="-my-2 -ml-2 inline-flex h-11 items-center gap-1 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
             >
               <ChevronLeft size={16} />
               {t.plans.detail.back}
@@ -255,15 +256,15 @@ export function PlanDetailSheet({
 
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+                <span className="text-sm font-semibold text-primary">
                   {weekdays[selectedDayIdx]}
                 </span>
-                <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <label className="-my-2 flex h-11 items-center gap-2 text-sm font-medium text-muted-foreground">
                   <input
                     type="checkbox"
                     checked={selectedDay.rest}
                     onChange={() => toggleRest(selectedDayIdx)}
-                    className="h-4 w-4 accent-primary"
+                    className="size-5 accent-primary"
                   />
                   {t.plans.detail.restDay}
                 </label>
@@ -284,7 +285,7 @@ export function PlanDetailSheet({
               </div>
             ) : (
               <div className="space-y-3">
-                <p className="px-0.5 text-[11px] font-medium text-muted-foreground">
+                <p className="px-0.5 text-xs font-medium text-muted-foreground">
                   {t.plans.detail.dragToReorder}
                 </p>
                 {selectedDay.exercises.map((ex, exIdx) => (
@@ -292,7 +293,7 @@ export function PlanDetailSheet({
                     key={exIdx}
                     {...itemProps(exIdx, exIdx, (from, to) => moveExercise(selectedDayIdx, from, to))}
                     className={cn(
-                      'rounded-xl border border-border bg-card p-3.5 shadow-sm transition-colors',
+                      'rounded-xl border border-border bg-card p-3 transition-colors',
                       dragOverIdx === exIdx && 'border-primary/60 bg-primary/5'
                     )}
                   >
@@ -300,7 +301,7 @@ export function PlanDetailSheet({
                       <button
                         type="button"
                         aria-label={t.plans.detail.dragToReorder}
-                        className="flex shrink-0 cursor-grab items-center justify-center rounded-lg text-muted-foreground active:cursor-grabbing"
+                        className="-ml-1.5 flex h-11 w-7 shrink-0 cursor-grab items-center justify-center rounded-lg text-muted-foreground active:cursor-grabbing"
                       >
                         <GripVertical size={16} />
                       </button>
@@ -314,14 +315,14 @@ export function PlanDetailSheet({
                         type="button"
                         onClick={() => removeExercise(selectedDayIdx, exIdx)}
                         aria-label={t.common.delete}
-                        className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                        className="flex h-11 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                       >
                         <Trash2 size={16} />
                       </button>
                     </div>
-                    <div className="mt-2.5 flex items-center gap-2 pl-6">
+                    <div className="mt-2.5 flex items-end gap-2">
                       <div className="flex flex-col items-center gap-1">
-                        <label className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        <label className="text-[11px] font-medium text-muted-foreground">
                           {t.plans.detail.setsShort}
                         </label>
                         <Input
@@ -330,11 +331,11 @@ export function PlanDetailSheet({
                           type="number"
                           inputMode="numeric"
                           aria-label={t.plans.detail.setsShort}
-                          className="h-10 w-16 px-1 text-center"
+                          className="w-14 px-1 text-center"
                         />
                       </div>
-                      <div className="flex flex-1 flex-col items-center gap-1">
-                        <label className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                      <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                        <label className="text-[11px] font-medium text-muted-foreground">
                           {t.plans.detail.repsShort}
                         </label>
                         <div className="flex w-full items-center gap-1.5">
@@ -344,7 +345,7 @@ export function PlanDetailSheet({
                             type="number"
                             inputMode="numeric"
                             aria-label={t.plans.detail.repsShort}
-                            className="h-10 flex-1 px-1 text-center"
+                            className="flex-1 px-1 text-center"
                           />
                           <span className="text-xs text-muted-foreground">-</span>
                           <Input
@@ -353,12 +354,12 @@ export function PlanDetailSheet({
                             type="number"
                             inputMode="numeric"
                             aria-label={t.plans.detail.repsShort}
-                            className="h-10 flex-1 px-1 text-center"
+                            className="flex-1 px-1 text-center"
                           />
                         </div>
                       </div>
                       <div className="flex flex-col items-center gap-1">
-                        <label className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                        <label className="text-[11px] font-medium text-muted-foreground">
                           {t.plans.detail.weightShort}
                         </label>
                         <Input
@@ -368,7 +369,7 @@ export function PlanDetailSheet({
                           inputMode="decimal"
                           aria-label={t.plans.detail.weightShort}
                           placeholder={t.plans.detail.weightPlaceholder}
-                          className="h-10 w-20 px-2 text-center"
+                          className="w-18 px-1 text-center"
                         />
                       </div>
                     </div>
@@ -395,13 +396,13 @@ export function PlanDetailSheet({
               onSave={handleSave}
               t={t}
             />
-          </div>
+          </SheetBody>
         ) : (
           /* ── Level 1: week overview ─────────────────────────────────── */
-          <div className="space-y-5 p-5">
+          <SheetBody className="space-y-5 px-5 pt-5">
             {/* Today's workout */}
             <div className="rounded-xl border border-border bg-card p-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 {t.plans.detail.todayWorkout}
               </p>
               {todayDay?.rest || !todayDay || todayDay.exercises.length === 0 ? (
@@ -437,13 +438,13 @@ export function PlanDetailSheet({
                 type="button"
                 onClick={() => setAiOpen(true)}
                 disabled={busy}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/5 disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border min-h-11 text-sm font-medium text-primary transition-colors hover:bg-primary/5 disabled:opacity-50"
               >
                 <Sparkles size={14} />
                 {t.plans.detail.aiAdjustTrigger}
               </button>
             ) : (
-              <div className="rounded-xl border border-border bg-card p-3 shadow-sm">
+              <div className="rounded-xl border border-border bg-card p-3">
                 <div className="flex items-center gap-2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/15 text-primary">
                     <Wand2 size={13} />
@@ -462,7 +463,7 @@ export function PlanDetailSheet({
                       }}
                       disabled={busy}
                       placeholder={t.plans.detail.aiPlaceholder}
-                      className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/70 disabled:opacity-60"
+                      className="h-7 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm disabled:opacity-60"
                     />
                   </div>
                   <div className="flex gap-2">
@@ -492,10 +493,10 @@ export function PlanDetailSheet({
 
             {/* Week overview: one tappable row per day */}
             <div className="space-y-1">
-              <p className="px-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <p className="text-sm font-semibold text-foreground">
                 {t.plans.detail.weekOverview}
               </p>
-              <p className="px-0.5 pb-1 text-[11px] text-muted-foreground/80">
+              <p className="pb-1 text-xs text-muted-foreground">
                 {t.plans.detail.tapDayHint}
               </p>
               <div className="space-y-2">
@@ -521,7 +522,7 @@ export function PlanDetailSheet({
                     >
                       <span
                         className={cn(
-                          'w-9 shrink-0 text-[11px] font-semibold uppercase tracking-wider',
+                          'w-9 shrink-0 text-xs font-semibold',
                           day.rest ? 'text-muted-foreground' : 'text-primary'
                         )}
                       >
@@ -547,7 +548,7 @@ export function PlanDetailSheet({
                         </p>
                       </div>
                       {!day.rest && count > 0 && (
-                        <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                        <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
                           {t.plans.detail.exercisesCount(count)}
                         </span>
                       )}
@@ -557,17 +558,6 @@ export function PlanDetailSheet({
                 })}
               </div>
             </div>
-
-            <PlanSheetActions
-              isPreview={isPreview}
-              busy={busy}
-              saving={saving}
-              confirming={confirming}
-              onConfirm={handleConfirm}
-              onDiscard={handleDiscard}
-              onSave={handleSave}
-              t={t}
-            />
 
             {!isPreview && onDelete && (
               <Button
@@ -581,7 +571,18 @@ export function PlanDetailSheet({
                 {deleting ? t.plans.detail.deleting : t.plans.detail.deletePlan}
               </Button>
             )}
-          </div>
+
+            <PlanSheetActions
+              isPreview={isPreview}
+              busy={busy}
+              saving={saving}
+              confirming={confirming}
+              onConfirm={handleConfirm}
+              onDiscard={handleDiscard}
+              onSave={handleSave}
+              t={t}
+            />
+          </SheetBody>
         )}
       </SheetContent>
     </Sheet>
@@ -599,6 +600,7 @@ interface PlanSheetActionsProps {
   t: ReturnType<typeof useT>
 }
 
+/** Save / apply bar, pinned to the bottom of the sheet's scroll area. */
 function PlanSheetActions({
   isPreview,
   busy,
@@ -611,7 +613,7 @@ function PlanSheetActions({
 }: PlanSheetActionsProps) {
   if (isPreview) {
     return (
-      <div className="space-y-2">
+      <div className="sticky bottom-0 z-10 -mx-5 border-t border-border bg-card px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] space-y-2">
         <Button onClick={onConfirm} disabled={busy} className="w-full gap-2">
           {confirming ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />}
           {confirming ? t.plans.detail.applying : t.plans.detail.applyPlan}
@@ -629,9 +631,11 @@ function PlanSheetActions({
     )
   }
   return (
-    <Button onClick={onSave} disabled={busy} className="w-full gap-2">
-      {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
-      {saving ? t.plans.detail.saving : t.plans.detail.save}
-    </Button>
+    <div className="sticky bottom-0 z-10 -mx-5 border-t border-border bg-card px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+      <Button onClick={onSave} disabled={busy} className="w-full gap-2">
+        {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
+        {saving ? t.plans.detail.saving : t.plans.detail.save}
+      </Button>
+    </div>
   )
 }

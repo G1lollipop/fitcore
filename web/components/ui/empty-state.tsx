@@ -71,7 +71,7 @@ export function EmptyState({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       className={cn(
-        'flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card/50 text-center',
+        'flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-secondary/20 text-center',
         isHero ? 'px-6 py-12' : 'px-5 py-8',
         className,
       )}
@@ -99,7 +99,7 @@ export function EmptyState({
         <p
           className={cn(
             'mt-1 max-w-sm text-muted-foreground',
-            isHero ? 'text-xs' : 'text-[11px]',
+            isHero ? 'text-xs' : 'text-xs',
           )}
         >
           {description}

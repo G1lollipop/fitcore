@@ -27,19 +27,13 @@ export function ChatHeader({
 }: ChatHeaderProps) {
   const t = useT()
   return (
-    <div className="flex shrink-0 items-center gap-3 border-b border-border/50 bg-background/60 px-4 py-3.5 backdrop-blur-xl">
-      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-primary/25 to-accent/20 text-primary shadow-sm">
+    <div className="flex shrink-0 items-center gap-2.5 border-b border-border bg-card py-2.5 pl-4 pr-2">
+      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/12 text-primary">
         <CoachAvatar size={24} />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-semibold text-foreground leading-none">{t.aiChat.coach}</p>
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/60" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-          </span>
-        </div>
+        <p className="text-sm font-semibold text-foreground leading-none">{t.aiChat.coach}</p>
 
         <div className="flex items-center gap-1.5 min-w-0">
           {conversationId ? (
@@ -49,8 +43,8 @@ export function ChatHeader({
                 onChange={(e) => onSwitchConversation(e.target.value)}
                 disabled={isTyping}
                 className={cn(
-                  'w-full appearance-none truncate text-[11px] font-medium text-muted-foreground',
-                  'border border-border/60 bg-secondary/50 rounded-lg pl-2.5 pr-7 py-1',
+                  'w-full appearance-none truncate text-xs font-medium text-muted-foreground',
+                  'h-9 border border-border bg-secondary/50 rounded-lg pl-2.5 pr-7 md:h-7',
                   'hover:border-primary/30 hover:bg-secondary transition-colors',
                   'focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/15',
                   'disabled:opacity-50'
@@ -70,17 +64,17 @@ export function ChatHeader({
               />
             </div>
           ) : (
-            <span className="text-[11px] text-muted-foreground">{t.aiChat.loading}</span>
+            <span className="text-xs text-muted-foreground">{t.aiChat.loading}</span>
           )}
 
           <button
             type="button"
             onClick={onStartNewChat}
             disabled={isTyping}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-secondary/50 text-muted-foreground transition-colors hover:border-primary/30 hover:bg-secondary hover:text-foreground disabled:opacity-50"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary md:size-8 hover:text-foreground disabled:opacity-50"
             aria-label={t.aiChat.newSession}
           >
-            <MessageSquarePlus size={15} />
+            <MessageSquarePlus size={17} />
           </button>
         </div>
       </div>

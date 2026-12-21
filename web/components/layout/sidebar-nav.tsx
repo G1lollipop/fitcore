@@ -49,14 +49,14 @@ export function SidebarNav({ activeNav, onNavChange, userName }: SidebarNavProps
       <aside
         data-collapsed={collapsed}
         className={cn(
-          'hidden md:flex flex-col shrink-0 bg-sidebar backdrop-blur-xl border-r border-sidebar-border h-screen sticky top-0 transition-[width] duration-300 ease-out',
+          'hidden md:flex flex-col shrink-0 bg-sidebar backdrop-blur-xl border-r border-sidebar-border h-dvh sticky top-0 overflow-y-auto transition-[width] duration-300 ease-out',
           collapsed ? 'w-16' : 'w-60'
         )}
       >
         {/* ── Logo ── */}
         <div
           className={cn(
-            'flex items-center gap-2.5 border-b border-sidebar-border h-16 transition-[padding] duration-300',
+            'flex items-center gap-2.5 h-16 shrink-0 transition-[padding] duration-300',
             collapsed ? 'px-3 justify-center' : 'px-5'
           )}
         >
@@ -165,7 +165,7 @@ const UserProfile = memo(function UserProfile({ collapsed, userName, onClick }: 
   const initial = userName.trim().charAt(0).toUpperCase() || '?'
 
   const avatar = (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-sm font-semibold text-secondary-foreground">
       {initial}
     </span>
   )

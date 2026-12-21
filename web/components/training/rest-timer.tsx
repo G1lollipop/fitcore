@@ -29,15 +29,15 @@ export function RestTimer({ duration = 90, onSkip, onComplete }: RestTimerProps)
   const seconds = remaining % 60
 
   return (
-    <div className="flex items-center justify-between rounded-lg bg-primary/5 px-3 py-2">
+    <div className="flex items-center justify-between">
       <span className="text-xs text-muted-foreground">Rest</span>
-      <span className="text-sm font-mono tabular-nums text-foreground">
+      <span className="text-lg font-semibold tabular-nums text-foreground">
         {minutes}:{seconds.toString().padStart(2, '0')}
       </span>
       <button
         type="button"
         onClick={onSkip}
-        className="text-[11px] font-medium text-primary hover:underline"
+        className="h-10 rounded-lg px-3 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
       >
         Skip
       </button>

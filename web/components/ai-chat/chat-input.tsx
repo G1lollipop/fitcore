@@ -25,21 +25,21 @@ export function ChatInput({ input, setInput, onSend, isTyping }: ChatInputProps)
 
   return (
     <>
-      <div className="flex gap-1.5 overflow-x-auto border-t border-border/60 bg-background px-3 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex shrink-0 gap-1.5 overflow-x-auto border-t border-border bg-card px-4 pt-2.5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {t.aiChat.suggested.map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => onSend(s)}
             disabled={isTyping}
-            className="shrink-0 rounded-full border border-border/70 bg-secondary/70 px-3 py-1.5 text-[11px] text-muted-foreground transition-all hover:border-primary/30 hover:bg-secondary hover:text-foreground hover:shadow-sm disabled:opacity-50"
+            className="h-9 shrink-0 rounded-full bg-secondary/70 px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50"
           >
             {s}
           </button>
         ))}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2 bg-background px-3 pb-3 pt-1">
+      <div className="flex shrink-0 items-center gap-2 bg-card px-4 pt-1.5 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <div className="relative flex-1">
           <input
             type="text"
@@ -48,16 +48,16 @@ export function ChatInput({ input, setInput, onSend, isTyping }: ChatInputProps)
             onKeyDown={handleKeyDown}
             placeholder={t.aiChat.inputPlaceholder}
             disabled={isTyping}
-            className="h-10 w-full rounded-full border border-border bg-secondary pl-4 pr-11 text-sm text-foreground transition-all placeholder:text-muted-foreground focus:border-primary focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
+            className="h-12 w-full text-ellipsis rounded-xl border border-border bg-background pl-4 pr-13 text-base text-foreground transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-[3px] focus:ring-ring/25 md:text-sm disabled:opacity-60"
           />
           <button
             type="button"
             onClick={() => onSend(input)}
             disabled={!input.trim() || isTyping}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm transition-all hover:bg-primary/90 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none"
+            className="absolute right-1 top-1 flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-secondary disabled:text-muted-foreground"
             aria-label={t.aiChat.send}
           >
-            {isTyping ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+            {isTyping ? <Loader2 size={17} className="animate-spin" /> : <Send size={17} />}
           </button>
         </div>
       </div>

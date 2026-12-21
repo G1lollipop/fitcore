@@ -24,7 +24,7 @@ export function AccountMenu({ userName }: AccountMenuProps) {
       type="button"
       onClick={openSettings}
       aria-label={t.sidebar.account}
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground transition-colors hover:bg-secondary/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
     >
       {initial}
     </button>

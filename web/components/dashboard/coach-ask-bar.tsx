@@ -25,32 +25,21 @@ export function CoachAskBar({ className }: CoachAskBarProps) {
       type="button"
       onClick={() => coach.open()}
       className={cn(
-        // Secondary to the Quick Log bar: a slim, glassy card with a subtle
-        // aurora tint so it feels like part of the home screen family without
-        // competing with logging for attention.
-        'group relative flex min-h-11 w-full items-center gap-3 overflow-hidden rounded-2xl',
-        'border border-border/60 bg-card/50 px-3 py-2.5 text-left text-foreground',
-        'backdrop-blur-sm transition-all hover:border-primary/30 hover:bg-card/70 hover:shadow-sm',
+        // Secondary to the Quick Log bar: the same card, slimmer and untinted,
+        // so it does not compete with logging for attention.
+        'glass group flex min-h-12 w-full items-center gap-3 rounded-2xl px-3.5 py-2 text-left text-foreground',
+        'transition-colors hover:border-primary/40',
         className
       )}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full bg-primary/5 blur-2xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-5 -left-5 h-20 w-20 rounded-full bg-accent/5 blur-2xl"
-      />
-
-      <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary/20 to-accent/15 shadow-sm text-primary">
+      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary">
         <CoachAvatar size={20} />
       </div>
 
-      <span className="relative min-w-0 flex-1 truncate text-xs font-semibold">{t.aiChat.home.title}</span>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">{t.aiChat.home.title}</span>
       <ArrowRight
         size={14}
-        className="relative shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
+        className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
       />
     </button>
   )

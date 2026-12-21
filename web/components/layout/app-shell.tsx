@@ -59,12 +59,14 @@ export function AppShell({
       <CoachProvider>
         <MealPhotoProvider>
           <SettingsProvider onSaved={onProfileSaved}>
-          <div className="flex min-h-screen">
+          <div className="flex min-h-dvh">
             <SidebarNav activeNav={activeNav} onNavChange={onNavChange} userName={userName} />
 
             <main className="flex-1 flex flex-col min-w-0">
-              {/* `pb-28` reserves room for the floating mobile tab pill (h ≈ 56px + 12px gap). */}
-              <div className="flex-1 px-5 md:px-8 pt-4 md:pt-6 pb-28 md:pb-10 space-y-6">
+              {/* Phone padding clears the status bar and the floating tab pill
+                  (56px + 12px gap); `--page-h` in globals.css subtracts the same
+                  amount. The max width keeps cards from stretching on a desktop. */}
+              <div className="mx-auto w-full max-w-6xl flex-1 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:px-8 md:py-6">
                 {children}
               </div>
             </main>

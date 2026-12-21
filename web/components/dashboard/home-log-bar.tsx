@@ -242,15 +242,10 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
   return (
     <section
       className={cn(
-        'glass glass-highlight relative flex flex-col gap-1.5 overflow-hidden rounded-2xl border-primary/30 bg-primary/[0.05] p-2.5',
+        'glass glass-highlight relative flex flex-col gap-1.5 rounded-2xl border-primary/35 p-2.5',
         className
       )}
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-primary/10 blur-2xl"
-      />
-
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -259,14 +254,14 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
         className="relative flex flex-col gap-1.5"
       >
         {/* Line 1: Camera + Input + Send */}
-        <div className="flex items-center gap-1.5 rounded-xl border border-border bg-background px-2.5 py-2 transition-shadow focus-within:border-primary/60">
+        <div className="flex items-center gap-0.5 rounded-xl border border-border bg-card p-1 transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
           <button
             type="button"
             onClick={openPicker}
             aria-label="Take meal photo"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
-            <Camera size={15} />
+            <Camera size={18} />
           </button>
           <input
             ref={inputRef}
@@ -276,7 +271,7 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
             onKeyDown={onKeyDown}
             placeholder={speech.listening ? t.logForm.quick.micListening : t.logForm.quick.homeSubtitle}
             aria-label={t.logForm.quick.homeTitle}
-            className="min-w-0 flex-1 bg-transparent px-1 text-sm text-foreground outline-none placeholder:text-muted-foreground/70"
+            className="h-10 min-w-0 flex-1 text-ellipsis bg-transparent px-1 text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm"
           />
 
           {speech.supported && (
@@ -286,20 +281,20 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
               aria-label={speech.listening ? t.logForm.quick.micStop : t.logForm.quick.micStart}
               aria-pressed={speech.listening}
               className={cn(
-                'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors',
+                'inline-flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors',
                 speech.listening ? 'bg-destructive/15 text-destructive' : 'text-muted-foreground hover:bg-secondary'
               )}
             >
-              <Mic size={15} className={speech.listening ? 'animate-pulse' : undefined} />
+              <Mic size={18} className={speech.listening ? 'animate-pulse' : undefined} />
             </button>
           )}
           {text.trim() && (
             <button
               type="submit"
               aria-label={t.logForm.quick.submit}
-              className="inline-flex h-7 shrink-0 items-center justify-center rounded-lg bg-primary px-2 text-primary-foreground transition-colors hover:bg-primary/90"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              <CornerDownLeft size={14} />
+              <CornerDownLeft size={16} />
             </button>
           )}
         </div>
@@ -309,18 +304,18 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
           <button
             type="button"
             onClick={() => setManualOpen(true)}
-            className="flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground"
+            className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
             <PencilLine size={13} />
             Manual
           </button>
-          <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {['2 eggs', 'chicken breast', 'protein shake', 'rice bowl'].map((food) => (
               <button
                 key={food}
                 type="button"
                 onClick={() => submit(food)}
-                className="shrink-0 rounded-full border border-border/50 bg-card/40 px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                className="h-9 shrink-0 rounded-full bg-secondary/70 px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 {food}
               </button>
@@ -330,10 +325,11 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
       </form>
 
       {feedback ? (
-        <p className="relative truncate px-1 text-[11px]">
+        // The message truncates on its own so a long error cannot push Retry out.
+        <p className="px-1 text-xs">
           <span
             className={cn(
-              'inline-flex items-center gap-1 font-medium',
+              'flex min-w-0 items-center gap-1 font-medium',
               feedback.kind === 'success'
                 ? 'text-primary'
                 : feedback.kind === 'info'
@@ -341,22 +337,22 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
                   : 'text-destructive'
             )}
           >
-            {feedback.kind === 'success' ? <Check size={11} /> : null}
-            {feedback.text}
+            {feedback.kind === 'success' ? <Check size={12} className="shrink-0" /> : null}
+            <span className="truncate" title={feedback.text}>{feedback.text}</span>
             {feedback.kind === 'error' && feedback.retry ? (
               <button
                 type="button"
                 onClick={() => submit(feedback.retry!.text, feedback.retry!.requestId)}
-                className="ml-1 inline-flex items-center gap-0.5 font-semibold text-primary hover:underline"
+                className="-my-2 ml-1 inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 font-semibold text-primary hover:bg-primary/10"
               >
-                <RotateCcw size={10} />
+                <RotateCcw size={12} />
                 {t.logForm.quick.retry}
               </button>
             ) : null}
           </span>
         </p>
       ) : busy ? (
-        <p className="relative truncate px-1 text-[11px]">
+        <p className="truncate px-1 text-xs">
           <span className="inline-flex items-center gap-1 font-medium text-primary">
             <Loader2 size={11} className="animate-spin" />
             {t.logForm.quick.homeSubmitting}

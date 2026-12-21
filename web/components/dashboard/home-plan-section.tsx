@@ -21,6 +21,7 @@ import {
   type TrainingSession,
 } from '@/lib/training/session-state'
 import { getTodayDate } from '@/lib/utils/date'
+import { cn } from '@/lib/utils'
 import { ActiveSessionBanner } from '@/components/dashboard/active-session-banner'
 
 /** Loose shape for the active plan row (body lives in `structure`). */
@@ -177,7 +178,7 @@ export function HomePlanSection({ info, todayWorkoutLogs, userId, onLogged, clas
 
   // ── Has active plan → today slice + expandable full week ────────────────
   return (
-    <div className={className}>
+    <div className={cn('flex flex-col gap-2.5', className)}>
       {activeSession && !trainingOpen && (
         <ActiveSessionBanner
           startedAt={activeSession.startedAt}
@@ -194,6 +195,7 @@ export function HomePlanSection({ info, todayWorkoutLogs, userId, onLogged, clas
         onExpand={() => setSheetOpen(true)}
         onStartTraining={() => setTrainingOpen(true)}
         onCreate={() => setEditorOpen(true)}
+        className="flex-1"
       />
 
       <PlanDetailSheet

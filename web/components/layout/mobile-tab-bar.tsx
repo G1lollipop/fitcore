@@ -24,7 +24,8 @@ interface MobileTabBarProps {
  * uses `overflow-hidden` for clean rounded corners because the avatar opens
  * the Settings sheet instead of an escaping dropdown.
  *
- * Active tab gets a solid primary pill; inactive tabs are muted. Memoized
+ * Active tab gets a solid primary pill; inactive tabs are muted but keep their
+ * label. Memoized
  * tab items so toggling the active id only re-renders two items.
  */
 export function MobileTabBar({ activeNav, onNavChange, userName }: MobileTabBarProps) {
@@ -32,9 +33,9 @@ export function MobileTabBar({ activeNav, onNavChange, userName }: MobileTabBarP
   return (
     <nav
       aria-label={t.sidebar.mainNav}
-      className="md:hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-40"
+      className="md:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40"
     >
-      <div className="glass flex items-center gap-1 overflow-hidden rounded-full px-1.5 py-1.5">
+      <div className="glass-strong flex items-center gap-1 overflow-hidden rounded-full p-1.5">
         <AccountMenu userName={userName} />
         <span className="mx-0.5 h-5 w-px bg-border/60" />
         {NAV_ITEMS.map((item) => (
@@ -74,18 +75,15 @@ const TabItem = memo(function TabItem({
       aria-current={isActive ? 'page' : undefined}
       aria-label={label}
       className={cn(
-        // `min-h-10` guarantees a ≥40px tap target on the primary mobile nav
-        // while the pill stays visually slim.
-        'flex min-h-10 items-center gap-1.5 rounded-full transition-all',
+        // 44px tall: the minimum comfortable tap target on the primary nav.
+        'flex min-h-11 items-center gap-1.5 rounded-full px-4 text-xs font-medium leading-none transition-colors',
         isActive
-          ? 'bg-primary text-primary-foreground px-3.5 py-2'
-          : 'text-muted-foreground hover:text-foreground px-3 py-2'
+          ? 'bg-primary text-primary-foreground'
+          : 'text-muted-foreground hover:text-foreground'
       )}
     >
       <Icon size={18} strokeWidth={isActive ? 2.25 : 2} className="shrink-0" />
-      {isActive && (
-        <span className="text-[11px] font-medium leading-none">{label}</span>
-      )}
+      <span>{label}</span>
     </button>
   )
 })

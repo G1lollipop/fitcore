@@ -3,10 +3,10 @@ import { AuthForm } from '@/app/auth-form'
 
 export default function SignUpPage() {
   return (
-    <div className="relative min-h-screen overflow-hidden">
+    <div className="flex min-h-dvh flex-col px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <AuthTabs active="sign-up" />
 
-      <div className="relative z-10 flex min-h-screen items-center justify-center p-4">
+      <div className="flex flex-1 items-center justify-center py-4">
         <div className="w-full max-w-md">
           <AuthForm mode="sign-up" />
         </div>
