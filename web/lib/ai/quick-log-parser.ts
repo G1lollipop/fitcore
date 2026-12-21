@@ -102,6 +102,15 @@ Rules:
 4) Only output credible structured data. For a logged item with a vague portion, still give a reasonable estimate, but never add an item or a portion the user did not mention.
 `
 
+/**
+ * How long Quick Log waits for Gemini, well below the shared defaults in
+ * `lib/ai/model.ts`: someone is watching the log bar. The default model
+ * normally answers in about a second (slowest recorded: 3.0 s), so 8 s without
+ * a reply means it is stuck and the next model should be tried. When time runs
+ * out the entry fails as `AI_UNAVAILABLE`, which the user can retry.
+ */
+export const QUICK_LOG_TIMEOUTS = { attemptTimeoutMs: 8_000, totalTimeoutMs: 25_000 } as const
+
 export interface QuickLogParserOptions {
   /** Chat client for the split step; defaults to the app's Gemini client. Lets the eval record or replay replies. */
   chatClient?: ChatClient
@@ -167,7 +176,7 @@ export async function splitQuickLog(
       ],
       response_format: { type: 'json_object' },
     },
-    options.chatClient ? { client: options.chatClient } : {}
+    { ...QUICK_LOG_TIMEOUTS, ...(options.chatClient ? { client: options.chatClient } : {}) }
   )
 
   const model = typeof response.model === 'string' ? response.model : null
