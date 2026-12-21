@@ -125,7 +125,7 @@ describe("changing a meal in Today's meals", () => {
   it('updates the calorie line and the Record tab after an edit', async () => {
     const { user, recordIsStale } = await openTodaysMeals()
 
-    await user.click(screen.getByRole('button', { name: en.nutrition.editAria('Rice bowl') }))
+    await user.click(screen.getByRole('button', { name: new RegExp(`^${en.nutrition.editAria('Rice bowl')}`) }))
     const calories = await screen.findByLabelText(en.logForm.edit.calories)
     await user.clear(calories)
     await user.type(calories, '650')

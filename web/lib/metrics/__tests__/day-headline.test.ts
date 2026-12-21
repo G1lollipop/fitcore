@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayHeadline } from '../day-headline'
+import { pastDayHeadline, dayHeadline } from '../day-headline'
 
 const base = {
   entryCount: 3,
@@ -36,5 +36,19 @@ describe('dayHeadline', () => {
       '180 calories over today. Protein is covered.'
     )
     expect(dayHeadline({ ...base, calories: 2860, proteinGoal: 0 })).toBe('180 calories over today.')
+  })
+})
+
+describe('pastDayHeadline', () => {
+  const day = { meals: 3, workouts: 0, calories: 2000, calorieGoal: 2500, protein: 120, proteinGoal: 150 }
+  it.each([
+    [{}, '500 calories under goal. 30 g short on protein.'],
+    [{ calories: 2450, protein: 150 }, 'Calories on goal. Protein goal met.'],
+    [{ calories: 2740 }, '240 calories over goal. 30 g short on protein.'],
+    [{ proteinGoal: 0 }, '500 calories under goal.'],
+    [{ meals: 0, calories: 0 }, 'Nothing logged this day.'],
+    [{ meals: 0, calories: 0, workouts: 1 }, 'Trained, but no meals logged.'],
+  ])('%o', (patch, text) => {
+    expect(pastDayHeadline({ ...day, ...patch })).toBe(text)
   })
 })

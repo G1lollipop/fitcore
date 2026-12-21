@@ -41,7 +41,7 @@ const workout = (id: string, workout_name: string, logged_at: string): WorkoutLo
   logged_at,
 })
 
-function renderTimeline(dietLogs: DietLogItem[], workoutLogs: WorkoutLogItem[] = []) {
+function renderTimeline(dietLogs: DietLogItem[], workoutLogs: WorkoutLogItem[] = [], markedIds?: ReadonlySet<string>) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const onChange = vi.fn()
   const view = render(
@@ -52,6 +52,7 @@ function renderTimeline(dietLogs: DietLogItem[], workoutLogs: WorkoutLogItem[] =
         dietData={{ goals: { calories: 2500, protein: 150, carbs: 300, fat: 80 }, dietLogs }}
         workoutLogs={workoutLogs}
         onChange={onChange}
+        markedIds={markedIds}
       />
     </QueryClientProvider>
   )
@@ -73,66 +74,70 @@ afterEach(() => {
 })
 
 describe('DayTimeline (Record)', () => {
-  it('renders meal headings with emoji in slot order and workouts last', () => {
+  it('lists meals and workouts together, newest first, with their Chicago times', () => {
     renderTimeline(
       [
-        // 2026-07-07 CDT (UTC-5): 08:00 breakfast, 12:00 lunch, 15:00 snack, 19:00 dinner, 23:00 late night
-        diet('d-late', 'Greek yogurt', '2026-07-08T04:00:00Z'),
-        diet('d-dinner', 'Salmon', '2026-07-08T00:00:00Z'),
-        diet('d-snack', 'Apple', '2026-07-07T20:00:00Z'),
-        diet('d-lunch', 'Burrito bowl', '2026-07-07T17:00:00Z'),
+        // 2026-07-07 CDT (UTC-5)
         diet('d-breakfast', 'Oatmeal', '2026-07-07T13:00:00Z'),
+        diet('d-dinner', 'Salmon', '2026-07-08T00:00:00Z'),
+        diet('d-lunch', 'Burrito bowl', '2026-07-07T17:30:00Z'),
       ],
       [workout('w-1', 'Morning run', '2026-07-07T12:00:00Z')]
     )
 
-    const headingTexts = [
-      '🥣 Breakfast',
-      '🥗 Lunch',
-      '🍪 Snack',
-      '🍽️ Dinner',
-      /🌙 Late [Nn]ight/,
-      '🏋️ Workouts',
-    ]
-    const positions = headingTexts.map((pattern) => {
-      const el = screen.getByText(pattern)
-      return el
-    })
-    for (let i = 0; i < positions.length - 1; i++) {
-      expect(positions[i].compareDocumentPosition(positions[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    }
-    expect(screen.getByText('Oatmeal')).toBeInTheDocument()
-    expect(screen.getByText('Morning run')).toBeInTheDocument()
+    const rows = screen.getAllByRole('listitem').map((row) => row.textContent)
+    expect(rows).toHaveLength(4)
+    expect(rows[0]).toMatch(/7 pm.*Salmon.*300/)
+    expect(rows[1]).toMatch(/12:30 pm.*Burrito bowl/)
+    expect(rows[2]).toMatch(/8 am.*Oatmeal/)
+    expect(rows[3]).toMatch(/7 am.*Morning run.*30 min.*burned.*220/)
+  })
+
+  it('marks only entries the AI estimated this session', () => {
+    const { container } = renderTimeline(
+      [diet('d-1', 'Oatmeal', '2026-07-07T13:00:00Z'), diet('d-2', 'Apple', '2026-07-07T15:00:00Z')],
+      [],
+      new Set(['d-2'])
+    )
+    expect(container.querySelectorAll('mark')).toHaveLength(1)
+    expect(container.querySelector('mark')!.closest('li')).toHaveTextContent('Apple')
+  })
+
+  it('offers adding by hand on an empty day', () => {
+    renderTimeline([])
+    expect(screen.getByText(/Nothing here yet/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Food' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Workout' })).toBeInTheDocument()
   })
 
   it('shows pending rows without edit or delete buttons', () => {
     renderTimeline([diet('p-1', 'Mystery meal', '2026-07-07T17:00:00Z', { pending: true })])
 
     expect(screen.getByText('Mystery meal')).toBeInTheDocument()
-    expect(screen.getByText('Logging…')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+    expect(screen.getByText('Working it out…')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Edit/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument()
   })
 
   it('requires two taps to delete a meal row and resets after 3 seconds', async () => {
     vi.useFakeTimers()
     const { onChange } = renderTimeline([diet('d-1', 'Oatmeal', '2026-07-07T13:00:00Z')])
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Delete/ }))
     expect(mocks.deleteDietLog).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Tap again to delete' })).toHaveTextContent('Delete?')
+    expect(screen.getByRole('button', { name: /^Tap again to delete/ })).toHaveTextContent('Delete?')
 
     // Timeout disarms without deleting
     act(() => {
       vi.advanceTimersByTime(3000)
     })
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Delete/ })).toBeInTheDocument()
     expect(mocks.deleteDietLog).not.toHaveBeenCalled()
 
     // Two quick taps delete
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Delete/ }))
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Tap again to delete' }))
+      fireEvent.click(screen.getByRole('button', { name: /^Tap again to delete/ }))
     })
     expect(mocks.deleteDietLog).toHaveBeenCalledTimes(1)
     expect(mocks.deleteDietLog).toHaveBeenCalledWith('d-1')
@@ -143,43 +148,11 @@ describe('DayTimeline (Record)', () => {
     const user = userEvent.setup({ delay: null })
     const { onChange } = renderTimeline([], [workout('w-1', 'Squats', '2026-07-07T17:00:00Z')])
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    await user.click(screen.getByRole('button', { name: /^Delete/ }))
     expect(mocks.deleteWorkoutLog).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Tap again to delete' }))
+    await user.click(screen.getByRole('button', { name: /^Tap again to delete/ }))
     expect(mocks.deleteWorkoutLog).toHaveBeenCalledTimes(1)
     expect(mocks.deleteWorkoutLog).toHaveBeenCalledWith('w-1')
     expect(onChange).toHaveBeenCalledTimes(1)
-  })
-
-  it('uses Today boundaries for the five unified time ranges and keeps dictionary labels', () => {
-    // 2026-07-07 CDT (UTC-5):
-    //   02:00 -> 07:00Z (was Breakfast in Record, now Late night at bottom of same day)
-    //   10:15 -> 15:15Z (was Lunch in Record, now Breakfast)
-    //   13:00 -> 18:00Z (was Snack in Record, now Lunch)
-    //   16:10 -> 21:10Z (was Dinner in Record, now Snack)
-    //   21:15 -> 2026-07-08T02:15Z (was Late Night in Record, now Dinner)
-    renderTimeline([
-      diet('d-early', 'Midnight oats', '2026-07-07T07:00:00Z'),
-      diet('d-b', 'Brunch toast', '2026-07-07T15:15:00Z'),
-      diet('d-l', 'Beef burrito bowl', '2026-07-07T18:00:00Z'),
-      diet('d-s', 'Protein shake', '2026-07-07T21:10:00Z'),
-      diet('d-d', 'Late pasta', '2026-07-08T02:15:00Z'),
-    ])
-
-    const ordered = [
-      screen.getByText('🥣 Breakfast'),
-      screen.getByText('Brunch toast'),
-      screen.getByText('🥗 Lunch'),
-      screen.getByText('Beef burrito bowl'),
-      screen.getByText('🍪 Snack'),
-      screen.getByText('Protein shake'),
-      screen.getByText('🍽️ Dinner'),
-      screen.getByText('Late pasta'),
-      screen.getByText('🌙 Late night'),
-      screen.getByText('Midnight oats'),
-    ]
-    for (let i = 0; i < ordered.length - 1; i++) {
-      expect(ordered[i].compareDocumentPosition(ordered[i + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    }
   })
 })

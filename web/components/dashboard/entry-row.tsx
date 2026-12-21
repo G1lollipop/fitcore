@@ -26,11 +26,12 @@ interface EntryRowProps {
   marked?: boolean
   /** Adds the macros or the duration under the name. */
   detailed?: boolean
+  className?: string
   onEdit: (entry: DayEntry) => void
 }
 
 /** One logged line: time, name, calories. The whole row opens the editor. */
-export function EntryRow({ entry, marked = false, detailed = false, onEdit }: EntryRowProps) {
+export function EntryRow({ entry, marked = false, detailed = false, className, onEdit }: EntryRowProps) {
   const t = useT()
   const { log } = entry
   const name = entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name
@@ -42,7 +43,7 @@ export function EntryRow({ entry, marked = false, detailed = false, onEdit }: En
 
   if (log.pending) {
     return (
-      <div className="flex min-h-11 items-center gap-2 border-t border-border">
+      <div className={cn('flex min-h-11 items-center gap-2 border-t border-border', className)}>
         {time}
         <span className="min-w-0 flex-1 truncate text-[15px] text-muted-foreground">{name}</span>
         <span className="shrink-0 animate-pulse text-[13px] text-muted-foreground">
@@ -70,7 +71,8 @@ export function EntryRow({ entry, marked = false, detailed = false, onEdit }: En
       onClick={() => onEdit(entry)}
       className={cn(
         'flex w-full items-center gap-2 border-t border-border text-left transition-colors hover:bg-secondary/60',
-        detailed ? 'min-h-15' : 'min-h-11'
+        detailed ? 'min-h-15' : 'min-h-11',
+        className
       )}
     >
       <span className="sr-only">{t.nutrition.editAria(name)}: </span>

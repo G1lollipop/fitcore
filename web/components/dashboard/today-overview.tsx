@@ -117,7 +117,7 @@ export function TodayOverview({
           so the page itself stays one screen. */}
       <div
         className={cn(
-          'max-md:flex-1 max-md:basis-0 max-md:overflow-y-auto max-md:overscroll-contain',
+          'relative max-md:flex-1 max-md:basis-0 max-md:overflow-y-auto max-md:overscroll-contain',
           entries.length > 0 ? 'max-md:min-h-22' : 'max-md:min-h-11'
         )}
       >

@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils'
 interface DayLineProps {
   entries: DayLineEntry[]
   goal: number
+  /** The day is over: draw it to midnight and say "under" instead of "left". */
+  closed?: boolean
   className?: string
 }
 
@@ -27,13 +29,17 @@ const n = (value: number) => Math.round(value).toLocaleString('en-US')
  * The SVG stretches to its box; everything that must not stretch (dots, text)
  * is HTML placed at the same percentages.
  */
-export function DayLine({ entries, goal, className }: DayLineProps) {
+export function DayLine({ entries, goal, closed = false, className }: DayLineProps) {
   const t = useT()
   const clipId = useId()
-  const line = buildDayLine(entries, goal, useNowMinutes())
+  const nowMinutes = useNowMinutes()
+  const line = buildDayLine(entries, goal, closed ? 24 * 60 : nowMinutes)
   const over = goal > 0 && line.left < 0
   const text = t.dashboard.overview
-  const rest = over ? text.over(n(-line.left)) : text.left(n(line.left))
+  const rest = over ? text.over(n(-line.left)) : (closed ? text.under : text.left)(n(line.left))
+
+  // Room for the goal's label; a finished day also has its callout there.
+  const margin = closed ? 'mr-21 md:mr-26' : 'mr-16 md:mr-20'
 
   const top = (y: number) => 100 - y
   const path =
@@ -55,7 +61,7 @@ export function DayLine({ entries, goal, className }: DayLineProps) {
       aria-label={text.chartAria(n(line.total), n(goal), rest)}
       className={cn('flex flex-col', className)}
     >
-      <div className="relative mr-16 h-26 short-phone:h-21 md:mr-20 md:h-44">
+      <div className={cn('relative h-26 short-phone:h-21 md:h-44', margin)}>
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
@@ -139,12 +145,17 @@ export function DayLine({ entries, goal, className }: DayLineProps) {
         )}
       </div>
 
-      <div className="relative mt-1.5 mr-16 h-4 text-xs text-muted-foreground md:mr-20">
+      <div className={cn('relative mt-1.5 h-4 text-xs text-muted-foreground', margin)}>
         {line.ticks.map(({ minutes, x }) => (
           <span
             key={minutes}
             style={{ left: `${x}%` }}
-            className={cn('absolute whitespace-nowrap', x > 2 && '-translate-x-1/2')}
+            className={cn(
+              'absolute whitespace-nowrap',
+              x > 2 && '-translate-x-1/2',
+              // The narrower plot has no room for it on the smallest phones.
+              closed && 'max-[359px]:nth-2:hidden'
+            )}
           >
             {clockLabel(minutes)}
           </span>

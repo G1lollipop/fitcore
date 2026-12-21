@@ -33,7 +33,7 @@ beforeEach(() => {
 })
 
 describe('MealTimeline (Today)', () => {
-  it('groups meals by Today boundaries, renders midnight as 00:00, and keeps one-tap delete', async () => {
+  it('groups meals by Today boundaries, renders midnight as 12 am, and keeps one-tap delete', async () => {
     const user = userEvent.setup({ delay: null })
     const onChange = vi.fn()
     render(
@@ -54,8 +54,8 @@ describe('MealTimeline (Today)', () => {
       breakfastHeading.compareDocumentPosition(lateNightHeading) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()
 
-    expect(screen.getByText(/10:15 · 250 kcal/)).toBeInTheDocument()
-    expect(screen.getByText(/00:00 · 250 kcal/)).toBeInTheDocument()
+    expect(screen.getByText('10:15 am')).toBeInTheDocument()
+    expect(screen.getByText('12 am')).toBeInTheDocument()
 
     // One-tap delete (unlike Record's two-tap confirmation).
     await user.click(screen.getByRole('button', { name: 'Delete Eggs' }))

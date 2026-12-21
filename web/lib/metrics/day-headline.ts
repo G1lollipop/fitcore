@@ -59,6 +59,28 @@ export function dayHeadline(input: DayHeadlineInput): string {
   return join(pace, proteinPart && proteinLeft > 0 ? proteinPart : `${n(left)} calories left.`)
 }
 
+/** The same sentence for a day that is over: what it came to, not what is left. */
+export function pastDayHeadline(
+  input: Omit<DayHeadlineInput, 'entryCount' | 'nowMinutes'> & { meals: number; workouts: number }
+): string {
+  const { meals, workouts, calories, calorieGoal, protein, proteinGoal } = input
+  if (meals === 0) return workouts > 0 ? 'Trained, but no meals logged.' : 'Nothing logged this day.'
+
+  const short = Math.round(proteinGoal - protein)
+  const proteinPart =
+    proteinGoal <= 0 ? null : short > 0 ? `${n(short)} g short on protein.` : 'Protein goal met.'
+  if (calorieGoal <= 0) return join(`${n(calories)} calories.`, proteinPart)
+
+  const left = Math.round(calorieGoal - calories)
+  const first =
+    left < 0
+      ? `${n(-left)} calories over goal.`
+      : calories >= calorieGoal * NEARLY_FULL
+        ? 'Calories on goal.'
+        : `${n(left)} calories under goal.`
+  return join(first, proteinPart)
+}
+
 function join(first: string, second: string | null): string {
   return second ? `${first} ${second}` : first
 }

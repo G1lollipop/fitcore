@@ -80,10 +80,15 @@ export const en = {
   history: {
     title: 'Record',
     last7Days: 'Last 7 days',
+    pickDay: 'Pick a day',
+    trends: 'Trends',
     caloriesTrend: 'Calories',
-    macroTrend: 'Macros',
-    workoutTrend: 'Workouts',
-    durationTrend: 'Duration',
+    trainingMinutes: 'Training minutes',
+    addFood: 'Food',
+    addWorkout: 'Workout',
+    empty: 'Nothing here yet. Add what you remember.',
+    loadFailed: 'Could not load this day.',
+    retry: 'Try again',
   },
 
   nav: {
@@ -165,6 +170,7 @@ export const en = {
       pending: 'Working it out…',
       left: (kcal: string) => `${kcal} left`,
       over: (kcal: string) => `${kcal} over`,
+      under: (kcal: string) => `${kcal} under`,
       eaten: (kcal: string) => `${kcal} eaten`,
       chartAria: (eaten: string, goal: string, rest: string) =>
         `${eaten} of ${goal} kcal eaten, ${rest}`,
@@ -183,10 +189,6 @@ export const en = {
   nutrition: {
     prevDay: 'Previous day',
     nextDay: 'Next day',
-    backToToday: 'Back to today',
-    addInput: {
-      parsing: 'Parsing…',
-    },
     meals: {
       breakfast: 'Breakfast',
       lunch: 'Lunch',
@@ -194,10 +196,9 @@ export const en = {
       dinner: 'Dinner',
       lateNight: 'Late night',
     },
-    workoutsHeading: 'Workouts',
     empty: {
       title: 'No meals logged yet',
-      description: 'Add one with the box above or ⌘K',
+      description: 'Write one line in the log bar on Today.',
     },
     macroLine: (p: number, c: number, f: number) => `P ${p}g · C ${c}g · F ${f}g`,
     deleteFailed: 'Delete failed',

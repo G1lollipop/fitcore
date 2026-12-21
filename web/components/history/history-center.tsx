@@ -1,23 +1,36 @@
 'use client'
 
-import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useT } from '@/lib/i18n/provider'
-import { addDays, formatCalendarDate, getTodayDate, isDateStr } from '@/lib/utils/date'
+import { addDays, formatCalendarDate, getTodayDate, isDateStr, minutesOfDay } from '@/lib/utils/date'
 import { getNutritionRange, getWorkoutHistory } from '@/app/actions/history'
-import { WeeklySummaryBar } from './weekly-summary-bar'
+import { DayLine } from '@/components/dashboard/day-line'
+import { TodayMetrics } from '@/components/dashboard/today-metrics'
+import { useNowMinutes } from '@/hooks/use-now-minutes'
+import { dayHeadline, pastDayHeadline } from '@/lib/metrics/day-headline'
+import { DEFAULT_NUTRITION_GOALS } from '@/lib/metrics/goals'
+import { sumMacros } from '@/lib/metrics/macros'
+import { buildWeek } from '@/lib/metrics/week'
+import { cn } from '@/lib/utils'
 import { DayTimeline } from './day-timeline'
 import { TrendCharts } from './trend-charts'
-// REMOVED: DietDaySection, WorkoutDaySection imports
+import { WeekList, WeekStrip } from './week-strip'
 
 interface HistoryCenterProps {
   userId?: string
   onLogSuccess?: () => void
+  /** Entries the AI estimated this session that nobody has checked yet. */
+  markedIds?: ReadonlySet<string>
+  /** The user opened one and saved it, so its numbers are theirs now. */
+  onChecked?: (id: string) => void
 }
 
-export function HistoryCenter({ userId, onLogSuccess }: HistoryCenterProps) {
+export function HistoryCenter({ userId, onLogSuccess, markedIds, onChecked }: HistoryCenterProps) {
   const t = useT()
   const qc = useQueryClient()
   // The selected day is a calendar date in the app time zone, kept as a
@@ -83,98 +96,183 @@ export function HistoryCenter({ userId, onLogSuccess }: HistoryCenterProps) {
     staleTime: 5 * 60 * 1000,
   })
 
-  const dietData = (outsideWeek ? dayNutritionQuery.data : nutritionQuery.data)?.[selectedStr]
-  const workoutLogs = (outsideWeek ? dayWorkoutQuery.data : workoutQuery.data)?.[selectedStr]
+  const foodSource = outsideWeek ? dayNutritionQuery : nutritionQuery
+  const workoutSource = outsideWeek ? dayWorkoutQuery : workoutQuery
+  const dietData = foodSource.data?.[selectedStr]
+  const workoutLogs = workoutSource.data?.[selectedStr]
+  const loading = foodSource.isPending || workoutSource.isPending
+  // The actions answer a failed read with no day at all; a day without entries
+  // still comes back, empty.
+  const failed = !loading && (!dietData || !workoutLogs)
+
+  const foods = (dietData?.dietLogs ?? []).filter((log) => !log.pending)
+  const goals = dietData?.goals ?? DEFAULT_NUTRITION_GOALS
+  const totals = sumMacros(foods)
+  const workoutCount = workoutLogs?.length ?? 0
+  const nowMinutes = useNowMinutes()
+  const day = {
+    calories: totals.calories,
+    calorieGoal: goals.calories,
+    protein: totals.protein,
+    proteinGoal: goals.protein,
+  }
+  const headline = isToday
+    ? dayHeadline({ ...day, entryCount: foods.length + workoutCount, nowMinutes })
+    : pastDayHeadline({ ...day, meals: foods.length, workouts: workoutCount })
+
+  const week = useMemo(
+    () => buildWeek(todayStr, nutritionQuery.data, workoutQuery.data),
+    [todayStr, nutritionQuery.data, workoutQuery.data]
+  )
+  const weekGoals = nutritionQuery.data?.[todayStr]?.goals ?? DEFAULT_NUTRITION_GOALS
+  const strip = { week, goal: weekGoals.calories, selected: selectedStr, onSelect: setSelectedStr }
+
+  const trendsButton = (className: string) => (
+    <button
+      type="button"
+      onClick={() => setTrendsOpen(true)}
+      className={cn(
+        'h-11 items-center text-sm font-bold text-foreground underline-offset-4 hover:underline',
+        className
+      )}
+    >
+      {t.history.trends}
+      <ChevronRight size={15} aria-hidden className="ml-0.5" />
+    </button>
+  )
 
   return (
-    // Phone: the page is exactly one screen, and the day card below shrinks and
-    // scrolls inside it. From md up the page scrolls normally.
-    <div className="mx-auto flex max-h-(--page-h) w-full max-w-3xl flex-col gap-2.5 md:max-h-none">
-      {/* Weekly summary bar */}
-      <WeeklySummaryBar
-        dietWeekData={nutritionQuery.data}
-        workoutWeekData={workoutQuery.data}
-        todayStr={todayStr}
-        onOpenTrends={() => setTrendsOpen(true)}
-      />
+    // Phone: the page is exactly one screen and the entries scroll inside it.
+    // From md up the page scrolls normally.
+    <div className="flex h-(--page-h) flex-col md:h-auto lg:grid lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="flex min-h-0 flex-col max-lg:flex-1 lg:pr-12">
+        <WeekStrip {...strip} className="shrink-0 pt-1 lg:hidden" />
 
-      {/* Date selector */}
-      <div className="flex shrink-0 items-center justify-center gap-1">
-        <button
-          type="button"
-          onClick={() => shiftDay(-1)}
-          aria-label={t.nutrition.prevDay}
-          className="flex size-11 items-center justify-center rounded-full md:size-9 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-        >
-          <ChevronLeft size={18} />
-        </button>
-
-        <label className="border border-border bg-card relative flex h-10 min-w-36 cursor-pointer items-center justify-center rounded-full px-4 transition-colors focus-within:ring-[3px] focus-within:ring-ring/50 hover:border-primary/40 md:h-9">
-          <span className="text-sm font-medium text-foreground">
-            {formatCalendarDate(selectedStr, t.common.locale, {
-              month: 'short',
-              day: 'numeric',
-              weekday: 'short',
-            })}
-          </span>
-          <input
-            type="date"
-            value={selectedStr}
-            max={todayStr}
-            onChange={(e) => {
-              if (isDateStr(e.target.value)) setSelectedStr(e.target.value)
-            }}
-            className="absolute inset-0 size-full cursor-pointer opacity-0"
-            aria-label={t.history.title}
-          />
-        </label>
-
-        <button
-          type="button"
-          onClick={() => shiftDay(1)}
-          // Nothing to log ahead of today: stop at today, not one day past it.
-          disabled={isToday || isFuture}
-          aria-label={t.nutrition.nextDay}
-          className="flex size-11 items-center justify-center rounded-full md:size-9 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-40"
-        >
-          <ChevronRight size={18} />
-        </button>
-
-        {!isToday && (
+        <div className="mt-1 flex h-11 shrink-0 items-center md:mt-4 lg:mt-0">
+          <label className="relative mr-auto flex h-11 min-w-0 cursor-pointer items-center gap-1 rounded-lg text-sm font-semibold text-foreground focus-within:ring-[3px] focus-within:ring-ring/50">
+            <span className="truncate">
+              {formatCalendarDate(selectedStr, t.common.locale, {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+                // Only once it is needed to tell the day apart.
+                year: selectedStr.slice(0, 4) === todayStr.slice(0, 4) ? undefined : 'numeric',
+              })}
+            </span>
+            <ChevronDown size={15} className="shrink-0 text-muted-foreground" aria-hidden />
+            <input
+              type="date"
+              value={selectedStr}
+              max={todayStr}
+              onChange={(e) => {
+                if (isDateStr(e.target.value)) setSelectedStr(e.target.value)
+              }}
+              className="absolute inset-0 size-full cursor-pointer opacity-0"
+              aria-label={t.history.pickDay}
+            />
+          </label>
           <button
             type="button"
-            onClick={() => setSelectedStr(getTodayDate())}
-            aria-label={t.nutrition.backToToday}
-            className="ml-0.5 flex size-11 items-center justify-center rounded-full md:size-9 text-primary transition-colors hover:bg-primary/10"
+            onClick={() => shiftDay(-1)}
+            aria-label={t.nutrition.prevDay}
+            className="flex size-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
           >
-            <CalendarDays size={18} />
+            <ChevronLeft size={19} />
           </button>
+          <button
+            type="button"
+            onClick={() => shiftDay(1)}
+            // Nothing to log ahead of today: stop at today, not one day past it.
+            disabled={isToday || isFuture}
+            aria-label={t.nutrition.nextDay}
+            className="flex size-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+          >
+            <ChevronRight size={19} />
+          </button>
+          {trendsButton('ml-1 flex lg:hidden')}
+        </div>
+
+        {loading ? (
+          <div className="mt-2 space-y-4">
+            <Skeleton className="h-9 w-4/5" />
+            <Skeleton className="h-28 w-full" />
+            <Skeleton className="h-11 w-full" />
+          </div>
+        ) : failed ? (
+          <div className="mt-2 border-t border-border py-4">
+            <h1 className="text-lg font-bold">{t.history.loadFailed}</h1>
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-3 h-11 md:h-11"
+              onClick={() => {
+                void foodSource.refetch()
+                void workoutSource.refetch()
+              }}
+            >
+              {t.history.retry}
+            </Button>
+          </div>
+        ) : (
+          <>
+            <h1 className="font-display max-w-[17em] shrink-0 text-[1.65rem] leading-[1.08] font-extrabold text-balance text-foreground short-phone:text-[1.45rem] max-[359px]:text-[1.35rem] md:text-[2.75rem]">
+              {headline}
+            </h1>
+
+            {foods.length > 0 && (
+              <div className="mt-4 shrink-0 short-phone:mt-2 md:mt-8">
+                <DayLine
+                  entries={foods.map(({ id, logged_at, calories }) => ({
+                    id,
+                    calories,
+                    minutes: minutesOfDay(logged_at),
+                  }))}
+                  goal={goals.calories}
+                  closed={!isToday}
+                />
+                <div className="mt-3 short-phone:mt-2 md:mt-5">
+                  <TodayMetrics
+                    protein={totals.protein}
+                    proteinGoal={goals.protein}
+                    carbs={totals.carbs}
+                    carbsGoal={goals.carbs}
+                    fat={totals.fat}
+                    fatGoal={goals.fat}
+                  />
+                </div>
+              </div>
+            )}
+
+            <DayTimeline
+              dateStr={selectedStr}
+              userId={userId}
+              dietData={dietData}
+              workoutLogs={workoutLogs}
+              markedIds={markedIds}
+              onChecked={onChecked}
+              onChange={onLogSuccess}
+              className="mt-2 md:mt-4"
+            />
+          </>
         )}
       </div>
 
-      {/* Day timeline card */}
-      <div className="border border-border bg-card min-h-0 overflow-y-auto overscroll-contain rounded-2xl p-3 md:overflow-visible md:p-5">
-        <DayTimeline
-          dateStr={selectedStr}
-          userId={userId}
-          dietData={dietData}
-          workoutLogs={workoutLogs}
-          onChange={onLogSuccess}
-        />
-      </div>
+      <aside className="hidden lg:block lg:border-l lg:border-border lg:pl-8">
+        <div className="flex h-11 items-center justify-between">
+          <h2 className="text-lg font-extrabold">{t.history.last7Days}</h2>
+          {trendsButton('flex')}
+        </div>
+        <WeekList {...strip} className="mt-2 border-b border-border" />
+      </aside>
 
       {/* Trend charts sheet */}
       <Sheet open={trendsOpen} onOpenChange={setTrendsOpen}>
         <SheetContent side="bottom" className="h-[85dvh] rounded-t-2xl p-0">
-          <SheetHeader className="px-4 pt-5 pb-2">
-            <SheetTitle className="font-display text-lg">7-Day Trends</SheetTitle>
+          <SheetHeader className="border-b border-border px-5 py-4">
+            <SheetTitle className="font-display text-xl font-extrabold">{t.history.last7Days}</SheetTitle>
           </SheetHeader>
-          <div className="mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-            <TrendCharts
-              dietWeekData={nutritionQuery.data}
-              workoutWeekData={workoutQuery.data}
-              todayStr={todayStr}
-            />
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+            <TrendCharts week={week} goals={weekGoals} />
           </div>
         </SheetContent>
       </Sheet>

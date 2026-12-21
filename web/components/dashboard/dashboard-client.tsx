@@ -237,7 +237,12 @@ export function DashboardClient({
       </TabPanel>
 
       <TabPanel active={activeNav === 'nutrition'} prefetch>
-        <HistoryCenter userId={userId} onLogSuccess={handleLogSuccess} />
+        <HistoryCenter
+          userId={userId}
+          onLogSuccess={handleLogSuccess}
+          markedIds={markedIds}
+          onChecked={(id) => unmark([id])}
+        />
       </TabPanel>
     </AppShell>
   )

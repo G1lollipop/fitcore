@@ -179,7 +179,7 @@ export function SetLogger({
                 type="button"
                 onClick={() => onRemoveSet(set.setNumber)}
                 aria-label={`Remove set ${set.setNumber}`}
-                className="-mr-3 flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-destructive"
+                className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-destructive"
               >
                 <X size={16} aria-hidden />
               </button>
