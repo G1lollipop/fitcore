@@ -21,7 +21,8 @@ interface AIChatWidgetProps {
  *   • Right-docked desktop / full-sheet mobile panel    → `<ChatWindow>`
  *
  * Opening is driven by `CoachProvider` (the home coach bar), and the
- * panel auto-sends any prompt queued by the surface that opened it.
+ * panel auto-sends any prompt queued by the surface that opened it. The
+ * conversation is loaded on the first open, not with the page.
  */
 export function AIChatWidget({ userId }: AIChatWidgetProps) {
   // Open/closed state lives in CoachProvider so the home coach bar can open the
@@ -29,7 +30,7 @@ export function AIChatWidget({ userId }: AIChatWidgetProps) {
   const { isOpen, close, consumePrompt } = useCoach()
   const [input, setInput] = useState('')
 
-  const conv = useConversations(userId)
+  const conv = useConversations(userId, isOpen)
   const { isTyping, sendMessage } = useChatStream({
     conversationId: conv.conversationId,
     setMessages: conv.setMessages,
@@ -44,15 +45,19 @@ export function AIChatWidget({ userId }: AIChatWidgetProps) {
   }
 
   // When opened with a queued prompt (e.g. from a home chip), auto-send it once.
+  // The first open waits for the history, which would otherwise replace the
+  // question and its answer when it arrives. It is still sent if the coach was
+  // closed during that wait.
+  const { isLoadingHistory } = conv
   useEffect(() => {
-    if (!isOpen) return
+    if (isLoadingHistory) return
     const prompt = consumePrompt()
     if (prompt) {
       void sendMessage(prompt)
     }
-    // Only run on open transitions; sendMessage identity is stable enough here.
+    // Only run on these transitions; sendMessage identity is stable enough here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen])
+  }, [isOpen, isLoadingHistory])
 
   return (
     <AnimatePresence>

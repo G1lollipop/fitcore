@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   clearChatHistory,
   getChatHistory,
@@ -34,6 +34,7 @@ export interface UseConversationsResult {
   messages: Message[]
   /** Exposed so the streaming hook can append assistant tokens into state. */
   setMessages: React.Dispatch<React.SetStateAction<Message[]>>
+  /** True until the first open has loaded the conversation, and while switching. */
   isLoadingHistory: boolean
   switchConversation: (cid: string) => void
   startNewChat: () => void
@@ -46,10 +47,10 @@ export interface UseConversationsResult {
  * localStorage), the list of sibling conversations for the dropdown, the
  * currently loaded message list, and history loading state.
  *
- * Extracted from the original `AIChatWidget` so the orchestrator doesn't
- * have to know how any of this works.
+ * Nothing is read from the server until `isOpen` is first true: server actions
+ * run one at a time, so loading the coach with the page would hold up a log.
  */
-export function useConversations(userId: string): UseConversationsResult {
+export function useConversations(userId: string, isOpen: boolean): UseConversationsResult {
   const t = useT()
   // Lazy-init from persisted storage (this hook only runs client-side — the
   // widget is dynamically imported with ssr:false), avoiding a setState in the
@@ -66,12 +67,21 @@ export function useConversations(userId: string): UseConversationsResult {
     if (r.success && r.conversations) setConversations(r.conversations)
   }, [])
 
+  // Only the latest load may write: a new or another conversation can be picked
+  // while one is still on its way.
+  const latestLoad = useRef(0)
+
   const loadHistoryFor = useCallback(
     async (cid: string) => {
       if (!cid) return
+      const load = ++latestLoad.current
       setIsLoadingHistory(true)
-      const result = await getChatHistory(cid, 80)
-      if (result.success && result.messages && result.messages.length > 0) {
+      const result = await getChatHistory(cid, 80).catch((error: unknown) => {
+        console.error('[useConversations] history load failed:', error)
+        return null
+      })
+      if (load !== latestLoad.current) return
+      if (result?.success && result.messages && result.messages.length > 0) {
         setMessages(
           result.messages.map((m, i) => ({
             id: `history-${i}`,
@@ -88,15 +98,22 @@ export function useConversations(userId: string): UseConversationsResult {
     []
   )
 
-  // Initial mount: load history for the (lazy-initialised) conversation and
-  // refresh the sibling list. `userId` is stable, so this runs once; switching
-  // conversations handles its own loading.
+  /** Show a conversation with nothing to load, dropping any load in progress. */
+  const showLocal = useCallback((next: Message[]) => {
+    latestLoad.current++
+    setMessages(next)
+    setIsLoadingHistory(false)
+  }, [])
+
+  // First open: load the conversation, then the sibling list (the header's
+  // dropdown can fill in later). Switching conversations does its own loading.
+  const loadedOnce = useRef(false)
   useEffect(() => {
-    if (!userId) return
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- mount-time load of conversation list + history; loading flags are set intentionally
-    void refreshSummaries()
+    if (!userId || !isOpen || loadedOnce.current) return
+    loadedOnce.current = true
     void loadHistoryFor(loadOrCreateConversationId(userId))
-  }, [userId, loadHistoryFor, refreshSummaries])
+    void refreshSummaries()
+  }, [userId, isOpen, loadHistoryFor, refreshSummaries])
 
   /**
    * The dropdown options always include the active conversation, even when
@@ -130,9 +147,9 @@ export function useConversations(userId: string): UseConversationsResult {
     const next = createConversationId(userId)
     persistConversationId(userId, next)
     setConversationId(next)
-    setMessages([])
+    showLocal([])
     void refreshSummaries()
-  }, [userId, refreshSummaries])
+  }, [userId, showLocal, refreshSummaries])
 
   const clearHistory = useCallback(async () => {
     if (!conversationId) return
@@ -144,9 +161,9 @@ export function useConversations(userId: string): UseConversationsResult {
     const next = createConversationId(userId)
     persistConversationId(userId, next)
     setConversationId(next)
-    setMessages([clearedMessage(t)])
+    showLocal([clearedMessage(t)])
     void refreshSummaries()
-  }, [userId, conversationId, refreshSummaries, t])
+  }, [userId, conversationId, showLocal, refreshSummaries, t])
 
   return {
     conversationId,
