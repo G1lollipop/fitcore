@@ -1,127 +1,97 @@
 /// <reference types="@testing-library/jest-dom" />
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { SetLogger } from '@/components/training/set-logger'
 import type { CompletedSet } from '@/lib/training/session-state'
 
-describe('SetLogger — pre-rendered empty set rows', () => {
-  const baseProps = {
-    exerciseName: 'Bench Press',
-    targetSets: 3,
-    targetWeight: 60,
-    targetRepsMin: 8,
-    targetRepsMax: 12,
-    completedSets: [] as CompletedSet[],
-    onLogSet: vi.fn(),
-  }
+const done = (n: number, weightKg: number | null = 60, reps: number | null = 8): CompletedSet[] =>
+  Array.from({ length: n }, (_, i) => ({ setNumber: i + 1, weightKg, reps, loggedAt: new Date() }))
 
-  it('renders "Target: 3 sets" label', () => {
-    render(<SetLogger {...baseProps} />)
-    const targetEl = screen.getByText(/Target:/)
-    expect(targetEl).toBeInTheDocument()
-    expect(targetEl.textContent).toContain('3')
+function setup(props: Partial<React.ComponentProps<typeof SetLogger>> = {}) {
+  const onLogSet = vi.fn()
+  const onRemoveSet = vi.fn()
+  const onAdd = vi.fn()
+  const view = render(
+    <SetLogger
+      formId="f"
+      targetSets={3}
+      targetWeight={60}
+      targetRepsMin={8}
+      targetRepsMax={12}
+      completedSets={[]}
+      adding={false}
+      onAdd={onAdd}
+      onLogSet={onLogSet}
+      onRemoveSet={onRemoveSet}
+      {...props}
+    />
+  )
+  const submit = () => fireEvent.submit(view.container.querySelector('form')!)
+  return { ...view, onLogSet, onRemoveSet, onAdd, submit }
+}
+
+const weight = () => screen.getByPlaceholderText('kg') as HTMLInputElement
+const reps = () => screen.getByPlaceholderText('reps') as HTMLInputElement
+
+describe('SetLogger', () => {
+  it('shows only the next set, filled with the plan targets', () => {
+    setup()
+    expect(screen.getByText('Set 1 of 3, aim for 8–12')).toBeInTheDocument()
+    expect(weight()).toHaveValue(60)
+    expect(reps()).toHaveValue(8)
   })
 
-  it('renders 3 empty set rows when targetSets=3 and 0 completed', () => {
-    render(<SetLogger {...baseProps} />)
-    expect(screen.getByText('Set 1')).toBeInTheDocument()
-    expect(screen.getByText('Set 2')).toBeInTheDocument()
-    expect(screen.getByText('Set 3')).toBeInTheDocument()
+  it('lists finished sets and starts the next one from what was just lifted', () => {
+    const { onLogSet, submit } = setup({ completedSets: done(1, 62.5, 10) })
+    expect(screen.getByText(/62\.5kg × 10 reps/)).toBeInTheDocument()
+    expect(screen.getByText(/Set 2 of 3/)).toBeInTheDocument()
+    submit()
+    expect(onLogSet).toHaveBeenCalledWith(2, 62.5, 10)
   })
 
-  it('renders completed sets and remaining empty rows', () => {
-    const completed: CompletedSet[] = [
-      { setNumber: 1, weightKg: 60, reps: 8, loggedAt: new Date() },
-    ]
-    render(<SetLogger {...baseProps} completedSets={completed} />)
-    expect(screen.getByText(/60kg/)).toBeInTheDocument()
-    expect(screen.getByText(/8 reps/)).toBeInTheDocument()
-    expect(screen.getByText('Set 2')).toBeInTheDocument()
-    expect(screen.getByText('Set 3')).toBeInTheDocument()
+  it('steps weight by 2.5 kg and reps by 1, never below zero', () => {
+    const { onLogSet, submit } = setup({ targetWeight: 20, targetRepsMin: 1 })
+    fireEvent.click(screen.getByRole('button', { name: 'Set 1 weight in kg: 2.5 more' }))
+    expect(weight()).toHaveValue(22.5)
+    const fewer = screen.getByRole('button', { name: 'Set 1 reps: 1 less' })
+    fireEvent.click(fewer)
+    fireEvent.click(fewer)
+    expect(reps()).toHaveValue(0)
+    submit()
+    expect(onLogSet).toHaveBeenCalledWith(1, 22.5, 0)
   })
 
-  it('shows "Set N · extra" label when beyond targetSets', () => {
-    const completed: CompletedSet[] = [
-      { setNumber: 1, weightKg: 60, reps: 8, loggedAt: new Date() },
-      { setNumber: 2, weightKg: 60, reps: 8, loggedAt: new Date() },
-      { setNumber: 3, weightKg: 60, reps: 8, loggedAt: new Date() },
-    ]
-    render(<SetLogger {...baseProps} completedSets={completed} />)
-    expect(screen.getByText('Set 4 · extra')).toBeInTheDocument()
+  it('accepts typed decimals, and a set without a weight', () => {
+    const { onLogSet, submit } = setup()
+    expect(weight()).toHaveAttribute('step', 'any')
+    fireEvent.change(weight(), { target: { value: '22.5' } })
+    submit()
+    expect(onLogSet).toHaveBeenLastCalledWith(1, 22.5, 8)
+    fireEvent.change(weight(), { target: { value: '' } })
+    submit()
+    expect(onLogSet).toHaveBeenLastCalledWith(1, null, 8)
   })
 
-  it('shows "Add Set" button always', () => {
-    render(<SetLogger {...baseProps} />)
-    expect(screen.getByText('Add Set')).toBeInTheDocument()
+  it('does not log a set with neither weight nor reps', () => {
+    const { onLogSet, submit } = setup({ targetWeight: null, targetRepsMin: null })
+    submit()
+    expect(onLogSet).not.toHaveBeenCalled()
   })
 
-  it('"Add Set" button is visible even when beyond target', () => {
-    const completed: CompletedSet[] = [
-      { setNumber: 1, weightKg: 60, reps: 8, loggedAt: new Date() },
-      { setNumber: 2, weightKg: 60, reps: 8, loggedAt: new Date() },
-      { setNumber: 3, weightKg: 60, reps: 8, loggedAt: new Date() },
-    ]
-    render(<SetLogger {...baseProps} completedSets={completed} />)
-    expect(screen.getByText('Add Set')).toBeInTheDocument()
+  it('offers an extra set once the planned ones are done', () => {
+    const { onAdd, container, unmount } = setup({ completedSets: done(3) })
+    expect(container.querySelector('form')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Add a set' }))
+    expect(onAdd).toHaveBeenCalledTimes(1)
+    unmount()
+
+    setup({ completedSets: done(3), adding: true })
+    expect(screen.getByText(/Set 4, extra/)).toBeInTheDocument()
   })
 
-  it('calls onLogSet with correct setNumber when confirming an input row', async () => {
-    const onLogSet = vi.fn()
-    const user = userEvent.setup()
-    render(
-      <SetLogger
-        {...baseProps}
-        completedSets={[{ setNumber: 1, weightKg: 60, reps: 8, loggedAt: new Date() }]}
-        onLogSet={onLogSet}
-      />
-    )
-
-    const set2Form = document.querySelector('[data-set-number="2"]')
-    expect(set2Form).toBeTruthy()
-    if (set2Form) {
-      const btn = set2Form.querySelector('button[type="submit"]')
-      expect(btn).toBeTruthy()
-      if (btn) await user.click(btn)
-    }
-
-    expect(onLogSet).toHaveBeenCalledWith(2, 60, 8)
-  })
-
-  it('shows weight and reps inputs for empty rows', () => {
-    render(<SetLogger {...baseProps} />)
-    const weightInputs = screen.getAllByPlaceholderText('kg')
-    const repsInputs = screen.getAllByPlaceholderText('reps')
-    expect(weightInputs.length).toBeGreaterThanOrEqual(3)
-    expect(repsInputs.length).toBeGreaterThanOrEqual(3)
-  })
-
-  it('pre-fills target weight for empty rows', () => {
-    render(<SetLogger {...baseProps} />)
-    const firstWeightInput = screen.getAllByPlaceholderText('kg')[0] as HTMLInputElement
-    expect(firstWeightInput.value).toBe('60')
-  })
-
-  it('pre-fills target repsMin for empty rows', () => {
-    render(<SetLogger {...baseProps} />)
-    const firstRepsInput = screen.getAllByPlaceholderText('reps')[0] as HTMLInputElement
-    expect(firstRepsInput.value).toBe('8')
-  })
-
-  it('adds a deletable extra input row when Add Set is clicked', () => {
-    const completed: CompletedSet[] = [
-      { setNumber: 1, weightKg: 60, reps: 8, loggedAt: new Date() },
-      { setNumber: 2, weightKg: 60, reps: 8, loggedAt: new Date() },
-      { setNumber: 3, weightKg: 60, reps: 8, loggedAt: new Date() },
-    ]
-    render(<SetLogger {...baseProps} completedSets={completed} />)
-    fireEvent.click(screen.getByText('Add Set'))
-    expect(screen.getByText(/Set 4/)).toBeInTheDocument()
-
-    const deleteBtn = screen.queryByLabelText('Remove set')
-    expect(deleteBtn).toBeTruthy()
-
-    fireEvent.click(deleteBtn!)
-    expect(screen.queryByLabelText('Remove set')).not.toBeInTheDocument()
+  it('removes a finished set', () => {
+    const { onRemoveSet } = setup({ completedSets: done(2) })
+    fireEvent.click(screen.getByRole('button', { name: 'Remove set 2' }))
+    expect(onRemoveSet).toHaveBeenCalledWith(2)
   })
 })

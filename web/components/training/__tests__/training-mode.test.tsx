@@ -98,7 +98,7 @@ function makeThreeExerciseDay(): PlanDay {
   ])
 }
 
-describe('TrainingMode — stacked exercises + persistence', () => {
+describe('TrainingMode — one exercise at a time + persistence', () => {
   const day = makeThreeExerciseDay()
   const baseProps = {
     planId: 'plan-1',
@@ -545,5 +545,38 @@ describe('TrainingMode — stacked exercises + persistence', () => {
     // Same request id, same revision — but not what was saved, so it stays.
     expect(vi.mocked(finishTrainingSession).mock.calls[0][0].revision).toBe(otherTab.revision)
     expect(storedSession()).toEqual(otherTab)
+  })
+
+  it('shows one exercise, moves on when its sets are done, and ends with Finish', () => {
+    const { container } = render(<TrainingMode {...baseProps} />)
+    expect(screen.getAllByPlaceholderText('kg')).toHaveLength(1)
+    expect(screen.getByRole('heading', { name: 'Bench Press' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Log set 1' })).toHaveAttribute('form')
+
+    for (let i = 0; i < 3; i++) logFirstExerciseSet(container, '22.5', '8')
+    expect(storedSession().exercises[0].completedSets[0].weightKg).toBe(22.5)
+    expect(container.querySelector('form')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Squat' }))
+    expect(screen.getByRole('heading', { name: 'Squat' })).toBeInTheDocument()
+    for (let i = 0; i < 3; i++) logFirstExerciseSet(container, '80', '8')
+    fireEvent.click(screen.getByRole('button', { name: 'Next: Deadlift' }))
+    logFirstExerciseSet(container, '100', '5')
+    expect(storedSession().exercises.map((e: any) => e.completedSets.length)).toEqual([3, 3, 1])
+
+    // Nothing left to log: Finish is the only main action, and there is one of it.
+    expect(screen.queryByRole('button', { name: /^(Log set|Next)/ })).not.toBeInTheDocument()
+    expect(screen.getAllByText('Finish Training')).toHaveLength(1)
+  })
+
+  it('jumps to another exercise and back without losing sets', () => {
+    const { container } = render(<TrainingMode {...baseProps} />)
+    logFirstExerciseSet(container, '70', '10')
+    fireEvent.click(screen.getByRole('button', { name: /Deadlift/ }))
+    logFirstExerciseSet(container, '100', '5')
+    expect(storedSession().exercises.map((e: any) => e.completedSets.length)).toEqual([1, 0, 1])
+    fireEvent.click(screen.getByRole('button', { name: /Bench Press.*1 of 3 done/ }))
+    expect(screen.getByText(/70kg/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Log set 2' })).toBeInTheDocument()
   })
 })
