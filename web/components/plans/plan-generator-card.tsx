@@ -60,15 +60,10 @@ export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardPr
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      className="glass glass-highlight relative overflow-hidden rounded-2xl p-5 sm:p-6"
+      className="glass glass-highlight relative rounded-2xl p-4 md:p-5"
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/10 blur-3xl"
-      />
-
       <header className="relative flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
           <Wand2 size={18} />
         </span>
         <div>
@@ -80,7 +75,7 @@ export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardPr
       </header>
 
       <div className="relative mt-4 flex flex-col gap-2 sm:flex-row">
-        <div className="flex flex-1 items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5 transition-shadow focus-within:border-primary/60">
+        <div className="flex flex-1 items-center gap-2 rounded-xl border border-border bg-card px-3 transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
           <Sparkles size={16} className="shrink-0 text-primary" aria-hidden />
           <input
             type="text"
@@ -91,14 +86,14 @@ export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardPr
             }}
             disabled={isPending}
             placeholder={t.plans.ai.placeholder}
-            className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/70 disabled:opacity-60"
+            className="h-11 min-w-0 flex-1 text-ellipsis bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm disabled:opacity-60"
           />
         </div>
         <button
           type="button"
           onClick={submit}
           disabled={isPending || !goal.trim()}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition-shadow hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-1.5 min-h-11 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isPending ? (
             <>
@@ -117,7 +112,7 @@ export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardPr
       <button
         type="button"
         onClick={onManual}
-        className="relative mt-3 text-xs font-medium text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
+        className="-mb-2 -ml-2 mt-1 h-10 rounded-lg px-2 text-xs font-medium text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
       >
         {t.plans.ai.orManual}
       </button>

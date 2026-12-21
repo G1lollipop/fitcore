@@ -13,8 +13,8 @@ interface TodayDietDetailsProps {
 }
 
 /**
- * Inline "today's detailed diet" list shown when the home overview card is
- * expanded. Reads the day nutrition query (`['nutrition', today]` +
+ * "Today's meals" list shown in the sheet the home overview card opens; the
+ * sheet does the scrolling. Reads the day nutrition query (`['nutrition', today]` +
  * `getNutritionByDate`), which the logging surfaces patch optimistically, and
  * renders the editable <MealTimeline>. On any edit/delete it invalidates that
  * key and lets the parent reconcile the dashboard rings.
@@ -40,15 +40,13 @@ export function TodayDietDetails({ userId, onDietChanged }: TodayDietDetailsProp
   }
 
   return (
-    <div className="max-h-[44vh] overflow-y-auto overflow-x-hidden rounded-xl pr-1">
-      <MealTimeline
-        logs={data?.dietLogs ?? []}
-        userId={userId}
-        onChange={() => {
-          void qc.invalidateQueries({ queryKey: nutritionKey })
-          onDietChanged?.()
-        }}
-      />
-    </div>
+    <MealTimeline
+      logs={data?.dietLogs ?? []}
+      userId={userId}
+      onChange={() => {
+        void qc.invalidateQueries({ queryKey: nutritionKey })
+        onDietChanged?.()
+      }}
+    />
   )
 }

@@ -173,7 +173,7 @@ export function QuickLogBar() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.18 }}
-                className="fixed inset-0 z-50 bg-foreground/10 backdrop-blur-md"
+                className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
               />
             </DialogPrimitive.Overlay>
 
@@ -184,8 +184,8 @@ export function QuickLogBar() {
                 exit={{ opacity: 0, y: 12, scale: 0.97 }}
                 transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                 className={cn(
-                  'fixed left-1/2 top-[18vh] z-50 w-[min(92vw,640px)] -translate-x-1/2',
-                  'glass-strong glass-highlight overflow-hidden rounded-2xl shadow-2xl shadow-foreground/20'
+                  'fixed left-1/2 top-[max(1rem+env(safe-area-inset-top),12dvh)] z-50 max-h-[calc(88dvh-1rem)] w-[min(92vw,640px)] -translate-x-1/2',
+                  'glass-strong overflow-y-auto rounded-2xl'
                 )}
               >
                 <DialogPrimitive.Title className="sr-only">
@@ -230,12 +230,12 @@ export function QuickLogBar() {
 
 function Header({ onClose, t }: { onClose: () => void; t: Dictionary }) {
   return (
-    <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
+    <div className="flex items-center justify-between border-b border-border/60 py-1.5 pl-4 pr-1.5">
       <div className="flex items-center gap-2">
         <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary">
           <Sparkles size={12} />
         </span>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        <p className="text-xs font-semibold text-muted-foreground">
           {t.logForm.quick.srTitle}
         </p>
       </div>
@@ -243,9 +243,9 @@ function Header({ onClose, t }: { onClose: () => void; t: Dictionary }) {
         type="button"
         onClick={onClose}
         aria-label={t.logForm.quick.close}
-        className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        className="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
       >
-        <X size={14} />
+        <X size={16} />
       </button>
     </div>
   )
@@ -280,8 +280,8 @@ function InputRow({
     <div className="relative px-4 pt-4 pb-3">
       <div
         className={cn(
-          'relative flex items-center gap-2 rounded-xl border bg-background px-3 py-2.5 transition-shadow',
-          'focus-within:border-primary/60 focus-within:shadow-[0_0_0_4px_rgba(0,0,0,0.04)]',
+          'relative flex items-center gap-1 rounded-xl border bg-card p-1 pl-3 transition-[border-color,box-shadow]',
+          'focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25',
           disabled ? 'opacity-60' : ''
         )}
       >
@@ -295,7 +295,7 @@ function InputRow({
           onKeyDown={onKeyDown}
           disabled={disabled}
           placeholder={listening ? t.logForm.quick.micListening : t.logForm.quick.placeholder}
-          className="flex-1 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground/70"
+          className="h-10 min-w-0 flex-1 text-ellipsis bg-transparent px-1 text-base text-foreground outline-none placeholder:text-muted-foreground"
         />
         {micSupported && onToggleMic && (
           <button
@@ -305,13 +305,13 @@ function InputRow({
             aria-label={listening ? t.logForm.quick.micStop : t.logForm.quick.micStart}
             aria-pressed={listening}
             className={cn(
-              'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors',
+              'inline-flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors',
               listening
                 ? 'bg-destructive/15 text-destructive'
                 : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
             )}
           >
-            <Mic size={15} className={listening ? 'animate-pulse' : undefined} />
+            <Mic size={18} className={listening ? 'animate-pulse' : undefined} />
           </button>
         )}
         <button
@@ -319,7 +319,7 @@ function InputRow({
           onClick={onSubmit}
           disabled={disabled || !value.trim()}
           className={cn(
-            'inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium transition-all',
+            'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors',
             value.trim()
               ? 'bg-primary text-primary-foreground hover:bg-primary/90'
               : 'bg-secondary text-muted-foreground'
@@ -341,7 +341,7 @@ interface BodyProps {
 
 function Body({ recents, onPick, t }: BodyProps) {
   return (
-    <div className="px-4 pb-4 min-h-[148px]">
+    <div className="px-4 pb-4">
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
         {recents.length > 0 ? (
           <Section title={t.logForm.quick.recentTitle}>
@@ -352,7 +352,7 @@ function Body({ recents, onPick, t }: BodyProps) {
             <ChipRow items={t.logForm.quick.suggestions} onPick={onPick} />
           </Section>
         )}
-        <p className="pt-1 text-[11px] text-muted-foreground">{t.logForm.quick.hint}</p>
+        <p className="pt-1 text-xs text-muted-foreground">{t.logForm.quick.hint}</p>
       </motion.div>
     </div>
   )
@@ -361,7 +361,7 @@ function Body({ recents, onPick, t }: BodyProps) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+      <p className="mb-2 text-xs font-semibold text-muted-foreground">
         {title}
       </p>
       {children}
@@ -377,7 +377,7 @@ function ChipRow({ items, onPick }: { items: readonly string[]; onPick: (s: stri
           key={s}
           type="button"
           onClick={() => onPick(s)}
-          className="inline-flex items-center rounded-full border border-border bg-background px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-foreground"
+          className="inline-flex min-h-9 items-center rounded-full bg-secondary/70 px-3 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
           {s}
         </button>
@@ -388,7 +388,8 @@ function ChipRow({ items, onPick }: { items: readonly string[]; onPick: (s: stri
 
 function Footer({ t }: { t: Dictionary }) {
   return (
-    <div className="flex items-center justify-between border-t border-border/60 bg-secondary/30 px-4 py-2.5 text-[11px] text-muted-foreground">
+    // Keyboard hints: only useful where there is a keyboard.
+    <div className="hidden items-center justify-between border-t border-border/60 bg-secondary/30 px-4 py-2.5 text-xs text-muted-foreground can-hover:flex">
       <div className="flex items-center gap-3">
         <span className="inline-flex items-center gap-1">
           <Kbd>↵</Kbd> {t.logForm.quick.footerSubmit}
@@ -406,7 +407,7 @@ function Footer({ t }: { t: Dictionary }) {
 
 function Kbd({ children }: { children: React.ReactNode }) {
   return (
-    <kbd className="inline-flex h-4 min-w-[1.1rem] items-center justify-center rounded border border-border bg-background px-1 text-[10px] font-medium text-foreground">
+    <kbd className="inline-flex h-4 min-w-[1.1rem] items-center justify-center rounded border border-border bg-background px-1 text-[11px] font-medium text-foreground">
       {children}
     </kbd>
   )

@@ -526,7 +526,7 @@ export function MealPhotoUpload({ onSuccess }: Props) {
             </div>
           )}
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter>
             <Button variant="outline" onClick={() => closeReview()} disabled={saving}>
               {t.logForm.photo.cancel}
             </Button>

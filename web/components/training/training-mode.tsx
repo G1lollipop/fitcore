@@ -179,42 +179,44 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-      className="fixed inset-0 z-50 flex flex-col bg-background"
+      className="fixed inset-0 z-50 flex flex-col bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
     >
       {/* ── Header ── */}
-      <div className="flex items-center justify-between px-4 pt-4 pb-2">
-        <button
-          onClick={onClose}
-          className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft size={16} />
-          {t.training.mode.back}
-        </button>
-        <div className="flex items-center gap-2">
-          <Dumbbell size={16} className="text-primary" />
-          <span className="text-sm font-medium text-foreground">{session.dayName}</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-sm tabular-nums text-muted-foreground">
-            {formatElapsed(elapsed)}
-          </span>
+      <div className="shrink-0 border-b border-border bg-card">
+        <div className="mx-auto flex h-14 w-full max-w-[44rem] items-center justify-between gap-2 px-2">
           <button
-            onClick={handleDiscard}
-            className="text-sm font-medium text-destructive/80 hover:text-destructive"
+            onClick={onClose}
+            className="flex h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-medium text-muted-foreground hover:text-foreground"
           >
-            {t.training.mode.exit}
+            <ArrowLeft size={16} />
+            {t.training.mode.back}
           </button>
+          <div className="flex min-w-0 items-center gap-2">
+            <Dumbbell size={16} className="shrink-0 text-primary" />
+            <span className="truncate text-sm font-semibold text-foreground">{session.dayName}</span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <span className="text-sm tabular-nums text-muted-foreground">
+              {formatElapsed(elapsed)}
+            </span>
+            <button
+              onClick={handleDiscard}
+              className="h-11 rounded-lg px-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
+            >
+              {t.training.mode.exit}
+            </button>
+          </div>
         </div>
       </div>
 
       {/* ── All exercises stacked vertically (scrollable) ── */}
-      <div className="flex-1 overflow-y-auto px-4 pb-4">
-        <div className="space-y-6">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
+        <div className="mx-auto w-full max-w-2xl space-y-7">
           {session.exercises.map((ex, idx) => (
             <div key={idx}>
-              <h2 className="font-display text-lg text-foreground">{ex.exercise.name}</h2>
+              <h2 className="font-display text-lg font-semibold text-foreground">{ex.exercise.name}</h2>
 
-              <div className="mt-2">
+              <div className="mt-1">
                 <SetLogger
                   exerciseName={ex.exercise.name}
                   targetSets={ex.exercise.sets ?? 1}
@@ -238,9 +240,9 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="shrink-0 px-4 pb-2"
+            className="mx-auto w-full max-w-[44rem] shrink-0 px-4 pb-2"
           >
-            <div className="rounded-xl border border-primary/20 bg-primary/10 px-3 py-2">
+            <div className="rounded-xl border border-primary/20 bg-primary/8 py-1 pl-3 pr-1">
               <RestTimer onSkip={handleRestComplete} onComplete={handleRestComplete} />
             </div>
           </motion.div>
@@ -248,7 +250,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
       </AnimatePresence>
 
       {/* ── Finish footer ── */}
-      <div className="shrink-0 px-4 pb-6 pt-2">
+      <div className="mx-auto w-full max-w-[44rem] shrink-0 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {saveError && (
           <p role="alert" className="mb-2 text-center text-xs font-medium text-destructive">
             {saveError === 'conflict' ? t.training.mode.saveConflict : t.training.mode.saveFailed}
@@ -257,7 +259,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
         <button
           onClick={handleFinish}
           disabled={saving}
-          className="w-full rounded-xl bg-primary py-3 text-center text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60"
+          className="w-full min-h-12 rounded-xl bg-primary text-center text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60"
         >
           {saving ? (
             <span className="inline-flex items-center gap-2">

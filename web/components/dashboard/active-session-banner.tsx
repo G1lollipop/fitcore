@@ -41,8 +41,8 @@ export function ActiveSessionBanner({ startedAt, dayName, onResume }: ActiveSess
         <Dumbbell size={18} className="text-primary" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold text-foreground">{t.training.mode.inProgress}</p>
-        <p className="truncate text-[11px] text-muted-foreground">{dayName}</p>
+        <p className="text-sm font-semibold text-foreground">{t.training.mode.inProgress}</p>
+        <p className="truncate text-xs text-muted-foreground">{dayName}</p>
       </div>
       <span className="shrink-0 text-sm font-semibold tabular-nums text-primary">
         {formatElapsed(elapsed)}

@@ -44,45 +44,40 @@ export function TodayMetrics({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1], delay: 0.05 }}
-      className="flex h-full flex-col justify-center gap-2 md:gap-3"
+      className="flex flex-col gap-3"
     >
       {macros.map(({ label, value, goal, color }) => {
         const pct = goal && goal > 0 ? Math.min((value / goal) * 100, 100) : 0
         const overGoal = goal > 0 && value > goal
         return (
-          // On a phone the column is too narrow for label | bar | value in one
-          // row (the bar shrank to a sliver), so the bar gets its own line
-          // under the label and value; from md up they share one row.
-          <div key={label} className="flex flex-wrap items-center gap-x-2 gap-y-1 md:flex-nowrap">
-            <span className="order-1 min-w-0 flex-1 text-[10px] font-semibold tracking-wide uppercase text-muted-foreground/80 md:w-14 md:flex-none md:shrink-0">
+          // The column is too narrow for label | bar | value in one row, so the
+          // bar gets its own line under the label and value.
+          <div key={label} className="flex flex-wrap items-baseline gap-x-2 gap-y-1.5">
+            <span className="order-1 min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">
               {label}
             </span>
-            <div className="relative order-3 h-2 basis-full rounded-full bg-secondary/60 overflow-hidden shadow-inner md:order-2 md:h-3 md:flex-1 md:basis-auto">
-              {/* The colours are CSS variables, so transparency goes through
-                  color-mix: appending hex alpha ("var(--chart-1)88") is
-                  invalid CSS and drops the whole fill. */}
+            <div className="relative order-3 h-1.5 basis-full overflow-hidden rounded-full bg-secondary">
               <div
                 className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-500"
                 style={{
-                  background: `linear-gradient(to right, ${color}, color-mix(in oklch, ${color} 55%, transparent))`,
+                  backgroundColor: color,
                   width: `${pct}%`,
-                  boxShadow: `0 0 6px color-mix(in oklch, ${color} 25%, transparent)`,
                 }}
               />
               {overGoal && (
                 <div
-                  className="absolute inset-y-0 right-0 rounded-r-full bg-destructive/60"
+                  className="absolute inset-y-0 right-0 rounded-r-full bg-destructive"
                   style={{ left: `${(goal / value) * 100}%` }}
                 />
               )}
             </div>
             <span
-              className={`order-2 text-[10px] tabular-nums text-right font-medium md:order-3 md:w-14 ${
-                overGoal ? 'text-destructive' : 'text-muted-foreground'
+              className={`order-2 text-right text-xs font-semibold tabular-nums ${
+                overGoal ? 'text-destructive' : 'text-foreground'
               }`}
             >
               {value}
-              <span className="text-[9px] font-normal text-muted-foreground/60">
+              <span className="text-[11px] font-normal text-muted-foreground">
                 /{goal ?? '—'}g
               </span>
             </span>

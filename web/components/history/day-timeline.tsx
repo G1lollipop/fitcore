@@ -118,21 +118,21 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
   // Manual entry for the day being viewed — the only way to back-date an
   // entry or to log a workout by hand (Quick Log always logs to today).
   const addBar = userId ? (
-    <div className="mb-2 flex items-center justify-end gap-1.5">
+    <div className="mb-2 flex items-center justify-end gap-2">
       <button
         type="button"
         onClick={() => setAdding('diet')}
-        className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card/60 px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+        className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-secondary md:h-8"
       >
-        <Plus size={11} />
+        <Plus size={13} />
         Food
       </button>
       <button
         type="button"
         onClick={() => setAdding('workout')}
-        className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-card/60 px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+        className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-secondary md:h-8"
       >
-        <Plus size={11} />
+        <Plus size={13} />
         Workout
       </button>
     </div>
@@ -196,7 +196,7 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
               <React.Fragment key={item.kind === 'diet' ? `d-${item.data.id}` : `w-${item.data.id}`}>
                 {isNewSlot && (
                   <div className="flex items-center gap-2 pb-1 pt-2 first:pt-0">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <span className="text-xs font-semibold text-muted-foreground">
                       {slot === 'workout'
                         ? `${SLOT_EMOJI.workout} ${t.nutrition.workoutsHeading}`
                         : `${SLOT_EMOJI[slot]} ${t.nutrition.meals[slot]}`}
@@ -209,16 +209,16 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, height: 0 }}
                   transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                  className="group flex items-center gap-2 rounded-lg border border-border/50 bg-card/60 px-2 py-2"
+                  className="group flex min-h-14 items-center gap-2.5 rounded-xl border border-border/70 bg-card py-1.5 pl-2.5 pr-1.5"
                 >
                   {item.kind === 'diet' ? (
                     <>
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                        <UtensilsCrossed size={13} />
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <UtensilsCrossed size={15} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-medium text-foreground">{item.data.food_name}</p>
-                        <p className="text-[10px] text-muted-foreground tabular-nums">
+                        <p className="truncate text-sm font-medium text-foreground">{item.data.food_name}</p>
+                        <p className="text-xs text-muted-foreground tabular-nums">
                           {item.data.pending ? t.logForm.quick.homeSubmitting : `${item.data.calories} kcal`}
                           {!item.data.pending && item.data.protein != null ? ` · P${item.data.protein}` : ''}
                           {!item.data.pending && item.data.carbs != null ? ` · C${item.data.carbs}` : ''}
@@ -228,12 +228,12 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
                     </>
                   ) : (
                     <>
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-chart-1/10 text-chart-1">
-                        <Dumbbell size={13} />
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-chart-3/15 text-chart-3">
+                        <Dumbbell size={15} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-medium text-foreground">{item.data.workout_name}</p>
-                        <p className="text-[10px] text-muted-foreground tabular-nums">
+                        <p className="truncate text-sm font-medium text-foreground">{item.data.workout_name}</p>
+                        <p className="text-xs text-muted-foreground tabular-nums">
                           {workoutSummary(item.data)}
                         </p>
                       </div>
@@ -241,15 +241,16 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
                   )}
                   {/* A Quick Log entry still being parsed has no row to edit yet. */}
                   {userId && !(item.kind === 'diet' && item.data.pending) && (
-                    // Always visible on touch screens, which have no hover.
-                    <div className="flex shrink-0 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                    // Hidden until hover only for a real mouse: touch screens of any
+                    // width (tablets included) have no hover.
+                    <div className="flex shrink-0 transition-opacity can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100">
                       <button
                         type="button"
                         onClick={() => item.kind === 'diet' ? setEditingDiet(item.data) : setEditingWorkout(item.data)}
-                        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                        className="flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-primary"
                         aria-label="Edit"
                       >
-                        <Pencil size={12} />
+                        <Pencil size={15} />
                       </button>
                       {(() => {
                         const key = `${item.kind}-${item.data.id}`
@@ -268,12 +269,12 @@ export function DayTimeline({ dateStr, userId, dietData, workoutLogs, onChange }
                             }}
                             className={
                               armed
-                                ? 'flex h-8 items-center justify-center gap-1 rounded-md bg-destructive px-2 text-[11px] font-medium text-white'
-                                : 'flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive'
+                                ? 'flex h-10 items-center justify-center gap-1 rounded-lg bg-destructive px-2.5 text-xs font-medium text-white'
+                                : 'flex size-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive'
                             }
                             aria-label={armed ? 'Tap again to delete' : 'Delete'}
                           >
-                            <Trash2 size={12} />
+                            <Trash2 size={15} />
                             {armed && 'Delete?'}
                           </button>
                         )

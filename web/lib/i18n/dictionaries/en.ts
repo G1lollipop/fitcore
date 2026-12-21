@@ -157,7 +157,6 @@ export const en = {
       weekLabel: (month: string, week: number) => `${month}, Week ${week}`,
     },
     targets: {
-      label: 'Daily targets',
       edit: 'Edit targets',
       title: 'Nutrition targets',
       subtitle: 'Your daily calorie and macro goals',

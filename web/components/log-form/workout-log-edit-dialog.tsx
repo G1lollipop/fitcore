@@ -232,7 +232,7 @@ export function WorkoutLogEditDialog({
           </div>
         )}
 
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={saving}>
             {t.common.cancel}
           </Button>

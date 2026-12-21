@@ -52,14 +52,14 @@ export function TodayPlanCard({
         <button
           type="button"
           onClick={onCreate}
-          className="flex w-full items-center gap-3 text-left"
+          className="-m-1.5 flex min-h-11 w-[calc(100%+0.75rem)] items-center gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-secondary/60"
         >
           <Badge tone="muted">
             <Dumbbell size={14} />
           </Badge>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-foreground">{t.dashboard.todayPlan.noPlanTitle}</p>
-            <p className="truncate text-[11px] text-muted-foreground">{t.dashboard.todayPlan.noPlanCta}</p>
+            <p className="truncate text-xs text-muted-foreground">{t.dashboard.todayPlan.noPlanCta}</p>
           </div>
           <ChevronRight size={16} className="shrink-0 text-muted-foreground" />
         </button>
@@ -74,7 +74,7 @@ export function TodayPlanCard({
         <button
           type="button"
           onClick={onExpand}
-          className="flex w-full items-center gap-3 text-left"
+          className="-m-1.5 flex min-h-11 w-[calc(100%+0.75rem)] items-center gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-secondary/60"
         >
           <Badge tone="accent">
             <Coffee size={14} />
@@ -83,12 +83,12 @@ export function TodayPlanCard({
             <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
               <span className="shrink-0">{t.dashboard.todayPlan.restTitle}</span>
               {info.plan?.name && (
-                <span className="truncate text-[11px] font-normal text-muted-foreground">
+                <span className="truncate text-xs font-normal text-muted-foreground">
                   · {info.plan.name}
                 </span>
               )}
             </p>
-            <p className="truncate text-[11px] text-muted-foreground">{t.dashboard.todayPlan.restCopy}</p>
+            <p className="truncate text-xs text-muted-foreground">{t.dashboard.todayPlan.restCopy}</p>
           </div>
           <ChevronRight size={16} className="shrink-0 text-muted-foreground" />
         </button>
@@ -106,7 +106,7 @@ export function TodayPlanCard({
       <button
         type="button"
         onClick={onExpand}
-        className="flex w-full items-start gap-3 text-left"
+        className="-m-1.5 flex w-[calc(100%+0.75rem)] flex-1 items-start gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-secondary/60"
       >
         <Badge tone="primary">
           <Dumbbell size={14} />
@@ -115,24 +115,24 @@ export function TodayPlanCard({
           <div className="flex items-center justify-between gap-2">
             <p className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground">
               <span className="truncate">{dayName}</span>
-              <span className="shrink-0 text-[11px] font-normal text-muted-foreground">
+              <span className="shrink-0 text-xs font-normal text-muted-foreground">
                 · {t.dashboard.todayPlan.exercisesN(exercises.length)}
               </span>
             </p>
-            <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-muted-foreground">
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-muted-foreground">
               {t.dashboard.todayPlan.viewWeek}
               <ChevronRight size={14} />
             </span>
           </div>
 
           {exercises.length > 0 && (
-            <ul className="mt-1.5 space-y-0.5">
+            <ul className="mt-2 space-y-1 short-phone:hidden">
               {visibleExercises.map((exercise) => (
                 <li key={exercise.id} className="flex items-center justify-between gap-2">
-                  <span className="truncate text-[11px] text-muted-foreground">
+                  <span className="truncate text-xs text-muted-foreground">
                     {exercise.exerciseName}
                   </span>
-                  <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/80">
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                     {exercise.sets != null && `${exercise.sets}×`}
                     {exercise.repsMin != null &&
                       `${exercise.repsMin}${exercise.repsMax != null && exercise.repsMax !== exercise.repsMin ? `-${exercise.repsMax}` : ''}`}
@@ -140,50 +140,42 @@ export function TodayPlanCard({
                 </li>
               ))}
               {overflowCount > 0 && (
-                <li className="text-[11px] font-medium text-primary">
+                <li className="text-xs font-medium text-primary">
                   {t.dashboard.todayPlan.moreExercises(overflowCount)}
                 </li>
               )}
             </ul>
           )}
 
-          {onStartTraining && (
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={(e) => {
-                e.stopPropagation()
-                onStartTraining()
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault()
-                  e.stopPropagation()
-                  onStartTraining()
-                }
-              }}
-              className={cn(
-                'mt-3 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition-colors cursor-pointer',
-                doneToday
-                  ? 'border border-primary/40 bg-primary/10 text-primary hover:bg-primary/15'
-                  : 'bg-primary text-primary-foreground hover:bg-primary/90'
-              )}
-            >
-              {doneToday ? (
-                <>
-                  <Check size={16} />
-                  Done today · Train again
-                </>
-              ) : (
-                <>
-                  <Play size={16} />
-                  Start Training
-                </>
-              )}
-            </div>
-          )}
         </div>
       </button>
+
+      {/* A sibling of the card button, not a child: nested controls are invalid
+          HTML and screen readers skip the inner one. */}
+      {onStartTraining && (
+        <button
+          type="button"
+          onClick={onStartTraining}
+          className={cn(
+            'mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors',
+            doneToday
+              ? 'border border-primary/40 bg-primary/10 text-primary hover:bg-primary/15'
+              : 'bg-primary text-primary-foreground hover:bg-primary/90'
+          )}
+        >
+          {doneToday ? (
+            <>
+              <Check size={16} />
+              Done today · Train again
+            </>
+          ) : (
+            <>
+              <Play size={16} />
+              Start Training
+            </>
+          )}
+        </button>
+      )}
     </Shell>
   )
 }
@@ -192,7 +184,7 @@ function Shell({ children, className }: { children: React.ReactNode; className?:
   return (
     <section
       className={cn(
-        'glass glass-highlight relative overflow-hidden rounded-2xl p-3',
+        'glass glass-highlight relative flex flex-col justify-center overflow-hidden rounded-2xl p-3.5 md:p-5',
         className
       )}
     >
@@ -206,7 +198,7 @@ function Badge({ tone, children }: { tone: 'primary' | 'accent' | 'muted'; child
     tone === 'primary'
       ? 'bg-primary/15 text-primary'
       : tone === 'accent'
-        ? 'bg-accent/20 text-accent-foreground'
+        ? 'bg-accent/20 text-foreground'
         : 'bg-secondary text-muted-foreground'
   return (
     <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl', toneClass)}>

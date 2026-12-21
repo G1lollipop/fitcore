@@ -59,15 +59,15 @@ export function WeeklySummaryBar({
   }, [dietWeekData, workoutWeekData, todayStr])
 
   return (
-    <div className="glass glass-highlight rounded-2xl p-2.5">
+    <div className="glass glass-highlight shrink-0 rounded-2xl py-1.5 pl-3.5 pr-1.5">
       <div className="flex items-center justify-between">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
-          <span className="font-medium text-foreground">This week</span>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
+          <span className="font-semibold text-foreground">This week</span>
           <span>{totals.kcal.toLocaleString()} kcal</span>
           <span>{totals.workouts} workouts</span>
           <span>{totals.minutes} min</span>
           {totals.streak > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
               🔥 {totals.streak}d streak
             </span>
           )}
@@ -76,7 +76,7 @@ export function WeeklySummaryBar({
           <button
             type="button"
             onClick={onOpenTrends}
-            className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-primary transition-colors hover:bg-primary/10 md:h-9"
           >
             <TrendingUp size={13} />
             Trends

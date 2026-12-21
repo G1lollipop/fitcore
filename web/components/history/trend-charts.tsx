@@ -88,7 +88,7 @@ function ChartLegend({ items }: { items: Array<{ color: string; label: string; d
   return (
     <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1">
       {items.map((item) => (
-        <span key={item.label} className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
+        <span key={item.label} className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
           {item.dashed ? (
             <span className="h-0 w-3 border-t-2 border-dashed" style={{ borderColor: item.color }} aria-hidden />
           ) : (
@@ -111,8 +111,8 @@ export function TrendCharts({ dietWeekData, workoutWeekData, todayStr }: TrendCh
   return (
     <div className="space-y-4">
       {/* Calories trend */}
-      <div className="rounded-2xl border border-border/50 bg-card/40 p-3">
-        <p className="mb-2 text-xs font-medium text-muted-foreground">
+      <div className="rounded-2xl border border-border/70 bg-card p-3.5">
+        <p className="mb-2 text-sm font-medium text-foreground">
           {t.history.last7Days} · {t.history.caloriesTrend}
         </p>
         <ChartLegend
@@ -125,8 +125,8 @@ export function TrendCharts({ dietWeekData, workoutWeekData, todayStr }: TrendCh
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={dietData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
               <CartesianGrid stroke="var(--border)" vertical={false} strokeDasharray="3 3" />
-              <XAxis dataKey="label" interval={0} tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} axisLine={false} tickLine={false} />
+              <XAxis dataKey="label" interval={0} tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} axisLine={false} tickLine={false} />
               <Tooltip
                 cursor={{ fill: 'var(--muted)', opacity: 0.3 }}
                 contentStyle={{
@@ -156,8 +156,8 @@ export function TrendCharts({ dietWeekData, workoutWeekData, todayStr }: TrendCh
       </div>
 
       {/* Macros trend */}
-      <div className="rounded-2xl border border-border/50 bg-card/40 p-3">
-        <p className="mb-2 text-xs font-medium text-muted-foreground">
+      <div className="rounded-2xl border border-border/70 bg-card p-3.5">
+        <p className="mb-2 text-sm font-medium text-foreground">
           {t.history.last7Days} · {t.history.macroTrend}
         </p>
         <ChartLegend
@@ -171,8 +171,8 @@ export function TrendCharts({ dietWeekData, workoutWeekData, todayStr }: TrendCh
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={dietData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
               <CartesianGrid stroke="var(--border)" vertical={false} strokeDasharray="3 3" />
-              <XAxis dataKey="label" interval={0} tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} axisLine={false} tickLine={false} />
+              <XAxis dataKey="label" interval={0} tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} axisLine={false} tickLine={false} />
               <Tooltip
                 cursor={{ fill: 'var(--muted)', opacity: 0.3 }}
                 contentStyle={{
@@ -193,8 +193,8 @@ export function TrendCharts({ dietWeekData, workoutWeekData, todayStr }: TrendCh
       </div>
 
       {/* Workout trend */}
-      <div className="rounded-2xl border border-border/50 bg-card/40 p-3">
-        <p className="mb-2 text-xs font-medium text-muted-foreground">
+      <div className="rounded-2xl border border-border/70 bg-card p-3.5">
+        <p className="mb-2 text-sm font-medium text-foreground">
           {t.history.last7Days} · {t.history.workoutTrend}
         </p>
         <ChartLegend
@@ -207,9 +207,9 @@ export function TrendCharts({ dietWeekData, workoutWeekData, todayStr }: TrendCh
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={workoutData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
               <CartesianGrid stroke="var(--border)" vertical={false} strokeDasharray="3 3" />
-              <XAxis dataKey="label" interval={0} tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} axisLine={false} tickLine={false} />
-              <YAxis yAxisId="left" tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} axisLine={false} tickLine={false} />
-              <YAxis yAxisId="right" orientation="right" tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }} axisLine={false} tickLine={false} />
+              <XAxis dataKey="label" interval={0} tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis yAxisId="left" tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis yAxisId="right" orientation="right" tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} axisLine={false} tickLine={false} />
               <Tooltip
                 cursor={{ fill: 'var(--muted)', opacity: 0.3 }}
                 contentStyle={{

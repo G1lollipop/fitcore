@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useId } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -161,26 +161,24 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     }
   }
 
-  const progress = (currentStep / TOTAL_STEPS) * 100
-
   const stepIcons = [User, Ruler, Sparkles]
   const stepTitles = t.onboarding.steps
 
   if (isLoadingSettings) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-dvh flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <div className="flex-1 flex items-center justify-center p-4 md:p-8">
+    <div className="min-h-dvh flex flex-col">
+      <div className="flex-1 flex items-center justify-center px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:p-8">
         <div className="w-full max-w-lg">
-          <div className="text-center mb-8">
+          <div className="text-center mb-6">
             <div className="flex items-center justify-center gap-2 mb-4">
-              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-primary shadow-lg shadow-primary/30">
+              <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-primary">
                 <Zap className="w-5 h-5 text-primary-foreground" strokeWidth={2.5} />
               </div>
               <span className="font-bold text-xl tracking-tight text-foreground">FitCore</span>
@@ -196,7 +194,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
           </div>
 
           <div className="mb-6">
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between">
               {stepTitles.map((title, index) => {
                 const Icon = stepIcons[index]
                 const stepNum = index + 1
@@ -206,11 +204,11 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                 return (
                   <div
                     key={stepNum}
-                    className="flex items-center gap-2"
+                    className={cn("flex items-center gap-2", index < stepTitles.length - 1 && "flex-1 pr-2")}
                   >
                     <div
                       className={cn(
-                        "flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium transition-all",
+                        "flex shrink-0 items-center justify-center w-8 h-8 rounded-full text-sm font-medium transition-all",
                         isActive && "bg-primary text-primary-foreground",
                         isCompleted && "bg-primary/20 text-primary",
                         !isActive && !isCompleted && "bg-secondary text-muted-foreground"
@@ -225,21 +223,19 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                       )}
                     </div>
                     {index < stepTitles.length - 1 && (
-                      <div
-                        className={cn(
-                          "w-16 h-0.5 rounded-full transition-all",
-                          currentStep > stepNum ? "bg-primary" : "bg-secondary"
-                        )}
+                      <Progress
+                        aria-hidden
+                        value={currentStep > stepNum ? 100 : 0}
+                        className="h-0.5 flex-1"
                       />
                     )}
                   </div>
                 )
               })}
             </div>
-            <Progress value={progress} className="h-1.5" />
           </div>
 
-          <div className="glass-strong glass-highlight rounded-2xl p-6 md:p-8">
+          <div className="glass-strong glass-highlight rounded-2xl p-5 md:p-8">
             {currentStep === 1 && (
               <div className="space-y-6">
                 <div className="text-center mb-6">
@@ -255,12 +251,13 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                         <button
                           key={option.value}
                           type="button"
+                          aria-pressed={formData.gender === option.value}
                           onClick={() => updateFormData("gender", option.value)}
                           className={cn(
-                            "flex items-center gap-3 p-4 rounded-xl border-2 transition-all",
+                            "flex items-center gap-3 px-4 py-3 rounded-xl border transition-colors",
                             formData.gender === option.value
-                              ? "border-primary bg-primary/10 text-foreground"
-                              : "border-border bg-secondary/50 text-muted-foreground hover:border-primary/50"
+                              ? "border-primary bg-primary/8 text-foreground ring-1 ring-primary"
+                              : "border-border bg-card text-muted-foreground hover:border-primary/50"
                           )}
                         >
                           <span className="text-2xl">{option.icon}</span>
@@ -319,12 +316,13 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                     <button
                       key={option.value}
                       type="button"
+                      aria-pressed={formData.activityLevel === option.value}
                       onClick={() => updateFormData("activityLevel", option.value as OnboardingFormState["activityLevel"])}
                       className={cn(
-                        "w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left",
+                        "w-full flex items-center gap-4 px-4 py-3 rounded-xl border transition-colors text-left",
                         formData.activityLevel === option.value
-                          ? "border-primary bg-primary/10 text-foreground"
-                          : "border-border bg-secondary/50 text-muted-foreground hover:border-primary/50"
+                          ? "border-primary bg-primary/8 text-foreground ring-1 ring-primary"
+                          : "border-border bg-card text-muted-foreground hover:border-primary/50"
                       )}
                     >
                       <span className="text-2xl">{option.icon}</span>
@@ -349,14 +347,14 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                     <span className="text-muted-foreground">{t.onboarding.calculating}</span>
                   </div>
                 ) : recommendation ? (
-                  <div className="mt-6 p-4 rounded-xl bg-gradient-to-br from-primary/10 to-accent/10 border border-primary/20">
+                  <div className="mt-6 p-4 rounded-xl bg-primary/8 border border-primary/20">
                     <div className="flex items-center gap-2 mb-4">
                       <Sparkles className="w-5 h-5 text-primary" />
                       <span className="font-bold text-foreground">{t.onboarding.aiTargetTitle}</span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-3 mb-4">
-                      <div className="bg-card/80 rounded-lg p-3 text-center">
+                      <div className="bg-card rounded-lg p-3 text-center">
                         <div className="flex items-center justify-center gap-1 mb-1">
                           <Flame className="w-4 h-4 text-primary" />
                           <span className="text-xs text-muted-foreground">{t.onboarding.dailyCalories}</span>
@@ -365,27 +363,27 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                         <div className="text-xs text-muted-foreground">kcal</div>
                       </div>
 
-                      <div className="bg-card/80 rounded-lg p-3 text-center">
+                      <div className="bg-card rounded-lg p-3 text-center">
                         <div className="flex items-center justify-center gap-1 mb-1">
-                          <Beef className="w-4 h-4 text-red-400" />
+                          <Beef className="w-4 h-4 text-chart-1" />
                           <span className="text-xs text-muted-foreground">{t.onboarding.protein}</span>
                         </div>
                         <div className="text-xl font-bold text-foreground">{recommendation.targetProtein}g</div>
                         <div className="text-xs text-muted-foreground">{t.onboarding.dailyTarget}</div>
                       </div>
 
-                      <div className="bg-card/80 rounded-lg p-3 text-center">
+                      <div className="bg-card rounded-lg p-3 text-center">
                         <div className="flex items-center justify-center gap-1 mb-1">
-                          <Wheat className="w-4 h-4 text-amber-400" />
+                          <Wheat className="w-4 h-4 text-chart-2" />
                           <span className="text-xs text-muted-foreground">{t.onboarding.carbs}</span>
                         </div>
                         <div className="text-xl font-bold text-foreground">{recommendation.targetCarbs}g</div>
                         <div className="text-xs text-muted-foreground">{t.onboarding.dailyTarget}</div>
                       </div>
 
-                      <div className="bg-card/80 rounded-lg p-3 text-center">
+                      <div className="bg-card rounded-lg p-3 text-center">
                         <div className="flex items-center justify-center gap-1 mb-1">
-                          <Droplet className="w-4 h-4 text-yellow-400" />
+                          <Droplet className="w-4 h-4 text-chart-3" />
                           <span className="text-xs text-muted-foreground">{t.onboarding.fat}</span>
                         </div>
                         <div className="text-xl font-bold text-foreground">{recommendation.targetFat}g</div>
@@ -393,7 +391,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                       </div>
                     </div>
 
-                    <div className="bg-card/60 rounded-lg p-3">
+                    <div className="bg-card rounded-lg p-3">
                       <p className="text-sm text-muted-foreground leading-relaxed">
                         {recommendation.aiAdvice}
                       </p>
@@ -408,7 +406,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
               </div>
             )}
 
-            <div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
+            <div className="flex items-center justify-between mt-6 pt-5 border-t border-border">
               <Button
                 variant="ghost"
                 onClick={handleBack}
@@ -464,11 +462,13 @@ function NumberField({
   placeholder: string
   unit?: string
 }) {
+  const id = useId()
   return (
     <div>
-      <label className="text-sm font-medium text-foreground mb-2 block">{label}</label>
+      <label htmlFor={id} className="text-sm font-medium text-foreground mb-2 block">{label}</label>
       <div className="relative">
         <Input
+          id={id}
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
@@ -478,7 +478,7 @@ function NumberField({
             onChange(digits)
           }}
           placeholder={placeholder}
-          className="h-12 text-base pr-10"
+          className="pr-10"
         />
         {unit ? (
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground pointer-events-none">

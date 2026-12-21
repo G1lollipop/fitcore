@@ -106,9 +106,9 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   }
 
   return (
-    <div className="glass-strong glass-highlight rounded-2xl p-6 md:p-8">
-      <div className="mb-6 flex flex-col items-center text-center">
-        <div className="mb-4 flex items-center gap-2.5">
+    <div className="glass-strong glass-highlight rounded-2xl p-5 md:p-8">
+      <div className="mb-5 flex flex-col items-center text-center">
+        <div className="mb-3 flex items-center gap-2.5">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary shadow-sm">
             <Leaf className="h-5 w-5 text-primary-foreground" strokeWidth={2.5} />
           </span>
@@ -128,7 +128,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         type="button"
         onClick={handleDemo}
         disabled={loading || demoLoading}
-        className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 hover:shadow-md active:scale-[0.98] disabled:opacity-50"
+        className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
       >
         {demoLoading ? (
           <Loader2 className="h-4 w-4 animate-spin" />
@@ -143,7 +143,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         type="button"
         onClick={handleGoogle}
         disabled={loading || demoLoading}
-        className="flex w-full items-center justify-center gap-3 rounded-lg border border-border bg-card/70 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-secondary disabled:opacity-50"
+        className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary disabled:opacity-50"
       >
         <GoogleIcon />
         {t.auth.continueWithGoogle}
@@ -151,7 +151,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
       <div className="my-5 flex items-center gap-3">
         <span className="h-px flex-1 bg-border" />
-        <span className="text-xs uppercase text-muted-foreground">{t.auth.or}</span>
+        <span className="text-xs text-muted-foreground">{t.auth.or}</span>
         <span className="h-px flex-1 bg-border" />
       </div>
 
@@ -168,7 +168,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={t.auth.emailPlaceholder}
-            className="h-11 w-full rounded-lg border border-input bg-card/60 px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30"
+            className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-ring/30 md:text-sm"
           />
         </div>
 
@@ -185,17 +185,17 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder={t.auth.passwordPlaceholder}
-            className="h-11 w-full rounded-lg border border-input bg-card/60 px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30"
+            className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-ring/30 md:text-sm"
           />
         </div>
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
-        {info && <p className="text-sm text-success">{info}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {info && <p role="status" className="text-sm text-success">{info}</p>}
 
         <button
           type="submit"
           disabled={loading || demoLoading}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary/90 hover:shadow-md active:scale-[0.98] disabled:opacity-50"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
           {loading ? t.auth.processing : isSignUp ? t.auth.submitSignUp : t.auth.submitSignIn}
@@ -207,7 +207,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
 function GoogleIcon() {
   return (
-    <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="h-4 w-4" viewBox="0 0 48 48" aria-hidden="true">
       <path
         fill="#FFC107"
         d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"

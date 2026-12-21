@@ -87,7 +87,9 @@ export function HistoryCenter({ userId, onLogSuccess }: HistoryCenterProps) {
   const workoutLogs = (outsideWeek ? dayWorkoutQuery.data : workoutQuery.data)?.[selectedStr]
 
   return (
-    <div className="flex flex-col gap-2">
+    // Phone: the page is exactly one screen, and the day card below shrinks and
+    // scrolls inside it. From md up the page scrolls normally.
+    <div className="mx-auto flex max-h-(--page-h) w-full max-w-3xl flex-col gap-2.5 md:max-h-none">
       {/* Weekly summary bar */}
       <WeeklySummaryBar
         dietWeekData={nutritionQuery.data}
@@ -97,18 +99,18 @@ export function HistoryCenter({ userId, onLogSuccess }: HistoryCenterProps) {
       />
 
       {/* Date selector */}
-      <div className="flex items-center justify-center gap-1.5">
+      <div className="flex shrink-0 items-center justify-center gap-1">
         <button
           type="button"
           onClick={() => shiftDay(-1)}
           aria-label={t.nutrition.prevDay}
-          className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          className="flex size-11 items-center justify-center rounded-full md:size-9 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
-          <ChevronLeft size={14} />
+          <ChevronLeft size={18} />
         </button>
 
-        <label className="relative cursor-pointer rounded-full border border-border/60 bg-secondary/50 px-3 py-1 text-center transition-colors hover:bg-secondary">
-          <span className="text-xs font-medium text-foreground tabular-nums">
+        <label className="glass relative flex h-10 min-w-36 cursor-pointer items-center justify-center rounded-full px-4 transition-colors focus-within:ring-[3px] focus-within:ring-ring/50 hover:border-primary/40 md:h-9">
+          <span className="text-sm font-medium text-foreground tabular-nums">
             {formatCalendarDate(selectedStr, t.common.locale, {
               month: 'short',
               day: 'numeric',
@@ -122,7 +124,7 @@ export function HistoryCenter({ userId, onLogSuccess }: HistoryCenterProps) {
             onChange={(e) => {
               if (isDateStr(e.target.value)) setSelectedStr(e.target.value)
             }}
-            className="absolute inset-0 cursor-pointer opacity-0"
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
             aria-label={t.history.title}
           />
         </label>
@@ -133,9 +135,9 @@ export function HistoryCenter({ userId, onLogSuccess }: HistoryCenterProps) {
           // Nothing to log ahead of today: stop at today, not one day past it.
           disabled={isToday || isFuture}
           aria-label={t.nutrition.nextDay}
-          className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-40"
+          className="flex size-11 items-center justify-center rounded-full md:size-9 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-40"
         >
-          <ChevronRight size={14} />
+          <ChevronRight size={18} />
         </button>
 
         {!isToday && (
@@ -143,15 +145,15 @@ export function HistoryCenter({ userId, onLogSuccess }: HistoryCenterProps) {
             type="button"
             onClick={() => setSelectedStr(getTodayDate())}
             aria-label={t.nutrition.backToToday}
-            className="ml-0.5 flex h-7 w-7 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10"
+            className="ml-0.5 flex size-11 items-center justify-center rounded-full md:size-9 text-primary transition-colors hover:bg-primary/10"
           >
-            <CalendarDays size={14} />
+            <CalendarDays size={18} />
           </button>
         )}
       </div>
 
       {/* Day timeline card */}
-      <div className="glass glass-highlight max-h-[calc(100dvh-18rem)] overflow-y-auto rounded-2xl p-3">
+      <div className="glass min-h-0 overflow-y-auto overscroll-contain rounded-2xl p-3 md:overflow-visible md:p-5">
         <DayTimeline
           dateStr={selectedStr}
           userId={userId}
@@ -167,7 +169,7 @@ export function HistoryCenter({ userId, onLogSuccess }: HistoryCenterProps) {
           <SheetHeader className="px-4 pt-5 pb-2">
             <SheetTitle className="font-display text-lg">7-Day Trends</SheetTitle>
           </SheetHeader>
-          <div className="flex-1 space-y-4 overflow-y-auto px-4 pb-6">
+          <div className="mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
             <TrendCharts
               dietWeekData={nutritionQuery.data}
               workoutWeekData={workoutQuery.data}

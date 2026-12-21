@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { LogOut, Loader2, RefreshCw, Sparkles } from 'lucide-react'
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -127,23 +128,23 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full overflow-y-auto bg-background p-0 sm:max-w-md">
-        <SheetHeader className="border-b border-border bg-card px-5 py-4">
+      <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-md">
+        <SheetHeader className="border-b border-border bg-card py-4 pl-5">
           <SheetTitle className="font-display text-base">{t.settings.title}</SheetTitle>
-          <SheetDescription className="text-[11px]">{t.settings.subtitle}</SheetDescription>
+          <SheetDescription className="text-xs">{t.settings.subtitle}</SheetDescription>
         </SheetHeader>
 
         {loading ? (
-          <div className="space-y-4 p-5">
+          <SheetBody className="space-y-4 p-5">
             <Skeleton className="h-9 w-full rounded-lg" />
             <Skeleton className="h-24 w-full rounded-lg" />
             <Skeleton className="h-24 w-full rounded-lg" />
-          </div>
+          </SheetBody>
         ) : (
-          <div className="space-y-6 p-5">
+          <SheetBody className="space-y-6 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
             {/* ── Profile ── */}
             <section className="space-y-3">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-sm font-semibold text-foreground">
                 {t.settings.profileTitle}
               </h3>
 
@@ -154,9 +155,10 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
                     <button
                       key={g}
                       type="button"
+                      aria-pressed={form.gender === g}
                       onClick={() => set('gender', g)}
                       className={cn(
-                        'h-9 rounded-md border text-sm font-medium transition-colors',
+                        'h-11 rounded-md border text-sm font-medium transition-colors md:h-9',
                         form.gender === g
                           ? 'border-primary/40 bg-primary/12 text-primary'
                           : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -201,7 +203,7 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
                   id="settings-activity"
                   value={form.activityLevel}
                   onChange={(e) => set('activityLevel', e.target.value as Activity)}
-                  className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  className="h-11 w-full rounded-md border border-input bg-card px-3 text-base md:h-9 md:text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
                   {ACTIVITY_OPTIONS.map((a) => (
                     <option key={a} value={a}>
@@ -219,7 +221,7 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
 
             {/* ── Appearance ── */}
             <section className="flex items-center justify-between border-t border-border pt-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-sm font-semibold text-foreground">
                 {t.settings.appearanceTitle}
               </h3>
               <ThemeToggle />
@@ -227,7 +229,7 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
 
             {/* ── Nutrition goals ── */}
             <section className="space-y-3 border-t border-border pt-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <h3 className="text-sm font-semibold text-foreground">
                 {t.settings.goalsTitle}
               </h3>
               <Button
@@ -270,7 +272,7 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
                 </Button>
               </form>
             </section>
-          </div>
+          </SheetBody>
         )}
       </SheetContent>
     </Sheet>
@@ -282,7 +284,7 @@ function Field({ label, children }: { label: string; children: React.ReactElemen
   const id = useId()
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-[11px] text-muted-foreground">{label}</Label>
+      <Label htmlFor={id} className="text-xs text-muted-foreground">{label}</Label>
       {cloneElement(children, { id })}
     </div>
   )
