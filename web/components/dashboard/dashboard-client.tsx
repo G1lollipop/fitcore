@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import { AppShell } from '@/components/layout/app-shell'
 import { TodayOverview } from '@/components/dashboard/today-overview'
@@ -16,7 +16,6 @@ import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dia
 import { HistoryCenter } from '@/components/history/history-center'
 import { useDashboardData, useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
-import { usePrefetchUserSettings } from '@/lib/queries/settings'
 import { getTodayDate } from '@/lib/utils/date'
 import type { DashboardData } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
@@ -72,14 +71,6 @@ export function DashboardClient({
   const { data: dashboardData } = useDashboardData(initialDashboardData)
   const { invalidate } = useDashboardActions()
   const { invalidateDate } = useHistoryActions()
-
-  // Warm the shared user-settings cache right after the home mounts so the
-  // Settings sheet and Edit-targets dialog open instantly (both read the same
-  // `getUserSettings()` row). Non-blocking: doesn't affect first paint.
-  const prefetchUserSettings = usePrefetchUserSettings()
-  useEffect(() => {
-    prefetchUserSettings()
-  }, [prefetchUserSettings])
 
   const displayName = userName || t.greeting.defaultUserName
 
@@ -193,6 +184,7 @@ export function DashboardClient({
 
           <TodayOverview
             userId={userId}
+            date={dashboardData?.date}
             dietLogs={today?.diet_logs}
             workoutLogs={today?.workout_logs}
             kcalGoal={goals?.target_calories}
@@ -214,6 +206,7 @@ export function DashboardClient({
           {/* Today's slice of the active plan, or a way to create one. */}
           <HomePlanSection
             info={dashboardData?.todayWorkout ?? null}
+            currentPlan={dashboardData?.currentPlan}
             todayWorkoutLogs={today?.workout_logs}
             userId={userId}
             onLogged={handleLogSuccess}

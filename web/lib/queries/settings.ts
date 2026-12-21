@@ -7,7 +7,7 @@ import { getUserSettings } from '@/app/actions/onboarding'
 /**
  * Single cache key for the user's settings row (body profile + nutrition
  * targets). Both the Settings sheet and the Edit-targets dialog
- * read from this one entry so opening either is instant once it's warm.
+ * read from this one entry, so opening the second is instant.
  */
 export const USER_SETTINGS_KEY = ['user-settings'] as const
 
@@ -15,31 +15,20 @@ export const USER_SETTINGS_KEY = ['user-settings'] as const
 const USER_SETTINGS_STALE_TIME = 5 * 60 * 1000
 
 /**
- * Shared React Query for the user's settings. Mount it (or prefetch the key)
- * early so the data is already cached before any settings dialog opens.
+ * The user's settings, read when the dialog showing them is `open` (server
+ * actions run one at a time, so reading them with the page would hold up a log).
+ *
+ * `isLoading` is also true while a cached row is being refreshed: the dialogs
+ * copy the row into a form once, so they must not copy one that is out of date.
  */
-export function useUserSettings() {
-  return useQuery({
+export function useUserSettings(open: boolean) {
+  const { data, isPending, isFetching } = useQuery({
     queryKey: USER_SETTINGS_KEY,
     queryFn: getUserSettings,
     staleTime: USER_SETTINGS_STALE_TIME,
+    enabled: open,
   })
-}
-
-/**
- * Warms the shared user-settings cache without subscribing to it. Call this on
- * mount in a long-lived shell (e.g. dashboard-client) so opening the Settings
- * sheet or targets dialog reads straight from cache with no fetch-on-open wait.
- */
-export function usePrefetchUserSettings() {
-  const qc = useQueryClient()
-  return useCallback(() => {
-    void qc.prefetchQuery({
-      queryKey: USER_SETTINGS_KEY,
-      queryFn: getUserSettings,
-      staleTime: USER_SETTINGS_STALE_TIME,
-    })
-  }, [qc])
+  return { data, isLoading: isPending || isFetching }
 }
 
 /** Drop the cached settings so the next read refetches (e.g. after a save). */

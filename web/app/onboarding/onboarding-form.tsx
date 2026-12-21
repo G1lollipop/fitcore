@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -50,6 +51,7 @@ const ACTIVITY_VALUES = ["sedentary", "light", "moderate", "heavy"] as const
 export default function OnboardingForm({ userName }: { userName: string }) {
   const { t } = useLanguage()
   const router = useRouter()
+  const queryClient = useQueryClient()
   const searchParams = useSearchParams()
   const [currentStep, setCurrentStep] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
@@ -138,6 +140,8 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     try {
       const result = await saveOnboardingData(toOnboardingData(formData), recommendation)
       if (result.success) {
+        // Today and Settings must show the new profile and targets, not cached ones.
+        queryClient.clear()
         router.push("/")
       } else {
         console.error("Failed to save:", result.error)

@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { QuickLogResult } from '@/app/actions/quickLog'
 import type { DashboardData, DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import { en } from '@/lib/i18n/dictionaries/en'
+import { getTodayDate } from '@/lib/utils/date'
 import { DashboardClient } from '../dashboard-client'
 
 // The server's rows. Every action below reads or writes these.
@@ -62,6 +63,7 @@ function dashboard(): DashboardData {
   const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
     db.foods.reduce((total, row) => total + row[key], 0)
   return {
+    date: getTodayDate(),
     goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
     today: {
       total_calories: sum('calories'),

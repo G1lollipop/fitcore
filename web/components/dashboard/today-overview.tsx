@@ -17,6 +17,8 @@ import { getTodayDate, minutesOfDay } from '@/lib/utils/date'
 
 interface TodayOverviewProps {
   userId?: string
+  /** The day `dietLogs` and `workoutLogs` were read for. */
+  date?: string
   dietLogs?: DietLogItem[]
   workoutLogs?: WorkoutLogItem[]
   kcalGoal?: number
@@ -44,6 +46,7 @@ const NONE: ReadonlySet<string> = new Set()
 /** The day so far: calorie line, macros, and everything logged. */
 export function TodayOverview({
   userId,
+  date,
   dietLogs = [],
   workoutLogs = [],
   kcalGoal = DEFAULT_NUTRITION_GOALS.calories,
@@ -58,12 +61,26 @@ export function TodayOverview({
   const text = t.dashboard.overview
   const today = getTodayDate()
   // Same query as the sheet; here it only supplies lines still being parsed,
-  // which Quick Log puts in this cache and not in the dashboard's.
+  // which Quick Log puts in this cache and not in the dashboard's. It starts from
+  // the dashboard's rows instead of reading them again, unless those are
+  // yesterday's because the page stayed open past midnight.
   const { data: day } = useQuery({
     queryKey: nutritionKey(today),
     queryFn: () => getNutritionByDate(today),
     enabled: !!userId,
     staleTime: 60_000,
+    initialData: () =>
+      date === today
+        ? {
+            goals: {
+              calories: kcalGoal,
+              protein: macros.proteinGoal ?? DEFAULT_NUTRITION_GOALS.protein,
+              carbs: macros.carbsGoal ?? DEFAULT_NUTRITION_GOALS.carbs,
+              fat: macros.fatGoal ?? DEFAULT_NUTRITION_GOALS.fat,
+            },
+            dietLogs,
+          }
+        : undefined,
   })
   const pending = day?.dietLogs.filter((log) => log.pending) ?? []
   const entries = mergeEntries([...pending, ...dietLogs], workoutLogs).filter(

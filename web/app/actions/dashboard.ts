@@ -7,6 +7,7 @@ import { getUserIdOrNull } from '@/lib/auth/require-user';
 import { calculateTodayWorkout } from '@/lib/plans/today-workout';
 import { defaultGoalColumns, goalsFromSettings, toUserGoals } from '@/lib/metrics/goals';
 import type {
+  CurrentPlan,
   DashboardData,
   DietLogItem,
   TodayWorkoutInfo,
@@ -19,12 +20,17 @@ import type {
 /** Shape of the `user_settings → workout_plans` join (plan body is JSON). */
 type TodaySettingsJoin = {
   current_plan_start_date: string | null;
-  workout_plans: { id: string; name: string; structure: unknown } | null;
+  workout_plans: CurrentPlan | null;
 };
 
 type DailyStatsRow = Database['public']['Tables']['daily_stats']['Row'];
 
-async function getTodayWorkoutData(userId: string): Promise<TodayWorkoutInfo> {
+type PlanData = { currentPlan: CurrentPlan | null; todayWorkout: TodayWorkoutInfo };
+
+const NO_PLAN: PlanData = { currentPlan: null, todayWorkout: null };
+
+/** The active plan, and today's slice of it. */
+async function getPlanData(userId: string, today: string): Promise<PlanData> {
   try {
     const queryResult = await supabase
       .from('user_settings')
@@ -33,6 +39,7 @@ async function getTodayWorkoutData(userId: string): Promise<TodayWorkoutInfo> {
         workout_plans!current_plan_id (
           id,
           name,
+          description,
           structure
         )
       `)
@@ -43,11 +50,11 @@ async function getTodayWorkoutData(userId: string): Promise<TodayWorkoutInfo> {
     const error = queryResult.error;
 
     if (error && error.code !== 'PGRST116') {
-      console.warn('[getTodayWorkoutData] Failed to fetch user settings', { error: error.message });
+      console.warn('[getPlanData] Failed to fetch user settings', { error: error.message });
     }
 
     if (!settingsWithPlan?.workout_plans) {
-      return null;
+      return NO_PLAN;
     }
 
     const plan = settingsWithPlan.workout_plans;
@@ -55,12 +62,15 @@ async function getTodayWorkoutData(userId: string): Promise<TodayWorkoutInfo> {
     // Single source of truth for the (rest-day aware) day-selection + exercise
     // formatting logic. The weekday comes from the app's calendar day (not the
     // server clock's local weekday) so it matches the `date` logs are written to.
-    const result = calculateTodayWorkout(plan.structure, weekdayIndex(getTodayDate()));
+    const result = calculateTodayWorkout(plan.structure, weekdayIndex(today));
     if (!result) {
-      return { plan: { id: plan.id, name: plan.name }, todayDay: null, exercises: [] };
+      return {
+        currentPlan: plan,
+        todayWorkout: { plan: { id: plan.id, name: plan.name }, todayDay: null, exercises: [] },
+      };
     }
 
-    return {
+    const todayWorkout: TodayWorkoutInfo = {
       plan: {
         id: plan.id,
         name: plan.name,
@@ -82,9 +92,10 @@ async function getTodayWorkoutData(userId: string): Promise<TodayWorkoutInfo> {
         weight: e.weight ?? undefined,
       })),
     };
+    return { currentPlan: plan, todayWorkout };
   } catch (error) {
-    console.error('[getTodayWorkoutData] Error', { error: String(error) });
-    return null;
+    console.error('[getPlanData] Error', { error: String(error) });
+    return NO_PLAN;
   }
 }
 
@@ -184,7 +195,7 @@ export async function getDashboardData(): Promise<DashboardData | null> {
     dietLogsResult,
     workoutLogsResult,
     weeklyTrend,
-    todayWorkout,
+    planData,
   ] = await Promise.all([
     getUserGoals(userId),
     supabase
@@ -206,7 +217,7 @@ export async function getDashboardData(): Promise<DashboardData | null> {
       .eq('date', today)
       .order('logged_at', { ascending: true }),
     getWeeklyTrend(userId),
-    getTodayWorkoutData(userId),
+    getPlanData(userId, today),
   ]);
 
   const dailyStats = dailyStatsResult.data as DailyStatsRow | null;
@@ -218,6 +229,7 @@ export async function getDashboardData(): Promise<DashboardData | null> {
   }
 
   return {
+    date: today,
     goals,
     today: {
       total_calories: dailyStats?.total_calories || 0,
@@ -230,6 +242,6 @@ export async function getDashboardData(): Promise<DashboardData | null> {
       workout_logs: (workoutLogsResult.data as WorkoutLogItem[] | null) ?? [],
     },
     weeklyTrend,
-    todayWorkout,
+    ...planData,
   };
 }

@@ -59,8 +59,8 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
   const t = useT()
   const router = useRouter()
   const { toast } = useToast()
-  // Shared cache: warmed on home mount, so opening the sheet is instant.
-  const { data: settings, isPending } = useUserSettings()
+  // Read on the first open and cached, shared with the targets dialog.
+  const { data: settings, isLoading } = useUserSettings(open)
   const invalidateUserSettings = useInvalidateUserSettings()
   const [saving, setSaving] = useState(false)
   const [seeded, setSeeded] = useState(false)
@@ -75,10 +75,10 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
   const isGuest = demo?.isGuest === true
 
   // Seed the form from the cached settings when the sheet opens, using the
-  // render-time "adjust state on prop change" pattern (no effect, no
-  // fetch-on-open). If the cache is warm this seeds on the first open render
+  // render-time "adjust state on prop change" pattern (no effect). If the
+  // cache is warm this seeds on the first open render
   // (no skeleton); otherwise it waits for the query to resolve.
-  if (open && !seeded && !isPending) {
+  if (open && !seeded && !isLoading) {
     setForm(
       settings
         ? {

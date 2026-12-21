@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import type { DashboardData, DietLogItem } from '@/app/actions/types'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { nutritionRangeKey } from '@/lib/queries/history'
+import { getTodayDate } from '@/lib/utils/date'
 import { DashboardClient } from '../dashboard-client'
 
 // The meals on the server. Reads and writes below go through this list.
@@ -66,6 +67,7 @@ function dashboard(): DashboardData {
   const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
     db.meals.reduce((total, m) => total + m[key], 0)
   return {
+    date: getTodayDate(),
     goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
     today: {
       total_calories: sum('calories'),
