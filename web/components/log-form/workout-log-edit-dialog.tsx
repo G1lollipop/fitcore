@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, Plus, Save } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -13,7 +13,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
-import { Label } from '@/components/ui/label'
+import { Field } from '@/components/ui/field'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
@@ -188,46 +188,41 @@ export function WorkoutLogEditDialog({
 
         {fields && (
           <div className="space-y-3">
-            <div className="space-y-1">
-              <Label htmlFor="workout-name">{t.logForm.edit.workoutName}</Label>
+            <Field label={t.logForm.edit.workoutName}>
               <Input
-                id="workout-name"
                 value={fields.workout_name}
                 onChange={(e) => setField('workout_name', e.target.value)}
                 disabled={saving}
                 autoFocus={isCreate}
               />
-            </div>
+            </Field>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label htmlFor="workout-sets">{t.logForm.edit.sets}</Label>
+            <div className="grid grid-cols-3 gap-3">
+              <Field label={t.logForm.edit.duration}>
                 <NumberInput
-                  id="workout-sets"
+                  value={fields.duration_minutes}
+                  onValueChange={(v) => setField('duration_minutes', v === '' ? 0 : v)}
+                  disabled={saving}
+                  className="px-2 font-bold"
+                />
+              </Field>
+              <Field label={t.logForm.edit.sets}>
+                <NumberInput
                   value={fields.sets}
                   onValueChange={(v) => setField('sets', v)}
                   allowEmpty
                   disabled={saving}
+                  className="px-2 font-bold"
                 />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="workout-duration">{t.logForm.edit.duration}</Label>
+              </Field>
+              <Field label={t.logForm.edit.burned}>
                 <NumberInput
-                  id="workout-duration"
-                  value={fields.duration_minutes}
-                  onValueChange={(v) => setField('duration_minutes', v === '' ? 0 : v)}
-                  disabled={saving}
-                />
-              </div>
-              <div className="col-span-2 space-y-1">
-                <Label htmlFor="workout-burned">{t.logForm.edit.burned}</Label>
-                <NumberInput
-                  id="workout-burned"
                   value={fields.calories_burned}
                   onValueChange={(v) => setField('calories_burned', v === '' ? 0 : v)}
                   disabled={saving}
+                  className="px-2 font-bold"
                 />
-              </div>
+              </Field>
             </div>
           </div>
         )}
@@ -239,15 +234,8 @@ export function WorkoutLogEditDialog({
           <Button
             onClick={handleSave}
             disabled={saving || (isCreate && !fields?.workout_name.trim())}
-            className="gap-2"
           >
-            {saving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : isCreate ? (
-              <Plus className="h-4 w-4" />
-            ) : (
-              <Save className="h-4 w-4" />
-            )}
+            {saving && <Loader2 className="animate-spin" />}
             {isCreate ? t.logForm.create.save : t.logForm.edit.save}
           </Button>
         </DialogFooter>

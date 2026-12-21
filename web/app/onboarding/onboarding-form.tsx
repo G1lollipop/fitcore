@@ -1,11 +1,12 @@
 "use client"
 
-import { useState, useEffect, useId } from "react"
+import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Progress } from "@/components/ui/progress"
+import { ChoiceRow, Field } from "@/components/ui/field"
 import { cn } from "@/lib/utils"
+import { tError } from "@/lib/i18n"
 import { useLanguage } from "@/lib/i18n/provider"
 import {
   calculateNutritionRecommendation,
@@ -14,18 +15,7 @@ import {
   type OnboardingData,
   type NutritionRecommendation,
 } from "@/app/actions/onboarding"
-import {
-  User,
-  Ruler,
-  Sparkles,
-  ChevronRight,
-  ChevronLeft,
-  Loader2,
-  Flame,
-  Beef,
-  Wheat,
-  Droplet,
-} from "lucide-react"
+import { Check, Loader2 } from "lucide-react"
 
 const TOTAL_STEPS = 3
 
@@ -55,17 +45,7 @@ function toOnboardingData(form: OnboardingFormState): OnboardingData {
   }
 }
 
-const GENDER_VALUES = [
-  { value: "male", icon: "👨" },
-  { value: "female", icon: "👩" },
-] as const
-
-const ACTIVITY_VALUES = [
-  { value: "sedentary", icon: "🪑" },
-  { value: "light", icon: "🚶" },
-  { value: "moderate", icon: "🏃" },
-  { value: "heavy", icon: "💪" },
-] as const
+const ACTIVITY_VALUES = ["sedentary", "light", "moderate", "heavy"] as const
 
 export default function OnboardingForm({ userName }: { userName: string }) {
   const { t } = useLanguage()
@@ -74,6 +54,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
   const [currentStep, setCurrentStep] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
   const [isCalculating, setIsCalculating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [recommendation, setRecommendation] = useState<NutritionRecommendation | null>(null)
   // Reassess mode is driven by the URL — derive it (no state/effect needed).
   const isReassess = searchParams.get("reassess") === "true"
@@ -110,17 +91,23 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     value: OnboardingFormState[K]
   ) => {
     setFormData((prev) => ({ ...prev, [key]: value }))
+    // Targets worked out for other numbers no longer apply.
+    setRecommendation(null)
   }
 
   const handleCalculateRecommendation = async () => {
     setIsCalculating(true)
+    setError(null)
     try {
       const result = await calculateNutritionRecommendation(toOnboardingData(formData))
       if (result.success && result.recommendation) {
         setRecommendation(result.recommendation)
+      } else {
+        setError(result.error ? tError(t, result.error) : t.onboarding.calculateFailed)
       }
     } catch (error) {
       console.error("Failed to calculate recommendation:", error)
+      setError(t.onboarding.calculateFailed)
     } finally {
       setIsCalculating(false)
     }
@@ -138,6 +125,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
 
   const handleBack = () => {
     if (currentStep > 1) {
+      setError(null)
       setCurrentStep((prev) => prev - 1)
     }
   }
@@ -146,339 +134,216 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     if (!recommendation) return
 
     setIsLoading(true)
+    setError(null)
     try {
       const result = await saveOnboardingData(toOnboardingData(formData), recommendation)
       if (result.success) {
         router.push("/")
       } else {
         console.error("Failed to save:", result.error)
+        setError(t.onboarding.saveFailed)
       }
     } catch (error) {
       console.error("Submit error:", error)
+      setError(t.onboarding.saveFailed)
     } finally {
       setIsLoading(false)
     }
   }
 
-  const stepIcons = [User, Ruler, Sparkles]
-  const stepTitles = t.onboarding.steps
-
   if (isLoadingSettings) {
     return (
       <div className="min-h-dvh flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <Loader2 className="w-8 h-8 animate-spin text-foreground" />
       </div>
     )
   }
 
-  return (
-    <div className="min-h-dvh flex flex-col">
-      <div className="flex-1 flex items-center justify-center px-4 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:p-8">
-        <div className="w-full max-w-lg">
-          <div className="text-center mb-6">
-            <p className="font-display mb-4 text-xl font-black text-foreground">FitCore</p>
-            <h1 className="font-display text-3xl font-extrabold leading-tight text-foreground mb-2">
-              {isReassess
-                ? t.onboarding.reassessTitle
-                : t.onboarding.welcomeTitle(userName || t.onboarding.defaultName)}
-            </h1>
-            <p className="text-muted-foreground text-sm">
-              {isReassess ? t.onboarding.reassessSubtitle : t.onboarding.welcomeSubtitle}
-            </p>
-          </div>
+  const text = t.onboarding
+  const heading = [
+    isReassess
+      ? { title: text.reassessTitle, subtitle: text.reassessSubtitle }
+      : { title: text.welcomeTitle(userName || text.defaultName), subtitle: text.welcomeSubtitle },
+    { title: text.bodyTitle, subtitle: text.bodySubtitle },
+    { title: text.targetsTitle, subtitle: text.targetsSubtitle },
+  ][currentStep - 1]!
 
-          <div className="mb-6">
-            <div className="flex items-center justify-between">
-              {stepTitles.map((title, index) => {
-                const Icon = stepIcons[index]
-                const stepNum = index + 1
-                const isActive = currentStep === stepNum
-                const isCompleted = currentStep > stepNum
-
-                return (
-                  <div
-                    key={stepNum}
-                    className={cn("flex items-center gap-2", index < stepTitles.length - 1 && "flex-1 pr-2")}
-                  >
-                    <div
-                      className={cn(
-                        "flex shrink-0 items-center justify-center w-8 h-8 rounded-full text-sm font-medium transition-all",
-                        isActive && "bg-primary text-primary-foreground",
-                        isCompleted && "bg-primary/20 text-primary",
-                        !isActive && !isCompleted && "bg-secondary text-muted-foreground"
-                      )}
-                    >
-                      {isCompleted ? (
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                        </svg>
-                      ) : (
-                        <Icon className="w-4 h-4" />
-                      )}
-                    </div>
-                    {index < stepTitles.length - 1 && (
-                      <Progress
-                        aria-hidden
-                        value={currentStep > stepNum ? 100 : 0}
-                        className="h-0.5 flex-1"
-                      />
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="border border-border bg-card rounded-2xl p-5 md:p-8">
-            {currentStep === 1 && (
-              <div className="space-y-6">
-                <div className="text-center mb-6">
-                  <h2 className="text-lg font-bold text-foreground mb-1">{t.onboarding.step1Title}</h2>
-                  <p className="text-sm text-muted-foreground">{t.onboarding.step1Subtitle}</p>
-                </div>
-
-                <div className="space-y-4">
-                  <div>
-                    <label className="text-sm font-medium text-foreground mb-3 block">{t.onboarding.genderLabel}</label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {GENDER_VALUES.map((option) => (
-                        <button
-                          key={option.value}
-                          type="button"
-                          aria-pressed={formData.gender === option.value}
-                          onClick={() => updateFormData("gender", option.value)}
-                          className={cn(
-                            "flex items-center gap-3 px-4 py-3 rounded-xl border transition-colors",
-                            formData.gender === option.value
-                              ? "border-primary bg-primary/8 text-foreground ring-1 ring-primary"
-                              : "border-border bg-card text-muted-foreground hover:border-primary/50"
-                          )}
-                        >
-                          <span className="text-2xl">{option.icon}</span>
-                          <span className="font-medium">{t.onboarding.genders[option.value]}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <NumberField
-                    label={t.onboarding.ageLabel}
-                    value={formData.age}
-                    onChange={(value) => updateFormData("age", value)}
-                    placeholder={t.onboarding.agePlaceholder}
-                  />
-                </div>
-              </div>
-            )}
-
-            {currentStep === 2 && (
-              <div className="space-y-6">
-                <div className="text-center mb-6">
-                  <h2 className="text-lg font-bold text-foreground mb-1">{t.onboarding.step2Title}</h2>
-                  <p className="text-sm text-muted-foreground">{t.onboarding.step2Subtitle}</p>
-                </div>
-
-                <div className="space-y-4">
-                  <NumberField
-                    label={t.onboarding.heightLabel}
-                    value={formData.height}
-                    onChange={(value) => updateFormData("height", value)}
-                    placeholder={t.onboarding.heightPlaceholder}
-                    unit="cm"
-                  />
-
-                  <NumberField
-                    label={t.onboarding.weightLabel}
-                    value={formData.weight}
-                    onChange={(value) => updateFormData("weight", value)}
-                    placeholder={t.onboarding.weightPlaceholder}
-                    unit="kg"
-                  />
-                </div>
-              </div>
-            )}
-
-            {currentStep === 3 && (
-              <div className="space-y-6">
-                <div className="text-center mb-6">
-                  <h2 className="text-lg font-bold text-foreground mb-1">{t.onboarding.step3Title}</h2>
-                  <p className="text-sm text-muted-foreground">{t.onboarding.step3Subtitle}</p>
-                </div>
-
-                <div className="space-y-3">
-                  {ACTIVITY_VALUES.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      aria-pressed={formData.activityLevel === option.value}
-                      onClick={() => updateFormData("activityLevel", option.value as OnboardingFormState["activityLevel"])}
-                      className={cn(
-                        "w-full flex items-center gap-4 px-4 py-3 rounded-xl border transition-colors text-left",
-                        formData.activityLevel === option.value
-                          ? "border-primary bg-primary/8 text-foreground ring-1 ring-primary"
-                          : "border-border bg-card text-muted-foreground hover:border-primary/50"
-                      )}
-                    >
-                      <span className="text-2xl">{option.icon}</span>
-                      <div className="flex-1">
-                        <div className="font-medium">{t.onboarding.activities[option.value].label}</div>
-                        <div className="text-xs text-muted-foreground">{t.onboarding.activities[option.value].description}</div>
-                      </div>
-                      {formData.activityLevel === option.value && (
-                        <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center">
-                          <svg className="w-3 h-3 text-primary-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                          </svg>
-                        </div>
-                      )}
-                    </button>
-                  ))}
-                </div>
-
-                {isCalculating ? (
-                  <div className="flex items-center justify-center py-8">
-                    <Loader2 className="w-6 h-6 animate-spin text-primary mr-2" />
-                    <span className="text-muted-foreground">{t.onboarding.calculating}</span>
-                  </div>
-                ) : recommendation ? (
-                  <div className="mt-6 p-4 rounded-xl bg-primary/8 border border-primary/20">
-                    <div className="flex items-center gap-2 mb-4">
-                      <Sparkles className="w-5 h-5 text-primary" />
-                      <span className="font-bold text-foreground">{t.onboarding.aiTargetTitle}</span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3 mb-4">
-                      <div className="bg-card rounded-lg p-3 text-center">
-                        <div className="flex items-center justify-center gap-1 mb-1">
-                          <Flame className="w-4 h-4 text-primary" />
-                          <span className="text-xs text-muted-foreground">{t.onboarding.dailyCalories}</span>
-                        </div>
-                        <div className="text-xl font-bold text-foreground">{recommendation.targetCalories}</div>
-                        <div className="text-xs text-muted-foreground">kcal</div>
-                      </div>
-
-                      <div className="bg-card rounded-lg p-3 text-center">
-                        <div className="flex items-center justify-center gap-1 mb-1">
-                          <Beef className="w-4 h-4 text-foreground" />
-                          <span className="text-xs text-muted-foreground">{t.onboarding.protein}</span>
-                        </div>
-                        <div className="text-xl font-bold text-foreground">{recommendation.targetProtein}g</div>
-                        <div className="text-xs text-muted-foreground">{t.onboarding.dailyTarget}</div>
-                      </div>
-
-                      <div className="bg-card rounded-lg p-3 text-center">
-                        <div className="flex items-center justify-center gap-1 mb-1">
-                          <Wheat className="w-4 h-4 text-foreground" />
-                          <span className="text-xs text-muted-foreground">{t.onboarding.carbs}</span>
-                        </div>
-                        <div className="text-xl font-bold text-foreground">{recommendation.targetCarbs}g</div>
-                        <div className="text-xs text-muted-foreground">{t.onboarding.dailyTarget}</div>
-                      </div>
-
-                      <div className="bg-card rounded-lg p-3 text-center">
-                        <div className="flex items-center justify-center gap-1 mb-1">
-                          <Droplet className="w-4 h-4 text-foreground" />
-                          <span className="text-xs text-muted-foreground">{t.onboarding.fat}</span>
-                        </div>
-                        <div className="text-xl font-bold text-foreground">{recommendation.targetFat}g</div>
-                        <div className="text-xs text-muted-foreground">{t.onboarding.dailyTarget}</div>
-                      </div>
-                    </div>
-
-                    <div className="bg-card rounded-lg p-3">
-                      <p className="text-sm text-muted-foreground leading-relaxed">
-                        {recommendation.aiAdvice}
-                      </p>
-                    </div>
-
-                    <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{t.onboarding.bmr(recommendation.bmr)}</span>
-                      <span>{t.onboarding.tdee(recommendation.tdee)}</span>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            )}
-
-            <div className="flex items-center justify-between mt-6 pt-5 border-t border-border">
-              <Button
-                variant="ghost"
-                onClick={handleBack}
-                disabled={currentStep === 1}
-                className="gap-1"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                {t.onboarding.back}
-              </Button>
-
-              {currentStep < TOTAL_STEPS ? (
-                <Button onClick={handleNext} className="gap-1">
-                  {t.onboarding.next}
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
-              ) : (
-                <Button
-                  onClick={handleSubmit}
-                  disabled={isLoading || !recommendation}
-                  className="gap-2"
-                >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      {t.onboarding.saving}
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="w-4 h-4" />
-                      {isReassess ? t.onboarding.saveUpdate : t.onboarding.startJourney}
-                    </>
-                  )}
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+  const numberField = (key: "age" | "height" | "weight", label: string, placeholder: string) => (
+    <Field label={label}>
+      <Input
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        value={formData[key]}
+        onChange={(e) => updateFormData(key, e.target.value.replace(/\D/g, ""))}
+        placeholder={placeholder}
+        className="h-14 text-2xl font-extrabold placeholder:text-base placeholder:font-normal md:h-14 md:text-2xl"
+      />
+    </Field>
   )
-}
 
-function NumberField({
-  label,
-  value,
-  onChange,
-  placeholder,
-  unit,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  placeholder: string
-  unit?: string
-}) {
-  const id = useId()
   return (
-    <div>
-      <label htmlFor={id} className="text-sm font-medium text-foreground mb-2 block">{label}</label>
-      <div className="relative">
-        <Input
-          id={id}
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          value={value}
-          onChange={(e) => {
-            const digits = e.target.value.replace(/\D/g, '')
-            onChange(digits)
-          }}
-          placeholder={placeholder}
-          className="pr-10"
-        />
-        {unit ? (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground pointer-events-none">
-            {unit}
-          </span>
-        ) : null}
+    // Phone: the buttons stay at the bottom in thumb reach. From md the form is a
+    // short column in the middle of the page.
+    <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))] md:justify-center md:py-10">
+      <div className="flex h-14 items-center justify-between">
+        <p className="font-display text-xl font-black">FitCore</p>
+        <p className="text-sm text-muted-foreground">{text.progress(currentStep, TOTAL_STEPS)}</p>
+      </div>
+      <div aria-hidden className="grid grid-cols-3 gap-1.5">
+        {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+          <span key={i} className={cn("h-1", i < currentStep ? "bg-foreground" : "bg-border")} />
+        ))}
+      </div>
+
+      <div className="flex-1 py-6 short-phone:py-3 md:flex-none md:py-8">
+        <h1 className="font-display text-[2rem] leading-[1.08] font-extrabold text-balance wrap-anywhere md:text-[2.5rem]">
+          {heading.title}
+        </h1>
+        <p className="mt-2 text-[15px] text-muted-foreground">{heading.subtitle}</p>
+
+        {currentStep === 1 && (
+          <div className="mt-7 space-y-5">
+            <ChoiceRow
+              label={text.genderLabel}
+              options={[
+                { value: "male", label: text.genders.male },
+                { value: "female", label: text.genders.female },
+              ]}
+              value={formData.gender}
+              onChange={(value) => updateFormData("gender", value)}
+            />
+            {numberField("age", text.ageLabel, text.agePlaceholder)}
+          </div>
+        )}
+
+        {currentStep === 2 && (
+          <div className="mt-7">
+            <div className="grid grid-cols-2 gap-3">
+              {numberField("height", text.heightLabel, text.heightPlaceholder)}
+              {numberField("weight", text.weightLabel, text.weightPlaceholder)}
+            </div>
+            <div role="group" aria-label={text.activityTitle} className="mt-6 short-phone:mt-4">
+              <p aria-hidden className="pb-1.5 text-sm text-muted-foreground">
+                {text.activityTitle}
+              </p>
+              <div className="border-b border-border">
+                {ACTIVITY_VALUES.map((value) => {
+                  const selected = formData.activityLevel === value
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => updateFormData("activityLevel", value)}
+                      className="flex min-h-14 w-full items-center justify-between gap-3 border-t border-border py-2 text-left transition-colors hover:bg-secondary/60"
+                    >
+                      <span>
+                        <span className={cn("block text-base", selected && "font-extrabold")}>
+                          {text.activities[value].label}
+                        </span>
+                        <span className="block text-sm text-muted-foreground">
+                          {text.activities[value].description}
+                        </span>
+                      </span>
+                      {selected && <Check size={20} strokeWidth={3} className="shrink-0" aria-hidden />}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {currentStep === 3 && (
+          <div className="mt-7">
+            {isCalculating ? (
+              <p role="status" className="flex items-center gap-2.5 border-y border-border py-5 text-[15px] text-muted-foreground">
+                <Loader2 className="size-5 animate-spin" aria-hidden />
+                {text.calculating}
+              </p>
+            ) : recommendation ? (
+              <>
+                <p className="flex items-baseline gap-2">
+                  <span className="font-display text-[3.9rem] leading-none font-black">
+                    {recommendation.targetCalories.toLocaleString("en-US")}
+                  </span>
+                  <span className="text-lg font-semibold text-muted-foreground">{text.perDay}</span>
+                </p>
+                <dl className="mt-5 grid grid-cols-3 border-y border-border py-3">
+                  {[
+                    [text.protein, recommendation.targetProtein],
+                    [text.carbs, recommendation.targetCarbs],
+                    [text.fat, recommendation.targetFat],
+                  ].map(([label, grams]) => (
+                    <div key={label}>
+                      <dt className="text-sm text-muted-foreground">{label}</dt>
+                      <dd className="text-xl font-extrabold">{grams} g</dd>
+                    </div>
+                  ))}
+                </dl>
+                {recommendation.aiAdvice && (
+                  <p className="mt-4 text-[15px] leading-relaxed">{recommendation.aiAdvice}</p>
+                )}
+                <p className="mt-3 text-sm text-muted-foreground">
+                  {text.bmr(recommendation.bmr)}. {text.tdee(recommendation.tdee)}.
+                </p>
+              </>
+            ) : null}
+          </div>
+        )}
+
+        {error && (
+          <div role="alert" className="mt-4 text-[15px] font-medium text-destructive">
+            <p>{error}</p>
+            {currentStep === TOTAL_STEPS && !recommendation && !isCalculating && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleCalculateRecommendation}
+                className="mt-3"
+              >
+                {text.retry}
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="flex gap-2">
+        {currentStep > 1 && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleBack}
+            disabled={isLoading || isCalculating}
+            className="h-14 flex-1 text-base font-bold md:h-12"
+          >
+            {text.back}
+          </Button>
+        )}
+        {currentStep < TOTAL_STEPS ? (
+          <Button
+            type="button"
+            onClick={handleNext}
+            disabled={
+              currentStep === 1 ? !formData.age : !formData.height || !formData.weight
+            }
+            className="h-14 flex-2 text-base font-bold md:h-12"
+          >
+            {text.next}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            onClick={handleSubmit}
+            disabled={isLoading || !recommendation}
+            className="h-14 flex-2 text-base font-bold md:h-12"
+          >
+            {isLoading && <Loader2 className="animate-spin" />}
+            {isLoading ? text.saving : isReassess ? text.saveUpdate : text.startJourney}
+          </Button>
+        )}
       </div>
     </div>
   )

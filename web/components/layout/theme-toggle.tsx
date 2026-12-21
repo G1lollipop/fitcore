@@ -29,7 +29,7 @@ export const ThemeToggle = memo(function ThemeToggle({ className }: ThemeToggleP
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
       aria-label={isDark ? t.theme.toLight : t.theme.toDark}
       className={cn(
-        'inline-flex size-11 md:size-9 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:text-foreground hover:bg-secondary',
+        'inline-flex size-11 items-center justify-center rounded-lg border border-input text-foreground transition-colors hover:bg-secondary md:size-10',
         className
       )}
     >

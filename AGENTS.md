@@ -21,7 +21,7 @@ The AI coach is the **supporting** surface, not the protagonist. It answers ques
 
 - **Evidence-grounded Q&A**: complex fitness questions retrieve relevant chunks from the RAG knowledge base (`web/lib/ai/rag-client.ts` → `rag/` `/v1/retrieve`); answers cite sources. There is intentionally **no standalone Knowledge tab** — that capability is folded into the coach (its seed prompts live in `components/knowledge/starters.ts`).
 - Training plan creation and editing remain available from the Home plan section. The conversational coach does not create or edit plans.
-- Keep the coach discoverable but secondary: it lives in the floating widget + the home "AI Coach" bar (question-focused), and must never crowd out the logging surfaces.
+- Keep the coach discoverable but secondary: it opens from the Coach tab (a side panel on wide screens) + the "Ask the coach" links beside Today on wide screens, and must never crowd out the logging surfaces.
 
 ### 3. Mobile-first UX: single-screen pages, expand for detail
 

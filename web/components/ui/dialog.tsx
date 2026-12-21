@@ -95,7 +95,9 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
+        // Stays in view while a tall dialog scrolls; the negative offsets cover the
+        // dialog's own padding, which sticky positioning otherwise keeps clear.
+        'sticky -bottom-5 -mx-5 -mb-5 flex gap-2 border-t border-border bg-popover px-5 py-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6 [&>button]:h-12 [&>button]:flex-1 [&>button]:text-base [&>button]:font-bold',
         className,
       )}
       {...props}
@@ -110,7 +112,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('font-display text-xl leading-tight font-bold', className)}
+      className={cn('font-display text-2xl leading-tight font-extrabold', className)}
       {...props}
     />
   )
