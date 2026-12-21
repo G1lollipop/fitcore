@@ -6,6 +6,7 @@ import { CoachProvider } from '@/components/ai-chat/coach-context'
 import { MealPhotoProvider } from '@/components/log-form/meal-photo-context'
 import { QuickLogProvider } from '@/components/log-form/quick-log-provider'
 import { SettingsProvider } from '@/components/settings/settings-context'
+import type { QuickLogContextValue } from '@/hooks/use-quick-log'
 import { MobileTabBar } from './mobile-tab-bar'
 import { TopBar } from './top-bar'
 
@@ -18,12 +19,10 @@ interface AppShellProps {
   overlay?: ReactNode
   /** Auth'd user id, passed down to the ⌘K command bar. */
   userId?: string
-  /** Fired after a successful quick-log submission so the page can refetch. */
-  onQuickLogged?: () => void
+  /** See `onLogged` in `QuickLogContextValue`. */
+  onQuickLogged?: QuickLogContextValue['onLogged']
   /** Receives what the ⌘K bar saved, so Today can show it for checking. */
   onQuickLogSaved?: (text: string, items: QuickLogResult[]) => void
-  /** Fired after profile/goals are saved in Settings so the page can refetch. */
-  onProfileSaved?: () => void
 }
 
 /**
@@ -38,13 +37,12 @@ export function AppShell({
   userId,
   onQuickLogged,
   onQuickLogSaved,
-  onProfileSaved,
 }: AppShellProps) {
   return (
     <QuickLogProvider userId={userId} onLogged={onQuickLogged} onSaved={onQuickLogSaved}>
       <CoachProvider>
         <MealPhotoProvider>
-          <SettingsProvider onSaved={onProfileSaved}>
+          <SettingsProvider>
             <div className="flex min-h-dvh flex-col">
               <TopBar activeNav={activeNav} onNavChange={onNavChange} userName={userName} />
 

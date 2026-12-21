@@ -3,11 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   rpc: vi.fn(),
-  revalidate: vi.fn(),
 }))
 vi.mock('@/lib/auth/require-user', () => ({ authedUserId: mocks.auth }))
 vi.mock('@/lib/supabaseClient', () => ({ supabase: { rpc: mocks.rpc } }))
-vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidate }))
 
 import { finishTrainingSession, type FinishTrainingInput } from '../training'
 
@@ -195,7 +193,6 @@ describe('finishTrainingSession', () => {
       ],
     })
     expect(db.sets.get(requestId)).toHaveLength(3)
-    expect(mocks.revalidate).toHaveBeenCalledWith('/')
   })
 
   it('dates the workout by the app calendar on either side of Chicago midnight', async () => {
@@ -229,10 +226,9 @@ describe('finishTrainingSession', () => {
       success: false,
       error: 'DB_INSERT_FAILED',
     })
-    // No summary row without its sets, and no cache refresh for a non-save.
+    // No summary row without its sets.
     expect(db.workouts.size).toBe(0)
     expect(db.sets.size).toBe(0)
-    expect(mocks.revalidate).not.toHaveBeenCalled()
 
     // The retry (same request id) then stores the whole session exactly once.
     db.failSetInsert(false)
@@ -265,7 +261,6 @@ describe('finishTrainingSession', () => {
     expect(db.sets.get(requestId)).toHaveLength(3)
     // The later clock time of the retry does not make it a different snapshot.
     expect(db.workouts.get(requestId)?.durationMinutes).toBe(45)
-    expect(mocks.revalidate).toHaveBeenCalledWith('/')
   })
 
   it('keeps one workout with the latest sets when a set is added before the retry', async () => {
@@ -297,8 +292,6 @@ describe('finishTrainingSession', () => {
       { exercise_name: 'Bench Press', set_number: 2, weight_kg: 60, reps: 8 },
       { exercise_name: 'Push-up', set_number: 1, weight_kg: null, reps: 20 },
     ])
-    // Nothing changed, so there is nothing to refresh for the second call.
-    expect(mocks.revalidate).toHaveBeenCalledTimes(1)
 
     // The first tab retrying its own snapshot is still confirmed.
     expect(await finishTrainingSession(input)).toEqual(saved(3))
@@ -356,7 +349,6 @@ describe('finishTrainingSession', () => {
 
     expect(db.workouts.size).toBe(0)
     expect(db.sets.size).toBe(0)
-    expect(mocks.revalidate).not.toHaveBeenCalled()
   })
 
   it('does not confirm or overwrite a workout that was edited in Record', async () => {
@@ -396,7 +388,6 @@ describe('finishTrainingSession', () => {
     reply({ workout_log_id: requestId, status: 'unchanged', revision: 4 })
     expect(await finishTrainingSession(input)).toEqual(failed)
 
-    expect(mocks.revalidate).not.toHaveBeenCalled()
     errorSpy.mockRestore()
   })
 

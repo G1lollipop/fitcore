@@ -9,8 +9,11 @@ export interface QuickLogContextValue {
   toggle: () => void
   /** Auth'd user id passed down from the page; undefined while signing in. */
   userId?: string
-  /** Optional callback fired after a successful submission (e.g. to refresh dashboard data). */
-  onLogged?: () => void
+  /**
+   * Fired after a save. `patchedDate` is the day whose caches already hold the
+   * entries exactly as stored; without it they have to be read from the server.
+   */
+  onLogged?: (patchedDate?: string) => void
   /** Receives the typed line and the entries it became, so Today can show them for checking. */
   onSaved?: (text: string, items: QuickLogResult[]) => void
 }

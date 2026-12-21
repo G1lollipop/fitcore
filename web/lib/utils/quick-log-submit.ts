@@ -1,6 +1,11 @@
 'use client'
 
-import { quickLog, type QuickLogResponse, type QuickLogResult } from '@/app/actions/quickLog'
+import {
+  quickLog,
+  type QuickLogResponse,
+  type QuickLogResult,
+  type QuickLogStamp,
+} from '@/app/actions/quickLog'
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
 import type { Dictionary } from '@/lib/i18n'
 import { rememberFailedRequest } from '@/lib/utils/quick-log-request-id'
@@ -8,7 +13,7 @@ import { rememberFailedRequest } from '@/lib/utils/quick-log-request-id'
 export type QuickLogEntryPoint = 'home_log_bar' | 'floating_quick_log'
 
 export type QuickLogOutcome =
-  | { kind: 'saved'; items: QuickLogResult[] }
+  | { kind: 'saved'; items: QuickLogResult[]; stamp?: QuickLogStamp }
   | { kind: 'nothingToLog' }
   | { kind: 'refused'; error: string }
   | { kind: 'lost' }
@@ -119,7 +124,7 @@ export async function sendQuickLog(params: {
       item_count: res.items.length,
     })
   })
-  return { kind: 'saved', items: res.items }
+  return { kind: 'saved', items: res.items, stamp: res.stamp }
 }
 
 /** Format parsed items without a leading "Logged ·" prefix. */

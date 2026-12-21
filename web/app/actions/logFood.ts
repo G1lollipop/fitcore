@@ -1,6 +1,5 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { supabase } from '@/lib/supabaseClient';
 import { authedUserId } from '@/lib/auth/require-user';
 import { ActionError } from '@/lib/errors';
@@ -34,6 +33,5 @@ export async function deleteDietLog(
 
   await recomputeDailyStats(userId, deleted[0].date);
 
-  revalidatePath('/');
   return { success: true };
 }

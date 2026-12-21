@@ -1,6 +1,5 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { randomUUID } from 'crypto';
 import { supabase } from '@/lib/supabaseClient';
 import { resolveLogTimestamp } from '@/lib/utils/date';
@@ -52,7 +51,6 @@ export async function updateWorkoutLog(
 
   await recomputeDailyStats(userId, updated[0].date);
 
-  revalidatePath('/');
   return { success: true };
 }
 
@@ -84,7 +82,6 @@ export async function deleteWorkoutLog(
 
   await recomputeDailyStats(userId, deleted[0].date);
 
-  revalidatePath('/');
   return { success: true };
 }
 
@@ -136,6 +133,5 @@ export async function createWorkoutLog(
 
   await recomputeDailyStats(userId, date);
 
-  revalidatePath('/');
   return { success: true, data: row };
 }

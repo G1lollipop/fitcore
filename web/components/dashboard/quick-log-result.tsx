@@ -24,8 +24,11 @@ interface QuickLogResultPanelProps {
   onEdit: (entry: DayEntry) => void
   /** The user accepts the result, or everything in it is gone. */
   onDone: () => void
-  /** Reconcile with the server after an undo. */
-  onChanged: () => void
+  /**
+   * Fired after an undo. `patchedDate` is the day whose caches already match;
+   * without it they have to be read from the server.
+   */
+  onChanged: (patchedDate?: string) => void
   className?: string
 }
 
@@ -68,11 +71,12 @@ export function QuickLogResultPanel({
         if (kind === 'food') history.removeFood(today, log.id)
         else history.removeWorkout(today, log.id)
       } catch {
-        // Lost request: the row stays and is reported below.
+        // Lost request: it may or may not be deleted. The row stays, and the
+        // read below settles it.
       }
     }
     removeLogs(removed)
-    onChanged()
+    onChanged(removed.size === entries.length ? today : undefined)
     setUndoing(false)
     if (removed.size === entries.length) onDone()
     else {

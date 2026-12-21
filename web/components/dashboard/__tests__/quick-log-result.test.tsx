@@ -12,11 +12,11 @@ import { DashboardClient } from '../dashboard-client'
 // The server's rows. Every action below reads or writes these.
 const { db, mocks } = vi.hoisted(() => ({
   db: { foods: [] as DietLogItem[], workouts: [] as WorkoutLogItem[] },
-  mocks: { quickLog: vi.fn(), deleteDietLog: vi.fn(), deleteWorkoutLog: vi.fn(), toast: vi.fn() },
+  mocks: { quickLog: vi.fn(), deleteDietLog: vi.fn(), deleteWorkoutLog: vi.fn(), toast: vi.fn(), getDashboardData: vi.fn() },
 }))
 
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: mocks.quickLog }))
-vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: async () => dashboard() }))
+vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: mocks.getDashboardData }))
 vi.mock('@/app/actions/history', () => ({
   getNutritionByDate: async () => ({
     goals: { calories: 2000, protein: 150, carbs: 200, fat: 70 },
@@ -85,7 +85,9 @@ const highlighted = () =>
 async function log(sentence = SENTENCE) {
   const user = userEvent.setup({ delay: null })
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })}
+    >
       <DashboardClient userId="user-1" userName="Sam" initialDashboardData={dashboard()} />
     </QueryClientProvider>
   )
@@ -98,6 +100,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   db.foods = []
   db.workouts = []
+  mocks.getDashboardData.mockImplementation(async () => dashboard())
   mocks.quickLog.mockImplementation(async () => {
     const logged_at = new Date().toISOString()
     db.foods = [
@@ -106,7 +109,7 @@ beforeEach(() => {
     db.workouts = [
       { id: 'w1', workout_name: 'Easy run', sets: null, duration_minutes: 30, calories_burned: 270, logged_at },
     ]
-    return { success: true, items }
+    return { success: true, items, stamp: { date: getTodayDate(), loggedAt: logged_at } }
   })
   mocks.deleteDietLog.mockImplementation(async (id: string) => {
     db.foods = db.foods.filter((row) => row.id !== id)
@@ -157,6 +160,22 @@ describe('Quick Log result on Today', () => {
     expect(mocks.deleteWorkoutLog).toHaveBeenCalledWith('w1')
     expect(screen.getByTestId('calories-eaten')).toHaveTextContent('0 eaten')
     expect(mocks.toast).not.toHaveBeenCalled()
+    // The log and the undo were both applied here: nothing was read back.
+    expect(mocks.getDashboardData).not.toHaveBeenCalled()
+  })
+
+  it('reads the day again after an undo whose response was lost', async () => {
+    // The entry was deleted, but the browser never heard back.
+    mocks.deleteDietLog.mockImplementationOnce(async () => {
+      db.foods = []
+      throw new Error('network down')
+    })
+    const user = await log()
+    await user.click(screen.getByRole('button', { name: en.dashboard.result.undo }))
+
+    await waitFor(() => expect(panel()).not.toBeInTheDocument())
+    expect(mocks.getDashboardData).toHaveBeenCalled()
+    expect(screen.getByTestId('calories-eaten')).toHaveTextContent('0 eaten')
   })
 
   it('keeps what undo could not delete on screen and says so', async () => {

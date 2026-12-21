@@ -54,7 +54,22 @@ const info: TodayWorkoutInfo = {
 // Stands in for the server: applying a plan makes it the current one.
 let current: CurrentPlan
 
-const dashboard = () => ({ todayWorkout: info, currentPlan: current }) as DashboardData
+const dashboard = (): DashboardData => ({
+  date: '2026-07-08',
+  goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
+  today: {
+    total_calories: 0,
+    total_protein: 0,
+    total_carbs: 0,
+    total_fat: 0,
+    calories_burned: 0,
+    workout_duration: 0,
+    diet_logs: [],
+    workout_logs: [],
+  },
+  todayWorkout: info,
+  currentPlan: current,
+})
 
 /** The section fed from the dashboard payload, as the home page does. */
 function Home({ initial }: { initial: DashboardData }) {

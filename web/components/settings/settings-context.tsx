@@ -12,15 +12,8 @@ const SettingsContext = createContext<SettingsContextValue | null>(null)
 /**
  * Owns the Settings panel's open state and renders the sheet once, so any
  * descendant (e.g. the top bar) can trigger it via `useSettings().open()`.
- * `onSaved` lets the host refetch dashboard data after profile/goal edits.
  */
-export function SettingsProvider({
-  children,
-  onSaved,
-}: {
-  children: React.ReactNode
-  onSaved?: () => void
-}) {
+export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
 
   const open = useCallback(() => setIsOpen(true), [])
@@ -29,7 +22,7 @@ export function SettingsProvider({
   return (
     <SettingsContext.Provider value={value}>
       {children}
-      <SettingsSheet open={isOpen} onOpenChange={setIsOpen} onSaved={onSaved} />
+      <SettingsSheet open={isOpen} onOpenChange={setIsOpen} />
     </SettingsContext.Provider>
   )
 }

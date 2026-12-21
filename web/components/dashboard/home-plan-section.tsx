@@ -31,7 +31,7 @@ interface HomePlanSectionProps {
   /** Today's logged workouts, to tell whether today's plan day is done. */
   todayWorkoutLogs?: WorkoutLogItem[]
   userId?: string
-  /** Refresh dashboard after a successful batch log from the today card. */
+  /** Refresh the dashboard after a finished training session. */
   onLogged?: () => void
   className?: string
 }
@@ -207,9 +207,7 @@ export function HomePlanSection({
                 title: 'Workout saved',
                 description: `${info.todayDay?.name ?? 'Workout'} is in today's Record.`,
               })
-              refreshPlan()
-              // The finished workout is a new log: refresh Today's totals and
-              // the Record tab like every other logging surface does.
+              // The finished workout is a new log that only the server has.
               onLogged?.()
             }}
           />

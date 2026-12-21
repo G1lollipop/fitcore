@@ -1,6 +1,5 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { supabase } from '@/lib/supabaseClient';
 import { Database } from '@/lib/database.types';
@@ -61,7 +60,6 @@ export async function updateUserSettings(
     return { success: false, error: ActionError.SAVE_FAILED };
   }
 
-  revalidatePath('/');
   return { success: true };
 }
 
@@ -109,6 +107,5 @@ export async function updateDietPlan(
     return { success: false, error: ActionError.SAVE_FAILED };
   }
 
-  revalidatePath('/');
   return { success: true };
 }

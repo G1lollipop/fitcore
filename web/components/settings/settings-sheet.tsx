@@ -48,14 +48,13 @@ const EMPTY_FORM: FormState = {
 interface SettingsSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSaved?: () => void
 }
 
 /**
  * Account + body profile settings. Nutrition targets are reassessed from here
  * (links to onboarding) and edited in the targets dialog on Today.
  */
-export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProps) {
+export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   const t = useT()
   const router = useRouter()
   const { toast } = useToast()
@@ -115,7 +114,6 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
       if (res.success) {
         invalidateUserSettings()
         toast({ title: t.settings.saved })
-        onSaved?.()
         onOpenChange(false)
       } else {
         toast({ variant: 'destructive', title: t.settings.saveFailed, description: tError(t, res.error) })
@@ -123,7 +121,7 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
     } finally {
       setSaving(false)
     }
-  }, [form, invalidateUserSettings, onSaved, onOpenChange, t, toast])
+  }, [form, invalidateUserSettings, onOpenChange, t, toast])
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

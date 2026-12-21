@@ -14,6 +14,7 @@ import { TodayMetrics } from '@/components/dashboard/today-metrics'
 import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { dayHeadline, pastDayHeadline } from '@/lib/metrics/day-headline'
 import { DEFAULT_NUTRITION_GOALS } from '@/lib/metrics/goals'
+import type { DayChange } from '@/lib/queries/log-changes'
 import { sumMacros } from '@/lib/metrics/macros'
 import { buildWeek } from '@/lib/metrics/week'
 import { cn } from '@/lib/utils'
@@ -23,14 +24,15 @@ import { WeekList, WeekStrip } from './week-strip'
 
 interface HistoryCenterProps {
   userId?: string
-  onLogSuccess?: () => void
+  /** An entry was added, edited or deleted here. */
+  onDayChanged?: (change: DayChange) => void
   /** Entries the AI estimated this session that nobody has checked yet. */
   markedIds?: ReadonlySet<string>
   /** The user opened one and saved it, so its numbers are theirs now. */
   onChecked?: (id: string) => void
 }
 
-export function HistoryCenter({ userId, onLogSuccess, markedIds, onChecked }: HistoryCenterProps) {
+export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: HistoryCenterProps) {
   const t = useT()
   const qc = useQueryClient()
   // The selected day is a calendar date in the app time zone, kept as a
@@ -250,7 +252,7 @@ export function HistoryCenter({ userId, onLogSuccess, markedIds, onChecked }: Hi
               workoutLogs={workoutLogs}
               markedIds={markedIds}
               onChecked={onChecked}
-              onChange={onLogSuccess}
+              onChange={onDayChanged}
               className="mt-2 md:mt-4"
             />
           </>

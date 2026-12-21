@@ -1,6 +1,5 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { authedUserId } from '@/lib/auth/require-user'
 import type { Json } from '@/lib/database.types'
@@ -152,6 +151,5 @@ export async function finishTrainingSession(
     return { success: false, error: ActionError.DB_INSERT_FAILED }
   }
 
-  revalidatePath('/')
   return { success: true, workoutLogId: requestId, revision }
 }

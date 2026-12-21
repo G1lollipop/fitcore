@@ -6,6 +6,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useT } from '@/lib/i18n/provider'
 import { useHistoryActions } from '@/lib/queries/history'
+import type { DayChange } from '@/lib/queries/log-changes'
 import { cn } from '@/lib/utils'
 import { EntryRow, mergeEntries, type DayEntry } from '@/components/dashboard/entry-row'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
@@ -23,7 +24,7 @@ interface DayTimelineProps {
   userId?: string
   dietData?: NutritionDayData
   workoutLogs?: WorkoutLogItem[]
-  onChange?: () => void
+  onChange?: (change: DayChange) => void
   /** Entries whose values are an unchecked AI estimate. */
   markedIds?: ReadonlySet<string>
   /** An entry was opened and saved. */
@@ -60,11 +61,10 @@ export function DayTimeline({
     return () => clearTimeout(timer)
   }, [armedDelete])
 
-  // Any change to this day: refetch the Record ranges (and the dashboard).
-  // The parent's `onChange` already does both; invalidating here as well would
-  // queue every refetch twice, and server actions run one at a time.
-  const handleChanged = () => {
-    if (onChange) onChange()
+  // The parent decides what to read again. `patched`: this day's caches already
+  // hold the result.
+  const handleChanged = (kind: DayChange['kind'], patched: boolean) => {
+    if (onChange) onChange({ date: dateStr, kind, patched })
     else history.invalidateDate(dateStr)
   }
 
@@ -74,8 +74,9 @@ export function DayTimeline({
   )
 
   const handleEdited = () => {
-    if (editing) onChecked?.(editing.log.id)
-    handleChanged()
+    if (!editing) return
+    onChecked?.(editing.log.id)
+    handleChanged(editing.kind, false)
   }
 
   const handleDelete = (entry: DayEntry) => {
@@ -89,7 +90,7 @@ export function DayTimeline({
       }
       if (entry.kind === 'food') history.removeFood(dateStr, id)
       else history.removeWorkout(dateStr, id)
-      handleChanged()
+      handleChanged(entry.kind, true)
     })
   }
 
@@ -117,7 +118,7 @@ export function DayTimeline({
         onClose={() => setAdding(null)}
         onSuccess={(created) => {
           if (created) history.addPendingFood(dateStr, created)
-          handleChanged()
+          handleChanged('food', !!created)
         }}
       />
       <WorkoutLogEditDialog
@@ -127,7 +128,7 @@ export function DayTimeline({
         onClose={() => setAdding(null)}
         onSuccess={(created) => {
           if (created) history.addPendingWorkout(dateStr, created)
-          handleChanged()
+          handleChanged('workout', !!created)
         }}
       />
     </>

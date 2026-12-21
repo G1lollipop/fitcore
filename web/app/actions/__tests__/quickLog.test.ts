@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  completion: vi.fn(), rpc: vi.fn(), auth: vi.fn(), revalidate: vi.fn(),
+  completion: vi.fn(), rpc: vi.fn(), auth: vi.fn(),
 }))
 vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.completion } } } }))
 vi.mock('@/lib/supabaseClient', () => ({ supabase: { rpc: mocks.rpc } }))
 vi.mock('@/lib/auth/require-user', () => ({ authedUserId: mocks.auth }))
-vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidate }))
 
 import { quickLog } from '../quickLog'
 
@@ -31,6 +30,9 @@ describe('unified quick logging', () => {
     split([food, workout])
     const result = await quickLog('I ate a turkey sandwich and walked for 30 minutes', requestId)
     expect(result.success).toBe(true)
+    // The browser stores the rows under the same day and time as the database.
+    const [{ date, logged_at }] = mocks.rpc.mock.calls.at(-1)![1].p_food_rows
+    expect(result).toMatchObject({ stamp: { date, loggedAt: logged_at } })
     // One Gemini request covers the split and the nutrition.
     expect(mocks.completion).toHaveBeenCalledTimes(1)
     expect(mocks.rpc).toHaveBeenCalledWith('commit_quick_log', expect.objectContaining({
@@ -117,7 +119,6 @@ describe('unified quick logging', () => {
       'get_quick_log_result',
       'get_quick_log_result',
     ])
-    expect(mocks.revalidate).not.toHaveBeenCalled()
   })
 
   it('recovers a committed retry without calling Gemini', async () => {
@@ -132,7 +133,6 @@ describe('unified quick logging', () => {
     split([food, workout])
     mocks.rpc.mockImplementation(async (name) => ({ data: null, error: name === 'commit_quick_log' ? { message: 'transaction failed' } : null }))
     expect(await quickLog('sandwich and walking', requestId)).toEqual({ success: false, error: 'DB_INSERT_FAILED' })
-    expect(mocks.revalidate).not.toHaveBeenCalled()
   })
 
   it('answers "nothing to log" for an empty list, without writing or touching totals', async () => {
@@ -142,7 +142,6 @@ describe('unified quick logging', () => {
     })
     // Only the two idempotency lookups ran: no commit_quick_log, no request record.
     expect(mocks.rpc.mock.calls.map(([name]) => name)).toEqual(['get_quick_log_result', 'get_quick_log_result'])
-    expect(mocks.revalidate).not.toHaveBeenCalled()
   })
 
   it('still reports an unusable reply as an error, not as nothing to log', async () => {
@@ -158,6 +157,13 @@ describe('unified quick logging', () => {
       .mockResolvedValueOnce({ data: null, error: null }) // before parsing: nothing yet
       .mockResolvedValueOnce({ data: saved, error: null }) // the other request committed
     expect(await quickLog('two eggs', requestId)).toEqual({ success: true, ...saved })
+  })
+
+  it("leaves the day and time open when another delivery's rows were stored first", async () => {
+    split([food])
+    const saved = { items: [{ kind: 'food', id: 'saved-id', name: 'sandwich', calories: 350, protein: 25, carbs: 35, fat: 12 }] }
+    mocks.rpc.mockImplementation(async (name) => ({ data: name === 'commit_quick_log' ? saved : null, error: null }))
+    expect(await quickLog('sandwich', requestId)).toEqual({ success: true, ...saved })
   })
 
   it('commits only the logged part of a mixed input', async () => {
