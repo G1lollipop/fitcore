@@ -1,10 +1,11 @@
 import type { ChatConversationSummary } from '@/app/actions/chat'
 import type { Dictionary } from '@/lib/i18n'
-import { formatClock, toLocalDateStr } from '@/lib/utils/date'
+import { clockLabel } from '@/lib/metrics/day-line'
+import { minutesOfDay, toLocalDateStr } from '@/lib/utils/date'
 
-/** Current wall-clock in the app time zone as HH:MM (24h, zero-padded). */
-export function nowHHMM(): string {
-  return formatClock()
+/** Current wall-clock in the app time zone, written like every other time in the app. */
+export function nowLabel(): string {
+  return clockLabel(minutesOfDay(new Date()))
 }
 
 /** Quick http(s)-URL test used to decide whether to render a citation source as a link. */

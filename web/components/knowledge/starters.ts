@@ -18,7 +18,7 @@ export interface KnowledgeTopic {
 
 /**
  * Curated topic + starter-question seed; the coach's empty state
- * (`chat-body.tsx`) shows the first question of the first four topics. Kept as
+ * (`chat-body.tsx`) and Today's coach links show the first question of the first two topics. Kept as
  * plain constants (the corpus and answers are English) so the i18n dictionary
  * only carries UI chrome.
  */

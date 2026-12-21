@@ -1,10 +1,10 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { Loader2, Sparkles, Wand2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { generateWorkoutPlan } from '@/app/actions/generatePlan'
 import { setCurrentPlan } from '@/app/actions/plans'
+import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
@@ -56,66 +56,46 @@ export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardPr
   }
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      className="glass glass-highlight relative rounded-2xl p-4 md:p-5"
-    >
-      <header className="relative flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-          <Wand2 size={18} />
-        </span>
-        <div>
-          <h3 className="font-display text-base font-semibold text-foreground">
-            {t.plans.ai.title}
-          </h3>
-          <p className="text-xs text-muted-foreground">{t.plans.ai.subtitle}</p>
-        </div>
-      </header>
-
-      <div className="relative mt-4 flex flex-col gap-2 sm:flex-row">
-        <div className="flex flex-1 items-center gap-2 rounded-xl border border-border bg-card px-3 transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
-          <Sparkles size={16} className="shrink-0 text-primary" aria-hidden />
-          <input
-            type="text"
-            value={goal}
-            onChange={(e) => setGoal(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') submit()
-            }}
-            disabled={isPending}
-            placeholder={t.plans.ai.placeholder}
-            className="h-11 min-w-0 flex-1 text-ellipsis bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm disabled:opacity-60"
-          />
-        </div>
+    <section className="border-t-2 border-foreground pt-2 lg:border-0 lg:pt-0">
+      <div className="flex items-center justify-between gap-3 lg:block">
+        <h2 className="font-display truncate text-base font-bold lg:text-[2rem] lg:leading-tight lg:whitespace-normal lg:font-extrabold">
+          {t.plans.ai.title}
+        </h2>
+        <p className="mt-1.5 hidden text-[15px] text-muted-foreground lg:block">
+          {t.plans.ai.subtitle}
+        </p>
         <button
           type="button"
-          onClick={submit}
-          disabled={isPending || !goal.trim()}
-          className="inline-flex items-center justify-center gap-1.5 min-h-11 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+          onClick={onManual}
+          disabled={isPending}
+          className="-my-2 h-11 shrink-0 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground lg:mt-0"
         >
-          {isPending ? (
-            <>
-              <Loader2 size={15} className="animate-spin" />
-              {t.plans.ai.generating}
-            </>
-          ) : (
-            <>
-              <Wand2 size={15} />
-              {t.plans.ai.generate}
-            </>
-          )}
+          {t.plans.ai.orManual}
         </button>
       </div>
 
-      <button
-        type="button"
-        onClick={onManual}
-        className="-mb-2 -ml-2 mt-1 h-10 rounded-lg px-2 text-xs font-medium text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
-      >
-        {t.plans.ai.orManual}
-      </button>
-    </motion.section>
+      <div className="mt-2 flex gap-2 lg:mt-3 lg:flex-col">
+        <input
+          type="text"
+          value={goal}
+          onChange={(e) => setGoal(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') submit()
+          }}
+          disabled={isPending}
+          aria-label={t.plans.ai.title}
+          placeholder={t.plans.ai.placeholder}
+          className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 disabled:opacity-60 md:text-[15px] lg:flex-none"
+        />
+        <Button
+          onClick={submit}
+          disabled={isPending || !goal.trim()}
+          className="h-11 px-4 font-bold md:h-11"
+        >
+          {isPending && <Loader2 className="animate-spin" />}
+          {isPending ? t.plans.ai.generating : t.plans.ai.generate}
+        </Button>
+      </div>
+    </section>
   )
 }

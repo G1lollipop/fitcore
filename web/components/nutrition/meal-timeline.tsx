@@ -1,34 +1,18 @@
 'use client'
 
-import { motion, AnimatePresence } from 'framer-motion'
-import { Coffee, Salad, UtensilsCrossed, Cookie, Moon, Pencil, Trash2 } from 'lucide-react'
-import { useMemo, useState, useTransition, type ComponentType } from 'react'
+import { Trash2 } from 'lucide-react'
+import { useMemo, useState, useTransition } from 'react'
 import { deleteDietLog } from '@/app/actions/logFood'
+import type { DietLogItem } from '@/app/actions/types'
+import { EntryRow } from '@/components/dashboard/entry-row'
+import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
+import { EmptyState } from '@/components/ui/empty-state'
 import { useToast } from '@/hooks/use-toast'
+import { tError } from '@/lib/i18n'
+import { useT } from '@/lib/i18n/provider'
 import { sumMacros } from '@/lib/metrics/macros'
 import { cn } from '@/lib/utils'
-import { formatClock } from '@/lib/utils/date'
-import { MEAL_ORDER, groupByMealSlot, type MealSlot } from '@/lib/utils/meal-slot'
-import { useT } from '@/lib/i18n/provider'
-import { tError } from '@/lib/i18n'
-import { EmptyState } from '@/components/ui/empty-state'
-import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
-import type { DietLogItem } from '@/app/actions/types'
-
-interface MealConfig {
-  slot: MealSlot
-  icon: ComponentType<{ size?: number; className?: string }>
-  /** Used for the per-meal kcal pill background and timeline node. */
-  accent: string
-}
-
-const MEAL_CONFIG: Record<MealSlot, MealConfig> = {
-  breakfast: { slot: 'breakfast', icon: Coffee, accent: 'var(--color-chart-2)' },
-  lunch: { slot: 'lunch', icon: Salad, accent: 'var(--color-primary)' },
-  snack: { slot: 'snack', icon: Cookie, accent: 'var(--color-accent)' },
-  dinner: { slot: 'dinner', icon: UtensilsCrossed, accent: 'var(--color-chart-3)' },
-  lateNight: { slot: 'lateNight', icon: Moon, accent: 'var(--color-chart-5)' },
-}
+import { MEAL_ORDER, groupByMealSlot } from '@/lib/utils/meal-slot'
 
 interface MealTimelineProps {
   logs: DietLogItem[]
@@ -38,21 +22,18 @@ interface MealTimelineProps {
 }
 
 /**
- * Auto-grouped meal timeline. Logs are bucketed into breakfast/lunch/snack/
- * dinner/late-night by their `logged_at` hour, sorted within each meal,
- * then rendered as a vertical timeline. Empty buckets are hidden.
+ * The day's food grouped into meals by the hour it was logged, each with its
+ * total. Meals without an entry are left out.
  */
 export function MealTimeline({ logs, userId, onChange, className }: MealTimelineProps) {
   const t = useT()
   const [editing, setEditing] = useState<DietLogItem | null>(null)
   const groups = useMemo(() => groupByMealSlot(logs), [logs])
-
   const populated = MEAL_ORDER.filter((slot) => groups[slot].length > 0)
 
   if (populated.length === 0) {
     return (
       <EmptyState
-        icon={UtensilsCrossed}
         title={t.nutrition.empty.title}
         description={t.nutrition.empty.description}
         size="inset"
@@ -63,99 +44,33 @@ export function MealTimeline({ logs, userId, onChange, className }: MealTimeline
 
   return (
     <>
-      <ol className={cn('relative space-y-6', className)}>
-        <AnimatePresence initial={false}>
-          {populated.map((slot, idx) => (
-            <MealSection
-              key={slot}
-              config={MEAL_CONFIG[slot]}
-              logs={groups[slot]}
-              userId={userId}
-              onChange={onChange}
-              onEdit={setEditing}
-              isLast={idx === populated.length - 1}
-            />
-          ))}
-        </AnimatePresence>
-      </ol>
-      <DietLogEditDialog
-        log={editing}
-        onClose={() => setEditing(null)}
-        onSuccess={onChange}
-      />
+      <div className={cn('space-y-6', className)}>
+        {populated.map((slot) => {
+          const totals = sumMacros(groups[slot])
+          return (
+            <section key={slot}>
+              <header className="flex items-baseline justify-between gap-3 pb-1.5">
+                <h4 className="text-base font-extrabold text-foreground">{t.nutrition.meals[slot]}</h4>
+                <p className="text-[13px] text-muted-foreground">
+                  {t.nutrition.macroLine(
+                    Math.round(totals.protein),
+                    Math.round(totals.carbs),
+                    Math.round(totals.fat)
+                  )}{' '}
+                  · {Math.round(totals.calories).toLocaleString('en-US')} {t.common.kcal}
+                </p>
+              </header>
+              <ul className="border-b border-border">
+                {groups[slot].map((log) => (
+                  <MealRow key={log.id} log={log} userId={userId} onChange={onChange} onEdit={setEditing} />
+                ))}
+              </ul>
+            </section>
+          )
+        })}
+      </div>
+      <DietLogEditDialog log={editing} onClose={() => setEditing(null)} onSuccess={onChange} />
     </>
-  )
-}
-
-interface MealSectionProps {
-  config: MealConfig
-  logs: DietLogItem[]
-  userId?: string
-  onChange?: () => void
-  onEdit: (log: DietLogItem) => void
-  isLast: boolean
-}
-
-function MealSection({ config, logs, userId, onChange, onEdit, isLast }: MealSectionProps) {
-  const t = useT()
-  const totals = useMemo(() => sumMacros(logs), [logs])
-  const Icon = config.icon
-
-  return (
-    <motion.li
-      layout
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -4 }}
-      transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-      className="relative pl-9"
-    >
-      {/* Timeline rail — runs from the bottom of this section's node to the
-          top of the next. Hidden on the final populated section. */}
-      {!isLast && (
-        <span
-          className="absolute left-[13px] top-8 h-[calc(100%+1.5rem)] w-px bg-border"
-          aria-hidden
-        />
-      )}
-
-      <span
-        className="absolute left-0 top-0 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-card shadow-sm"
-        style={{ color: config.accent }}
-        aria-hidden
-      >
-        <Icon size={14} />
-      </span>
-
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h4 className="text-sm font-semibold text-foreground">{t.nutrition.meals[config.slot]}</h4>
-        <span
-          // Tint the pill, not its text: the accents are too light to read.
-          className="rounded-full px-2 py-0.5 text-xs font-medium tabular-nums text-foreground"
-          style={{ backgroundColor: `color-mix(in oklch, ${config.accent} 16%, transparent)` }}
-        >
-          {totals.calories} kcal
-        </span>
-        <span className="text-xs text-muted-foreground tabular-nums">
-          {t.nutrition.macroLine(totals.protein, totals.carbs, totals.fat)}
-        </span>
-      </header>
-
-      <ul className="mt-3 space-y-2">
-        <AnimatePresence initial={false}>
-          {logs.map((log) => (
-            <MealRow
-              key={log.id}
-              log={log}
-              userId={userId}
-              onChange={onChange}
-              onEdit={onEdit}
-              accent={config.accent}
-            />
-          ))}
-        </AnimatePresence>
-      </ul>
-    </motion.li>
   )
 }
 
@@ -164,22 +79,18 @@ interface MealRowProps {
   userId?: string
   onChange?: () => void
   onEdit: (log: DietLogItem) => void
-  accent: string
 }
 
-function MealRow({ log, userId, onChange, onEdit, accent }: MealRowProps) {
+function MealRow({ log, userId, onChange, onEdit }: MealRowProps) {
   const { toast } = useToast()
   const t = useT()
   const [isPending, startTransition] = useTransition()
-  const [isRemoving, setIsRemoving] = useState(false)
 
   const handleDelete = () => {
-    if (!userId || isPending || log.pending) return
-    setIsRemoving(true)
+    if (!userId || isPending) return
     startTransition(async () => {
       const result = await deleteDietLog(log.id)
       if (!result.success) {
-        setIsRemoving(false)
         toast({
           variant: 'destructive',
           title: t.nutrition.deleteFailed,
@@ -193,51 +104,26 @@ function MealRow({ log, userId, onChange, onEdit, accent }: MealRowProps) {
   }
 
   return (
-    <motion.li
-      layout
-      initial={{ opacity: 0, x: -6 }}
-      animate={{ opacity: isRemoving ? 0.4 : 1, x: 0 }}
-      exit={{ opacity: 0, height: 0, marginTop: 0 }}
-      transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-      className="group flex items-center gap-2 rounded-xl border border-border/70 bg-card py-1.5 pl-3 pr-1.5"
-    >
-      <span
-        className="h-1.5 w-1.5 shrink-0 rounded-full"
-        style={{ backgroundColor: accent }}
-        aria-hidden
-      />
+    <li className={cn('flex items-center gap-1 border-t border-border', isPending && 'opacity-40')}>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-foreground">{log.food_name}</p>
-        {log.pending ? (
-          <p className="flex items-center gap-1.5 text-xs text-primary">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-            {t.nutrition.addInput.parsing}
-          </p>
-        ) : (
-          <p className="truncate text-[11px] text-muted-foreground tabular-nums">
-            {formatClock(log.logged_at)} · {log.calories} kcal ·{' '}
-            {t.nutrition.macroLine(log.protein, log.carbs, log.fat)}
-          </p>
-        )}
+        <EntryRow
+          entry={{ kind: 'food', log }}
+          detailed
+          onEdit={() => onEdit(log)}
+          className="border-t-0"
+        />
       </div>
-      <button
-        type="button"
-        onClick={() => onEdit(log)}
-        disabled={!userId || isPending || log.pending}
-        aria-label={t.nutrition.editAria(log.food_name)}
-        className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <Pencil size={15} />
-      </button>
-      <button
-        type="button"
-        onClick={handleDelete}
-        disabled={!userId || isPending || log.pending}
-        aria-label={t.nutrition.deleteAria(log.food_name)}
-        className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <Trash2 size={15} />
-      </button>
-    </motion.li>
+      {userId && !log.pending && (
+        <button
+          type="button"
+          onClick={handleDelete}
+          disabled={isPending}
+          aria-label={t.nutrition.deleteAria(log.food_name)}
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-destructive"
+        >
+          <Trash2 size={16} aria-hidden />
+        </button>
+      )}
+    </li>
   )
 }

@@ -1,9 +1,9 @@
 'use client'
 
-import { useCallback, useState, cloneElement, useId } from 'react'
+import { useCallback, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { LogOut, Loader2, RefreshCw, Sparkles } from 'lucide-react'
+import { ChevronRight, Loader2 } from 'lucide-react'
 import {
   Sheet,
   SheetBody,
@@ -14,13 +14,12 @@ import {
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { ChoiceRow, Field } from '@/components/ui/field'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
-import { cn } from '@/lib/utils'
 import { signOut } from '@/app/actions/auth'
 import { getDemoStatus } from '@/app/actions/demo'
 import { updateUserSettings } from '@/app/actions/settings'
@@ -129,163 +128,120 @@ export function SettingsSheet({ open, onOpenChange, onSaved }: SettingsSheetProp
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-md">
-        <SheetHeader className="border-b border-border bg-card py-4 pl-5">
-          <SheetTitle className="font-display text-base">{t.settings.title}</SheetTitle>
-          <SheetDescription className="text-xs">{t.settings.subtitle}</SheetDescription>
+        <SheetHeader className="border-b border-border px-5 py-4">
+          <SheetTitle className="font-display text-2xl leading-tight font-extrabold">
+            {t.settings.title}
+          </SheetTitle>
+          <SheetDescription className="text-sm">{t.settings.subtitle}</SheetDescription>
         </SheetHeader>
 
         {loading ? (
           <SheetBody className="space-y-4 p-5">
-            <Skeleton className="h-9 w-full rounded-lg" />
-            <Skeleton className="h-24 w-full rounded-lg" />
-            <Skeleton className="h-24 w-full rounded-lg" />
+            <Skeleton className="h-11 w-full" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
           </SheetBody>
         ) : (
-          <SheetBody className="space-y-6 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-            {/* ── Profile ── */}
-            <section className="space-y-3">
-              <h3 className="text-sm font-semibold text-foreground">
-                {t.settings.profileTitle}
-              </h3>
-
-              <div className="space-y-1.5">
-                <Label>{t.settings.gender}</Label>
-                <div className="grid grid-cols-2 gap-2">
-                  {(['male', 'female'] as Gender[]).map((g) => (
-                    <button
-                      key={g}
-                      type="button"
-                      aria-pressed={form.gender === g}
-                      onClick={() => set('gender', g)}
-                      className={cn(
-                        'h-11 rounded-md border text-sm font-medium transition-colors md:h-9',
-                        form.gender === g
-                          ? 'border-primary/40 bg-primary/12 text-primary'
-                          : 'border-border bg-card text-muted-foreground hover:text-foreground'
-                      )}
-                    >
-                      {g === 'male' ? t.settings.male : t.settings.female}
-                    </button>
+          <>
+            <SheetBody className="px-5 pt-5 pb-6">
+              {/* ── Profile ── */}
+              <section className="space-y-4">
+                <h3 className="text-lg font-extrabold">{t.settings.profileTitle}</h3>
+                <ChoiceRow<Gender>
+                  label={t.settings.gender}
+                  options={[
+                    { value: 'male', label: t.settings.male },
+                    { value: 'female', label: t.settings.female },
+                  ]}
+                  value={form.gender}
+                  onChange={(gender) => set('gender', gender)}
+                />
+                <div className="grid grid-cols-3 gap-3">
+                  {(['age', 'height', 'weight'] as const).map((key) => (
+                    <Field key={key} label={t.settings[key]}>
+                      <Input
+                        type="number"
+                        inputMode={key === 'weight' ? 'decimal' : 'numeric'}
+                        step={key === 'weight' ? 'any' : 1}
+                        value={form[key]}
+                        onChange={(e) => set(key, e.target.value)}
+                        className="font-bold"
+                      />
+                    </Field>
                   ))}
                 </div>
-              </div>
+                <Field label={t.settings.activity}>
+                  <select
+                    value={form.activityLevel}
+                    onChange={(e) => set('activityLevel', e.target.value as Activity)}
+                    className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring md:h-10 md:text-sm"
+                  >
+                    {ACTIVITY_OPTIONS.map((a) => (
+                      <option key={a} value={a}>
+                        {t.settings.activityLevels[a]}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </section>
 
-              <div className="grid grid-cols-3 gap-2">
-                <Field label={t.settings.age}>
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    value={form.age}
-                    onChange={(e) => set('age', e.target.value)}
-                  />
-                </Field>
-                <Field label={t.settings.height}>
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    value={form.height}
-                    onChange={(e) => set('height', e.target.value)}
-                  />
-                </Field>
-                <Field label={t.settings.weight}>
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    value={form.weight}
-                    onChange={(e) => set('weight', e.target.value)}
-                  />
-                </Field>
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="settings-activity">{t.settings.activity}</Label>
-                <select
-                  id="settings-activity"
-                  value={form.activityLevel}
-                  onChange={(e) => set('activityLevel', e.target.value as Activity)}
-                  className="h-11 w-full rounded-md border border-input bg-card px-3 text-base md:h-9 md:text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              {/* ── Everything else, one line each ── */}
+              <div className="mt-7 border-b border-border">
+                <button
+                  type="button"
+                  onClick={() => router.push('/onboarding?reassess=true')}
+                  className="flex h-14 w-full items-center justify-between border-t border-border text-left text-base font-bold transition-colors hover:bg-secondary/60"
                 >
-                  {ACTIVITY_OPTIONS.map((a) => (
-                    <option key={a} value={a}>
-                      {t.settings.activityLevels[a]}
-                    </option>
-                  ))}
-                </select>
+                  {t.settings.reassessGoals}
+                  <ChevronRight size={18} className="text-muted-foreground" aria-hidden />
+                </button>
+                <div className="flex h-14 items-center justify-between border-t border-border">
+                  <h3 className="text-base font-bold">{t.settings.appearanceTitle}</h3>
+                  <ThemeToggle />
+                </div>
+                {demo?.isGuest && (
+                  <p className="border-t border-border py-3 text-sm text-muted-foreground">
+                    You&apos;re using the demo. AI actions left:{' '}
+                    <strong className="text-foreground">
+                      {demo.aiLeft} of {demo.aiLimit}
+                    </strong>
+                    . This guest account and its data are deleted after three days, or when you sign out.
+                  </p>
+                )}
+                <form
+                  action={signOut}
+                  onSubmit={(e) => {
+                    // A guest has no way back into this account once signed out.
+                    if (isGuest && !window.confirm('Sign out of the demo? This guest account and everything logged in it will be lost.')) {
+                      e.preventDefault()
+                    }
+                  }}
+                  className="border-t border-border"
+                >
+                  <button
+                    type="submit"
+                    className="flex h-14 w-full items-center text-base font-bold text-destructive transition-colors hover:bg-secondary/60"
+                  >
+                    {isGuest ? 'End demo' : t.settings.signOut}
+                  </button>
+                </form>
               </div>
-            </section>
+            </SheetBody>
 
-            <Button type="button" onClick={handleSave} disabled={saving} className="w-full">
-              {saving ? <Loader2 size={15} className="animate-spin" /> : null}
-              {saving ? t.settings.saving : t.settings.save}
-            </Button>
-
-            {/* ── Appearance ── */}
-            <section className="flex items-center justify-between border-t border-border pt-4">
-              <h3 className="text-sm font-semibold text-foreground">
-                {t.settings.appearanceTitle}
-              </h3>
-              <ThemeToggle />
-            </section>
-
-            {/* ── Nutrition goals ── */}
-            <section className="space-y-3 border-t border-border pt-4">
-              <h3 className="text-sm font-semibold text-foreground">
-                {t.settings.goalsTitle}
-              </h3>
+            <div className="flex shrink-0 border-t border-border px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
               <Button
                 type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => router.push('/onboarding?reassess=true')}
+                onClick={handleSave}
+                disabled={saving}
+                className="h-12 flex-1 text-base font-bold md:h-12"
               >
-                <RefreshCw size={15} />
-                {t.settings.reassessGoals}
+                {saving && <Loader2 className="animate-spin" />}
+                {saving ? t.settings.saving : t.settings.save}
               </Button>
-            </section>
-
-            {/* ── Account ── */}
-            <section className="space-y-3 border-t border-border pt-4">
-              {demo?.isGuest && (
-                <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs text-muted-foreground">
-                  <p className="mb-1 flex items-center gap-1.5 font-semibold text-foreground">
-                    <Sparkles size={13} className="text-primary" />
-                    You&apos;re using the demo
-                  </p>
-                  <p>
-                    AI actions left: <span className="font-semibold text-foreground tabular-nums">{demo.aiLeft} of {demo.aiLimit}</span>.
-                    This guest account and its data are deleted after three days, or when you sign out.
-                  </p>
-                </div>
-              )}
-              <form
-                action={signOut}
-                onSubmit={(e) => {
-                  // A guest has no way back into this account once signed out.
-                  if (isGuest && !window.confirm('Sign out of the demo? This guest account and everything logged in it will be lost.')) {
-                    e.preventDefault()
-                  }
-                }}
-              >
-                <Button type="submit" variant="outline" className="w-full text-destructive">
-                  <LogOut size={15} />
-                  {isGuest ? 'End demo' : t.settings.signOut}
-                </Button>
-              </form>
-            </section>
-          </SheetBody>
+            </div>
+          </>
         )}
       </SheetContent>
     </Sheet>
-  )
-}
-
-/** A label tied to its single input by id, so the field is named for screen readers. */
-function Field({ label, children }: { label: string; children: React.ReactElement<{ id?: string }> }) {
-  const id = useId()
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-xs text-muted-foreground">{label}</Label>
-      {cloneElement(children, { id })}
-    </div>
   )
 }

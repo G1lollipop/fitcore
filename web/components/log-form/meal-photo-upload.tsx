@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, Save } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -13,12 +13,11 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input';
-import { Label } from '@/components/ui/label';
+import { Field } from '@/components/ui/field';
 import { ToastAction } from '@/components/ui/toast';
 import { useToast } from '@/hooks/use-toast';
 import { useT } from '@/lib/i18n/provider';
 import { tError } from '@/lib/i18n';
-import type { Dictionary } from '@/lib/i18n';
 import { parseFoodFromPhoto, type ParsedMealPhoto } from '@/app/actions/parseFoodFromPhoto';
 import { saveDietLog } from '@/app/actions/saveDietLog';
 import { updateDietLog } from '@/app/actions/updateDietLog';
@@ -90,21 +89,6 @@ async function compressImage(
       quality
     );
   });
-}
-
-function ConfidenceBadge({ value, t }: { value: number; t: Dictionary }) {
-  const pct = Math.round(value * 100);
-  const tone =
-    value >= 0.75
-      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-      : value >= 0.5
-        ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
-        : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300';
-  return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${tone}`}>
-      {t.logForm.photo.aiConfidence(pct)}
-    </span>
-  );
 }
 
 /**
@@ -459,69 +443,56 @@ export function MealPhotoUpload({ onSuccess }: Props) {
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={editing.previewUrl}
-                  alt="meal preview"
+                  alt="Your meal"
                   className="max-h-48 w-full rounded-lg object-cover"
                 />
               )}
 
-              <div className="flex items-center justify-between gap-2">
-                <ConfidenceBadge value={editing.parsed.confidence} t={t} />
-                {editing.parsed.notes && (
-                  <span className="text-xs italic text-muted-foreground">
-                    {editing.parsed.notes}
-                  </span>
-                )}
-              </div>
+              <p className="text-sm text-muted-foreground">
+                {t.logForm.photo.aiConfidence(Math.round(editing.parsed.confidence * 100))}
+                {editing.parsed.notes && `. ${editing.parsed.notes}`}
+              </p>
 
-              <div className="space-y-3">
-                <div className="space-y-1">
-                  <Label htmlFor="food_name">{t.logForm.photo.foodName}</Label>
-                  <Input
-                    id="food_name"
-                    value={edited.food_name}
-                    onChange={(e) => setField('food_name', e.target.value)}
+              <Field label={t.logForm.photo.foodName}>
+                <Input
+                  value={edited.food_name}
+                  onChange={(e) => setField('food_name', e.target.value)}
+                  disabled={saving}
+                />
+              </Field>
+              <div className="grid grid-cols-3 gap-3">
+                <Field label={t.logForm.photo.calories} className="col-span-3">
+                  <NumberInput
+                    value={edited.calories}
+                    onValueChange={(v) => setField('calories', v === '' ? 0 : v)}
                     disabled={saving}
+                    className="h-14 text-2xl font-extrabold md:h-14 md:text-2xl"
                   />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <Label htmlFor="calories">{t.logForm.photo.calories}</Label>
-                    <NumberInput
-                      id="calories"
-                      value={edited.calories}
-                      onValueChange={(v) => setField('calories', v === '' ? 0 : v)}
-                      disabled={saving}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="protein">{t.logForm.photo.protein}</Label>
-                    <NumberInput
-                      id="protein"
-                      value={edited.protein}
-                      onValueChange={(v) => setField('protein', v === '' ? 0 : v)}
-                      disabled={saving}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="carbs">{t.logForm.photo.carbs}</Label>
-                    <NumberInput
-                      id="carbs"
-                      value={edited.carbs}
-                      onValueChange={(v) => setField('carbs', v === '' ? 0 : v)}
-                      disabled={saving}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="fat">{t.logForm.photo.fat}</Label>
-                    <NumberInput
-                      id="fat"
-                      value={edited.fat}
-                      onValueChange={(v) => setField('fat', v === '' ? 0 : v)}
-                      disabled={saving}
-                    />
-                  </div>
-                </div>
+                </Field>
+                <Field label={t.logForm.photo.protein}>
+                  <NumberInput
+                    value={edited.protein}
+                    onValueChange={(v) => setField('protein', v === '' ? 0 : v)}
+                    disabled={saving}
+                    className="px-2 font-bold"
+                  />
+                </Field>
+                <Field label={t.logForm.photo.carbs}>
+                  <NumberInput
+                    value={edited.carbs}
+                    onValueChange={(v) => setField('carbs', v === '' ? 0 : v)}
+                    disabled={saving}
+                    className="px-2 font-bold"
+                  />
+                </Field>
+                <Field label={t.logForm.photo.fat}>
+                  <NumberInput
+                    value={edited.fat}
+                    onValueChange={(v) => setField('fat', v === '' ? 0 : v)}
+                    disabled={saving}
+                    className="px-2 font-bold"
+                  />
+                </Field>
               </div>
             </div>
           )}
@@ -530,12 +501,8 @@ export function MealPhotoUpload({ onSuccess }: Props) {
             <Button variant="outline" onClick={() => closeReview()} disabled={saving}>
               {t.logForm.photo.cancel}
             </Button>
-            <Button onClick={onSave} disabled={saving} className="gap-2">
-              {saving ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )}
+            <Button onClick={onSave} disabled={saving}>
+              {saving && <Loader2 className="animate-spin" />}
               {editing?.savedLogId ? t.logForm.photo.updateRecord : t.logForm.photo.saveToToday}
             </Button>
           </DialogFooter>

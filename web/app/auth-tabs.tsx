@@ -2,39 +2,35 @@
 
 import Link from 'next/link'
 import { useT } from '@/lib/i18n/provider'
+import { cn } from '@/lib/utils'
 
 /**
- * Sign in / Sign up tab switcher shared by the auth pages. Pre-login pages are
- * server components, so this small client island renders the two tab links.
+ * The bar above both auth pages: the wordmark and the two links. The pages are
+ * server components, so this is a small client island.
  */
 export function AuthTabs({ active }: { active: 'sign-in' | 'sign-up' }) {
   const t = useT()
+  const link = (tab: typeof active, href: string, label: string) => (
+    <Link
+      href={href}
+      aria-current={active === tab ? 'page' : undefined}
+      className={cn(
+        'flex h-full items-center border-b-[3px] text-[15px] font-semibold transition-colors',
+        active === tab
+          ? 'border-foreground text-foreground'
+          : 'border-transparent text-muted-foreground hover:text-foreground'
+      )}
+    >
+      {label}
+    </Link>
+  )
   return (
-    // In the page flow: positioned over it, the tabs covered the card's logo on
-    // small and landscape phones.
-    <div className="flex shrink-0 justify-end">
-      <div className="glass flex items-center gap-1 rounded-xl p-1">
-        <Link
-          href="/sign-in"
-          className={
-            active === 'sign-in'
-              ? 'flex h-10 items-center px-4 rounded-lg text-sm font-medium bg-primary text-primary-foreground transition-colors'
-              : 'flex h-10 items-center px-4 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors'
-          }
-        >
-          {t.auth.signIn}
-        </Link>
-        <Link
-          href="/sign-up"
-          className={
-            active === 'sign-up'
-              ? 'flex h-10 items-center px-4 rounded-lg text-sm font-medium bg-primary text-primary-foreground transition-colors'
-              : 'flex h-10 items-center px-4 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors'
-          }
-        >
-          {t.auth.signUp}
-        </Link>
-      </div>
-    </div>
+    <header className="flex h-14 shrink-0 items-center justify-between border-b border-border md:h-16">
+      <span className="font-display text-xl font-black">FitCore</span>
+      <nav className="-mb-px flex h-full gap-6">
+        {link('sign-in', '/sign-in', t.auth.signIn)}
+        {link('sign-up', '/sign-up', t.auth.signUp)}
+      </nav>
+    </header>
   )
 }

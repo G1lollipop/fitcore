@@ -10,6 +10,7 @@ import { useMealPhoto } from '@/components/log-form/meal-photo-context'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { getTodayDate } from '@/lib/utils/date'
 import { useSpeechInput } from '@/hooks/use-speech-input'
+import type { QuickLogResult } from '@/app/actions/quickLog'
 import type { DietLogItem } from '@/app/actions/types'
 import { cn } from '@/lib/utils'
 import {
@@ -24,10 +25,18 @@ import {
   summarizeQuickLogItems,
   trackQuickLogSignedOut,
 } from '@/lib/utils/quick-log-submit'
+
 interface HomeLogBarProps {
   userId?: string
   /** Background reconcile after a successful optimistic patch. */
   onLogged?: () => void
+  /**
+   * Receives the typed line and the entries it became. A page that shows them
+   * replaces this bar's own one-line confirmation.
+   */
+  onSaved?: (text: string, items: QuickLogResult[]) => void
+  /** One-tap examples, for a day with nothing in it yet. */
+  showExamples?: boolean
   className?: string
 }
 
@@ -45,11 +54,17 @@ type Feedback =
  * optimistic `pending: true` placeholder is dropped into today's History cache
  * (mirroring the meal-timeline pattern). `quickLog` runs in the background; on
  * success the placeholder is swapped for the parsed food/workout rows and the
- * dashboard rings are patched, on failure it's removed and a retry is offered.
+ * today's totals are patched, on failure it's removed and a retry is offered.
  *
- * A camera button reuses the existing meal-photo picker.
+ * The pencil opens manual entry and the camera the meal-photo picker.
  */
-export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
+export function HomeLogBar({
+  userId,
+  onLogged,
+  onSaved,
+  showExamples = true,
+  className,
+}: HomeLogBarProps) {
   const t = useT()
   const { applyQuickLogItems, applyDietLog } = useDashboardActions()
   const history = useHistoryActions()
@@ -178,6 +193,7 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
             runSafely('remove placeholder', () => history.removeFood(today, tempId))
           }
           runSafely('onLogged callback', () => onLogged?.())
+          if (onSaved && runSafely('result view', () => onSaved(trimmed, outcome.items))) return
           let feedbackText = t.logForm.quick.logged
           runSafely('summary formatting', () => {
             const summary = summarizeQuickLogItems(outcome.items, t)
@@ -191,7 +207,7 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
         }
       })()
     },
-    [userId, applyQuickLogItems, history, onLogged, showFeedback, restoreInput, t]
+    [userId, applyQuickLogItems, history, onLogged, onSaved, showFeedback, restoreInput, t]
   )
 
   const speech = useSpeechInput({
@@ -239,125 +255,125 @@ export function HomeLogBar({ userId, onLogged, className }: HomeLogBarProps) {
 
   const busy = pendingCount > 0
 
+  const iconButton =
+    'inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary max-[359px]:w-9'
+
   return (
-    <section
-      className={cn(
-        'glass glass-highlight relative flex flex-col gap-1.5 rounded-2xl border-primary/35 p-2.5',
-        className
-      )}
-    >
+    <section className={cn('flex flex-col gap-1', className)}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           submit(text)
         }}
-        className="relative flex flex-col gap-1.5"
+        className="flex h-14 items-center gap-0.5 rounded-2xl border-2 border-foreground bg-card pr-1.5 pl-3.5 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/25"
       >
-        {/* Line 1: Camera + Input + Send */}
-        <div className="flex items-center gap-0.5 rounded-xl border border-border bg-card p-1 transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/25">
+        <input
+          ref={inputRef}
+          type="text"
+          value={text}
+          onChange={(e) => setDraft({ text: e.target.value })}
+          onKeyDown={onKeyDown}
+          placeholder={
+            speech.listening ? t.logForm.quick.micListening : t.logForm.quick.homeSubtitle
+          }
+          aria-label={t.logForm.quick.homeTitle}
+          enterKeyHint="send"
+          className="h-full min-w-0 flex-1 bg-transparent text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground md:text-[17px]"
+        />
+        <button
+          type="button"
+          onClick={() => setManualOpen(true)}
+          aria-label={t.logForm.quick.manual}
+          title={t.logForm.quick.manual}
+          className={iconButton}
+        >
+          <PencilLine size={20} />
+        </button>
+        <button
+          type="button"
+          onClick={openPicker}
+          aria-label="Take meal photo"
+          title="Take meal photo"
+          className={iconButton}
+        >
+          <Camera size={21} />
+        </button>
+        {speech.supported && (
           <button
             type="button"
-            onClick={openPicker}
-            aria-label="Take meal photo"
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-          >
-            <Camera size={18} />
-          </button>
-          <input
-            ref={inputRef}
-            type="text"
-            value={text}
-            onChange={(e) => setDraft({ text: e.target.value })}
-            onKeyDown={onKeyDown}
-            placeholder={speech.listening ? t.logForm.quick.micListening : t.logForm.quick.homeSubtitle}
-            aria-label={t.logForm.quick.homeTitle}
-            className="h-10 min-w-0 flex-1 text-ellipsis bg-transparent px-1 text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm"
-          />
-
-          {speech.supported && (
-            <button
-              type="button"
-              onClick={toggleMic}
-              aria-label={speech.listening ? t.logForm.quick.micStop : t.logForm.quick.micStart}
-              aria-pressed={speech.listening}
-              className={cn(
-                'inline-flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors',
-                speech.listening ? 'bg-destructive/15 text-destructive' : 'text-muted-foreground hover:bg-secondary'
-              )}
-            >
-              <Mic size={18} className={speech.listening ? 'animate-pulse' : undefined} />
-            </button>
-          )}
-          {text.trim() && (
-            <button
-              type="submit"
-              aria-label={t.logForm.quick.submit}
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
-            >
-              <CornerDownLeft size={16} />
-            </button>
-          )}
-        </div>
-
-        {/* Line 2: Manual + quick-add suggestions */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setManualOpen(true)}
-            className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-          >
-            <PencilLine size={13} />
-            Manual
-          </button>
-          <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {['2 eggs', 'chicken breast', 'protein shake', 'rice bowl'].map((food) => (
-              <button
-                key={food}
-                type="button"
-                onClick={() => submit(food)}
-                className="h-9 shrink-0 rounded-full bg-secondary/70 px-3 text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              >
-                {food}
-              </button>
-            ))}
-          </div>
-        </div>
-      </form>
-
-      {feedback ? (
-        // The message truncates on its own so a long error cannot push Retry out.
-        <p className="px-1 text-xs">
-          <span
+            onClick={toggleMic}
+            aria-label={speech.listening ? t.logForm.quick.micStop : t.logForm.quick.micStart}
+            aria-pressed={speech.listening}
             className={cn(
-              'flex min-w-0 items-center gap-1 font-medium',
-              feedback.kind === 'success'
-                ? 'text-primary'
-                : feedback.kind === 'info'
-                  ? 'text-muted-foreground'
-                  : 'text-destructive'
+              iconButton,
+              speech.listening && 'bg-destructive text-destructive-foreground hover:bg-destructive'
             )}
           >
-            {feedback.kind === 'success' ? <Check size={12} className="shrink-0" /> : null}
-            <span className="truncate" title={feedback.text}>{feedback.text}</span>
-            {feedback.kind === 'error' && feedback.retry ? (
-              <button
-                type="button"
-                onClick={() => submit(feedback.retry!.text, feedback.retry!.requestId)}
-                className="-my-2 ml-1 inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 font-semibold text-primary hover:bg-primary/10"
-              >
-                <RotateCcw size={12} />
-                {t.logForm.quick.retry}
-              </button>
-            ) : null}
+            <Mic size={20} className={speech.listening ? 'animate-pulse' : undefined} />
+          </button>
+        )}
+        {text.trim() && (
+          <button
+            type="submit"
+            aria-label={t.logForm.quick.submit}
+            className="ml-0.5 inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85 md:px-4"
+          >
+            <CornerDownLeft size={18} className="md:hidden" />
+            <span className="max-md:hidden">{t.logForm.quick.submit}</span>
+          </button>
+        )}
+      </form>
+
+      {/* Below the bar's own box so a message never resizes the input. */}
+      {feedback ? (
+        <p
+          role={feedback.kind === 'error' ? 'alert' : 'status'}
+          className={cn(
+            'flex min-w-0 items-center gap-1 px-1 text-[13px] font-medium',
+            feedback.kind === 'error'
+              ? 'text-destructive'
+              : feedback.kind === 'info'
+                ? 'text-muted-foreground'
+                : 'text-foreground'
+          )}
+        >
+          {feedback.kind === 'success' ? <Check size={14} className="shrink-0" /> : null}
+          {/* Truncates on its own so a long error cannot push Retry out. */}
+          <span className="truncate" title={feedback.text}>
+            {feedback.text}
           </span>
+          {feedback.kind === 'error' && feedback.retry ? (
+            <button
+              type="button"
+              onClick={() => submit(feedback.retry!.text, feedback.retry!.requestId)}
+              className="-my-1 ml-1 inline-flex h-10 shrink-0 items-center gap-1 rounded-lg px-2 font-bold text-foreground hover:bg-secondary"
+            >
+              <RotateCcw size={13} />
+              {t.logForm.quick.retry}
+            </button>
+          ) : null}
         </p>
       ) : busy ? (
-        <p className="truncate px-1 text-xs">
-          <span className="inline-flex items-center gap-1 font-medium text-primary">
-            <Loader2 size={11} className="animate-spin" />
-            {t.logForm.quick.homeSubmitting}
-          </span>
+        <p
+          role="status"
+          className="flex items-center gap-1.5 px-1 text-[13px] font-medium text-muted-foreground"
+        >
+          <Loader2 size={13} className="animate-spin" />
+          {t.logForm.quick.homeSubmitting}
         </p>
+      ) : showExamples ? (
+        <div className="flex items-center overflow-x-auto max-md:order-first [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {['2 eggs', 'chicken breast', 'protein shake', 'rice bowl'].map((food) => (
+            <button
+              key={food}
+              type="button"
+              onClick={() => submit(food)}
+              className="h-10 shrink-0 px-2 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground"
+            >
+              {food}
+            </button>
+          ))}
+        </div>
       ) : null}
 
       <DietLogEditDialog

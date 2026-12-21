@@ -1,8 +1,8 @@
 // web/components/training/training-mode.tsx
 'use client'
 
-import { ArrowLeft, Dumbbell, Loader2 } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowLeft, Loader2 } from 'lucide-react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useT } from '@/lib/i18n/provider'
 import type { PlanDay } from '@/lib/plans/types'
@@ -14,12 +14,14 @@ import {
   saveTrainingSession,
   clearTrainingSession,
   clearTrainingSessionIfSaved,
+  type ExerciseProgress,
   type TrainingSession,
 } from '@/lib/training/session-state'
 import { finishTrainingSession } from '@/app/actions/training'
 import { ActionError } from '@/lib/errors'
+import { cn } from '@/lib/utils'
 import { getTodayDate } from '@/lib/utils/date'
-import { SetLogger } from './set-logger'
+import { repsLabel, SetLogger } from './set-logger'
 import { RestTimer } from './rest-timer'
 
 interface TrainingModeProps {
@@ -28,6 +30,19 @@ interface TrainingModeProps {
   day: PlanDay
   onClose: () => void
   onFinish: () => void
+}
+
+/** Planned sets; an exercise saved without a count still gets one. */
+const targetSets = (ex: ExerciseProgress) => Math.max(1, ex.exercise.sets ?? 1)
+const isDone = (ex: ExerciseProgress) => ex.completedSets.length >= targetSets(ex)
+
+/** The next exercise with sets left, looking forward from `from` and then around. */
+function nextOpen(exercises: ExerciseProgress[], from: number): number | null {
+  for (let i = 1; i <= exercises.length; i++) {
+    const idx = (from + i) % exercises.length
+    if (!isDone(exercises[idx])) return idx
+  }
+  return null
 }
 
 export function TrainingMode({ planId, userId, day, onClose, onFinish }: TrainingModeProps) {
@@ -40,7 +55,12 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
       loadTrainingSession({ userId, planId, dayId, date: today }) ??
       createTrainingSession(planId, day)
   )
+  // One exercise on screen; a resumed session opens at the first unfinished one.
+  const [current, setCurrent] = useState(() => nextOpen(session.exercises, -1) ?? 0)
+  const [adding, setAdding] = useState(false)
   const [showingRest, setShowingRest] = useState(false)
+  // Counts logged sets, so each one starts its own rest.
+  const [restRound, setRestRound] = useState(0)
   const [elapsed, setElapsed] = useState(0)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<'failed' | 'conflict' | null>(null)
@@ -75,6 +95,8 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
   const handleLogSet = useCallback(
     (exerciseIdx: number) => (setNumber: number, weightKg: number | null, reps: number | null) => {
       setSession((s) => logSet(s, exerciseIdx, setNumber, weightKg, reps))
+      setAdding(false)
+      setRestRound((n) => n + 1)
       setShowingRest(true)
     },
     [],
@@ -173,6 +195,68 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     return `${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`
   }
 
+  const formId = useId()
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const goTo = (idx: number) => {
+    setCurrent(idx)
+    setAdding(false)
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
+  }
+
+  const { exercises } = session
+  const active = exercises[current]
+  const logging = active != null && (!isDone(active) || adding)
+  const upNext = nextOpen(exercises, current)
+
+  // Ending early stays possible from the header; once every set is in, it is
+  // the one thing left to do and takes the main button.
+  const finishIsMain = !logging && upNext == null
+  const finishButton = (className: string) => (
+    <button type="button" onClick={handleFinish} disabled={saving} className={className}>
+      {saving ? (
+        <span className="inline-flex items-center gap-2">
+          <Loader2 size={14} className="animate-spin" />
+          Saving...
+        </span>
+      ) : (
+        'Finish Training'
+      )}
+    </button>
+  )
+  const mainButton =
+    'h-14 w-full truncate rounded-lg bg-primary px-4 text-lg font-bold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60'
+
+  const renderList = (title: string, from: number, to: number) =>
+    to > from && (
+      <section className="mt-5">
+        <h3 className="pb-1.5 text-sm text-muted-foreground">{title}</h3>
+        <ul>
+          {exercises.slice(from, to).map((ex, i) => {
+            const reps = repsLabel(ex.exercise.reps_min, ex.exercise.reps_max)
+            const logged = ex.completedSets.length
+            return (
+              <li key={from + i}>
+                <button
+                  type="button"
+                  onClick={() => goTo(from + i)}
+                  className="flex min-h-11 w-full items-center justify-between gap-3 border-t border-border py-1.5 text-left text-[15px] transition-colors hover:bg-secondary/60"
+                >
+                  <span className="min-w-0 truncate">{ex.exercise.name}</span>
+                  <span className="shrink-0 text-muted-foreground">
+                    {logged > 0
+                      ? `${logged} of ${targetSets(ex)} done`
+                      : reps
+                        ? `${targetSets(ex)} × ${reps}`
+                        : `${targetSets(ex)} ${targetSets(ex) === 1 ? 'set' : 'sets'}`}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    )
+
   return (
     <motion.div
       initial={{ x: '100%' }}
@@ -182,94 +266,111 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
       className="fixed inset-0 z-50 flex flex-col bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
     >
       {/* ── Header ── */}
-      <div className="shrink-0 border-b border-border bg-card">
-        <div className="mx-auto flex h-14 w-full max-w-[44rem] items-center justify-between gap-2 px-2">
+      <div className="shrink-0 border-b border-border">
+        <div className="mx-auto flex h-14 w-full max-w-xl items-center gap-1 px-5">
           <button
+            type="button"
             onClick={onClose}
-            className="flex h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="-ml-2 mr-auto flex h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft size={16} aria-hidden />
             {t.training.mode.back}
           </button>
-          <div className="flex min-w-0 items-center gap-2">
-            <Dumbbell size={16} className="shrink-0 text-primary" />
-            <span className="truncate text-sm font-semibold text-foreground">{session.dayName}</span>
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            <span className="text-sm tabular-nums text-muted-foreground">
-              {formatElapsed(elapsed)}
-            </span>
-            <button
-              onClick={handleDiscard}
-              className="h-11 rounded-lg px-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
-            >
-              {t.training.mode.exit}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ── All exercises stacked vertically (scrollable) ── */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
-        <div className="mx-auto w-full max-w-2xl space-y-7">
-          {session.exercises.map((ex, idx) => (
-            <div key={idx}>
-              <h2 className="font-display text-lg font-semibold text-foreground">{ex.exercise.name}</h2>
-
-              <div className="mt-1">
-                <SetLogger
-                  exerciseName={ex.exercise.name}
-                  targetSets={ex.exercise.sets ?? 1}
-                  targetWeight={ex.exercise.weight}
-                  targetRepsMin={ex.exercise.reps_min}
-                  targetRepsMax={ex.exercise.reps_max}
-                  completedSets={ex.completedSets}
-                  onLogSet={handleLogSet(idx)}
-                  onRemoveSet={handleRemoveSet(idx)}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Rest timer — always visible (outside scroll, above finish) ── */}
-      <AnimatePresence>
-        {showingRest && (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="mx-auto w-full max-w-[44rem] shrink-0 px-4 pb-2"
+          <button
+            type="button"
+            onClick={handleDiscard}
+            className="h-11 rounded-lg px-3 text-sm font-medium text-destructive underline-offset-4 hover:underline"
           >
-            <div className="rounded-xl border border-primary/20 bg-primary/8 py-1 pl-3 pr-1">
-              <RestTimer onSkip={handleRestComplete} onComplete={handleRestComplete} />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            {t.training.mode.exit}
+          </button>
+          {!finishIsMain &&
+            finishButton(
+              'h-11 rounded-lg border border-foreground px-3.5 text-sm font-bold text-foreground transition-colors hover:bg-secondary disabled:opacity-60'
+            )}
+        </div>
+      </div>
 
-      {/* ── Finish footer ── */}
-      <div className="mx-auto w-full max-w-[44rem] shrink-0 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        {saveError && (
-          <p role="alert" className="mb-2 text-center text-xs font-medium text-destructive">
-            {saveError === 'conflict' ? t.training.mode.saveConflict : t.training.mode.saveFailed}
-          </p>
-        )}
-        <button
-          onClick={handleFinish}
-          disabled={saving}
-          className="w-full min-h-12 rounded-xl bg-primary text-center text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-60"
-        >
-          {saving ? (
-            <span className="inline-flex items-center gap-2">
-              <Loader2 size={14} className="animate-spin" />
-              Saving...
+      {/* ── The current exercise, then the rest of the day ── */}
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-4">
+        <div className="mx-auto w-full max-w-xl px-5">
+          <div className="flex justify-between gap-4 text-sm font-semibold text-muted-foreground">
+            <span className="min-w-0 truncate">
+              {session.dayName}
+              {active && `, ${current + 1} of ${exercises.length}`}
             </span>
-          ) : (
-            'Finish Training'
+            <span className="shrink-0">{formatElapsed(elapsed)}</span>
+          </div>
+
+          {active && (
+            <>
+              <h2
+                className={cn(
+                  'font-display mt-2 mb-3 font-black text-balance wrap-anywhere text-foreground',
+                  active.exercise.name.length > 22
+                    ? 'text-[1.75rem] md:text-[2.25rem]'
+                    : 'text-[2.4rem] short-phone:text-[2rem] md:text-[3rem]',
+                  'leading-[1.05]'
+                )}
+              >
+                {active.exercise.name}
+              </h2>
+              <SetLogger
+                key={current}
+                formId={formId}
+                targetSets={targetSets(active)}
+                targetWeight={active.exercise.weight}
+                targetRepsMin={active.exercise.reps_min}
+                targetRepsMax={active.exercise.reps_max}
+                completedSets={active.completedSets}
+                adding={adding}
+                onAdd={() => setAdding(true)}
+                onLogSet={handleLogSet(current)}
+                onRemoveSet={handleRemoveSet(current)}
+              />
+            </>
           )}
-        </button>
+
+          {renderList('Then', current + 1, exercises.length)}
+          {renderList('Earlier', 0, current)}
+        </div>
+      </div>
+
+      {/* ── Rest, and the one main action ── */}
+      <div className="shrink-0 border-t border-border">
+        <div className="mx-auto w-full max-w-xl px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <AnimatePresence>
+            {showingRest && !finishIsMain && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="mb-4"
+              >
+                <RestTimer
+                  key={restRound}
+                  onSkip={handleRestComplete}
+                  onComplete={handleRestComplete}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+          {saveError && (
+            <p role="alert" className="mb-2 text-sm font-medium text-destructive">
+              {saveError === 'conflict' ? t.training.mode.saveConflict : t.training.mode.saveFailed}
+            </p>
+          )}
+          {logging ? (
+            <button type="submit" form={formId} className={mainButton}>
+              Log set {active.completedSets.length + 1}
+            </button>
+          ) : finishIsMain ? (
+            finishButton(mainButton)
+          ) : (
+            <button type="button" onClick={() => goTo(upNext!)} className={mainButton}>
+              Next: {exercises[upNext!].exercise.name}
+            </button>
+          )}
+        </div>
       </div>
     </motion.div>
   )

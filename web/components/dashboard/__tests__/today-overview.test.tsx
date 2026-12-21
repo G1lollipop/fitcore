@@ -21,50 +21,12 @@ vi.mock('@/lib/supabaseClient', () => ({
   },
 }))
 
-vi.mock('@/lib/i18n/provider', () => ({
-  useT: () => ({
-    common: { locale: 'en-US', kcal: 'kcal' },
-    dashboard: {
-      targets: { label: 'Targets', edit: 'Edit' },
-      overview: { todaysMeals: "Today's meals" },
-    },
-    nutrition: {
-      rings: { protein: 'Protein', carbs: 'Carbs', fat: 'Fat' },
-      empty: { title: 'No meals yet', description: 'Log your first meal' },
-      mealGroups: {
-        breakfast: 'Breakfast',
-        lunch: 'Lunch',
-        dinner: 'Dinner',
-        snack: 'Snack',
-        lateNight: 'Late Night',
-      },
-      mealSummary: {
-        total: 'Total',
-        protein: 'P',
-        carbs: 'C',
-        fat: 'F',
-        kcal: 'kcal',
-        addItem: 'Add item',
-        deleteConfirm: 'Delete entry?',
-        edit: 'Edit',
-        delete: 'Delete',
-        cancel: 'Cancel',
-        noItems: 'No items',
-      },
-    },
-  }),
-}))
-
 vi.mock('@/components/ui/sheet', () => ({
   Sheet: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   SheetContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   SheetHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   SheetTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   SheetTrigger: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}))
-
-vi.mock('@/components/dashboard/nutrition-targets-dialog', () => ({
-  NutritionTargetsDialog: () => null,
 }))
 
 vi.mock('@/components/nutrition/meal-timeline', () => ({
@@ -80,19 +42,6 @@ vi.mock('@/lib/utils/date', async (importOriginal) => ({
   getTodayDate: () => '2026-07-08',
 }))
 
-vi.mock('framer-motion', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('framer-motion')>()
-  return {
-    ...actual,
-    motion: {
-      div: ({ children, ...props }: any) => <div {...props}>{children}</div>,
-      section: ({ children, ...props }: any) => <section {...props}>{children}</section>,
-      circle: ({ children, ...props }: any) => <circle {...props}>{children}</circle>,
-    },
-    AnimatePresence: ({ children }: any) => <>{children}</>,
-  }
-})
-
 import { TodayOverview } from '@/components/dashboard/today-overview'
 
 function renderWithQuery(ui: React.ReactElement) {
@@ -102,9 +51,19 @@ function renderWithQuery(ui: React.ReactElement) {
   return render(<QueryClientProvider client={qc}>{ui}</QueryClientProvider>)
 }
 
-describe('TodayOverview — food card layout', () => {
+describe('TodayOverview', () => {
   const baseProps = {
-    kcalIntake: 1200,
+    dietLogs: [
+      {
+        id: 'm1',
+        food_name: 'Rice bowl',
+        calories: 1200,
+        protein: 95,
+        carbs: 180,
+        fat: 40,
+        logged_at: '2026-07-08T17:30:00.000Z', // 12:30 pm in Chicago
+      },
+    ],
     kcalGoal: 2500,
     protein: 95,
     proteinGoal: 150,
@@ -119,10 +78,30 @@ describe('TodayOverview — food card layout', () => {
     expect(container).toBeTruthy()
   })
 
-  it('displays the calorie intake number', () => {
+  it('states what was eaten, the goal, and what is left', () => {
     renderWithQuery(<TodayOverview {...baseProps} />)
-    // The calorie goal "/ 2,500 kcal" text is static and always renders
-    expect(screen.getByText('/ 2,500 kcal')).toBeInTheDocument()
+    expect(screen.getByTestId('calories-eaten')).toHaveTextContent('1,200 eaten')
+    expect(screen.getByText('2,500')).toBeInTheDocument()
+    expect(screen.getByText('1,300 left')).toBeInTheDocument()
+  })
+
+  it('says how far over the goal the day is', () => {
+    renderWithQuery(<TodayOverview {...baseProps} kcalGoal={1000} />)
+    expect(screen.getByText('200 over')).toBeInTheDocument()
+  })
+
+  it('lists entries and says in words which ones are unchecked estimates', () => {
+    const { rerender } = renderWithQuery(<TodayOverview {...baseProps} />)
+    const row = () => screen.getByRole('button', { name: /rice bowl/i })
+    expect(row()).toHaveTextContent('12:30 pm')
+    expect(row()).not.toHaveTextContent(/AI estimate/)
+
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <TodayOverview {...baseProps} markedIds={new Set(['m1'])} />
+      </QueryClientProvider>
+    )
+    expect(row()).toHaveTextContent(/AI estimate, not checked yet/)
   })
 
   it('renders macro labels Protein, Carbs, Fat (full words)', () => {
@@ -136,11 +115,5 @@ describe('TodayOverview — food card layout', () => {
     renderWithQuery(<TodayOverview {...baseProps} />)
     const meals = screen.getAllByText("Today's meals")
     expect(meals.length).toBeGreaterThan(0)
-  })
-
-  it('has the glass card styling', () => {
-    const { container } = renderWithQuery(<TodayOverview {...baseProps} />)
-    const card = container.querySelector('section')
-    expect(card?.className).toContain('rounded-2xl')
   })
 })

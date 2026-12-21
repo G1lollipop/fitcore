@@ -116,6 +116,30 @@ export function useDashboardActions() {
     [patchToday]
   )
 
+  /** Take deleted rows out of today's logs and totals. */
+  const removeLogs = useCallback(
+    (ids: ReadonlySet<string>) => {
+      patchToday((today) => {
+        const foods = today.diet_logs.filter((log) => ids.has(log.id))
+        const workouts = today.workout_logs.filter((log) => ids.has(log.id))
+        const sum = <T,>(rows: T[], pick: (row: T) => number) =>
+          rows.reduce((total, row) => total + pick(row), 0)
+        return {
+          ...today,
+          total_calories: today.total_calories - sum(foods, (f) => f.calories),
+          total_protein: today.total_protein - sum(foods, (f) => f.protein),
+          total_carbs: today.total_carbs - sum(foods, (f) => f.carbs),
+          total_fat: today.total_fat - sum(foods, (f) => f.fat),
+          calories_burned: today.calories_burned - sum(workouts, (w) => w.calories_burned),
+          workout_duration: today.workout_duration - sum(workouts, (w) => w.duration_minutes),
+          diet_logs: today.diet_logs.filter((log) => !ids.has(log.id)),
+          workout_logs: today.workout_logs.filter((log) => !ids.has(log.id)),
+        }
+      })
+    },
+    [patchToday]
+  )
+
   /** Background refetch — used when we don't have the delta locally. */
   const invalidate = useCallback(() => {
     void qc.invalidateQueries({ queryKey: DASHBOARD_KEY })
@@ -126,6 +150,7 @@ export function useDashboardActions() {
     applyQuickLogItems,
     applyDietLog,
     applyWorkoutLog,
+    removeLogs,
     invalidate,
   }
 }

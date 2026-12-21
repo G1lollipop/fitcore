@@ -2,7 +2,7 @@
 
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CornerDownLeft, Mic, Sparkles, X } from 'lucide-react'
+import { CornerDownLeft, Mic, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useToast } from '@/hooks/use-toast'
 import { useQuickLog } from '@/hooks/use-quick-log'
@@ -31,7 +31,7 @@ import {
  * working (or queue another entry) without waiting on the dialog.
  */
 export function QuickLogBar() {
-  const { open, setOpen, userId, onLogged } = useQuickLog()
+  const { open, setOpen, userId, onLogged, onSaved } = useQuickLog()
   const { toast } = useToast()
   const t = useT()
   const { applyQuickLogItems } = useDashboardActions()
@@ -115,6 +115,7 @@ export function QuickLogBar() {
       runSafely('history patch', () =>
         history.applyResolvedQuickLog(getTodayDate(), undefined, outcome.items)
       )
+      runSafely('result view', () => onSaved?.(trimmed, outcome.items))
       runSafely('onLogged callback', () => onLogged?.())
       let description: string | undefined
       runSafely('summary formatting', () => {
@@ -124,7 +125,7 @@ export function QuickLogBar() {
         toast({ title: t.logForm.quick.logged, description })
       )
     })()
-  }, [text, userId, toast, onLogged, setOpen, t, applyQuickLogItems, history])
+  }, [text, userId, toast, onLogged, onSaved, setOpen, t, applyQuickLogItems, history])
 
   const speech = useSpeechInput({
     lang: t.common.locale,
@@ -173,7 +174,7 @@ export function QuickLogBar() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.18 }}
-                className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
+                className="fixed inset-0 z-50 bg-black/45"
               />
             </DialogPrimitive.Overlay>
 
@@ -185,7 +186,7 @@ export function QuickLogBar() {
                 transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
                 className={cn(
                   'fixed left-1/2 top-[max(1rem+env(safe-area-inset-top),12dvh)] z-50 max-h-[calc(88dvh-1rem)] w-[min(92vw,640px)] -translate-x-1/2',
-                  'glass-strong overflow-y-auto rounded-2xl'
+                  'border border-border bg-popover overflow-y-auto rounded-2xl'
                 )}
               >
                 <DialogPrimitive.Title className="sr-only">
@@ -230,15 +231,10 @@ export function QuickLogBar() {
 
 function Header({ onClose, t }: { onClose: () => void; t: Dictionary }) {
   return (
-    <div className="flex items-center justify-between border-b border-border/60 py-1.5 pl-4 pr-1.5">
-      <div className="flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/10 text-primary">
-          <Sparkles size={12} />
-        </span>
-        <p className="text-xs font-semibold text-muted-foreground">
-          {t.logForm.quick.srTitle}
-        </p>
-      </div>
+    <div className="flex items-center justify-between border-b border-border py-1.5 pl-4 pr-1.5">
+      <p aria-hidden className="font-display text-xl font-extrabold">
+        {t.logForm.quick.srTitle}
+      </p>
       <button
         type="button"
         onClick={onClose}
@@ -285,7 +281,6 @@ function InputRow({
           disabled ? 'opacity-60' : ''
         )}
       >
-        <Sparkles size={16} className="shrink-0 text-primary" />
         <input
           ref={inputRef}
           data-quicklog-input
@@ -294,7 +289,7 @@ function InputRow({
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
           disabled={disabled}
-          placeholder={listening ? t.logForm.quick.micListening : t.logForm.quick.placeholder}
+          placeholder={listening ? t.logForm.quick.micListening : t.logForm.quick.homeSubtitle}
           className="h-10 min-w-0 flex-1 text-ellipsis bg-transparent px-1 text-base text-foreground outline-none placeholder:text-muted-foreground"
         />
         {micSupported && onToggleMic && (
@@ -307,7 +302,7 @@ function InputRow({
             className={cn(
               'inline-flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors',
               listening
-                ? 'bg-destructive/15 text-destructive'
+                ? 'bg-secondary text-destructive'
                 : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
             )}
           >
@@ -319,7 +314,7 @@ function InputRow({
           onClick={onSubmit}
           disabled={disabled || !value.trim()}
           className={cn(
-            'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors',
+            'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-4 text-sm font-bold transition-colors',
             value.trim()
               ? 'bg-primary text-primary-foreground hover:bg-primary/90'
               : 'bg-secondary text-muted-foreground'
@@ -345,14 +340,14 @@ function Body({ recents, onPick, t }: BodyProps) {
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
         {recents.length > 0 ? (
           <Section title={t.logForm.quick.recentTitle}>
-            <ChipRow items={recents} onPick={onPick} />
+            <LineList items={recents} onPick={onPick} />
           </Section>
         ) : (
           <Section title={t.logForm.quick.suggestTitle}>
-            <ChipRow items={t.logForm.quick.suggestions} onPick={onPick} />
+            <LineList items={t.logForm.quick.suggestions} onPick={onPick} />
           </Section>
         )}
-        <p className="pt-1 text-xs text-muted-foreground">{t.logForm.quick.hint}</p>
+        <p className="text-sm text-muted-foreground">{t.logForm.quick.hint}</p>
       </motion.div>
     </div>
   )
@@ -361,7 +356,7 @@ function Body({ recents, onPick, t }: BodyProps) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-2 text-xs font-semibold text-muted-foreground">
+      <p className="mb-1.5 text-sm text-muted-foreground">
         {title}
       </p>
       {children}
@@ -369,27 +364,29 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   )
 }
 
-function ChipRow({ items, onPick }: { items: readonly string[]; onPick: (s: string) => void }) {
+/** One example or recent line per row, in the words it will be logged with. */
+function LineList({ items, onPick }: { items: readonly string[]; onPick: (s: string) => void }) {
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <ul className="border-b border-border">
       {items.map((s) => (
-        <button
-          key={s}
-          type="button"
-          onClick={() => onPick(s)}
-          className="inline-flex min-h-9 items-center rounded-full bg-secondary/70 px-3 py-1 text-left text-xs text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-        >
-          {s}
-        </button>
+        <li key={s}>
+          <button
+            type="button"
+            onClick={() => onPick(s)}
+            className="flex min-h-11 w-full items-center border-t border-border py-2 text-left text-[15px] transition-colors hover:bg-secondary/60"
+          >
+            {s}
+          </button>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }
 
 function Footer({ t }: { t: Dictionary }) {
   return (
     // Keyboard hints: only useful where there is a keyboard.
-    <div className="hidden items-center justify-between border-t border-border/60 bg-secondary/30 px-4 py-2.5 text-xs text-muted-foreground can-hover:flex">
+    <div className="hidden items-center border-t border-border px-4 py-2.5 text-xs text-muted-foreground can-hover:flex">
       <div className="flex items-center gap-3">
         <span className="inline-flex items-center gap-1">
           <Kbd>↵</Kbd> {t.logForm.quick.footerSubmit}
@@ -398,9 +395,6 @@ function Footer({ t }: { t: Dictionary }) {
           <Kbd>Esc</Kbd> {t.logForm.quick.footerClose}
         </span>
       </div>
-      <span className="hidden items-center gap-1 sm:inline-flex">
-        <Sparkles size={10} className="text-primary" /> {t.logForm.quick.footerAi}
-      </span>
     </div>
   )
 }

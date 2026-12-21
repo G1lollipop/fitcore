@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Leaf, Loader2, PlayCircle } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { createAuthBrowserClient } from '@/lib/supabase/client'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
@@ -106,20 +106,12 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   }
 
   return (
-    <div className="glass-strong glass-highlight rounded-2xl p-5 md:p-8">
-      <div className="mb-5 flex flex-col items-center text-center">
-        <div className="mb-3 flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary shadow-sm">
-            <Leaf className="h-5 w-5 text-primary-foreground" strokeWidth={2.5} />
-          </span>
-          <span className="font-display text-xl font-semibold tracking-tight text-foreground">
-            FitCore
-          </span>
-        </div>
-        <h1 className="font-display text-2xl font-semibold text-foreground">
+    <div>
+      <div className="mb-6 short-phone:mb-4">
+        <h1 className="font-display text-[2.05rem] leading-[1.05] font-black text-balance text-foreground md:text-[2.75rem]">
           {isSignUp ? t.auth.signUpTitle : t.auth.signInTitle}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-2 text-base text-muted-foreground">
           {isSignUp ? t.auth.signUpSubtitle : t.auth.signInSubtitle}
         </p>
       </div>
@@ -128,36 +120,32 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         type="button"
         onClick={handleDemo}
         disabled={loading || demoLoading}
-        className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-base font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50"
       >
-        {demoLoading ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <PlayCircle className="h-4 w-4" />
-        )}
+        {demoLoading && <Loader2 className="h-4 w-4 animate-spin" />}
         {demoLoading ? t.auth.startingDemo : t.auth.tryDemo}
       </button>
-      <p className="mb-5 mt-2 text-center text-xs text-muted-foreground">{t.auth.tryDemoHint}</p>
+      <p className="mt-2 mb-6 short-phone:mb-4 text-sm text-muted-foreground">{t.auth.tryDemoHint}</p>
 
       <button
         type="button"
         onClick={handleGoogle}
         disabled={loading || demoLoading}
-        className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-secondary disabled:opacity-50"
+        className="flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-input bg-card px-4 text-[15px] font-semibold text-foreground transition-colors hover:bg-secondary disabled:opacity-50"
       >
         <GoogleIcon />
         {t.auth.continueWithGoogle}
       </button>
 
-      <div className="my-5 flex items-center gap-3">
+      <div className="my-5 short-phone:my-3 flex items-center gap-3">
         <span className="h-px flex-1 bg-border" />
-        <span className="text-xs text-muted-foreground">{t.auth.or}</span>
+        <span className="text-sm text-muted-foreground">{t.auth.or}</span>
         <span className="h-px flex-1 bg-border" />
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4 short-phone:space-y-3">
         <div>
-          <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-foreground">
+          <label htmlFor="email" className="mb-1.5 block text-sm text-muted-foreground">
             {t.auth.emailLabel}
           </label>
           <input
@@ -168,12 +156,12 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={t.auth.emailPlaceholder}
-            className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-ring/30 md:text-sm"
+            className="h-12 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
           />
         </div>
 
         <div>
-          <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-foreground">
+          <label htmlFor="password" className="mb-1.5 block text-sm text-muted-foreground">
             {t.auth.passwordLabel}
           </label>
           <input
@@ -185,17 +173,17 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder={t.auth.passwordPlaceholder}
-            className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-ring/30 md:text-sm"
+            className="h-12 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
           />
         </div>
 
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {info && <p role="status" className="text-sm text-success">{info}</p>}
+        {info && <p role="status" className="text-sm font-medium text-foreground">{info}</p>}
 
         <button
           type="submit"
           disabled={loading || demoLoading}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border-2 border-foreground text-[15px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background disabled:opacity-50"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
           {loading ? t.auth.processing : isSignUp ? t.auth.submitSignUp : t.auth.submitSignIn}

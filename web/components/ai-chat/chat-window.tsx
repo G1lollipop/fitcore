@@ -92,11 +92,12 @@ function PhoneFrame({ children }: { children: ReactNode }) {
   return (
     <motion.div
       key="ai-chat-mobile"
-      initial={{ y: '100%' }}
-      animate={{ y: 0 }}
-      exit={{ y: '100%' }}
-      transition={{ duration: 0.35, ease: PANEL_EASE }}
-      className="flex fixed inset-0 z-50 flex-col bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.15 }}
+      // Stops above the tab bar, where Coach is the current tab.
+      className="flex fixed inset-x-0 top-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] z-50 flex-col bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
     >
       {children}
     </motion.div>
@@ -117,7 +118,6 @@ function DesktopFrame({ children }: { children: ReactNode }) {
       className={cn(
         'fixed inset-y-0 right-0 z-50 hidden w-full max-w-[420px] flex-col',
         'border-l border-border bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)]',
-        'shadow-[-8px_0_40px_-16px_rgba(0,0,0,0.2)]',
         'md:flex'
       )}
     >
@@ -174,7 +174,7 @@ function CoachPanelContent({
         onSwitchConversation={onSwitchConversation}
         onStartNewChat={onStartNewChat}
         rightControls={
-          config.wrapControls ? <div className="flex items-center gap-1">{controls}</div> : controls
+          config.wrapControls ? <div className="flex items-center">{controls}</div> : controls
         }
       />
       <div className={config.bodyClassName}>
@@ -209,7 +209,7 @@ function IconButton({ onClick, ariaLabel, tone = 'default', children }: IconButt
       onClick={onClick}
       aria-label={ariaLabel}
       className={cn(
-        'flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary md:size-9',
+        'flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors max-[359px]:size-10 md:size-10',
         tone === 'destructive' ? 'hover:text-destructive' : 'hover:text-foreground'
       )}
     >
@@ -222,7 +222,7 @@ function Spinner() {
   return (
     <div className="flex flex-1 items-center justify-center">
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 size={18} className="animate-spin text-primary" />
+        <Loader2 size={18} className="animate-spin" />
         <span>Loading...</span>
       </div>
     </div>

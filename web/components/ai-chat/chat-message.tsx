@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { CoachAvatar } from './coach-avatar'
 import { useT } from '@/lib/i18n/provider'
 import { submitMessageFeedback } from '@/app/actions/chat'
 import { CitationsList } from './citations-list'
@@ -14,76 +13,50 @@ interface ChatMessageProps {
   msg: Message
 }
 
+/** One turn's half: the question as a headline, or the answer set as plain text. */
 export function ChatMessage({ msg }: ChatMessageProps) {
-  const isUser = msg.role === 'user'
+  const t = useT()
+
+  if (msg.role === 'user') {
+    return (
+      <h3
+        className={cn(
+          // wrap-anywhere: an unbroken URL must not widen the page.
+          'font-display border-t border-border pt-5 font-extrabold whitespace-pre-line wrap-anywhere first:border-t-0 first:pt-0',
+          msg.content.length > 90 ? 'text-lg leading-snug' : 'text-2xl leading-[1.15] text-balance'
+        )}
+      >
+        {msg.content}
+      </h3>
+    )
+  }
 
   return (
-    <div className={cn('flex gap-3', isUser ? 'flex-row-reverse' : 'flex-row')}>
-      {!isUser && (
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary">
-          <CoachAvatar size={20} />
-        </div>
-      )}
-
-      <div className={cn('flex min-w-0 flex-col gap-1.5', isUser ? 'items-end' : 'items-start')}>
-        <div
-          className={cn(
-            // wrap-anywhere: an unbroken URL or code token must not widen the bubble.
-            'max-w-[min(100%,20rem)] px-4 py-2.5 text-sm leading-relaxed wrap-anywhere',
-            isUser && 'whitespace-pre-line',
-            'rounded-2xl',
-            isUser
-              ? 'bg-primary text-primary-foreground rounded-tr-md'
-              : 'bg-card text-foreground border border-border/70 rounded-tl-md'
-          )}
-          aria-live={!isUser ? 'polite' : undefined}
-          role={!isUser ? 'status' : undefined}
-        >
-          {isUser ? msg.content : <MarkdownText text={msg.content} />}
-          {msg.isStreaming && (
-            <span
-              aria-hidden="true"
-              className={cn(
-                'inline-block w-0.5 h-4 ml-0.5 align-middle animate-pulse',
-                isUser ? 'bg-primary-foreground/70' : 'bg-foreground/60'
-              )}
-            />
-          )}
-        </div>
-
-        {isUser ? (
-          <span className="text-[11px] text-muted-foreground px-1">{msg.timestamp}</span>
-        ) : (
-          <AssistantMeta msg={msg} />
+    <div>
+      <div
+        aria-live="polite"
+        role="status"
+        className="text-[15px] leading-relaxed wrap-anywhere text-foreground"
+      >
+        <MarkdownText text={msg.content} />
+        {msg.isStreaming &&
+          (msg.content ? (
+            <span aria-hidden className="mt-1 inline-block h-4 w-2 animate-pulse bg-foreground" />
+          ) : (
+            <span className="animate-pulse text-muted-foreground">{t.aiChat.thinking}</span>
+          ))}
+      </div>
+      <CitationsList citations={msg.citations ?? []} />
+      <div className="mt-1 flex min-h-11 items-center gap-2 text-[13px] text-muted-foreground">
+        {msg.mode && (
+          <span title={msg.toolsUsed?.length ? t.aiChat.tools(msg.toolsUsed.join(', ')) : undefined}>
+            {t.aiChat.modeLabel[msg.mode]}
+          </span>
         )}
+        {msg.timestamp && <span>{msg.timestamp}</span>}
+        <FeedbackButtons msg={msg} />
       </div>
     </div>
-  )
-}
-
-function AssistantMeta({ msg }: { msg: Message }) {
-  const t = useT()
-  const hasMeta = Boolean(msg.mode || msg.timestamp)
-  return (
-    <>
-      {hasMeta && (
-        <div className="flex flex-wrap items-center gap-1.5 px-1 max-w-full">
-          {msg.mode && (
-            <span
-              className="text-[11px] rounded-full border border-primary/20 bg-primary/[0.08] px-2 py-0.5 text-primary font-medium shrink-0"
-              title={msg.toolsUsed?.length ? t.aiChat.tools(msg.toolsUsed.join(', ')) : undefined}
-            >
-              {t.aiChat.modeLabel[msg.mode]}
-            </span>
-          )}
-          {msg.timestamp && (
-            <span className="text-[11px] text-muted-foreground">{msg.timestamp}</span>
-          )}
-        </div>
-      )}
-      <CitationsList citations={msg.citations ?? []} />
-      <FeedbackButtons msg={msg} />
-    </>
   )
 }
 
@@ -109,7 +82,12 @@ function FeedbackButtons({ msg }: { msg: Message }) {
   }
 
   return (
-    <div className="flex items-center gap-0.5 px-1" aria-live="polite">
+    <div className="ml-auto flex items-center" aria-live="polite">
+      {rating !== null && (
+        <span className="mr-1">
+          {t.aiChat.feedback.thanks}
+        </span>
+      )}
       <button
         type="button"
         onClick={() => send(1)}
@@ -118,11 +96,11 @@ function FeedbackButtons({ msg }: { msg: Message }) {
         aria-label={t.aiChat.feedback.helpful}
         title={t.aiChat.feedback.helpful}
         className={cn(
-          'flex size-9 items-center justify-center rounded-lg text-muted-foreground md:size-7 transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50',
-          rating === 1 && 'bg-primary/10 text-primary'
+          'flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50 md:size-10',
+          rating === 1 && 'text-foreground'
         )}
       >
-        <ThumbsUp size={14} />
+        <ThumbsUp size={16} fill={rating === 1 ? 'currentColor' : 'none'} aria-hidden />
       </button>
       <button
         type="button"
@@ -132,17 +110,12 @@ function FeedbackButtons({ msg }: { msg: Message }) {
         aria-label={t.aiChat.feedback.notHelpful}
         title={t.aiChat.feedback.notHelpful}
         className={cn(
-          'flex size-9 items-center justify-center rounded-lg text-muted-foreground md:size-7 transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-50',
-          rating === -1 && 'bg-destructive/10 text-destructive'
+          'flex size-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50 md:size-10',
+          rating === -1 && 'text-foreground'
         )}
       >
-        <ThumbsDown size={14} />
+        <ThumbsDown size={16} fill={rating === -1 ? 'currentColor' : 'none'} aria-hidden />
       </button>
-      {rating !== null && (
-        <span className="ml-1 text-[11px] text-muted-foreground">
-          {t.aiChat.feedback.thanks}
-        </span>
-      )}
     </div>
   )
 }

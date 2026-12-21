@@ -1,17 +1,18 @@
 'use client'
 
-import { Calculator, Loader2 } from 'lucide-react'
-import { useCallback, useMemo, useState, cloneElement, useId } from 'react'
+import { Loader2 } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Field } from '@/components/ui/field'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
@@ -19,7 +20,6 @@ import { tError } from '@/lib/i18n'
 import { calculateNutritionRecommendation } from '@/app/actions/onboarding'
 import { updateDietPlan } from '@/app/actions/settings'
 import { useUserSettings, useInvalidateUserSettings } from '@/lib/queries/settings'
-
 
 interface NutritionTargetsDialogProps {
   open: boolean
@@ -149,63 +149,73 @@ export function NutritionTargetsDialog({ open, onOpenChange, onSaved }: Nutritio
 
   return (
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-display text-base">{t.dashboard.targets.title}</DialogTitle>
-          <DialogDescription className="text-xs">{t.dashboard.targets.subtitle}</DialogDescription>
+          <DialogTitle>{t.dashboard.targets.title}</DialogTitle>
+          <DialogDescription>{t.dashboard.targets.subtitle}</DialogDescription>
         </DialogHeader>
 
         {loading ? (
-          <Skeleton className="h-56 w-full rounded-2xl" />
+          <Skeleton className="h-56 w-full rounded-lg" />
         ) : (
           <>
-            <div className="-my-2 flex justify-end">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handleRecalc}
-                disabled={recalculating}
-                className="shrink-0 text-xs"
-              >
-                {recalculating ? <Loader2 size={13} className="animate-spin" /> : <Calculator size={13} />}
-                {t.plans.dietPlan.recalc}
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <Field label={t.plans.dietPlan.calories}>
-                <Input type="number" inputMode="numeric" value={form.calories} onChange={(e) => set('calories', e.target.value)} />
+            <div className="grid grid-cols-3 gap-3">
+              <Field label={t.plans.dietPlan.calories} className="col-span-3">
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  value={form.calories}
+                  onChange={(e) => set('calories', e.target.value)}
+                  className="h-14 text-2xl font-extrabold md:h-14 md:text-2xl"
+                />
               </Field>
               <Field label={t.plans.dietPlan.protein}>
-                <Input type="number" inputMode="numeric" value={form.protein} onChange={(e) => set('protein', e.target.value)} />
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  value={form.protein}
+                  onChange={(e) => set('protein', e.target.value)}
+                  className="px-2 font-bold"
+                />
               </Field>
               <Field label={t.plans.dietPlan.carbs}>
-                <Input type="number" inputMode="numeric" value={form.carbs} onChange={(e) => set('carbs', e.target.value)} />
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  value={form.carbs}
+                  onChange={(e) => set('carbs', e.target.value)}
+                  className="px-2 font-bold"
+                />
               </Field>
               <Field label={t.plans.dietPlan.fat}>
-                <Input type="number" inputMode="numeric" value={form.fat} onChange={(e) => set('fat', e.target.value)} />
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  value={form.fat}
+                  onChange={(e) => set('fat', e.target.value)}
+                  className="px-2 font-bold"
+                />
               </Field>
             </div>
+            <button
+              type="button"
+              onClick={handleRecalc}
+              disabled={recalculating}
+              className="-my-2 inline-flex h-11 items-center gap-2 justify-self-start text-sm font-bold underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground disabled:opacity-60"
+            >
+              {recalculating && <Loader2 size={14} className="animate-spin" />}
+              {t.plans.dietPlan.recalc}
+            </button>
 
-            <Button type="button" onClick={handleSave} disabled={saving} className="w-full gap-2">
-              {saving ? <Loader2 size={14} className="animate-spin" /> : null}
-              {saving ? t.plans.dietPlan.saving : t.plans.dietPlan.save}
-            </Button>
+            <DialogFooter>
+              <Button type="button" onClick={handleSave} disabled={saving}>
+                {saving && <Loader2 className="animate-spin" />}
+                {saving ? t.plans.dietPlan.saving : t.plans.dietPlan.save}
+              </Button>
+            </DialogFooter>
           </>
         )}
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** A label tied to its single input by id, so the field is named for screen readers. */
-function Field({ label, children }: { label: string; children: React.ReactElement<{ id?: string }> }) {
-  const id = useId()
-  return (
-    <div className="space-y-1">
-      <Label htmlFor={id} className="text-xs text-muted-foreground">{label}</Label>
-      {cloneElement(children, { id })}
-    </div>
   )
 }

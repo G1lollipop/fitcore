@@ -1,23 +1,14 @@
 'use client'
 
-import { motion } from 'framer-motion'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export interface EmptyStateProps {
-  /** Icon glyph rendered inside a soft tinted halo at the top of the card. */
+  /** Optional glyph above the title. */
   icon?: LucideIcon
   title: string
   description?: ReactNode
-  /**
-   * `hero`   — large dashed card with a 28px icon, used for full-section
-   *            empty states (e.g. "no plans yet").
-   * `inset`  — slimmer card with a 20px icon, for empty states *inside*
-   *            another card (e.g. "no meals today" inside Nutrition).
-   * `inline` — text-only single-line message, for tight spots (e.g. an
-   *            empty list cell).
-   */
   size?: 'hero' | 'inset' | 'inline'
   /** Optional CTA / footnote rendered below the description. */
   children?: ReactNode
@@ -25,16 +16,12 @@ export interface EmptyStateProps {
 }
 
 /**
- * Standardised empty-state card. Replaces the inline ad-hoc dashed-border
- * messages that had drifted across plans / nutrition / training.
+ * What to show when there is nothing to show: a plain statement and what to do
+ * next, set on the page between hairlines rather than in a dashed box.
  *
- * Three sizes (`hero` | `inset` | `inline`) cover the audit findings:
  *   • `hero`   — section-level, like "No workout plans yet"
- *   • `inset`  — card-level, like the nutrition timeline's "no meals" card
+ *   • `inset`  — inside another surface, like an empty day in Record
  *   • `inline` — terse line, like an empty list cell
- *
- * Animates in with the same `[0.16, 1, 0.3, 1]` ease as the rest of the
- * Calm Athletic surfaces.
  */
 export function EmptyState({
   icon: Icon,
@@ -46,66 +33,38 @@ export function EmptyState({
 }: EmptyStateProps) {
   if (size === 'inline') {
     return (
-      <motion.p
-        initial={{ opacity: 0, y: 4 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+      <p
         className={cn(
-          'rounded-xl border border-dashed border-border bg-secondary/30 px-4 py-3 text-center text-xs text-muted-foreground',
+          'border-y border-border px-1 py-3 text-sm text-muted-foreground',
           className,
         )}
       >
         {title}
-        {description && (
-          <span className="ml-1 text-muted-foreground/80">· {description}</span>
-        )}
-      </motion.p>
+        {description && <span className="ml-1">{description}</span>}
+      </p>
     )
   }
 
   const isHero = size === 'hero'
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+    <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-secondary/20 text-center',
-        isHero ? 'px-6 py-12' : 'px-5 py-8',
+        'flex flex-col items-start border-y border-border text-left',
+        isHero ? 'py-10' : 'py-6',
         className,
       )}
     >
       {Icon && (
-        <span
-          aria-hidden
-          className={cn(
-            'flex items-center justify-center rounded-2xl bg-secondary/60 text-muted-foreground',
-            isHero ? 'h-12 w-12' : 'h-10 w-10',
-          )}
-        >
-          <Icon size={isHero ? 22 : 18} />
-        </span>
+        <Icon aria-hidden size={isHero ? 24 : 20} className="mb-3 text-muted-foreground" />
       )}
-      <p
-        className={cn(
-          'font-display mt-3 font-semibold text-foreground',
-          isHero ? 'text-sm' : 'text-[13px]',
-        )}
-      >
+      <p className={cn('font-display font-bold text-foreground', isHero ? 'text-2xl' : 'text-lg')}>
         {title}
       </p>
       {description && (
-        <p
-          className={cn(
-            'mt-1 max-w-sm text-muted-foreground',
-            isHero ? 'text-xs' : 'text-xs',
-          )}
-        >
-          {description}
-        </p>
+        <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
       )}
       {children && <div className="mt-4">{children}</div>}
-    </motion.div>
+    </div>
   )
 }

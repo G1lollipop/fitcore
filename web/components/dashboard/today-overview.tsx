@@ -1,22 +1,24 @@
 'use client'
 
-import { motion } from 'framer-motion'
-import { ChevronRight, Pencil, UtensilsCrossed } from 'lucide-react'
-import { useState } from 'react'
-import { TodayHeading, TodayHero } from '@/components/dashboard/today-hero'
-import { TodayMetrics } from '@/components/dashboard/today-metrics'
-import { TodayDietDetails } from '@/components/dashboard/today-diet-details'
-import { NutritionTargetsDialog } from '@/components/dashboard/nutrition-targets-dialog'
-import { useT } from '@/lib/i18n/provider'
-import { cn } from '@/lib/utils'
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { useQuery } from '@tanstack/react-query'
+import { ChevronRight } from 'lucide-react'
 import { getNutritionByDate } from '@/app/actions/history'
-import { getTodayDate } from '@/lib/utils/date'
+import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
+import { DayLine } from '@/components/dashboard/day-line'
+import { EntryRow, mergeEntries, type DayEntry } from '@/components/dashboard/entry-row'
+import { TodayDietDetails } from '@/components/dashboard/today-diet-details'
+import { TodayMetrics } from '@/components/dashboard/today-metrics'
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { useT } from '@/lib/i18n/provider'
+import { DEFAULT_NUTRITION_GOALS } from '@/lib/metrics/goals'
+import { nutritionKey } from '@/lib/queries/history'
+import { cn } from '@/lib/utils'
+import { getTodayDate, minutesOfDay } from '@/lib/utils/date'
 
 interface TodayOverviewProps {
   userId?: string
-  kcalIntake?: number
+  dietLogs?: DietLogItem[]
+  workoutLogs?: WorkoutLogItem[]
   kcalGoal?: number
   protein?: number
   proteinGoal?: number
@@ -24,90 +26,64 @@ interface TodayOverviewProps {
   carbsGoal?: number
   fat?: number
   fatGoal?: number
-  /** Refresh dashboard goals/rings after the user edits nutrition targets. */
-  onTargetsSaved?: () => void
-  /**
-   * Reconcile the dashboard rings/macros after the user edits or deletes a
-   * meal from the expanded "today's diet" list. Optional so the card stays
-   * backward-compatible with existing callers (defaults to a no-op).
-   */
+  /** Entries the AI estimated that the user has not checked yet. */
+  markedIds?: ReadonlySet<string>
+  onEdit?: (entry: DayEntry) => void
+  /** Reconcile Today after an edit or delete in the "Today's meals" sheet. */
   onDietChanged?: () => void
+  /**
+   * Entries the Quick Log result above is already showing. They are left out of
+   * the list, and phones drop the chart to make room for the result.
+   */
+  resultIds?: ReadonlySet<string>
   className?: string
 }
 
-/**
- * Combined "today overview" card: the calorie ring + intake/burn/minutes stats
- * and the macro progress bars share a single glass card (instead of two
- * stacked cards). Merging them removes a card's worth of vertical chrome so the
- * home tab stays closer to one phone screen.
- */
+const NONE: ReadonlySet<string> = new Set()
+
+/** The day so far: calorie line, macros, and everything logged. */
 export function TodayOverview({
   userId,
-  kcalIntake,
-  kcalGoal,
-  protein,
-  proteinGoal,
-  carbs,
-  carbsGoal,
-  fat,
-  fatGoal,
-  onTargetsSaved,
+  dietLogs = [],
+  workoutLogs = [],
+  kcalGoal = DEFAULT_NUTRITION_GOALS.calories,
+  markedIds = NONE,
+  onEdit = () => {},
   onDietChanged,
+  resultIds = NONE,
   className,
+  ...macros
 }: TodayOverviewProps) {
   const t = useT()
-  const [targetsOpen, setTargetsOpen] = useState(false)
-  const { data: dietSummary, isPending: mealsLoading } = useQuery({
-    queryKey: ['nutrition', getTodayDate()],
-    queryFn: () => getNutritionByDate(getTodayDate()),
+  const text = t.dashboard.overview
+  const today = getTodayDate()
+  // Same query as the sheet; here it only supplies lines still being parsed,
+  // which Quick Log puts in this cache and not in the dashboard's.
+  const { data: day } = useQuery({
+    queryKey: nutritionKey(today),
+    queryFn: () => getNutritionByDate(today),
     enabled: !!userId,
     staleTime: 60_000,
   })
+  const pending = day?.dietLogs.filter((log) => log.pending) ?? []
+  const entries = mergeEntries([...pending, ...dietLogs], workoutLogs).filter(
+    ({ log }) => !resultIds.has(log.id)
+  )
+  const kcal = dietLogs.reduce((sum, log) => sum + log.calories, 0)
+
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className={cn(
-        // overflow-clip, not overflow-hidden: the glows below overflow the
-        // card, and an overflow-hidden box can still be scrolled by focus
-        // returning to a control, which slid the date and ring out of view.
-        'glass glass-highlight relative flex flex-col overflow-clip rounded-2xl p-3.5 md:p-5',
-        className
-      )}
-    >
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <TodayHeading />
-        <button
-          type="button"
-          onClick={() => setTargetsOpen(true)}
-          aria-label={t.dashboard.targets.edit}
-          className="-my-1 -mr-2 inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10 md:h-9"
-        >
-          <Pencil size={13} />
-          <span className="max-[359px]:hidden">{t.dashboard.targets.edit}</span>
-        </button>
-      </div>
-
-      <div className="flex flex-1 items-center gap-4 md:gap-6">
-        {/* Left: calorie ring */}
-        <div className="shrink-0">
-          <TodayHero
-            kcalIntake={kcalIntake}
-            kcalGoal={kcalGoal}
-          />
-        </div>
-
-        {/* Right: macro targets */}
-        <div className="min-w-0 flex-1">
-          <TodayMetrics
-            protein={protein}
-            proteinGoal={proteinGoal}
-            carbs={carbs}
-            carbsGoal={carbsGoal}
-            fat={fat}
-            fatGoal={fatGoal}
-          />
+    <section className={cn('flex flex-col', className)}>
+      <div className={cn('shrink-0', resultIds.size > 0 && 'max-md:hidden')}>
+        <DayLine
+          entries={dietLogs.map(({ id, logged_at, calories }) => ({
+            id,
+            calories,
+            minutes: minutesOfDay(logged_at),
+          }))}
+          goal={kcalGoal}
+        />
+        <div className="mt-3 short-phone:mt-2 md:mt-5">
+          <TodayMetrics {...macros} />
         </div>
       </div>
 
@@ -116,28 +92,20 @@ export function TodayOverview({
           <button
             type="button"
             suppressHydrationWarning
-            className="relative mt-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-xl bg-secondary/60 px-3 text-left transition-colors hover:bg-secondary"
+            className="mt-1 flex min-h-11 w-full shrink-0 items-center justify-between gap-2 text-left text-[13px] text-muted-foreground transition-colors hover:text-foreground md:mt-3"
           >
-            <span className="inline-flex items-center gap-2 text-xs font-medium text-foreground">
-              <UtensilsCrossed size={14} className="text-primary" aria-hidden />
-              {t.dashboard.overview.todaysMeals}
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              {(() => {
-                const dietLogs = dietSummary?.dietLogs ?? []
-                const count = dietLogs.length
-                const kcal = dietLogs.reduce((sum, log) => sum + (log.calories ?? 0), 0)
-                if (mealsLoading) return '…'
-                if (count === 0) return 'No meals yet'
-                return `${count} ${count === 1 ? 'item' : 'items'} · ${kcal.toLocaleString()} ${t.common.kcal}`
-              })()}
-              <ChevronRight size={14} />
+            <span className="font-semibold text-foreground">{text.todaysMeals}</span>
+            <span className="inline-flex items-center gap-1">
+              {dietLogs.length === 0
+                ? text.noMeals
+                : `${text.items(dietLogs.length)} · ${Math.round(kcal).toLocaleString('en-US')} ${t.common.kcal}`}
+              <ChevronRight size={14} aria-hidden />
             </span>
           </button>
         </SheetTrigger>
         <SheetContent side="bottom" className="h-[85dvh] rounded-t-2xl p-0">
           <SheetHeader className="px-4 pt-5 pb-2">
-            <SheetTitle className="font-display text-lg">{t.dashboard.overview.todaysMeals}</SheetTitle>
+            <SheetTitle className="font-display text-lg">{text.todaysMeals}</SheetTitle>
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
             <TodayDietDetails userId={userId} onDietChanged={onDietChanged} />
@@ -145,11 +113,29 @@ export function TodayOverview({
         </SheetContent>
       </Sheet>
 
-      <NutritionTargetsDialog
-        open={targetsOpen}
-        onOpenChange={setTargetsOpen}
-        onSaved={onTargetsSaved}
-      />
-    </motion.section>
+      {/* On phones the list takes the space that is left and scrolls inside it,
+          so the page itself stays one screen. */}
+      <div
+        className={cn(
+          'relative max-md:flex-1 max-md:basis-0 max-md:overflow-y-auto max-md:overscroll-contain',
+          entries.length > 0 ? 'max-md:min-h-22' : 'max-md:min-h-11'
+        )}
+      >
+        {entries.length === 0 && resultIds.size === 0 ? (
+          <p className="border-t border-border py-3 text-[15px] text-muted-foreground">
+            {text.empty}
+          </p>
+        ) : (
+          entries.map((entry) => (
+            <EntryRow
+              key={entry.log.id}
+              entry={entry}
+              marked={markedIds.has(entry.log.id)}
+              onEdit={onEdit}
+            />
+          ))
+        )}
+      </div>
+    </section>
   )
 }

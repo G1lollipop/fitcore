@@ -1,12 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { QuickLogContext } from '@/hooks/use-quick-log'
+import { QuickLogContext, type QuickLogContextValue } from '@/hooks/use-quick-log'
 import { QuickLogBar } from './quick-log-bar'
 
 interface QuickLogProviderProps {
   userId?: string
   onLogged?: () => void
+  onSaved?: QuickLogContextValue['onSaved']
   children: ReactNode
 }
 
@@ -15,7 +16,7 @@ interface QuickLogProviderProps {
  * global ⌘K / Ctrl+K shortcut. Mounts the bar once at the shell level so any
  * descendant can call open() via context.
  */
-export function QuickLogProvider({ userId, onLogged, children }: QuickLogProviderProps) {
+export function QuickLogProvider({ userId, onLogged, onSaved, children }: QuickLogProviderProps) {
   const [open, setOpen] = useState(false)
   const toggle = useCallback(() => setOpen((v) => !v), [])
 
@@ -40,8 +41,8 @@ export function QuickLogProvider({ userId, onLogged, children }: QuickLogProvide
   }, [])
 
   const value = useMemo(
-    () => ({ open, setOpen, toggle, userId, onLogged }),
-    [open, toggle, userId, onLogged]
+    () => ({ open, setOpen, toggle, userId, onLogged, onSaved }),
+    [open, toggle, userId, onLogged, onSaved]
   )
 
   return (

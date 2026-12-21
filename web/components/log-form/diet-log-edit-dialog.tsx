@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, Plus, Save } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -13,7 +13,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
-import { Label } from '@/components/ui/label'
+import { Field } from '@/components/ui/field'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
@@ -204,54 +204,48 @@ export function DietLogEditDialog({
 
         {fields && (
           <div className="space-y-3">
-            <div className="space-y-1">
-              <Label htmlFor="diet-food-name">{t.logForm.edit.foodName}</Label>
+            <Field label={t.logForm.edit.foodName}>
               <Input
-                id="diet-food-name"
                 value={fields.food_name}
                 onChange={(e) => setField('food_name', e.target.value)}
                 disabled={saving}
                 autoFocus={isCreate}
               />
-            </div>
+            </Field>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label htmlFor="diet-calories">{t.logForm.edit.calories}</Label>
+            <div className="grid grid-cols-3 gap-3">
+              <Field label={t.logForm.edit.calories} className="col-span-3">
                 <NumberInput
-                  id="diet-calories"
                   value={fields.calories}
                   onValueChange={(v) => setField('calories', v === '' ? 0 : v)}
                   disabled={saving}
+                  className="h-14 text-2xl font-extrabold md:h-14 md:text-2xl"
                 />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="diet-protein">{t.logForm.edit.protein}</Label>
+              </Field>
+              <Field label={t.logForm.edit.protein}>
                 <NumberInput
-                  id="diet-protein"
                   value={fields.protein}
                   onValueChange={(v) => setField('protein', v === '' ? 0 : v)}
                   disabled={saving}
+                  className="px-2 font-bold"
                 />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="diet-carbs">{t.logForm.edit.carbs}</Label>
+              </Field>
+              <Field label={t.logForm.edit.carbs}>
                 <NumberInput
-                  id="diet-carbs"
                   value={fields.carbs}
                   onValueChange={(v) => setField('carbs', v === '' ? 0 : v)}
                   disabled={saving}
+                  className="px-2 font-bold"
                 />
-              </div>
-              <div className="space-y-1">
-                <Label htmlFor="diet-fat">{t.logForm.edit.fat}</Label>
+              </Field>
+              <Field label={t.logForm.edit.fat}>
                 <NumberInput
-                  id="diet-fat"
                   value={fields.fat}
                   onValueChange={(v) => setField('fat', v === '' ? 0 : v)}
                   disabled={saving}
+                  className="px-2 font-bold"
                 />
-              </div>
+              </Field>
             </div>
           </div>
         )}
@@ -263,15 +257,8 @@ export function DietLogEditDialog({
           <Button
             onClick={handleSave}
             disabled={saving || (isCreate && !fields?.food_name.trim())}
-            className="gap-2"
           >
-            {saving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : isCreate ? (
-              <Plus className="h-4 w-4" />
-            ) : (
-              <Save className="h-4 w-4" />
-            )}
+            {saving && <Loader2 className="animate-spin" />}
             {isCreate ? t.logForm.create.save : t.logForm.edit.save}
           </Button>
         </DialogFooter>
