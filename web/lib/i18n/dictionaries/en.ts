@@ -129,6 +129,8 @@ export const en = {
     saving: 'Saving…',
     saved: 'Settings saved',
     saveFailed: 'Failed to save settings',
+    targetsUnchanged: 'Your daily targets are still the old ones.',
+    updateTargets: 'Update targets',
     signOut: 'Sign out',
   },
 

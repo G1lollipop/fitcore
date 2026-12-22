@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input'
 import { ChoiceRow, Field } from '@/components/ui/field'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
+import { ToastAction } from '@/components/ui/toast'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
@@ -45,6 +46,9 @@ const EMPTY_FORM: FormState = {
   activityLevel: 'moderate',
 }
 
+/** Long enough to read and act on; Settings still has the same way in afterwards. */
+const TARGETS_OFFER_MS = 15_000
+
 interface SettingsSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -64,6 +68,9 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   const [saving, setSaving] = useState(false)
   const [seeded, setSeeded] = useState(false)
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
+  // The form as it was filled in, to tell whether anything was changed.
+  const [saved, setSaved] = useState<FormState>(EMPTY_FORM)
+  const changed = (Object.keys(form) as (keyof FormState)[]).some((key) => form[key] !== saved[key])
   // Fetched on each open, so the AI count is current after using the coach.
   const { data: demo } = useQuery({
     queryKey: ['demo-status'],
@@ -78,17 +85,17 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   // cache is warm this seeds on the first open render
   // (no skeleton); otherwise it waits for the query to resolve.
   if (open && !seeded && !isLoading) {
-    setForm(
-      settings
-        ? {
-            gender: (settings.gender as Gender) ?? 'male',
-            age: settings.age != null ? String(settings.age) : '',
-            height: settings.height != null ? String(settings.height) : '',
-            weight: settings.weight != null ? String(settings.weight) : '',
-            activityLevel: (settings.activity_level as Activity) ?? 'moderate',
-          }
-        : EMPTY_FORM
-    )
+    const seed: FormState = settings
+      ? {
+          gender: (settings.gender as Gender) ?? 'male',
+          age: settings.age != null ? String(settings.age) : '',
+          height: settings.height != null ? String(settings.height) : '',
+          weight: settings.weight != null ? String(settings.weight) : '',
+          activityLevel: (settings.activity_level as Activity) ?? 'moderate',
+        }
+      : EMPTY_FORM
+    setForm(seed)
+    setSaved(seed)
     setSeeded(true)
   }
   if (!open && seeded) setSeeded(false)
@@ -101,7 +108,8 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
     []
   )
 
-  const handleSave = useCallback(async () => {
+  /** Save the profile; says so itself when that fails. */
+  const saveProfile = useCallback(async () => {
     setSaving(true)
     try {
       const res = await updateUserSettings({
@@ -113,15 +121,50 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
       })
       if (res.success) {
         invalidateUserSettings()
-        toast({ title: t.settings.saved })
-        onOpenChange(false)
-      } else {
-        toast({ variant: 'destructive', title: t.settings.saveFailed, description: tError(t, res.error) })
+        return true
       }
+      toast({
+        variant: 'destructive',
+        title: t.settings.saveFailed,
+        description: tError(t, res.error),
+      })
+    } catch (error) {
+      console.error('[SettingsSheet] save failed:', error)
+      toast({ variant: 'destructive', title: t.settings.saveFailed })
     } finally {
       setSaving(false)
     }
-  }, [form, invalidateUserSettings, onOpenChange, t, toast])
+    return false
+  }, [form, invalidateUserSettings, t, toast])
+
+  const openReassess = useCallback(() => router.push('/onboarding?reassess=true'), [router])
+
+  const handleSave = async () => {
+    if (!(await saveProfile())) return
+    // Targets are worked out from the profile, but only when asked to.
+    toast(
+      changed
+        ? {
+            title: t.settings.saved,
+            description: t.settings.targetsUnchanged,
+            duration: TARGETS_OFFER_MS,
+            action: (
+              <ToastAction altText={t.settings.updateTargets} onClick={openReassess}>
+                {t.settings.updateTargets}
+              </ToastAction>
+            ),
+          }
+        : { title: t.settings.saved }
+    )
+    onOpenChange(false)
+  }
+
+  // Reassessing starts from the saved profile and leaves this page, so what is
+  // typed here is saved first; if that fails, stay on it.
+  const handleReassess = async () => {
+    if (changed && !(await saveProfile())) return
+    openReassess()
+  }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -159,8 +202,8 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                     <Field key={key} label={t.settings[key]}>
                       <Input
                         type="number"
-                        inputMode={key === 'weight' ? 'decimal' : 'numeric'}
-                        step={key === 'weight' ? 'any' : 1}
+                        inputMode={key === 'age' ? 'numeric' : 'decimal'}
+                        step={key === 'age' ? 1 : 'any'}
                         value={form[key]}
                         onChange={(e) => set(key, e.target.value)}
                         className="font-bold"
@@ -187,8 +230,9 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
               <div className="mt-7 border-b border-border">
                 <button
                   type="button"
-                  onClick={() => router.push('/onboarding?reassess=true')}
-                  className="flex h-14 w-full items-center justify-between border-t border-border text-left text-base font-bold transition-colors hover:bg-secondary/60"
+                  onClick={handleReassess}
+                  disabled={saving}
+                  className="flex h-14 w-full items-center justify-between border-t border-border text-left text-base font-bold transition-colors hover:bg-secondary/60 disabled:opacity-50"
                 >
                   {t.settings.reassessGoals}
                   <ChevronRight size={18} className="text-muted-foreground" aria-hidden />
@@ -203,14 +247,20 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                     <strong className="text-foreground">
                       {demo.aiLeft} of {demo.aiLimit}
                     </strong>
-                    . This guest account and its data are deleted after three days, or when you sign out.
+                    . This guest account and its data are deleted after three days, or when you sign
+                    out.
                   </p>
                 )}
                 <form
                   action={signOut}
                   onSubmit={(e) => {
                     // A guest has no way back into this account once signed out.
-                    if (isGuest && !window.confirm('Sign out of the demo? This guest account and everything logged in it will be lost.')) {
+                    if (
+                      isGuest &&
+                      !window.confirm(
+                        'Sign out of the demo? This guest account and everything logged in it will be lost.'
+                      )
+                    ) {
                       e.preventDefault()
                     }
                   }}

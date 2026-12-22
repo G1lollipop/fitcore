@@ -34,7 +34,8 @@ export function ChoiceRow<T extends string>({
 }: {
   label: string
   options: readonly { value: T; label: string }[]
-  value: T
+  /** `null` while nothing has been chosen. */
+  value: T | null
   onChange: (value: T) => void
 }) {
   return (
