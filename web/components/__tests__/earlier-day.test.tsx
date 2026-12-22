@@ -20,8 +20,8 @@ const { db, ask, charge } = vi.hoisted(() => ({
     requests: new Map<string, { hash: unknown; result: unknown }>(),
     /** What happens to the next commits: the answer is lost, or waits. */
     commits: [] as ('lost' | Promise<void>)[],
-    /** How many of the next updates are stored without an answer. */
-    lostUpdates: 0,
+    /** How the next updates end, although they are stored. */
+    updates: [] as ('lost' | 'error')[],
     /** Nothing reaches the server. */
     down: false,
   },
@@ -70,15 +70,14 @@ vi.mock('@/lib/supabaseClient', () => {
       if (change === 'delete') db.tables[table] = db.tables[table]!.filter((row) => !rows.includes(row))
       else if (change) {
         for (const row of rows) Object.assign(row, change)
-        if (db.lostUpdates > 0) {
-          db.lostUpdates -= 1
-          throw new TypeError('Failed to fetch')
-        }
+        const end = db.updates.shift()
+        if (end === 'lost') throw new TypeError('Failed to fetch')
+        if (end === 'error') return { data: null, error: { message: 'connection reset' } }
         return { data: rows.map((row) => ({ ...row })), error: null }
       }
       return { data: found, error: null }
     }
-    const one = async () => ({ data: (await run()).data[0] ?? null, error: null })
+    const one = async () => ({ data: (await run()).data?.[0] ?? null, error: null })
     const keep = (test: (row: Row) => boolean) => ((rows = rows.filter(test)), builder)
     const builder = {
       select: () => builder,
@@ -131,6 +130,7 @@ const foods = (date: string) => db.tables.food_logs!.filter((row) => row.date ==
 const total = (date: string) => db.tables.daily_stats!.find((row) => row.date === date)?.total_calories
 const row = (name: string) => screen.queryByRole('button', { name: new RegExp(`^(Edit|Open) ${name}`) })
 const bar = (date = yesterday) => screen.getByRole('textbox', { name: text.logTo(label(date)) })
+const retryName = (time: string, sentence: string) => text.retryAria(text.retryAt(time), sentence)
 const barTime = (date = yesterday) => screen.getByLabelText(text.timeOf(label(date)))
 
 Element.prototype.hasPointerCapture ??= () => false
@@ -160,7 +160,7 @@ beforeEach(() => {
   act(() => toast({}).dismiss())
   db.requests.clear()
   db.commits = []
-  db.lostUpdates = 0
+  db.updates = []
   db.down = false
   db.tables = {
     user_settings: [{ user_id: 'user-1', target_calories: 2000, target_protein: 140, target_carbs: 180, target_fat: 60 }],
@@ -252,11 +252,14 @@ it('retries at the time the field shows, and not at one that is not real', async
   const { user } = await openYesterday()
   db.down = true
   await user.type(bar(), 'a burrito{Enter}')
-  const retry = await screen.findByRole('button', { name: text.retryAria('a burrito') })
+  const retry = await screen.findByRole('button', { name: retryName('12 pm', 'a burrito') })
   db.down = false
   fireEvent.change(barTime(), { target: { value: '' } })
   expect(retry).toBeDisabled()
+  expect(retry).toHaveTextContent(/^Retry$/)
   fireEvent.change(barTime(), { target: { value: '19:30' } })
+  expect(retry).toHaveTextContent(text.retryAt('7:30 pm'))
+  expect(retry).toHaveAccessibleName(retryName('7:30 pm', 'a burrito'))
   await user.click(retry)
   await screen.findByText(text.logged(label(yesterday)))
   expect(foods(yesterday)).toMatchObject([{ logged_at: zonedWallTime(yesterday, 19, 30).toISOString() }])
@@ -267,7 +270,7 @@ it('says so when a later retry finds the first try stored with another time', as
   const { user } = await openYesterday()
   db.commits.push('lost')
   await user.type(bar(), 'a burrito{Enter}')
-  const retry = () => screen.findByRole('button', { name: text.retryAria('a burrito') })
+  const retry = () => screen.findByRole('button', { name: /^Retry at .*“a burrito”/ })
   await retry()
   fireEvent.change(barTime(), { target: { value: '08:00' } })
   db.down = true
@@ -292,8 +295,8 @@ it('keeps a failed sentence until it is retried, whatever happens to the others'
   await waitFor(() => expect(db.commits).toEqual([]))
   await user.type(bar(), 'C')
   await act(async () => failA())
-  const failedA = () => screen.queryByText(`“sentence A”: ${text.lost}`)
-  await waitFor(() => expect(failedA()).toBeInTheDocument())
+  const failedA = () => screen.queryAllByRole('alert').find((el) => el.textContent === `“sentence A”: ${text.lost}`)
+  await waitFor(() => expect(failedA()).toBeDefined())
   await act(async () => storeB())
   await screen.findByText(text.logged(label(yesterday)))
   expect(failedA()).toBeInTheDocument()
@@ -303,9 +306,9 @@ it('keeps a failed sentence until it is retried, whatever happens to the others'
   await user.keyboard('{Enter}')
   await waitFor(() => expect(foods(yesterday)).toHaveLength(2))
   expect(failedA()).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: text.retryAria('sentence A') }))
+  await user.click(screen.getByRole('button', { name: retryName('12 pm', 'sentence A') }))
   await waitFor(() => expect(foods(yesterday)).toHaveLength(3))
-  expect(failedA()).not.toBeInTheDocument()
+  expect(failedA()).toBeUndefined()
 })
 
 it('lets go of a failed sentence when it is dismissed', async () => {
@@ -318,9 +321,11 @@ it('lets go of a failed sentence when it is dismissed', async () => {
 })
 
 describe.each([
-  { name: 'Rice bowl', table: 'food_logs' },
-  { name: 'Push day', table: 'workout_logs' },
-])('after a move of $name whose answer was lost', ({ name, table }) => {
+  { name: 'Rice bowl', table: 'food_logs', end: 'lost' as const },
+  { name: 'Push day', table: 'workout_logs', end: 'lost' as const },
+  { name: 'Rice bowl', table: 'food_logs', end: 'error' as const },
+  { name: 'Push day', table: 'workout_logs', end: 'error' as const },
+])('after a move of $name that was stored but answered with: $end', ({ name, table, end }) => {
   const stored = () => db.tables[table]!.find((log) => (log.food_name ?? log.workout_name) === name)
   const setWhen = (day: string, time: string) => {
     const dialog = within(screen.getByRole('dialog'))
@@ -335,7 +340,7 @@ describe.each([
     await page.user.click(screen.getByText('Today tab'))
     await page.user.click(row(name)!)
     await screen.findByRole('dialog')
-    db.lostUpdates = 1
+    db.updates.push(end)
     setWhen(yesterday, '12:30')
     await page.user.click(button(en.logForm.edit.save))
     await waitFor(() => expect(button(en.logForm.edit.save)).toBeEnabled())

@@ -45,7 +45,7 @@ interface WorkoutLogEditDialogProps {
    */
   onSuccess?: (saved?: WorkoutLogItem, days?: EntryDays) => void
   /**
-   * The form was closed after a save that got no answer, so the entry may or
+   * The form was closed after a save that got no answer, or a failed edit, so the entry may or
    * may not have been stored: read the day again, or both days of a move.
    */
   onUnconfirmed?: (days?: EntryDays) => void
@@ -168,7 +168,7 @@ export function WorkoutLogEditDialog({
         const lost = isUnanswered(result)
         if (lost) {
           draft.unanswered = true
-          when.unanswered()
+          when.unconfirmed()
         }
         const reason = result.error ? tError(t, result.error) : t.logForm.edit.tryLater
         toast({
@@ -200,10 +200,9 @@ export function WorkoutLogEditDialog({
     )
     if (!result.success) {
       setSaving(false)
-      if (isUnanswered(result)) {
-        draftRef.current.unanswered = true
-        when.unanswered()
-      }
+      // Also after a refusal: the server may have stored it and then met an error.
+      draftRef.current.unanswered = true
+      when.unconfirmed()
       toast({
         variant: 'destructive',
         title: t.logForm.edit.updateFailed,

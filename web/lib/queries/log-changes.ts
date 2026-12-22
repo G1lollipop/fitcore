@@ -18,7 +18,7 @@ export interface DayChange {
   edited?: DietLogItem | WorkoutLogItem
   /** The day an edited entry is on now, when that is not `date`. */
   movedTo?: string
-  /** Other days it may have been on meanwhile, from saves without an answer. */
+  /** Other days it may have been on meanwhile, from saves that were not confirmed. */
   tried?: string[]
 }
 

@@ -36,6 +36,8 @@ export function DayLogBar({ dayLog, date, entries, onUndone, children }: DayLogB
   const [undoing, setUndoing] = useState(false)
   const { feedback, problem } = dayLog
   const day = formatDayLabel(date, t.common.locale)
+  const at = clockLabel(minutesOf(dayLog.time))
+  const retry = problem ? t.logForm.quick.retry : text.retryAt(at)
   const hasText = dayLog.text.trim() !== ''
   // Read back from the day: one that was deleted or moved since is not undone here.
   const undoable = entries.filter(({ log }) => feedback?.ids.includes(log.id))
@@ -100,28 +102,36 @@ export function DayLogBar({ dayLog, date, entries, onUndone, children }: DayLogB
         {children}
       </div>
 
-      {/* Each until it is dealt with. More than two scroll, so the day stays in sight. */}
+      {/* Each until it is dealt with. They scroll, so the day stays in sight; the next one peeks in. */}
       {dayLog.failed.length > 0 && (
-        <ul className="max-h-20 overflow-y-auto overscroll-contain">
+        <ul className="max-h-20 overflow-y-auto overscroll-contain short-phone:max-h-13">
           {dayLog.failed.map((failure) => (
             <li
               key={failure.requestId}
-              className="flex min-h-10 min-w-0 items-center gap-1 pl-1 text-[13px] font-medium text-destructive"
+              className="flex min-h-10 min-w-0 items-start gap-1 pl-1 text-[13px] font-medium text-destructive"
             >
-              <span role="alert" className="line-clamp-2 min-w-0 flex-1 wrap-anywhere">
-                {failure.sentence === dayLog.text.trim()
-                  ? failure.reason
-                  : `“${failure.sentence}”: ${failure.reason}`}
+              {/* The sentence is cut short, never the reason. */}
+              <span role="alert" className="min-w-0 flex-1 self-center wrap-anywhere">
+                {failure.sentence !== dayLog.text.trim() && (
+                  <>
+                    “
+                    <span className="inline-block max-w-16 truncate align-bottom sm:max-w-60">
+                      {failure.sentence}
+                    </span>
+                    ”:{' '}
+                  </>
+                )}
+                {failure.reason}
               </span>
               <button
                 type="button"
                 onClick={() => dayLog.retry(failure)}
                 disabled={problem !== null}
-                aria-label={text.retryAria(failure.sentence)}
+                aria-label={text.retryAria(retry, failure.sentence)}
                 className={lineButton}
               >
-                <RotateCcw size={13} aria-hidden />
-                {t.logForm.quick.retry}
+                <RotateCcw size={13} aria-hidden className="max-sm:hidden" />
+                {retry}
               </button>
               <button
                 type="button"
@@ -169,7 +179,7 @@ export function DayLogBar({ dayLog, date, entries, onUndone, children }: DayLogB
         </p>
       ) : hasText ? (
         <p role="status" className="px-1 py-1 text-[13px] text-muted-foreground">
-          {text.goesTo(day, clockLabel(minutesOf(dayLog.time)))}
+          {text.goesTo(day, at)}
         </p>
       ) : null}
     </div>
