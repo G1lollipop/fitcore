@@ -53,6 +53,9 @@ export const en = {
     MISSING_ORIGINAL_ID: 'Missing original record ID',
     AI_PARSE_FAILED: 'AI parsing failed — please check the API key configuration',
     AI_PARSE_EMPTY: 'AI could not parse this input — try rephrasing or splitting it up',
+    // Short: the log bar shows one line, beside Retry.
+    AI_WORKOUT_IMPLAUSIBLE: 'Not saved: odd workout numbers from AI',
+    QUICK_LOG_TOO_LONG: 'Over 1,000 characters. Log it in parts.',
     AI_UNAVAILABLE: 'AI is busy right now — nothing was saved, tap Retry in a moment',
     DB_INSERT_FAILED: 'Failed to create the record',
     DB_UPDATE_FAILED: 'Failed to update the record',
@@ -99,6 +102,13 @@ export const en = {
     addWorkout: 'Workout',
     empty: 'Nothing here yet. Add what you remember.',
     loadFailed: 'Could not load this day.',
+  },
+
+  /** The line above each chart in Trends. */
+  trends: {
+    average: (value: string) => `Average ${value} a day up to yesterday`,
+    noFullDay: 'No full day yet',
+    nothing: 'Nothing logged',
   },
 
   nav: {

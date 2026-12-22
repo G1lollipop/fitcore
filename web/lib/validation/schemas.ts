@@ -48,6 +48,29 @@ export const workoutLogInputSchema = z.object({
   logged_at: z.string().max(64).optional(),
 });
 
+/** The longest text one Quick Log accepts: far more than a day's meals in one sentence. */
+export const QUICK_LOG_MAX_CHARS = 1000;
+
+/** A number, or text that is only a number ("30"). Anything else fails. */
+const aiNumber = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() ? Number(value) : value),
+  z.number()
+);
+
+/**
+ * A workout's numbers as an AI estimated them: complete and possible for one
+ * logged workout, up to a day-long event. The burn also has to fit the time: a
+ * world-class effort is around 25 kcal a minute. The extra 100 is for entries
+ * logged by reps, whose time is often given as a minute or none.
+ */
+export const aiWorkoutSchema = z
+  .object({
+    sets: aiNumber.pipe(z.number().min(0).max(200)).nullish(),
+    duration_minutes: aiNumber.pipe(z.number().min(0).max(24 * 60)),
+    calories_burned: aiNumber.pipe(z.number().min(0).max(10_000)),
+  })
+  .refine((w) => w.calories_burned <= 100 + 30 * w.duration_minutes);
+
 export const onboardingDataSchema = z.object({
   gender: z.enum(['male', 'female']),
   age: z

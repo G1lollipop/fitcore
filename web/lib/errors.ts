@@ -12,6 +12,9 @@ export const ActionError = {
   MISSING_ORIGINAL_ID: 'MISSING_ORIGINAL_ID',
   AI_PARSE_FAILED: 'AI_PARSE_FAILED',
   AI_PARSE_EMPTY: 'AI_PARSE_EMPTY',
+  /** The AI gave a workout impossible numbers; nothing was saved. */
+  AI_WORKOUT_IMPLAUSIBLE: 'AI_WORKOUT_IMPLAUSIBLE',
+  QUICK_LOG_TOO_LONG: 'QUICK_LOG_TOO_LONG',
   /** Every AI model was out of quota, unavailable, or too slow. */
   AI_UNAVAILABLE: 'AI_UNAVAILABLE',
   DB_INSERT_FAILED: 'DB_INSERT_FAILED',

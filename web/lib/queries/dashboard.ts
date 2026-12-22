@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useLayoutEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getDashboardData } from '@/app/actions/dashboard'
 import type {
@@ -11,7 +11,10 @@ import type {
   WorkoutLogItem,
 } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
+import { useAppDay } from '@/hooks/use-app-day'
 import type { PlanStructure } from '@/lib/plans/types'
+import { hasTrainingDraft, moveTrainingDraft } from '@/lib/utils/training-draft-day'
+import { getTodayDate } from '@/lib/utils/date'
 import { syncDay } from './history'
 import { quickLogItemsToRows } from './quick-log-rows'
 
@@ -39,9 +42,67 @@ function keepLastRead(prev: DashboardData | null | undefined, next: DashboardDat
   }
 }
 
-export function useDashboardData(initialData: DashboardData | null) {
+/** Read a new day this many times on its own; after that the user has Try again. */
+const NEW_DAY_READS = 5
+
+/**
+ * An earlier day must not pass for today. When the new one could not be read,
+ * its entries, week and workout are left out and named as failed. The plan
+ * stays while a workout from it is still going on, which it keeps on screen.
+ */
+function withoutOldDay(data: DashboardData, userId?: string): DashboardData {
+  const failed = new Set(data.failed).add('today').add('week')
+  const planId = data.todayWorkout?.plan?.id
+  const keepPlan =
+    !planId ||
+    (!!userId &&
+      [data.date, getTodayDate()].some((date) => hasTrainingDraft({ userId, planId, date })))
+  if (!keepPlan) failed.add('plan')
+  return {
+    ...data,
+    today: null,
+    weeklyTrend: undefined,
+    todayWorkout: keepPlan ? data.todayWorkout : null,
+    failed: [...failed],
+  }
+}
+
+/**
+ * Today's payload. When a new day begins while the page is open it is read
+ * again, and an unfinished workout moves along to the new day.
+ */
+export function useDashboardData(initialData: DashboardData | null, userId?: string) {
   const qc = useQueryClient()
-  return useQuery({
+  const day = useAppDay()
+
+  // A layout effect, so that Today is read before Record's week: server actions
+  // run one at a time, and Record asks for its new week in a normal effect.
+  useLayoutEffect(() => {
+    let reads = 0
+    const readNewDay = () => {
+      const shown = qc.getQueryData<DashboardData | null>(DASHBOARD_KEY)
+      if (!shown || shown.date >= day || reads >= NEW_DAY_READS) return
+      reads += 1
+      const planId = shown.todayWorkout?.plan?.id
+      if (userId && planId) moveTrainingDraft({ userId, planId, from: shown.date, to: day })
+      void qc.invalidateQueries({ queryKey: DASHBOARD_KEY })
+    }
+    const onShown = () => {
+      if (document.visibilityState === 'hidden') return
+      reads = 0
+      readNewDay()
+    }
+    readNewDay()
+    // Again if that failed, or if the server's clock had not reached midnight.
+    const timer = setInterval(readNewDay, 30_000)
+    document.addEventListener('visibilitychange', onShown)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onShown)
+    }
+  }, [day, userId, qc])
+
+  const query = useQuery({
     queryKey: DASHBOARD_KEY,
     queryFn: async () => {
       const data = await getDashboardData()
@@ -61,6 +122,12 @@ export function useDashboardData(initialData: DashboardData | null) {
     // Back would start from `initialData` as it was before anything was logged.
     gcTime: Infinity,
   })
+
+  const { data } = query
+  const unread = query.isError || query.fetchStatus === 'paused'
+  return data && data.date < day && unread
+    ? { ...query, data: withoutOldDay(data, userId) }
+    : query
 }
 
 type TodayPatch = (today: TodayStats) => TodayStats

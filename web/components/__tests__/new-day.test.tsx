@@ -1,0 +1,279 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MotionGlobalConfig } from 'framer-motion'
+import type { ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { DashboardData, DietLogItem } from '@/app/actions/types'
+import { DashboardClient } from '@/components/dashboard/dashboard-client'
+import { MealPhotoProvider } from '@/components/log-form/meal-photo-context'
+import type { PlanDay } from '@/lib/plans/types'
+import { en } from '@/lib/i18n/dictionaries/en'
+import { createTrainingSession, loadTrainingSession, logSet, saveTrainingSession } from '@/lib/training/session-state'
+import { addDays, getTodayDate } from '@/lib/utils/date'
+
+/** The app stays open from Monday evening, 21 December 2026, into Tuesday (Chicago). */
+const MONDAY = '2026-12-21'
+const TUESDAY = '2026-12-22'
+const EVENING = '2026-12-22T04:00:00Z' // 22:00 on Monday
+const MORNING = '2026-12-22T14:00:00Z' // 08:00 on Tuesday
+
+const { server, reads } = vi.hoisted(() => ({
+  server: { down: false, meals: {} as Record<string, unknown[]> },
+  reads: [] as string[],
+}))
+const goals = { calories: 2000, protein: 150, carbs: 200, fat: 70 }
+
+function dashboard(): DashboardData {
+  const date = getTodayDate()
+  const diet_logs = (server.meals[date] ?? []) as DietLogItem[]
+  const name = date === MONDAY ? 'Push' : 'Pull'
+  const exercise = { name: `${name} exercise`, sets: 3, reps_min: 8, reps_max: 10, weight: 60 }
+  return {
+    date,
+    goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
+    failed: [],
+    today: {
+      total_calories: diet_logs.reduce((sum, log) => sum + log.calories, 0),
+      total_protein: 0, total_carbs: 0, total_fat: 0, calories_burned: 0, workout_duration: 0,
+      diet_logs,
+      workout_logs: [],
+    },
+    todayWorkout: {
+      plan: { id: 'plan-1', name: 'My plan' },
+      todayDay: { id: 'd', name, isRestDay: false },
+      exercises: [{ id: 'e', text: '', exerciseName: exercise.name, sets: 3, repsMin: 8, repsMax: 10, weight: 60 }],
+    },
+    currentPlan: {
+      id: 'plan-1', name: 'My plan', description: null,
+      structure: { days: Array.from({ length: 7 }, () => ({ name, rest_day: false, exercises: [exercise] })) },
+    },
+  }
+}
+const days = <T,>(start: string, end: string, value: (date: string) => T) => {
+  const out: Record<string, T> = {}
+  for (let date = start; date <= end; date = addDays(date, 1)) out[date] = value(date)
+  return out
+}
+const day = (date: string) => ({ goals, dietLogs: server.meals[date] ?? [] })
+
+vi.mock('@/app/actions/dashboard', () => ({
+  getDashboardData: async () => {
+    reads.push('dashboard')
+    if (server.down) throw new Error('offline')
+    return dashboard()
+  },
+}))
+vi.mock('@/app/actions/history', () => ({
+  getNutritionByDate: async (date: string) => (server.down ? null : day(date)),
+  getNutritionRange: async (start: string, end: string) => {
+    reads.push(`food ${end}`)
+    return server.down ? {} : days(start, end, day)
+  },
+  getWorkoutHistory: async (start: string, end: string) => (server.down ? {} : days(start, end, () => [])),
+}))
+vi.mock('@/app/actions/quickLog', () => ({ quickLog: vi.fn() }))
+vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn(), confirmWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn() }))
+vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), updatePlanStructure: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))
+vi.mock('@/app/actions/training', () => ({ finishTrainingSession: vi.fn() }))
+vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn(), calculateNutritionRecommendation: vi.fn() }))
+vi.mock('@/app/actions/settings', () => ({ updateDietPlan: vi.fn() }))
+vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
+vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
+vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
+vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
+vi.mock('@/components/dashboard/coach-ask-bar', () => ({ CoachAskBar: () => null }))
+vi.mock('@/components/layout/app-shell', () => ({
+  AppShell: ({ children, onNavChange }: { children: ReactNode; onNavChange: (id: string) => void }) => (
+    <>
+      <button onClick={() => onNavChange('nutrition')}>Open Record</button>
+      {children}
+    </>
+  ),
+}))
+
+const meal = (id: string, food_name: string, calories: number, date: string): DietLogItem => ({
+  id, food_name, calories, protein: 0, carbs: 0, fat: 0, logged_at: `${date}T18:00:00.000Z`,
+})
+const at = (iso: string) => vi.setSystemTime(new Date(iso))
+const returnToPage = async () => {
+  await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+}
+const heading = () => screen.getByRole('heading', { level: 1 })
+/** Today's total; Record, further down, has its own. */
+const eaten = () => screen.getAllByTestId('calories-eaten')[0]
+const where = { userId: 'user-1', planId: 'plan-1', dayId: '' }
+const draft = (date: string) => loadTrainingSession({ ...where, date })
+
+async function openApp() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
+  render(
+    <QueryClientProvider client={client}>
+      <MealPhotoProvider>
+        <DashboardClient userId="user-1" userName="Sam" initialDashboardData={dashboard()} />
+      </MealPhotoProvider>
+    </QueryClientProvider>
+  )
+  await act(async () => {})
+  reads.length = 0
+  return userEvent.setup({ delay: null })
+}
+
+beforeEach(() => {
+  MotionGlobalConfig.skipAnimations = true
+  vi.useFakeTimers({ toFake: ['Date'] })
+  at(EVENING)
+  localStorage.clear()
+  server.down = false
+  server.meals = {
+    '2026-12-19': [meal('m0', 'Saturday soup', 400, '2026-12-19')],
+    [MONDAY]: [meal('m1', 'Rice bowl', 700, MONDAY)],
+    [TUESDAY]: [meal('m2', 'Oatmeal', 300, TUESDAY)],
+  }
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+afterEach(() => {
+  MotionGlobalConfig.skipAnimations = false
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
+
+describe('an app left open overnight', () => {
+  it("shows the new day's total, plan and Record day when the page is shown again", async () => {
+    const user = await openApp()
+    expect(eaten()).toHaveTextContent('700')
+    expect(screen.getByText('Push')).toBeInTheDocument()
+
+    at(MORNING)
+    await returnToPage()
+
+    await waitFor(() => expect(eaten()).toHaveTextContent('300'))
+    expect(screen.getByText('Tuesday, December 22')).toBeInTheDocument()
+    expect(screen.queryByText('Push')).not.toBeInTheDocument()
+    expect(screen.getByText('Pull')).toBeInTheDocument()
+    // Today comes first: the server answers one request at a time.
+    expect(reads).toEqual(['dashboard', `food ${TUESDAY}`])
+
+    await user.click(screen.getByRole('button', { name: 'Open Record' }))
+    expect(screen.getByLabelText(en.history.pickDay)).toHaveValue(TUESDAY)
+    expect(await screen.findByRole('button', { name: /edit oatmeal/i })).toBeInTheDocument()
+  })
+
+  it('turns the day when midnight passes on a visible page', async () => {
+    await openApp()
+    at('2026-12-22T06:00:01Z')
+    await waitFor(() => expect(eaten()).toHaveTextContent('300'), { timeout: 4000 })
+  })
+
+  it('reads nothing again while the day is the same', async () => {
+    await openApp()
+    at('2026-12-22T05:59:00Z') // 23:59 on Monday
+    await returnToPage()
+    expect(reads).toEqual([])
+  })
+
+  it('stays on an earlier day picked in Record', async () => {
+    const user = await openApp()
+    await user.click(screen.getByRole('button', { name: 'Open Record' }))
+    fireEvent.change(screen.getByLabelText(en.history.pickDay), { target: { value: '2026-12-19' } })
+
+    at(MORNING)
+    await returnToPage()
+
+    expect(await screen.findByText('Saturday soup')).toBeInTheDocument()
+    expect(screen.getByLabelText(en.history.pickDay)).toHaveValue('2026-12-19')
+    expect(screen.getByLabelText(en.history.pickDay)).toHaveAttribute('max', TUESDAY)
+  })
+
+  it('keeps a sentence that was typed but not sent', async () => {
+    const user = await openApp()
+    const bar = screen.getByRole('textbox', { name: en.logForm.quick.homeTitle })
+    await user.type(bar, 'two eggs and')
+    at(MORNING)
+    await returnToPage()
+    await waitFor(() => expect(eaten()).toHaveTextContent('300'))
+    expect(bar).toBeInTheDocument()
+    expect(bar).toHaveValue('two eggs and')
+  })
+
+  it('waits for an open form, and turns the day once it is closed', async () => {
+    const user = await openApp()
+    await user.click(screen.getByRole('button', { name: 'Open Record' }))
+    await user.click(await screen.findByRole('button', { name: en.history.addFood }))
+    await user.type(within(screen.getByRole('dialog')).getByLabelText(en.logForm.edit.foodName), 'Late toast')
+
+    at(MORNING)
+    await returnToPage()
+    expect(within(screen.getByRole('dialog')).getByLabelText(en.logForm.edit.foodName)).toHaveValue('Late toast')
+    expect(reads).toEqual([])
+
+    await user.click(screen.getByRole('button', { name: en.common.cancel }))
+    await waitFor(() => expect(screen.getByLabelText(en.history.pickDay)).toHaveValue(TUESDAY), { timeout: 4000 })
+  })
+
+  it("never passes yesterday off as today when the new day cannot be read, and recovers", async () => {
+    const user = await openApp()
+    server.down = true
+    at(MORNING)
+    await returnToPage()
+
+    await waitFor(() => expect(heading()).toHaveTextContent(en.common.loadFailed.today))
+    expect(screen.queryByText('Rice bowl')).not.toBeInTheDocument()
+    expect(screen.queryByText('Push')).not.toBeInTheDocument()
+    expect(screen.getByText(en.common.loadFailed.plan)).toBeInTheDocument()
+
+    server.down = false
+    await user.click(screen.getAllByRole('button', { name: en.common.tryAgain })[0]!)
+    await waitFor(() => expect(eaten()).toHaveTextContent('300'))
+    expect(screen.getByText('Pull')).toBeInTheDocument()
+  })
+})
+
+describe('a workout in progress at midnight', () => {
+  const startWorkout = () => {
+    const { days: week } = dashboard().currentPlan!.structure as { days: PlanDay[] }
+    const session = logSet(createTrainingSession('plan-1', week[0]!), 0, 1, 62.5, 8)
+    saveTrainingSession(session, { ...where, date: MONDAY })
+    return session
+  }
+
+  it('can be resumed on the new day with its sets', async () => {
+    const { requestId } = startWorkout()
+    const user = await openApp()
+    at(MORNING)
+    await returnToPage()
+    await waitFor(() => expect(screen.getByText('Pull')).toBeInTheDocument())
+
+    expect(draft(TUESDAY)?.requestId).toBe(requestId)
+    expect(draft(MONDAY)).toBeNull()
+    await user.click(screen.getByRole('button', { name: new RegExp(en.training.mode.inProgress) }))
+    expect(await screen.findByText(/62\.5\s*kg/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Push exercise' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['the new day arrives', false],
+    ['the new day cannot be read', true],
+  ])('stays on screen when %s', async (_what, down) => {
+    startWorkout()
+    const user = await openApp()
+    await user.click(screen.getByRole('button', { name: new RegExp(en.training.mode.inProgress) }))
+    server.down = down
+    at(MORNING)
+    await returnToPage()
+    await waitFor(() => expect(reads).toContain('dashboard'))
+    await act(async () => {})
+    expect(screen.getByRole('heading', { name: 'Push exercise' })).toBeInTheDocument()
+    expect(screen.getByText(/62\.5\s*kg/)).toBeInTheDocument()
+  })
+
+  it('does not replace a workout already started on the new day', async () => {
+    startWorkout()
+    const other = createTrainingSession('plan-1', { name: 'Pull', rest_day: false, exercises: [] })
+    saveTrainingSession(other, { ...where, date: TUESDAY })
+    await openApp()
+    at(MORNING)
+    await returnToPage()
+    expect(draft(TUESDAY)?.requestId).toBe(other.requestId)
+  })
+})

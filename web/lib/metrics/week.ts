@@ -42,8 +42,22 @@ export function buildWeek(
   })
 }
 
-/** Days in a row with something logged, ending today; at most seven. */
+/**
+ * Days in a row with something logged, at most seven. A day that is not over
+ * cannot be missed yet, so until something is logged today the streak is the
+ * one that ended yesterday.
+ */
 export function streakOf(week: WeekDay[]): number {
-  const gap = [...week].reverse().findIndex((day) => !day.logged)
-  return gap === -1 ? week.length : gap
+  const days = [...week].reverse()
+  if (days[0] && !days[0].logged) days.shift()
+  const gap = days.findIndex((day) => !day.logged)
+  return gap === -1 ? days.length : gap
+}
+
+/**
+ * The days an average is taken over: those with food on them, without today
+ * (the last day), which is still being eaten and would pull it down.
+ */
+export function averagedDays(week: WeekDay[]): WeekDay[] {
+  return week.slice(0, -1).filter((day) => day.calories > 0)
 }
