@@ -17,6 +17,7 @@ const { db, mocks } = vi.hoisted(() => ({
     saveDietLog: vi.fn(),
     updateDietLog: vi.fn(),
     deleteDietLog: vi.fn(),
+    restoreDietLog: vi.fn(),
     getDashboardData: vi.fn(),
     toast: vi.fn(),
     quickLog: vi.fn(),
@@ -25,7 +26,10 @@ const { db, mocks } = vi.hoisted(() => ({
 vi.mock('@/app/actions/parseFoodFromPhoto', () => ({ parseFoodFromPhoto: mocks.parseFoodFromPhoto }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: mocks.saveDietLog }))
 vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: mocks.updateDietLog }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: mocks.deleteDietLog }))
+vi.mock('@/app/actions/logFood', () => ({
+  deleteDietLog: mocks.deleteDietLog,
+  restoreDietLog: mocks.restoreDietLog,
+}))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: mocks.quickLog }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: mocks.getDashboardData }))
 vi.mock('@/app/actions/history', () => ({
@@ -252,6 +256,27 @@ describe('a meal photo on Today', () => {
     ])
     expect(marks()).toEqual([expect.stringContaining('403')])
     expect(mocks.getDashboardData).not.toHaveBeenCalled()
+  })
+
+  it('comes back with the corrected portion, still unchecked, after a delete and its Undo', async () => {
+    mocks.restoreDietLog.mockImplementation(async (item: DietLogItem) => {
+      db.foods = [...db.foods, item]
+      return { success: true, data: item }
+    })
+    const user = await logPhoto()
+    await findPanel()
+    await user.click(row('Rice'))
+    await user.click(portion(0.5))
+    await user.click(inPanel().getByRole('button', { name: /^Edit Chicken and rice/ }))
+    await user.click(await screen.findByRole('button', { name: en.deleteEntry.deleteFood }))
+    await waitFor(() => expect(db.foods).toEqual([]))
+    expect(eaten()).toBe('0 eaten')
+
+    const { action } = mocks.toast.mock.calls.at(-1)![0]
+    await act(async () => action.props.onClick())
+    await waitFor(() => expect(db.foods).toMatchObject([{ id: 'photo-1', calories: 403 }]))
+    expect(eaten()).toBe('403 eaten')
+    expect(marks()).toEqual([expect.stringContaining('403')])
   })
 
   it('ends quick taps in one last save', async () => {

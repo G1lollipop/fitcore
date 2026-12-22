@@ -295,6 +295,36 @@ it('keeps an unchecked estimate yellow through delete and Undo, also from anothe
   expect(row('Pancakes')!.querySelector('mark')).toHaveTextContent('450')
 })
 
+it.each([en.dashboard.result.done, en.dashboard.result.undo])(
+  'keeps a deleted estimate unchecked when the rest of its log is settled with "%s"',
+  async (button) => {
+    const { user } = await start()
+    quickLog.mockImplementation(async () => {
+      db.tables.food_logs!.push(food(6, 'Pancakes', 450), food(7, 'Orange juice', 110))
+      const item = (n: number, name: string, calories: number) => ({ kind: 'food', id: uuid(n), name, calories, protein: 40, carbs: 60, fat: 20 })
+      return { success: true, items: [item(6, 'Pancakes', 450), item(7, 'Orange juice', 110)] }
+    })
+    await user.type(screen.getByRole('textbox', { name: en.logForm.quick.homeTitle }), 'pancakes, orange juice{Enter}')
+    await eaten('1,360')
+    await fromTodayEditor('Pancakes', text.deleteFood)(user)
+    await eaten('910')
+
+    // The message about the deleted one has an Undo as well.
+    const panel = screen.getByRole('region', { name: en.dashboard.result.title })
+    await user.click(within(panel).getByRole('button', { name: button }))
+    await waitFor(() => expect(panel).not.toBeInTheDocument())
+    await user.click(await screen.findByRole('button', { name: text.undoAlt('Pancakes') }).catch(undoButton))
+
+    const back = await waitFor(() => {
+      expect(row('Pancakes')).toBeInTheDocument()
+      return row('Pancakes')!
+    })
+    expect(back.querySelector('mark')).toHaveTextContent('450')
+    expect(row('Orange juice')?.querySelector('mark') ?? null).toBeNull()
+    await waitFor(() => expect(stored('food_logs', uuid(6))).toHaveLength(1))
+  }
+)
+
 describe('workouts', () => {
   it('brings back one without sets, from its editor on Today', async () => {
     const { user, client } = await start()

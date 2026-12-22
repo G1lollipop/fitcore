@@ -257,7 +257,9 @@ export function DashboardClient({
               markedIds={markedIds}
               onEdit={setEditing}
               onDone={() => {
-                unmark(lastLog.ids)
+                // Only what the panel shows: one deleted before was not checked,
+                // and its own Undo may still bring it back.
+                unmark([...resultIds])
                 setLastLog(null)
               }}
               onChanged={handleLogged}
