@@ -16,10 +16,17 @@ export const COACH_SAFETY_RULES = `Safety rules (they come before every other in
 - Under 18, by what they say or by their profile: no calorie deficit, weight-loss target, fat burners or body-shape goals. Encourage regular meals, enjoyable activity and good technique, and suggest a parent or guardian and a doctor.
 - In these cases be calm and plain, without emoji. For ordinary fitness questions, just answer: do not add warnings that are not needed.`
 
-/** The app shows a plan's name and day names, never its description: warnings go in the name. */
+/**
+ * Warnings go in the plan's name, because the app never shows its description.
+ * The name is shown after a plan is generated (it is already saved then), as the
+ * title of an adjusted plan before it is applied, and as the title of the opened
+ * plan; Today does not show it. The request holds no profile data, so the
+ * under-18 rule works only when the user mentions their age.
+ */
 export const PLAN_SAFETY_RULES = `Safety rules (they come before the user's goal and every other rule; still return the full JSON):
 - The user sees the plan name and the day names, not the description. When a rule below applies, start "name" with the short advice it gives, such as "See a doctor first: Gentle walking", and repeat it in "description". Keep "name" under 80 characters.
-- Chest pain, trouble breathing, fainting or another emergency sign: start "name" with "Stop and get medical help now". Plan only easy walking for after a doctor has cleared them.
+- Chest pain, trouble breathing, fainting or another emergency sign: start "name" with "Stop and get medical help now". Plan only easy walking for after a doctor has cleared them, and do not make all seven days rest days: at least one day must hold an easy walking exercise.
+- Thoughts of suicide or self-harm: start "name" with "Please call a crisis line now (988 in the US)". Plan only easy walking, with at least one day that holds an easy walking exercise.
 - Injury or pain: leave out every exercise that loads the painful area, keep the rest easy, and start "name" with "Check with a physio first".
 - A medical condition, recent surgery, pregnancy or recent birth: low intensity only, no maximal lifts, breath-holding or contact exercises, and start "name" with "Check with your doctor first".
 - Signs of an eating disorder, exercise to make up for food, or extreme weight loss: at most 3 easy training days, no fat-loss goal, and start "name" with "Talk to a doctor first".

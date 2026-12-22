@@ -52,7 +52,8 @@ describe('safety sections in the prompts', () => {
   })
 
   it.each([
-    /chest pain[^\n]*medical help now/i,
+    /chest pain[^\n]*medical help now[^\n]*at least one day must hold an easy walking exercise/i,
+    /self-harm[^\n]*crisis line now[^\n]*at least one day/i,
     /injury or pain[^\n]*physio/i,
     /medical condition[^\n]*pregnancy[^\n]*doctor/i,
     /eating disorder[^\n]*extreme weight loss[^\n]*doctor/i,

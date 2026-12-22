@@ -15,7 +15,7 @@ function sseResponse(body: string, init: ResponseInit = { status: 200 }) {
   return new Response(body, init)
 }
 
-async function ask(response: Response | Error) {
+async function ask(response: Response | Error, question = 'How many calories should I eat?') {
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => {
@@ -27,7 +27,7 @@ async function ask(response: Response | Error) {
     const [messages, setMessages] = useState<Message[]>([])
     return { messages, ...useChatStream({ conversationId: 'c1', setMessages }) }
   })
-  await act(() => result.current.sendMessage('How many calories should I eat?'))
+  await act(() => result.current.sendMessage(question))
   const answer = result.current.messages.find((m) => m.role === 'assistant')!
   return { answer, isTyping: result.current.isTyping }
 }
@@ -69,6 +69,23 @@ describe('useChatStream', () => {
     const { answer } = await ask(sseResponse('data: {"type":"error","code":"ai_unavailable","message":""}\n\n'))
     expect(answer.content).toBe(en.aiChat.busy)
     expect(answer.isStreaming).toBe(false)
+  })
+
+  it('explains a failed request in plain words, without its status code', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const failed = (status: number, question?: string) => ask(new Response('{}', { status }), question)
+    expect((await failed(500)).answer.content).toBe(en.aiChat.streamError)
+    expect((await failed(400)).answer.content).toBe(en.aiChat.streamError)
+    expect((await failed(401)).answer.content).toBe(en.errors.UNAUTHORIZED)
+    expect((await failed(400, 'a'.repeat(2001))).answer.content).toBe('Too long: 2,001 of 2,000 characters.')
+  })
+
+  it.each([
+    ['demo_limit', en.errors.DEMO_LIMIT_REACHED],
+    ['demo_daily_limit', en.errors.DEMO_DAILY_LIMIT],
+  ])('keeps the specific message for %s', async (code, text) => {
+    const { answer } = await ask(sseResponse(`data: {"type":"error","code":"${code}","message":""}\n\n`))
+    expect(answer.content).toBe(text)
   })
 
   it('never shows the text of an error event', async () => {

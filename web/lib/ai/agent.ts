@@ -228,18 +228,25 @@ export async function runAgent(params: {
         const toolName = toolCall.function.name
         let args: Record<string, unknown> = {}
         try {
-          args = JSON.parse(toolCall.function.arguments || "{}")
+          const parsedArgs: unknown = JSON.parse(toolCall.function.arguments || "{}")
+          if (parsedArgs && typeof parsedArgs === "object") args = parsedArgs as Record<string, unknown>
         } catch {
-          // ignore
+          // Malformed: handled below as missing arguments.
         }
 
         toolsUsed.push(toolName)
         let content = ""
 
-        if (toolName === "query_knowledge_base") {
+        const query = typeof args.query === "string" ? args.query.trim() : ""
+        if (toolName === "query_knowledge_base" && !query) {
+          // Never search with the user's own message instead: it may hold
+          // personal details. The model gets at most MAX_ANSWER_TOOL_ROUNDS more
+          // chances to search, so this cannot loop.
+          content =
+            "The search did not run because it had no query. Search again with a short query about the topic, without the user's personal details, or answer from general fitness knowledge, say that you did not check the research, and do not cite a source."
+        } else if (toolName === "query_knowledge_base") {
           try {
             const k = typeof args.k === "number" ? args.k : retrievalK
-            const query = (args.query as string) || message
             const passages = await chatWithRagRetrieve({ query, topK: k })
             const shown = formatPassages(passages)
             if (passages.length === 0) {

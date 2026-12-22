@@ -11,6 +11,10 @@ import type { UserContextPart, UserContextPayload } from '@/lib/ai/types'
 
 type Message = { role: string; content: string }
 let planTools: string[]
+/** Arguments of every tool call the model makes. */
+let toolArguments: string
+/** Answer requests the model meets with another search instead of text. */
+let searchesBeforeAnswer: number
 let answerPrompt: Message[]
 
 const context = (failed: UserContextPart[] = []): UserContextPayload => ({
@@ -34,6 +38,8 @@ const passage = (name: string, text: string, id: string | null = name) => ({
 
 beforeEach(() => {
   planTools = []
+  toolArguments = '{"query":"creatine"}'
+  searchesBeforeAnswer = 0
   answerPrompt = []
   mocks.rag.mockReset()
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -43,7 +49,7 @@ beforeEach(() => {
       const tool_calls = planTools.map((name, i) => ({
         id: `call-${i}`,
         type: 'function',
-        function: { name, arguments: '{"query":"creatine"}' },
+        function: { name, arguments: toolArguments },
       }))
       return {
         model: params.model,
@@ -51,6 +57,13 @@ beforeEach(() => {
       }
     }
     answerPrompt = [...params.messages]
+    if (searchesBeforeAnswer > 0) {
+      searchesBeforeAnswer--
+      const call = { index: 0, id: 'again', type: 'function', function: { name: 'query_knowledge_base', arguments: toolArguments } }
+      return (async function* () {
+        yield { model: params.model, choices: [{ index: 0, delta: { tool_calls: [call] } }] }
+      })()
+    }
     return (async function* () {
       yield { model: params.model, choices: [{ index: 0, delta: { content: 'Answer.' } }] }
     })()
@@ -112,6 +125,35 @@ describe('research given to the model', () => {
     mocks.rag.mockResolvedValue([passage('A', 'Unique sentence.', null)])
     expect((await ask()).citations).toHaveLength(1)
     expect(toolResults().join('').split('Unique sentence.')).toHaveLength(2)
+  })
+})
+
+describe('a search without a usable query', () => {
+  it.each(['{}', '', '{"query":"  "}', '{"query":42}', 'null', '{"query":"crea'])(
+    'sends nothing to the RAG service and asks for a query (%s)',
+    async (args) => {
+      planTools = ['query_knowledge_base']
+      toolArguments = args
+
+      const result = await ask()
+
+      expect(mocks.rag).not.toHaveBeenCalled()
+      expect(toolResults()[0]).toContain('had no query')
+      expect(result).toMatchObject({ answer: 'Answer.', mode: 'direct', citations: [] })
+    }
+  )
+
+  it('ends when the model never gives one', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    planTools = ['query_knowledge_base']
+    toolArguments = '{}'
+    searchesBeforeAnswer = 100
+
+    await expect(ask()).rejects.toMatchObject({ name: 'EmptyAgentResponseError' })
+
+    // One plan, one extra round, then each model once: the four in the order.
+    expect(mocks.create.mock.calls.length).toBeLessThanOrEqual(6)
+    expect(mocks.rag).not.toHaveBeenCalled()
   })
 })
 

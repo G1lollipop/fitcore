@@ -505,7 +505,6 @@ export const en = {
     streamError: 'Sorry, something went wrong',
     busy: 'The coach is busy right now. Please ask again in a minute.',
     interrupted: 'The answer was cut off. Please ask again.',
-    requestFailed: (status: number) => `Request failed (${status})`,
     citations: 'Sources',
     tools: (list: string) => `Tools: ${list}`,
     modeLabel: {
