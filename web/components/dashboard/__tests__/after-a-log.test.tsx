@@ -92,12 +92,22 @@ describe('the day line', () => {
     await waitFor(() => expect(level(container)).toBeCloseTo(at(after)))
   })
 
+  it('moves when a wider window brings it back without a render', async () => {
+    const { container, rerender } = render(chart(before))
+    hidden = true
+    rerender(chart(after))
+    hidden = false
+    fireEvent(window, new Event('resize'))
+    await waitFor(() => expect(level(container)).toBeCloseTo(at(after)))
+  })
+
   it('goes back down when an entry is removed', async () => {
     const { container, rerender } = render(chart(after))
     rerender(chart(before))
     expect(eaten()).toBe('400 eaten')
     await waitFor(() => expect(level(container)).toBeCloseTo(at(before)))
-    expect(container.querySelectorAll('span.rounded-full')).toHaveLength(1)
+    // Its dot goes with the last frame, a moment after the line looks level.
+    await waitFor(() => expect(container.querySelectorAll('span.rounded-full')).toHaveLength(1))
   })
 })
 
@@ -108,9 +118,9 @@ describe('a new entry in the list', () => {
 
   it('settles in once; the entries the page opened with do not', () => {
     const client = new QueryClient()
-    const page = (logs: DietLogItem[]) => (
+    const page = (logs: DietLogItem[], result: string[] = []) => (
       <QueryClientProvider client={client}>
-        <TodayOverview dietLogs={logs} />
+        <TodayOverview dietLogs={logs} resultIds={new Set(result)} />
       </QueryClientProvider>
     )
     const row = (name: string) => screen.getByRole('button', { name: new RegExp(`^Edit ${name}`) })
@@ -125,5 +135,11 @@ describe('a new entry in the list', () => {
     // jsdom has no AnimationEvent, so React listens for the prefixed name here.
     fireEvent(row('Soup'), new Event('webkitAnimationEnd', { bubbles: true }))
     expect(row('Soup')).not.toHaveClass('animate-settle')
+
+    // Rice settled in the Quick Log result; accepting it only moves it to the list.
+    const logs = [food('1', 'Eggs'), food('2', 'Soup'), food('3', 'Rice')]
+    rerender(page(logs, ['3']))
+    rerender(page(logs))
+    expect(row('Rice')).not.toHaveClass('animate-settle')
   })
 })

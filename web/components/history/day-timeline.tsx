@@ -133,7 +133,7 @@ export function DayTimeline({
 
       {/* On phones the list takes the space that is left and scrolls inside it.
           `relative` keeps the rows' screen-reader text inside the scroller too. */}
-      <ul className="relative max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain">
+      <ul className="relative max-md:-mx-2 max-md:min-h-0 max-md:px-2 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain">
         {entries.length === 0 && (
           <li className="border-t border-border py-3 text-[15px] text-muted-foreground">{t.history.empty}</li>
         )}

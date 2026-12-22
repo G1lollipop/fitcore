@@ -240,6 +240,28 @@ describe('frequent foods on Today', () => {
   })
 })
 
+describe('the order of frequent foods', () => {
+  it('stands still while the page is in view, and follows the hour when it is shown again', async () => {
+    const at = (r: Row, time: string) => ({ ...r, logged_at: `${r.date}T${time}Z` })
+    db.rows = [
+      at(row('p1', 1, 'Oatmeal', 420), '13:30:00'),
+      at(row('p2', 1, 'Chicken rice', 640), '18:30:00'),
+      at(row('p3', 2, 'Chicken rice', 640), '18:30:00'),
+    ]
+    const first = () => within(chips()!).getAllByRole('button')[0]!.textContent
+    vi.setSystemTime(`${today}T14:00:00Z`)
+    await open()
+    expect(first()).toContain('Oatmeal')
+
+    vi.setSystemTime(`${today}T18:59:30Z`)
+    await wait(120_000)
+    expect(first()).toContain('Oatmeal')
+
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    expect(first()).toContain('Chicken rice')
+  })
+})
+
 describe('without a usable history', () => {
   const emptyDay = () => (db.rows = db.rows.filter((r) => r.date !== today))
 
