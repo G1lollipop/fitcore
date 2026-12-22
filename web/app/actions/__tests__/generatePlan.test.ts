@@ -76,13 +76,13 @@ const week: PlanDay[] = [
   { name: 'Push', rest_day: false, exercises: [bench] },
   rest, rest, rest, rest, rest,
 ]
-const reply = (plan: unknown) => ({ choices: [{ message: { content: JSON.stringify(plan) } }] })
+const reply = (plan: unknown): unknown => ({ choices: [{ message: { content: JSON.stringify(plan) } }] })
 const aiPlan = (exercise = 'Deadlift') => ({
   name: 'Strong', goal: 'strength',
-  days: [{ name: 'Pull', rest_day: false, exercises: [{ name: exercise, sets: 3, reps_min: 5, reps_max: 5, weight: 500 }] }],
+  days: [{ day: 'Monday', name: 'Pull', rest_day: false, exercises: [{ name: exercise, sets: 3, reps_min: 5, reps_max: 5, weight: 500 }] }],
 })
 const sent = () => (h.ask.mock.calls[0]![1] as { messages: { content: string }[] }).messages.map((m) => m.content)
-const current = () => h.settings[0]!.current_plan_id
+const current = (): unknown => h.settings[0]!.current_plan_id
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -222,7 +222,7 @@ describe('generating a plan', () => {
   })
 
   it('keeps the plan of a first try that finished while the second was asking', async () => {
-    h.ask.mockImplementationOnce(async () => {
+    h.ask.mockImplementationOnce(async (): Promise<unknown> => {
       h.plans.push({ id: ID, creator_id: 'user-1', name: 'First', ai_prompt: 'pull', frequency_per_week: 1 })
       return reply(aiPlan())
     })

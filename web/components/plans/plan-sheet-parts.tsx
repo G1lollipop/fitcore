@@ -175,16 +175,21 @@ export function RestToggle({ checked, onChange }: { checked: boolean; onChange: 
 
 export const isRequestTooLong = (text: string) => text.trim().length > PLAN_REQUEST_MAX_LENGTH
 
-/** Under a plan request field, once there is more in it than the AI is sent. */
-export function RequestTooLong({ id, text }: { id: string; text: string }) {
+/** Beside a plan request field, once there is more in it than the AI is sent. */
+export function RequestTooLong({
+  id,
+  text,
+  className,
+}: {
+  id: string
+  text: string
+  className?: string
+}) {
   const t = useT()
   return (
-    <p id={id} aria-live="polite" className="text-[13px] leading-snug text-destructive">
-      {isRequestTooLong(text) && (
-        <span className="mt-1.5 block">
-          {t.planAdjust.tooLong(text.trim().length, PLAN_REQUEST_MAX_LENGTH)}
-        </span>
-      )}
+    <p id={id} aria-live="polite" className={cn('text-[13px] leading-snug text-destructive', className)}>
+      {isRequestTooLong(text) &&
+        t.planAdjust.tooLong(text.trim().length, PLAN_REQUEST_MAX_LENGTH)}
     </p>
   )
 }

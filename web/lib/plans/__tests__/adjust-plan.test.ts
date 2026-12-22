@@ -32,7 +32,7 @@ const echo = (): ReplyDay[] =>
       id: `${LABELS[d]!.slice(0, 3)}${i + 1}`, name: e.name, sets: e.sets, reps_min: e.reps_min, reps_max: e.reps_max,
     })),
   }))
-const withoutIds = (days: ReplyDay[]) =>
+const withoutIds = (days: ReplyDay[]): ReplyDay[] =>
   days.map((day) => ({ ...day, exercises: day.exercises?.map((e) => ({ ...e, id: undefined })) }))
 const weights = (day: PlanDay) => day.exercises.map((e) => [e.name, e.weight])
 

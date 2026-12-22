@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 import { ActionError } from '@/lib/errors'
 import { newId } from '@/lib/utils/new-id'
 import { isUnanswered, settle } from '@/lib/utils/settle'
@@ -63,10 +64,17 @@ export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardPr
 
   return (
     <section className="border-t-2 border-foreground pt-2 lg:border-0 lg:pt-0">
-      <div className="flex items-center justify-between gap-3 lg:block">
-        <h2 className="font-display truncate text-base font-bold lg:text-[2rem] lg:leading-tight lg:whitespace-normal lg:font-extrabold">
+      <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:gap-0">
+        <h2
+          className={cn(
+            'font-display truncate text-base font-bold lg:text-[2rem] lg:leading-tight lg:whitespace-normal lg:font-extrabold',
+            tooLong && 'max-lg:sr-only'
+          )}
+        >
           {t.plans.ai.title}
         </h2>
+        {/* On phones it takes the place of this line: Today has no room for another. */}
+        <RequestTooLong id="plan-goal-note" text={goal} className="lg:order-last" />
         <p className="mt-1.5 hidden text-[15px] text-muted-foreground lg:block">
           {t.plans.ai.subtitle}
         </p>
@@ -74,7 +82,10 @@ export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardPr
           type="button"
           onClick={onManual}
           disabled={isPending}
-          className="-my-2 h-11 shrink-0 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground lg:mt-0"
+          className={cn(
+            '-my-2 h-11 shrink-0 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground lg:mt-0',
+            tooLong && 'max-lg:hidden'
+          )}
         >
           {t.plans.ai.orManual}
         </button>
@@ -104,7 +115,6 @@ export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardPr
           {isPending ? t.plans.ai.generating : t.plans.ai.generate}
         </Button>
       </div>
-      <RequestTooLong id="plan-goal-note" text={goal} />
     </section>
   )
 }
