@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { MotionGlobalConfig } from 'framer-motion'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
@@ -8,18 +8,25 @@ import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 const mocks = vi.hoisted(() => ({
   deleteDietLog: vi.fn(),
   deleteWorkoutLog: vi.fn(),
+  createWorkoutLog: vi.fn(),
 }))
 
 vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: mocks.deleteDietLog }))
 vi.mock('@/app/actions/logWorkout', () => ({
   deleteWorkoutLog: mocks.deleteWorkoutLog,
   updateWorkoutLog: vi.fn(),
-  createWorkoutLog: vi.fn(),
+  createWorkoutLog: mocks.createWorkoutLog,
 }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
 vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
 
+import { useToast } from '@/hooks/use-toast'
+import { en } from '@/lib/i18n/dictionaries/en'
+import { workoutsRangeKey } from '@/lib/queries/history'
 import { DayTimeline } from '../day-timeline'
+
+/** What the latest message says. */
+const memoryToast = () => renderHook(() => useToast()).result.current.toasts[0]?.description
 
 const diet = (id: string, food_name: string, logged_at: string, extra?: Partial<DietLogItem>): DietLogItem => ({
   id,
@@ -142,6 +149,77 @@ describe('DayTimeline (Record)', () => {
     expect(mocks.deleteDietLog).toHaveBeenCalledTimes(1)
     expect(mocks.deleteDietLog).toHaveBeenCalledWith('d-1')
     expect(onChange).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['meal', [diet('d-1', 'Oatmeal', '2026-07-07T13:00:00Z')], [], mocks.deleteDietLog],
+    ['workout', [], [workout('w-1', 'Squats', '2026-07-07T17:00:00Z')], mocks.deleteWorkoutLog],
+  ])('keeps the page when deleting a %s gets no answer, and accepts that it was already gone', async (_kind, diets, workouts, remove) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    remove
+      .mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch')))
+      .mockResolvedValueOnce({ success: false, error: 'RECORD_NOT_FOUND' })
+    const user = userEvent.setup({ delay: null })
+    const { onChange } = renderTimeline(diets, workouts)
+    const twoTaps = async () => {
+      await user.click(screen.getByRole('button', { name: /^Delete/ }))
+      await user.click(screen.getByRole('button', { name: /^Tap again to delete/ }))
+    }
+
+    await twoTaps()
+    await waitFor(() => expect(memoryToast()).toBe(en.errors.NO_ANSWER))
+    expect(screen.getByRole('button', { name: /^Delete (Oatmeal|Squats)/ })).toBeInTheDocument()
+    expect(onChange).not.toHaveBeenCalled()
+
+    await twoTaps()
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1))
+    vi.mocked(console.error).mockRestore()
+  })
+
+  it('shows a workout once when reconnecting already read it before the retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const day = '2026-07-07'
+    const server: WorkoutLogItem[] = []
+    // The first save is stored, but its answer never arrives.
+    mocks.createWorkoutLog.mockImplementation(async (id: string, input: Omit<WorkoutLogItem, 'id' | 'logged_at'>) => {
+      const stored = server.find((row) => row.id === id)
+      if (stored) return { success: true, data: stored }
+      server.push({ ...input, id, logged_at: '2026-07-07T17:00:00Z' })
+      onlineManager.setOnline(false)
+      throw new TypeError('Failed to fetch')
+    })
+    function Record() {
+      const { data } = useQuery({
+        queryKey: [...workoutsRangeKey, day, day],
+        queryFn: async () => ({ [day]: [...server] }),
+      })
+      return <DayTimeline dateStr={day} userId="user-1" workoutLogs={data?.[day]} onChange={() => {}} />
+    }
+    const user = userEvent.setup({ delay: null })
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Record />
+      </QueryClientProvider>
+    )
+    const rows = () => screen.queryAllByRole('button', { name: /^Delete Swim/, hidden: true })
+    try {
+      await user.click(screen.getByRole('button', { name: 'Workout' }))
+      await user.type(screen.getByLabelText(en.logForm.edit.workoutName), 'Swim')
+      const add = screen.getByRole('button', { name: en.logForm.create.save })
+      await user.click(add)
+      await waitFor(() => expect(add).toBeEnabled())
+      expect(rows()).toHaveLength(0)
+
+      act(() => onlineManager.setOnline(true))
+      await waitFor(() => expect(rows()).toHaveLength(1))
+      await user.click(add)
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(rows()).toHaveLength(1)
+      expect(server).toHaveLength(1)
+    } finally {
+      onlineManager.setOnline(true)
+      vi.mocked(console.error).mockRestore()
+    }
   })
 
   it('requires two taps to delete a workout row', async () => {

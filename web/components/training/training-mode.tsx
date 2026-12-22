@@ -21,6 +21,7 @@ import { finishTrainingSession } from '@/app/actions/training'
 import { ActionError } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 import { getTodayDate } from '@/lib/utils/date'
+import { settle } from '@/lib/utils/settle'
 import { repsLabel, SetLogger } from './set-logger'
 import { RestTimer } from './rest-timer'
 
@@ -45,6 +46,9 @@ function nextOpen(exercises: ExerciseProgress[], from: number): number | null {
   return null
 }
 
+/** `unexpected`: signing in again may be what it takes. */
+type SaveProblem = 'failed' | 'conflict' | 'unexpected'
+
 export function TrainingMode({ planId, userId, day, onClose, onFinish }: TrainingModeProps) {
   const today = getTodayDate()
   const dayId = (day as { id?: string }).id ?? ''
@@ -63,7 +67,9 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
   const [restRound, setRestRound] = useState(0)
   const [elapsed, setElapsed] = useState(0)
   const [saving, setSaving] = useState(false)
-  const [saveError, setSaveError] = useState<'failed' | 'conflict' | null>(null)
+  const [saveError, setSaveError] = useState<SaveProblem | null>(null)
+  // Whether the browser keeps a copy of the session as it changes.
+  const [kept, setKept] = useState(true)
   const sessionRef = useRef(session)
   const mountedRef = useRef(true)
 
@@ -81,7 +87,8 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
 
   // Persist session to localStorage on every change
   useEffect(() => {
-    saveTrainingSession(session, { userId, planId, dayId, date: today })
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the answer of the storage it writes to
+    setKept(saveTrainingSession(session, { userId, planId, dayId, date: today }))
   }, [session, userId, planId, dayId, today])
 
   // Elapsed timer — ticks every second
@@ -120,14 +127,14 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     // The snapshot the server has confirmed it stores, once that is also
     // everything logged on this screen.
     let confirmed: TrainingSession | null = null
-    let problem: 'failed' | 'conflict' = 'failed'
+    let problem: SaveProblem = 'failed'
     try {
       // Sets can still be logged or removed while a save is in flight, so a
       // confirmed save is only the end if nothing changed since it was sent.
       // Otherwise save again with the newer snapshot.
       for (;;) {
         const snapshot = sessionRef.current
-        const res = await finishTrainingSession({
+        const res = await settle(finishTrainingSession({
           // The session's own id: a retry resends it, so the server rewrites the
           // same workout instead of adding a duplicate.
           requestId: snapshot.requestId,
@@ -144,10 +151,12 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
               reps: s.reps,
             })),
           })),
-        })
+        }))
         if (!res.success) {
           // The server holds a different save of this session and kept it.
           if (res.error === ActionError.SAVE_CONFLICT) problem = 'conflict'
+          else if (res.error === 'UNEXPECTED_ANSWER' || res.error === ActionError.UNAUTHORIZED)
+            problem = 'unexpected'
           break
         }
         // Only a confirmation of the snapshot that was sent counts. A reply
@@ -176,12 +185,12 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     // Clears only the exact snapshot that was confirmed. If the stored session
     // is anything else (this screen was closed and the session resumed while
     // the save was in flight, or another tab holds its own copy), it stays.
-    const cleared = clearTrainingSessionIfSaved({ userId, planId, dayId, date: today }, confirmed)
+    const cleared = clearTrainingSessionIfSaved({ userId, planId, dayId, date: today }, confirmed, !kept)
     // A screen that was closed mid-save must not close the one that resumed
     // the session and is still showing sets this save did not cover.
     if (!cleared && !mountedRef.current) return
     onFinish()
-  }, [userId, planId, dayId, today, onFinish])
+  }, [userId, planId, dayId, today, kept, onFinish])
 
   const handleDiscard = useCallback(() => {
     if (!confirm(t.training.mode.discardConfirm)) return
@@ -204,6 +213,11 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
   }
 
   const { exercises } = session
+  const hasSets = exercises.some((ex) => ex.completedSets.length > 0)
+  // Without a stored copy, leaving the screen is the same as discarding.
+  const handleBack = () => {
+    if (kept || !hasSets || confirm(t.resilience.workoutLeave)) onClose()
+  }
   const active = exercises[current]
   const logging = active != null && (!isDone(active) || adding)
   const upNext = nextOpen(exercises, current)
@@ -212,7 +226,13 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
   // the one thing left to do and takes the main button.
   const finishIsMain = !logging && upNext == null
   const finishButton = (className: string) => (
-    <button type="button" onClick={handleFinish} disabled={saving} className={className}>
+    <button
+      type="button"
+      onClick={handleFinish}
+      disabled={saving || !hasSets}
+      title={hasSets ? undefined : t.resilience.needSet}
+      className={className}
+    >
       {saving ? (
         <span className="inline-flex items-center gap-2">
           <Loader2 size={14} className="animate-spin" />
@@ -270,7 +290,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
         <div className="mx-auto flex h-14 w-full max-w-xl items-center gap-1 px-5">
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleBack}
             className="-ml-2 mr-auto flex h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft size={16} aria-hidden />
@@ -356,8 +376,22 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
           </AnimatePresence>
           {saveError && (
             <p role="alert" className="mb-2 text-sm font-medium text-destructive">
-              {saveError === 'conflict' ? t.training.mode.saveConflict : t.training.mode.saveFailed}
+              {
+                {
+                  failed: t.training.mode.saveFailed,
+                  conflict: t.training.mode.saveConflict,
+                  unexpected: t.resilience.workoutUnexpected,
+                }[saveError]
+              }
             </p>
+          )}
+          {!kept && (
+            <p role="status" className="mb-2 text-sm font-medium">
+              {t.resilience.workoutNotKept}
+            </p>
+          )}
+          {finishIsMain && !hasSets && (
+            <p className="mb-2 text-sm text-muted-foreground">{t.resilience.needSet}</p>
           )}
           {logging ? (
             <button type="submit" form={formId} className={mainButton}>

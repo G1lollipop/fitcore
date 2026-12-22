@@ -13,7 +13,9 @@ import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'
 import { deleteDietLog } from '@/app/actions/logFood'
 import { deleteWorkoutLog } from '@/app/actions/logWorkout'
+import { ActionError } from '@/lib/errors'
 import { tError } from '@/lib/i18n'
+import { settle } from '@/lib/utils/settle'
 import { useToast } from '@/hooks/use-toast'
 import type { NutritionDayData } from '@/app/actions/history'
 import type { WorkoutLogItem } from '@/app/actions/types'
@@ -83,8 +85,9 @@ export function DayTimeline({
     if (!userId || isPending) return
     const { id } = entry.log
     startTransition(async () => {
-      const result = await (entry.kind === 'food' ? deleteDietLog(id) : deleteWorkoutLog(id))
-      if (!result.success) {
+      const result = await settle(entry.kind === 'food' ? deleteDietLog(id) : deleteWorkoutLog(id))
+      // Already gone (an earlier try whose answer was lost) is what was asked for.
+      if (!result.success && result.error !== ActionError.RECORD_NOT_FOUND) {
         toast({ variant: 'destructive', title: t.nutrition.deleteFailed, description: tError(t, result.error) })
         return
       }
@@ -109,8 +112,8 @@ export function DayTimeline({
 
   const dialogs = (
     <>
-      <DietLogEditDialog log={editing?.kind === 'food' ? editing.log : null} onClose={() => setEditing(null)} onSuccess={handleEdited} />
-      <WorkoutLogEditDialog log={editing?.kind === 'workout' ? editing.log : null} onClose={() => setEditing(null)} onSuccess={handleEdited} />
+      <DietLogEditDialog log={editing?.kind === 'food' ? editing.log : null} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={() => handleChanged('food', false)} />
+      <WorkoutLogEditDialog log={editing?.kind === 'workout' ? editing.log : null} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={() => handleChanged('workout', false)} />
       <DietLogEditDialog
         mode="create"
         open={adding === 'diet'}
@@ -120,6 +123,7 @@ export function DayTimeline({
           if (created) history.addPendingFood(dateStr, created)
           handleChanged('food', !!created)
         }}
+        onUnconfirmed={() => handleChanged('food', false)}
       />
       <WorkoutLogEditDialog
         mode="create"
@@ -130,6 +134,7 @@ export function DayTimeline({
           if (created) history.addPendingWorkout(dateStr, created)
           handleChanged('workout', !!created)
         }}
+        onUnconfirmed={() => handleChanged('workout', false)}
       />
     </>
   )

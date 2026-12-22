@@ -196,14 +196,29 @@ export function buildTrainingSessionKey(params: {
   return `fitcore-training-session:${params.userId}:${params.planId}:${params.dayId}:${params.date}`
 }
 
+/**
+ * Run something on the browser's storage, which throws when it is blocked by a
+ * privacy setting or full. `fallback` is the answer then.
+ */
+function withStorage<T>(fallback: T, access: (storage: Storage) => T): T {
+  if (typeof window === 'undefined') return fallback
+  try {
+    return access(window.localStorage)
+  } catch (err) {
+    console.error('[training] Browser storage is not available:', err)
+    return fallback
+  }
+}
+
+/** `false`: the browser did not keep it, so the session is only on the screen. */
 export function saveTrainingSession(
   session: TrainingSession,
   params: { userId: string; planId: string; dayId: string; date: string }
-): void {
-  if (typeof window === 'undefined') return
-  const key = buildTrainingSessionKey(params)
-  const serialized = serializeSession(session)
-  localStorage.setItem(key, JSON.stringify(serialized))
+): boolean {
+  return withStorage(false, (storage) => {
+    storage.setItem(buildTrainingSessionKey(params), JSON.stringify(serializeSession(session)))
+    return true
+  })
 }
 
 export function loadTrainingSession(params: {
@@ -212,9 +227,7 @@ export function loadTrainingSession(params: {
   dayId: string
   date: string
 }): TrainingSession | null {
-  if (typeof window === 'undefined') return null
-  const key = buildTrainingSessionKey(params)
-  const raw = localStorage.getItem(key)
+  const raw = withStorage(null, (storage) => storage.getItem(buildTrainingSessionKey(params)))
   if (!raw) return null
   return deserializeSession(raw)
 }
@@ -227,20 +240,27 @@ export function loadTrainingSession(params: {
  * screen was closed and resumed while the request was in flight), or a copy
  * of the session edited in another tab, which can reach the same revision
  * number with different sets.
+ *
+ * `olderIsOurs`: storage stopped taking this screen's changes, so an older
+ * revision of the same session is just what it last managed to store.
  */
 export function clearTrainingSessionIfSaved(
   params: { userId: string; planId: string; dayId: string; date: string },
-  saved: TrainingSession
+  saved: TrainingSession,
+  olderIsOurs = false
 ): boolean {
   if (typeof window === 'undefined') return false
   const stored = loadTrainingSession(params)
+  const leftBehind =
+    olderIsOurs && stored?.requestId === saved.requestId && stored.revision < saved.revision
   if (
     stored &&
+    !leftBehind &&
     JSON.stringify(serializeSession(stored)) !== JSON.stringify(serializeSession(saved))
   ) {
     return false
   }
-  localStorage.removeItem(buildTrainingSessionKey(params))
+  clearTrainingSession(params)
   return true
 }
 
@@ -250,7 +270,5 @@ export function clearTrainingSession(params: {
   dayId: string
   date: string
 }): void {
-  if (typeof window === 'undefined') return
-  const key = buildTrainingSessionKey(params)
-  localStorage.removeItem(key)
+  withStorage(undefined, (storage) => storage.removeItem(buildTrainingSessionKey(params)))
 }

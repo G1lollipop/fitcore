@@ -1,13 +1,16 @@
 'use client'
 
 import { Loader2 } from 'lucide-react'
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { generateWorkoutPlan } from '@/app/actions/generatePlan'
 import { setCurrentPlan } from '@/app/actions/plans'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
+import { isUnanswered, settle } from '@/lib/utils/settle'
+
+type MadePlan = { id: string; name: string; frequency_per_week?: number }
 
 interface PlanGeneratorCardProps {
   /** Called after a plan is generated (and set current) so the list refreshes. */
@@ -27,25 +30,42 @@ export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardPr
   const { toast } = useToast()
   const [goal, setGoal] = useState('')
   const [isPending, startTransition] = useTransition()
+  // A plan made for this goal that could not be made current: trying again only
+  // activates it, instead of asking the AI for another one.
+  const madeRef = useRef<{ goalText: string; plan: MadePlan } | null>(null)
 
   const submit = () => {
     const goalText = goal.trim()
     if (!goalText || isPending) return
     startTransition(async () => {
-      const res = await generateWorkoutPlan({ goalText })
-      if (!res.success || !('data' in res) || !res.data) {
-        const err = (res as { error?: unknown }).error
+      if (madeRef.current?.goalText !== goalText) {
+        const res = await settle(generateWorkoutPlan({ goalText }))
+        if (!res.success || !('data' in res) || !res.data) {
+          const err = (res as { error?: unknown }).error
+          toast({
+            variant: 'destructive',
+            title: t.plans.ai.failed,
+            description: typeof err === 'string' ? tError(t, err) : t.plans.ai.tryLater,
+          })
+          return
+        }
+        madeRef.current = { goalText, plan: res.data as MadePlan }
+      }
+      const { plan } = madeRef.current!
+      // Make the freshly generated plan the active one so "today's workout"
+      // immediately reflects it.
+      const activated = await settle(setCurrentPlan(plan.id))
+      if (!activated.success) {
         toast({
           variant: 'destructive',
-          title: t.plans.ai.failed,
-          description: typeof err === 'string' ? tError(t, err) : t.plans.ai.tryLater,
+          title: t.resilience.planInactiveTitle,
+          description: isUnanswered(activated)
+            ? tError(t, activated.error)
+            : t.resilience.planInactiveDesc,
         })
         return
       }
-      const plan = res.data as { id: string; name: string; frequency_per_week?: number }
-      // Make the freshly generated plan the active one so "today's workout"
-      // immediately reflects it.
-      await setCurrentPlan(plan.id)
+      madeRef.current = null
       setGoal('')
       toast({
         title: t.plans.ai.generated,

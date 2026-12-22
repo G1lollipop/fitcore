@@ -27,19 +27,23 @@ vi.mock('@/components/training/rest-timer', () => ({
   RestTimer: ({ onSkip }: { onSkip: () => void }) => <button onClick={onSkip}>Skip</button>,
 }))
 
-vi.mock('@/lib/i18n/provider', () => ({
-  useT: () => ({
-    training: {
-      mode: {
-        back: 'Back',
-        exit: 'Exit',
-        discardConfirm: 'Discard workout progress?',
-        saveFailed: 'Could not save your workout.',
-        saveConflict: 'Already saved with different sets.',
+vi.mock('@/lib/i18n/provider', async () => {
+  const { en } = await import('@/lib/i18n/dictionaries/en')
+  return {
+    useT: () => ({
+      resilience: en.resilience,
+      training: {
+        mode: {
+          back: 'Back',
+          exit: 'Exit',
+          discardConfirm: 'Discard workout progress?',
+          saveFailed: 'Could not save your workout.',
+          saveConflict: 'Already saved with different sets.',
+        },
       },
-    },
-  }),
-}))
+    }),
+  }
+})
 
 vi.mock('framer-motion', async (importOriginal) => {
   const actual = await importOriginal<typeof import('framer-motion')>()
