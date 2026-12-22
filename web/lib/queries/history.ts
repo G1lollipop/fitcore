@@ -106,10 +106,10 @@ export function useHistoryActions() {
     [qc]
   )
 
-  /** Insert a pending workout placeholder into a day's workout cache. */
+  /** Put a workout into a day's workout cache, once per id. */
   const addPendingWorkout = useCallback(
     (dateStr: string, item: WorkoutLogItem) => {
-      patchWorkouts(qc, dateStr, (logs) => [...logs, item])
+      patchWorkouts(qc, dateStr, (logs) => [...logs.filter((log) => log.id !== item.id), item])
     },
     [qc]
   )

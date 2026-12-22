@@ -20,15 +20,18 @@ const USER_SETTINGS_STALE_TIME = 5 * 60 * 1000
  *
  * `isLoading` is also true while a cached row is being refreshed: the dialogs
  * copy the row into a form once, so they must not copy one that is out of date.
+ *
+ * Not loading and `data` still `undefined`: the read failed, or is waiting for a
+ * connection. `null` is a user without a settings row.
  */
 export function useUserSettings(open: boolean) {
-  const { data, isPending, isFetching } = useQuery({
+  const { data, isPending, isFetching, isPaused } = useQuery({
     queryKey: USER_SETTINGS_KEY,
     queryFn: getUserSettings,
     staleTime: USER_SETTINGS_STALE_TIME,
     enabled: open,
   })
-  return { data, isLoading: isPending || isFetching }
+  return { data, isLoading: isFetching || (isPending && !isPaused) }
 }
 
 /** Drop the cached settings so the next read refetches (e.g. after a save). */

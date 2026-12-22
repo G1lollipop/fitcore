@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '@/lib/i18n/dictionaries/en'
 
@@ -51,6 +51,19 @@ describe('NutritionTargetsDialog without an answer from the server', () => {
     expect(screen.getByRole('button', { name: label })).toBeEnabled()
     expect(await calories()).toHaveValue(2400)
     expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('says so while offline, then fills in once the connection is back', async () => {
+    onlineManager.setOnline(false)
+    try {
+      open()
+      expect(await screen.findByRole('alert')).toHaveTextContent(en.common.loadFailed.targets)
+      expect(read).not.toHaveBeenCalled()
+      act(() => onlineManager.setOnline(true))
+      expect(await calories()).toHaveValue(2000)
+    } finally {
+      onlineManager.setOnline(true)
+    }
   })
 
   it('offers to read the targets again instead of an empty form', async () => {

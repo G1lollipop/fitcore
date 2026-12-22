@@ -196,23 +196,24 @@ export async function saveOnboardingData(
 
 type UserSettingsRow = Database['public']['Tables']['user_settings']['Row'];
 
+/**
+ * The user's settings row; `null` only when there is none. A read that failed
+ * throws, so that no form takes it for a user without a profile or targets.
+ */
 export async function getUserSettings(): Promise<UserSettingsRow | null> {
   const userId = await getUserIdOrNull();
-  if (!userId) return null;
+  if (!userId) throw new Error(ActionError.UNAUTHORIZED);
 
-  try {
-    const { data, error } = await supabase
-      .from('user_settings')
-      .select('*')
-      .eq('user_id', userId)
-      .single();
+  const { data, error } = await supabase
+    .from('user_settings')
+    .select('*')
+    .eq('user_id', userId)
+    .maybeSingle();
 
-    if (error) {
-      return null;
-    }
-
-    return data as UserSettingsRow;
-  } catch {
-    return null;
+  if (error) {
+    console.error('[getUserSettings] Read error:', error.message);
+    throw new Error('Could not read the user settings');
   }
+
+  return data;
 }

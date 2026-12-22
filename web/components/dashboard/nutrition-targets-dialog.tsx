@@ -78,7 +78,7 @@ export function NutritionTargetsDialog({ open, onOpenChange, onSaved }: Nutritio
   // cache is warm this seeds on the first open render
   // (no skeleton); otherwise it waits for the query to resolve. Reopening
   // reflects the latest saved values.
-  // `undefined`: the request failed, which is not the same as having no targets.
+  // `undefined`: the read failed, which is not the same as having no targets.
   if (open && !seeded && !isLoading && settings !== undefined) {
     setForm(
       settings
