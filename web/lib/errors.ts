@@ -17,6 +17,12 @@ export const ActionError = {
   QUICK_LOG_TOO_LONG: 'QUICK_LOG_TOO_LONG',
   /** Every AI model was out of quota, unavailable, or too slow. */
   AI_UNAVAILABLE: 'AI_UNAVAILABLE',
+  /** Not an image, or one that cannot be opened. */
+  PHOTO_UNUSABLE: 'PHOTO_UNUSABLE',
+  PHOTO_TOO_LARGE: 'PHOTO_TOO_LARGE',
+  /** The AI failed on a meal photo, or gave no usable answer. */
+  PHOTO_READ_FAILED: 'PHOTO_READ_FAILED',
+  PHOTO_NO_FOOD: 'PHOTO_NO_FOOD',
   DB_INSERT_FAILED: 'DB_INSERT_FAILED',
   DB_UPDATE_FAILED: 'DB_UPDATE_FAILED',
   DB_DELETE_FAILED: 'DB_DELETE_FAILED',

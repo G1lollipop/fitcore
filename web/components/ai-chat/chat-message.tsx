@@ -49,9 +49,7 @@ export function ChatMessage({ msg }: ChatMessageProps) {
       <CitationsList citations={msg.citations ?? []} />
       <div className="mt-1 flex min-h-11 items-center gap-2 text-[13px] text-muted-foreground">
         {msg.mode && (
-          <span title={msg.toolsUsed?.length ? t.aiChat.tools(msg.toolsUsed.join(', ')) : undefined}>
-            {t.aiChat.modeLabel[msg.mode]}
-          </span>
+          <span>{t.aiChat.modeLabel[msg.mode]}</span>
         )}
         {msg.timestamp && <span>{msg.timestamp}</span>}
         <FeedbackButtons msg={msg} />

@@ -48,22 +48,23 @@ export const en = {
   errors: {
     UNAUTHORIZED: 'Please sign in first',
     FORBIDDEN: 'You do not have permission to do this',
-    MISSING_PARAMS: 'Missing required parameters',
-    MISSING_FOOD_DATA: 'Missing food data',
-    MISSING_ORIGINAL_ID: 'Missing original record ID',
-    AI_PARSE_FAILED: 'AI parsing failed — please check the API key configuration',
-    AI_PARSE_EMPTY: 'AI could not parse this input — try rephrasing or splitting it up',
+    MISSING_PARAMS: 'Something is missing. Check what you entered and try again.',
+    MISSING_FOOD_DATA: 'Something is missing. Check what you entered and try again.',
+    MISSING_ORIGINAL_ID: 'Could not find this entry. Close it and open it again.',
+    // These three show wherever AI is used, with or without a Retry beside them.
+    AI_PARSE_FAILED: 'AI could not finish this. Try again in a moment.',
+    AI_PARSE_EMPTY: 'AI could not understand this. Try other words, or split it up.',
     // Short: the log bar shows one line, beside Retry.
     AI_WORKOUT_IMPLAUSIBLE: 'Not saved: odd workout numbers from AI',
     QUICK_LOG_TOO_LONG: 'Over 1,000 characters. Log it in parts.',
-    AI_UNAVAILABLE: 'AI is busy right now — nothing was saved, tap Retry in a moment',
-    DB_INSERT_FAILED: 'Failed to create the record',
-    DB_UPDATE_FAILED: 'Failed to update the record',
-    DB_DELETE_FAILED: 'Failed to delete the record',
-    RECORD_NOT_FOUND: 'Record not found',
+    AI_UNAVAILABLE: 'AI is busy right now. Nothing was saved. Try again in a moment.',
+    DB_INSERT_FAILED: 'Could not save this. Please try again.',
+    DB_UPDATE_FAILED: 'Could not save the change. Please try again.',
+    DB_DELETE_FAILED: 'Something went wrong. Please try again.',
+    RECORD_NOT_FOUND: 'This entry is no longer in your log',
     WORKOUT_HAS_SETS: 'This workout has sets, so confirm before deleting it',
     DIFFERENT_USER: 'You are signed in with a different account now',
-    ORIGINAL_RECORD_GONE: 'The original record no longer exists — please log it again',
+    ORIGINAL_RECORD_GONE: 'This entry is no longer in your log. Please log it again.',
     PLAN_NOT_FOUND: 'Plan not found',
     PLAN_READ_FAILED: 'Could not read your plan. Please try again.',
     PLAN_NOT_ACTIVE: 'The plan is saved, but not active yet',
@@ -72,14 +73,14 @@ export const en = {
     PLAN_WEEK_TOO_LONG: 'This plan is too long for AI to adjust. You can still edit it by hand.',
     LOG_TIME_INVALID: 'Pick a valid day and time.',
     LOG_TIME_FUTURE: 'That time has not come yet.',
-    SAVE_FAILED: 'Save failed',
+    SAVE_FAILED: 'Something went wrong. Please try again.',
     SAVE_CONFLICT: 'A different version was already saved',
     DEMO_LIMIT_REACHED:
       "You've used this demo's AI actions — sign up free to keep logging with AI",
     DEMO_DAILY_LIMIT:
       "The demo's AI allowance for today is used up — the sample data is still yours to explore",
     DEMO_UNAVAILABLE: 'The demo could not be started right now — please try again',
-    VALIDATION_FAILED: 'Validation failed',
+    VALIDATION_FAILED: 'Some of the values cannot be used. Check them and try again.',
     FOOD_NAME_REQUIRED: 'Food name is required',
     FOOD_NAME_TOO_LONG: 'Food name is too long',
     WORKOUT_NAME_REQUIRED: 'Workout name is required',
@@ -87,8 +88,8 @@ export const en = {
     AGE_INVALID: 'Age must be between 13 and 120',
     CALORIE_TARGET_INVALID: 'Calorie target must be between 800 and 10,000 kcal',
     MACRO_TARGET_INVALID: 'Macro targets must be between 0 and 2,000 g',
-    HEIGHT_INVALID: 'Height is out of range',
-    WEIGHT_INVALID: 'Weight is out of range',
+    HEIGHT_INVALID: 'Height must be between 50 and 260 cm',
+    WEIGHT_INVALID: 'Weight must be between 20 and 400 kg',
     PLAN_NAME_REQUIRED: 'Plan name is required',
     PLAN_NAME_TOO_LONG: 'Plan name is too long',
     FREQUENCY_INVALID: 'Training days per week must be 1-7',
@@ -96,6 +97,12 @@ export const en = {
     NO_ANSWER: 'No answer from the server. Check your connection and try again.',
     UNEXPECTED_ANSWER:
       'The server gave an unexpected answer. Try again. If it keeps happening, sign in again.',
+
+    // A meal photo that could not be read. What went wrong is in the server's log.
+    PHOTO_UNUSABLE: 'This photo could not be opened. Please pick another one.',
+    PHOTO_TOO_LARGE: 'This photo is too large. Please pick a smaller one.',
+    PHOTO_READ_FAILED: 'AI could not read this photo. Try again, or add the food by hand.',
+    PHOTO_NO_FOOD: 'AI saw no food in this photo. Try a clearer one, or add the food by hand.',
   } as Record<string, string>,
 
   /** When a request, a page or the browser's storage lets the user down. */
@@ -127,7 +134,7 @@ export const en = {
     bestYet: 'Best yet',
     planWeight: (weight: number) => `at ${weight}kg`,
     openAria: (name: string) => `Open ${name}`,
-    noSets: 'No single sets were recorded for this workout.',
+    noSets: 'No individual sets were recorded for this workout.',
     setsFailed: 'Could not load the sets.',
     editWorkout: 'Edit workout',
   },
@@ -282,9 +289,8 @@ export const en = {
   },
 
   greeting: {
-    // Time-of-day greeting was removed from the header; `defaultUserName`
-    // survives as the account fallback label.
-    defaultUserName: 'there',
+    /** Stands in for the name in the account menu. */
+    defaultUserName: 'My Account',
   },
 
   settings: {
@@ -309,7 +315,7 @@ export const en = {
     save: 'Save changes',
     saving: 'Saving…',
     saved: 'Settings saved',
-    saveFailed: 'Failed to save settings',
+    saveFailed: 'Could not save settings',
     targetsUnchanged: 'Your daily targets are still the old ones.',
     updateTargets: 'Update targets',
     signOut: 'Sign out',
@@ -335,7 +341,7 @@ export const en = {
       trainToday: "Today's workout",
       restTitle: 'Rest day',
       restCopy: 'Recovery day — stretch, hydrate, sleep well.',
-      exercisesN: (n: number) => `${n} exercises`,
+      exercisesN: (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`,
       viewWeek: 'View week',
       next: 'Next',
       today: 'Today',
@@ -473,7 +479,7 @@ export const en = {
       generating: 'Generating…',
       generated: 'Plan generated',
       generatedDesc: (name: string, days: number) =>
-        `${name} · ${days} days/week, set as current plan`,
+        `${name} · ${days} ${days === 1 ? 'day' : 'days'} a week, set as current plan`,
       failed: 'Generation failed',
       tryLater: 'Please try again or rephrase',
       orManual: 'or create manually',
@@ -559,8 +565,8 @@ export const en = {
         'Run 30 min',
         '30g protein shake, 50 push-ups',
       ],
-      summaryFood: (n: number, kcal: number) => `${n} food (+${kcal} kcal)`,
-      summaryWorkout: (n: number, kcal: number) => `${n} workouts (−${kcal} kcal)`,
+      summaryFood: (n: number, kcal: number) => `${n} ${n === 1 ? 'food' : 'foods'} (+${kcal} kcal)`,
+      summaryWorkout: (n: number, kcal: number) => `${n} ${n === 1 ? 'workout' : 'workouts'} (−${kcal} kcal)`,
       homeTitle: 'Quick Log',
       homeSubtitle: 'What did you eat or lift?',
       manual: 'Add by hand',
@@ -716,11 +722,10 @@ export const en = {
     welcome: 'What do you want to know?',
     thinking: 'Thinking…',
     cleared: 'This conversation has been cleared. What would you like to ask next?',
-    streamError: 'Sorry, something went wrong',
+    streamError: 'Something went wrong. Please ask again.',
     busy: 'The coach is busy right now. Please ask again in a minute.',
     interrupted: 'The answer was cut off. Please ask again.',
     citations: 'Sources',
-    tools: (list: string) => `Tools: ${list}`,
     modeLabel: {
       knowledge: 'From research',
       personal: 'From your log',

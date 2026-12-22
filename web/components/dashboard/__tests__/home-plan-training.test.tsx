@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TodayWorkoutInfo } from '@/app/actions/types'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { calculateTodayWorkout } from '@/lib/plans/today-workout'
@@ -97,4 +97,104 @@ it('keeps an unfinished workout within reach when an adjusted plan becomes the a
   expect(sent.planId).toBe('plan-1')
   expect(JSON.stringify(sent.exercises[0])).toContain('70')
   await waitFor(() => expect(Object.keys(localStorage).filter((key) => key.includes('session'))).toEqual([]))
+})
+
+describe('a minimized workout whose plan is deleted', () => {
+  const sessions = () => Object.keys(localStorage).filter((key) => key.includes('session'))
+  const running = () => screen.findByText(en.training.mode.inProgress)
+  const show = (shown: TodayWorkoutInfo, onRetry?: () => void) => {
+    const client = new QueryClient()
+    const page = (now: TodayWorkoutInfo, retry?: () => void) => (
+      <QueryClientProvider client={client}>
+        <HomePlanSection info={now} userId="user-1" onRetry={retry} />
+      </QueryClientProvider>
+    )
+    const { rerender, unmount } = render(page(shown, onRetry))
+    return { unmount, now: (next: TodayWorkoutInfo) => rerender(page(next)) }
+  }
+  /** Logs a set, minimizes, and deletes the plan. */
+  async function deleteDuringWorkout() {
+    const user = userEvent.setup({ delay: null })
+    const view = show(info)
+    await user.click(screen.getByRole('button', { name: new RegExp(en.dashboard.todayPlan.startLong) }))
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }))
+    await user.click(screen.getByRole('button', { name: /Minimize/ }))
+    await running()
+    view.now(null)
+    return { user, ...view }
+  }
+
+  it('can be resumed and saved with its sets', async () => {
+    const { user } = await deleteDuringWorkout()
+    expect(screen.getByText(en.plans.ai.title)).toBeInTheDocument()
+    await user.click(await running())
+    expect(await screen.findByText(/70kg × 6 reps|1 of 1 done/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Finish Training' }))
+    await waitFor(() => expect(finishTrainingSession).toHaveBeenCalledTimes(1))
+    expect(finishTrainingSession.mock.calls[0]![0]).toMatchObject({ planId: 'plan-1', workoutName: 'Push' })
+    await waitFor(() => expect(sessions()).toEqual([]))
+    await waitFor(() => expect(screen.queryByText(en.training.mode.inProgress)).not.toBeInTheDocument())
+  })
+
+  it('can be discarded, only after asking', async () => {
+    const confirm = vi.fn(() => false)
+    vi.stubGlobal('confirm', confirm)
+    const { user } = await deleteDuringWorkout()
+    await user.click(await running())
+    await user.click(await screen.findByRole('button', { name: en.training.mode.discard }))
+    expect(confirm).toHaveBeenCalledWith(en.training.mode.discardConfirm)
+    expect(sessions()).toHaveLength(1)
+
+    confirm.mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: en.training.mode.discard }))
+    expect(sessions()).toEqual([])
+    vi.unstubAllGlobals()
+  })
+
+  it.each<[string, TodayWorkoutInfo, (() => void) | undefined]>([
+    ['without a plan', null, undefined],
+    ['while the plan cannot be read', null, () => {}],
+    ['with a new plan', { ...info!, plan: { id: 'plan-2', name: 'Next' } }, undefined],
+    ['on a rest day of a new plan', { plan: { id: 'plan-2', name: 'Next' }, todayDay: { id: 'r', name: 'Rest day', isRestDay: true }, exercises: [] }, undefined],
+    ['with a new plan that has no day for today', { plan: { id: 'plan-2', name: 'Next' }, todayDay: null, exercises: [] }, undefined],
+  ])('is still there after the page is opened again %s', async (_what, later, onRetry) => {
+    const { user, unmount } = await deleteDuringWorkout()
+    unmount()
+    show(later, onRetry)
+    await user.click(await running())
+    expect(await screen.findByText('1 of 1 done')).toBeInTheDocument()
+  })
+
+  it('stays open, with a half-typed set, when the plan goes away under it', async () => {
+    const user = userEvent.setup({ delay: null })
+    const { now } = show(info)
+    await user.click(screen.getByRole('button', { name: new RegExp(en.dashboard.todayPlan.startLong) }))
+    const weight = screen.getByLabelText('Set 1 weight in kg')
+    await user.clear(weight)
+    await user.type(weight, '82')
+    now(null)
+    expect(screen.getByLabelText('Set 1 weight in kg')).toBe(weight)
+    expect(weight).toHaveValue(82)
+  })
+
+  it("never offers another user's workout", async () => {
+    const { unmount } = await deleteDuringWorkout()
+    unmount()
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <HomePlanSection info={null} userId="user-2" />
+      </QueryClientProvider>
+    )
+    expect(screen.queryByText(en.training.mode.inProgress)).not.toBeInTheDocument()
+  })
+})
+
+it('counts one exercise as one', () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <HomePlanSection info={{ ...info!, exercises: info!.exercises.slice(0, 1) }} userId="user-1" />
+    </QueryClientProvider>
+  )
+  expect(screen.getByText(/1 exercise\b/)).toBeInTheDocument()
 })

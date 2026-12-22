@@ -107,6 +107,9 @@ export function PlanDetailSheet({
   const [instruction, setInstruction] = useState('')
   const [adjusting, setAdjusting] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
+  // How the last adjustment ended. Said in the sheet and not in a toast, which
+  // would cover the title or Apply.
+  const [outcome, setOutcome] = useState<{ title: string; detail?: string; failed?: boolean } | null>(null)
   const [openDay, setOpenDay] = useState<number | null>(null)
   const drag = useDragReorder<string>()
 
@@ -146,7 +149,10 @@ export function PlanDetailSheet({
   // plan as saved, not from changes that were dropped.
   const [seededKey, setSeededKey] = useState<PlanPreviewPayload | string | null>(null)
   const [original, setOriginal] = useState<DayRow[]>([])
-  if (!sourceKey && seededKey) setSeededKey(null)
+  if (!sourceKey && seededKey) {
+    setSeededKey(null)
+    setOutcome(null)
+  }
   if (sourceKey && sourceKey !== seededKey) {
     setSeededKey(sourceKey)
     const rows = structureToRows(localPreview ? { days: localPreview.days } : plan?.structure)
@@ -206,7 +212,7 @@ export function PlanDetailSheet({
       if (res.success) {
         const next = res.data
         if (next.name === current.name && !planChanges(current.days, next.days).some(Boolean)) {
-          toast({ title: t.planAdjust.noChange, description: t.planAdjust.noChangeDesc })
+          setOutcome({ title: t.planAdjust.noChange, detail: t.planAdjust.noChangeDesc })
           return
         }
         if (!localPreview) setBefore(current)
@@ -215,13 +221,9 @@ export function PlanDetailSheet({
         setLocalPreview({ ...next, id: localPreview?.id ?? next.id })
         setInstruction('')
         setAiOpen(false)
-        toast({ title: t.plans.detail.previewGenerated })
+        setOutcome({ title: t.plans.detail.previewGenerated })
       } else {
-        toast({
-          variant: 'destructive',
-          title: t.plans.detail.aiFailed,
-          description: tError(t, res.error),
-        })
+        setOutcome({ title: t.plans.detail.aiFailed, detail: tError(t, res.error), failed: true })
       }
     } finally {
       setAdjusting(false)
@@ -242,6 +244,7 @@ export function PlanDetailSheet({
   const handleDiscard = () => {
     if (plan) {
       setLocalPreview(null)
+      setOutcome(null)
     } else {
       onOpenChange(false)
     }
@@ -263,9 +266,23 @@ export function PlanDetailSheet({
         </SheetHeader>
 
         <SheetBody className="px-5 pb-6">
+          {/* Always there, since a screen reader only announces what changes in it. In
+              between it says "Adjusting", so the same outcome twice is announced twice. */}
+          <div role="status" className={cn('text-[15px]', (adjusting || outcome) && 'pt-4')}>
+            {adjusting ? (
+              <p className="font-bold">{t.plans.detail.aiAdjusting}</p>
+            ) : (
+              outcome && (
+                <>
+                  <p className={cn('font-bold', outcome.failed && 'text-destructive')}>{outcome.title}</p>
+                  {outcome.detail && <p>{outcome.detail}</p>}
+                </>
+              )
+            )}
+          </div>
           {changes && (
-            <div className="pt-4 text-[15px]">
-              <p className="font-bold">{t.planAdjust.summary(changedDays)}</p>
+            <div className={cn('text-[15px]', !adjusting && !outcome && 'pt-4')}>
+              <p>{t.planAdjust.summary(changedDays)}</p>
               {newName && <p className="wrap-anywhere">{t.planAdjust.newName(newName)}</p>}
               <p className="text-muted-foreground">{t.planAdjust.weightNote}</p>
             </div>

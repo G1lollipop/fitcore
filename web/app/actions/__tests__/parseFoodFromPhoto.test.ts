@@ -14,6 +14,7 @@ vi.mock('@/lib/auth/guest-ai-credit', () => ({
   refundGuestAiCredit: mocks.refund,
 }))
 
+import { en } from '@/lib/i18n/dictionaries/en'
 import { parseFoodFromPhoto } from '../parseFoodFromPhoto'
 
 const reply = {
@@ -124,12 +125,37 @@ describe('parseFoodFromPhoto', () => {
 
   it('says when there is no food, and when the reply is not an object', async () => {
     const none = { food_name: '', calories: 0, protein: 0, carbs: 0, fat: 0, confidence: 0, notes: 'No food detected' }
-    expect(await send(none)).toEqual({ success: false, error: 'No food detected' })
+    expect(await send(none)).toEqual({ success: false, error: 'PHOTO_NO_FOOD' })
     // However sure it says it is.
-    expect(await send({ ...none, confidence: 0.95 })).toEqual({ success: false, error: 'No food detected' })
+    expect(await send({ ...none, confidence: 0.95 })).toEqual({ success: false, error: 'PHOTO_NO_FOOD' })
     expect((await send({ ...none, confidence: 0.95, food_name: 'Water' })).success).toBe(true)
-    for (const bad of ['null', '[]', '12', 'Sorry, no']) {
-      expect((await send(bad)).success).toBe(false)
+    for (const bad of ['null', '[]', '12', 'Sorry, no', ' ']) {
+      expect(await send(bad)).toEqual({ success: false, error: 'PHOTO_READ_FAILED' })
     }
+  })
+
+  it.each([
+    ['a refused request', new Error('[GoogleGenerativeAI Error]: 400 API key not valid'), 'PHOTO_READ_FAILED'],
+    ['a failed connection', new Error('fetch failed'), 'PHOTO_READ_FAILED'],
+    ['no quota left', Object.assign(new Error('429 RESOURCE_EXHAUSTED'), { status: 429 }), 'AI_UNAVAILABLE'],
+  ])("logs the provider's own words after %s, and never returns them", async (_, thrown, code) => {
+    mocks.generate.mockRejectedValue(thrown)
+    const fd = new FormData()
+    fd.append('photo', new File(['jpeg'], 'meal.jpg', { type: 'image/jpeg' }))
+    expect(await parseFoodFromPhoto(fd)).toEqual({ success: false, error: code })
+    expect(console.error).toHaveBeenCalledWith(expect.any(String), thrown)
+  })
+
+  it.each([
+    ['nothing', null, 'PHOTO_UNUSABLE'],
+    ['an empty file', new File([], 'a.jpg', { type: 'image/jpeg' }), 'PHOTO_UNUSABLE'],
+    ['a PDF', new File(['x'], 'a.pdf', { type: 'application/pdf' }), 'PHOTO_UNUSABLE'],
+    ['a huge file', new File([new Uint8Array(8 * 1024 * 1024 + 1)], 'a.jpg', { type: 'image/jpeg' }), 'PHOTO_TOO_LARGE'],
+  ])('refuses %s without asking the AI, in words the app has', async (_, file, code) => {
+    const fd = new FormData()
+    if (file) fd.append('photo', file)
+    expect(await parseFoodFromPhoto(fd)).toEqual({ success: false, error: code })
+    expect(en.errors[code]).toBeTruthy()
+    expect(mocks.generate).not.toHaveBeenCalled()
   })
 })

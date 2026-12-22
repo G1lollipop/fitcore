@@ -17,12 +17,13 @@ import { PlanGeneratorCard } from '@/components/plans/plan-generator-card'
 import { PlanEditor } from '@/components/plans/plan-editor'
 import { PlanDetailSheet } from '@/components/plans/plan-detail-sheet'
 import { TrainingMode } from '@/components/training/training-mode'
-import {
-  loadTrainingSession,
-  type TrainingSession,
-} from '@/lib/training/session-state'
+import { loadTrainingSession } from '@/lib/training/session-state'
 import { getTodayDate, toLocalDateStr } from '@/lib/utils/date'
-import { moveTrainingDraft, moveTrainingDraftToPlan } from '@/lib/utils/training-draft-day'
+import {
+  findTrainingDraft,
+  moveTrainingDraft,
+  type TrainingDraft,
+} from '@/lib/utils/training-draft-day'
 import { cn } from '@/lib/utils'
 import { LoadFailed } from '@/components/ui/load-failed'
 import { ActiveSessionBanner } from '@/components/dashboard/active-session-banner'
@@ -60,11 +61,14 @@ interface HomePlanSectionProps {
  *   it expands to the full-week {@link PlanDetailSheet} (view all 7 days, inline
  *   edit, "let AI adjust", and delete/replace).
  *
+ * An unfinished workout is offered above any of these, because the plan it came
+ * from can be deleted or replaced while it is minimized.
+ *
  * The collapsed home view stays short (just today); the full week only appears
  * after the user taps to expand.
  */
 export function HomePlanSection({
-  info: latestInfo,
+  info,
   onRetry,
   retrying,
   quiet = false,
@@ -83,13 +87,12 @@ export function HomePlanSection({
   const [trainingOpen, setTrainingOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmingPlan, setConfirmingPlan] = useState(false)
-  const [activeSession, setActiveSession] = useState<TrainingSession | null>(null)
+  const [draft, setDraft] = useState<TrainingDraft | null>(null)
+  const activeSession = draft?.session ?? null
   // What the training screen was opened on. It stays open on that, whatever a
   // later read of the plan finds, and may be on an earlier day's workout.
-  const [opened, setOpened] = useState<{ info: TodayWorkoutInfo; dayName?: string } | null>(null)
-  const info = trainingOpen && opened ? opened.info : latestInfo
+  const [opened, setOpened] = useState<{ planId: string; day: PlanDay } | null>(null)
   const sessionDate = useRef(getTodayDate())
-  const draftPlan = useRef<string | undefined>(undefined)
   // Start would open the unfinished workout, so it is not offered for another
   // plan day, nor for the same one when the workout is from an earlier date.
   const startBlocked =
@@ -98,10 +101,33 @@ export function HomePlanSection({
       toLocalDateStr(activeSession.startedAt) < getTodayDate())
   const openTraining = () => {
     // Midnight may have passed moments ago, before the page has turned the day.
-    if (activeSession && userId && info?.plan) {
-      moveTrainingDraft({ userId, planId: info.plan.id, from: sessionDate.current, to: getTodayDate() })
-    }
-    setOpened({ info, dayName: activeSession?.dayName ?? info?.todayDay?.name })
+    if (draft && userId) {
+      const { planId, session } = draft
+      moveTrainingDraft({ userId, planId, from: sessionDate.current, to: getTodayDate() })
+      setOpened({
+        planId,
+        day: {
+          name: session.dayName,
+          rest_day: false,
+          exercises: session.exercises.map((ex) => ex.exercise),
+        },
+      })
+    } else if (info?.plan && info.todayDay) {
+      setOpened({
+        planId: info.plan.id,
+        day: {
+          name: info.todayDay.name,
+          rest_day: info.todayDay.isRestDay,
+          exercises: info.exercises.map((e) => ({
+            name: e.exerciseName,
+            sets: e.sets ?? null,
+            reps_min: e.repsMin ?? null,
+            reps_max: e.repsMax ?? null,
+            weight: e.weight ?? null,
+          })),
+        },
+      })
+    } else return
     setTrainingOpen(true)
   }
   // A finished training session is logged under the plan with the day's name.
@@ -117,25 +143,12 @@ export function HomePlanSection({
   // Detect an in-progress training session in localStorage (minimized workout).
   // Re-check whenever the training modal closes (user minimized) or plan data changes.
   useEffect(() => {
-    if (trainingOpen) {
-      setActiveSession(null)
+    if (trainingOpen || !userId) {
+      setDraft(null)
       return
     }
-    if (!userId || !info?.plan) {
-      setActiveSession(null)
-      return
-    }
-    // The same lookup the training screen uses, so the banner offers exactly
-    // the draft that Resume will open.
     sessionDate.current = getTodayDate()
-    const date = sessionDate.current
-    if (draftPlan.current) {
-      moveTrainingDraftToPlan({ userId, date, fromPlan: draftPlan.current, toPlan: info.plan.id })
-    }
-    draftPlan.current = info.plan.id
-    setActiveSession(
-      loadTrainingSession({ userId, planId: info.plan.id, dayId: '', date })
-    )
+    setDraft(findTrainingDraft({ userId, date: sessionDate.current, planId: info?.plan?.id }))
   }, [trainingOpen, userId, info])
 
   // The dashboard payload carries both the today slice and the whole plan, so
@@ -198,104 +211,106 @@ export function HomePlanSection({
   // The plan went away under an open sheet; the next one must not open it again.
   if (!info && sheetOpen) setSheetOpen(false)
 
-  // ── Not read → never offer a new plan ───────────────────────────────────
-  if (!info && onRetry) {
-    return (
-      <LoadFailed
-        message={t.common.loadFailed.plan}
-        onRetry={onRetry}
-        retrying={retrying}
-        className={cn('border-t-2 border-foreground py-2 lg:border-0 lg:py-0', className)}
-      />
-    )
-  }
-
   // Once shown the card stays: `quiet` can come back (the first log is undone, a
   // failed week is read after all), and the card holds what the user typed.
-  const showCard = !info && (!quiet || planAsked || cardShown)
+  const showCard = !info && !onRetry && (!quiet || planAsked || cardShown)
   if (showCard && !cardShown) setCardShown(true)
 
-  // ── No active plan → create surface ─────────────────────────────────────
-  if (!info) {
+  const content = () => {
+    // ── Not read → never offer a new plan ─────────────────────────────────
+    if (!info && onRetry) {
+      return (
+        <LoadFailed
+          message={t.common.loadFailed.plan}
+          onRetry={onRetry}
+          retrying={retrying}
+          className="border-t-2 border-foreground py-2 lg:border-0 lg:py-0"
+        />
+      )
+    }
+
+    // ── No active plan → create surface ───────────────────────────────────
+    if (!info) {
+      return (
+        // A running workout takes its place where there is no room for both.
+        <div className={cn(draft && 'mt-3 short-phone:hidden lg:mt-6')}>
+          {!showCard ? (
+            <button
+              type="button"
+              onClick={() => setPlanAsked(true)}
+              className={cn(
+                'h-11 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground lg:text-[15px]',
+                !draft && 'lg:-mt-3'
+              )}
+            >
+              {t.dashboard.firstStep.plan}
+            </button>
+          ) : (
+            <PlanGeneratorCard
+              onGenerated={refreshPlan}
+              onManual={() => setEditorOpen(true)}
+              autoFocus={planAsked}
+            />
+          )}
+        </div>
+      )
+    }
+
+    // ── Has active plan → today slice + expandable full week ──────────────
     return (
-      <div className={className}>
-        {!showCard ? (
-          <button
-            type="button"
-            onClick={() => setPlanAsked(true)}
-            className="h-11 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground lg:-mt-3 lg:text-[15px]"
-          >
-            {t.dashboard.firstStep.plan}
-          </button>
-        ) : (
-          <PlanGeneratorCard
-            onGenerated={refreshPlan}
-            onManual={() => setEditorOpen(true)}
-            autoFocus={planAsked}
-          />
-        )}
-        <PlanEditor open={editorOpen} onOpenChange={setEditorOpen} onCreated={refreshPlan} />
-      </div>
+      <>
+        <TodayPlanCard
+          info={info}
+          doneToday={doneToday}
+          onExpand={() => setSheetOpen(true)}
+          onStartTraining={openTraining}
+          startBlocked={startBlocked}
+          // A running workout takes the row's place where there is no room for both.
+          className={cn(draft && 'short-phone:hidden')}
+        />
+
+        <PlanDetailSheet
+          plan={sheetOpen ? currentPlan : null}
+          onOpenChange={setSheetOpen}
+          onSaved={(structure) => {
+            if (currentPlan) applyPlanStructure(currentPlan.id, structure)
+            refreshPlan()
+          }}
+          onDelete={handleDelete}
+          deleting={deleting}
+          onConfirm={handleConfirmPlan}
+          confirming={confirmingPlan}
+        />
+      </>
     )
   }
 
-  // ── Has active plan → today slice + expandable full week ────────────────
   return (
-    <div className={cn('flex flex-col', className)}>
-      {activeSession && !trainingOpen && (
-        <ActiveSessionBanner
-          startedAt={activeSession.startedAt}
-          dayName={activeSession.dayName}
-          onResume={openTraining}
-        />
-      )}
+    <>
+      <div className={cn('flex flex-col', className)}>
+        {activeSession && !trainingOpen && (
+          <ActiveSessionBanner
+            startedAt={activeSession.startedAt}
+            dayName={activeSession.dayName}
+            onResume={openTraining}
+          />
+        )}
+        {content()}
+        <PlanEditor open={editorOpen} onOpenChange={setEditorOpen} onCreated={refreshPlan} />
+      </div>
 
-      <TodayPlanCard
-        info={info}
-        doneToday={doneToday}
-        onExpand={() => setSheetOpen(true)}
-        onStartTraining={openTraining}
-        startBlocked={startBlocked}
-        // A running workout takes the row's place where there is no room for both.
-        className={cn(activeSession && !trainingOpen && 'short-phone:hidden')}
-      />
-
-      <PlanDetailSheet
-        plan={sheetOpen ? currentPlan : null}
-        onOpenChange={setSheetOpen}
-        onSaved={(structure) => {
-          if (currentPlan) applyPlanStructure(currentPlan.id, structure)
-          refreshPlan()
-        }}
-        onDelete={handleDelete}
-        deleting={deleting}
-        onConfirm={handleConfirmPlan}
-        confirming={confirmingPlan}
-      />
-
-      <PlanEditor open={editorOpen} onOpenChange={setEditorOpen} onCreated={refreshPlan} />
-
+      {/* Beside the plan, not inside it: it stays as it is when the plan changes or goes away. */}
       <AnimatePresence>
-        {trainingOpen && info?.plan && info?.todayDay && (
+        {trainingOpen && opened && (
           <TrainingMode
-            planId={info.plan.id}
+            planId={opened.planId}
             userId={userId ?? ''}
-            day={{
-              name: info.todayDay.name,
-              rest_day: info.todayDay.isRestDay,
-              exercises: info.exercises.map((e) => ({
-                name: e.exerciseName,
-                sets: e.sets ?? null,
-                reps_min: e.repsMin ?? null,
-                reps_max: e.repsMax ?? null,
-                weight: e.weight ?? null,
-              })),
-            } as PlanDay}
+            day={opened.day}
             onClose={() => {
               setTrainingOpen(false)
               // Discarded: a plan that could not be read may have been kept only for it.
               const date = getTodayDate()
-              if (!loadTrainingSession({ userId: userId ?? '', planId: info.plan!.id, dayId: '', date })) {
+              if (!loadTrainingSession({ userId: userId ?? '', planId: opened.planId, dayId: '', date })) {
                 onRetry?.()
               }
             }}
@@ -303,7 +318,7 @@ export function HomePlanSection({
               setTrainingOpen(false)
               toast({
                 title: 'Workout saved',
-                description: `${opened?.dayName ?? 'Workout'} is in today's Record.`,
+                description: `${opened.day.name} is in today's Record.`,
               })
               // The finished workout is a new log that only the server has.
               onLogged?.()
@@ -311,6 +326,6 @@ export function HomePlanSection({
           />
         )}
       </AnimatePresence>
-    </div>
+    </>
   )
 }

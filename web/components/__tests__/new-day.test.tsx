@@ -22,7 +22,7 @@ const MORNING = '2026-12-22T14:00:00Z' // 08:00 on Tuesday
 
 const { server, reads, toast } = vi.hoisted(() => ({
   toast: vi.fn(),
-  server: { down: false, planDown: false, noDay: false, sameName: false, ahead: false, meals: {} as Record<string, unknown[]> },
+  server: { down: false, planDown: false, noDay: false, noPlan: false, sameName: false, ahead: false, meals: {} as Record<string, unknown[]> },
   reads: [] as string[],
 }))
 const goals = { calories: 2000, protein: 150, carbs: 200, fat: 70 }
@@ -41,12 +41,12 @@ function dashboard(date = getTodayDate()): DashboardData {
       diet_logs,
       workout_logs: [],
     },
-    todayWorkout: {
+    todayWorkout: server.noPlan ? null : {
       plan: { id: 'plan-1', name: 'My plan' },
       todayDay: { id: 'd', name, isRestDay: false },
       exercises: [{ id: 'e', text: '', exerciseName: exercise.name, sets: 3, repsMin: 8, repsMax: 10, weight: 60 }],
     },
-    currentPlan: {
+    currentPlan: server.noPlan ? null : {
       id: 'plan-1', name: 'My plan', description: null,
       structure: { days: Array.from({ length: 7 }, () => ({ name, rest_day: false, exercises: [exercise] })) },
     },
@@ -67,7 +67,7 @@ vi.mock('@/app/actions/dashboard', () => ({
     if (server.down) throw new Error('offline')
     // The server's clock may pass midnight before the device's does.
     const data = dashboard(server.ahead ? TUESDAY : undefined)
-    if (server.noDay) return { ...data, todayWorkout: { ...data.todayWorkout, todayDay: null, exercises: [] } }
+    if (server.noDay) return { ...data, todayWorkout: { ...data.todayWorkout!, todayDay: null, exercises: [] } }
     return server.planDown ? { ...data, failed: ['plan'], todayWorkout: null, currentPlan: null } : data
   },
 }))
@@ -142,6 +142,7 @@ beforeEach(() => {
   server.down = false
   server.planDown = false
   server.noDay = false
+  server.noPlan = false
   server.sameName = false
   server.ahead = false
   server.meals = {
@@ -284,6 +285,18 @@ describe('a workout in progress at midnight', () => {
     await act(async () => {})
     expect(screen.getByRole('heading', { name: 'Push exercise' })).toBeInTheDocument()
     expect(screen.getByText(/62\.5\s*kg/)).toBeInTheDocument()
+  })
+
+  it('moves along to the new day when its plan was deleted', async () => {
+    const { requestId } = startWorkout()
+    server.noPlan = true
+    const user = await openApp()
+    at(MORNING)
+    await returnToPage()
+    await waitFor(() => expect(eaten()).toHaveTextContent('300'))
+    expect(draft(TUESDAY)?.requestId).toBe(requestId)
+    await user.click(resume())
+    expect(await screen.findByText(/62\.5\s*kg/)).toBeInTheDocument()
   })
 
   const resume = () => screen.getByRole('button', { name: new RegExp(en.training.mode.inProgress) })
@@ -539,5 +552,79 @@ describe('a workout in progress at midnight', () => {
     at(MORNING)
     await returnToPage()
     expect(draft(TUESDAY)?.requestId).toBe(other.requestId)
+  })
+})
+
+describe('a workout left unfinished, after the page is loaded anew', () => {
+  /** A stored workout with one set of this weight, or only opened when there is none. */
+  const leave = (date: string, weight: number | null, name = 'Push', place = where) => {
+    const day: PlanDay = {
+      name,
+      rest_day: false,
+      exercises: [{ name: `${name} exercise`, sets: 3, reps_min: 8, reps_max: 10, weight: 60 }],
+    }
+    const opened = createTrainingSession('plan-1', day)
+    const session = weight === null ? opened : logSet(opened, 0, 1, weight, 8)
+    saveTrainingSession(session, { ...place, date })
+    return session
+  }
+  const banner = () => screen.queryByRole('button', { name: new RegExp(en.training.mode.inProgress) })
+  const stored = () =>
+    Object.keys(localStorage).filter((key) => key.includes('training-session')).map((key) => localStorage.getItem(key)!)
+
+  it('is offered with its sets on the next day', async () => {
+    at(MORNING)
+    const { requestId } = leave(MONDAY, 62.5)
+    const user = await openApp()
+    expect(draft(TUESDAY)?.requestId).toBe(requestId)
+    expect(draft(MONDAY)).toBeNull()
+    await user.click(banner()!)
+    expect(await screen.findByText(/62\.5kg × 8 reps/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Finish Training' }))
+    await waitFor(() => expect(stored()).toEqual([]))
+  })
+
+  it.each([
+    ['with sets of its own', 80, ['80', '62.5']],
+    ['that was only opened', null, ['62.5']],
+  ])("keeps both beside one from today %s, and offers them in turn", async (_what, weight, order) => {
+    at(MORNING)
+    leave(MONDAY, 62.5)
+    const { requestId } = leave(TUESDAY, weight, 'Pull')
+    const user = await openApp()
+    expect(draft(TUESDAY)?.requestId).toBe(requestId)
+    expect(stored()).toHaveLength(2)
+    for (const kg of order) {
+      await waitFor(() => expect(banner()).toBeInTheDocument())
+      await user.click(banner()!)
+      expect(await screen.findByText(new RegExp(`${kg.replace('.', '\\.')}kg × 8 reps`))).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Finish Training' }))
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Finish Training' })).not.toBeInTheDocument())
+    }
+    expect(stored()).toHaveLength(weight === null ? 1 : 0)
+  })
+
+  it('leaves older workouts and those of other users where they are', async () => {
+    at(MORNING)
+    leave('2026-12-20', 50)
+    const other = { ...where, userId: 'user-2' }
+    const theirs = leave(MONDAY, 55, 'Push', other)
+    await openApp()
+    expect(banner()).not.toBeInTheDocument()
+    expect(draft('2026-12-20')).not.toBeNull()
+    expect(draft(TUESDAY)).toBeNull()
+    expect(loadTrainingSession({ ...other, date: MONDAY })?.requestId).toBe(theirs.requestId)
+  })
+
+  // Both are 23:30 on the Sunday the clocks change; an hour off is another day.
+  it.each([
+    ['back', '2026-11-02T05:30:00Z', '2026-10-31', '2026-11-01'],
+    ['forward', '2027-03-15T04:30:00Z', '2027-03-13', '2027-03-14'],
+  ])('knows yesterday on the day the clocks go %s', async (_what, now, yesterday, today) => {
+    at(now)
+    const { requestId } = leave(yesterday, 62.5)
+    await openApp()
+    expect(draft(today)?.requestId).toBe(requestId)
+    expect(draft(yesterday)).toBeNull()
   })
 })
