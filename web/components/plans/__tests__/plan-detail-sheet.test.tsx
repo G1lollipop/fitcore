@@ -292,7 +292,7 @@ describe('reviewing an adjustment', () => {
   ])('says that weights stay when a request for lighter weights only changes %s', async (_what, change, extra, count) => {
     mocks.previewWorkoutPlan.mockResolvedValue(adjusted(change, extra))
     await open().adjust('make bench lighter')
-    expect(await screen.findByText('AI does not change weights. Tap a day to edit them.')).toBeInTheDocument()
+    expect(await screen.findByText('AI does not change weights. Tap a day to edit them or add missing ones.')).toBeInTheDocument()
     expect(screen.getByText(review.summary(count))).toBeInTheDocument()
   })
 

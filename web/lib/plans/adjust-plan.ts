@@ -166,8 +166,9 @@ export function reconcileWeek(current: PlanDay[], reply: unknown): PlanDay[] | n
 
   const items: Item[] = []
   for (const [d, day] of answered) {
-    // Exercises count, also on a day that is still marked as rest.
     if (!Array.isArray(day.exercises)) continue
+    // Marked as rest, yet with exercises: whichever of the two is new counts.
+    if (day.rest_day === true && !current[d]!.rest_day) continue
     day.exercises.forEach((value: unknown, i) => {
       const raw = asRecord(value)
       const id = asText(raw.id)

@@ -119,7 +119,7 @@ export const en = {
     summary: (days: number) =>
       days === 0 ? 'No day changes' : `${days} of 7 days ${days === 1 ? 'changes' : 'change'}`,
     newName: (name: string) => `New plan name: ${name}`,
-    weightNote: 'AI does not change weights. Tap a day to edit them.',
+    weightNote: 'AI does not change weights. Tap a day to edit them or add missing ones.',
     noChange: 'AI changed nothing',
     noChangeDesc: 'Try asking in other words. AI does not change weights: tap a day to edit those.',
     changesOn: (day: string) => `Changes on ${day}`,

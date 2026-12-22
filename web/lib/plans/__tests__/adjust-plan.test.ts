@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { adjustmentMessage, exerciseKey, reconcileWeek } from '../adjust-plan'
+import { planChanges } from '../plan-changes'
 import type { PlanDay, PlanExercise } from '../types'
 
 const ex = (name: string, weight: number | null = null, sets: number | null = 3, min: number | null = 8, max: number | null = 12): PlanExercise => ({
@@ -167,13 +168,23 @@ describe('matching the reply to the current week', () => {
     ])
   })
 
-  it('keeps the exercises of a day that is still marked as rest', () => {
+  it('keeps exercises added to a rest day that is still marked as rest', () => {
     const reply = echo()
     reply[1] = { day: 'Tuesday', name: 'Rest', rest_day: true, exercises: [{ id: null, name: 'Plank', sets: 3, reps_min: 8, reps_max: 12 }] }
-    reply[2]!.rest_day = true
     const result = reconcileWeek(week(), reply)!
     expect(result[1]).toEqual(train('Training day 2', ex('Plank')))
     expect(result[2]).toEqual(week()[2])
+  })
+
+  it('makes a training day rest when the reply marks it so, also with its exercises still listed', () => {
+    const reply = echo()
+    reply[2] = { ...reply[2]!, name: 'Rest', rest_day: true }
+    const result = reconcileWeek(week(), reply)!
+    expect(result[2]).toEqual(rest())
+    expect(planChanges(week(), result)[2]).toMatchObject({
+      nowRest: true,
+      changes: [{ kind: 'removed', exercise: { name: 'Squat' } }, { kind: 'removed', exercise: { name: 'Leg Press' } }],
+    })
   })
 
   it('takes a day marked as rest without a list as rest', () => {
