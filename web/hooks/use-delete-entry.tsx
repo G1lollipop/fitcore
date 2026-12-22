@@ -24,6 +24,7 @@ import { isTrainingSession } from '@/lib/metrics/training-session'
 import { DASHBOARD_KEY, useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
 import { useLogChanges } from '@/lib/queries/log-changes'
+import { pendingSave } from '@/lib/utils/pending-saves'
 import { isUnanswered, settle, type Unanswered } from '@/lib/utils/settle'
 
 /** Longer than other messages: this one has to be read and acted on. */
@@ -185,9 +186,11 @@ export function useDeleteEntry() {
     // A second tap before the entry is off the screen.
     if (steps.get(id)?.kind === 'delete') return
     hide(entry, date)
-    const step = begin(id, 'delete', () =>
-      ask(() => (entry.kind === 'food' ? deleteDietLog(id) : deleteWorkoutLog(id, withSets)))
-    )
+    const step = begin(id, 'delete', async () => {
+      // A correction still on its way would find the entry gone, or arrive after an Undo.
+      await pendingSave(id)
+      return ask(() => (entry.kind === 'food' ? deleteDietLog(id) : deleteWorkoutLog(id, withSets)))
+    })
     let undone = false
     const message = toast({
       title: text.deleted,

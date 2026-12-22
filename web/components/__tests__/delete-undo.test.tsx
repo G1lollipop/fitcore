@@ -11,6 +11,7 @@ import { Toaster } from '@/components/ui/toaster'
 import { toast } from '@/hooks/use-toast'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { addDays, getTodayDate } from '@/lib/utils/date'
+import { trackSave } from '@/lib/utils/pending-saves'
 
 /** Today, "Today's meals" and Record on the real server actions, over a fake database. */
 type Row = Record<string, unknown>
@@ -420,6 +421,21 @@ describe('quick taps', () => {
     await waitFor(() => expect(stored('food_logs', RICE.id)).toEqual([RICE]))
     await eaten('800')
     expect(db.writes).toEqual(['delete food_logs', 'insert food_logs'])
+  })
+
+  it('waits for a correction still being saved, and brings back what it stored', async () => {
+    const { user } = await start()
+    let saved = () => {}
+    void trackSave(RICE.id, new Promise<void>((resolve) => (saved = resolve)))
+    await fromTodayEditor('Rice bowl', text.deleteFood)(user)
+    await eaten('200')
+    expect(db.writes).toEqual([])
+    db.tables.food_logs!.find((r) => r.id === RICE.id)!.calories = 300
+    await act(async () => saved())
+    await waitFor(() => expect(stored('food_logs', RICE.id)).toEqual([]))
+    await user.click(await undoButton())
+    await eaten('500')
+    await waitFor(() => expect(stored('food_logs', RICE.id)[0]).toMatchObject({ calories: 300 }))
   })
 
   it('ends deleted when the entry is deleted again while Undo is on its way', async () => {
