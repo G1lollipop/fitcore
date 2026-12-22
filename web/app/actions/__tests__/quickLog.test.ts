@@ -8,6 +8,8 @@ vi.mock('@/lib/supabaseClient', () => ({ supabase: { rpc: mocks.rpc } }))
 vi.mock('@/lib/auth/require-user', () => ({ authedUserId: mocks.auth }))
 
 import { quickLog } from '../quickLog'
+import { en } from '@/lib/i18n/dictionaries/en'
+import { QUICK_LOG_MAX_CHARS } from '@/lib/validation/schemas'
 
 const requestId = '8f6fdf1b-47ac-479c-b494-aef4429ba457'
 const food = { kind: 'food', food_name: 'a turkey sandwich', calories: 350, protein: 25, carbs: 35, fat: 12 }
@@ -119,6 +121,32 @@ describe('unified quick logging', () => {
       'get_quick_log_result',
       'get_quick_log_result',
     ])
+  })
+
+  it('saves nothing when Gemini gave a workout impossible numbers, and says which part was wrong', async () => {
+    split([food, { ...workout, calories_burned: -120 }])
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(await quickLog('sandwich and walking', requestId)).toEqual({
+      success: false,
+      error: 'AI_WORKOUT_IMPLAUSIBLE',
+    })
+    expect(mocks.rpc.mock.calls.every(([name]) => name === 'get_quick_log_result')).toBe(true)
+  })
+
+  it('refuses text over the limit before doing anything with it, and sends text at the limit whole', async () => {
+    expect(await quickLog('x'.repeat(1001), requestId)).toEqual({ success: false, error: 'QUICK_LOG_TOO_LONG' })
+    expect(mocks.completion).not.toHaveBeenCalled()
+    expect(mocks.rpc).not.toHaveBeenCalled()
+
+    split([food])
+    const longest = 'x'.repeat(1000)
+    expect((await quickLog(` ${longest} `, requestId)).success).toBe(true)
+    expect(mocks.completion.mock.calls[0]![0].messages[1].content).toBe(longest)
+  })
+
+  it('has a message for each of its own refusals', () => {
+    for (const code of ['AI_WORKOUT_IMPLAUSIBLE', 'QUICK_LOG_TOO_LONG']) expect(en.errors[code]).toBeTruthy()
+    expect(en.errors.QUICK_LOG_TOO_LONG).toContain(QUICK_LOG_MAX_CHARS.toLocaleString('en-US'))
   })
 
   it('recovers a committed retry without calling Gemini', async () => {

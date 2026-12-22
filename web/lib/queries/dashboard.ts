@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useLayoutEffect } from 'react'
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { getDashboardData } from '@/app/actions/dashboard'
 import type {
   DashboardData,
@@ -11,7 +11,10 @@ import type {
   WorkoutLogItem,
 } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
+import { useAppDay } from '@/hooks/use-app-day'
 import type { PlanStructure } from '@/lib/plans/types'
+import { hasLoggedDraft, moveTrainingDraft } from '@/lib/utils/training-draft-day'
+import { addDays, getTodayDate } from '@/lib/utils/date'
 import { syncDay } from './history'
 import { quickLogItemsToRows } from './quick-log-rows'
 
@@ -22,26 +25,130 @@ import { quickLogItemsToRows } from './quick-log-rows'
  */
 export const DASHBOARD_KEY = ['dashboard', 'today'] as const
 
+/** `planDate`: the day the plan was read for, when that is not the payload's own. */
+type CachedDashboard = DashboardData & { planDate?: string }
+
+/**
+ * Whether a workout from the shown plan, with logged sets, is unfinished. It may
+ * still be kept under any day from the shown plan's up to `day`.
+ */
+function workoutUnfinished(data: CachedDashboard, day: string, userId?: string): boolean {
+  const planId = data.todayWorkout?.plan?.id
+  if (!userId || !planId) return false
+  for (let date = data.planDate ?? data.date; date <= day; date = addDays(date, 1)) {
+    if (hasLoggedDraft({ userId, planId, date })) return true
+  }
+  return false
+}
+
 /**
  * A part that could not be read again keeps what the page already had for the
- * same day; `failed` still names it.
+ * same day; `failed` still names it. The plan of an earlier day is kept only
+ * while a workout from it is unfinished: without a plan there is no way back to it.
  */
-function keepLastRead(prev: DashboardData | null | undefined, next: DashboardData): DashboardData {
-  if (!next.failed?.length || !prev || prev.date !== next.date) return next
-  const plan = next.failed.includes('plan') ? prev : next
+function keepLastRead(
+  prev: CachedDashboard | null | undefined,
+  next: DashboardData,
+  userId?: string
+): CachedDashboard {
+  if (!next.failed?.length || !prev) return next
+  const planDate = prev.planDate ?? prev.date
+  const keepPlan =
+    next.failed.includes('plan') &&
+    (planDate === next.date || workoutUnfinished(prev, next.date, userId))
+  const plan = keepPlan ? prev : next
+  const planParts = {
+    todayWorkout: plan.todayWorkout,
+    currentPlan: plan.currentPlan,
+    ...(keepPlan && planDate !== next.date && { planDate }),
+  }
+  if (prev.date !== next.date) return { ...next, ...planParts }
   return {
     ...next,
+    ...planParts,
     goals: next.goals ?? prev.goals,
     today: next.today ?? prev.today,
     weeklyTrend: next.weeklyTrend ?? prev.weeklyTrend,
-    todayWorkout: plan.todayWorkout,
-    currentPlan: plan.currentPlan,
   }
 }
 
-export function useDashboardData(initialData: DashboardData | null) {
+/** Read a new day this many times on its own; after that the user has Try again. */
+const NEW_DAY_READS = 5
+
+/**
+ * An earlier day must not pass for today. When the new one could not be read,
+ * its entries, week and workout are left out and named as failed. The plan
+ * stays while a workout from it is still going on, which it keeps on screen.
+ */
+function withoutOldDay(data: CachedDashboard, day: string, userId?: string): DashboardData {
+  const failed = new Set(data.failed).add('today').add('week')
+  const keepPlan = !data.todayWorkout || workoutUnfinished(data, day, userId)
+  if (!keepPlan) failed.add('plan')
+  return {
+    ...data,
+    today: null,
+    weeklyTrend: undefined,
+    todayWorkout: keepPlan ? data.todayWorkout : null,
+    failed: [...failed],
+  }
+}
+
+/**
+ * The day an unfinished workout is kept under. It is the browser's day, which
+ * can differ from the shown one: days may be unreadable, and the server can
+ * pass midnight first. It outlives the page, which may be left before midnight
+ * and opened again after it.
+ */
+const draftDays = new WeakMap<QueryClient, string>()
+
+/**
+ * Today's payload. When a new day begins while the page is open it is read
+ * again, and an unfinished workout moves along to the new day.
+ */
+export function useDashboardData(initialData: DashboardData | null, userId?: string) {
   const qc = useQueryClient()
-  return useQuery({
+  const day = useAppDay()
+
+  const carryWorkout = useCallback(
+    (to: string) => {
+      const shown = qc.getQueryData<DashboardData | null>(DASHBOARD_KEY)
+      const kept = draftDays.get(qc)
+      const from = kept ?? shown?.date ?? to
+      if (!kept || to > from) draftDays.set(qc, to)
+      if (to <= from) return
+      const planId = shown?.todayWorkout?.plan?.id
+      if (userId && planId) moveTrainingDraft({ userId, planId, from, to })
+    },
+    [qc, userId]
+  )
+
+  // A layout effect, so that Today is read before Record's week: server actions
+  // run one at a time, and Record asks for its new week in a normal effect.
+  useLayoutEffect(() => {
+    carryWorkout(day)
+    let reads = 0
+    const readNewDay = () => {
+      const shown = qc.getQueryData<DashboardData | null>(DASHBOARD_KEY)
+      if (!shown || shown.date >= day || reads >= NEW_DAY_READS) return
+      reads += 1
+      void qc.invalidateQueries({ queryKey: DASHBOARD_KEY })
+    }
+    const onShown = () => {
+      if (document.visibilityState === 'hidden') return
+      reads = 0
+      readNewDay()
+    }
+    readNewDay()
+    // Again if that failed, or if the server's clock had not reached midnight.
+    const timer = setInterval(readNewDay, 30_000)
+    document.addEventListener('visibilitychange', onShown)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onShown)
+    }
+  }, [day, carryWorkout, qc])
+
+  const query = useQuery<CachedDashboard | null>({
     queryKey: DASHBOARD_KEY,
     queryFn: async () => {
       const data = await getDashboardData()
@@ -52,8 +159,12 @@ export function useDashboardData(initialData: DashboardData | null) {
         const { diet_logs: dietLogs, workout_logs: workoutLogs } = data.today
         syncDay(qc, data.date, { dietLogs, workoutLogs })
       }
+      // A save after midnight can read the new day before the page turns to it.
+      // Not when only the server has passed it: the training screen and the
+      // banner still look under this device's day.
+      if (data.date <= getTodayDate()) carryWorkout(data.date)
       // Read the cache only now: entries may have been patched in meanwhile.
-      return keepLastRead(qc.getQueryData<DashboardData | null>(DASHBOARD_KEY), data)
+      return keepLastRead(qc.getQueryData<DashboardData | null>(DASHBOARD_KEY), data, userId)
     },
     // Seed first paint from the server component; never refetch on mount.
     initialData,
@@ -61,6 +172,17 @@ export function useDashboardData(initialData: DashboardData | null) {
     // Back would start from `initialData` as it was before anything was logged.
     gcTime: Infinity,
   })
+
+  const { data } = query
+  const unread = query.isError || query.fetchStatus === 'paused'
+  if (data && data.date < day && unread) {
+    return { ...query, data: withoutOldDay(data, day, userId) }
+  }
+  // An earlier day's plan was kept for its workout, which is now discarded or finished.
+  if (data?.planDate && !workoutUnfinished(data, day, userId)) {
+    return { ...query, data: { ...data, todayWorkout: null, currentPlan: null } }
+  }
+  return query
 }
 
 type TodayPatch = (today: TodayStats) => TodayStats

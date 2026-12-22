@@ -8,9 +8,10 @@ import { LoadFailed } from '@/components/ui/load-failed'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useT } from '@/lib/i18n/provider'
-import { addDays, formatCalendarDate, getTodayDate, isDateStr, minutesOfDay } from '@/lib/utils/date'
+import { addDays, formatCalendarDate, isDateStr, minutesOfDay } from '@/lib/utils/date'
 import { DayLine } from '@/components/dashboard/day-line'
 import { TodayMetrics } from '@/components/dashboard/today-metrics'
+import { useAppDay } from '@/hooks/use-app-day'
 import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { dayHeadline, pastDayHeadline } from '@/lib/metrics/day-headline'
 import type { NutritionGoals } from '@/lib/metrics/goals'
@@ -43,8 +44,14 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
   // `YYYY-MM-DD` string. Not a `Date`: stepping a `Date` by a day, or building
   // one from the picker's value, follows the browser's zone and can land on a
   // different day than the one the logs are stored under.
-  const todayStr = getTodayDate()
+  const todayStr = useAppDay()
   const [selectedStr, setSelectedStr] = useState(todayStr)
+  // A new day began: follow it if today was open, and stay on a day picked before it.
+  const [lastToday, setLastToday] = useState(todayStr)
+  if (todayStr !== lastToday) {
+    setLastToday(todayStr)
+    if (selectedStr === lastToday) setSelectedStr(todayStr)
+  }
   const [trendsOpen, setTrendsOpen] = useState(false)
 
   const isToday = selectedStr === todayStr

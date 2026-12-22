@@ -133,7 +133,7 @@ afterEach(() => {
 })
 
 describe('Today', () => {
-  it.each(['food_logs', 'workout_logs', 'daily_stats'])(
+  it.each(['food_logs', 'workout_logs'])(
     'says it could not load, not that nothing was logged, when %s cannot be read',
     async (table) => {
       db.down.add(table)
@@ -153,6 +153,34 @@ describe('Today', () => {
       expect(screen.queryByText(en.common.loadFailed.today)).not.toBeInTheDocument()
     }
   )
+
+  it("shows today in full when only the week's totals cannot be read", async () => {
+    db.down.add('daily_stats')
+    await openToday()
+    expect(screen.getByRole('button', { name: /edit rice bowl/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent(en.common.loadFailed.today)
+    expect(screen.getByText(en.common.loadFailed.week)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['is out of date', [{ user_id: 'user-1', date: today, total_calories: 100, total_protein: 1, calories_burned: 9 }]],
+    ['has no row yet', []],
+  ])('totals the listed entries when the daily_stats cache %s', async (_how, rows) => {
+    db.tables.daily_stats = rows
+    db.tables.food_logs!.push(food('f3', 'Omelette'))
+    db.tables.workout_logs = [
+      { id: 'w1', user_id: 'user-1', date: today, workout_name: 'Run', sets: null, duration_minutes: 30, calories_burned: 300, logged_at: `${today}T19:00:00.000Z` },
+    ]
+    const data = (await getDashboardData())!
+    expect(data.today).toMatchObject({
+      total_calories: 1200, total_protein: 80, total_carbs: 120, total_fat: 40, calories_burned: 300, workout_duration: 30,
+    })
+    // The week's chart shows the same number for today.
+    expect(data.weeklyTrend!.days.find((day) => day.isToday)).toMatchObject({
+      kcalIntake: 1200, kcalBurn: 300, workoutMinutes: 30,
+    })
+    expect(data.weeklyTrend!.maxKcal).toBe(1200)
+  })
 
   it('still says "Nothing logged yet" for a day that is really empty', async () => {
     db.tables.food_logs = []

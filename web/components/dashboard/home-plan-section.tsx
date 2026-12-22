@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { deletePlan } from '@/app/actions/plans'
 import { confirmWorkoutPlan } from '@/app/actions/generatePlan'
@@ -21,7 +21,8 @@ import {
   loadTrainingSession,
   type TrainingSession,
 } from '@/lib/training/session-state'
-import { getTodayDate } from '@/lib/utils/date'
+import { getTodayDate, toLocalDateStr } from '@/lib/utils/date'
+import { moveTrainingDraft } from '@/lib/utils/training-draft-day'
 import { cn } from '@/lib/utils'
 import { LoadFailed } from '@/components/ui/load-failed'
 import { ActiveSessionBanner } from '@/components/dashboard/active-session-banner'
@@ -60,7 +61,7 @@ interface HomePlanSectionProps {
  * after the user taps to expand.
  */
 export function HomePlanSection({
-  info,
+  info: latestInfo,
   onRetry,
   retrying,
   currentPlan = null,
@@ -77,6 +78,25 @@ export function HomePlanSection({
   const [deleting, setDeleting] = useState(false)
   const [confirmingPlan, setConfirmingPlan] = useState(false)
   const [activeSession, setActiveSession] = useState<TrainingSession | null>(null)
+  // What the training screen was opened on. It stays open on that, whatever a
+  // later read of the plan finds, and may be on an earlier day's workout.
+  const [opened, setOpened] = useState<{ info: TodayWorkoutInfo; dayName?: string } | null>(null)
+  const info = trainingOpen && opened ? opened.info : latestInfo
+  const sessionDate = useRef(getTodayDate())
+  // Start would open the unfinished workout, so it is not offered for another
+  // plan day, nor for the same one when the workout is from an earlier date.
+  const startBlocked =
+    activeSession !== null &&
+    (activeSession.dayName !== info?.todayDay?.name ||
+      toLocalDateStr(activeSession.startedAt) < getTodayDate())
+  const openTraining = () => {
+    // Midnight may have passed moments ago, before the page has turned the day.
+    if (activeSession && userId && info?.plan) {
+      moveTrainingDraft({ userId, planId: info.plan.id, from: sessionDate.current, to: getTodayDate() })
+    }
+    setOpened({ info, dayName: activeSession?.dayName ?? info?.todayDay?.name })
+    setTrainingOpen(true)
+  }
   // A finished training session is logged under the plan with the day's name.
   const doneToday = Boolean(
     info?.plan &&
@@ -100,8 +120,9 @@ export function HomePlanSection({
     }
     // The same lookup the training screen uses, so the banner offers exactly
     // the draft that Resume will open.
+    sessionDate.current = getTodayDate()
     setActiveSession(
-      loadTrainingSession({ userId, planId: info.plan.id, dayId: '', date: getTodayDate() })
+      loadTrainingSession({ userId, planId: info.plan.id, dayId: '', date: sessionDate.current })
     )
   }, [trainingOpen, userId, info])
 
@@ -191,7 +212,7 @@ export function HomePlanSection({
         <ActiveSessionBanner
           startedAt={activeSession.startedAt}
           dayName={activeSession.dayName}
-          onResume={() => setTrainingOpen(true)}
+          onResume={openTraining}
         />
       )}
 
@@ -199,7 +220,8 @@ export function HomePlanSection({
         info={info}
         doneToday={doneToday}
         onExpand={() => setSheetOpen(true)}
-        onStartTraining={() => setTrainingOpen(true)}
+        onStartTraining={openTraining}
+        startBlocked={startBlocked}
         // A running workout takes the row's place where there is no room for both.
         className={cn(activeSession && !trainingOpen && 'short-phone:hidden')}
       />
@@ -235,12 +257,19 @@ export function HomePlanSection({
                 weight: e.weight ?? null,
               })),
             } as PlanDay}
-            onClose={() => setTrainingOpen(false)}
+            onClose={() => {
+              setTrainingOpen(false)
+              // Discarded: a plan that could not be read may have been kept only for it.
+              const date = getTodayDate()
+              if (!loadTrainingSession({ userId: userId ?? '', planId: info.plan!.id, dayId: '', date })) {
+                onRetry?.()
+              }
+            }}
             onFinish={() => {
               setTrainingOpen(false)
               toast({
                 title: 'Workout saved',
-                description: `${info.todayDay?.name ?? 'Workout'} is in today's Record.`,
+                description: `${opened?.dayName ?? 'Workout'} is in today's Record.`,
               })
               // The finished workout is a new log that only the server has.
               onLogged?.()

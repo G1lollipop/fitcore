@@ -13,6 +13,8 @@ interface TodayPlanCardProps {
   onExpand?: () => void
   /** Launch the full-screen training mode for today's workout. */
   onStartTraining?: () => void
+  /** Another workout has to be finished first: says so in place of Start. */
+  startBlocked?: boolean
   className?: string
 }
 
@@ -35,6 +37,7 @@ export function TodayPlanCard({
   doneToday = false,
   onExpand,
   onStartTraining,
+  startBlocked = false,
   className,
 }: TodayPlanCardProps) {
   const t = useT()
@@ -93,7 +96,12 @@ export function TodayPlanCard({
         </ul>
       )}
 
-      {!isRest && onStartTraining && (
+      {!isRest && startBlocked && (
+        <p className="w-28 shrink-0 text-right text-[13px] leading-tight text-muted-foreground lg:mt-4 lg:w-auto lg:text-left lg:text-[15px]">
+          {text.startBlocked}
+        </p>
+      )}
+      {!isRest && !startBlocked && onStartTraining && (
         <Button
           variant={doneToday ? 'outline' : 'default'}
           onClick={onStartTraining}

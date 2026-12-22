@@ -10,8 +10,8 @@
  * Flow: Gemini splits the input into segments and estimates each food's
  * nutrition in the same reply (or returns an empty list when the input logs
  * nothing: a question, reminder, plan, skipped meal) → `addNutrition`
- * validates those estimates → `toQuickLogItems` normalizes the segments into
- * the rows and results the action commits.
+ * validates those estimates, and every workout's numbers → `toQuickLogItems`
+ * normalizes the segments into the rows and results the action commits.
  *
  * Gemini is the only model Quick Log calls. The FitCore nutrition models in
  * `nutrition/` (Modal) are not part of this path, whatever the environment says.
@@ -21,6 +21,7 @@ import { randomUUID } from 'crypto'
 import { createChatCompletion, type ChatClient } from '@/lib/ai/chat-completion'
 import { AI_FAST_MODELS, failoverReason } from '@/lib/ai/model'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
+import { aiWorkoutSchema } from '@/lib/validation/schemas'
 import { z } from 'zod'
 
 /**
@@ -211,14 +212,27 @@ export async function splitQuickLog(
   }
 }
 
+/** Gemini gave a workout numbers that are missing, not numbers, or impossible. */
+export class ImplausibleWorkoutError extends Error {
+  constructor() {
+    super('Gemini gave no usable numbers for a workout segment')
+    this.name = 'ImplausibleWorkoutError'
+  }
+}
+
 /**
- * Step 2: check the nutrition Gemini gave for every food segment in the split
- * reply. No further model call is made. A food without a usable estimate fails
- * the whole entry: everything is checked before the single atomic database write.
+ * Step 2: check the numbers Gemini gave for every segment in the split reply.
+ * No further model call is made. A food or workout without a usable estimate
+ * fails the whole entry: everything is checked before the single atomic
+ * database write.
  */
 export function addNutrition(segments: ParsedSegment[]): ParsedSegment[] {
   return segments.map((segment) => {
-    if (segment.kind !== 'food') return segment
+    if (segment.kind !== 'food') {
+      const numbers = aiWorkoutSchema.safeParse(segment)
+      if (!numbers.success) throw new ImplausibleWorkoutError()
+      return { ...segment, ...numbers.data }
+    }
     if (!segment.food_name?.trim()) throw new Error('Food segment is missing its description')
     const estimate = usableGeminiEstimate(segment)
     if (!estimate) throw new Error('Gemini gave no usable nutrition estimate for a food segment')
@@ -258,7 +272,8 @@ export function displayFoodName(raw: string | undefined): string {
 /**
  * Normalize parsed segments into the food/workout rows and the results the
  * action returns: names trimmed (with "Unknown …" fallbacks), numbers rounded,
- * missing or non-numeric values saved as 0. Every item gets a fresh id.
+ * a workout without sets keeps `null`. `addNutrition` has already refused
+ * segments with missing or impossible numbers. Every item gets a fresh id.
  */
 export function toQuickLogItems(segments: ParsedSegment[], nowIso: string): QuickLogItems {
   const dietLogs: DietLogItem[] = []

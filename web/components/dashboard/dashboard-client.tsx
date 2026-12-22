@@ -72,7 +72,7 @@ export function DashboardClient({
     isError,
     isFetching: retrying,
     refetch,
-  } = useDashboardData(initialDashboardData)
+  } = useDashboardData(initialDashboardData, userId)
   const { refreshToday, handleLogged, handleDayChanged, handleTargetsSaved } = useLogChanges()
 
   const displayName = userName || t.greeting.defaultUserName
