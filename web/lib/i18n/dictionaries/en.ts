@@ -61,6 +61,8 @@ export const en = {
     DB_UPDATE_FAILED: 'Failed to update the record',
     DB_DELETE_FAILED: 'Failed to delete the record',
     RECORD_NOT_FOUND: 'Record not found',
+    WORKOUT_HAS_SETS: 'This workout has sets, so confirm before deleting it',
+    DIFFERENT_USER: 'You are signed in with a different account now',
     ORIGINAL_RECORD_GONE: 'The original record no longer exists — please log it again',
     PLAN_NOT_FOUND: 'Plan not found',
     PLAN_READ_FAILED: 'Could not read your plan. Please try again.',
@@ -167,6 +169,23 @@ export const en = {
     movedFrom: (day: string) => `From ${day}`,
     movedTo: (day: string) => `To ${day}`,
     reordered: 'New order',
+  },
+
+  /** Deleting an entry and taking it back, the same from every list and editor. */
+  deleteEntry: {
+    deleteFood: 'Delete food',
+    deleteWorkout: 'Delete workout',
+    deleted: 'Deleted',
+    undo: 'Undo',
+    undoAlt: (name: string) => `Bring back ${name}`,
+    restored: 'Back in your log',
+    deleteFailed: 'Could not delete',
+    /** After a request without an answer: the list is read again to find out. */
+    deleteLost: 'No answer from the server. It is back in your log for now.',
+    undoFailed: 'Could not bring it back',
+    undoLost: 'No answer from the server. Trying again will not add it twice.',
+    confirmTitle: (name: string) => `Delete ${name}?`,
+    confirmDesc: 'The sets you logged go with it. This cannot be undone.',
   },
 
   theme: {
@@ -337,9 +356,7 @@ export const en = {
       description: 'Write one line in the log bar on Today.',
     },
     macroLine: (p: number, c: number, f: number) => `P ${p}g · C ${c}g · F ${f}g`,
-    deleteFailed: 'Delete failed',
     tryLater: 'Please try again later',
-    deleted: 'Deleted',
     deleteAria: (name: string) => `Delete ${name}`,
     editAria: (name: string) => `Edit ${name}`,
     rings: {

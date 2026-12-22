@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Trash2 } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -47,6 +47,8 @@ interface DietLogEditDialogProps {
    * may not have been stored: read the day again.
    */
   onUnconfirmed?: () => void
+  /** Offers Delete in edit mode. The caller deletes, and closes the dialog. */
+  onDelete?: (log: DietLogItem) => void
 }
 
 type EditFields = Pick<DietLogItem, 'food_name' | 'calories' | 'protein' | 'carbs' | 'fat'>
@@ -72,6 +74,7 @@ export function DietLogEditDialog({
   onClose,
   onSuccess,
   onUnconfirmed,
+  onDelete,
 }: DietLogEditDialogProps) {
   const t = useT()
   const { toast } = useToast()
@@ -275,6 +278,18 @@ export function DietLogEditDialog({
                 />
               </Field>
             </div>
+            {!isCreate && onDelete && log && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="-mb-1 -ml-3 h-11 px-3 text-destructive hover:text-destructive md:h-11"
+                onClick={() => onDelete(log)}
+                disabled={saving}
+              >
+                <Trash2 aria-hidden />
+                {t.deleteEntry.deleteFood}
+              </Button>
+            )}
           </div>
         )}
 

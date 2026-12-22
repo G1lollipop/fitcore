@@ -10,6 +10,7 @@ import { CoachAskBar } from '@/components/dashboard/coach-ask-bar'
 import { HomeLogBar } from '@/components/dashboard/home-log-bar'
 import { TodayHeadline } from '@/components/dashboard/today-headline'
 import { QuickLogResultPanel } from '@/components/dashboard/quick-log-result'
+import { useDeleteEntry } from '@/hooks/use-delete-entry'
 import type { DayEntry } from '@/components/dashboard/entry-row'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'
@@ -94,6 +95,11 @@ export function DashboardClient({
   } | null>(null)
   const [markedIds, setMarkedIds] = useState<ReadonlySet<string>>(new Set())
   const [editing, setEditing] = useState<DayEntry | null>(null)
+  const { deleteEntry, confirmDialog } = useDeleteEntry(userId)
+  // The mark stays on a deleted entry's id, so that Undo brings it back unchecked.
+  const deleteEditing = () => {
+    if (editing && dashboardData) deleteEntry(editing, dashboardData.date, () => setEditing(null))
+  }
 
   const handleQuickLogSaved = useCallback((sentence: string, items: QuickLogResult[]) => {
     const ids = items.map((item) => item.id)
@@ -315,13 +321,16 @@ export function DashboardClient({
           onClose={() => setEditing(null)}
           onSuccess={handleEdited}
           onUnconfirmed={refreshToday}
+          onDelete={deleteEditing}
         />
         <WorkoutLogEditDialog
           log={editing?.kind === 'workout' ? editing.log : null}
           onClose={() => setEditing(null)}
           onSuccess={handleEdited}
           onUnconfirmed={refreshToday}
+          onDelete={deleteEditing}
         />
+        {confirmDialog}
       </TabPanel>
 
       <TabPanel active={activeNav === 'nutrition'} prefetch>

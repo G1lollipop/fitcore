@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Trash2 } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -45,6 +45,8 @@ interface WorkoutLogEditDialogProps {
    * may not have been stored: read the day again.
    */
   onUnconfirmed?: () => void
+  /** Offers Delete in edit mode. The caller deletes, and closes the dialog. */
+  onDelete?: (log: WorkoutLogItem) => void
 }
 
 type EditFields = {
@@ -80,6 +82,7 @@ export function WorkoutLogEditDialog({
   onClose,
   onSuccess,
   onUnconfirmed,
+  onDelete,
 }: WorkoutLogEditDialogProps) {
   const t = useT()
   const { toast } = useToast()
@@ -263,6 +266,18 @@ export function WorkoutLogEditDialog({
                 />
               </Field>
             </div>
+            {!isCreate && onDelete && log && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="-mb-1 -ml-3 h-11 px-3 text-destructive hover:text-destructive md:h-11"
+                onClick={() => onDelete(log)}
+                disabled={saving}
+              >
+                <Trash2 aria-hidden />
+                {t.deleteEntry.deleteWorkout}
+              </Button>
+            )}
           </div>
         )}
 

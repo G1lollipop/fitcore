@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { onlineManager, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { MotionGlobalConfig } from 'framer-motion'
@@ -11,23 +11,21 @@ const mocks = vi.hoisted(() => ({
   createWorkoutLog: vi.fn(),
 }))
 
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: mocks.deleteDietLog }))
+vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: mocks.deleteDietLog, restoreDietLog: vi.fn() }))
 vi.mock('@/app/actions/logWorkout', () => ({
   deleteWorkoutLog: mocks.deleteWorkoutLog,
   updateWorkoutLog: vi.fn(),
   createWorkoutLog: mocks.createWorkoutLog,
+  restoreWorkoutLog: vi.fn(),
 }))
+vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
 vi.mock('@/app/actions/training-history', () => ({ getWorkoutSets: vi.fn() }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
 vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
 
-import { useToast } from '@/hooks/use-toast'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { workoutsRangeKey } from '@/lib/queries/history'
 import { DayTimeline } from '../day-timeline'
-
-/** What the latest message says. */
-const memoryToast = () => renderHook(() => useToast()).result.current.toasts[0]?.description
 
 const diet = (id: string, food_name: string, logged_at: string, extra?: Partial<DietLogItem>): DietLogItem => ({
   id,
@@ -127,54 +125,14 @@ describe('DayTimeline (Record)', () => {
     expect(screen.queryByRole('button', { name: /^Delete/ })).not.toBeInTheDocument()
   })
 
-  it('requires two taps to delete a meal row and resets after 3 seconds', async () => {
-    vi.useFakeTimers()
-    const { onChange } = renderTimeline([diet('d-1', 'Oatmeal', '2026-07-07T13:00:00Z')])
-
-    fireEvent.click(screen.getByRole('button', { name: /^Delete/ }))
-    expect(mocks.deleteDietLog).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: /^Tap again to delete/ })).toHaveTextContent('Delete?')
-
-    // Timeout disarms without deleting
-    act(() => {
-      vi.advanceTimersByTime(3000)
-    })
-    expect(screen.getByRole('button', { name: /^Delete/ })).toBeInTheDocument()
-    expect(mocks.deleteDietLog).not.toHaveBeenCalled()
-
-    // Two quick taps delete
-    fireEvent.click(screen.getByRole('button', { name: /^Delete/ }))
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /^Tap again to delete/ }))
-    })
-    expect(mocks.deleteDietLog).toHaveBeenCalledTimes(1)
-    expect(mocks.deleteDietLog).toHaveBeenCalledWith('d-1')
-    expect(onChange).toHaveBeenCalledTimes(1)
-  })
-
   it.each([
-    ['meal', [diet('d-1', 'Oatmeal', '2026-07-07T13:00:00Z')], [], mocks.deleteDietLog],
-    ['workout', [], [workout('w-1', 'Squats', '2026-07-07T17:00:00Z')], mocks.deleteWorkoutLog],
-  ])('keeps the page when deleting a %s gets no answer, and accepts that it was already gone', async (_kind, diets, workouts, remove) => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    remove
-      .mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch')))
-      .mockResolvedValueOnce({ success: false, error: 'RECORD_NOT_FOUND' })
+    ['meal', [diet('d-1', 'Oatmeal', '2026-07-07T13:00:00Z')], [], mocks.deleteDietLog, ['d-1']],
+    ['workout', [], [workout('w-1', 'Squats', '2026-07-07T17:00:00Z')], mocks.deleteWorkoutLog, ['w-1', false]],
+  ])('deletes a %s with one tap', async (_kind, diets, workouts, remove, args) => {
     const user = userEvent.setup({ delay: null })
-    const { onChange } = renderTimeline(diets, workouts)
-    const twoTaps = async () => {
-      await user.click(screen.getByRole('button', { name: /^Delete/ }))
-      await user.click(screen.getByRole('button', { name: /^Tap again to delete/ }))
-    }
-
-    await twoTaps()
-    await waitFor(() => expect(memoryToast()).toBe(en.errors.NO_ANSWER))
-    expect(screen.getByRole('button', { name: /^Delete (Oatmeal|Squats)/ })).toBeInTheDocument()
-    expect(onChange).not.toHaveBeenCalled()
-
-    await twoTaps()
-    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1))
-    vi.mocked(console.error).mockRestore()
+    renderTimeline(diets, workouts)
+    await user.click(screen.getByRole('button', { name: /^Delete/ }))
+    expect(remove).toHaveBeenCalledExactlyOnceWith(...args)
   })
 
   it('shows a workout once when reconnecting already read it before the retry', async () => {
@@ -221,17 +179,5 @@ describe('DayTimeline (Record)', () => {
       onlineManager.setOnline(true)
       vi.mocked(console.error).mockRestore()
     }
-  })
-
-  it('requires two taps to delete a workout row', async () => {
-    const user = userEvent.setup({ delay: null })
-    const { onChange } = renderTimeline([], [workout('w-1', 'Squats', '2026-07-07T17:00:00Z')])
-
-    await user.click(screen.getByRole('button', { name: /^Delete/ }))
-    expect(mocks.deleteWorkoutLog).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: /^Tap again to delete/ }))
-    expect(mocks.deleteWorkoutLog).toHaveBeenCalledTimes(1)
-    expect(mocks.deleteWorkoutLog).toHaveBeenCalledWith('w-1')
-    expect(onChange).toHaveBeenCalledTimes(1)
   })
 })

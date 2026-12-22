@@ -283,14 +283,18 @@ export function useDashboardActions() {
     [patchToday]
   )
 
+  /** The same for a workout. */
   const applyWorkoutLog = useCallback(
     (item: WorkoutLogItem) => {
-      patchToday((today) => ({
-        ...today,
-        calories_burned: today.calories_burned + item.calories_burned,
-        workout_duration: today.workout_duration + item.duration_minutes,
-        workout_logs: [...today.workout_logs, item],
-      }))
+      patchToday((today) => {
+        const old = today.workout_logs.find((log) => log.id === item.id)
+        return {
+          ...today,
+          calories_burned: today.calories_burned + item.calories_burned - (old?.calories_burned ?? 0),
+          workout_duration: today.workout_duration + item.duration_minutes - (old?.duration_minutes ?? 0),
+          workout_logs: [...today.workout_logs.filter((log) => log !== old), item],
+        }
+      })
     },
     [patchToday]
   )
