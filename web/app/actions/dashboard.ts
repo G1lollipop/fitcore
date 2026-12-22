@@ -5,10 +5,11 @@ import { Database } from '@/lib/database.types';
 import { addDays, getTodayDate, weekdayIndex } from '@/lib/utils/date';
 import { getUserIdOrNull } from '@/lib/auth/require-user';
 import { calculateTodayWorkout } from '@/lib/plans/today-workout';
-import { defaultGoalColumns, goalsFromSettings, toUserGoals } from '@/lib/metrics/goals';
+import { goalsFromSettings, toUserGoals } from '@/lib/metrics/goals';
 import type {
   CurrentPlan,
   DashboardData,
+  DashboardPart,
   DietLogItem,
   TodayWorkoutInfo,
   UserGoals,
@@ -29,8 +30,8 @@ type PlanData = { currentPlan: CurrentPlan | null; todayWorkout: TodayWorkoutInf
 
 const NO_PLAN: PlanData = { currentPlan: null, todayWorkout: null };
 
-/** The active plan, and today's slice of it. */
-async function getPlanData(userId: string, today: string): Promise<PlanData> {
+/** The active plan, and today's slice of it. `null` when it could not be read. */
+async function getPlanData(userId: string, today: string): Promise<PlanData | null> {
   try {
     const queryResult = await supabase
       .from('user_settings')
@@ -51,6 +52,7 @@ async function getPlanData(userId: string, today: string): Promise<PlanData> {
 
     if (error && error.code !== 'PGRST116') {
       console.warn('[getPlanData] Failed to fetch user settings', { error: error.message });
+      return null;
     }
 
     if (!settingsWithPlan?.workout_plans) {
@@ -95,11 +97,12 @@ async function getPlanData(userId: string, today: string): Promise<PlanData> {
     return { currentPlan: plan, todayWorkout };
   } catch (error) {
     console.error('[getPlanData] Error', { error: String(error) });
-    return NO_PLAN;
+    return null;
   }
 }
 
-async function getUserGoals(userId: string): Promise<UserGoals> {
+/** The user's targets (defaults where none are set). `null` when they could not be read. */
+async function getUserGoals(userId: string): Promise<UserGoals | null> {
   const { data, error } = await supabase
     .from('user_settings')
     .select('target_calories, target_protein, target_carbs, target_fat')
@@ -108,7 +111,7 @@ async function getUserGoals(userId: string): Promise<UserGoals> {
 
   if (error) {
     console.error('[getUserGoals] Query error:', error.message);
-    return defaultGoalColumns();
+    return null;
   }
 
   return toUserGoals(goalsFromSettings(data));
@@ -153,9 +156,10 @@ function buildTrend(today: string, byDate: Map<string, TrendTotals>): WeeklyTren
 /**
  * Pulls the current week's daily_stats in a single query and shapes it as
  * 7 ordered (monday→sunday) trend cells with intake, burn, and workout
- * minutes per day. Used by the dashboard bento weekly heat-row.
+ * minutes per day. Used by the dashboard bento weekly heat-row. `null` when it
+ * could not be read.
  */
-async function getWeeklyTrend(userId: string): Promise<WeeklyTrendData> {
+async function getWeeklyTrend(userId: string): Promise<WeeklyTrendData | null> {
   const today = getTodayDate();
   const monday = addDays(today, -weekdayIndex(today));
 
@@ -168,7 +172,7 @@ async function getWeeklyTrend(userId: string): Promise<WeeklyTrendData> {
 
   if (error) {
     console.error('[getWeeklyTrend] Query error:', error);
-    return buildTrend(today, new Map());
+    return null;
   }
 
   const byDate = new Map<string, TrendTotals>();
@@ -183,6 +187,11 @@ async function getWeeklyTrend(userId: string): Promise<WeeklyTrendData> {
   return buildTrend(today, byDate);
 }
 
+/**
+ * Everything Today shows. A part that cannot be read comes back empty-handed
+ * and is named in `failed`; the others are still returned. `null` only when
+ * nobody is signed in.
+ */
 export async function getDashboardData(): Promise<DashboardData | null> {
   const userId = await getUserIdOrNull();
   if (!userId) return null;
@@ -221,17 +230,22 @@ export async function getDashboardData(): Promise<DashboardData | null> {
   ]);
 
   const dailyStats = dailyStatsResult.data as DailyStatsRow | null;
-  const error = dailyStatsResult.error;
-
-  if (error && error.code !== 'PGRST116') {
+  const error = dailyStatsResult.error ?? dietLogsResult.error ?? workoutLogsResult.error;
+  if (error) {
     console.error('[getDashboardData] Query error:', JSON.stringify(error, null, 2));
-    return null;
   }
+
+  const failed: DashboardPart[] = [];
+  if (error) failed.push('today');
+  if (!goals) failed.push('goals');
+  if (!planData) failed.push('plan');
+  if (!weeklyTrend) failed.push('week');
 
   return {
     date: today,
     goals,
-    today: {
+    failed,
+    today: error ? null : {
       total_calories: dailyStats?.total_calories || 0,
       total_protein: dailyStats?.total_protein || 0,
       total_carbs: dailyStats?.total_carbs || 0,
@@ -241,7 +255,7 @@ export async function getDashboardData(): Promise<DashboardData | null> {
       diet_logs: (dietLogsResult.data as DietLogItem[] | null) ?? [],
       workout_logs: (workoutLogsResult.data as WorkoutLogItem[] | null) ?? [],
     },
-    weeklyTrend,
-    ...planData,
+    weeklyTrend: weeklyTrend ?? undefined,
+    ...(planData ?? NO_PLAN),
   };
 }

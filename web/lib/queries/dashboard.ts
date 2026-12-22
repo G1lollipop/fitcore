@@ -6,6 +6,7 @@ import { getDashboardData } from '@/app/actions/dashboard'
 import type {
   DashboardData,
   DietLogItem,
+  TodayStats,
   WeeklyTrendData,
   WorkoutLogItem,
 } from '@/app/actions/types'
@@ -20,19 +21,38 @@ import { quickLogItemsToRows } from './quick-log-rows'
  */
 export const DASHBOARD_KEY = ['dashboard', 'today'] as const
 
+/**
+ * A part that could not be read again keeps what the page already had for the
+ * same day; `failed` still names it.
+ */
+function keepLastRead(prev: DashboardData | null | undefined, next: DashboardData): DashboardData {
+  if (!next.failed?.length || !prev || prev.date !== next.date) return next
+  const plan = next.failed.includes('plan') ? prev : next
+  return {
+    ...next,
+    goals: next.goals ?? prev.goals,
+    today: next.today ?? prev.today,
+    weeklyTrend: next.weeklyTrend ?? prev.weeklyTrend,
+    todayWorkout: plan.todayWorkout,
+    currentPlan: plan.currentPlan,
+  }
+}
+
 export function useDashboardData(initialData: DashboardData | null) {
   const qc = useQueryClient()
   return useQuery({
     queryKey: DASHBOARD_KEY,
     queryFn: async () => {
       const data = await getDashboardData()
+      if (!data) throw new Error('Could not read the dashboard')
       // The payload holds today's rows, so Record's copy of today follows it
       // without reads of its own.
-      if (data) {
+      if (data.today) {
         const { diet_logs: dietLogs, workout_logs: workoutLogs } = data.today
         syncDay(qc, data.date, { dietLogs, workoutLogs })
       }
-      return data
+      // Read the cache only now: entries may have been patched in meanwhile.
+      return keepLastRead(qc.getQueryData<DashboardData | null>(DASHBOARD_KEY), data)
     },
     // Seed first paint from the server component; never refetch on mount.
     initialData,
@@ -42,10 +62,10 @@ export function useDashboardData(initialData: DashboardData | null) {
   })
 }
 
-type TodayPatch = (today: DashboardData['today']) => DashboardData['today']
+type TodayPatch = (today: TodayStats) => TodayStats
 
 /** The week's chart, with today's cell set to today's totals. */
-function withToday(trend: WeeklyTrendData, today: DashboardData['today']): WeeklyTrendData {
+function withToday(trend: WeeklyTrendData, today: TodayStats): WeeklyTrendData {
   const days = trend.days.map((day) =>
     day.isToday
       ? {
@@ -63,7 +83,7 @@ function applyTodayPatch(
   prev: DashboardData | null | undefined,
   patch: TodayPatch
 ): DashboardData | null {
-  if (!prev) return prev ?? null
+  if (!prev?.today) return prev ?? null
   const today = patch(prev.today)
   return {
     ...prev,

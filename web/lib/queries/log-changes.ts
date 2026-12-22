@@ -28,13 +28,14 @@ export function useLogChanges() {
 
   /**
    * Entries were added to or removed from every cache for `patchedDate`: there
-   * is nothing to read. Without a date, or when the page still shows another
-   * day (it stayed open past midnight), everything is read again.
+   * is nothing to read. Without a date, or when the page shows another day (it
+   * stayed open past midnight) or could not load this one, everything is read
+   * again.
    */
   const handleLogged = useCallback(
     (patchedDate?: string) => {
-      const shown = qc.getQueryData<DashboardData | null>(DASHBOARD_KEY)?.date
-      if (patchedDate && patchedDate === shown) return
+      const shown = qc.getQueryData<DashboardData | null>(DASHBOARD_KEY)
+      if (patchedDate && shown?.today && patchedDate === shown.date) return
       refreshToday()
       invalidateDate(getTodayDate())
     },

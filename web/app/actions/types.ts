@@ -69,11 +69,18 @@ export type CurrentPlan = {
   structure: unknown;
 };
 
+/** What the dashboard reads separately, so that each part can fail on its own. */
+export type DashboardPart = 'today' | 'goals' | 'plan' | 'week';
+
 export type DashboardData = {
   /** The app's calendar day (`YYYY-MM-DD`) that `today` was read for. */
   date: string;
-  goals: UserGoals;
-  today: TodayStats;
+  /** `null`: could not be read. A user without targets gets the defaults. */
+  goals: UserGoals | null;
+  /** `null`: could not be read. A day without entries is there, with empty lists. */
+  today: TodayStats | null;
+  /** The parts whose last read failed; without it, "no plan" means there is none. */
+  failed?: DashboardPart[];
   weeklyTrend?: WeeklyTrendData;
   todayWorkout?: TodayWorkoutInfo;
   currentPlan?: CurrentPlan | null;

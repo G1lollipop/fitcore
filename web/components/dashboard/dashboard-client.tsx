@@ -14,11 +14,11 @@ import type { DayEntry } from '@/components/dashboard/entry-row'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'
 import { HistoryCenter } from '@/components/history/history-center'
+import { LoadFailed } from '@/components/ui/load-failed'
 import { useDashboardData } from '@/lib/queries/dashboard'
 import { useLogChanges } from '@/lib/queries/log-changes'
 import type { DashboardData } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
-import { DEFAULT_NUTRITION_GOALS } from '@/lib/metrics/goals'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
 
@@ -67,7 +67,12 @@ export function DashboardClient({
   // Dashboard payload now lives in the React Query cache (seeded with the
   // server-fetched data). Logging surfaces patch this cache optimistically,
   // so the totals update instantly without a blocking full refetch.
-  const { data: dashboardData } = useDashboardData(initialDashboardData)
+  const {
+    data: dashboardData,
+    isError,
+    isFetching: retrying,
+    refetch,
+  } = useDashboardData(initialDashboardData)
   const { refreshToday, handleLogged, handleDayChanged, handleTargetsSaved } = useLogChanges()
 
   const displayName = userName || t.greeting.defaultUserName
@@ -91,6 +96,22 @@ export function DashboardClient({
 
   const today = dashboardData?.today
   const goals = dashboardData?.goals
+  // A part that could not be read is missing here, or is what an earlier read
+  // found. Either way say so: it must not pass for an empty day, for the
+  // user's own targets, or for having no plan.
+  const failed = dashboardData?.failed ?? []
+  const planFailed = !dashboardData || failed.includes('plan')
+  const problem = !today
+    ? t.common.loadFailed.todaySafe
+    : !goals
+      ? t.common.loadFailed.targets
+      : isError ||
+          failed.includes('today') ||
+          failed.includes('goals') ||
+          (planFailed && dashboardData?.todayWorkout)
+        ? t.common.loadFailed.stale
+        : null
+  const retry = () => void refetch()
   // Read back from today's logs, so an edit or delete anywhere shows here too.
   const resultEntries = useMemo(() => {
     const byId = new Map<string, DayEntry>()
@@ -134,21 +155,38 @@ export function DashboardClient({
       >
         <div className="contents md:flex md:min-w-0 md:flex-col lg:pr-12">
           <TodayHeadline
-            override={showResult ? t.dashboard.result.title : undefined}
+            override={
+              !today
+                ? t.common.loadFailed.today
+                : showResult
+                  ? t.dashboard.result.title
+                  : undefined
+            }
             entryCount={entryCount}
             calories={today?.total_calories ?? 0}
-            calorieGoal={goals?.target_calories ?? DEFAULT_NUTRITION_GOALS.calories}
+            calorieGoal={goals?.target_calories ?? 0}
             protein={today?.total_protein ?? 0}
             proteinGoal={goals?.target_protein ?? 0}
             onTargetsSaved={handleTargetsSaved}
             className="shrink-0"
           />
 
+          {problem && (
+            <LoadFailed
+              message={problem}
+              onRetry={retry}
+              retrying={retrying}
+              // Without the day's list, this takes its place above the thumb zone.
+              className={cn('mt-3 short-phone:mt-1.5', !today && 'items-start max-md:flex-1')}
+            />
+          )}
+
           <HomeLogBar
             userId={userId}
             onLogged={handleLogged}
-            onSaved={handleQuickLogSaved}
-            showExamples={entryCount === 0}
+            // While the day cannot be shown, the bar itself has to confirm the entry.
+            onSaved={today ? handleQuickLogSaved : undefined}
+            showExamples={!!today && entryCount === 0}
             className="shrink-0 max-md:order-3 max-md:pt-2 md:mt-5"
           />
 
@@ -167,30 +205,34 @@ export function DashboardClient({
             />
           )}
 
-          <TodayOverview
-            userId={userId}
-            date={dashboardData?.date}
-            dietLogs={today?.diet_logs}
-            workoutLogs={today?.workout_logs}
-            kcalGoal={goals?.target_calories}
-            protein={today?.total_protein}
-            proteinGoal={goals?.target_protein}
-            carbs={today?.total_carbs}
-            carbsGoal={goals?.target_carbs}
-            fat={today?.total_fat}
-            fatGoal={goals?.target_fat}
-            markedIds={markedIds}
-            resultIds={resultIds}
-            onEdit={setEditing}
-            onDietChanged={refreshToday}
-            className={cn('max-md:order-1 max-md:flex-1 md:mt-8', !showResult && 'max-md:mt-5 short-phone:mt-3')}
-          />
+          {today && (
+            <TodayOverview
+              userId={userId}
+              date={dashboardData?.date}
+              dietLogs={today.diet_logs}
+              workoutLogs={today.workout_logs}
+              kcalGoal={goals ? goals.target_calories : null}
+              protein={today.total_protein}
+              proteinGoal={goals ? goals.target_protein : null}
+              carbs={today.total_carbs}
+              carbsGoal={goals ? goals.target_carbs : null}
+              fat={today.total_fat}
+              fatGoal={goals ? goals.target_fat : null}
+              markedIds={markedIds}
+              resultIds={resultIds}
+              onEdit={setEditing}
+              onDietChanged={refreshToday}
+              className={cn('max-md:order-1 max-md:flex-1 md:mt-8', !showResult && 'max-md:mt-5 short-phone:mt-3')}
+            />
+          )}
         </div>
 
         <aside className="contents md:flex md:flex-col md:gap-8 lg:border-l lg:border-border lg:pl-8">
           {/* Today's slice of the active plan, or a way to create one. */}
           <HomePlanSection
             info={dashboardData?.todayWorkout ?? null}
+            onRetry={planFailed ? retry : undefined}
+            retrying={retrying}
             currentPlan={dashboardData?.currentPlan}
             todayWorkoutLogs={today?.workout_logs}
             userId={userId}
@@ -198,7 +240,12 @@ export function DashboardClient({
             className={cn('shrink-0 max-md:order-2', showResult && 'max-md:hidden')}
           />
           {/* Secondary, so not on phones: Record has the week, and Coach is a tab. */}
-          <WeeklyActivity data={dashboardData?.weeklyTrend} className="max-md:hidden" />
+          <WeeklyActivity
+            data={dashboardData?.weeklyTrend}
+            onRetry={!dashboardData || failed.includes('week') ? retry : undefined}
+            retrying={retrying}
+            className="max-md:hidden"
+          />
           <CoachAskBar className="max-md:hidden" />
         </aside>
 

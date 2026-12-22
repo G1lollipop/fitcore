@@ -7,6 +7,7 @@ export interface DayHeadlineInput {
   /** Meals and workouts logged today. */
   entryCount: number
   calories: number
+  /** 0 means it is not known. */
   calorieGoal: number
   protein: number
   /** 0 or missing means the user has no protein target. */
@@ -37,14 +38,16 @@ export function dayHeadline(input: DayHeadlineInput): string {
     return 'Nothing logged yet. Add what you remember.'
   }
 
-  const left = Math.round(calorieGoal - calories)
   const proteinLeft = Math.round(proteinGoal - protein)
   const proteinPart =
     proteinGoal <= 0 ? null : proteinLeft > 0 ? `${n(proteinLeft)} g of protein to go.` : 'Protein is covered.'
 
+  if (calorieGoal <= 0) return join(`${n(calories)} calories so far.`, proteinPart)
+
+  const left = Math.round(calorieGoal - calories)
   if (left < 0) return join(`${n(-left)} calories over today.`, proteinPart)
 
-  const share = calorieGoal > 0 ? calories / calorieGoal : 0
+  const share = calories / calorieGoal
   if (share >= NEARLY_FULL) return join('Calories are about full.', proteinPart)
 
   const dayShare = Math.min(1, Math.max(0, (nowMinutes - EATING_START) / (EATING_END - EATING_START)))

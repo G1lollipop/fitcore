@@ -1,22 +1,33 @@
 'use client'
 
 import type { WeeklyTrendData } from '@/app/actions/types'
+import { LoadFailed } from '@/components/ui/load-failed'
 import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
 import { weekdayIndex } from '@/lib/utils/date'
 
 interface WeeklyActivityProps {
   data?: WeeklyTrendData
+  /** Set when the week could not be read: reads it again. */
+  onRetry?: () => void
+  retrying?: boolean
   className?: string
 }
 
 const kcal = (value: number) => Math.round(value).toLocaleString('en-US')
 
 /** Calories eaten per day this week, today in ink, with the week's totals. */
-export function WeeklyActivity({ data, className }: WeeklyActivityProps) {
+export function WeeklyActivity({ data, onRetry, retrying, className }: WeeklyActivityProps) {
   const t = useT()
   const text = t.dashboard.weeklyTrend
-  if (!data) return null
+  if (!data) {
+    return onRetry ? (
+      <section className={className}>
+        <h2 className="text-lg font-extrabold">{text.title}</h2>
+        <LoadFailed message={t.common.loadFailed.week} onRetry={onRetry} retrying={retrying} />
+      </section>
+    ) : null
+  }
 
   const peak = Math.max(1, ...data.days.map((day) => day.kcalIntake))
   const eaten = data.days.reduce((sum, day) => sum + day.kcalIntake, 0)

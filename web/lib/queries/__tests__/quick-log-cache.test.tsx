@@ -35,7 +35,7 @@ describe('mixed quick-log cache reconciliation', () => {
       }
     })
 
-    const today = client.getQueryData<DashboardData>(DASHBOARD_KEY)!.today
+    const today = client.getQueryData<DashboardData>(DASHBOARD_KEY)!.today!
     expect(today.total_calories).toBe(350)
     expect(today.calories_burned).toBe(120)
     expect(today.workout_duration).toBe(30)

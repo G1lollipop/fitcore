@@ -153,7 +153,7 @@ describe('Quick Log A4 safety and Ctrl+K immediate reconciliation', () => {
     expect(client.getQueryData<Record<string, NutritionDayData>>(nRangeKey)?.[today].dietLogs.map((d) => d.id)).toEqual(['f1'])
     expect(client.getQueryData<WorkoutLogItem[]>(workoutsKey(today))?.map((w) => w.id)).toEqual(['w1'])
     expect(client.getQueryData<Record<string, WorkoutLogItem[]>>(wRangeKey)?.[today].map((w) => w.id)).toEqual(['w1'])
-    expect(client.getQueryData<DashboardData>(DASHBOARD_KEY)?.today.total_calories).toBe(520)
+    expect(client.getQueryData<DashboardData>(DASHBOARD_KEY)?.today?.total_calories).toBe(520)
   })
 
   it.each([

@@ -3,7 +3,7 @@
 import { supabase } from '@/lib/supabaseClient';
 import { getUserIdOrNull } from '@/lib/auth/require-user';
 import { addDays, isDateStr } from '@/lib/utils/date';
-import { DEFAULT_NUTRITION_GOALS, goalsFromSettings, type NutritionGoals } from '@/lib/metrics/goals';
+import { goalsFromSettings, type GoalColumns, type NutritionGoals } from '@/lib/metrics/goals';
 import type { DietLogItem, WorkoutLogItem } from './types';
 
 /**
@@ -28,8 +28,21 @@ function daysInRange(startStr: string, endStr: string): string[] | null {
   return days;
 }
 
+/** Targets from a settings read; one that failed is not a user without targets. */
+function readGoals(res: {
+  data: Partial<GoalColumns> | null;
+  error: { message: string } | null;
+}): NutritionGoals | null {
+  if (res.error) {
+    console.error('[history] Could not read the targets:', res.error.message);
+    return null;
+  }
+  return goalsFromSettings(res.data);
+}
+
 export interface NutritionDayData {
-  goals: NutritionGoals;
+  /** `null`: could not be read. A user without targets gets the defaults. */
+  goals: NutritionGoals | null;
   dietLogs: DietLogItem[];
 }
 
@@ -38,11 +51,13 @@ export interface NutritionDayData {
  *
  * With the anon key removed from the browser, all data access flows through
  * here so the server can enforce ownership.
+ *
+ * `null` when the day could not be read; a day without entries is returned.
  */
-export async function getNutritionByDate(dateStr: string): Promise<NutritionDayData> {
+export async function getNutritionByDate(dateStr: string): Promise<NutritionDayData | null> {
   const userId = await getUserIdOrNull();
   if (!userId || !isDateStr(dateStr)) {
-    return { goals: { ...DEFAULT_NUTRITION_GOALS }, dietLogs: [] };
+    return null;
   }
 
   const [settingsRes, logsRes] = await Promise.all([
@@ -59,7 +74,11 @@ export async function getNutritionByDate(dateStr: string): Promise<NutritionDayD
       .order('logged_at', { ascending: true }),
   ]);
 
-  const goals = goalsFromSettings(settingsRes.data);
+  if (logsRes.error) {
+    console.error('[getNutritionByDate] Query failed:', logsRes.error.message);
+    return null;
+  }
+  const goals = readGoals(settingsRes);
 
   const dietLogs = (logsRes.data as DietLogItem[] | null) ?? [];
 
@@ -70,6 +89,8 @@ export async function getNutritionByDate(dateStr: string): Promise<NutritionDayD
  * Batch fetch nutrition for an inclusive date range. Used by the Record page to
  * preload the last 7 days in one round-trip so the trend charts and day-to-day
  * navigation are instant.
+ *
+ * `{}` when the range could not be read; otherwise every day in it is there.
  */
 export async function getNutritionRange(
   startStr: string,
@@ -97,7 +118,11 @@ export async function getNutritionRange(
       .order('logged_at', { ascending: true }),
   ]);
 
-  const goals = goalsFromSettings(settingsRes.data);
+  if (logsRes.error) {
+    console.error('[getNutritionRange] Query failed:', logsRes.error.message);
+    return {};
+  }
+  const goals = readGoals(settingsRes);
 
   const grouped: Record<string, NutritionDayData> = {};
   for (const row of (logsRes.data ?? []) as (DietLogItem & { date: string })[]) {
@@ -117,7 +142,7 @@ export async function getNutritionRange(
 
 /**
  * Workout logs grouped by date over an inclusive [start, end] range, scoped to
- * the signed-in user.
+ * the signed-in user. `{}` when the range could not be read.
  */
 export async function getWorkoutHistory(
   startStr: string,

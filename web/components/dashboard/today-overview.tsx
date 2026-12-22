@@ -2,7 +2,6 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
-import { getNutritionByDate } from '@/app/actions/history'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import { DayLine } from '@/components/dashboard/day-line'
 import { EntryRow, mergeEntries, type DayEntry } from '@/components/dashboard/entry-row'
@@ -12,6 +11,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { useT } from '@/lib/i18n/provider'
 import { DEFAULT_NUTRITION_GOALS } from '@/lib/metrics/goals'
 import { nutritionKey } from '@/lib/queries/history'
+import { readNutritionDay } from '@/lib/queries/history-reads'
 import { cn } from '@/lib/utils'
 import { getTodayDate, minutesOfDay } from '@/lib/utils/date'
 
@@ -21,13 +21,14 @@ interface TodayOverviewProps {
   date?: string
   dietLogs?: DietLogItem[]
   workoutLogs?: WorkoutLogItem[]
-  kcalGoal?: number
+  /** Goals are `null` when they could not be read. */
+  kcalGoal?: number | null
   protein?: number
-  proteinGoal?: number
+  proteinGoal?: number | null
   carbs?: number
-  carbsGoal?: number
+  carbsGoal?: number | null
   fat?: number
-  fatGoal?: number
+  fatGoal?: number | null
   /** Entries the AI estimated that the user has not checked yet. */
   markedIds?: ReadonlySet<string>
   onEdit?: (entry: DayEntry) => void
@@ -66,18 +67,21 @@ export function TodayOverview({
   // yesterday's because the page stayed open past midnight.
   const { data: day } = useQuery({
     queryKey: nutritionKey(today),
-    queryFn: () => getNutritionByDate(today),
+    queryFn: () => readNutritionDay(today),
     enabled: !!userId,
     staleTime: 60_000,
     initialData: () =>
       date === today
         ? {
-            goals: {
-              calories: kcalGoal,
-              protein: macros.proteinGoal ?? DEFAULT_NUTRITION_GOALS.protein,
-              carbs: macros.carbsGoal ?? DEFAULT_NUTRITION_GOALS.carbs,
-              fat: macros.fatGoal ?? DEFAULT_NUTRITION_GOALS.fat,
-            },
+            goals:
+              kcalGoal === null
+                ? null
+                : {
+                    calories: kcalGoal,
+                    protein: macros.proteinGoal ?? DEFAULT_NUTRITION_GOALS.protein,
+                    carbs: macros.carbsGoal ?? DEFAULT_NUTRITION_GOALS.carbs,
+                    fat: macros.fatGoal ?? DEFAULT_NUTRITION_GOALS.fat,
+                  },
             dietLogs,
           }
         : undefined,
@@ -97,7 +101,7 @@ export function TodayOverview({
             calories,
             minutes: minutesOfDay(logged_at),
           }))}
-          goal={kcalGoal}
+          goal={kcalGoal ?? 0}
         />
         <div className="mt-3 short-phone:mt-2 md:mt-5">
           <TodayMetrics {...macros} />

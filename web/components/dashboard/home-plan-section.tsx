@@ -21,11 +21,19 @@ import {
 } from '@/lib/training/session-state'
 import { getTodayDate } from '@/lib/utils/date'
 import { cn } from '@/lib/utils'
+import { LoadFailed } from '@/components/ui/load-failed'
 import { ActiveSessionBanner } from '@/components/dashboard/active-session-banner'
 
 interface HomePlanSectionProps {
   /** Today's workout slice from the dashboard payload (null → no active plan). */
   info: TodayWorkoutInfo
+  /**
+   * Set when the plan could not be read: reads it again. Without a plan to
+   * show, the section then says so instead of offering to create one, which
+   * would replace the plan the user may still have.
+   */
+  onRetry?: () => void
+  retrying?: boolean
   /** The whole active plan from the same payload, for the expanded sheet. */
   currentPlan?: CurrentPlan | null
   /** Today's logged workouts, to tell whether today's plan day is done. */
@@ -39,6 +47,7 @@ interface HomePlanSectionProps {
 /**
  * The single-plan surface on the home tab (folded in from the retired Plans tab).
  *
+ * - **Plan not read** → says so, with a way to try again.
  * - **No active plan** → a compact "create your plan" card: AI generate
  *   (auto-activates) with a manual-create fallback.
  * - **Has active plan** → the compact today slice ({@link TodayPlanCard}); tapping
@@ -50,6 +59,8 @@ interface HomePlanSectionProps {
  */
 export function HomePlanSection({
   info,
+  onRetry,
+  retrying,
   currentPlan = null,
   todayWorkoutLogs,
   userId,
@@ -141,6 +152,18 @@ export function HomePlanSection({
     },
     [refreshPlan, t, toast]
   )
+
+  // ── Not read → never offer a new plan ───────────────────────────────────
+  if (!info && onRetry) {
+    return (
+      <LoadFailed
+        message={t.common.loadFailed.plan}
+        onRetry={onRetry}
+        retrying={retrying}
+        className={cn('border-t-2 border-foreground py-2 lg:border-0 lg:py-0', className)}
+      />
+    )
+  }
 
   // ── No active plan → create surface ─────────────────────────────────────
   if (!info) {

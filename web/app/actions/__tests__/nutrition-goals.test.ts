@@ -106,7 +106,7 @@ describe('shared default nutrition goals behavior', () => {
       target_carbs: 300,
       target_fat: 80,
     })
-    expect((await getNutritionByDate('2026-07-07')).goals).toEqual(EXPECTED_DEFAULTS)
+    expect((await getNutritionByDate('2026-07-07'))!.goals).toEqual(EXPECTED_DEFAULTS)
     expect((await getNutritionRange('2026-07-07', '2026-07-07'))['2026-07-07'].goals).toEqual(
       EXPECTED_DEFAULTS
     )
@@ -129,7 +129,7 @@ describe('shared default nutrition goals behavior', () => {
       target_carbs: 0,
       target_fat: 0,
     })
-    expect((await getNutritionByDate('2026-07-07')).goals).toEqual({
+    expect((await getNutritionByDate('2026-07-07'))!.goals).toEqual({
       calories: 2200,
       protein: 0,
       carbs: 0,
@@ -159,7 +159,7 @@ describe('shared default nutrition goals behavior', () => {
       target_carbs: 300,
       target_fat: 0,
     })
-    expect((await getNutritionByDate('2026-07-07')).goals).toEqual({
+    expect((await getNutritionByDate('2026-07-07'))!.goals).toEqual({
       calories: 2500,
       protein: 0,
       carbs: 300,
@@ -190,7 +190,7 @@ describe('shared default nutrition goals behavior', () => {
       target_carbs: 300,
       target_fat: 0,
     })
-    expect((await getNutritionByDate('2026-07-07')).goals).toEqual({
+    expect((await getNutritionByDate('2026-07-07'))!.goals).toEqual({
       calories: 2100,
       protein: 180,
       carbs: 300,
@@ -219,7 +219,7 @@ describe('shared default nutrition goals behavior', () => {
       target_carbs: 240,
       target_fat: 80,
     })
-    expect((await getNutritionByDate('2026-07-07')).goals).toEqual({
+    expect((await getNutritionByDate('2026-07-07'))!.goals).toEqual({
       calories: 2500,
       protein: 0,
       carbs: 240,
@@ -233,26 +233,25 @@ describe('shared default nutrition goals behavior', () => {
     })
   })
 
-  it('returns defaults when user_settings query errors', async () => {
+  it('returns no targets, not the defaults, when they cannot be read', async () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     mocks.settingsError = { message: 'db unavailable' }
 
     const dash = await getDashboardData()
-    expect(dash?.goals).toEqual({
-      target_calories: 2500,
-      target_protein: 150,
-      target_carbs: 300,
-      target_fat: 80,
-    })
-    expect((await getNutritionByDate('2026-07-07')).goals).toEqual(EXPECTED_DEFAULTS)
+    expect(dash?.goals).toBeNull()
+    expect(dash?.failed).toEqual(['goals', 'plan'])
+    expect((await getNutritionByDate('2026-07-07'))!.goals).toBeNull()
+    expect((await getNutritionRange('2026-07-07', '2026-07-07'))['2026-07-07'].goals).toBeNull()
     errSpy.mockRestore()
+    warnSpy.mockRestore()
   })
 
-  it('returns defaults for signed-out or invalid date nutrition requests', async () => {
+  it('returns no day for signed-out or invalid date nutrition requests', async () => {
     mocks.userId.mockResolvedValue(null)
-    expect((await getNutritionByDate('2026-07-07')).goals).toEqual(EXPECTED_DEFAULTS)
+    expect(await getNutritionByDate('2026-07-07')).toBeNull()
     mocks.userId.mockResolvedValue('user-1')
-    expect((await getNutritionByDate('bad-date')).goals).toEqual(EXPECTED_DEFAULTS)
+    expect(await getNutritionByDate('bad-date')).toBeNull()
   })
 
   it('inserts 2500/150/300/80 when setCurrentPlan creates a missing user_settings row', async () => {

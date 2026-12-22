@@ -9,6 +9,17 @@ export const en = {
     cancel: 'Cancel',
     delete: 'Delete',
     kcal: 'kcal',
+    tryAgain: 'Try again',
+    /** A read that failed. Never shown for a day, plan or target that is really not there. */
+    loadFailed: {
+      today: 'Could not load today.',
+      todaySafe: 'What you logged is still saved.',
+      targets: 'Could not load your targets.',
+      plan: 'Could not load your plan.',
+      week: 'Could not load this week.',
+      meals: "Could not load today's meals.",
+      stale: 'Could not refresh. This may be out of date.',
+    },
   },
 
   auth: {
@@ -88,7 +99,6 @@ export const en = {
     addWorkout: 'Workout',
     empty: 'Nothing here yet. Add what you remember.',
     loadFailed: 'Could not load this day.',
-    retry: 'Try again',
   },
 
   nav: {
