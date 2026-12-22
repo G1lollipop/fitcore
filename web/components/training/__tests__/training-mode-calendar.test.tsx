@@ -27,7 +27,7 @@ vi.mock('@/app/actions/training', () => ({
 }))
 
 vi.mock('@/components/training/rest-timer', () => ({
-  RestTimer: ({ onSkip }: { onSkip: () => void }) => <button onClick={onSkip}>Skip</button>,
+  RestTimer: ({ onClose }: { onClose: () => void }) => <button onClick={onClose}>Skip</button>,
 }))
 
 vi.mock('@/lib/i18n/provider', async () => {
@@ -37,11 +37,10 @@ vi.mock('@/lib/i18n/provider', async () => {
       common: en.common,
       resilience: en.resilience,
       trainingHistory: en.trainingHistory,
+      restTimer: en.restTimer,
       training: {
         mode: {
-          back: 'Back',
-          exit: 'Exit',
-          discardConfirm: 'Discard workout progress?',
+          ...en.training.mode,
           saveFailed: 'Could not save your workout.',
           saveConflict: 'Already saved with different sets.',
         },

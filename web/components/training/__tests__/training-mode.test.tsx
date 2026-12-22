@@ -51,10 +51,9 @@ vi.mock('@/lib/utils/date', async (importOriginal) => ({
 }))
 
 vi.mock('@/components/training/rest-timer', () => ({
-  RestTimer: ({ onSkip, onComplete }: any) => (
+  RestTimer: ({ onClose }: any) => (
     <div data-testid="rest-timer">
-      <button onClick={onSkip}>Skip</button>
-      <button onClick={onComplete}>Complete</button>
+      <button onClick={onClose}>Skip</button>
     </div>
   ),
 }))
@@ -66,11 +65,10 @@ vi.mock('@/lib/i18n/provider', async () => {
       common: en.common,
       resilience: en.resilience,
       trainingHistory: en.trainingHistory,
+      restTimer: en.restTimer,
       training: {
         mode: {
-          back: 'Back',
-          exit: 'Exit',
-          discardConfirm: 'Discard workout progress?',
+          ...en.training.mode,
           saveFailed: 'Could not save your workout.',
           saveConflict: 'Already saved with different sets.',
         },
@@ -234,13 +232,13 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
     expect(scrollArea!.children.length).toBe(1)
   })
 
-  it('renders a Back button (minimize) and an Exit button (discard)', () => {
+  it('names both ways out: Minimize and Discard', () => {
     render(<TrainingMode {...baseProps} />)
-    expect(screen.getByText('Back')).toBeInTheDocument()
-    expect(screen.getByText('Exit')).toBeInTheDocument()
+    expect(screen.getByText('Minimize')).toBeInTheDocument()
+    expect(screen.getByText('Discard')).toBeInTheDocument()
   })
 
-  it('Back button calls onClose without clearing localStorage (minimize)', () => {
+  it('Minimize calls onClose without clearing localStorage', () => {
     const onClose = vi.fn()
     render(<TrainingMode {...baseProps} onClose={onClose} />)
 
@@ -249,13 +247,13 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
     const key = `fitcore-training-session:user-1:plan-1::${today}`
     expect(localStorage.getItem(key)).toBeTruthy()
 
-    screen.getByText('Back').click()
+    screen.getByText('Minimize').click()
     expect(onClose).toHaveBeenCalledTimes(1)
     // Session should STILL be in localStorage (minimize, not discard)
     expect(localStorage.getItem(key)).toBeTruthy()
   })
 
-  it('Exit button clears localStorage after confirm and calls onClose (discard)', async () => {
+  it('Discard clears localStorage after confirm and calls onClose', async () => {
     const onClose = vi.fn()
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
     render(<TrainingMode {...baseProps} onClose={onClose} />)
@@ -264,7 +262,7 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
     const key = `fitcore-training-session:user-1:plan-1::${today}`
     expect(localStorage.getItem(key)).toBeTruthy()
 
-    screen.getByText('Exit').click()
+    screen.getByText('Discard').click()
 
     await vi.waitFor(() => {
       expect(localStorage.getItem(key)).toBeNull()
@@ -274,7 +272,7 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
     confirmSpy.mockRestore()
   })
 
-  it('Exit button does NOT clear if user cancels confirm', () => {
+  it('Discard does NOT clear if user cancels confirm', () => {
     const onClose = vi.fn()
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
     render(<TrainingMode {...baseProps} onClose={onClose} />)
@@ -282,7 +280,7 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
     const today = getTodayDate()
     const key = `fitcore-training-session:user-1:plan-1::${today}`
 
-    screen.getByText('Exit').click()
+    screen.getByText('Discard').click()
     expect(localStorage.getItem(key)).toBeTruthy()
     expect(onClose).not.toHaveBeenCalled()
     confirmSpy.mockRestore()
@@ -459,7 +457,7 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
     logFirstExerciseSet(first.container, '60', '8')
     fireEvent.click(screen.getByText('Finish Training'))
 
-    // Back out while the save is in flight, resume, and log another set.
+    // Minimize while the save is in flight, resume, and log another set.
     first.unmount()
     const resumed = render(<TrainingMode {...baseProps} onFinish={onFinish} />)
     logFirstExerciseSet(resumed.container, '70', '10')
@@ -653,17 +651,17 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
       await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
     })
 
-    it('asks before Back throws away sets that are nowhere else', () => {
+    it('asks before Minimize throws away sets that are nowhere else', () => {
       vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse)
       const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
       const onClose = vi.fn()
       const { container } = render(<TrainingMode {...baseProps} onClose={onClose} />)
       logFirstExerciseSet(container, '60', '8')
 
-      fireEvent.click(screen.getByText('Back'))
+      fireEvent.click(screen.getByText('Minimize'))
       expect(onClose).not.toHaveBeenCalled()
       confirmSpy.mockReturnValue(true)
-      fireEvent.click(screen.getByText('Back'))
+      fireEvent.click(screen.getByText('Minimize'))
       expect(onClose).toHaveBeenCalledTimes(1)
     })
 
