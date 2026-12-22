@@ -27,7 +27,16 @@ vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: mocks.updateDietL
 vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: mocks.deleteDietLog }))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: vi.fn() }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: mocks.getDashboardData }))
-vi.mock('@/app/actions/history', () => ({ getNutritionByDate: async () => null }))
+vi.mock('@/app/actions/history', () => ({
+  getNutritionByDate: async () => ({
+    goals: { calories: 2000, protein: 150, carbs: 200, fat: 70 },
+    dietLogs: db.foods,
+  }),
+  getNutritionRange: async (_: string, end: string) => ({
+    [end]: { goals: { calories: 2000, protein: 150, carbs: 200, fat: 70 }, dietLogs: db.foods },
+  }),
+  getWorkoutHistory: async (_: string, end: string) => ({ [end]: [] }),
+}))
 vi.mock('@/app/actions/logWorkout', () => ({
   deleteWorkoutLog: vi.fn(),
   updateWorkoutLog: vi.fn(),
@@ -37,12 +46,29 @@ vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 vi.mock('@/components/layout/app-shell', async () => {
   const { MealPhotoProvider } = await import('@/components/log-form/meal-photo-context')
+  const { CoachProvider, useCoach } = await import('@/components/ai-chat/coach-context')
+  const CoachButton = () => {
+    const { open } = useCoach()
+    return <button onClick={() => open()}>open coach</button>
+  }
   return {
-    AppShell: ({ children, overlay }: { children: ReactNode; overlay: ReactNode }) => (
-      <MealPhotoProvider>
-        {children}
-        {overlay}
-      </MealPhotoProvider>
+    AppShell: ({
+      children,
+      overlay,
+      onNavChange,
+    }: {
+      children: ReactNode
+      overlay: ReactNode
+      onNavChange: (id: string) => void
+    }) => (
+      <CoachProvider>
+        <MealPhotoProvider>
+          <button onClick={() => onNavChange('nutrition')}>go to record</button>
+          <CoachButton />
+          {children}
+          {overlay}
+        </MealPhotoProvider>
+      </CoachProvider>
     ),
   }
 })
@@ -50,7 +76,6 @@ vi.mock('@/components/ai-chat/ai-chat-widget', () => ({ AIChatWidget: () => null
 vi.mock('@/components/dashboard/nutrition-targets-dialog', () => ({ NutritionTargetsDialog: () => null }))
 vi.mock('@/components/dashboard/home-plan-section', () => ({ HomePlanSection: () => null }))
 vi.mock('@/components/dashboard/coach-ask-bar', () => ({ CoachAskBar: () => null }))
-vi.mock('@/components/history/history-center', () => ({ HistoryCenter: () => null }))
 
 const text = en.dashboard.photoResult
 const parsed: ParsedMealPhoto = {
@@ -92,16 +117,25 @@ function dashboard(): DashboardData {
 const findPanel = () => screen.findByRole('region', { name: en.dashboard.result.title })
 const panel = () => screen.queryByRole('region', { name: en.dashboard.result.title })
 const inPanel = () => within(panel()!)
-const eaten = () => screen.getByTestId('calories-eaten').textContent
+// Record is kept beside Today, hidden, with a total and marks of its own.
+const todayPage = () => panel()?.parentElement ?? document.body
+const eaten = () => screen.getAllByTestId('calories-eaten')[0]!.textContent
 const row = (name: string) => inPanel().getByRole('button', { name: new RegExp(`^${name}`) })
 const portion = (n: number) => inPanel().getByRole('button', { name: text.portionAria(n) })
-const marks = () => [...document.querySelectorAll('mark')].map((mark) => mark.textContent)
+const marks = () => [...todayPage().querySelectorAll('mark')].map((mark) => mark.textContent)
 
-async function logPhoto(data: Partial<ParsedMealPhoto> = {}, caption = '') {
-  mocks.parseFoodFromPhoto.mockResolvedValue({ success: true, data: { ...parsed, ...data } })
+const bar = () => screen.getByLabelText<HTMLInputElement>(en.logForm.quick.homeTitle)
+const camera = (withNote = false) =>
+  screen.getByRole('button', {
+    name: withNote ? en.logForm.photo.note.cameraWithNote : en.logForm.photo.note.camera,
+  })
+
+async function open(note = '') {
   const user = userEvent.setup({ delay: null })
   const { container } = render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })}
+    >
       <DashboardClient userId="user-1" userName="Sam" initialDashboardData={dashboard()} />
     </QueryClientProvider>
   )
@@ -110,10 +144,37 @@ async function logPhoto(data: Partial<ParsedMealPhoto> = {}, caption = '') {
     expect(found).not.toBeNull()
     return found!
   })
-  await user.upload(input, new File(['x'], 'meal.jpg', { type: 'image/jpeg' }))
-  if (caption) await user.type(screen.getByLabelText(en.logForm.photo.send.caption), caption)
-  await user.click(screen.getByRole('button', { name: en.logForm.photo.send.submit }))
+  if (note) await user.type(bar(), note)
+  const pick = async () => {
+    await user.click(camera(!!bar().value))
+    await user.upload(input, new File(['x'], 'meal.jpg', { type: 'image/jpeg' }))
+  }
+  return { user, pick }
+}
+
+async function logPhoto(data: Partial<ParsedMealPhoto> = {}, note = '') {
+  mocks.parseFoodFromPhoto.mockResolvedValue({ success: true, data: { ...parsed, ...data } })
+  const { user, pick } = await open(note)
+  await pick()
   return user
+}
+
+/** The server's answer to the next call, when the test says so. */
+function hold(mock: ReturnType<typeof vi.fn>) {
+  const real = mock.getMockImplementation() as (...args: unknown[]) => unknown
+  let release!: () => void
+  mock.mockImplementationOnce(async (...args: unknown[]) => {
+    await new Promise<void>((resolve) => (release = resolve))
+    return real(...args)
+  })
+  return () => act(async () => release())
+}
+/** In an open food editor. */
+async function editTo(user: ReturnType<typeof userEvent.setup>, field: string, value: string) {
+  const input = await screen.findByLabelText(field)
+  await user.clear(input)
+  await user.type(input, value)
+  await user.click(screen.getByRole('button', { name: en.logForm.edit.save }))
 }
 
 beforeEach(() => {
@@ -285,7 +346,155 @@ describe('a meal photo on Today', () => {
     await user.click(screen.getByRole('button', { name: en.logForm.edit.save }))
     await waitFor(() => expect(inPanel().getByText('600')).toBeInTheDocument())
     expect(marks()).toEqual([])
-    expect(inPanel().queryByText(text.partHint)).not.toBeInTheDocument()
+    expect(inPanel().queryByText(text.partHint(2))).not.toBeInTheDocument()
+  })
+
+  describe.each([
+    [
+      'the result panel',
+      async (user: ReturnType<typeof userEvent.setup>) =>
+        user.click(inPanel().getByRole('button', { name: /Edit Chicken and rice/ })),
+    ],
+    [
+      'the "Today\'s meals" sheet',
+      async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.click(screen.getByRole('button', { name: /Today's meals/ }))
+        const sheet = await screen.findByRole('dialog')
+        await user.click(await within(sheet).findByRole('button', { name: /Edit Chicken/ }))
+      },
+    ],
+    [
+      'Record',
+      async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.click(screen.getByRole('button', { name: 'go to record' }))
+        const rows = await screen.findAllByRole('button', { name: /Edit Chicken/ })
+        await user.click(rows.at(-1)!)
+      },
+    ],
+  ])('a hand edit in %s', (_, openEditor) => {
+    it('is on screen at once, so no portion can bring the old values back', async () => {
+      const user = await logPhoto()
+      await findPanel()
+      const answer = hold(mocks.getDashboardData)
+      await openEditor(user)
+      await editTo(user, en.logForm.edit.calories, '600')
+      // The day has not been read again yet.
+      await waitFor(() => expect(eaten()).toBe('600 eaten'))
+      expect(screen.queryByText(text.partHint(2))).not.toBeInTheDocument()
+      await answer()
+      expect(db.foods[0]!.calories).toBe(600)
+    })
+
+    it('keeps a new name when a portion is changed before the day is read again', async () => {
+      const user = await logPhoto()
+      await findPanel()
+      const answer = hold(mocks.getDashboardData)
+      await openEditor(user)
+      await editTo(user, en.logForm.edit.foodName, 'Lunch')
+      await waitFor(() => expect(mocks.updateDietLog).toHaveBeenCalledTimes(1))
+      await waitFor(() => expect(within(document.body).queryByLabelText(en.logForm.edit.foodName)).toBeNull())
+      const riceRow = [...document.querySelectorAll('section li button')].find((b) =>
+        b.textContent!.startsWith('Rice')
+      )!
+      fireEvent.click(riceRow)
+      fireEvent.click(document.querySelector(`[aria-label="${text.portionAria(0.5)}"]`)!)
+      await waitFor(() => expect(db.foods[0]).toMatchObject({ food_name: 'Lunch', calories: 403 }))
+      await answer()
+    })
+
+    it('is saved after a portion still on its way, never before it', async () => {
+      const user = await logPhoto()
+      await findPanel()
+      const first = hold(mocks.updateDietLog)
+      await user.click(row('Rice'))
+      await user.click(portion(0.5))
+      await user.click(portion(2))
+      await openEditor(user)
+      await editTo(user, en.logForm.edit.calories, '600')
+      await first()
+      await waitFor(() => expect(mocks.updateDietLog).toHaveBeenCalledTimes(3))
+      await waitFor(() => expect(eaten()).toBe('600 eaten'))
+      expect(db.foods[0]!.calories).toBe(600)
+    })
+  })
+
+  describe('text in the log bar', () => {
+    const sentNotes = () =>
+      mocks.parseFoodFromPhoto.mock.calls.map(([fd]) => (fd as FormData).get('caption'))
+    const ok = { success: true, data: parsed }
+
+    it('goes with the photo, says so, and is cleared only once the photo is saved', async () => {
+      mocks.parseFoodFromPhoto.mockResolvedValue(ok)
+      const { user, pick } = await open('half the rice')
+      expect(screen.getByRole('status')).toHaveTextContent(en.logForm.photo.note.hint)
+      expect(bar()).toHaveAccessibleDescription(en.logForm.photo.note.hint)
+      const saved = hold(mocks.saveDietLog)
+      await pick()
+      await waitFor(() => expect(mocks.saveDietLog).toHaveBeenCalled())
+      expect(sentNotes()).toEqual(['half the rice'])
+      expect(bar()).toHaveValue('half the rice')
+      expect(screen.getByText(en.logForm.photo.note.inUse)).toBeInTheDocument()
+      // Enter must not log the same words as a second entry.
+      await user.type(bar(), '{Enter}')
+      expect(bar()).toHaveValue('half the rice')
+      await saved()
+      await findPanel()
+      expect(bar()).toHaveValue('')
+      expect(inPanel().getByText('“half the rice”')).toBeInTheDocument()
+    })
+
+    it('stays after a failure, and Retry sends it again', async () => {
+      mocks.parseFoodFromPhoto
+        .mockResolvedValueOnce({ success: false, error: 'AI_UNAVAILABLE' })
+        .mockResolvedValue(ok)
+      const { pick } = await open('half the rice')
+      await pick()
+      await waitFor(() => expect(mocks.toast).toHaveBeenCalledTimes(2))
+      expect(bar()).toHaveValue('half the rice')
+      expect(screen.getByText(en.logForm.photo.note.hint)).toBeInTheDocument()
+      await act(async () => mocks.toast.mock.lastCall![0].action.props.onClick())
+      await findPanel()
+      expect(sentNotes()).toEqual(['half the rice', 'half the rice'])
+      expect(bar()).toHaveValue('')
+    })
+
+    it('stays when the review is cancelled', async () => {
+      mocks.parseFoodFromPhoto.mockResolvedValue({ ...ok, data: { ...parsed, confidence: 0.4 } })
+      const { user, pick } = await open('half the rice')
+      await pick()
+      await user.click(await screen.findByRole('button', { name: en.logForm.photo.cancel }))
+      expect(bar()).toHaveValue('half the rice')
+      expect(screen.getByText(en.logForm.photo.note.hint)).toBeInTheDocument()
+      expect(db.foods).toEqual([])
+    })
+
+    it('is not touched when it was changed in the meantime', async () => {
+      mocks.parseFoodFromPhoto.mockResolvedValue(ok)
+      const { user, pick } = await open('half the rice')
+      const saved = hold(mocks.saveDietLog)
+      await pick()
+      await waitFor(() => expect(mocks.saveDietLog).toHaveBeenCalled())
+      await user.clear(bar())
+      await user.type(bar(), 'an apple')
+      await saved()
+      await findPanel()
+      expect(bar()).toHaveValue('an apple')
+    })
+  })
+
+  it.each(['open coach', 'go to record'])('confirms with a message when Today is out of sight (%s)', async (away) => {
+    mocks.parseFoodFromPhoto.mockResolvedValue({ success: true, data: parsed })
+    const { user, pick } = await open()
+    const saved = hold(mocks.saveDietLog)
+    await pick()
+    await waitFor(() => expect(mocks.saveDietLog).toHaveBeenCalled())
+    await user.click(screen.getByRole('button', { name: away }))
+    await saved()
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: en.logForm.photo.logged })
+      )
+    )
   })
 
   it('asks first when unsure, and what the user confirmed is not marked', async () => {

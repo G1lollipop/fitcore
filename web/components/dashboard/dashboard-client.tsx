@@ -19,7 +19,7 @@ import { LoadFailed } from '@/components/ui/load-failed'
 import { useDashboardActions, useDashboardData } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
 import { useLogChanges } from '@/lib/queries/log-changes'
-import type { DashboardData, DietLogItem } from '@/app/actions/types'
+import type { DashboardData, DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
@@ -76,7 +76,7 @@ export function DashboardClient({
     isFetching: retrying,
     refetch,
   } = useDashboardData(initialDashboardData)
-  const { refreshToday, handleLogged, handleDayChanged, handleTargetsSaved } = useLogChanges()
+  const { refreshToday, showEditedFood, handleLogged, handleDayChanged, handleTargetsSaved } = useLogChanges()
 
   const displayName = userName || t.greeting.defaultUserName
 
@@ -158,8 +158,11 @@ export function DashboardClient({
   )
   const entryCount = (today?.diet_logs.length ?? 0) + (today?.workout_logs.length ?? 0)
 
-  const handleEdited = () => {
-    if (editing) unmark([editing.log.id])
+  /** An entry was edited (then `saved` is what it is now) or deleted. */
+  const handleEdited = (saved?: DietLogItem | WorkoutLogItem) => {
+    if (saved && 'food_name' in saved) showEditedFood(saved)
+    const id = saved?.id ?? editing?.log.id
+    if (id) unmark([id])
     refreshToday()
   }
 
@@ -258,7 +261,7 @@ export function DashboardClient({
               markedIds={markedIds}
               resultIds={resultIds}
               onEdit={setEditing}
-              onDietChanged={refreshToday}
+              onDietChanged={handleEdited}
               className={cn(
                 'max-md:order-1 max-md:flex-1 md:mt-8',
                 !showResult && 'max-md:mt-5 short-phone:mt-3',

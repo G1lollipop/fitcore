@@ -20,7 +20,8 @@ import { useT } from '@/lib/i18n/provider';
 import { tError } from '@/lib/i18n';
 import { parseFoodFromPhoto, type ParsedMealPhoto } from '@/app/actions/parseFoodFromPhoto';
 import { saveDietLog } from '@/app/actions/saveDietLog';
-import { useMealPhoto } from './meal-photo-context';
+import { useCoach } from '@/components/ai-chat/coach-context';
+import { useMealPhoto, type NoteSource } from './meal-photo-context';
 import type { DietLogItem } from '@/app/actions/types';
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events';
 import { ActionError } from '@/lib/errors';
@@ -80,13 +81,14 @@ type EditedFields = Pick<ParsedMealPhoto, 'food_name' | 'calories' | 'protein' |
 type Review = {
   parsed: ParsedMealPhoto;
   edited: EditedFields;
+  photo: Photo;
   previewUrl: string;
   startedAt: number;
   reviewOpenedAt: number;
 };
 
 /** A photo on its way to the AI. Retry sends the same one again. */
-type Photo = { file: File; caption: string; compressed?: Blob };
+type Photo = { file: File; note: string; source?: NoteSource; compressed?: Blob };
 
 async function compressImage(
   file: File,
@@ -116,42 +118,39 @@ async function compressImage(
  * Meal-photo upload:
  *
  *   camera button (home Quick Log bar) → file picker
- *     ↓
- *   the photo with an optional caption → "Log photo"
- *     ↓ (the dialog closes; the rest runs in the background)
- *   "Recognizing…" toast, up until there is an answer
+ *     ↓ (immediate, no dialog; text in the log bar goes along as a note)
+ *   "Recognizing…" toast with the photo, up until there is an answer
  *   ┌─ sure of believable numbers → saved, and shown on Today to be checked like a typed line
  *   ├─ otherwise → the review dialog opens; nothing is saved before it is confirmed
  *   └─ failure → toast w/ "Retry", which reuses the photo (or, if it was read, only saves again)
  */
 export function MealPhotoUpload({ onSaved }: Props) {
   const t = useT();
-  const { registerOpener } = useMealPhoto();
-  /** Picked, but not sent yet. */
-  const [picked, setPicked] = useState<{ file: File; previewUrl: string } | null>(null);
-  const [caption, setCaption] = useState('');
+  const { registerOpener, setNoteInUse } = useMealPhoto();
+  const { isOpen: coachOpen } = useCoach();
   // Unsure results wait their turn: a second photo must not replace the first.
   const [reviews, setReviews] = useState<Review[]>([]);
   const editing = reviews[0] ?? null;
   const edited = editing?.edited ?? null;
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const sendRef = useRef<HTMLButtonElement>(null);
+  const noteSource = useRef<NoteSource | undefined>(undefined);
   const { toast } = useToast();
   const lastFailure = useRef<{ dismiss: () => void } | null>(null);
   // An answer arrives seconds after the photo was sent; what the page shows may
   // have changed by then.
-  const onSavedRef = useRef(onSaved);
+  const page = useRef({ onSaved, coachOpen });
   useEffect(() => {
-    onSavedRef.current = onSaved;
-  }, [onSaved]);
+    page.current = { onSaved, coachOpen };
+  }, [onSaved, coachOpen]);
 
   const openReview = useCallback(
-    (parsed: ParsedMealPhoto, previewUrl: string, startedAt: number) => {
+    (parsed: ParsedMealPhoto, photo: Photo, previewUrl: string, startedAt: number) => {
       const { food_name, calories, protein, carbs, fat } = parsed;
       const review: Review = {
         parsed,
         edited: { food_name, calories, protein, carbs, fat },
+        photo,
         previewUrl,
         startedAt,
         reviewOpenedAt: performance.now(),
@@ -164,6 +163,7 @@ export function MealPhotoUpload({ onSaved }: Props) {
   const closeReview = useCallback((reason: 'cancelled' | 'saved' = 'cancelled') => {
     if (editing) {
       URL.revokeObjectURL(editing.previewUrl);
+      setNoteInUse(editing.photo, null);
       if (reason === 'cancelled') {
         trackLoggingEvent('FitCore Logging Review Cancelled', {
           source: 'photo',
@@ -176,7 +176,7 @@ export function MealPhotoUpload({ onSaved }: Props) {
       next ? [{ ...next, reviewOpenedAt: performance.now() }, ...rest] : []
     );
     setSaving(false);
-  }, [editing]);
+  }, [editing, setNoteInUse]);
 
   /** A failure that can be retried stays up until the user retries, closes it or picks another photo. */
   const showFailure = useCallback(
@@ -196,24 +196,33 @@ export function MealPhotoUpload({ onSaved }: Props) {
     [toast, t]
   );
 
-  const confirmSaved = useCallback(
-    (log: DietLogItem) =>
-      void toast({
+  /** The meal is stored: show it, and free the log bar of the note it was sent with. */
+  const finish = useCallback(
+    (log: DietLogItem, photo: Photo, result?: PhotoResult) => {
+      if (photo.note) photo.source?.onUsed(photo.note);
+      setNoteInUse(photo, null);
+      const { onSaved, coachOpen } = page.current;
+      // The coach covers the page, so what appears on it is not a confirmation.
+      if (onSaved?.(log, result) && !coachOpen) return;
+      toast({
         title: t.logForm.photo.logged,
         description: t.logForm.photo.loggedDesc(log.food_name, log.calories),
-      }),
-    [toast, t]
+      });
+    },
+    [setNoteInUse, toast, t]
   );
 
   /** Save a confident result, then hand it over to be checked. Takes over the preview URL. */
   const saveParsed = useCallback(
     async function save(
       parsed: ParsedMealPhoto,
+      photo: Photo,
       previewUrl: string,
-      caption: string,
       startedAt: number
     ) {
+      setNoteInUse(photo, photo.note);
       const fail = (description: string | undefined) => {
+        setNoteInUse(photo, null);
         trackLoggingEvent('FitCore Logging Failed', {
           source: 'photo',
           entry_point: 'meal_photo',
@@ -223,7 +232,7 @@ export function MealPhotoUpload({ onSaved }: Props) {
         // The photo has been read: Retry saves that result under the same id.
         showFailure(t.logForm.photo.saveFailed, description, () => {
           trackLoggingEvent('FitCore Logging Attempt', { source: 'photo', entry_point: 'meal_photo' });
-          void save(parsed, previewUrl, caption, performance.now());
+          void save(parsed, photo, previewUrl, performance.now());
         });
       };
 
@@ -248,48 +257,63 @@ export function MealPhotoUpload({ onSaved }: Props) {
         elapsed_ms: elapsedLoggingMs(startedAt),
         item_count: 1,
       });
-      const photo: PhotoResult = {
+      finish(saved, photo, {
         previewUrl,
-        caption,
+        caption: photo.note,
         foodName: saved.food_name,
         parts: parsed.parts,
         fromLabel: parsed.fromLabel,
         notes: parsed.notes,
-      };
-      if (!onSavedRef.current?.(saved, photo)) confirmSaved(saved);
+      });
     },
-    [confirmSaved, showFailure, t]
+    [finish, setNoteInUse, showFailure, t]
   );
 
   /** Background pipeline: read the photo, then save the result or have the user review it. */
   const processPhoto = useCallback(
     async function run(sent: Photo) {
       const startedAt = performance.now();
+      const previewUrl = URL.createObjectURL(sent.file);
+      setNoteInUse(sent, sent.note);
       trackLoggingEvent('FitCore Logging Attempt', {
         source: 'photo',
         entry_point: 'meal_photo',
       });
-      const fail = (reason: 'parse_failed' | 'processing_failed') =>
+      const fail = (reason: 'parse_failed' | 'processing_failed') => {
+        URL.revokeObjectURL(previewUrl);
+        setNoteInUse(sent, null);
         trackLoggingEvent('FitCore Logging Failed', {
           source: 'photo',
           entry_point: 'meal_photo',
           failure_reason: reason,
           elapsed_ms: elapsedLoggingMs(startedAt),
         });
+      };
       const retry = () => void run(sent);
       const loading = toast({
         title: t.logForm.photo.recognizing,
-        description: t.logForm.photo.recognizingDesc,
+        description: (
+          <span className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={previewUrl}
+              alt={t.dashboard.photoResult.photoAlt}
+              className="size-14 shrink-0 rounded-lg object-cover"
+            />
+            <span className="line-clamp-3 min-w-0 wrap-anywhere">
+              {sent.note ? `“${sent.note}”` : t.logForm.photo.recognizingDesc}
+            </span>
+          </span>
+        ),
         duration: Infinity,
       });
 
       let parsed: ParsedMealPhoto;
-      let photo: Blob;
       try {
-        photo = sent.compressed ??= await compressImage(sent.file);
+        sent.compressed ??= await compressImage(sent.file);
         const fd = new FormData();
-        fd.append('photo', photo, 'meal.jpg');
-        if (sent.caption) fd.append('caption', sent.caption);
+        fd.append('photo', sent.compressed, 'meal.jpg');
+        if (sent.note) fd.append('caption', sent.note);
         const result = await parseFoodFromPhoto(fd);
         loading.dismiss();
 
@@ -315,10 +339,9 @@ export function MealPhotoUpload({ onSaved }: Props) {
         return;
       }
 
-      const previewUrl = URL.createObjectURL(photo);
       const sure = parsed.confidence >= HIGH_CONFIDENCE_THRESHOLD;
       if (sure && parsed.problems.length === 0) {
-        await saveParsed(parsed, previewUrl, sent.caption, startedAt);
+        await saveParsed(parsed, sent, previewUrl, startedAt);
         return;
       }
       trackLoggingEvent('FitCore Logging Review Required', {
@@ -327,9 +350,9 @@ export function MealPhotoUpload({ onSaved }: Props) {
         confidence_band: sure ? 'high' : 'low',
         elapsed_ms: elapsedLoggingMs(startedAt),
       });
-      openReview(parsed, previewUrl, startedAt);
+      openReview(parsed, sent, previewUrl, startedAt);
     },
-    [toast, showFailure, saveParsed, openReview, t]
+    [toast, showFailure, saveParsed, openReview, setNoteInUse, t]
   );
 
   const onFileSelected = useCallback(
@@ -338,30 +361,19 @@ export function MealPhotoUpload({ onSaved }: Props) {
       // Reset so picking the same file twice still fires onChange.
       if (fileInputRef.current) fileInputRef.current.value = '';
       if (!file) return;
-      setCaption('');
-      setPicked({ file, previewUrl: URL.createObjectURL(file) });
+      lastFailure.current?.dismiss();
+      const source = noteSource.current;
+      void processPhoto({ file, note: source?.read() ?? '', source });
     },
-    []
+    [processPhoto]
   );
-
-  const closePicked = () => {
-    if (picked) URL.revokeObjectURL(picked.previewUrl);
-    setPicked(null);
-  };
-
-  const onSend = (e: React.FormEvent) => {
-    e.preventDefault();
-    // React events bubble through the portal; no form on the page may see this one.
-    e.stopPropagation();
-    if (!picked) return;
-    lastFailure.current?.dismiss();
-    void processPhoto({ file: picked.file, caption: caption.trim() });
-    closePicked();
-  };
 
   // Expose the picker so the home Quick Log bar's camera button can open it.
   useEffect(() => {
-    registerOpener(() => fileInputRef.current?.click());
+    registerOpener((note) => {
+      noteSource.current = note;
+      fileInputRef.current?.click();
+    });
     return () => registerOpener(null);
   }, [registerOpener]);
 
@@ -423,7 +435,7 @@ export function MealPhotoUpload({ onSaved }: Props) {
       });
 
       const saved = result.data ?? next;
-      if (!onSavedRef.current?.(saved)) confirmSaved(saved);
+      finish(saved, editing.photo);
       closeReview('saved');
     } catch (err) {
       if (!persisted) {
@@ -442,7 +454,7 @@ export function MealPhotoUpload({ onSaved }: Props) {
         variant: 'destructive',
       });
     }
-  }, [editing, edited, confirmSaved, toast, closeReview, t]);
+  }, [editing, edited, finish, toast, closeReview, t]);
 
   const setField = <K extends keyof EditedFields>(key: K, value: EditedFields[K]) => {
     setReviews(([head, ...rest]) =>
@@ -461,55 +473,8 @@ export function MealPhotoUpload({ onSaved }: Props) {
         className="hidden"
       />
 
-      <Dialog open={picked !== null} onOpenChange={(next) => !next && closePicked()}>
-        <DialogContent
-          className="sm:max-w-md"
-          // Ready to send, and no keyboard over the photo on a phone.
-          onOpenAutoFocus={(e) => {
-            e.preventDefault();
-            sendRef.current?.focus();
-          }}
-          // A stray tap must not lose a photo just taken.
-          onInteractOutside={(e) => e.preventDefault()}
-        >
-          <DialogHeader>
-            <DialogTitle>{t.logForm.photo.send.title}</DialogTitle>
-            <DialogDescription>{t.logForm.photo.send.desc}</DialogDescription>
-          </DialogHeader>
-          {picked && (
-            <form id="meal-photo-form" onSubmit={onSend} className="space-y-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={picked.previewUrl}
-                alt={t.logForm.photo.send.photoAlt}
-                className="max-h-56 w-full rounded-lg object-cover"
-              />
-              <Field label={t.logForm.photo.send.caption}>
-                <Input
-                  value={caption}
-                  onChange={(e) => setCaption(e.target.value)}
-                  placeholder={t.logForm.photo.send.captionPlaceholder}
-                  maxLength={200}
-                  enterKeyHint="send"
-                  autoComplete="off"
-                />
-              </Field>
-            </form>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={closePicked}>
-              {t.logForm.photo.cancel}
-            </Button>
-            <Button ref={sendRef} type="submit" form="meal-photo-form">
-              {t.logForm.photo.send.submit}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       <Dialog
-        // One at a time: a photo about to be sent goes before a result to review.
-        open={editing !== null && picked === null}
+        open={editing !== null}
         onOpenChange={(next) => {
           if (!next && !saving) closeReview();
         }}

@@ -2,6 +2,7 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ParsedMealPhoto } from '@/app/actions/parseFoodFromPhoto'
+import { CoachProvider } from '@/components/ai-chat/coach-context'
 import { Toaster } from '@/components/ui/toaster'
 import { toast, useToast } from '@/hooks/use-toast'
 import { en } from '@/lib/i18n/dictionaries/en'
@@ -45,10 +46,12 @@ function pendingAnswer() {
 
 function Page() {
   return (
-    <MealPhotoProvider>
-      <MealPhotoUpload userId="user-1" />
-      <Toaster />
-    </MealPhotoProvider>
+    <CoachProvider>
+      <MealPhotoProvider>
+        <MealPhotoUpload userId="user-1" />
+        <Toaster />
+      </MealPhotoProvider>
+    </CoachProvider>
   )
 }
 
@@ -56,14 +59,9 @@ function open() {
   const { container } = render(<Page />)
   const user = userEvent.setup({ delay: null, advanceTimers: vi.advanceTimersByTime })
   const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
-  const choose = (name = 'lunch.jpg') =>
+  const pick = (name = 'lunch.jpg') =>
     user.upload(input, new File([name], name, { type: 'image/jpeg' }))
-  const send = () => user.click(screen.getByRole('button', { name: text.send.submit }))
-  const pick = async (name?: string) => {
-    await choose(name)
-    await send()
-  }
-  return { user, input, choose, send, pick }
+  return { user, input, pick }
 }
 
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
@@ -118,7 +116,7 @@ describe('logging a meal photo', () => {
     parseFoodFromPhoto
       .mockResolvedValueOnce(read('Stew', 0.4))
       .mockResolvedValueOnce(read('Curry', 0.4))
-    const { user, input, pick, send } = open()
+    const { user, input, pick } = open()
     await pick()
     expect(await foodName()).toHaveValue('Stew')
     // The first dialog is still open when the second answer arrives.
@@ -129,9 +127,6 @@ describe('logging a meal photo', () => {
       })
       input.dispatchEvent(new Event('change', { bubbles: true }))
     })
-    // The photo about to be sent goes first; the review waits behind it.
-    expect(screen.queryByLabelText(text.foodName)).not.toBeInTheDocument()
-    await send()
     await waitFor(() => expect(parseFoodFromPhoto).toHaveBeenCalledTimes(2))
     expect(await foodName()).toHaveValue('Stew')
 
@@ -197,29 +192,15 @@ describe('logging a meal photo', () => {
     expect(screen.queryByRole('button', { name: text.retry })).not.toBeInTheDocument()
   })
 
-  it('sends nothing before "Log photo", and nothing at all after Cancel', async () => {
-    const { user, choose } = open()
-    await choose()
-    expect(screen.getByAltText(text.send.photoAlt)).toBeInTheDocument()
-    expect(parseFoodFromPhoto).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: text.cancel }))
-    expect(screen.queryByAltText(text.send.photoAlt)).not.toBeInTheDocument()
-    expect(parseFoodFromPhoto).not.toHaveBeenCalled()
-  })
-
-  it('sends the note with the photo in the one AI call, again on Retry, and not with the next photo', async () => {
-    parseFoodFromPhoto
-      .mockResolvedValueOnce({ success: false, error: 'AI_UNAVAILABLE' })
-      .mockResolvedValue(read('Rice bowl', 0.9))
-    const { user, choose, pick } = open()
-    await choose()
-    await user.type(screen.getByLabelText(text.send.caption), ' half the rice {Enter}')
-    await user.click(await screen.findByRole('button', { name: text.retry }))
-    expect(await screen.findByText(text.logged)).toBeInTheDocument()
+  it('reads a photo as soon as it is picked, and shows it until there is an answer', async () => {
+    const answer = pendingAnswer()
+    const { pick } = open()
     await pick()
-    await waitFor(() => expect(parseFoodFromPhoto).toHaveBeenCalledTimes(3))
-    const captions = parseFoodFromPhoto.mock.calls.map(([fd]) => (fd as FormData).get('caption'))
-    expect(captions).toEqual(['half the rice', 'half the rice', null])
+    await waitFor(() => expect(parseFoodFromPhoto).toHaveBeenCalledTimes(1))
+    expect(screen.getByAltText(en.dashboard.photoResult.photoAlt)).toBeInTheDocument()
+    expect((parseFoodFromPhoto.mock.calls[0]![0] as FormData).has('caption')).toBe(false)
+    await answer(read('Rice bowl', 0.9))
+    await waitFor(() => expect(screen.queryByText(text.recognizing)).not.toBeInTheDocument())
   })
 
   it.each([

@@ -198,7 +198,7 @@ export const en = {
       fromLabel: 'Read from the printed label',
       photoAlt: 'Your meal',
       parts: 'What the AI saw',
-      partHint: 'Tap a food to change how much you had.',
+      partHint: (foods: number) => `${foods} foods. Tap one to change how much you had.`,
       wholeHint: 'How much did you have?',
       portionOf: (name: string) => `Portion of ${name}`,
       portions: { 0.5: '½', 1: '1', 1.5: '1½', 2: '2' } as Record<number, string>,
@@ -446,21 +446,19 @@ export const en = {
       fat: 'Fat (g)',
       cancel: 'Cancel',
       saveToToday: 'Save to today',
-      /** The photo before it is sent. */
-      send: {
-        title: 'Log this meal',
-        desc: 'Add a note if the photo does not show everything.',
-        photoAlt: 'The photo you picked',
-        caption: 'Note (optional)',
-        captionPlaceholder: 'e.g. half the rice',
-        submit: 'Log photo',
+      /** The text in the log bar goes with the photo. */
+      note: {
+        camera: 'Add meal photo',
+        cameraWithNote: 'Add meal photo, with your text as its note',
+        hint: 'The camera sends this text along with your photo.',
+        inUse: 'Sent with your photo. Clears once it is saved.',
       },
       /** Why numbers have to be checked before they are saved. */
       check: {
         reason: (problems: readonly string[]) =>
           problems.includes('mismatch')
-            ? 'The calories do not match the protein, carbs and fat. Correct them before saving.'
-            : `The AI gave no believable number for ${problems.join(', ')}. Correct it before saving.`,
+            ? 'The calories do not match the protein, carbs and fat. Check them before saving.'
+            : `The AI gave no believable number for ${problems.join(', ')}. Check before saving.`,
       },
     },
   },

@@ -17,7 +17,8 @@ import { MEAL_ORDER, groupByMealSlot } from '@/lib/utils/meal-slot'
 interface MealTimelineProps {
   logs: DietLogItem[]
   userId?: string
-  onChange?: () => void
+  /** An entry was deleted, or edited: then `saved` is the entry as it is now. */
+  onChange?: (saved?: DietLogItem) => void
   className?: string
 }
 

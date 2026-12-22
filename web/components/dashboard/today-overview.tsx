@@ -33,7 +33,7 @@ interface TodayOverviewProps {
   markedIds?: ReadonlySet<string>
   onEdit?: (entry: DayEntry) => void
   /** Reconcile Today after an edit or delete in the "Today's meals" sheet. */
-  onDietChanged?: () => void
+  onDietChanged?: (saved?: DietLogItem) => void
   /**
    * Entries the Quick Log result above is already showing. They are left out of
    * the list, and phones drop the chart to make room for the result.

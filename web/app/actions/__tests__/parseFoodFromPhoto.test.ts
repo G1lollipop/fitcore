@@ -82,10 +82,10 @@ describe('parseFoodFromPhoto', () => {
     await send(reply, '  ')
     expect(prompts()).toHaveLength(1)
     mocks.generate.mockClear()
-    await send(reply, ` half the "rice" ${'x'.repeat(500)}`)
+    await send(reply, ` half the "rice" ${'x'.repeat(5000)}`)
     expect(prompts()).toHaveLength(2)
     expect(prompts()[1]).toContain('half the \\"rice\\"')
-    expect((prompts()[1] as string).length).toBeLessThan(400)
+    expect((prompts()[1] as string).length).toBeLessThan(700)
   })
 
   it('keeps the printed values of a label exactly, and says where they come from', async () => {
@@ -125,6 +125,9 @@ describe('parseFoodFromPhoto', () => {
   it('says when there is no food, and when the reply is not an object', async () => {
     const none = { food_name: '', calories: 0, protein: 0, carbs: 0, fat: 0, confidence: 0, notes: 'No food detected' }
     expect(await send(none)).toEqual({ success: false, error: 'No food detected' })
+    // However sure it says it is.
+    expect(await send({ ...none, confidence: 0.95 })).toEqual({ success: false, error: 'No food detected' })
+    expect((await send({ ...none, confidence: 0.95, food_name: 'Water' })).success).toBe(true)
     for (const bad of ['null', '[]', '12', 'Sorry, no']) {
       expect((await send(bad)).success).toBe(false)
     }

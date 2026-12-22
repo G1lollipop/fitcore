@@ -15,6 +15,7 @@ import { DASHBOARD_KEY, useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
 import { cn } from '@/lib/utils'
 import { toLocalDateStr } from '@/lib/utils/date'
+import { pendingSave, trackSave } from '@/lib/utils/pending-saves'
 import { NUTRITION_FIELDS, type Nutrition } from '@/lib/validation/nutrition-check'
 
 const sameNutrition = (a: Nutrition, b: Nutrition) =>
@@ -122,7 +123,7 @@ export function usePhotoParts(
     applyDietLog(row)
     history.addPendingFood(date, row)
     wanted.current = { portions: next, row }
-    saving.current ??= save({ portions, row: log }, date).finally(() => {
+    saving.current ??= trackSave(log.id, save({ portions, row: log }, date)).finally(() => {
       saving.current = null
     })
   }
@@ -134,7 +135,7 @@ export function usePhotoParts(
     /** False once the entry was edited by hand: the parts no longer describe it. */
     current: !!log && parts.length > 0 && totals.some((total) => sameNutrition(log, total)),
     /** Resolves when no change is still being saved. */
-    settled: () => saving.current ?? Promise.resolve(),
+    settled: () => (log ? pendingSave(log.id) : Promise.resolve()),
   }
 }
 
@@ -196,7 +197,7 @@ export function PhotoParts({ parts, portions, setPortion, marked, disabled }: Ph
   return (
     <div>
       <p className="border-t border-border pt-2 pb-1 text-[13px] text-muted-foreground">
-        {text.partHint}
+        {text.partHint(parts.length)}
       </p>
       <ul aria-label={text.parts}>
         {parts.map((part, i) => {

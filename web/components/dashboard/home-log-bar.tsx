@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Camera, Check, CornerDownLeft, Loader2, Mic, PencilLine, RotateCcw } from 'lucide-react'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
@@ -74,7 +74,8 @@ export function HomeLogBar({
   const t = useT()
   const { applyQuickLogItems, applyDietLog } = useDashboardActions()
   const history = useHistoryActions()
-  const { openPicker } = useMealPhoto()
+  const { openPicker, notesInUse } = useMealPhoto()
+  const noteHintId = useId()
   const { foods: frequent, loading: frequentLoading } = useFrequentFoods(userId)
   const inputRef = useRef<HTMLInputElement>(null)
   const speechBaseRef = useRef('')
@@ -243,10 +244,24 @@ export function HomeLogBar({
     inputRef.current?.focus()
   }
 
+  // While a photo is being read with this text, Enter would log it a second time.
+  const noteInUse = notesInUse.has(text.trim())
+  const submitText = () => {
+    if (!noteInUse) submit(text)
+  }
+
+  const openCamera = () =>
+    openPicker({
+      read: () => inputRef.current?.value.trim() ?? '',
+      // Not what was typed since.
+      onUsed: (note) =>
+        setDraft((current) => (current.text.trim() === note ? { text: '' } : current)),
+    })
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      submit(text)
+      submitText()
     }
   }
 
@@ -275,7 +290,7 @@ export function HomeLogBar({
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          submit(text)
+          submitText()
         }}
         className="flex h-14 items-center gap-0.5 rounded-2xl border-2 border-foreground bg-card pr-1.5 pl-3.5 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/25"
       >
@@ -289,6 +304,7 @@ export function HomeLogBar({
             speech.listening ? t.logForm.quick.micListening : t.logForm.quick.homeSubtitle
           }
           aria-label={t.logForm.quick.homeTitle}
+          aria-describedby={text.trim() ? noteHintId : undefined}
           enterKeyHint="send"
           className="h-full min-w-0 flex-1 bg-transparent text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground md:text-[17px]"
         />
@@ -303,9 +319,9 @@ export function HomeLogBar({
         </button>
         <button
           type="button"
-          onClick={openPicker}
-          aria-label="Add meal photo"
-          title="Add meal photo"
+          onClick={openCamera}
+          aria-label={text.trim() ? t.logForm.photo.note.cameraWithNote : t.logForm.photo.note.camera}
+          title={text.trim() ? t.logForm.photo.note.cameraWithNote : t.logForm.photo.note.camera}
           className={iconButton}
         >
           <Camera size={21} />
@@ -327,14 +343,21 @@ export function HomeLogBar({
         {text.trim() && (
           <button
             type="submit"
+            disabled={noteInUse}
             aria-label={t.logForm.quick.submit}
-            className="ml-0.5 inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85 md:px-4"
+            className="ml-0.5 inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50 md:px-4"
           >
             <CornerDownLeft size={18} className="md:hidden" />
             <span className="max-md:hidden">{t.logForm.quick.submit}</span>
           </button>
         )}
       </form>
+
+      {text.trim() && (
+        <p id={noteHintId} role="status" className="px-1 text-[13px] text-muted-foreground">
+          {noteInUse ? t.logForm.photo.note.inUse : t.logForm.photo.note.hint}
+        </p>
+      )}
 
       {/* Its own row, so a message or an entry still being parsed never takes it away. */}
       {userId && frequent.length > 0 && (

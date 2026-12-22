@@ -56,7 +56,7 @@ If there is no recognizable food in the photo, return:
 const captionPrompt = (caption: string) =>
   `The user added this note about what they ate: ${JSON.stringify(caption)}. Follow it where it says what the food is or how much of it was eaten.`;
 
-const MAX_CAPTION_LENGTH = 200;
+const MAX_CAPTION_LENGTH = 500;
 const MAX_BYTES = 8 * 1024 * 1024; // 8 MB upper bound — client should compress first
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
 
@@ -152,7 +152,7 @@ export async function parseFoodFromPhoto(
   const { values, problems } = checkNutrition(parsed);
 
   // A named food whose numbers are unusable is still worth reviewing.
-  if (confidence === 0 && values.calories === 0 && !(name && problems.length > 0)) {
+  if (values.calories === 0 && (!name || (confidence === 0 && problems.length === 0))) {
     return { success: false, error: notes || 'No food detected; please try a clearer photo' };
   }
 
