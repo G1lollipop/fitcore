@@ -204,6 +204,45 @@ describe('unified quick logging', () => {
     }))
   })
 
+  describe('for a day and time chosen in Record', () => {
+    const when = { date: '2026-03-08', time: '19:45' }
+
+    it('stores food and workouts on that day at that time, even if the sentence names another', async () => {
+      split([food, workout])
+      const result = await quickLog('yesterday I had a turkey sandwich and walked', requestId, when)
+      const loggedAt = '2026-03-09T00:45:00.000Z' // 7:45 pm CDT, already the 9th in UTC
+      expect(result).toMatchObject({ success: true, stamp: { date: '2026-03-08', loggedAt } })
+      expect(mocks.completion).toHaveBeenCalledTimes(1)
+      const saved = mocks.rpc.mock.calls.at(-1)![1]
+      expect(saved.p_date).toBe('2026-03-08')
+      for (const row of [...saved.p_food_rows, ...saved.p_workout_rows]) {
+        expect(row).toMatchObject({ date: '2026-03-08', logged_at: loggedAt, user_id: 'test-user' })
+      }
+    })
+
+    it.each([
+      ['a day still to come', { date: '2999-01-01', time: '12:00' }, 'LOG_TIME_FUTURE'],
+      ['a day that does not exist', { date: '2026-02-30', time: '12:00' }, 'LOG_TIME_INVALID'],
+      ['a time that does not exist', { date: '2026-03-08', time: '24:00' }, 'LOG_TIME_INVALID'],
+    ])('refuses %s before the AI is asked, and never uses today instead', async (_what, bad, error) => {
+      expect(await quickLog('sandwich', requestId, bad)).toEqual({ success: false, error })
+      expect(mocks.completion).not.toHaveBeenCalled()
+      expect(mocks.rpc).not.toHaveBeenCalled()
+    })
+
+    it('counts a retry with another time as the same entry, and one for another day as another', async () => {
+      split([food])
+      const hashFor = async (chosen?: typeof when) => {
+        await quickLog('sandwich', requestId, chosen)
+        return mocks.rpc.mock.calls.at(-1)![1].p_request_hash
+      }
+      const first = await hashFor(when)
+      expect(await hashFor({ ...when, time: '08:00' })).toBe(first)
+      expect(await hashFor({ ...when, date: '2026-03-07' })).not.toBe(first)
+      expect(await hashFor()).not.toBe(first)
+    })
+  })
+
   it('does not parse or write when the user is unauthenticated', async () => {
     mocks.auth.mockResolvedValue({ ok: false, result: { success: false, error: 'UNAUTHORIZED' } })
     expect(await quickLog('sandwich', requestId)).toEqual({ success: false, error: 'UNAUTHORIZED' })

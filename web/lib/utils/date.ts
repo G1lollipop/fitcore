@@ -120,23 +120,18 @@ export function formatCalendarDate(
   );
 }
 
-/**
- * The instant at which a wall clock in `timeZone` reads noon on `dateStr`.
- *
- * `new Date(`${dateStr}T12:00:00`)` is NOT that: it parses in the runtime's
- * local zone, so on a UTC server "noon" lands at 06:00 or 07:00 app time.
- *
- * The offset is looked up for that particular day, so the result is right on
- * both sides of a daylight-saving change (noon is 17:00 UTC in summer and
- * 18:00 UTC in winter for America/Chicago).
- */
-function zonedNoon(dateStr: string, timeZone: string): Date {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const utcNoon = Date.UTC(y, m - 1, d, 12);
-  // Read the zone's wall clock at UTC noon to learn its offset on that day,
-  // then shift back by it. Clocks change in the small hours, well before both
-  // UTC noon and local noon, so the offset read here is the one in force at
-  // local noon and one pass is exact.
+/** "Mon, Dec 21", with the year only when it is not this one. */
+export function formatDayLabel(dateStr: string, locale: string | undefined): string {
+  return formatCalendarDate(dateStr, locale, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: dateStr.slice(0, 4) === getTodayDate().slice(0, 4) ? undefined : 'numeric',
+  });
+}
+
+/** How far the wall clock in `timeZone` is ahead of UTC at an instant, in ms. */
+function zoneOffset(instant: number, timeZone: string): number {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
     hourCycle: 'h23',
@@ -146,7 +141,7 @@ function zonedNoon(dateStr: string, timeZone: string): Date {
     hour: 'numeric',
     minute: 'numeric',
     second: 'numeric',
-  }).formatToParts(utcNoon);
+  }).formatToParts(instant);
   const part = (type: Intl.DateTimeFormatPartTypes) =>
     Number(parts.find((p) => p.type === type)?.value);
   const wallAsUtc = Date.UTC(
@@ -157,13 +152,19 @@ function zonedNoon(dateStr: string, timeZone: string): Date {
     part('minute'),
     part('second')
   );
-  return new Date(utcNoon - (wallAsUtc - utcNoon));
+  return wallAsUtc - Math.floor(instant / 1000) * 1000;
 }
+
+const DAY_MS = 24 * 60 * 60_000;
 
 /**
  * The instant at which a wall clock in `timeZone` shows `hour:minute` on
- * `dateStr`. Meant for daytime hours: like {@link zonedNoon} it assumes the
- * offset in force at noon, which holds from the small-hours clock change on.
+ * `dateStr`, also on the days the clocks change: a time that comes twice in
+ * autumn is the first of the two, and one that is skipped in spring moves on by
+ * the hour that was skipped (02:30 → 03:30).
+ *
+ * Not `new Date(`${dateStr}T12:00:00`)`: that parses in the runtime's own zone,
+ * so on a UTC server noon lands at 06:00 or 07:00 app time.
  */
 export function zonedWallTime(
   dateStr: string,
@@ -171,7 +172,14 @@ export function zonedWallTime(
   minute = 0,
   timeZone = APP_TIME_ZONE
 ): Date {
-  return new Date(zonedNoon(dateStr, timeZone).getTime() + ((hour - 12) * 60 + minute) * 60_000);
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const wall = Date.UTC(y, m - 1, d, hour, minute);
+  // The offset is one of the two in force around that day. The earlier one gives
+  // the first of two instants, and moves a skipped time forward.
+  const before = zoneOffset(wall - DAY_MS, timeZone);
+  const after = zoneOffset(wall + DAY_MS, timeZone);
+  const isRight = (offset: number) => zoneOffset(wall - offset, timeZone) === offset;
+  return new Date(wall - (!isRight(before) && isRight(after) ? after : before));
 }
 
 /**
@@ -192,6 +200,6 @@ export function resolveLogTimestamp(
   const today = getTodayDate(timeZone);
   const date = isDateStr(dateStr) && dateStr <= today ? dateStr : today;
   const loggedAt =
-    date === today ? new Date().toISOString() : zonedNoon(date, timeZone).toISOString();
+    date === today ? new Date().toISOString() : zonedWallTime(date, 12, 0, timeZone).toISOString();
   return { date, loggedAt };
 }

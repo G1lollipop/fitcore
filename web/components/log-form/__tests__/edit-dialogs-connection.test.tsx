@@ -143,7 +143,11 @@ describe.each(kinds)('the $kind form without a connection', ({ Dialog: AnyDialog
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
     const id = create.mock.calls[0]![0]
-    expect(update).toHaveBeenCalledWith(id, expect.objectContaining({ [field]: 'Soup of the day' }))
+    expect(update).toHaveBeenCalledWith(
+      id,
+      expect.objectContaining({ [field]: 'Soup of the day' }),
+      { from: '2026-07-07', date: '2026-07-07', time: '12:00' }
+    )
     // Noon in Chicago, as the server dates an entry added to an earlier day.
     expect(onSuccess.mock.calls[0]![0]).toMatchObject({ id, [field]: 'Soup of the day', logged_at: '2026-07-07T17:00:00.000Z' })
   })

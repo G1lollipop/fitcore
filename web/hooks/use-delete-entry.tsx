@@ -36,7 +36,13 @@ const UNDO_MS = 10_000
  */
 const DOUBLE_TAP_MS = 500
 
-type Stored = { success: boolean; data?: DietLogItem | WorkoutLogItem; error?: string }
+type Stored = {
+  success: boolean
+  data?: DietLogItem | WorkoutLogItem
+  /** The day a deleted entry was on. */
+  date?: string
+  error?: string
+}
 type Answer = Stored | Unanswered
 
 /**
@@ -183,8 +189,11 @@ export function useDeleteEntry(userId: string | undefined) {
   ) => {
     const { id } = entry.log
     show(entry, date)
+    // The entry may have been moved elsewhere since this list was read.
+    let storedDate = date
     const step = begin(id, 'restore', async () => {
       const deleted = await deleting
+      if (deleted && 'date' in deleted && deleted.date) storedDate = deleted.date
       if (
         deleted &&
         !deleted.success &&
@@ -195,15 +204,18 @@ export function useDeleteEntry(userId: string | undefined) {
       }
       const { kind, log } = withStored(entry, deleted)
       return ask(() =>
-        kind === 'food' ? restoreDietLog(log, date, owner) : restoreWorkoutLog(log, date, owner)
+        kind === 'food'
+          ? restoreDietLog(log, storedDate, owner)
+          : restoreWorkoutLog(log, storedDate, owner)
       )
     })
     const answer = await step.answer
     if (!finish(id, step)) return
 
     if (answer.success) {
-      show(withStored(entry, answer), date)
-      settled(entry, date)
+      if (storedDate !== date) hide(entry, date)
+      show(withStored(entry, answer), storedDate)
+      settled(entry, storedDate)
       say({ title: text.restored, description: summary(entry) })
       return
     }
@@ -222,7 +234,7 @@ export function useDeleteEntry(userId: string | undefined) {
           onClick={() => {
             if (retried) return
             retried = true
-            void restore(entry, date, owner)
+            void restore(entry, storedDate, owner)
           }}
         >
           {t.common.tryAgain}

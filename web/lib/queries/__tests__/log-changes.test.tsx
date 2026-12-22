@@ -140,6 +140,42 @@ describe('what is read again after a save', () => {
     expect(getDashboardData).toHaveBeenCalledTimes(dashboardReads)
   })
 
+  it.each([
+    ['food', food('eggs')],
+    ['workout', run],
+  ] as const)('both days of a moved %s, which leaves the old one at once', async (kind, log) => {
+    const { client, result, staleRanges } = setup()
+    getDashboardData.mockImplementation(() => new Promise(() => {}))
+    client.setQueryData(['training-history', 'user-1', 's'], [])
+    const [name, prefix] = kind === 'food' ? ['nutrition', nutritionRangeKey] as const : ['workouts', workoutsRangeKey] as const
+    const ids = (range: string[], day: string) => {
+      const held = client.getQueryData<Record<string, NutritionDayData | WorkoutLogItem[]>>([...prefix, ...range])?.[day]
+      return (Array.isArray(held) ? held : held?.dietLogs)?.map(({ id }) => id)
+    }
+    const move = (date: string, movedTo: string) =>
+      act(async () => result.current.changes.handleDayChanged({ date, movedTo, kind, patched: false, edited: log }))
+    const shown = () => client.getQueryData<DashboardData>(DASHBOARD_KEY)!.today!
+    const onToday = () => {
+      const today = shown()
+      return [...today.diet_logs, ...today.workout_logs].map(({ id }) => id)
+    }
+
+    await move('2026-09-15', TODAY)
+    expect(onToday()).toEqual([log.id])
+    expect(ids(week, TODAY)).toEqual([log.id])
+    expect(ids(older, '2026-09-15')).toEqual([])
+    expect(staleRanges()).toEqual([`${name} 2026-09-15`])
+
+    await move(TODAY, '2026-09-15')
+    expect(onToday()).toEqual([])
+    expect(ids(week, TODAY)).toEqual([])
+    expect(ids(older, '2026-09-15')).toEqual([log.id])
+    expect(shown()).toMatchObject({ total_calories: 0, calories_burned: 0 })
+    // The dashboard is read for today, and "last time" when it was a workout.
+    expect(getDashboardData).toHaveBeenCalled()
+    expect(client.getQueryState(['training-history', 'user-1', 's'])!.isInvalidated).toBe(kind === 'workout')
+  })
+
   it('the dashboard and every nutrition day, when the targets change', async () => {
     const { result, staleRanges } = setup()
     await act(async () => result.current.changes.handleTargetsSaved())

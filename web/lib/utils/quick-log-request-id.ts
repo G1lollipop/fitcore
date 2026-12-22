@@ -14,6 +14,8 @@ import { useSyncExternalStore } from 'react'
 interface FailedRequest {
   userId: string
   text: string
+  /** The day it was meant for, if chosen in Record; without it, the day it is sent. */
+  date?: string
   requestId: string
   failedAt: number
 }
@@ -39,14 +41,26 @@ function take(request: FailedRequest | undefined): string | undefined {
   return request?.requestId
 }
 
-export function rememberFailedRequest(userId: string, text: string, requestId: string): void {
-  update([...failedRequests, { userId, text, requestId, failedAt: Date.now() }])
+export function rememberFailedRequest(
+  userId: string,
+  text: string,
+  requestId: string,
+  date?: string
+): void {
+  update([...failedRequests, { userId, text, date, requestId, failedAt: Date.now() }])
 }
 
-/** The id to send `text` with: that of its recent failure, else a new one. */
-export function takeRequestId(userId: string, text: string): string {
+/**
+ * The id to send `text` with: that of its recent failure, else a new one. The same
+ * words for another day are another entry.
+ */
+export function takeRequestId(userId: string, text: string, date?: string): string {
   const recentFailure = failedRequests.find(
-    (r) => r.userId === userId && r.text === text && Date.now() - r.failedAt < RETRY_WINDOW_MS
+    (r) =>
+      r.userId === userId &&
+      r.text === text &&
+      r.date === date &&
+      Date.now() - r.failedAt < RETRY_WINDOW_MS
   )
   return take(recentFailure) ?? crypto.randomUUID()
 }

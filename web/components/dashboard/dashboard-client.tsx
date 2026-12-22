@@ -14,6 +14,7 @@ import { useDeleteEntry } from '@/hooks/use-delete-entry'
 import type { DayEntry } from '@/components/dashboard/entry-row'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'
+import type { EntryDays } from '@/components/log-form/when-fields'
 import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
 import { HistoryCenter } from '@/components/history/history-center'
 import { LoadFailed } from '@/components/ui/load-failed'
@@ -78,7 +79,7 @@ export function DashboardClient({
     isFetching: retrying,
     refetch,
   } = useDashboardData(initialDashboardData, userId)
-  const { refreshToday, showEditedFood, handleLogged, handleDayChanged, handleTargetsSaved } = useLogChanges()
+  const { refreshToday, handleLogged, handleDayChanged, handleTargetsSaved } = useLogChanges()
 
   const displayName = userName || t.greeting.defaultUserName
 
@@ -101,11 +102,15 @@ export function DashboardClient({
     if (editing && dashboardData) deleteEntry(editing, dashboardData.date, () => setEditing(null))
   }
 
+  const mark = useCallback((ids: string[]) => {
+    setMarkedIds((prev) => new Set([...prev, ...ids]))
+  }, [])
+
   const handleQuickLogSaved = useCallback((sentence: string, items: QuickLogResult[]) => {
     const ids = items.map((item) => item.id)
     setLastLog({ sentence, ids })
-    setMarkedIds((prev) => new Set([...prev, ...ids]))
-  }, [])
+    mark(ids)
+  }, [mark])
 
   const shownDate = dashboardData?.today ? dashboardData.date : null
   const onToday = activeNav === 'dashboard'
@@ -177,12 +182,19 @@ export function DashboardClient({
     !dashboardData?.currentPlan
   const isNew = maybeNew && earlierLogs === 'none'
 
-  /** An entry was edited (then `saved` is what it is now) or deleted. */
-  const handleEdited = (saved?: DietLogItem | WorkoutLogItem) => {
-    if (saved && 'food_name' in saved) showEditedFood(saved)
-    const id = saved?.id ?? editing?.log.id
-    if (id) unmark([id])
-    refreshToday()
+  /**
+   * An entry was edited: `saved` is what it is now, and `days` where it was and is.
+   * Without `saved` nobody knows whether it was stored.
+   */
+  const handleEdited = (saved?: DietLogItem | WorkoutLogItem, days?: EntryDays) => {
+    if (saved) unmark([saved.id])
+    handleDayChanged({
+      date: days?.from ?? dashboardData?.date ?? getTodayDate(),
+      kind: !saved ? 'both' : 'food_name' in saved ? 'food' : 'workout',
+      patched: false,
+      edited: saved,
+      movedTo: days?.to,
+    })
   }
 
   return (
@@ -320,16 +332,18 @@ export function DashboardClient({
 
         <DietLogEditDialog
           log={editing?.kind === 'food' ? editing.log : null}
+          dateStr={dashboardData?.date}
           onClose={() => setEditing(null)}
           onSuccess={handleEdited}
-          onUnconfirmed={refreshToday}
+          onUnconfirmed={(days) => handleEdited(undefined, days)}
           onDelete={deleteEditing}
         />
         <WorkoutLogEditDialog
           log={editing?.kind === 'workout' ? editing.log : null}
+          dateStr={dashboardData?.date}
           onClose={() => setEditing(null)}
           onSuccess={handleEdited}
-          onUnconfirmed={refreshToday}
+          onUnconfirmed={(days) => handleEdited(undefined, days)}
           onDelete={deleteEditing}
         />
         {confirmDialog}
@@ -339,7 +353,9 @@ export function DashboardClient({
         <HistoryCenter
           userId={userId}
           onDayChanged={handleDayChanged}
+          visible={activeNav === 'nutrition'}
           markedIds={markedIds}
+          onEstimated={mark}
           onChecked={(id) => unmark([id])}
         />
       </TabPanel>

@@ -2,7 +2,8 @@
 
 import { z } from 'zod';
 import { supabase } from '@/lib/supabaseClient';
-import { resolveLogTimestamp } from '@/lib/utils/date';
+import { isDateStr, resolveLogTimestamp } from '@/lib/utils/date';
+import { resolveLogWhen, type LogMove } from '@/lib/utils/log-when';
 import { authedUserId } from '@/lib/auth/require-user';
 import { ActionError } from '@/lib/errors';
 import { isTrainingSession } from '@/lib/metrics/training-session';
@@ -18,10 +19,15 @@ const WORKOUT_COLUMNS =
  * Replaces an existing `workout_logs` row's fields in place, then recomputes
  * the daily_stats aggregate cache for that row's date. Mirrors updateDietLog:
  * a manual numeric edit (no AI re-parse), scoped to the owning user.
+ *
+ * With `move` the workout also gets that day and time. Its sets hang off its id and
+ * take their day from it, so they move along. For a workout trained in the app the
+ * database then closes the session, as after any other edit here.
  */
 export async function updateWorkoutLog(
   originalId: string,
-  next: Pick<WorkoutLogItem, 'workout_name' | 'sets' | 'duration_minutes' | 'calories_burned'>
+  next: Pick<WorkoutLogItem, 'workout_name' | 'sets' | 'duration_minutes' | 'calories_burned'>,
+  move?: LogMove
 ): Promise<{ success: boolean; error?: string }> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
@@ -33,6 +39,26 @@ export async function updateWorkoutLog(
     return { success: false, error: firstZodError(parsed.error) };
   }
 
+  // A move changes two days. The stored one is read first, because the update
+  // only answers with the new one.
+  const moved = move && resolveLogWhen(move);
+  if (moved && !moved.ok) return { success: false, error: moved.error };
+  let storedDate: string | undefined;
+  if (moved) {
+    const { data: stored, error: readError } = await supabase
+      .from('workout_logs')
+      .select('date')
+      .eq('id', originalId)
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (readError) {
+      console.error('[updateWorkoutLog] Read error:', readError.message);
+      return { success: false, error: ActionError.DB_UPDATE_FAILED };
+    }
+    if (!stored) return { success: false, error: ActionError.ORIGINAL_RECORD_GONE };
+    storedDate = stored.date;
+  }
+
   const { data: updated, error: updateError } = await supabase
     .from('workout_logs')
     .update({
@@ -40,6 +66,7 @@ export async function updateWorkoutLog(
       sets: parsed.data.sets,
       duration_minutes: parsed.data.duration_minutes,
       calories_burned: parsed.data.calories_burned,
+      ...(moved && { date: moved.date, logged_at: moved.loggedAt }),
     })
     .eq('id', originalId)
     .eq('user_id', userId)
@@ -54,13 +81,16 @@ export async function updateWorkoutLog(
     return { success: false, error: ActionError.ORIGINAL_RECORD_GONE };
   }
 
-  await recomputeDailyStats(userId, updated[0].date);
+  // `move.from` too: an earlier try may have moved the entry and then been cut off
+  // before that day was added up again.
+  const days = new Set([updated[0].date, storedDate, isDateStr(move?.from) ? move.from : undefined]);
+  for (const day of days) if (day) await recomputeDailyStats(userId, day);
 
   return { success: true };
 }
 
 /**
- * Delete one workout. `data` is the entry as it was stored, for an Undo.
+ * Delete one workout. `data` and `date` are the entry and its day as stored, for an Undo.
  *
  * A workout trained in the app also loses its sets, and cannot be restored: the
  * sets go with the row, and the database closes the session for good. It is
@@ -70,7 +100,7 @@ export async function updateWorkoutLog(
 export async function deleteWorkoutLog(
   logId: string,
   withSets = false
-): Promise<{ success: boolean; data?: WorkoutLogItem; error?: string }> {
+): Promise<{ success: boolean; data?: WorkoutLogItem; date?: string; error?: string }> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
   const userId = a.userId;
@@ -114,7 +144,7 @@ export async function deleteWorkoutLog(
   const { date, ...data } = deleted[0];
   await recomputeDailyStats(userId, date);
 
-  return { success: true, data };
+  return { success: true, data, date };
 }
 
 /**
@@ -166,7 +196,7 @@ export async function restoreWorkoutLog(
  * recomputes the daily_stats aggregate. Mirrors `saveDietLog` for the food
  * side: the structured create-mode dialog builds the fields and this persists
  * them. An optional `dateStr` back-dates the row (historical-day editing) via
- * `resolveLogTimestamp`.
+ * `resolveLogTimestamp`; `time` is the time chosen on it, as in `saveDietLog`.
  *
  * `id` is made by the form and stays the same when it tries again, so a save
  * whose answer was lost is confirmed instead of stored twice.
@@ -174,7 +204,8 @@ export async function restoreWorkoutLog(
 export async function createWorkoutLog(
   id: string,
   input: Pick<WorkoutLogItem, 'workout_name' | 'sets' | 'duration_minutes' | 'calories_burned'>,
-  dateStr?: string
+  dateStr?: string,
+  time?: string
 ): Promise<{ success: boolean; data?: WorkoutLogItem; error?: string }> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
@@ -189,7 +220,9 @@ export async function createWorkoutLog(
     return { success: false, error: ActionError.VALIDATION_FAILED };
   }
 
-  const { date, loggedAt } = resolveLogTimestamp(dateStr);
+  const chosen = time === undefined ? undefined : resolveLogWhen({ date: dateStr ?? '', time });
+  if (chosen && !chosen.ok) return { success: false, error: chosen.error };
+  const { date, loggedAt } = chosen ?? resolveLogTimestamp(dateStr);
   const row: WorkoutLogItem = {
     id,
     workout_name: parsed.data.workout_name,
@@ -222,7 +255,10 @@ export async function createWorkoutLog(
     const same = (['workout_name', 'sets', 'duration_minutes', 'calories_burned'] as const).every(
       (field) => stored?.[field] === row[field]
     );
-    if (stored && same) {
+    // Another time was chosen since: the form then updates the stored entry.
+    const sameTime =
+      !chosen || (stored && Date.parse(stored.logged_at) === Date.parse(chosen.loggedAt));
+    if (stored && same && sameTime) {
       const { date: storedDate, ...data } = stored;
       await recomputeDailyStats(userId, storedDate);
       return { success: true, data };

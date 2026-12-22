@@ -7,10 +7,11 @@ import { Button } from '@/components/ui/button'
 import { LoadFailed } from '@/components/ui/load-failed'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useT } from '@/lib/i18n/provider'
-import { addDays, formatCalendarDate, isDateStr, minutesOfDay } from '@/lib/utils/date'
+import { addDays, formatDayLabel, isDateStr, minutesOfDay } from '@/lib/utils/date'
 import { DayLine } from '@/components/dashboard/day-line'
 import { TodayMetrics } from '@/components/dashboard/today-metrics'
 import { useAppDay } from '@/hooks/use-app-day'
+import { useDayLog } from '@/hooks/use-day-log'
 import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { dayHeadline, pastDayHeadline } from '@/lib/metrics/day-headline'
 import { readNutritionRange, readWorkoutRange, recordWeekNutrition } from '@/lib/queries/history-reads'
@@ -27,13 +28,24 @@ interface HistoryCenterProps {
   userId?: string
   /** An entry was added, edited or deleted here. */
   onDayChanged?: (change: DayChange) => void
+  /** Whether this tab is the one on screen: it stays mounted behind the others. */
+  visible?: boolean
+  /** A sentence logged to an earlier day became these entries. */
+  onEstimated?: (ids: string[]) => void
   /** Entries the AI estimated this session that nobody has checked yet. */
   markedIds?: ReadonlySet<string>
   /** The user opened one and saved it, so its numbers are theirs now. */
   onChecked?: (id: string) => void
 }
 
-export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: HistoryCenterProps) {
+export function HistoryCenter({
+  userId,
+  onDayChanged,
+  visible = true,
+  onEstimated,
+  markedIds,
+  onChecked,
+}: HistoryCenterProps) {
   const t = useT()
   const qc = useQueryClient()
   // The selected day is a calendar date in the app time zone, kept as a
@@ -52,6 +64,8 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
 
   const isToday = selectedStr === todayStr
   const isFuture = selectedStr > todayStr
+  // Up here, because the list below goes away while another day loads.
+  const dayLog = useDayLog({ userId, date: selectedStr, visible, onEstimated, onDayChanged })
   const weekStart = useMemo(() => addDays(todayStr, -6), [todayStr])
 
   const shiftDay = (delta: number) => {
@@ -182,13 +196,7 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
         <div className="mt-1 flex h-11 shrink-0 items-center md:mt-4 lg:mt-0">
           <label className="relative mr-auto flex h-11 min-w-0 cursor-pointer items-center gap-1 rounded-lg text-sm font-semibold text-foreground focus-within:ring-[3px] focus-within:ring-ring/50">
             <span className="truncate">
-              {formatCalendarDate(selectedStr, t.common.locale, {
-                weekday: 'short',
-                month: 'short',
-                day: 'numeric',
-                // Only once it is needed to tell the day apart.
-                year: selectedStr.slice(0, 4) === todayStr.slice(0, 4) ? undefined : 'numeric',
-              })}
+              {formatDayLabel(selectedStr, t.common.locale)}
             </span>
             <ChevronDown size={15} className="shrink-0 text-muted-foreground" aria-hidden />
             <input
@@ -282,6 +290,7 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
 
             <DayTimeline
               dateStr={selectedStr}
+              dayLog={isToday || isFuture ? undefined : dayLog}
               userId={userId}
               dietData={dietData}
               workoutLogs={workoutLogs}

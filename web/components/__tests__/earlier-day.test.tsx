@@ -1,0 +1,275 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MotionGlobalConfig } from 'framer-motion'
+import type { ReactNode } from 'react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { getDashboardData } from '@/app/actions/dashboard'
+import { DashboardClient } from '@/components/dashboard/dashboard-client'
+import { MealPhotoProvider } from '@/components/log-form/meal-photo-context'
+import { Toaster } from '@/components/ui/toaster'
+import { toast } from '@/hooks/use-toast'
+import { en } from '@/lib/i18n/dictionaries/en'
+import { addDays, formatDayLabel, getTodayDate, zonedWallTime } from '@/lib/utils/date'
+
+/** Record and Today on the real server actions, over a fake database and a fake AI. */
+type Row = Record<string, unknown>
+const { db, ask, charge } = vi.hoisted(() => ({
+  db: {
+    tables: {} as Record<string, Record<string, unknown>[]>,
+    requests: new Map<string, { hash: unknown; result: unknown }>(),
+    /** What happens to the next commits: the answer is lost, or waits. */
+    commits: [] as ('lost' | Promise<void>)[],
+  },
+  ask: vi.fn(),
+  charge: vi.fn(),
+}))
+
+vi.mock('@/lib/supabaseClient', () => {
+  const recompute = (date: unknown) => {
+    const on = (table: string) => db.tables[table]!.filter((row) => row.date === date)
+    const sum = (rows: Row[], key: string) => rows.reduce((n, row) => n + Number(row[key]), 0)
+    const [f, w] = [on('food_logs'), on('workout_logs')]
+    db.tables.daily_stats = [
+      ...db.tables.daily_stats!.filter((row) => row.date !== date),
+      {
+        user_id: 'user-1', date,
+        total_calories: sum(f, 'calories'), total_protein: sum(f, 'protein'), total_carbs: sum(f, 'carbs'),
+        total_fat: sum(f, 'fat'), calories_burned: sum(w, 'calories_burned'), workout_duration: sum(w, 'duration_minutes'),
+      },
+    ]
+  }
+  const rpc = async (name: string, p: Record<string, unknown>) => {
+    if (name === 'recompute_daily_stats') {
+      recompute(p.p_date)
+      return { data: null, error: null }
+    }
+    const known = db.requests.get(p.p_request_id as string)
+    if (known && known.hash !== p.p_request_hash) return { data: null, error: { message: 'other input' } }
+    if (name === 'get_quick_log_result' || known) return { data: known?.result ?? null, error: null }
+    const fate = db.commits.shift()
+    if (fate instanceof Promise) await fate
+    db.tables.food_logs!.push(...(p.p_food_rows as Row[]))
+    db.tables.workout_logs!.push(...(p.p_workout_rows as Row[]))
+    recompute(p.p_date)
+    const result = { items: p.p_items }
+    db.requests.set(p.p_request_id as string, { hash: p.p_request_hash, result })
+    if (fate === 'lost') throw new TypeError('Failed to fetch')
+    return { data: result, error: null }
+  }
+  const from = (table: string) => {
+    let rows = db.tables[table] ?? []
+    let change: Row | 'delete' | undefined
+    const run = async () => {
+      const found = rows.map((row) => ({ ...row, workout_set_logs: db.tables.workout_set_logs!.filter((set) => set.workout_log_id === row.id) }))
+      if (change === 'delete') db.tables[table] = db.tables[table]!.filter((row) => !rows.includes(row))
+      else if (change) {
+        for (const row of rows) Object.assign(row, change)
+        return { data: rows.map((row) => ({ ...row })), error: null }
+      }
+      return { data: found, error: null }
+    }
+    const one = async () => ({ data: (await run()).data[0] ?? null, error: null })
+    const keep = (test: (row: Row) => boolean) => ((rows = rows.filter(test)), builder)
+    const builder = {
+      select: () => builder,
+      order: () => builder,
+      limit: () => builder,
+      update: (row: Row) => ((change = row), builder),
+      delete: () => ((change = 'delete'), builder),
+      eq: (column: string, value: unknown) => keep((row) => row[column] === value),
+      gte: (column: string, value: string) => keep((row) => String(row[column]) >= value),
+      lte: (column: string, value: string) => keep((row) => String(row[column]) <= value),
+      single: one,
+      maybeSingle: one,
+      then: (done: (r: unknown) => unknown, failed: (e: unknown) => unknown) => run().then(done, failed),
+    }
+    return builder
+  }
+  return { supabase: { rpc, from } }
+})
+vi.mock('@/lib/auth/require-user', () => ({
+  getUserIdOrNull: async () => 'user-1',
+  authedUserId: async () => ({ ok: true, userId: 'user-1', isGuest: true }),
+}))
+vi.mock('@/lib/auth/guest-ai-credit', () => ({ chargeGuestAiCredit: charge, refundGuestAiCredit: vi.fn() }))
+vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completions: { create: ask } } } }))
+vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn(), confirmWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn() }))
+vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), updatePlanStructure: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))
+vi.mock('@/app/actions/training', () => ({ finishTrainingSession: vi.fn() }))
+vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn(), calculateNutritionRecommendation: vi.fn() }))
+vi.mock('@/app/actions/settings', () => ({ updateDietPlan: vi.fn() }))
+vi.mock('@/components/layout/app-shell', () => ({
+  AppShell: ({ children, onNavChange }: { children: ReactNode; onNavChange: (id: string) => void }) => (
+    <>
+      <button onClick={() => onNavChange('dashboard')}>Today tab</button>
+      <button onClick={() => onNavChange('nutrition')}>Record tab</button>
+      {children}
+    </>
+  ),
+}))
+vi.mock('@/components/dashboard/coach-ask-bar', () => ({ CoachAskBar: () => null }))
+
+const today = getTodayDate()
+const yesterday = addDays(today, -1)
+const label = (date: string) => formatDayLabel(date, 'en-US')
+const uuid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
+const text = en.entryTime
+const noon = (date: string) => zonedWallTime(date, 12).toISOString()
+const midnight = zonedWallTime(today, 0).toISOString()
+
+const foods = (date: string) => db.tables.food_logs!.filter((row) => row.date === date)
+const total = (date: string) => db.tables.daily_stats!.find((row) => row.date === date)?.total_calories
+const row = (name: string) => screen.queryByRole('button', { name: new RegExp(`^(Edit|Open) ${name}`) })
+const bar = (date = yesterday) => screen.getByRole('textbox', { name: text.logTo(label(date)) })
+const barTime = (date = yesterday) => screen.getByLabelText(text.timeOf(label(date)))
+
+Element.prototype.hasPointerCapture ??= () => false
+
+async function openYesterday() {
+  const initial = await getDashboardData()
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
+  const view = render(
+    <QueryClientProvider client={client}>
+      <MealPhotoProvider>
+        <DashboardClient userId="user-1" userName="Sam" initialDashboardData={initial} />
+      </MealPhotoProvider>
+      <Toaster />
+    </QueryClientProvider>
+  )
+  await waitFor(() => expect(client.isFetching()).toBe(0))
+  const user = userEvent.setup({ delay: null, pointerEventsCheck: 0 })
+  await user.click(screen.getByText('Record tab'))
+  expect(screen.queryByRole('textbox', { name: text.logTo(label(today)) })).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: en.nutrition.prevDay }))
+  await screen.findByRole('textbox', { name: text.logTo(label(yesterday)) })
+  return { user, client, ...view }
+}
+
+beforeEach(() => {
+  MotionGlobalConfig.skipAnimations = true
+  act(() => toast({}).dismiss())
+  db.requests.clear()
+  db.commits = []
+  db.tables = {
+    user_settings: [{ user_id: 'user-1', target_calories: 2000, target_protein: 140, target_carbs: 180, target_fat: 60 }],
+    daily_stats: [{ user_id: 'user-1', date: today, total_calories: 600 }],
+    food_logs: [{ id: uuid(1), user_id: 'user-1', date: today, food_name: 'Rice bowl', calories: 600, protein: 40, carbs: 60, fat: 20, logged_at: midnight }],
+    workout_logs: [{ id: uuid(2), user_id: 'user-1', date: today, workout_name: 'Push day', sets: 1, duration_minutes: 30, calories_burned: 250, plan_id: null, day_id: null, session_revision: 7, logged_at: midnight }],
+    workout_set_logs: [{ workout_log_id: uuid(2), exercise_name: 'Bench Press', set_number: 1, weight_kg: 70, reps: 8 }],
+  }
+  charge.mockReset().mockResolvedValue(null)
+  ask.mockReset().mockResolvedValue({
+    choices: [{ message: { content: JSON.stringify({ items: [
+      { kind: 'food', food_name: 'burrito', calories: 700, protein: 30, carbs: 80, fat: 25 },
+      { kind: 'workout', workout_name: 'Walk', duration_minutes: 20, calories_burned: 90 },
+    ] }) } }],
+  })
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+afterEach(() => {
+  MotionGlobalConfig.skipAnimations = false
+  vi.restoreAllMocks()
+})
+
+it('logs a sentence to the day on screen at the time shown, marks it, and undoes all of it', async () => {
+  const { user, container } = await openYesterday()
+  expect(barTime()).toHaveValue('12:00')
+  await user.type(bar(), 'a burrito and a walk')
+  expect(screen.getByText(text.goesTo(label(yesterday), '12 pm'))).toBeInTheDocument()
+  fireEvent.change(barTime(), { target: { value: '19:30' } })
+  await user.keyboard('{Enter}')
+
+  await waitFor(() => expect(row('Burrito')).toBeInTheDocument())
+  expect(row('Burrito')).toHaveTextContent('7:30 pm')
+  expect(row('Walk')).toHaveTextContent('7:30 pm')
+  expect(row('Burrito')!.querySelector('mark')).toHaveTextContent('700')
+  expect(foods(yesterday)).toMatchObject([{ logged_at: zonedWallTime(yesterday, 19, 30).toISOString() }])
+  expect([total(yesterday), foods(today).length]).toEqual([700, 1])
+  expect(ask).toHaveBeenCalledTimes(1)
+  expect(charge).toHaveBeenCalledTimes(1)
+
+  await user.click(screen.getByRole('button', { name: text.undoAria }))
+  await waitFor(() => expect(row('Burrito')).not.toBeInTheDocument())
+  await waitFor(() => expect(row('Walk')).not.toBeInTheDocument())
+  expect(foods(yesterday)).toEqual([])
+  expect(total(yesterday)).toBe(0)
+  expect(container.querySelector('mark')).not.toBeInTheDocument()
+})
+
+it('stores nothing twice when the answer is lost, also with another time', async () => {
+  const { user } = await openYesterday()
+  db.commits.push('lost')
+  await user.type(bar(), 'a burrito{Enter}')
+  const alert = await screen.findByRole('alert')
+  expect(bar()).toHaveValue('a burrito')
+
+  fireEvent.change(barTime(), { target: { value: '08:00' } })
+  await user.click(within(alert.closest('section')!).getByRole('button', { name: en.logForm.quick.submit }))
+  await screen.findByText(text.loggedBefore)
+  expect(foods(yesterday)).toMatchObject([{ logged_at: noon(yesterday) }])
+  await waitFor(() => expect(row('Burrito')).toHaveTextContent('12 pm'))
+  expect(ask).toHaveBeenCalledTimes(1)
+  expect(charge).toHaveBeenCalledTimes(1)
+})
+
+it('keeps a sentence on the day it was sent from when the user turns to another day', async () => {
+  const { user } = await openYesterday()
+  let answer = () => {}
+  db.commits.push(new Promise((resolve) => (answer = resolve)))
+  await user.type(bar(), 'a burrito{Enter}')
+  await screen.findByText(text.logging(label(yesterday)))
+  await user.click(screen.getByRole('button', { name: en.nutrition.prevDay }))
+  const before = addDays(yesterday, -1)
+  expect(bar(before)).toHaveValue('')
+  await act(async () => answer())
+  await screen.findByText(text.logged(label(yesterday)))
+  expect(foods(yesterday)).toHaveLength(1)
+  expect(foods(before)).toHaveLength(0)
+  expect(row('Burrito')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: en.nutrition.nextDay }))
+  expect(row('Burrito')!.querySelector('mark')).toBeInTheDocument()
+})
+
+it('treats the same words for another day as another entry after a failure', async () => {
+  const { user } = await openYesterday()
+  db.commits.push('lost')
+  await user.type(bar(), 'a burrito{Enter}')
+  await screen.findByRole('alert')
+  await user.click(screen.getByRole('button', { name: en.nutrition.prevDay }))
+  const before = addDays(yesterday, -1)
+  await user.type(bar(before), 'a burrito{Enter}')
+  await screen.findByText(text.logged(label(before)))
+  expect([foods(before).length, foods(yesterday).length]).toEqual([1, 1])
+})
+
+it('moves a food and a trained workout from Today to an earlier day, with its sets', async () => {
+  const { user, client } = await openYesterday()
+  await user.click(screen.getByText('Today tab'))
+  const editDay = async (name: string) => {
+    await user.click(row(name)!)
+    const dialog = within(await screen.findByRole('dialog'))
+    fireEvent.change(dialog.getByLabelText(text.day), { target: { value: addDays(today, 1) } })
+    expect(dialog.getByRole('alert')).toHaveTextContent(en.errors.LOG_TIME_FUTURE!)
+    expect(dialog.getByRole('button', { name: en.logForm.edit.save })).toBeDisabled()
+    fireEvent.change(dialog.getByLabelText(text.day), { target: { value: yesterday } })
+    fireEvent.change(dialog.getByLabelText(text.time), { target: { value: '12:30' } })
+    await user.click(dialog.getByRole('button', { name: en.logForm.edit.save }))
+    await waitFor(() => expect(row(name)).not.toBeInTheDocument())
+  }
+  await editDay('Rice bowl')
+  await screen.findByText(text.movedTo(label(yesterday)))
+  await editDay('Push day')
+  await waitFor(() => expect(client.isFetching()).toBe(0))
+
+  // Today's chart comes first, then Record's, which still shows yesterday.
+  expect(screen.getAllByTestId('calories-eaten').map((el) => el.textContent)).toEqual(['0 eaten', '600 eaten'])
+  expect([total(today), total(yesterday)]).toEqual([0, 600])
+  expect(db.tables.workout_logs).toMatchObject([
+    { id: uuid(2), date: yesterday, logged_at: zonedWallTime(yesterday, 12, 30).toISOString(), session_revision: 7 },
+  ])
+  await user.click(screen.getByText('Record tab'))
+  expect(row('Rice bowl')).toHaveTextContent('12:30 pm')
+  await user.click(row('Push day')!)
+  expect(await screen.findByText('Bench Press')).toBeInTheDocument()
+})

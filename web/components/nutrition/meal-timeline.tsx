@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import type { DietLogItem } from '@/app/actions/types'
 import { EntryRow } from '@/components/dashboard/entry-row'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
+import type { EntryDays } from '@/components/log-form/when-fields'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useDeleteEntry } from '@/hooks/use-delete-entry'
 import { useT } from '@/lib/i18n/provider'
@@ -17,8 +18,8 @@ interface MealTimelineProps {
   /** The day the logs are stored under (`YYYY-MM-DD`). */
   dateStr: string
   userId?: string
-  /** An entry was deleted, or edited: then `saved` is the entry as it is now. */
-  onChange?: (saved?: DietLogItem) => void
+  /** An entry was edited: `saved` is the entry as it is now, `days` where it was and is. */
+  onChange?: (saved?: DietLogItem, days?: EntryDays) => void
   className?: string
 }
 
@@ -79,9 +80,10 @@ export function MealTimeline({ logs, dateStr, userId, onChange, className }: Mea
       </div>
       <DietLogEditDialog
         log={editing}
+        dateStr={dateStr}
         onClose={() => setEditing(null)}
         onSuccess={onChange}
-        onUnconfirmed={onChange}
+        onUnconfirmed={(days) => onChange?.(undefined, days)}
         onDelete={(log) => deleteEntry({ kind: 'food', log }, dateStr, () => setEditing(null))}
       />
     </>

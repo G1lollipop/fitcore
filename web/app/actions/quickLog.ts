@@ -13,6 +13,7 @@ import {
 } from '@/lib/ai/quick-log-parser';
 import { Database, Json } from '@/lib/database.types';
 import { getTodayDate } from '@/lib/utils/date';
+import { resolveLogWhen, type LogWhen } from '@/lib/utils/log-when';
 import { authedUserId } from '@/lib/auth/require-user';
 import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import { ActionError } from '@/lib/errors';
@@ -100,10 +101,14 @@ async function getCommittedQuickLog(
  * repeated delivery return the original result instead of inserting again.
  * When Gemini says the input logs nothing, the action writes nothing (no rows,
  * no request record, totals untouched) and returns `nothingToLog: true`.
+ *
+ * `when` is the day and time chosen in Record for a forgotten entry; without it
+ * the entry is for now. The chosen day holds even if the sentence names another.
  */
 export async function quickLog(
   userInput: string,
-  requestId?: string
+  requestId?: string,
+  when?: LogWhen
 ): Promise<QuickLogResponse> {
   const timing = startTiming();
   const a = await authedUserId();
@@ -119,9 +124,17 @@ export async function quickLog(
     return { success: false, error: ActionError.QUICK_LOG_TOO_LONG };
   }
 
+  // Before anything is paid for. A chosen day is never quietly replaced by today.
+  const chosen = when && resolveLogWhen(when);
+  if (chosen && !chosen.ok) return { success: false, error: chosen.error };
+
   const resolvedRequestId = requestId ?? randomUUID();
   timing.set('requestId', resolvedRequestId);
-  const requestHash = createHash('sha256').update(trimmed).digest('hex');
+  // With the chosen day, so that an id can never answer for the same words on another
+  // one. Without the time: a retry with another time is still the same entry.
+  const requestHash = createHash('sha256')
+    .update(chosen ? `${trimmed}\n${chosen.date}` : trimmed)
+    .digest('hex');
   const cached = await getCommittedQuickLog(userId, resolvedRequestId, requestHash);
   timing.mark('lookup');
   if (cached) {
@@ -189,14 +202,16 @@ export async function quickLog(
     return { success: false, error: ActionError.AI_PARSE_EMPTY };
   }
 
-  const today = getTodayDate();
-  const loggedAt = new Date().toISOString();
+  const { date, loggedAt } = chosen ?? {
+    date: getTodayDate(),
+    loggedAt: new Date().toISOString(),
+  };
   const { dietLogs, workoutLogs, results } = toQuickLogItems(segments, loggedAt);
 
   const foodRows: FoodLogInsert[] = dietLogs.map((d) => ({
     id: d.id,
     user_id: userId,
-    date: today,
+    date,
     food_name: d.food_name,
     calories: d.calories,
     protein: d.protein,
@@ -207,7 +222,7 @@ export async function quickLog(
   const workoutRows: WorkoutLogInsert[] = workoutLogs.map((w) => ({
     id: w.id,
     user_id: userId,
-    date: today,
+    date,
     workout_name: w.workout_name,
     sets: w.sets,
     duration_minutes: w.duration_minutes,
@@ -219,7 +234,7 @@ export async function quickLog(
     p_user_id: userId,
     p_request_id: resolvedRequestId,
     p_request_hash: requestHash,
-    p_date: today,
+    p_date: date,
     p_food_rows: foodRows as unknown as Json,
     p_workout_rows: workoutRows as unknown as Json,
     p_items: results as unknown as Json,
@@ -247,6 +262,6 @@ export async function quickLog(
   return {
     success: true,
     items: committedItems,
-    ...(wroteThese && { stamp: { date: today, loggedAt } }),
+    ...(wroteThese && { stamp: { date, loggedAt } }),
   };
 }

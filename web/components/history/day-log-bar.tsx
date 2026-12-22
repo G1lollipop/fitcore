@@ -1,0 +1,155 @@
+'use client'
+
+import { useState, type ReactNode } from 'react'
+import { Check, Loader2, RotateCcw } from 'lucide-react'
+import type { DayEntry } from '@/components/dashboard/entry-row'
+import { Input } from '@/components/ui/input'
+import type { DayLog } from '@/hooks/use-day-log'
+import { useToast } from '@/hooks/use-toast'
+import { useUndoLog } from '@/hooks/use-undo-log'
+import { tError } from '@/lib/i18n'
+import { useT } from '@/lib/i18n/provider'
+import { clockLabel } from '@/lib/metrics/day-line'
+import { cn } from '@/lib/utils'
+import { formatDayLabel } from '@/lib/utils/date'
+
+interface DayLogBarProps {
+  dayLog: DayLog
+  /** The earlier day it logs to. */
+  date: string
+  /** Everything on that day now, for Undo. */
+  entries: DayEntry[]
+  /** `all`: everything is gone, and the caches match. */
+  onUndone: (all: boolean) => void
+  /** Adding by hand, beside the time. */
+  children: ReactNode
+}
+
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
+
+/** Quick Log for the earlier day Record shows, with the time the entries get. */
+export function DayLogBar({ dayLog, date, entries, onUndone, children }: DayLogBarProps) {
+  const t = useT()
+  const text = t.entryTime
+  const { toast } = useToast()
+  const undoLog = useUndoLog()
+  const [undoing, setUndoing] = useState(false)
+  const { feedback, problem } = dayLog
+  const day = formatDayLabel(date, t.common.locale)
+  const hasText = dayLog.text.trim() !== ''
+  // Read back from the day: one that was deleted or moved since is not undone here.
+  const undoable =
+    feedback?.kind === 'success' ? entries.filter(({ log }) => feedback.ids.includes(log.id)) : []
+
+  const undo = async () => {
+    setUndoing(true)
+    const all = await undoLog(undoable, date)
+    setUndoing(false)
+    onUndone(all)
+    if (all) dayLog.clearFeedback()
+    else {
+      toast({
+        variant: 'destructive',
+        title: t.dashboard.result.undoFailed,
+        description: t.nutrition.tryLater,
+      })
+    }
+  }
+
+  const lineButton =
+    '-my-1 inline-flex h-10 shrink-0 items-center gap-1 rounded-lg px-2 font-bold text-foreground hover:bg-secondary disabled:opacity-50'
+
+  return (
+    <div className="shrink-0 pb-1">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          dayLog.submit()
+        }}
+        className="flex h-12 items-center gap-1 rounded-xl border-2 border-foreground bg-card pr-1 pl-3 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/25"
+      >
+        <input
+          type="text"
+          value={dayLog.text}
+          onChange={(e) => dayLog.setText(e.target.value)}
+          placeholder={text.logTo(day)}
+          aria-label={text.logTo(day)}
+          enterKeyHint="send"
+          className="h-full min-w-0 flex-1 bg-transparent text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground"
+        />
+        <button
+          type="submit"
+          disabled={!hasText || problem !== null}
+          className="h-9 shrink-0 rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:bg-secondary disabled:text-muted-foreground"
+        >
+          {t.logForm.quick.submit}
+        </button>
+      </form>
+
+      <div className="mt-1 flex items-center gap-4">
+        <label className="mr-auto flex h-11 items-center gap-2 text-sm text-muted-foreground">
+          {text.at}
+          <Input
+            type="time"
+            value={dayLog.time}
+            onChange={(e) => dayLog.setTime(e.target.value)}
+            aria-label={text.timeOf(day)}
+            aria-invalid={problem !== null}
+            className="h-9 w-auto px-2 font-bold text-foreground md:h-9"
+          />
+        </label>
+        {children}
+      </div>
+
+      {problem ? (
+        <p role="alert" className="px-1 py-1 text-[13px] font-medium text-destructive">
+          {tError(t, problem)}
+        </p>
+      ) : feedback ? (
+        <p
+          role={feedback.kind === 'error' ? 'alert' : 'status'}
+          className={cn(
+            'flex min-h-8 min-w-0 items-center gap-1 px-1 text-[13px] font-medium',
+            feedback.kind === 'error' ? 'text-destructive' : 'text-foreground'
+          )}
+        >
+          {feedback.kind === 'success' && <Check size={14} aria-hidden className="shrink-0" />}
+          <span className="line-clamp-2 min-w-0 wrap-anywhere">
+            {feedback.kind === 'error' && feedback.failed.text !== dayLog.text.trim()
+              ? `“${feedback.failed.text}”: ${feedback.text}`
+              : feedback.text}
+          </span>
+          {feedback.kind === 'error' && (
+            <button type="button" onClick={dayLog.retry} className={lineButton}>
+              <RotateCcw size={13} aria-hidden />
+              {t.logForm.quick.retry}
+            </button>
+          )}
+          {undoable.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void undo()}
+              disabled={undoing}
+              aria-label={text.undoAria}
+              className={lineButton}
+            >
+              {undoing ? t.dashboard.result.undoing : t.dashboard.result.undo}
+            </button>
+          )}
+        </p>
+      ) : dayLog.busy ? (
+        <p
+          role="status"
+          className="flex min-h-8 items-center gap-1.5 px-1 text-[13px] font-medium text-muted-foreground"
+        >
+          <Loader2 size={13} aria-hidden className="animate-spin" />
+          {text.logging(day)}
+        </p>
+      ) : hasText ? (
+        <p role="status" className="px-1 py-1 text-[13px] text-muted-foreground">
+          {text.goesTo(day, clockLabel(minutesOf(dayLog.time)))}
+        </p>
+      ) : null}
+    </div>
+  )
+}

@@ -163,14 +163,19 @@ export function useHistoryActions() {
     [qc]
   )
 
-  /** Refetch one kind of entry in the loaded Record ranges that hold the day. */
+  /** Refetch one kind of entry, or both, in the loaded Record ranges that hold the day. */
   const invalidateRecordDay = useCallback(
-    (dateStr: string, kind: 'food' | 'workout') => {
-      void qc.invalidateQueries({
-        queryKey: kind === 'food' ? nutritionRangeKey : workoutsRangeKey,
-        predicate: ({ queryKey: [, , start, end] }) =>
-          (start as string) <= dateStr && dateStr <= (end as string),
-      })
+    (dateStr: string, kind: 'food' | 'workout' | 'both') => {
+      for (const queryKey of [
+        ...(kind === 'workout' ? [] : [nutritionRangeKey]),
+        ...(kind === 'food' ? [] : [workoutsRangeKey]),
+      ]) {
+        void qc.invalidateQueries({
+          queryKey,
+          predicate: ({ queryKey: [, , start, end] }) =>
+            (start as string) <= dateStr && dateStr <= (end as string),
+        })
+      }
     },
     [qc]
   )

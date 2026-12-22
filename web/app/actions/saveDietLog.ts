@@ -2,6 +2,7 @@
 
 import { supabase } from '@/lib/supabaseClient';
 import { getTodayDate, resolveLogTimestamp } from '@/lib/utils/date';
+import { resolveLogWhen } from '@/lib/utils/log-when';
 import { authedUserId } from '@/lib/auth/require-user';
 import { dietLogInputSchema, firstZodError } from '@/lib/validation/schemas';
 import { ActionError } from '@/lib/errors';
@@ -23,10 +24,14 @@ import type { DietLogItem } from './types';
  * calendar day via `resolveLogTimestamp`, so a manual food entry lands on the
  * day the user is viewing in History. When omitted, the row keeps the
  * caller-supplied `logged_at` on today (photo / vision paths).
+ *
+ * `time` (`HH:MM`, app time zone) is the time the user chose on `dateStr`. Such a
+ * day and time are stored exactly or refused.
  */
 export async function saveDietLog(
   item: DietLogItem,
-  dateStr?: string
+  dateStr?: string,
+  time?: string
 ): Promise<{ success: boolean; data?: DietLogItem; error?: string }> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
@@ -40,9 +45,13 @@ export async function saveDietLog(
 
   // Back-date when a target day is supplied; otherwise keep today + the
   // caller's precise timestamp (preserves existing photo-flow behavior).
-  const { date, loggedAt } = dateStr
-    ? resolveLogTimestamp(dateStr)
-    : { date: getTodayDate(), loggedAt: item.logged_at };
+  const chosen = time === undefined ? undefined : resolveLogWhen({ date: dateStr ?? '', time });
+  if (chosen && !chosen.ok) return { success: false, error: chosen.error };
+  const { date, loggedAt } =
+    chosen ??
+    (dateStr
+      ? resolveLogTimestamp(dateStr)
+      : { date: getTodayDate(), loggedAt: item.logged_at });
 
   const { error: insertError } = await supabase.from('food_logs').insert({
     id: item.id,
@@ -68,7 +77,10 @@ export async function saveDietLog(
     const same = (['food_name', 'calories', 'protein', 'carbs', 'fat'] as const).every(
       (field) => stored?.[field] === item[field]
     );
-    if (stored && same) {
+    // Another time was chosen since: the form then updates the stored entry.
+    const sameTime =
+      !chosen || (stored && Date.parse(stored.logged_at) === Date.parse(chosen.loggedAt));
+    if (stored && same && sameTime) {
       const { date: storedDate, ...data } = stored;
       await recomputeDailyStats(userId, storedDate);
       return { success: true, data };
