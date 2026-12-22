@@ -29,16 +29,21 @@ function isOnboardingRoute(pathname: string): boolean {
  */
 const ONBOARDED_COOKIE = 'fc_onboarded'
 
-async function resolveOnboarded(
+/** `unknown` means the lookup failed, so nothing was learned about the user. */
+type OnboardingStatus = 'onboarded' | 'not-onboarded' | 'unknown'
+
+async function resolveOnboarding(
   request: NextRequest,
   response: NextResponse,
   userId: string
-): Promise<boolean> {
+): Promise<OnboardingStatus> {
   if (request.cookies.get(ONBOARDED_COOKIE)?.value === userId) {
-    return true
+    return 'onboarded'
   }
-  const onboarded = await checkUserOnboarded(userId)
-  if (onboarded) {
+  const status = await checkUserOnboarding(userId)
+  // Only a confirmed answer may be cached: the cookie lasts a year, so caching
+  // a failed lookup would let a new user skip onboarding for good.
+  if (status === 'onboarded') {
     response.cookies.set(ONBOARDED_COOKIE, userId, {
       httpOnly: true,
       sameSite: 'lax',
@@ -47,7 +52,16 @@ async function resolveOnboarded(
       maxAge: 60 * 60 * 24 * 365,
     })
   }
-  return onboarded
+  return status
+}
+
+/**
+ * Headers for a direct Supabase REST call. Every key goes in `apikey`. Legacy
+ * keys are JWTs and are also sent as the Bearer token; the newer `sb_secret_` /
+ * `sb_publishable_` keys are not JWTs and must not be.
+ */
+function supabaseKeyHeaders(key: string): Record<string, string> {
+  return key.startsWith('sb_') ? { apikey: key } : { apikey: key, Authorization: `Bearer ${key}` }
 }
 
 /**
@@ -55,37 +69,37 @@ async function resolveOnboarded(
  * the service-role key — this runs server-side in middleware (never shipped to
  * the browser) and is scoped to the authenticated `userId`.
  *
- * Fails open (returns `true`) on any error so a transient Supabase hiccup never
- * traps a legitimate user in a redirect loop.
+ * Any failure is logged and returned as `unknown`, never as an answer.
  */
-async function checkUserOnboarded(userId: string): Promise<boolean> {
+async function checkUserOnboarding(userId: string): Promise<OnboardingStatus> {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
     if (!supabaseUrl || !serviceRoleKey) {
-      return true
+      console.error('[Proxy] Onboarding check skipped: Supabase URL or service key is not set')
+      return 'unknown'
     }
 
     const response = await fetch(
       `${supabaseUrl}/rest/v1/user_settings?user_id=eq.${userId}&select=user_id`,
-      {
-        headers: {
-          apikey: serviceRoleKey,
-          Authorization: `Bearer ${serviceRoleKey}`,
-        },
-      }
+      { headers: supabaseKeyHeaders(serviceRoleKey) }
     )
 
     if (!response.ok) {
-      return true
+      console.error(`[Proxy] Onboarding check failed: Supabase returned HTTP ${response.status}`)
+      return 'unknown'
     }
 
-    const data = await response.json()
-    return Array.isArray(data) && data.length > 0
+    const data: unknown = await response.json()
+    if (!Array.isArray(data)) {
+      console.error('[Proxy] Onboarding check failed: unexpected response body')
+      return 'unknown'
+    }
+    return data.length > 0 ? 'onboarded' : 'not-onboarded'
   } catch (error) {
     console.error('[Proxy] Error checking onboarding status:', error)
-    return true
+    return 'unknown'
   }
 }
 
@@ -138,15 +152,22 @@ export default async function proxy(request: NextRequest) {
     return response
   }
 
-  const hasOnboarded = await resolveOnboarded(request, response, user.id)
+  const onboarding = await resolveOnboarding(request, response, user.id)
+
+  // A failed lookup fails open for this request only: serve the page that was
+  // asked for, so an outage neither traps existing users in onboarding nor
+  // bounces new users out of it. The next page load checks again.
+  if (onboarding === 'unknown') {
+    return response
+  }
 
   // Unonboarded users are funneled to /onboarding (except while already there).
-  if (!hasOnboarded && !isOnboardingRoute(pathname)) {
+  if (onboarding === 'not-onboarded' && !isOnboardingRoute(pathname)) {
     return NextResponse.redirect(new URL('/onboarding', request.url))
   }
 
   // Onboarded users hitting /onboarding bounce home, unless re-assessing.
-  if (hasOnboarded && isOnboardingRoute(pathname)) {
+  if (onboarding === 'onboarded' && isOnboardingRoute(pathname)) {
     const isReassess = request.nextUrl.searchParams.get('reassess') === 'true'
     if (!isReassess) {
       return NextResponse.redirect(new URL('/', request.url))
