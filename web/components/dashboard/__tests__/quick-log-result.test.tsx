@@ -244,6 +244,73 @@ describe('how much of a typed food was eaten', () => {
     expect(eaten()).toBe('435 eaten')
   })
 
+  /** The server stores the next change, but no answer comes back, not even to the second try. */
+  const loseAnswer = () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    for (let i = 0; i < 2; i++) {
+      mocks.updateDietLog.mockImplementationOnce(async (id: string, next: DietLogItem) => {
+        db.foods = db.foods.map((row) => (row.id === id ? { ...row, ...next, id } : row))
+        throw new TypeError('Failed to fetch')
+      })
+    }
+  }
+
+  it('recognises an amount that was stored although its answer was lost', async () => {
+    const user = await log()
+    loseAnswer()
+    await user.click(portion(2))
+    await waitFor(() => expect(mocks.getDashboardData).toHaveBeenCalled())
+    await waitFor(() => expect(eaten()).toBe('580 eaten'))
+    expect(portion(2)).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(portion(2))
+    expect(mocks.updateDietLog).toHaveBeenCalledTimes(2)
+    expect(db.foods[0]!.calories).toBe(580)
+    await user.click(portion(1))
+    await waitFor(() => expect(db.foods[0]).toMatchObject({ calories: 290, protein: 17, carbs: 28, fat: 12 }))
+    expect(eaten()).toBe('290 eaten')
+  })
+
+  it('still recognises it after a second change that never arrived', async () => {
+    const user = await log()
+    // The day cannot be read in between either.
+    mocks.getDashboardData.mockResolvedValue(null)
+    loseAnswer()
+    await user.click(portion(2))
+    await waitFor(() => expect(portion(1)).toHaveAttribute('aria-pressed', 'true'))
+    mocks.updateDietLog.mockRejectedValueOnce(new TypeError('x')).mockRejectedValueOnce(new TypeError('x'))
+    mocks.getDashboardData.mockImplementation(async () => dashboard())
+    await user.click(portion(0.5))
+    await waitFor(() => expect(eaten()).toBe('580 eaten'))
+    expect(portion(2)).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('keeps the next amount when the read after a lost answer lands while it is saved', async () => {
+    const user = await log()
+    let read!: () => void
+    mocks.getDashboardData.mockImplementationOnce(async () => {
+      const stored = dashboard()
+      await new Promise<void>((resolve) => (read = resolve))
+      return stored
+    })
+    loseAnswer()
+    await user.click(portion(2))
+    await waitFor(() => expect(read).toBeDefined())
+    let answer!: () => void
+    mocks.updateDietLog.mockImplementationOnce(async (id: string, next: DietLogItem) => {
+      await new Promise<void>((resolve) => (answer = resolve))
+      db.foods = db.foods.map((row) => (row.id === id ? { ...row, ...next, id } : row))
+      return { success: true }
+    })
+    await user.click(portion(1.5))
+    read()
+    await waitFor(() => expect(eaten()).toBe('580 eaten'))
+    answer()
+    await waitFor(() => expect(eaten()).toBe('435 eaten'))
+    expect(portion(1.5)).toHaveAttribute('aria-pressed', 'true')
+    expect(db.foods[0]!.calories).toBe(435)
+  })
+
   it('undo waits for an amount still being saved', async () => {
     const user = await log()
     let answer!: () => void

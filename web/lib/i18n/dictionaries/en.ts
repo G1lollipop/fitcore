@@ -197,7 +197,6 @@ export const en = {
     confirmDesc: 'The sets you logged go with it. This cannot be undone.',
   },
 
-  /** Logging to an earlier day in Record, and the day and time of an entry. */
   /** Correcting how much of a food was eaten, and what the camera can read. */
   amounts: {
     howMuch: 'How much did you have?',
@@ -211,6 +210,7 @@ export const en = {
     cameraHint: 'The camera reads meals and nutrition labels.',
   },
 
+  /** Logging to an earlier day in Record, and the day and time of an entry. */
   entryTime: {
     day: 'Day',
     time: 'Time',

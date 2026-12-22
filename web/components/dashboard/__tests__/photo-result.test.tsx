@@ -334,6 +334,35 @@ describe('a meal photo on Today', () => {
     expect(portion(1)).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('keeps its parts when a correction was stored although its answer was lost', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    for (let i = 0; i < 2; i++) {
+      mocks.updateDietLog.mockImplementationOnce(async (id: string, next: DietLogItem) => {
+        db.foods = [{ ...next, id }]
+        throw new TypeError('Failed to fetch')
+      })
+    }
+    await user.click(row('Rice'))
+    await user.click(portion(2))
+    await waitFor(() => expect(mocks.getDashboardData).toHaveBeenCalled())
+    await waitFor(() => expect(eaten()).toBe('755 eaten'))
+    expect(row('Rice')).toHaveTextContent('470')
+    expect(portion(2)).toHaveAttribute('aria-pressed', 'true')
+    await user.click(portion(1))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(520))
+  })
+
+  it('opens an unchecked meal as an estimate from "Today\'s meals" too', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    await user.click(screen.getByRole('button', { name: /Today's meals/ }))
+    const sheet = await screen.findByRole('dialog')
+    await user.click(await within(sheet).findByRole('button', { name: /Edit Chicken/ }))
+    const editor = await screen.findByRole('dialog', { name: en.logForm.edit.dietTitle })
+    expect(within(editor).getByText(/^520/)).toHaveTextContent(en.dashboard.overview.estimated)
+  })
+
   it('undo waits for a correction still being saved, then removes the meal', async () => {
     let answer!: () => void
     const user = await logPhoto()

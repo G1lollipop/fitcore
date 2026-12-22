@@ -95,23 +95,35 @@ export function useMealParts(
   // that moment the entry still shows the one before.
   const [totals, setTotals] = useState<Nutrition[]>(() => [mealTotal(parts, portions)])
   const [busy, setBusy] = useState(false)
+  // Changes that failed, until one is saved. Any of them may have been stored all the
+  // same, and then the next read brings it.
+  const [unconfirmed, setUnconfirmed] = useState<Version[]>([])
   const current = !!log && parts.length > 0 && totals.some((total) => sameNutrition(log, total))
   // At rest only the present total counts. An earlier one can come back through the
   // food editor, and then it is not what these portions say.
   if (log && !busy && totals.length > 1 && sameNutrition(log, mealTotal(parts, portions))) {
     setTotals([mealTotal(parts, portions)])
   }
-  // A typed food that was edited by hand is measured from its new values.
-  if (!photo && log && !busy && !current) {
+  const stored =
+    log && !busy && !current
+      ? unconfirmed.find((version) => sameNutrition(log, version.row))
+      : undefined
+  if (stored) {
+    // It was stored: the portions are the ones that were sent, not a new beginning.
+    setPortions(stored.portions)
+    setTotals([mealTotal(parts, stored.portions)])
+  } else if (!photo && log && !busy && !current) {
+    // A typed food that was edited by hand is measured from its new values.
     const edited = wholeMeal(log)
     setMeal(edited)
     setPortions([1])
     setTotals([mealTotal(edited.parts, [1])])
+    setUnconfirmed([])
   }
   const wanted = useRef<Version | null>(null)
   const saving = useRef<Promise<void> | null>(null)
 
-  const save = async (saved: Version, date: string) => {
+  const save = async (saved: Version, date: string, earlier: Version[]) => {
     const show = (row: DietLogItem) => {
       applyDietLog(row)
       history.addPendingFood(date, row)
@@ -129,6 +141,7 @@ export function useMealParts(
         // Unless the entry was edited or deleted elsewhere in the meantime.
         if (now && sameRow(now, wanted.current.row)) show(saved.row)
         setPortions(saved.portions)
+        setUnconfirmed((old) => [...old, target])
         toast({
           variant: 'destructive',
           title: t.dashboard.photoResult.saveFailed,
@@ -138,9 +151,16 @@ export function useMealParts(
         onChanged()
         return
       }
-      // A read that started before this save may have brought the old values back.
-      if (now && wanted.current === target && sameRow(now, saved.row)) show(target.row)
+      // A read that started before this save may have brought back the old values, or
+      // those of a change that was stored without an answer.
+      const old = [saved, ...earlier]
+      if (now && wanted.current === target && old.some(({ row }) => sameRow(now, row))) {
+        // On screen for a moment longer than in the cache; not a hand edit.
+        setTotals((totals) => [...totals, now])
+        show(target.row)
+      }
       saved = target
+      setUnconfirmed([])
     }
     setBusy(false)
     trackLoggingEvent('FitCore Logging Correction', {
@@ -172,7 +192,7 @@ export function useMealParts(
     applyDietLog(row)
     history.addPendingFood(date, row)
     wanted.current = { portions: next, row }
-    saving.current ??= trackSave(log.id, save({ portions, row: log }, date)).finally(() => {
+    saving.current ??= trackSave(log.id, save({ portions, row: log }, date, unconfirmed)).finally(() => {
       saving.current = null
     })
   }

@@ -18,6 +18,8 @@ interface MealTimelineProps {
   /** The day the logs are stored under (`YYYY-MM-DD`). */
   dateStr: string
   userId?: string
+  /** Entries whose values are an unchecked AI estimate: the editor shows them as one. */
+  markedIds?: ReadonlySet<string>
   /** An entry was edited: `saved` is the entry as it is now, `days` where it was and is. */
   onChange?: (saved?: DietLogItem, days?: EntryDays) => void
   className?: string
@@ -27,7 +29,14 @@ interface MealTimelineProps {
  * The day's food grouped into meals by the hour it was logged, each with its
  * total. Meals without an entry are left out.
  */
-export function MealTimeline({ logs, dateStr, userId, onChange, className }: MealTimelineProps) {
+export function MealTimeline({
+  logs,
+  dateStr,
+  userId,
+  markedIds,
+  onChange,
+  className,
+}: MealTimelineProps) {
   const t = useT()
   const [editing, setEditing] = useState<DietLogItem | null>(null)
   // Food is never asked about first, so there is no confirm dialog to render.
@@ -80,6 +89,7 @@ export function MealTimeline({ logs, dateStr, userId, onChange, className }: Mea
       </div>
       <DietLogEditDialog
         log={editing}
+        marked={!!editing && !!markedIds?.has(editing.id)}
         dateStr={dateStr}
         onClose={() => setEditing(null)}
         onSuccess={onChange}
