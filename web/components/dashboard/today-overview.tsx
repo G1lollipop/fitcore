@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-react'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import { DayLine } from '@/components/dashboard/day-line'
 import { EntryRow, mergeEntries, type DayEntry } from '@/components/dashboard/entry-row'
+import type { EntryDays } from '@/components/log-form/when-fields'
 import { TodayDietDetails } from '@/components/dashboard/today-diet-details'
 import { TodayMetrics } from '@/components/dashboard/today-metrics'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
@@ -34,7 +35,7 @@ interface TodayOverviewProps {
   markedIds?: ReadonlySet<string>
   onEdit?: (entry: DayEntry) => void
   /** Reconcile Today after an edit or delete in the "Today's meals" sheet. */
-  onDietChanged?: (saved?: DietLogItem) => void
+  onDietChanged?: (saved?: DietLogItem, days?: EntryDays) => void
   /**
    * Entries the Quick Log result above is already showing. They are left out of
    * the list, and phones drop the chart to make room for the result.

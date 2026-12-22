@@ -21,6 +21,7 @@ type LoggingProperties = {
     | 'meal_photo_review'
     | 'record_editor'
     | 'frequent_foods'
+    | 'record_day_bar'
   elapsed_ms?: number
   item_count?: number
   failure_reason?:

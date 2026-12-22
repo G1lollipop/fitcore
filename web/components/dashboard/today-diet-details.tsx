@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type { DietLogItem } from '@/app/actions/types'
 import { MealTimeline } from '@/components/nutrition/meal-timeline'
+import type { EntryDays } from '@/components/log-form/when-fields'
 import { LoadFailed } from '@/components/ui/load-failed'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useT } from '@/lib/i18n/provider'
@@ -13,7 +14,7 @@ import { getTodayDate } from '@/lib/utils/date'
 interface TodayDietDetailsProps {
   userId?: string
   /** Refresh the dashboard after an edit here, which brings this list with it. */
-  onDietChanged?: (saved?: DietLogItem) => void
+  onDietChanged?: (saved?: DietLogItem, days?: EntryDays) => void
 }
 
 /**

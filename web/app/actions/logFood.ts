@@ -9,10 +9,10 @@ import type { DietLogItem } from './types';
 
 const FOOD_COLUMNS = 'id, date, food_name, calories, protein, carbs, fat, logged_at';
 
-/** `data` is the entry as it was stored, which is what an Undo has to bring back. */
+/** `data` and `date` are the entry and its day as stored, which is what an Undo has to bring back. */
 export async function deleteDietLog(
   logId: string
-): Promise<{ success: boolean; data?: DietLogItem; error?: string }> {
+): Promise<{ success: boolean; data?: DietLogItem; date?: string; error?: string }> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
   const userId = a.userId;
@@ -39,7 +39,7 @@ export async function deleteDietLog(
   const { date, ...data } = deleted[0];
   await recomputeDailyStats(userId, date);
 
-  return { success: true, data };
+  return { success: true, data, date };
 }
 
 /**

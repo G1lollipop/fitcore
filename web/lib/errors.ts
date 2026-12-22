@@ -41,6 +41,10 @@ export const ActionError = {
   PLAN_REQUEST_TOO_LONG: 'PLAN_REQUEST_TOO_LONG',
   /** The current week is too long to send to the AI. */
   PLAN_WEEK_TOO_LONG: 'PLAN_WEEK_TOO_LONG',
+  /** The day or time chosen for an entry is not a real one. */
+  LOG_TIME_INVALID: 'LOG_TIME_INVALID',
+  /** The day and time chosen for an entry have not come yet. */
+  LOG_TIME_FUTURE: 'LOG_TIME_FUTURE',
   SAVE_FAILED: 'SAVE_FAILED',
   /** A different version of the same record is already stored; nothing was overwritten. */
   SAVE_CONFLICT: 'SAVE_CONFLICT',

@@ -71,6 +71,8 @@ export const en = {
     PLAN_SUPERSEDED: 'Another plan was made in the meantime. That one is kept.',
     PLAN_REQUEST_TOO_LONG: 'Your request is too long. Keep it under 1,000 characters.',
     PLAN_WEEK_TOO_LONG: 'This plan is too long for AI to adjust. You can still edit it by hand.',
+    LOG_TIME_INVALID: 'Pick a valid day and time.',
+    LOG_TIME_FUTURE: 'That time has not come yet.',
     SAVE_FAILED: 'Something went wrong. Please try again.',
     SAVE_CONFLICT: 'A different version was already saved',
     DEMO_LIMIT_REACHED:
@@ -193,6 +195,30 @@ export const en = {
     undoLost: 'No answer from the server. Trying again will not add it twice.',
     confirmTitle: (name: string) => `Delete ${name}?`,
     confirmDesc: 'The sets you logged go with it. This cannot be undone.',
+  },
+
+  /** Logging to an earlier day in Record, and the day and time of an entry. */
+  entryTime: {
+    day: 'Day',
+    time: 'Time',
+    at: 'At',
+    timeOf: (day: string) => `Time on ${day}`,
+    logTo: (day: string) => `Log to ${day}`,
+    goesTo: (day: string, time: string) => `Goes to ${day} at ${time}.`,
+    logging: (day: string) => `Logging to ${day}…`,
+    logged: (day: string) => `Logged to ${day}`,
+    /** A retry found the first try stored, with the time chosen then. */
+    loggedBefore: 'It was already logged. Check its time below.',
+    lost: 'No answer. Retry will not log it twice.',
+    notLogged: (day: string) => `Not logged to ${day}`,
+    retryInRecord: 'Open that day in Record to try again.',
+    movedTo: (day: string) => `Moved to ${day}`,
+    retryAt: (time: string) => `Retry at ${time}`,
+    retryAria: (label: string, sentence: string) => `${label}: “${sentence}”`,
+    dismissAria: (sentence: string) => `Dismiss “${sentence}”`,
+    undoAria: 'Undo the last entry',
+    addFoodTo: (day: string) => `Goes to ${day}. Enter the food and its macros.`,
+    addWorkoutTo: (day: string) => `Goes to ${day}. Enter the workout's details.`,
   },
 
   theme: {

@@ -22,9 +22,10 @@ import { updateDietLog } from '@/app/actions/updateDietLog'
 import { saveDietLog } from '@/app/actions/saveDietLog'
 import type { DietLogItem } from '@/app/actions/types'
 import { ActionError } from '@/lib/errors'
-import { resolveLogTimestamp } from '@/lib/utils/date'
+import { formatDayLabel, getTodayDate } from '@/lib/utils/date'
 import { newId } from '@/lib/utils/new-id'
 import { isUnanswered, settle, type Unanswered } from '@/lib/utils/settle'
+import { useEntryWhen, WhenFields, type EntryDays } from './when-fields'
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
 
 interface DietLogEditDialogProps {
@@ -37,16 +38,19 @@ interface DietLogEditDialogProps {
   mode?: 'edit' | 'create'
   /** Controls visibility in create mode (edit mode derives it from `log`). */
   open?: boolean
-  /** Target calendar day (YYYY-MM-DD) for create-mode back-dating. */
+  /** The day (YYYY-MM-DD) a new entry goes to, or the one an edited entry is on. */
   dateStr?: string
   onClose: () => void
-  /** In create mode, receives the inserted row so callers can patch caches. */
-  onSuccess?: (created?: DietLogItem) => void
   /**
-   * The form was closed after a save that got no answer, so the entry may or
-   * may not have been stored: read the day again.
+   * Receives the entry as it is stored now, so callers can patch caches. `days` comes
+   * with an edit: the day it was on, and the one it is on now.
    */
-  onUnconfirmed?: () => void
+  onSuccess?: (saved?: DietLogItem, days?: EntryDays) => void
+  /**
+   * The form was closed after a save that got no answer, or a failed edit, so the entry may or
+   * may not have been stored: read the day again, or both days of a move.
+   */
+  onUnconfirmed?: (days?: EntryDays) => void
   /** Offers Delete in edit mode. The caller deletes, and closes the dialog. */
   onDelete?: (log: DietLogItem) => void
 }
@@ -82,6 +86,7 @@ export function DietLogEditDialog({
   const isOpen = isCreate ? !!open : (log ?? null) !== null
 
   const [fields, setFields] = useState<EditFields | null>(null)
+  const when = useEntryWhen()
   const [saving, setSaving] = useState(false)
   const editStartedAtRef = useRef<number | null>(null)
   // One id for everything this opening of the form sends, so trying again after
@@ -112,6 +117,7 @@ export function DietLogEditDialog({
               fat: log.fat,
             }
       )
+      when.start(isCreate ? undefined : log?.logged_at, dateStr)
       setSaving(false)
     }
   }
@@ -121,12 +127,12 @@ export function DietLogEditDialog({
   }
 
   const handleClose = () => {
-    if (draftRef.current.unanswered) onUnconfirmed?.()
+    if (draftRef.current.unanswered) onUnconfirmed?.(isCreate ? undefined : when.days)
     onClose()
   }
 
   const handleSave = async () => {
-    if (!fields) return
+    if (!fields || when.problem) return
     if (isCreate) {
       if (!fields.food_name.trim()) return
       setSaving(true)
@@ -138,21 +144,28 @@ export function DietLogEditDialog({
         protein: fields.protein,
         carbs: fields.carbs,
         fat: fields.fat,
-        logged_at: resolveLogTimestamp(dateStr).loggedAt,
+        logged_at: when.loggedAt,
       }
       let result: Awaited<ReturnType<typeof saveDietLog>> | Unanswered = await settle(
-        saveDietLog(created, dateStr)
+        when.chosen
+          ? saveDietLog(created, when.chosen.date, when.chosen.time)
+          : saveDietLog(created, dateStr)
       )
       // Refused after a lost answer: the earlier try was stored and the form has
       // changed since, so bring the stored entry up to date.
       if (draft.unanswered && result.error === ActionError.DB_INSERT_FAILED) {
-        const updated = await settle(updateDietLog(created.id, created))
+        const updated = await settle(
+          when.chosen ? updateDietLog(created.id, created, when.chosen) : updateDietLog(created.id, created)
+        )
         if (updated.success || isUnanswered(updated)) result = updated
       }
       if (!result.success) {
         setSaving(false)
         const lost = isUnanswered(result)
-        if (lost) draft.unanswered = true
+        if (lost) {
+          draft.unanswered = true
+          when.unconfirmed()
+        }
         const reason = result.error ? tError(t, result.error) : t.logForm.edit.tryLater
         toast({
           variant: 'destructive',
@@ -177,17 +190,21 @@ export function DietLogEditDialog({
     await pendingSave(log.id)
     const next: DietLogItem = {
       id: log.id,
-      logged_at: log.logged_at,
+      logged_at: when.loggedAt,
       food_name: fields.food_name,
       calories: fields.calories,
       protein: fields.protein,
       carbs: fields.carbs,
       fat: fields.fat,
     }
-    const result = await settle(updateDietLog(log.id, next))
+    const result = await settle(
+      when.chosen ? updateDietLog(log.id, next, when.chosen) : updateDietLog(log.id, next)
+    )
     if (!result.success) {
       setSaving(false)
-      if (isUnanswered(result)) draftRef.current.unanswered = true
+      // Also after a refusal: the server may have stored it and then met an error.
+      draftRef.current.unanswered = true
+      when.unconfirmed()
       toast({
         variant: 'destructive',
         title: t.logForm.edit.updateFailed,
@@ -198,23 +215,31 @@ export function DietLogEditDialog({
     const changedFieldCount = (
       ['food_name', 'calories', 'protein', 'carbs', 'fat'] as const
     ).filter((field) => fields[field] !== log[field]).length
-    if (changedFieldCount > 0) {
+    const { days, moved } = when
+    if (changedFieldCount > 0 || when.chosen) {
       trackLoggingEvent('FitCore Logging Correction', {
         source: 'record',
         entry_point: 'record_editor',
-        changed_field_count: changedFieldCount,
+        changed_field_count: changedFieldCount + (when.chosen ? 1 : 0),
         log_type: 'food',
         elapsed_ms: elapsedLoggingMs(editStartedAtRef.current ?? performance.now()),
       })
     }
     // The edited row too, so callers show it before the next read returns.
-    onSuccess?.(next)
+    onSuccess?.(next, days)
     toast({
-      title: t.logForm.edit.updated,
+      title: moved
+        ? t.entryTime.movedTo(formatDayLabel(days.to, t.common.locale))
+        : t.logForm.edit.updated,
       description: `${next.food_name} · ${next.calories} kcal`,
     })
     onClose()
   }
+
+  const earlierDay =
+    isCreate && dateStr && dateStr < getTodayDate()
+      ? formatDayLabel(dateStr, t.common.locale)
+      : null
 
   return (
     <Dialog
@@ -229,7 +254,11 @@ export function DietLogEditDialog({
             {isCreate ? t.logForm.create.dietTitle : t.logForm.edit.dietTitle}
           </DialogTitle>
           <DialogDescription>
-            {isCreate ? t.logForm.create.dietDesc : t.logForm.edit.dietDesc}
+            {earlierDay
+              ? t.entryTime.addFoodTo(earlierDay)
+              : isCreate
+                ? t.logForm.create.dietDesc
+                : t.logForm.edit.dietDesc}
           </DialogDescription>
         </DialogHeader>
 
@@ -278,6 +307,7 @@ export function DietLogEditDialog({
                 />
               </Field>
             </div>
+            <WhenFields when={when} withDay={!isCreate} disabled={saving} />
             {!isCreate && onDelete && log && (
               <Button
                 type="button"
@@ -299,7 +329,7 @@ export function DietLogEditDialog({
           </Button>
           <Button
             onClick={handleSave}
-            disabled={saving || (isCreate && !fields?.food_name.trim())}
+            disabled={saving || when.problem !== null || (isCreate && !fields?.food_name.trim())}
           >
             {saving && <Loader2 className="animate-spin" />}
             {isCreate ? t.logForm.create.save : t.logForm.edit.save}

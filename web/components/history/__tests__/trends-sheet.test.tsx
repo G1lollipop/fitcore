@@ -52,6 +52,7 @@ vi.mock('@/app/actions/training-history', () => ({
     return server.down.has('progress') ? null : server.progress
   },
 }))
+vi.mock('@/app/actions/quickLog', () => ({ quickLog: vi.fn() }))
 vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
 vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))

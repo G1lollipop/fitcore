@@ -187,6 +187,45 @@ describe('retry with the same request id after the committed response was lost',
   })
 })
 
+describe('an entry for an earlier day', () => {
+  const day = '2026-03-08'
+  const onDay = async () => {
+    const food = await pool.query(
+      `select logged_at from public.food_logs where user_id = $1 and date = $2`,
+      [USER, day]
+    )
+    const totals = await pool.query(
+      `select total_calories, calories_burned from public.daily_stats where user_id = $1::text and date = $2`,
+      [USER, day]
+    )
+    return { times: food.rows.map((row) => row.logged_at.toISOString()), totals: totals.rows }
+  }
+
+  it('goes to that day only, once, also when the answer was lost and the time changed', async () => {
+    const requestId = crypto.randomUUID()
+    const before = await stored()
+    const first = await quickLog(TEXT, requestId, { date: day, time: '19:45' })
+    expect(first).toMatchObject({ success: true, stamp: { date: day } })
+    const saved = {
+      times: Array(2).fill('2026-03-09T00:45:00.000Z'),
+      totals: [{ total_calories: 348, calories_burned: 330 }],
+    }
+    expect(await onDay()).toEqual(saved)
+
+    const retry = await quickLog(TEXT, requestId, { date: day, time: '08:00' })
+    expect(retry).toEqual({ success: true, items: first.success && first.items })
+    expect(mocks.completion).toHaveBeenCalledTimes(1)
+    expect(await onDay()).toEqual(saved)
+
+    // The id cannot be used for another day, and today never changed.
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(await quickLog(TEXT, requestId, { date: '2026-03-07', time: '08:00' })).toMatchObject({
+      success: false,
+    })
+    expect({ ...(await stored()), requests: [] }).toEqual({ ...before, requests: [] })
+  })
+})
+
 describe('two concurrent submissions with the same request id', () => {
   it('saves one copy when both reach the database together (overlap forced with a lock)', async () => {
     const requestId = crypto.randomUUID()

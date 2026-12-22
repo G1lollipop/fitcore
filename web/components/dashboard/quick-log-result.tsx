@@ -1,17 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { deleteDietLog } from '@/app/actions/logFood'
-import { deleteWorkoutLog } from '@/app/actions/logWorkout'
 import { EntryRow, type DayEntry } from '@/components/dashboard/entry-row'
 import { PhotoParts, usePhotoParts } from '@/components/dashboard/photo-parts'
 import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
-import { ActionError } from '@/lib/errors'
+import { useUndoLog } from '@/hooks/use-undo-log'
 import { useT } from '@/lib/i18n/provider'
-import { useDashboardActions } from '@/lib/queries/dashboard'
-import { useHistoryActions } from '@/lib/queries/history'
 import { cn } from '@/lib/utils'
 import { getTodayDate } from '@/lib/utils/date'
 import { markSentence } from '@/lib/utils/mark-sentence'
@@ -55,8 +51,7 @@ export function QuickLogResultPanel({
   const t = useT()
   const text = t.dashboard.result
   const { toast } = useToast()
-  const { removeLogs } = useDashboardActions()
-  const history = useHistoryActions()
+  const undoLog = useUndoLog()
   const [undoing, setUndoing] = useState(false)
   /** The photo's note, until the user says it was about something else. */
   const [note, setNote] = useState(photo?.caption)
@@ -84,24 +79,10 @@ export function QuickLogResultPanel({
     // Or a correction still being saved would find its entry gone.
     await photoParts.settled()
     const today = getTodayDate()
-    const removed = new Set<string>()
-    for (const { kind, log } of entries) {
-      try {
-        const res = await (kind === 'food' ? deleteDietLog(log.id) : deleteWorkoutLog(log.id))
-        // Already deleted elsewhere is what Undo wanted too.
-        if (!res.success && res.error !== ActionError.RECORD_NOT_FOUND) continue
-        removed.add(log.id)
-        if (kind === 'food') history.removeFood(today, log.id)
-        else history.removeWorkout(today, log.id)
-      } catch {
-        // Lost request: it may or may not be deleted. The row stays, and the
-        // read below settles it.
-      }
-    }
-    removeLogs(removed)
-    onChanged(removed.size === entries.length ? today : undefined)
+    const gone = await undoLog(entries, today)
+    onChanged(gone ? today : undefined)
     setUndoing(false)
-    if (removed.size === entries.length) {
+    if (gone) {
       if (note) photo?.putNoteBack?.()
       onDone()
     } else {

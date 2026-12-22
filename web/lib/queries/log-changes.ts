@@ -2,19 +2,24 @@
 
 import { useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { DashboardData, DietLogItem } from '@/app/actions/types'
-import { addDays, getTodayDate, toLocalDateStr, weekdayIndex } from '@/lib/utils/date'
+import type { DashboardData, DietLogItem, WorkoutLogItem } from '@/app/actions/types'
+import { addDays, getTodayDate, weekdayIndex } from '@/lib/utils/date'
 import { DASHBOARD_KEY, useDashboardActions } from './dashboard'
 import { nutritionRangeKey, useHistoryActions } from './history'
 
-/** One entry added, edited or deleted on a day shown in Record. */
+/** Entries added, edited or deleted on a day shown in Record. */
 export interface DayChange {
   date: string
-  kind: 'food' | 'workout'
+  /** `both`: one sentence can become food and workouts. */
+  kind: 'food' | 'workout' | 'both'
   /** Record's caches already hold the result, exactly as the server stored it. */
   patched: boolean
-  /** An edited food as it is now stored. */
-  food?: DietLogItem
+  /** An edited entry as it is now stored. */
+  edited?: DietLogItem | WorkoutLogItem
+  /** The day an edited entry is on now, when that is not `date`. */
+  movedTo?: string
+  /** Other days it may have been on meanwhile, from saves that were not confirmed. */
+  tried?: string[]
 }
 
 /**
@@ -25,8 +30,20 @@ export interface DayChange {
  */
 export function useLogChanges() {
   const qc = useQueryClient()
-  const { invalidate: refreshToday, applyDietLog } = useDashboardActions()
-  const { invalidateDate, invalidateRecordDay, addPendingFood } = useHistoryActions()
+  const {
+    invalidate: refreshToday,
+    applyDietLog,
+    applyWorkoutLog,
+    removeLogs,
+  } = useDashboardActions()
+  const {
+    invalidateDate,
+    invalidateRecordDay,
+    addPendingFood,
+    removeFood,
+    addPendingWorkout,
+    removeWorkout,
+  } = useHistoryActions()
 
   /**
    * Entries were added to or removed from every cache for `patchedDate`: there
@@ -45,32 +62,60 @@ export function useLogChanges() {
   )
 
   /**
-   * Show an edited food everywhere at once. The read that follows takes a moment,
-   * and until then nothing may work from the old values and save them again.
+   * Show an edited entry everywhere at once, on the day it is on now and no other.
+   * The read that follows takes a moment, and until then nothing may work from the
+   * old values and save them again.
    */
-  const showEditedFood = useCallback(
-    (food: DietLogItem) => {
-      const date = toLocalDateStr(new Date(food.logged_at))
-      if (qc.getQueryData<DashboardData | null>(DASHBOARD_KEY)?.date === date) applyDietLog(food)
-      addPendingFood(date, food)
+  const showEdited = useCallback(
+    (log: DietLogItem | WorkoutLogItem, days: string[], to: string) => {
+      const isFood = 'food_name' in log
+      const others = days.filter((day) => day !== to)
+      if (others.length > 0) removeLogs(new Set([log.id]))
+      for (const day of others) {
+        if (isFood) removeFood(day, log.id)
+        else removeWorkout(day, log.id)
+      }
+      const onToday = qc.getQueryData<DashboardData | null>(DASHBOARD_KEY)?.date === to
+      if (isFood) {
+        if (onToday) applyDietLog(log)
+        addPendingFood(to, log)
+      } else {
+        if (onToday) applyWorkoutLog(log)
+        addPendingWorkout(to, log)
+      }
     },
-    [qc, applyDietLog, addPendingFood]
+    [
+      qc,
+      applyDietLog,
+      applyWorkoutLog,
+      removeLogs,
+      addPendingFood,
+      removeFood,
+      addPendingWorkout,
+      removeWorkout,
+    ]
   )
 
-  /** A change made in Record, on today or an earlier day. */
+  /** A change made on the day Today or Record shows. A move changes two days or more. */
   const handleDayChanged = useCallback(
-    ({ date, kind, patched, food }: DayChange) => {
-      if (food) showEditedFood(food)
+    ({ date, kind, patched, edited, movedTo = date, tried = [] }: DayChange) => {
+      const days = [...new Set([date, movedTo, ...tried])]
+      if (edited) showEdited(edited, days, movedTo)
       const today = getTodayDate()
-      if (date === today) {
-        refreshToday()
-        return
+      if (!patched) {
+        for (const day of days) if (day !== today) invalidateRecordDay(day, kind)
       }
-      if (!patched) invalidateRecordDay(date, kind)
-      // Of an earlier day, Today shows only this week's chart (Monday onwards).
-      if (date >= addDays(today, -weekdayIndex(today))) refreshToday()
+      // "Last time" is kept for the length of a session, and goes by the day.
+      if (days.length > 1 && kind !== 'food') {
+        void qc.invalidateQueries({ queryKey: ['training-history'] })
+      }
+      // Of an earlier day, Today shows only this week's chart (Monday onwards),
+      // unless the page is still on that day after midnight.
+      const shown = qc.getQueryData<DashboardData | null>(DASHBOARD_KEY)?.date
+      const monday = addDays(today, -weekdayIndex(today))
+      if (days.some((day) => day >= monday || day === shown)) refreshToday()
     },
-    [refreshToday, invalidateRecordDay, showEditedFood]
+    [qc, refreshToday, invalidateRecordDay, showEdited]
   )
 
   /** Every day in Record is drawn against the current targets. */
@@ -79,5 +124,5 @@ export function useLogChanges() {
     void qc.invalidateQueries({ queryKey: nutritionRangeKey })
   }, [qc, refreshToday])
 
-  return { refreshToday, showEditedFood, handleLogged, handleDayChanged, handleTargetsSaved }
+  return { refreshToday, handleLogged, handleDayChanged, handleTargetsSaved }
 }

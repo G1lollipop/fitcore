@@ -8,9 +8,10 @@ import {
 } from '@/app/actions/quickLog'
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
 import type { Dictionary } from '@/lib/i18n'
+import type { LogWhen } from '@/lib/utils/log-when'
 import { rememberFailedRequest } from '@/lib/utils/quick-log-request-id'
 
-export type QuickLogEntryPoint = 'home_log_bar' | 'floating_quick_log'
+export type QuickLogEntryPoint = 'home_log_bar' | 'floating_quick_log' | 'record_day_bar'
 
 export type QuickLogOutcome =
   | { kind: 'saved'; items: QuickLogResult[]; stamp?: QuickLogStamp }
@@ -74,13 +75,15 @@ export async function sendQuickLog(params: {
   requestId: string
   entryPoint: QuickLogEntryPoint
   startedAt: number
+  /** The day and time chosen for a forgotten entry; without it, now. */
+  when?: LogWhen
 }): Promise<QuickLogOutcome> {
-  const { userId, text, requestId, entryPoint, startedAt } = params
+  const { userId, text, requestId, entryPoint, startedAt, when } = params
   let res: QuickLogResponse
   try {
-    res = await quickLog(text, requestId)
+    res = await (when ? quickLog(text, requestId, when) : quickLog(text, requestId))
   } catch {
-    rememberFailedRequest(userId, text, requestId)
+    rememberFailedRequest(userId, text, requestId, when?.date)
     runSafely('failure telemetry', () => {
       trackLoggingEvent('FitCore Logging Failed', {
         source: 'text',
@@ -93,7 +96,7 @@ export async function sendQuickLog(params: {
   }
 
   if (!res.success) {
-    rememberFailedRequest(userId, text, requestId)
+    rememberFailedRequest(userId, text, requestId, when?.date)
     runSafely('refusal telemetry', () => {
       trackLoggingEvent('FitCore Logging Failed', {
         source: 'text',

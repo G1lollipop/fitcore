@@ -1,7 +1,7 @@
 // web/components/history/day-timeline.tsx
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useT } from '@/lib/i18n/provider'
@@ -11,7 +11,10 @@ import { cn } from '@/lib/utils'
 import { EntryRow, mergeEntries, type DayEntry } from '@/components/dashboard/entry-row'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'
+import type { EntryDays } from '@/components/log-form/when-fields'
+import type { DayLog } from '@/hooks/use-day-log'
 import { useDeleteEntry } from '@/hooks/use-delete-entry'
+import { DayLogBar } from './day-log-bar'
 import { WorkoutDetailSheet } from './workout-detail-sheet'
 import type { NutritionDayData } from '@/app/actions/history'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
@@ -19,6 +22,8 @@ import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 interface DayTimelineProps {
   /** The day shown, as the `YYYY-MM-DD` the logs are stored under. */
   dateStr: string
+  /** Logging a sentence to this day. Not for today, which has its own log bar. */
+  dayLog?: DayLog
   userId?: string
   dietData?: NutritionDayData
   workoutLogs?: WorkoutLogItem[]
@@ -35,6 +40,7 @@ const NONE: ReadonlySet<string> = new Set()
 /** Everything logged on one day, newest first, with ways to add, edit and delete. */
 export function DayTimeline({
   dateStr,
+  dayLog,
   userId,
   dietData,
   workoutLogs,
@@ -53,8 +59,13 @@ export function DayTimeline({
 
   // The parent decides what to read again. `patched`: this day's caches already
   // hold the result.
-  const handleChanged = (kind: DayChange['kind'], patched: boolean, food?: DietLogItem) => {
-    if (onChange) onChange({ date: dateStr, kind, patched, food })
+  const handleChanged = (
+    kind: DayChange['kind'],
+    patched: boolean,
+    edited?: DietLogItem | WorkoutLogItem,
+    days?: EntryDays
+  ) => {
+    if (onChange) onChange({ date: dateStr, kind, patched, edited, movedTo: days?.to, tried: days?.tried })
     else history.invalidateDate(dateStr)
   }
 
@@ -63,14 +74,24 @@ export function DayTimeline({
     [dietData, workoutLogs]
   )
 
-  const handleEdited = (saved?: DietLogItem | WorkoutLogItem) => {
+  // What a sentence became has its place by time, which may be out of sight.
+  const listRef = useRef<HTMLUListElement>(null)
+  const feedback = dayLog?.feedback
+  const loggedId = feedback?.ids[0]
+  useEffect(() => {
+    if (!loggedId) return
+    listRef.current
+      ?.querySelector(`[data-entry="${loggedId}"]`)
+      ?.scrollIntoView?.({ block: 'nearest' })
+  }, [loggedId])
+
+  const handleEdited = (saved?: DietLogItem | WorkoutLogItem, days?: EntryDays) => {
     if (!editing) return
     onChecked?.(editing.log.id)
-    handleChanged(editing.kind, false, saved && 'food_name' in saved ? saved : undefined)
+    handleChanged(editing.kind, false, saved, days)
   }
 
-  // Manual entry for the day being viewed — the only way to back-date an
-  // entry or to log a workout by hand (Quick Log always logs to today).
+  // By hand, for the day being viewed.
   const addButton = (kind: 'diet' | 'workout', label: string) => (
     <button
       type="button"
@@ -94,8 +115,8 @@ export function DayTimeline({
           setEditing({ kind: 'workout', log })
         }}
       />
-      <DietLogEditDialog log={editing?.kind === 'food' ? editing.log : null} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={() => handleChanged('food', false)} onDelete={(log) => deleteEntry({ kind: 'food', log }, dateStr, closeEditor)} />
-      <WorkoutLogEditDialog log={editing?.kind === 'workout' ? editing.log : null} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={() => handleChanged('workout', false)} onDelete={(log) => deleteEntry({ kind: 'workout', log }, dateStr, closeEditor)} />
+      <DietLogEditDialog log={editing?.kind === 'food' ? editing.log : null} dateStr={dateStr} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={(days) => handleChanged('food', false, undefined, days)} onDelete={(log) => deleteEntry({ kind: 'food', log }, dateStr, closeEditor)} />
+      <WorkoutLogEditDialog log={editing?.kind === 'workout' ? editing.log : null} dateStr={dateStr} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={(days) => handleChanged('workout', false, undefined, days)} onDelete={(log) => deleteEntry({ kind: 'workout', log }, dateStr, closeEditor)} />
       <DietLogEditDialog
         mode="create"
         open={adding === 'diet'}
@@ -124,16 +145,26 @@ export function DayTimeline({
 
   return (
     <section className={cn('flex min-h-0 flex-col max-md:flex-1', className)}>
-      {userId && (
+      {userId && dayLog ? (
+        <DayLogBar
+          dayLog={dayLog}
+          date={dateStr}
+          entries={entries}
+          onUndone={(all) => handleChanged('both', all)}
+        >
+          {addButton('diet', t.history.addFood)}
+          {addButton('workout', t.history.addWorkout)}
+        </DayLogBar>
+      ) : userId ? (
         <div className="flex shrink-0 items-center gap-5">
           {addButton('diet', t.history.addFood)}
           {addButton('workout', t.history.addWorkout)}
         </div>
-      )}
+      ) : null}
 
       {/* On phones the list takes the space that is left and scrolls inside it.
           `relative` keeps the rows' screen-reader text inside the scroller too. */}
-      <ul className="relative max-md:-mx-2 max-md:min-h-0 max-md:px-2 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain">
+      <ul ref={listRef} className="relative max-md:-mx-2 max-md:min-h-0 max-md:px-2 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain">
         {entries.length === 0 && (
           <li className="border-t border-border py-3 text-[15px] text-muted-foreground">{t.history.empty}</li>
         )}
@@ -141,7 +172,7 @@ export function DayTimeline({
           const { id, pending } = entry.log
           const name = entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name
           return (
-            <li key={id} className="flex items-center gap-1 border-t border-border">
+            <li key={id} data-entry={id} className="flex items-center gap-1 border-t border-border">
               <div className="min-w-0 flex-1">
                 <EntryRow
                   entry={entry}
