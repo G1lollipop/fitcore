@@ -47,7 +47,8 @@ describe.each([
   ['restoreDietLog', restoreDietLog, 'food_name', { id, food_name: ' Soup ', calories: 300, protein: 9, carbs: 40, fat: 11, logged_at }],
   ['restoreWorkoutLog', restoreWorkoutLog, 'workout_name', { id, workout_name: ' Run ', sets: null, duration_minutes: 30, calories_burned: 280, logged_at }],
 ])('%s', (_, action, nameField, log) => {
-  const restore = action as (log: unknown, date: string) => Promise<{ success: boolean; data?: unknown; error?: string }>
+  const send = action as (log: unknown, date: string, expectedUserId: string) => Promise<{ success: boolean; data?: unknown; error?: string }>
+  const restore = (entry: unknown, date: string) => send(entry, date, 'user-1')
 
   it('stores the entry exactly as it was, for the signed-in user, once', async () => {
     const forged = { ...log, user_id: 'user-2', session_revision: 4, pending: true }
@@ -70,6 +71,13 @@ describe.each([
       expect(await restore({ ...log, ...bad }, day)).toEqual({ success: false, error: 'VALIDATION_FAILED' })
     }
     expect(await restore(log, 'today')).toEqual({ success: false, error: 'VALIDATION_FAILED' })
+  })
+
+  it('refuses an Undo by anyone but the user who deleted it', async () => {
+    expect(await send(log, day, 'user-2')).toEqual({ success: false, error: 'DIFFERENT_USER' })
+    expect(await send(log, day, undefined as never)).toEqual({ success: false, error: 'DIFFERENT_USER' })
+    expect(db.rows).toEqual([])
+    expect(recompute).not.toHaveBeenCalled()
   })
 
   it('says so when the database refuses', async () => {

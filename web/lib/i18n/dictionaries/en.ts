@@ -59,6 +59,7 @@ export const en = {
     DB_DELETE_FAILED: 'Failed to delete the record',
     RECORD_NOT_FOUND: 'Record not found',
     WORKOUT_HAS_SETS: 'This workout has sets, so confirm before deleting it',
+    DIFFERENT_USER: 'You are signed in with a different account now',
     ORIGINAL_RECORD_GONE: 'The original record no longer exists — please log it again',
     PLAN_NOT_FOUND: 'Plan not found',
     SAVE_FAILED: 'Save failed',

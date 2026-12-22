@@ -18,7 +18,8 @@ type Row = Record<string, unknown>
 type Write = 'insert' | 'delete'
 /** What becomes of the next writes: `before` never arrives, `after` loses only the answer. */
 type Fate = 'before' | 'after' | 'refused' | Promise<void>
-const { db, quickLog } = vi.hoisted(() => ({
+const { db, quickLog, session } = vi.hoisted(() => ({
+  session: { userId: 'user-1' },
   db: {
     tables: {} as Record<string, Record<string, unknown>[]>,
     writes: [] as string[],
@@ -119,8 +120,8 @@ vi.mock('@/lib/supabaseClient', () => {
   }
 })
 vi.mock('@/lib/auth/require-user', () => ({
-  getUserIdOrNull: async () => 'user-1',
-  authedUserId: async () => ({ ok: true, userId: 'user-1', isGuest: false }),
+  getUserIdOrNull: async () => session.userId,
+  authedUserId: async () => ({ ok: true, userId: session.userId, isGuest: false }),
 }))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog }))
 vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn(), confirmWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn() }))
@@ -156,13 +157,14 @@ const RUN = workout(3, 'Morning run')
 const PUSH = workout(4, 'Push day', { session_revision: 7 })
 const text = en.deleteEntry
 
-async function start() {
+async function start(userId = 'user-1') {
+  session.userId = userId
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
   const initial = await getDashboardData()
   const view = render(
     <QueryClientProvider client={client}>
       <MealPhotoProvider>
-        <DashboardClient userId="user-1" userName="Sam" initialDashboardData={initial} />
+        <DashboardClient userId={userId} userName="Sam" initialDashboardData={initial} />
       </MealPhotoProvider>
       <Toaster />
     </QueryClientProvider>
@@ -408,6 +410,35 @@ describe('quick taps', () => {
     expect(stored('food_logs', RICE.id)).toHaveLength(1)
   })
 
+  // The next row moves under the finger, so a double tap lands on two trash icons.
+  it.each([
+    ['Record', async (user: User) => {
+      await user.click(screen.getByText('Record tab'))
+      return async () => (await screen.findAllByRole('button', { name: /^Delete / }))[0]!
+    }],
+    ["Today's meals", async (user: User) => {
+      const sheet = await inMeals(user)
+      return async () => sheet.getAllByRole('button', { name: /^Delete / })[0]!
+    }],
+  ])('deletes one entry for a double tap on the first trash icon in %s', async (_, open) => {
+    db.tables.workout_logs = []
+    const { user } = await start()
+    const firstTrash = await (await open(user))
+    const first = await firstTrash()
+    await user.click(first)
+    const next = await firstTrash()
+    expect(next).not.toBe(first)
+    await user.click(next)
+    await waitFor(() => expect(count('delete food_logs')).toBe(1))
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 550))))
+    expect(count('delete food_logs')).toBe(1)
+    expect(db.tables.food_logs!.filter((r) => r.date === today)).toHaveLength(1)
+
+    // Half a second later it is a delete of its own.
+    await user.click(await firstTrash())
+    await waitFor(() => expect(count('delete food_logs')).toBe(2))
+  })
+
   it('waits for the delete when Undo comes before its answer', async () => {
     let arrive = () => {}
     db.fate.delete = [new Promise<void>((resolve) => (arrive = resolve))]
@@ -450,5 +481,65 @@ describe('quick taps', () => {
     await waitFor(() => expect(count('delete food_logs')).toBe(2))
     expect(stored('food_logs', RICE.id)).toEqual([])
     await eaten('200')
+  })
+})
+
+describe('two messages at once', () => {
+  it('keeps the Undo of a second delete when the first one fails late', async () => {
+    let refuse = () => {}
+    db.fate.delete = [new Promise<void>((_, reject) => (refuse = () => reject(new TypeError('Failed to fetch')))), undefined, 'before']
+    const { user } = await start()
+    await fromTodayEditor('Rice bowl', text.deleteFood)(user)
+    await waitFor(() => expect(row('Rice bowl')).not.toBeInTheDocument())
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 550))))
+    await fromTodayEditor('Two eggs', text.deleteFood)(user)
+    await waitFor(() => expect(stored('food_logs', EGGS.id)).toEqual([]))
+    await act(async () => refuse())
+
+    expect(await screen.findByText(text.deleteFailed)).toBeInTheDocument()
+    await user.click(await undoButton())
+    await waitFor(() => expect(stored('food_logs', EGGS.id)).toEqual([EGGS]))
+    await eaten('800')
+    expect(stored('food_logs', RICE.id)).toEqual([RICE])
+  })
+})
+
+describe('when someone else signs in', () => {
+  const deleteRice = fromTodayEditor('Rice bowl', text.deleteFood)
+
+  it('takes the Undo away when their page opens', async () => {
+    const first = await start()
+    await deleteRice(first.user)
+    await undoButton()
+    first.unmount()
+    await start('user-2')
+    await waitFor(() => expect(screen.queryByRole('button', { name: text.undo })).not.toBeInTheDocument())
+    expect(screen.queryByText('Rice bowl')).not.toBeInTheDocument()
+  })
+
+  it('stores nothing for them if it is tapped before that', async () => {
+    const { user } = await start()
+    await deleteRice(user)
+    await waitFor(() => expect(stored('food_logs', RICE.id)).toEqual([]))
+    session.userId = 'user-2'
+    await user.click(await undoButton())
+    expect(await screen.findByText(en.errors.DIFFERENT_USER)).toBeInTheDocument()
+    expect(db.writes).toEqual(['delete food_logs'])
+    expect(stored('food_logs', RICE.id)).toEqual([])
+  })
+
+  it('says nothing on their page about a delete that fails afterwards', async () => {
+    let refuse = () => {}
+    db.fate.delete = [new Promise<void>((_, reject) => (refuse = () => reject(new TypeError('Failed to fetch')))), 'before']
+    const first = await start()
+    await deleteRice(first.user)
+    await waitFor(() => expect(count('delete food_logs')).toBe(1))
+    first.unmount()
+    const second = await start('user-2')
+    await act(async () => refuse())
+    await waitFor(() => expect(count('delete food_logs')).toBe(2))
+    await idle(second.client)
+    expect(screen.queryByText(text.deleteFailed)).not.toBeInTheDocument()
+    expect(screen.queryByText('Rice bowl')).not.toBeInTheDocument()
   })
 })

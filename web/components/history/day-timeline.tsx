@@ -45,7 +45,7 @@ export function DayTimeline({
 }: DayTimelineProps) {
   const t = useT()
   const history = useHistoryActions()
-  const { deleteEntry, confirmDialog } = useDeleteEntry()
+  const { deleteEntry, confirmDialog } = useDeleteEntry(userId)
   const [editing, setEditing] = useState<DayEntry | null>(null)
   // A workout opens on its sets first; editing is one tap further.
   const [viewing, setViewing] = useState<WorkoutLogItem | null>(null)

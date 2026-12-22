@@ -119,15 +119,18 @@ export async function deleteWorkoutLog(
 
 /**
  * Put a deleted workout without sets back on its day with the same id, time and
- * values. Safe to repeat, like `restoreDietLog`.
+ * values. Safe to repeat and only for `expectedUserId`, like `restoreDietLog`.
  */
 export async function restoreWorkoutLog(
   log: WorkoutLogItem,
-  date: string
+  date: string,
+  expectedUserId: string
 ): Promise<{ success: boolean; data?: WorkoutLogItem; error?: string }> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
   const userId = a.userId;
+
+  if (expectedUserId !== userId) return { success: false, error: ActionError.DIFFERENT_USER };
 
   const parsed = restoreWorkoutSchema.safeParse({ ...log, date });
   if (!parsed.success) return { success: false, error: ActionError.VALIDATION_FAILED };

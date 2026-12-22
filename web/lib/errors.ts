@@ -20,6 +20,8 @@ export const ActionError = {
   RECORD_NOT_FOUND: 'RECORD_NOT_FOUND',
   /** The workout was trained in the app, so deleting it has to be confirmed. */
   WORKOUT_HAS_SETS: 'WORKOUT_HAS_SETS',
+  /** An Undo by someone other than the user who deleted the entry. */
+  DIFFERENT_USER: 'DIFFERENT_USER',
   ORIGINAL_RECORD_GONE: 'ORIGINAL_RECORD_GONE',
   PLAN_NOT_FOUND: 'PLAN_NOT_FOUND',
   SAVE_FAILED: 'SAVE_FAILED',

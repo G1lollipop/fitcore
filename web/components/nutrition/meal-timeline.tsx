@@ -29,7 +29,7 @@ export function MealTimeline({ logs, dateStr, userId, onChange, className }: Mea
   const t = useT()
   const [editing, setEditing] = useState<DietLogItem | null>(null)
   // Food is never asked about first, so there is no confirm dialog to render.
-  const { deleteEntry } = useDeleteEntry()
+  const { deleteEntry } = useDeleteEntry(userId)
   const groups = useMemo(() => groupByMealSlot(logs), [logs])
   const populated = MEAL_ORDER.filter((slot) => groups[slot].length > 0)
 

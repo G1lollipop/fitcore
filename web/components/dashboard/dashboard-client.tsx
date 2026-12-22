@@ -84,7 +84,7 @@ export function DashboardClient({
   const [lastLog, setLastLog] = useState<{ sentence: string; ids: string[] } | null>(null)
   const [markedIds, setMarkedIds] = useState<ReadonlySet<string>>(new Set())
   const [editing, setEditing] = useState<DayEntry | null>(null)
-  const { deleteEntry, confirmDialog } = useDeleteEntry()
+  const { deleteEntry, confirmDialog } = useDeleteEntry(userId)
   // The mark stays on a deleted entry's id, so that Undo brings it back unchecked.
   const deleteEditing = () => {
     if (editing && dashboardData) deleteEntry(editing, dashboardData.date, () => setEditing(null))

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { deleteDietLog, restoreDietLog } from '@/app/actions/logFood'
 import { deleteWorkoutLog, restoreWorkoutLog } from '@/app/actions/logWorkout'
@@ -29,6 +29,12 @@ import { isUnanswered, settle, type Unanswered } from '@/lib/utils/settle'
 
 /** Longer than other messages: this one has to be read and acted on. */
 const UNDO_MS = 10_000
+
+/**
+ * After a delete the next row moves under the finger, so the second tap of a
+ * double tap would delete that one too.
+ */
+const DOUBLE_TAP_MS = 500
 
 type Stored = { success: boolean; data?: DietLogItem | WorkoutLogItem; error?: string }
 type Answer = Stored | Unanswered
@@ -66,6 +72,14 @@ function finish(id: string, step: Step): boolean {
   return true
 }
 
+/**
+ * The user whose page is up, once per component using the hook, and the messages
+ * shown so far. A message, or a request still on its way, outlives the page, and
+ * someone else may sign in meanwhile: they must not see the entry or get it.
+ */
+const pageUsers: string[] = []
+let messages: { userId: string; dismiss: () => void }[] = []
+
 const nameOf = (entry: DayEntry) =>
   entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name
 
@@ -82,9 +96,12 @@ const withStored = (entry: DayEntry, data: Answer | undefined): DayEntry =>
  * A workout trained in the app loses its sets with it, which Undo could not
  * bring back, so that one is confirmed first and has no Undo.
  *
+ * `userId` is whose entries these are. An Undo is only for that user: it goes away
+ * when someone else's page opens, and the server refuses it for anyone else.
+ *
  * Render `confirmDialog` next to whatever calls `deleteEntry`.
  */
-export function useDeleteEntry() {
+export function useDeleteEntry(userId: string | undefined) {
   const t = useT()
   const text = t.deleteEntry
   const { toast } = useToast()
@@ -97,6 +114,25 @@ export function useDeleteEntry() {
     date: string
     onDelete?: () => void
   } | null>(null)
+  const lastDelete = useRef({ id: '', at: 0 })
+
+  useEffect(() => {
+    if (!userId) return
+    pageUsers.push(userId)
+    for (const message of messages) if (message.userId !== userId) message.dismiss()
+    messages = messages.filter((message) => message.userId === userId)
+    return () => void pageUsers.splice(pageUsers.indexOf(userId), 1)
+  }, [userId])
+
+  /** False once the page is gone: the caches may be someone else's by now. */
+  const onPage = () => !!userId && pageUsers.includes(userId)
+
+  const say = (message: Parameters<typeof toast>[0]) => {
+    if (!userId || (pageUsers.length > 0 && !onPage())) return
+    const { dismiss } = toast(message)
+    messages.push({ userId, dismiss })
+    return dismiss
+  }
 
   const todayShows = (date: string) => {
     const shown = qc.getQueryData<DashboardData | null>(DASHBOARD_KEY)
@@ -104,11 +140,13 @@ export function useDeleteEntry() {
   }
 
   const hide = ({ kind, log }: DayEntry, date: string) => {
+    if (!onPage()) return
     removeLogs(new Set([log.id]))
     if (kind === 'food') history.removeFood(date, log.id)
     else history.removeWorkout(date, log.id)
   }
   const show = (entry: DayEntry, date: string) => {
+    if (!onPage()) return
     if (entry.kind === 'food') {
       if (todayShows(date)) applyDietLog(entry.log)
       history.addPendingFood(date, entry.log)
@@ -132,7 +170,12 @@ export function useDeleteEntry() {
     </>
   )
 
-  const restore = async (entry: DayEntry, date: string, deleting?: Promise<Answer>) => {
+  const restore = async (
+    entry: DayEntry,
+    date: string,
+    owner: string,
+    deleting?: Promise<Answer>
+  ) => {
     const { id } = entry.log
     show(entry, date)
     const step = begin(id, 'restore', async () => {
@@ -146,7 +189,9 @@ export function useDeleteEntry() {
         return { success: true } // The delete was refused, so it is still there.
       }
       const { kind, log } = withStored(entry, deleted)
-      return ask(() => (kind === 'food' ? restoreDietLog(log, date) : restoreWorkoutLog(log, date)))
+      return ask(() =>
+        kind === 'food' ? restoreDietLog(log, date, owner) : restoreWorkoutLog(log, date, owner)
+      )
     })
     const answer = await step.answer
     if (!finish(id, step)) return
@@ -154,13 +199,13 @@ export function useDeleteEntry() {
     if (answer.success) {
       show(withStored(entry, answer), date)
       settled(entry, date)
-      toast({ title: text.restored, description: summary(entry) })
+      say({ title: text.restored, description: summary(entry) })
       return
     }
     hide(entry, date)
     readAgain(entry, date)
     let retried = false
-    toast({
+    say({
       variant: 'destructive',
       // Until it is dealt with: this is the last copy of the entry.
       duration: Infinity,
@@ -172,7 +217,7 @@ export function useDeleteEntry() {
           onClick={() => {
             if (retried) return
             retried = true
-            void restore(entry, date)
+            void restore(entry, date, owner)
           }}
         >
           {t.common.tryAgain}
@@ -184,7 +229,8 @@ export function useDeleteEntry() {
   const remove = async (entry: DayEntry, date: string, withSets: boolean) => {
     const { id } = entry.log
     // A second tap before the entry is off the screen.
-    if (steps.get(id)?.kind === 'delete') return
+    if (!userId || steps.get(id)?.kind === 'delete') return
+    lastDelete.current = { id, at: Date.now() }
     hide(entry, date)
     const step = begin(id, 'delete', async () => {
       // A correction still on its way would find the entry gone, or arrive after an Undo.
@@ -192,7 +238,7 @@ export function useDeleteEntry() {
       return ask(() => (entry.kind === 'food' ? deleteDietLog(id) : deleteWorkoutLog(id, withSets)))
     })
     let undone = false
-    const message = toast({
+    const dismiss = say({
       title: text.deleted,
       description: summary(entry),
       duration: UNDO_MS,
@@ -202,7 +248,7 @@ export function useDeleteEntry() {
           onClick={() => {
             if (undone) return
             undone = true
-            void restore(entry, date, step.answer)
+            void restore(entry, date, userId, step.answer)
           }}
         >
           {text.undo}
@@ -220,14 +266,14 @@ export function useDeleteEntry() {
       return
     }
     undone = true
-    message.dismiss()
+    dismiss?.()
     show(entry, date)
     if (answer.error === ActionError.WORKOUT_HAS_SETS) {
-      setAsking({ entry, date })
+      if (onPage()) setAsking({ entry, date })
       return
     }
     readAgain(entry, date)
-    toast({
+    say({
       variant: 'destructive',
       title: text.deleteFailed,
       description: summary(entry, isUnanswered(answer) ? text.deleteLost : tError(t, answer.error)),
@@ -236,6 +282,8 @@ export function useDeleteEntry() {
 
   /** `onDelete` runs once the entry is really being deleted, to close its editor. */
   const deleteEntry = (entry: DayEntry, date: string, onDelete?: () => void) => {
+    const { id, at } = lastDelete.current
+    if (entry.log.id !== id && Date.now() - at < DOUBLE_TAP_MS) return
     if (entry.kind === 'workout' && isTrainingSession(entry.log)) {
       setAsking({ entry, date, onDelete })
       return

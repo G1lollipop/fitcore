@@ -47,14 +47,20 @@ export async function deleteDietLog(
  *
  * Safe to repeat: when the entry is already there (an earlier try whose answer
  * was lost, or a delete that never happened), the stored one is confirmed.
+ *
+ * `expectedUserId` is who deleted it. It only refuses an Undo that outlived a
+ * change of user: the row is always written for the signed-in one.
  */
 export async function restoreDietLog(
   log: DietLogItem,
-  date: string
+  date: string,
+  expectedUserId: string
 ): Promise<{ success: boolean; data?: DietLogItem; error?: string }> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
   const userId = a.userId;
+
+  if (expectedUserId !== userId) return { success: false, error: ActionError.DIFFERENT_USER };
 
   const parsed = restoreFoodSchema.safeParse({ ...log, date });
   if (!parsed.success) return { success: false, error: ActionError.VALIDATION_FAILED };
