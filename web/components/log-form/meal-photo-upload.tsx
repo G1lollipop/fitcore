@@ -45,6 +45,8 @@ export type PhotoResult = {
   /** Object URL of the photo. Whoever receives the result revokes it. */
   previewUrl: string;
   caption: string;
+  /** Puts the note back in the log bar, unless something else is there by now. */
+  putNoteBack?: NoteSource['putBack'];
   /** The entry's name when it was saved. */
   foodName: string;
   parts: MealPart[];
@@ -199,7 +201,7 @@ export function MealPhotoUpload({ onSaved }: Props) {
   /** The meal is stored: show it, and free the log bar of the note it was sent with. */
   const finish = useCallback(
     (log: DietLogItem, photo: Photo, result?: PhotoResult) => {
-      if (photo.note) photo.source?.onUsed(photo.note);
+      if (photo.note) photo.source?.onUsed();
       setNoteInUse(photo, null);
       const { onSaved, coachOpen } = page.current;
       // The coach covers the page, so what appears on it is not a confirmation.
@@ -260,6 +262,7 @@ export function MealPhotoUpload({ onSaved }: Props) {
       finish(saved, photo, {
         previewUrl,
         caption: photo.note,
+        putNoteBack: photo.source?.putBack,
         foodName: saved.food_name,
         parts: parsed.parts,
         fromLabel: parsed.fromLabel,
@@ -363,7 +366,7 @@ export function MealPhotoUpload({ onSaved }: Props) {
       if (!file) return;
       lastFailure.current?.dismiss();
       const source = noteSource.current;
-      void processPhoto({ file, note: source?.read() ?? '', source });
+      void processPhoto({ file, note: source?.note ?? '', source });
     },
     [processPhoto]
   );

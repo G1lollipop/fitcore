@@ -10,11 +10,13 @@ import {
   type ReactNode,
 } from 'react'
 
-/** Where a photo gets its note from: the text already typed in the log bar. */
+/** The text that was in the log bar when the camera was tapped. */
 export interface NoteSource {
-  read: () => string
+  note: string
   /** The photo sent with this note is saved, so the text has done its job. */
-  onUsed: (note: string) => void
+  onUsed: () => void
+  /** Give the text back. False when the log bar holds something else by now. */
+  putBack: (focus?: boolean) => boolean
 }
 
 type Opener = (note?: NoteSource) => void

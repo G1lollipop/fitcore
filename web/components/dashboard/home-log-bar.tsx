@@ -10,6 +10,7 @@ import { useFrequentFoods } from '@/lib/queries/frequent-foods'
 import { useMealPhoto } from '@/components/log-form/meal-photo-context'
 import { FrequentFoods } from '@/components/dashboard/frequent-foods'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
+import { withoutNote } from '@/lib/utils/photo-note'
 import { getTodayDate } from '@/lib/utils/date'
 import { useSpeechInput } from '@/hooks/use-speech-input'
 import type { QuickLogContextValue } from '@/hooks/use-quick-log'
@@ -244,18 +245,32 @@ export function HomeLogBar({
     inputRef.current?.focus()
   }
 
-  // While a photo is being read with this text, Enter would log it a second time.
-  const noteInUse = notesInUse.has(text.trim())
+  // Words already sent with a photo being read go neither with another photo
+  // nor through Enter: they would be logged a second time.
+  const unsent = [...notesInUse].reduce((rest, note) => withoutNote(rest, note) ?? rest, text).trim()
+  const partlySent = unsent !== text.trim()
   const submitText = () => {
-    if (!noteInUse) submit(text)
+    if (!unsent) return
+    submit(unsent)
+    // The photo may still fail, so its words stay.
+    if (partlySent) setDraft({ text: withoutNote(text, unsent) ?? '' })
   }
 
+  // The note is what the user saw when tapping, not what is here once a photo is picked.
   const openCamera = () =>
     openPicker({
-      read: () => inputRef.current?.value.trim() ?? '',
-      // Not what was typed since.
-      onUsed: (note) =>
-        setDraft((current) => (current.text.trim() === note ? { text: '' } : current)),
+      note: unsent,
+      onUsed: () =>
+        setDraft((current) => {
+          const rest = withoutNote(current.text, unsent)
+          return rest === null ? current : { text: rest }
+        }),
+      putBack: (focus) => {
+        if (inputRef.current?.value.trim()) return false
+        setDraft({ text: unsent })
+        if (focus) inputRef.current?.focus()
+        return true
+      },
     })
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -320,8 +335,8 @@ export function HomeLogBar({
         <button
           type="button"
           onClick={openCamera}
-          aria-label={text.trim() ? t.logForm.photo.note.cameraWithNote : t.logForm.photo.note.camera}
-          title={text.trim() ? t.logForm.photo.note.cameraWithNote : t.logForm.photo.note.camera}
+          aria-label={unsent ? t.logForm.photo.note.cameraWithNote : t.logForm.photo.note.camera}
+          title={unsent ? t.logForm.photo.note.cameraWithNote : t.logForm.photo.note.camera}
           className={iconButton}
         >
           <Camera size={21} />
@@ -343,7 +358,7 @@ export function HomeLogBar({
         {text.trim() && (
           <button
             type="submit"
-            disabled={noteInUse}
+            disabled={!unsent}
             aria-label={t.logForm.quick.submit}
             className="ml-0.5 inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50 md:px-4"
           >
@@ -355,7 +370,11 @@ export function HomeLogBar({
 
       {text.trim() && (
         <p id={noteHintId} role="status" className="px-1 text-[13px] text-muted-foreground">
-          {noteInUse ? t.logForm.photo.note.inUse : t.logForm.photo.note.hint}
+          {!unsent
+            ? t.logForm.photo.note.inUse
+            : partlySent
+              ? t.logForm.photo.note.partlyInUse
+              : t.logForm.photo.note.hint}
         </p>
       )}
 

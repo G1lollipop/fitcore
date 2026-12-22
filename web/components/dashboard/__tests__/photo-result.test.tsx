@@ -19,13 +19,14 @@ const { db, mocks } = vi.hoisted(() => ({
     deleteDietLog: vi.fn(),
     getDashboardData: vi.fn(),
     toast: vi.fn(),
+    quickLog: vi.fn(),
   },
 }))
 vi.mock('@/app/actions/parseFoodFromPhoto', () => ({ parseFoodFromPhoto: mocks.parseFoodFromPhoto }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: mocks.saveDietLog }))
 vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: mocks.updateDietLog }))
 vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: mocks.deleteDietLog }))
-vi.mock('@/app/actions/quickLog', () => ({ quickLog: vi.fn() }))
+vi.mock('@/app/actions/quickLog', () => ({ quickLog: mocks.quickLog }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: mocks.getDashboardData }))
 vi.mock('@/app/actions/history', () => ({
   getNutritionByDate: async () => ({
@@ -149,7 +150,7 @@ async function open(note = '') {
     await user.click(camera(!!bar().value))
     await user.upload(input, new File(['x'], 'meal.jpg', { type: 'image/jpeg' }))
   }
-  return { user, pick }
+  return { user, input, pick }
 }
 
 async function logPhoto(data: Partial<ParsedMealPhoto> = {}, note = '') {
@@ -478,6 +479,108 @@ describe('a meal photo on Today', () => {
       await user.type(bar(), 'an apple')
       await saved()
       await findPanel()
+      expect(bar()).toHaveValue('an apple')
+    })
+
+    it('is not sent again with a second photo while the first is being read', async () => {
+      mocks.parseFoodFromPhoto.mockResolvedValue(ok)
+      const { user, input, pick } = await open('half the rice')
+      const first = hold(mocks.parseFoodFromPhoto)
+      await pick()
+      await waitFor(() => expect(sentNotes()).toEqual(['half the rice']))
+      await user.click(camera())
+      await user.upload(input, new File(['y'], 'second.jpg', { type: 'image/jpeg' }))
+      await waitFor(() => expect(sentNotes()).toEqual(['half the rice', null]))
+      await first()
+      await waitFor(() => expect(bar()).toHaveValue(''))
+    })
+
+    it('is what was there at the tap: a failed entry that returns later is not sent or cleared', async () => {
+      mocks.parseFoodFromPhoto.mockResolvedValue(ok)
+      mocks.quickLog.mockResolvedValue({ success: false, error: 'AI_UNAVAILABLE' })
+      const { user, input } = await open('2 eggs')
+      const failed = hold(mocks.quickLog)
+      await user.type(bar(), '{Enter}')
+      await user.click(camera())
+      await failed()
+      await waitFor(() => expect(bar()).toHaveValue('2 eggs'))
+      await user.upload(input, new File(['x'], 'meal.jpg', { type: 'image/jpeg' }))
+      await findPanel()
+      expect(sentNotes()).toEqual([null])
+      expect(bar()).toHaveValue('2 eggs')
+    })
+
+    it('loses only the words that were sent when more were added', async () => {
+      mocks.parseFoodFromPhoto.mockResolvedValue(ok)
+      const { user, pick } = await open('half the rice')
+      const saved = hold(mocks.saveDietLog)
+      await pick()
+      await waitFor(() => expect(mocks.saveDietLog).toHaveBeenCalled())
+      await user.type(bar(), ', an apple')
+      expect(bar()).toHaveAccessibleDescription(en.logForm.photo.note.partlyInUse)
+      await saved()
+      await findPanel()
+      expect(bar()).toHaveValue('an apple')
+      expect(bar()).toHaveAccessibleDescription(en.logForm.photo.note.hint)
+    })
+
+    it('logs only the added words on Enter, and keeps the sent ones until the photo is saved', async () => {
+      mocks.parseFoodFromPhoto.mockResolvedValue(ok)
+      mocks.quickLog.mockResolvedValue({ success: false, error: 'AI_UNAVAILABLE' })
+      const { user, pick } = await open('half the rice')
+      const saved = hold(mocks.saveDietLog)
+      await pick()
+      await waitFor(() => expect(mocks.saveDietLog).toHaveBeenCalled())
+      await user.type(bar(), ', an apple{Enter}')
+      await waitFor(() => expect(mocks.quickLog).toHaveBeenCalledTimes(1))
+      expect(mocks.quickLog.mock.calls[0]).toContain('an apple')
+      expect(bar()).toHaveValue('half the rice')
+      await saved()
+      await findPanel()
+      expect(bar()).toHaveValue('')
+    })
+
+    const notAbout = () => inPanel().queryByRole('button', { name: text.notAboutAria })
+    const undo = () => screen.getByRole('button', { name: en.dashboard.result.undo })
+
+    it('comes back when it was not about the meal, and Undo then leaves it alone', async () => {
+      const user = await logPhoto({}, 'bench press 3x10 60kg')
+      await findPanel()
+      expect(bar()).toHaveValue('')
+      await user.click(notAbout()!)
+      expect(bar()).toHaveValue('bench press 3x10 60kg')
+      expect(bar()).toHaveFocus()
+      expect(notAbout()).not.toBeInTheDocument()
+      expect(inPanel().getByText(text.fromPhoto)).toBeInTheDocument()
+
+      // Logged by now, or deleted by the user: not a second time.
+      await user.clear(bar())
+      await user.click(undo())
+      await waitFor(() => expect(panel()).not.toBeInTheDocument())
+      expect(bar()).toHaveValue('')
+    })
+
+    it('comes back with Undo', async () => {
+      const user = await logPhoto({}, 'half the rice')
+      await findPanel()
+      await user.click(undo())
+      await waitFor(() => expect(panel()).not.toBeInTheDocument())
+      expect(bar()).toHaveValue('half the rice')
+    })
+
+    it('never replaces what was typed since', async () => {
+      const user = await logPhoto({}, 'half the rice')
+      await findPanel()
+      await user.type(bar(), 'an apple')
+      await user.click(notAbout()!)
+      expect(bar()).toHaveValue('an apple')
+      expect(mocks.toast).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: text.barNotEmpty })
+      )
+      // Still there to try again.
+      expect(notAbout()).toBeInTheDocument()
+      await user.click(undo())
+      await waitFor(() => expect(panel()).not.toBeInTheDocument())
       expect(bar()).toHaveValue('an apple')
     })
   })

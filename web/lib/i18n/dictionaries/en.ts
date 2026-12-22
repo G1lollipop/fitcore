@@ -197,6 +197,10 @@ export const en = {
       fromPhoto: 'From your photo',
       fromLabel: 'Read from the printed label',
       photoAlt: 'Your meal',
+      notAbout: 'Not about this meal?',
+      notAboutAria: 'Not about this meal? Put the text back in the log bar',
+      barNotEmpty: 'The log bar already has text',
+      barNotEmptyDesc: 'Log or clear it first, then try again.',
       parts: 'What the AI saw',
       partHint: (foods: number) => `${foods} foods. Tap one to change how much you had.`,
       wholeHint: 'How much did you have?',
@@ -452,6 +456,7 @@ export const en = {
         cameraWithNote: 'Add meal photo, with your text as its note',
         hint: 'The camera sends this text along with your photo.',
         inUse: 'Sent with your photo. Clears once it is saved.',
+        partlyInUse: 'Your new words are not with the photo being read.',
       },
       /** Why numbers have to be checked before they are saved. */
       check: {
