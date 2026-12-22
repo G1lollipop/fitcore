@@ -200,7 +200,7 @@ export function buildTrainingSessionKey(params: {
  * Run something on the browser's storage, which throws when it is blocked by a
  * privacy setting or full. `fallback` is the answer then.
  */
-function withStorage<T>(fallback: T, access: (storage: Storage) => T): T {
+export function withStorage<T>(fallback: T, access: (storage: Storage) => T): T {
   if (typeof window === 'undefined') return fallback
   try {
     return access(window.localStorage)

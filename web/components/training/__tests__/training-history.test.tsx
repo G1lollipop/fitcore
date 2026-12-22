@@ -173,7 +173,8 @@ it('Record reads the sets again after the workout was finished once more', async
 
   const onFinish = vi.fn()
   show(<TrainingMode planId="plan-1" userId="user-1" day={day} onClose={vi.fn()} onFinish={onFinish} />)
-  const id = JSON.parse(localStorage.getItem(localStorage.key(0)!)!).requestId as string
+  const key = Object.keys(localStorage).find((k) => k.startsWith('fitcore-training-session:'))!
+  const id = JSON.parse(localStorage.getItem(key)!).requestId as string
   // Record read an earlier save of this workout.
   stored.mockResolvedValueOnce([row])
   show(<Sets id={id} />)

@@ -120,6 +120,26 @@ export const en = {
     editWorkout: 'Edit workout',
   },
 
+  restTimer: {
+    label: 'Rest timer',
+    rest: 'rest',
+    /** Short enough to share the row with the buttons on a small phone. */
+    over: 'Time to lift',
+    overStatus: (next: string) => `Rest is over. Next: ${next}`,
+    next: (next: string) => `Next: ${next}`,
+    set: (exercise: string, set: number, of: number) =>
+      set > of ? `${exercise}, extra set` : `${exercise}, set ${set} of ${of}`,
+    /** The same set where the exercise is already on the screen and space is short. */
+    setShort: (set: number, of: number) => (set > of ? 'Extra set' : `Set ${set} of ${of}`),
+    less: '15 seconds less',
+    more: '15 seconds more',
+    skip: 'Skip',
+    done: 'OK',
+    sound: 'Timer sound',
+    soundOn: 'Sound on',
+    soundOff: 'Sound off',
+  },
+
   theme: {
     toggle: 'Toggle theme',
     toLight: 'Switch to light',
@@ -264,9 +284,9 @@ export const en = {
       weekDaysMonFirst: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     },
     mode: {
-      back: 'Back',
-      exit: 'Exit',
-      discardConfirm: 'Discard workout progress?',
+      minimize: 'Minimize',
+      discard: 'Discard',
+      discardConfirm: 'Discard this workout? Sets that are not saved yet will be lost.',
       saveFailed: 'Could not save your workout. Your sets are still here. Try again.',
       saveConflict:
         'A different version of this workout was already saved. Your changes are still here.',

@@ -1,7 +1,7 @@
 // web/components/training/training-mode.tsx
 'use client'
 
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { ChevronDown, Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useT } from '@/lib/i18n/provider'
@@ -25,6 +25,9 @@ import {
   type ExerciseHistory,
 } from '@/lib/metrics/training-history'
 import { useExerciseHistory, useForgetWorkoutSets } from '@/lib/queries/training-history'
+import { primeRestSound } from '@/lib/training/rest-cue'
+import { useRest } from '@/lib/training/use-rest'
+import { useWakeLock } from '@/lib/training/use-wake-lock'
 import { cn } from '@/lib/utils'
 import { getTodayDate } from '@/lib/utils/date'
 import { settle } from '@/lib/utils/settle'
@@ -93,9 +96,11 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
   // One exercise on screen; a resumed session opens at the first unfinished one.
   const [current, setCurrent] = useState(() => nextOpen(session.exercises, -1) ?? 0)
   const [adding, setAdding] = useState(false)
-  const [showingRest, setShowingRest] = useState(false)
-  // Counts logged sets, so each one starts its own rest.
-  const [restRound, setRestRound] = useState(0)
+  const { rest, muted, start: startRest, stop: stopRest, shift, toggleMuted, cue } = useRest(
+    userId,
+    session.requestId
+  )
+  useWakeLock()
   const [elapsed, setElapsed] = useState(0)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<SaveProblem | null>(null)
@@ -130,15 +135,12 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     return () => clearInterval(id)
   }, [session.startedAt])
 
-  const handleLogSet = useCallback(
+  const handleLogSet =
     (exerciseIdx: number) => (setNumber: number, weightKg: number | null, reps: number | null) => {
       setSession((s) => logSet(s, exerciseIdx, setNumber, weightKg, reps))
       setAdding(false)
-      setRestRound((n) => n + 1)
-      setShowingRest(true)
-    },
-    [],
-  )
+      startRest(exerciseKey(session.exercises[exerciseIdx].exercise.name))
+    }
 
   const handleRemoveSet = useCallback(
     (exerciseIdx: number) => (setNumber: number) => {
@@ -146,10 +148,6 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     },
     [],
   )
-
-  const handleRestComplete = useCallback(() => {
-    setShowingRest(false)
-  }, [])
 
   const forgetWorkoutSets = useForgetWorkoutSets()
   const handleFinish = useCallback(async () => {
@@ -224,14 +222,16 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     // A screen that was closed mid-save must not close the one that resumed
     // the session and is still showing sets this save did not cover.
     if (!cleared && !mountedRef.current) return
+    stopRest()
     onFinish()
-  }, [userId, planId, dayId, today, kept, forgetWorkoutSets, onFinish])
+  }, [userId, planId, dayId, today, kept, forgetWorkoutSets, stopRest, onFinish])
 
   const handleDiscard = useCallback(() => {
     if (!confirm(t.training.mode.discardConfirm)) return
     clearTrainingSession({ userId, planId, dayId, date: today })
+    stopRest()
     onClose()
-  }, [userId, planId, dayId, today, onClose, t])
+  }, [userId, planId, dayId, today, stopRest, onClose, t])
 
   const formatElapsed = (s: number) => {
     const m = Math.floor(s / 60)
@@ -250,7 +250,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
   const { exercises } = session
   const hasSets = exercises.some((ex) => ex.completedSets.length > 0)
   // Without a stored copy, leaving the screen is the same as discarding.
-  const handleBack = () => {
+  const handleMinimize = () => {
     if (kept || !hasSets || confirm(t.resilience.workoutLeave)) onClose()
   }
   const active = exercises[current]
@@ -262,6 +262,8 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
   const history = active && earlier.data?.find((h) => h.key === exerciseKey(active.exercise.name))
   const logging = active != null && (!isDone(active) || adding)
   const upNext = nextOpen(exercises, current)
+  // What the rest is for: the set on the screen, or the next exercise's.
+  const afterRest = logging ? active : upNext != null ? exercises[upNext] : null
 
   // Ending early stays possible from the header; once every set is in, it is
   // the one thing left to do and takes the main button.
@@ -324,6 +326,8 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+      // Sound at the end of a rest is only allowed after a tap.
+      onClickCapture={primeRestSound}
       className="fixed inset-0 z-50 flex flex-col bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
     >
       {/* ── Header ── */}
@@ -331,22 +335,22 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
         <div className="mx-auto flex h-14 w-full max-w-xl items-center gap-1 px-5">
           <button
             type="button"
-            onClick={handleBack}
+            onClick={handleMinimize}
             className="-ml-2 mr-auto flex h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
-            <ArrowLeft size={16} aria-hidden />
-            {t.training.mode.back}
+            <ChevronDown size={16} aria-hidden className="max-[359px]:hidden" />
+            {t.training.mode.minimize}
           </button>
           <button
             type="button"
             onClick={handleDiscard}
-            className="h-11 rounded-lg px-3 text-sm font-medium text-destructive underline-offset-4 hover:underline"
+            className="h-11 rounded-lg px-3 text-sm font-medium text-destructive max-[359px]:px-2 underline-offset-4 hover:underline"
           >
-            {t.training.mode.exit}
+            {t.training.mode.discard}
           </button>
           {!finishIsMain &&
             finishButton(
-              'h-11 rounded-lg border border-foreground px-3.5 text-sm font-bold text-foreground transition-colors hover:bg-secondary disabled:opacity-60'
+              'h-11 rounded-lg border border-foreground px-3.5 text-sm font-bold whitespace-nowrap text-foreground transition-colors hover:bg-secondary disabled:opacity-60 max-[359px]:px-2.5'
             )}
         </div>
       </div>
@@ -411,17 +415,30 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
       <div className="shrink-0 border-t border-border">
         <div className="mx-auto w-full max-w-xl px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
           <AnimatePresence>
-            {showingRest && !finishIsMain && (
+            {rest && afterRest && (
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mb-4"
+                className="mb-4 short-phone:mb-2.5"
               >
                 <RestTimer
-                  key={restRound}
-                  onSkip={handleRestComplete}
-                  onComplete={handleRestComplete}
+                  endsAt={rest.endsAt}
+                  next={t.restTimer.set(
+                    afterRest.exercise.name,
+                    afterRest.completedSets.length + 1,
+                    targetSets(afterRest)
+                  )}
+                  nextShort={
+                    afterRest === active
+                      ? t.restTimer.setShort(active.completedSets.length + 1, targetSets(active))
+                      : afterRest.exercise.name
+                  }
+                  muted={muted}
+                  onToggleMuted={toggleMuted}
+                  onShift={shift}
+                  onClose={stopRest}
+                  onOver={cue}
                 />
               </motion.div>
             )}
