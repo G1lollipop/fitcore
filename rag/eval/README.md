@@ -151,9 +151,35 @@ RERANKER_ENABLED=true LOCAL_RERANKER_MODEL_PATH=./models/reranker-ft \
   python eval/eval_retrieval.py --variant reranker --judge --tag reranker_ft
 ```
 
-Backfill the before/after numbers into `retrieval_baseline.json` →
-`_reranker_ft_reference` so the gain is documented, and (optionally) tighten the
-gate floors to the fine-tuned reranker's measured level.
+#### Recorded result (June 29, 2026)
+
+**The fine-tuned reranker did not beat the off-the-shelf one.** Production keeps reranking off.
+
+| Metric, 67 in-scope questions | Off-the-shelf | Fine-tuned | Difference [95% CI] |
+| --- | ---: | ---: | --- |
+| anchor_mrr@10 | 0.479 | 0.422 | −0.057 [−0.111, −0.002] |
+| anchor_hit@5 | 0.672 | 0.627 | −0.045 [−0.119, +0.015] |
+| anchor_hit@10 | 0.776 | 0.731 | −0.045 [−0.104, 0.000] |
+| keyword_coverage@5 | 0.827 | 0.824 | −0.002 [−0.023, +0.018] |
+
+The intervals are paired bootstraps over questions (20,000 resamples), computed from the saved
+per-question metrics on December 22, 2026. Only the MRR interval excludes zero.
+
+- **Training data:** 382 query-passage pairs from 65 questions, one positive per question and the
+  rest mined negatives. Another 72 pairs from 12 questions were used for validation.
+- **Setup:** Chroma, the `reranker` variant, no LLM judge. Production uses Supabase and Gemini
+  embeddings, so these scores do not describe it.
+- **Not a clean test of fine-tuning.** The saved checkpoint is an XLM-RoBERTa model, not the MiniLM
+  that `train_reranker.py` uses by default. The reports do not record which off-the-shelf model ran;
+  the command above names MiniLM. The two arms therefore probably differ in base model too.
+- **Anchors are incomplete labels.** A lower rank for the labelled source does not prove a worse
+  passage. That needs the `--judge` run, which has not been done.
+- **Where the numbers come from:** two local reports that are not in git,
+  `retrieval_report_reranker_base_20260629_173300.json` (SHA-256 `111718d0…`) and
+  `retrieval_report_reranker_ft_20260629_173429.json` (SHA-256 `5addabd1…`).
+
+A cleaner repeat would score the fine-tuned model against its own base with `--judge`. Record it in
+`retrieval_baseline.json` under `_reranker_ft_reference`, which is still empty.
 
 ### Evaluating the live endpoint
 

@@ -2,11 +2,11 @@
 
 ## Project guides
 
-- [Quick Log demo](./demo.md) — try a live guest account or step through a local simulation of parsing, nutrition estimates and retries.
+- [Quick Log demo](./demo.md) — try a live guest account or step through a local simulation of parsing, nutrition estimates and retries (it shows the earlier design).
 - [Development guide](../DEVELOPMENT.md) — local setup, architecture, environment variables, API contracts, deployment, and troubleshooting.
 - [Frontend guide](../web/README.md) — Next.js app structure and development commands.
 - [RAG service guide](../rag/README.md) — retrieval service setup, ingestion, and evaluation entry points.
-- [RAG reranker training](../rag/training/) — reranker training workflow with a hard-negative mining script.
+- [RAG reranker training](../rag/training/) — reranker training workflow with a hard-negative mining script ([recorded result](../rag/eval/README.md#recorded-result-june-29-2026)).
 - [Nutrition v2](../nutrition/README.md) — model selection, held-out results and [Modal serving](../nutrition/serve/README.md).
 - [Nutrition v2 plan](./nutrition-model-v2-plan.md) — research plan and evaluation scope.
 - [Supabase operations](./supabase-operations.md) — database access, migrations, and operational limits.
@@ -27,7 +27,7 @@
 
 - [Nutrition quality on held-out phrases](../nutrition/eval/results/r6-5-test.md) — paired comparison of v1, the USDA pipeline and direct Gemini estimates.
 - [Inference engineering case study](../nutrition/eval/results/r8-systems-review.md) — the speed and quality trade-off, token alignment and the prefix-cache experiment.
-- [Evaluation evidence & reproduction guide](./evaluation.md) — interviewer summary table, Quick Log tracked-results inventory, RAG/Agent harness map, and scoped verification commands.
+- [Evaluation evidence & reproduction guide](./evaluation.md) — summary table, Quick Log tracked-results inventory, RAG/Agent harness map, and scoped verification commands.
 - [Quick Log evaluation](./quick-log-eval.md) — parser intent, nutrition fallback, replay methodology, aggregate results, and known limitations.
 - [RAG evaluation guide](../rag/eval/README.md) — retrieval and answer evaluation workflow.
 - [Coach safety checks](./coach-safety-checks.md) — risky questions to try by hand after a prompt or model change.
