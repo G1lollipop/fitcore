@@ -90,10 +90,10 @@ export function syncDay(
 export function useHistoryActions() {
   const qc = useQueryClient()
 
-  /** Insert a pending food placeholder into a day's nutrition cache. */
+  /** Put a food (saved, or a pending placeholder) into a day's nutrition cache, once per id. */
   const addPendingFood = useCallback(
     (dateStr: string, item: DietLogItem) => {
-      patchNutrition(qc, dateStr, (logs) => [...logs, item])
+      patchNutrition(qc, dateStr, (logs) => [...logs.filter((log) => log.id !== item.id), item])
     },
     [qc]
   )

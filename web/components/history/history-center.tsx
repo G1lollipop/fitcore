@@ -14,7 +14,7 @@ import { TodayMetrics } from '@/components/dashboard/today-metrics'
 import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { dayHeadline, pastDayHeadline } from '@/lib/metrics/day-headline'
 import type { NutritionGoals } from '@/lib/metrics/goals'
-import { readNutritionRange, readWorkoutRange } from '@/lib/queries/history-reads'
+import { readNutritionRange, readWorkoutRange, recordWeekNutrition } from '@/lib/queries/history-reads'
 import type { DayChange } from '@/lib/queries/log-changes'
 import { sumMacros } from '@/lib/metrics/macros'
 import { buildWeek } from '@/lib/metrics/week'
@@ -55,12 +55,7 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
     setSelectedStr((cur) => addDays(cur, delta))
   }
 
-  const nutritionQuery = useQuery({
-    queryKey: ['nutrition', 'range', weekStart, todayStr],
-    queryFn: () => readNutritionRange(weekStart, todayStr),
-    enabled: !!userId,
-    staleTime: 5 * 60 * 1000,
-  })
+  const nutritionQuery = useQuery({ ...recordWeekNutrition(todayStr), enabled: !!userId })
 
   const workoutQuery = useQuery({
     queryKey: ['workouts', 'range', weekStart, todayStr],

@@ -187,7 +187,9 @@ export function DashboardClient({
             // While the day cannot be shown, the bar itself has to confirm the entry.
             onSaved={today ? handleQuickLogSaved : undefined}
             showExamples={!!today && entryCount === 0}
-            className="shrink-0 max-md:order-3 max-md:pt-2 md:mt-5"
+            // On a phone too small for the page it stays above the tab bar, in reach,
+            // and the page scrolls behind it.
+            className="shrink-0 max-md:sticky max-md:bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] max-md:z-10 max-md:order-3 max-md:-mb-3 max-md:bg-background max-md:pt-2 max-md:pb-3 md:mt-5"
           />
 
           {showResult && (

@@ -1,4 +1,7 @@
+import { queryOptions } from '@tanstack/react-query'
 import { getNutritionByDate, getNutritionRange, getWorkoutHistory } from '@/app/actions/history'
+import { addDays } from '@/lib/utils/date'
+import { nutritionRangeKey } from './history'
 
 /**
  * The history actions as React Query reads. The actions answer a failed read
@@ -15,6 +18,16 @@ export const readNutritionDay = async (date: string) => loaded(await getNutritio
 
 export const readNutritionRange = async (start: string, end: string) =>
   loaded(await getNutritionRange(start, end))
+
+/** The last seven days of food, up to `today`. Record reads it in the background after login. */
+export const recordWeekNutrition = (today: string) => {
+  const start = addDays(today, -6)
+  return queryOptions({
+    queryKey: [...nutritionRangeKey, start, today],
+    queryFn: () => readNutritionRange(start, today),
+    staleTime: 5 * 60 * 1000,
+  })
+}
 
 export const readWorkoutRange = async (start: string, end: string) =>
   loaded(await getWorkoutHistory(start, end))

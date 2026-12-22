@@ -1,6 +1,6 @@
 import { track } from '@vercel/analytics'
 
-export type LoggingSource = 'text' | 'photo' | 'record'
+export type LoggingSource = 'text' | 'photo' | 'record' | 'frequent'
 
 type LoggingEvent =
   | 'FitCore Logging Attempt'
@@ -20,6 +20,7 @@ type LoggingProperties = {
     | 'meal_photo'
     | 'meal_photo_review'
     | 'record_editor'
+    | 'frequent_foods'
   elapsed_ms?: number
   item_count?: number
   failure_reason?:

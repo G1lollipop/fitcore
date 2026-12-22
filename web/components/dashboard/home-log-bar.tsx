@@ -6,7 +6,9 @@ import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
+import { useFrequentFoods } from '@/lib/queries/frequent-foods'
 import { useMealPhoto } from '@/components/log-form/meal-photo-context'
+import { FrequentFoods } from '@/components/dashboard/frequent-foods'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { getTodayDate } from '@/lib/utils/date'
 import { useSpeechInput } from '@/hooks/use-speech-input'
@@ -36,7 +38,10 @@ interface HomeLogBarProps {
    * replaces this bar's own one-line confirmation.
    */
   onSaved?: (text: string, items: QuickLogResult[]) => void
-  /** One-tap examples, for a day with nothing in it yet. */
+  /**
+   * One-tap examples, for a day with nothing in it yet. The user's own frequent
+   * foods take their place, and stay for the whole day.
+   */
   showExamples?: boolean
   className?: string
 }
@@ -70,6 +75,7 @@ export function HomeLogBar({
   const { applyQuickLogItems, applyDietLog } = useDashboardActions()
   const history = useHistoryActions()
   const { openPicker } = useMealPhoto()
+  const { foods: frequent, loading: frequentLoading } = useFrequentFoods(userId)
   const inputRef = useRef<HTMLInputElement>(null)
   const speechBaseRef = useRef('')
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -330,6 +336,16 @@ export function HomeLogBar({
         )}
       </form>
 
+      {/* Its own row, so a message or an entry still being parsed never takes it away. */}
+      {userId && frequent.length > 0 && (
+        <FrequentFoods
+          userId={userId}
+          foods={frequent}
+          onLogged={onLogged}
+          className="max-md:order-first max-md:pb-1"
+        />
+      )}
+
       {/* Below the bar's own box so a message never resizes the input. */}
       {feedback ? (
         <p
@@ -367,6 +383,9 @@ export function HomeLogBar({
           <Loader2 size={13} className="animate-spin" />
           {t.logForm.quick.homeSubmitting}
         </p>
+      ) : frequent.length > 0 ? null : frequentLoading ? (
+        // Holds the row until it is known what goes in it, so nothing moves under a finger.
+        <div className="h-10 max-md:order-first max-md:h-11" aria-hidden />
       ) : showExamples ? (
         <div className="flex items-center overflow-x-auto max-md:order-first [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {['2 eggs', 'chicken breast', 'protein shake', 'rice bowl'].map((food) => (
