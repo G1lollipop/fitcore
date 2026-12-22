@@ -1,14 +1,20 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render as renderPlain, screen, waitFor } from '@testing-library/react'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getExerciseHistory } from '@/app/actions/training-history'
+import { finishTrainingSession } from '@/app/actions/training'
+import { getExerciseHistory, getWorkoutSets } from '@/app/actions/training-history'
 import { en } from '@/lib/i18n/dictionaries/en'
 import type { ExerciseHistory } from '@/lib/metrics/training-history'
 import type { PlanDay } from '@/lib/plans/types'
+import { useWorkoutSets } from '@/lib/queries/training-history'
 import { TrainingMode } from '../training-mode'
 import { renderWithQueries } from './render-with-queries'
 
 vi.mock('@/app/actions/training', () => ({ finishTrainingSession: vi.fn() }))
-vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn() }))
+vi.mock('@/app/actions/training-history', () => ({
+  getExerciseHistory: vi.fn(),
+  getWorkoutSets: vi.fn(),
+}))
 vi.mock('@/lib/utils/date', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/utils/date')>()),
   getTodayDate: () => '2026-12-22',
@@ -70,6 +76,14 @@ describe('last time, while training', () => {
     expect(read).toHaveBeenCalledTimes(1)
   })
 
+  it('does not mix the reps of a set without weight into the plan', async () => {
+    read.mockResolvedValue([{ ...bench, lastSets: [{ weightKg: null, reps: 15 }] }])
+    open()
+    expect(await screen.findByText('15 reps')).toBeInTheDocument()
+    expect(weight()).toHaveValue(60)
+    expect(reps()).toHaveValue(6)
+  })
+
   it('starts from the plan, without a word, for an exercise never done', async () => {
     read.mockResolvedValue([bench])
     open()
@@ -126,6 +140,53 @@ describe('last time, while training', () => {
     fireEvent.click(screen.getByRole('button', { name: en.common.tryAgain }))
     expect(await screen.findByText(/Last time/)).toBeInTheDocument()
   })
+})
+
+it('without a connection says it could not read, then reads once there is one', async () => {
+  onlineManager.setOnline(false)
+  try {
+    read.mockResolvedValue([bench])
+    open()
+    expect(screen.getByText(en.trainingHistory.loadFailed)).toBeInTheDocument()
+    logSet()
+    expect(screen.getByText(/60kg × 6 reps/)).toBeInTheDocument()
+
+    act(() => onlineManager.setOnline(true))
+    expect(await screen.findByText(/Last time/)).toBeInTheDocument()
+  } finally {
+    onlineManager.setOnline(true)
+  }
+})
+
+it('Record reads the sets again after the workout was finished once more', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const show = (ui: React.ReactElement) =>
+    renderPlain(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+  const Sets = ({ id }: { id: string }) => <p>{useWorkoutSets(id).data?.length ?? 'none'} stored</p>
+  const stored = vi.mocked(getWorkoutSets)
+  const row = { exercise_name: 'Bench Press', set_number: 1, weight_kg: 60, reps: 6 }
+  vi.mocked(finishTrainingSession).mockImplementation(async ({ requestId, revision }) => ({
+    success: true,
+    workoutLogId: requestId,
+    revision,
+  }))
+
+  const onFinish = vi.fn()
+  show(<TrainingMode planId="plan-1" userId="user-1" day={day} onClose={vi.fn()} onFinish={onFinish} />)
+  const id = JSON.parse(localStorage.getItem(localStorage.key(0)!)!).requestId as string
+  // Record read an earlier save of this workout.
+  stored.mockResolvedValueOnce([row])
+  show(<Sets id={id} />)
+  expect(await screen.findByText('1 stored')).toBeInTheDocument()
+
+  logSet()
+  fireEvent.click(screen.getByText('Finish Training'))
+  await waitFor(() => expect(onFinish).toHaveBeenCalled())
+  cleanup()
+
+  stored.mockResolvedValueOnce([row, { ...row, set_number: 2 }])
+  show(<Sets id={id} />)
+  expect(await screen.findByText('2 stored')).toBeInTheDocument()
 })
 
 describe('Best yet', () => {

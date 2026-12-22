@@ -181,7 +181,10 @@ export function SetLogger({
   // What was just lifted is the best guess for the next set, then what was
   // lifted last time, then the plan.
   const last = completedSets.at(-1)
-  const firstWeight = lastTime?.weightKg ?? targetWeight
+  // Weight and reps belong together: when last time was without a weight and the
+  // plan has one, last time's reps say nothing about it.
+  const start = lastTime?.weightKg == null && targetWeight != null ? null : lastTime
+  const firstWeight = start?.weightKg ?? targetWeight
   const reps = repsLabel(targetRepsMin, targetRepsMax)
   // The plan's own weight is still worth seeing when last time's takes its place.
   const planWeight =
@@ -230,7 +233,7 @@ export function SetLogger({
           targetSets={targetSets}
           aim={[reps, planWeight].filter(Boolean).join(' ') || null}
           initialWeight={last ? last.weightKg : firstWeight}
-          initialReps={last?.reps ?? lastTime?.reps ?? targetRepsMin}
+          initialReps={(last ?? start)?.reps ?? targetRepsMin}
           onConfirm={(weightKg, reps) => onLogSet(next, weightKg, reps)}
         />
       ) : (
