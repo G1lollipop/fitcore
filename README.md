@@ -10,9 +10,9 @@
 
 ## Results
 
-- **An untuned open model with USDA retrieval beat my fine-tuned model.** The pipeline put 87.2% of calorie estimates in range with a Gemini fallback, and 85.3% without it. The fine-tuned Qwen2.5-3B reached 39.1%. The gain with the fallback was 48.1 points (156 held-out phrases, 95% CI 39.1 to 57.1). The whole method changed, not only the model. [Pre-registered test](./nutrition/eval/results/r6-5-test.md)
-- **Fine-tuning the selector did not show a clear gain.** With the prompts matched, the better of two LoRA adapters added 2.9 points on 138 development phrases (95% CI −2.2 to +8.0). I kept the untuned model. [Controlled comparison](./nutrition/eval/results/r7a-controls.md)
-- **Production uses Gemini, which scored lower offline (78.8% on the same phrases).** My own GPU service took 134 seconds to answer the first request after scaling down. [Endpoint test](./nutrition/serve/README.md#isolated-l40s-check-december-13-2026)
+- **Redesigning the task more than doubled in-range calorie estimates, from 39.1% to 87.2%.** An untuned open model now picks a USDA food and code computes the nutrients. This replaced a fine-tuned Qwen2.5-3B that wrote the numbers itself. The 87.2% includes a Gemini fallback; without it the score is 85.3%. The gain is 48.1 points on 156 held-out phrases (95% CI 39.1 to 57.1). The whole method changed, not only the model. [Pre-registered test](./nutrition/eval/results/r6-5-test.md)
+- **A controlled comparison showed that fine-tuning the selector was not clearly worth it.** With the prompts matched, the better of two LoRA adapters added 2.9 points on 138 development phrases (95% CI −2.2 to +8.0), so I kept the untuned model. [Comparison](./nutrition/eval/results/r7a-controls.md)
+- **I served the pipeline on my own GPU endpoint, then chose Gemini for production.** Warm requests took about a second, but the first one after scaling down took 134 seconds. Gemini scored 78.8% on the same phrases. [Endpoint test](./nutrition/serve/README.md#isolated-l40s-check-december-13-2026)
 - **The app stopped saving things that are not logs.** In 7 test inputs such as questions and skipped meals, false saves fell from 4 to 0, and none of 6 real entries was missed. The set is small and each input ran once. [Parser evaluation](./docs/quick-log-eval.md#non-log-input-old-parser-vs-revised)
 
 ## What runs in production, and what is research
@@ -21,31 +21,25 @@
 | --- | --- |
 | Gemini reads sentences and meal photos, estimates nutrition and answers in the coach | Fine-tuned Qwen2.5-3B (v1, called by the app until December 2026) |
 | Next.js server actions save the entries to Supabase Postgres | Gemma 4 with USDA retrieval (v2, connected to the app for about a week in December 2026) |
-| A FastAPI service retrieves sources for the coach with vector search and BM25 | LoRA training, vLLM benchmarks and the trained reranker |
+| A FastAPI service retrieves sources for the coach with vector search and BM25 | LoRA training, vLLM benchmarks and a reranker |
 
 ## The fine-tuning story, decision by decision
 
 The task: turn a phrase such as "two eggs" into calories and macros. "In range" means that the calorie estimate falls inside a reference range computed from USDA data.
 
-1. **v1: fine-tune a small model to output the numbers.** Qwen2.5-3B ran in production, but it returned [71.5 kcal for one, two and three eggs](./docs/quick-log-eval.md#1-did-fitcore-understand-the-entry-live-replayable). Its training notebook is lost, so I can measure this failure but not explain it. The [model card](./nutrition/MODEL_CARD.md#v1-fine-tuned-qwen25-3b-in-production-from-july-2026-no-longer-called) lists what is known.
-2. **v2, first try: better data, same idea.** I trained a LoRA for Gemma 4 E2B on 15,447 examples with labels computed from USDA. It scored 55.7% on 88 development phrases. The untuned model with a few examples in its prompt scored 64.8%. The difference was not significant, but training had made the model's [calories per gram worse](./nutrition/eval/results/phase4-first-runs.md#where-the-errors-come-from). I stopped asking a model to remember nutrition facts.
-3. **Let the model choose and let code calculate.** Search finds eight candidate USDA foods, the model picks a food and a portion, and [Python computes the nutrients](./nutrition/pipeline/inference.py).
-4. **Train the selector.** A LoRA on 4,091 synthetic examples raised accuracy on its own validation set [from 66% to 87%](./nutrition/eval/results/r4-selector-pilot.md#r4-conclusion). On the 138-phrase test it scored 63.0% without a fallback, no better than the untuned model's 63.8%. With the fallback it reached 78.3% and beat v1, but it missed [two of the three release criteria](./nutrition/eval/results/r5-test.md#the-criteria). It was weakest on wording [unlike its training data](./nutrition/eval/results/r5-test.md#seen-and-unseen-mentions).
-5. **Question my own comparison.** Two later LoRA pilots on the larger Gemma 4 E4B had a different prompt from the untuned model. I reran the comparison with [the same prompt and the same candidates](./nutrition/eval/results/r7a-controls.md). One adapter gained 2.9 points, too little to separate from noise, and the other gained nothing. A last pilot on E2B [missed both gates set in advance](./nutrition/eval/results/r7b-retry1.md), so I ended the experiment.
-6. **Choose the untuned model and test it once.** Gemma 4 E4B with retrieval, computed nutrients and Gemini as a fallback reached 87.2% on new phrases. Without the fallback it reached 85.3%.
-7. **Serve it, then take it out of the app.** The pipeline ran on [vLLM and an L40S GPU at Modal](./nutrition/serve/p6_modal.py). Three warm requests took 0.90 to 0.97 seconds each, but the cold one took 134. To avoid that wait, [typed logging](./web/lib/ai/quick-log-parser.ts) now uses Gemini alone. I gave up a higher offline score for that, and the next paragraph explains why the score is less decisive than it looks.
-
-**How far to trust the 87.2%.** The lead over Gemini is +8.3 points (95% CI 0.6 to 16.0; McNemar p = 0.053). It comes from the 86 phrases where the pipeline picked the same USDA entry as the reference. On the other 70 Gemini was better, 85.7% against 75.7%, and on the earlier development set Gemini led by 3.6 points. Production also uses a different Gemini prompt from the one tested. [Full caveat](./nutrition/eval/results/r6-5-test.md#caveat-the-set-favors-a-catalog-based-pipeline-more-than-the-dev-set-did)
-
-**The v1 weights** are on Hugging Face, but the repository is not publicly visible, so you cannot download them today.
+1. **Fine-tune a small model to output the numbers (v1).** Qwen2.5-3B ran in production, but it returned [71.5 kcal for one, two and three eggs](./docs/quick-log-eval.md#1-did-fitcore-understand-the-entry-live-replayable). Its training notebook is lost and its weights are not public, so the [model card](./nutrition/MODEL_CARD.md#v1-fine-tuned-qwen25-3b-in-production-from-july-2026-no-longer-called) records only what could be recovered.
+2. **Try better data with the same idea.** A LoRA for Gemma 4 E2B, trained on 15,447 examples with USDA labels, scored 55.7% on 88 development phrases. The untuned model with examples in its prompt scored 64.8%. That gap was not significant, but training had made [calories per gram worse](./nutrition/eval/results/phase4-first-runs.md#where-the-errors-come-from).
+3. **Let the model choose and let code calculate.** Search finds eight candidate USDA foods, and the model picks a food and a portion. [Python computes the nutrients](./nutrition/pipeline/inference.py).
+4. **Train the selector.** A LoRA on 4,091 synthetic examples raised accuracy on its own validation set [from 66% to 87%](./nutrition/eval/results/r4-selector-pilot.md#r4-conclusion). On 138 test phrases it scored 63.0% without a fallback, against 63.8% untuned, and it was weakest on [wording unlike its training data](./nutrition/eval/results/r5-test.md#seen-and-unseen-mentions).
+5. **Question my own comparison.** Two later LoRA pilots on Gemma 4 E4B had used a different prompt from the untuned model. With [prompts and candidates matched](./nutrition/eval/results/r7a-controls.md), one gained 2.9 points, within noise, and the other gained nothing. A last E2B pilot [missed both gates set in advance](./nutrition/eval/results/r7b-retry1.md), so I stopped.
+6. **Choose the untuned model and test it once.** Gemma 4 E4B with retrieval and computed nutrients reached 87.2% with the fallback on new phrases. Its lead over Gemini alone was 8.3 points (95% CI 0.6 to 16.0), but it depends on how well the test phrases match the USDA catalog: [read the caveat](./nutrition/eval/results/r6-5-test.md#caveat-the-set-favors-a-catalog-based-pipeline-more-than-the-dev-set-did).
+7. **Serve it, then take it out of the app.** The pipeline ran on [vLLM and an L40S GPU at Modal](./nutrition/serve/p6_modal.py). To avoid its cold starts, [typed logging](./web/lib/ai/quick-log-parser.ts) now uses Gemini alone, at the cost of a lower offline score.
 
 **More post-training work.** [LLM-Post-Training-Lab](https://github.com/G1lollipop/LLM-Post-Training-Lab) is a separate project where I compare SFT, DPO and GRPO on math problems with Qwen3.5-0.8B. On the official GSM8K test split, 64 GRPO updates added 6.3 points to the SFT model (95% interval 4.1 to 8.6, mean of five runs).
 
-## Retrieval and the reranker
+## Retrieval for the coach
 
-The coach can read your log and search a fitness knowledge base, and it cites the passages it used. It cannot change your data.
-
-I also trained a cross-encoder reranker on generated questions with [mined hard negatives](./rag/training/mine_hard_negatives.py). It ranked the expected source lower than an off-the-shelf reranker did: MRR@10 was 0.422 against 0.479 on 67 questions. It was trained on only 65 questions, and the comparison does not isolate the effect of training. The reranker is switched off in production. [Details and limits](./rag/eval/README.md#recorded-result-june-29-2026)
+The coach can read your log and search a fitness knowledge base, and it cites the passages it used. It cannot change your data. I also tried a trained reranker, which is [switched off in production](./rag/eval/README.md#fine-tuned-domain-reranker-training).
 
 ## How the app works
 
