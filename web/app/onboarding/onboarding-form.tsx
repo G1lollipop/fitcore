@@ -9,18 +9,39 @@ import { ChoiceRow, Field } from "@/components/ui/field"
 import { LoadFailed } from "@/components/ui/load-failed"
 import { cn } from "@/lib/utils"
 import { isUnanswered, settle } from "@/lib/utils/settle"
+import { ActionError } from "@/lib/errors"
 import { tError } from "@/lib/i18n"
 import { useLanguage } from "@/lib/i18n/provider"
 import {
-  calculateNutritionRecommendation,
+  getNutritionTip,
   saveOnboardingData,
   getUserSettings,
   type OnboardingData,
-  type NutritionRecommendation,
 } from "@/app/actions/onboarding"
+import {
+  BelowFloorNotice,
+  TargetFields,
+  toTargetForm,
+  toTargetNumbers,
+  type TargetForm,
+} from "@/components/goals/target-fields"
+import { TargetNotes } from "@/components/goals/target-notes"
+import { goalsFromSettings, type NutritionGoals } from "@/lib/metrics/goals"
+import {
+  calculateDailyTargets,
+  calorieFloor,
+  goalFromPreferences,
+  goalOnOffer,
+  GOALS,
+  hasCustomTargets,
+  invalidDetail,
+  isBelowFloor,
+  sameTargets,
+  type Goal,
+} from "@/lib/metrics/daily-targets"
 import { Check, Loader2 } from "lucide-react"
 
-const TOTAL_STEPS = 3
+const TOTAL_STEPS = 4
 
 interface OnboardingFormState {
   gender: OnboardingData["gender"] | null
@@ -28,6 +49,7 @@ interface OnboardingFormState {
   height: string
   weight: string
   activityLevel: OnboardingData["activityLevel"] | null
+  goal: Goal | null
 }
 
 /** Nothing is assumed: targets worked out from made-up details would be someone else's. */
@@ -37,15 +59,18 @@ const EMPTY_FORM: OnboardingFormState = {
   height: "",
   weight: "",
   activityLevel: null,
+  goal: null,
 }
 
-/** The answers as the server takes them, or null while one is missing. */
-function toOnboardingData({ gender, activityLevel, ...form }: OnboardingFormState): OnboardingData | null {
+type Answers = Required<OnboardingData> & { goal: Goal }
+
+/** The answers, or null while one is missing. */
+function toAnswers({ gender, activityLevel, goal, ...form }: OnboardingFormState): Answers | null {
   const age = Number(form.age)
   const height = Number(form.height)
   const weight = Number(form.weight)
-  if (!gender || !activityLevel || !age || !height || !weight) return null
-  return { gender, age, height, weight, activityLevel }
+  if (!goal || !gender || !activityLevel || !age || !height || !weight) return null
+  return { gender, age, height, weight, activityLevel, goal }
 }
 
 /** Keep digits and, for a decimal field, one separator (a comma counts as one). */
@@ -57,6 +82,45 @@ function cleanNumber(raw: string, decimals: boolean): string {
 
 const ACTIVITY_VALUES = ["sedentary", "light", "moderate", "heavy"] as const
 
+const LINK =
+  "h-11 text-sm font-bold underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground disabled:opacity-60"
+
+/** Options with a line of explanation each, one below the other. */
+function ChoiceList<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string
+  options: readonly { value: T; label: string; description: string }[]
+  value: T | null
+  onChange: (value: T) => void
+}) {
+  return (
+    <div role="group" aria-label={label} className="border-b border-border">
+      {options.map((option) => {
+        const selected = value === option.value
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => onChange(option.value)}
+            className="flex min-h-14 w-full items-center justify-between gap-3 border-t border-border py-2 text-left transition-colors hover:bg-secondary/60"
+          >
+            <span>
+              <span className={cn("block text-base", selected && "font-extrabold")}>{option.label}</span>
+              <span className="block text-sm text-muted-foreground">{option.description}</span>
+            </span>
+            {selected && <Check size={20} strokeWidth={3} className="shrink-0" aria-hidden />}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 export default function OnboardingForm({ userName }: { userName: string }) {
   const { t } = useLanguage()
   const router = useRouter()
@@ -64,15 +128,22 @@ export default function OnboardingForm({ userName }: { userName: string }) {
   const searchParams = useSearchParams()
   const [currentStep, setCurrentStep] = useState(1)
   const [isLoading, setIsLoading] = useState(false)
-  const [isCalculating, setIsCalculating] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [recommendation, setRecommendation] = useState<NutritionRecommendation | null>(null)
+  // The targets as typed after "Adjust"; null while the suggestion is used.
+  const [typed, setTyped] = useState<TargetForm | null>(null)
+  // The user was told that the typed calories are very low.
+  const [warned, setWarned] = useState(false)
+  const [tip, setTip] = useState<string | null>(null)
+  const [tipLoading, setTipLoading] = useState(false)
   // Reassess mode is driven by the URL — derive it (no state/effect needed).
   const isReassess = searchParams.get("reassess") === "true"
   const [isLoadingSettings, setIsLoadingSettings] = useState(isReassess)
   const [settingsFailed, setSettingsFailed] = useState(false)
   // Raised by "Try again", which reads the saved settings once more.
   const [settingsRead, setSettingsRead] = useState(0)
+
+  // What Today uses now, shown next to the new targets.
+  const [currentTargets, setCurrentTargets] = useState<(NutritionGoals & { custom: boolean }) | null>(null)
 
   const [formData, setFormData] = useState<OnboardingFormState>(EMPTY_FORM)
 
@@ -96,6 +167,11 @@ export default function OnboardingForm({ userName }: { userName: string }) {
           height: settings.height != null ? String(settings.height) : "",
           weight: settings.weight != null ? String(settings.weight) : "",
           activityLevel: settings.activity_level as OnboardingFormState["activityLevel"],
+          goal: goalFromPreferences(settings.preferences),
+        })
+        setCurrentTargets({
+          ...goalsFromSettings(settings),
+          custom: hasCustomTargets(settings.preferences),
         })
       }
       setIsLoadingSettings(false)
@@ -110,34 +186,42 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     value: OnboardingFormState[K]
   ) => {
     setFormData((prev) => ({ ...prev, [key]: value }))
-    // Targets worked out for other numbers no longer apply.
-    setRecommendation(null)
+    setError(null)
+    // What was typed or written for other answers no longer applies.
+    setTyped(null)
+    setWarned(false)
+    setTip(null)
   }
 
-  const handleCalculateRecommendation = async () => {
-    const data = toOnboardingData(formData)
-    if (!data) return
-    setIsCalculating(true)
+  const answers = toAnswers(formData)
+  const suggested =
+    answers && !invalidDetail(answers) ? calculateDailyTargets(answers, answers.goal) : null
+
+  const handleTip = async () => {
+    if (!answers) return
+    setTipLoading(true)
     setError(null)
-    const result = await settle(calculateNutritionRecommendation(data))
-    setIsCalculating(false)
-    if (isUnanswered(result)) {
-      setError(`${t.onboarding.calculateFailed} ${tError(t, result.error)}`)
-    } else if (result.success && result.recommendation) {
-      setRecommendation(result.recommendation)
-    } else {
-      setError(result.error ? tError(t, result.error) : t.onboarding.calculateFailed)
-    }
+    const result = await settle(getNutritionTip(answers))
+    setTipLoading(false)
+    if (result.success && "tip" in result && result.tip) setTip(result.tip)
+    else setError(`${t.goals.tip.failed} ${tError(t, result.error)}`)
   }
 
   const handleNext = () => {
-    if (currentStep < TOTAL_STEPS) {
-      const next = currentStep + 1
-      setCurrentStep(next)
-      // Kick off the recommendation as the user enters the final step, instead
-      // of reacting to the step change in an effect.
-      if (next === TOTAL_STEPS && !recommendation) void handleCalculateRecommendation()
+    if (currentStep >= TOTAL_STEPS) return
+    // Only what this step asks for: the later answers are still to come.
+    const wrong =
+      currentStep === 2
+        ? invalidDetail({ age: Number(formData.age), height: 170, weight: 70 })
+        : currentStep === 3 && answers
+          ? invalidDetail(answers)
+          : null
+    if (wrong) {
+      setError(t.errors[{ age: "AGE_INVALID", height: "HEIGHT_INVALID", weight: "WEIGHT_INVALID" }[wrong]]!)
+      return
     }
+    setError(null)
+    setCurrentStep(currentStep + 1)
   }
 
   const handleBack = () => {
@@ -148,12 +232,25 @@ export default function OnboardingForm({ userName }: { userName: string }) {
   }
 
   const handleSubmit = async () => {
-    const data = toOnboardingData(formData)
-    if (!recommendation || !data) return
+    if (!answers || !suggested) return
+    const chosen = typed ? toTargetNumbers(typed) : suggested
+    const custom = !sameTargets(chosen, suggested)
+    if (custom && !warned && isBelowFloor(chosen.calories, answers.gender)) {
+      setWarned(true)
+      return
+    }
+    const targets = {
+      calories: chosen.calories,
+      protein: chosen.protein,
+      carbs: chosen.carbs,
+      fat: chosen.fat,
+    }
 
     setIsLoading(true)
     setError(null)
-    const result = await settle(saveOnboardingData(data, recommendation))
+    const result = await settle(
+      saveOnboardingData({ ...answers, goal: goalOnOffer(answers.goal, answers) }, targets, { custom })
+    )
     setIsLoading(false)
     if (result.success) {
       // Today and Settings must show the new profile and targets, not cached ones.
@@ -162,9 +259,9 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     } else {
       console.error("Failed to save:", result.error)
       setError(
-        isUnanswered(result)
-          ? `${t.resilience.targetsNotSaved} ${tError(t, result.error)}`
-          : t.onboarding.saveFailed
+        result.error === ActionError.SAVE_FAILED
+          ? t.onboarding.saveFailed
+          : `${t.resilience.targetsNotSaved} ${tError(t, result.error)}`
       )
     }
   }
@@ -197,12 +294,18 @@ export default function OnboardingForm({ userName }: { userName: string }) {
   }
 
   const text = t.onboarding
+  const stepDone = [
+    formData.goal !== null,
+    formData.gender !== null && Number(formData.age) > 0,
+    answers !== null,
+  ][currentStep - 1]
   const heading = [
     isReassess
-      ? { title: text.reassessTitle, subtitle: text.reassessSubtitle }
-      : { title: text.welcomeTitle(userName || text.defaultName), subtitle: text.welcomeSubtitle },
+      ? { title: text.reassessTitle, subtitle: t.goals.ask }
+      : { title: text.welcomeTitle(userName || text.defaultName), subtitle: t.goals.ask },
+    { title: text.aboutTitle, subtitle: text.aboutSubtitle },
     { title: text.bodyTitle, subtitle: text.bodySubtitle },
-    { title: text.targetsTitle, subtitle: text.targetsSubtitle },
+    { title: text.targetsTitle, subtitle: null },
   ][currentStep - 1]!
 
   const numberField = (key: "age" | "height" | "weight", label: string, placeholder: string) => (
@@ -238,7 +341,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
           )}
         </div>
       </div>
-      <div aria-hidden className="grid grid-cols-3 gap-1.5">
+      <div aria-hidden className="grid grid-cols-4 gap-1.5">
         {Array.from({ length: TOTAL_STEPS }, (_, i) => (
           <span key={i} className={cn("h-1", i < currentStep ? "bg-foreground" : "bg-border")} />
         ))}
@@ -248,9 +351,23 @@ export default function OnboardingForm({ userName }: { userName: string }) {
         <h1 className="font-display text-[2rem] leading-[1.08] font-extrabold text-balance wrap-anywhere md:text-[2.5rem]">
           {heading.title}
         </h1>
-        <p className="mt-2 text-[15px] text-muted-foreground">{heading.subtitle}</p>
+        {heading.subtitle && (
+          <p className="mt-2 text-[15px] text-muted-foreground">{heading.subtitle}</p>
+        )}
 
         {currentStep === 1 && (
+          <div className="mt-7">
+            <ChoiceList
+              label={t.goals.label}
+              options={GOALS.map((value) => ({ value, ...t.goals.options[value] }))}
+              value={formData.goal}
+              onChange={(goal) => updateFormData("goal", goal)}
+            />
+            <p className="mt-4 text-sm text-muted-foreground">{t.goals.health}</p>
+          </div>
+        )}
+
+        {currentStep === 2 && (
           <div className="mt-7 space-y-5">
             <ChoiceRow
               label={text.genderLabel}
@@ -265,96 +382,100 @@ export default function OnboardingForm({ userName }: { userName: string }) {
           </div>
         )}
 
-        {currentStep === 2 && (
+        {currentStep === 3 && (
           <div className="mt-7">
             <div className="grid grid-cols-2 gap-3">
               {numberField("height", text.heightLabel, text.heightPlaceholder)}
               {numberField("weight", text.weightLabel, text.weightPlaceholder)}
             </div>
-            <div role="group" aria-label={text.activityTitle} className="mt-6 short-phone:mt-4">
+            <div className="mt-6 short-phone:mt-4">
               <p aria-hidden className="pb-1.5 text-sm text-muted-foreground">
                 {text.activityTitle}
               </p>
-              <div className="border-b border-border">
-                {ACTIVITY_VALUES.map((value) => {
-                  const selected = formData.activityLevel === value
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => updateFormData("activityLevel", value)}
-                      className="flex min-h-14 w-full items-center justify-between gap-3 border-t border-border py-2 text-left transition-colors hover:bg-secondary/60"
-                    >
-                      <span>
-                        <span className={cn("block text-base", selected && "font-extrabold")}>
-                          {text.activities[value].label}
-                        </span>
-                        <span className="block text-sm text-muted-foreground">
-                          {text.activities[value].description}
-                        </span>
-                      </span>
-                      {selected && <Check size={20} strokeWidth={3} className="shrink-0" aria-hidden />}
-                    </button>
-                  )
-                })}
-              </div>
+              <ChoiceList
+                label={text.activityTitle}
+                options={ACTIVITY_VALUES.map((value) => ({ value, ...text.activities[value]! }))}
+                value={formData.activityLevel}
+                onChange={(value) => updateFormData("activityLevel", value)}
+              />
             </div>
           </div>
         )}
 
-        {currentStep === 3 && (
-          <div className="mt-7">
-            {isCalculating ? (
-              <p role="status" className="flex items-center gap-2.5 border-y border-border py-5 text-[15px] text-muted-foreground">
-                <Loader2 className="size-5 animate-spin" aria-hidden />
-                {text.calculating}
-              </p>
-            ) : recommendation ? (
+        {currentStep === TOTAL_STEPS && suggested && (
+          <div className="mt-5 space-y-4 short-phone:mt-3 short-phone:space-y-3">
+            {typed ? (
+              <TargetFields
+                form={typed}
+                onChange={(next) => {
+                  setTyped(next)
+                  setWarned(false)
+                }}
+              />
+            ) : (
               <>
                 <p className="flex items-baseline gap-2">
                   <span className="font-display text-[3.9rem] leading-none font-black">
-                    {recommendation.targetCalories.toLocaleString("en-US")}
+                    {suggested.calories.toLocaleString("en-US")}
                   </span>
-                  <span className="text-lg font-semibold text-muted-foreground">{text.perDay}</span>
+                  <span className="text-lg font-semibold text-muted-foreground">
+                    {text.perDay}
+                    {currentTargets && (
+                      <span className="block text-sm font-normal">
+                        {t.goals.offer.now(currentTargets.calories.toLocaleString("en-US"))}
+                        {currentTargets.custom && ` (${t.goals.custom.toLowerCase()})`}
+                      </span>
+                    )}
+                  </span>
                 </p>
-                <dl className="mt-5 grid grid-cols-3 border-y border-border py-3">
-                  {[
-                    [text.protein, recommendation.targetProtein],
-                    [text.carbs, recommendation.targetCarbs],
-                    [text.fat, recommendation.targetFat],
-                  ].map(([label, grams]) => (
-                    <div key={label}>
-                      <dt className="text-sm text-muted-foreground">{label}</dt>
-                      <dd className="text-xl font-extrabold">{grams} g</dd>
+                <dl className="grid grid-cols-3 border-y border-border py-3">
+                  {(["protein", "carbs", "fat"] as const).map((key) => (
+                    <div key={key}>
+                      <dt className="text-sm text-muted-foreground">{text[key]}</dt>
+                      <dd className="text-xl font-extrabold">{suggested[key]} g</dd>
+                      {currentTargets && (
+                        <dd className="text-sm text-muted-foreground">
+                          {t.goals.offer.now(`${currentTargets[key]} g`)}
+                        </dd>
+                      )}
                     </div>
                   ))}
                 </dl>
-                {recommendation.aiAdvice && (
-                  <p className="mt-4 text-[15px] leading-relaxed">{recommendation.aiAdvice}</p>
-                )}
-                <p className="mt-3 text-sm text-muted-foreground">
-                  {text.bmr(recommendation.bmr)}. {text.tdee(recommendation.tdee)}.
-                </p>
               </>
-            ) : null}
+            )}
+            {warned && <BelowFloorNotice floor={calorieFloor(formData.gender)} />}
+            {!typed && <TargetNotes targets={suggested} exercise />}
+            {tip && <p className="text-[15px] leading-relaxed">{tip}</p>}
+            <div className="flex flex-wrap gap-x-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setTyped(typed ? null : toTargetForm(suggested))
+                  setWarned(false)
+                }}
+                disabled={isLoading}
+                className={LINK}
+              >
+                {typed ? t.goals.undoAdjust : t.goals.adjust}
+              </button>
+              {!tip && (
+                <button
+                  type="button"
+                  onClick={handleTip}
+                  disabled={tipLoading || isLoading}
+                  className={LINK}
+                >
+                  {tipLoading ? t.goals.tip.loading : t.goals.tip.get}
+                </button>
+              )}
+            </div>
           </div>
         )}
 
         {error && (
-          <div role="alert" className="mt-4 text-[15px] font-medium text-destructive">
-            <p>{error}</p>
-            {currentStep === TOTAL_STEPS && !recommendation && !isCalculating && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleCalculateRecommendation}
-                className="mt-3"
-              >
-                {text.retry}
-              </Button>
-            )}
-          </div>
+          <p role="alert" className="mt-4 text-[15px] font-medium text-destructive">
+            {error}
+          </p>
         )}
       </div>
 
@@ -364,7 +485,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
             type="button"
             variant="outline"
             onClick={handleBack}
-            disabled={isLoading || isCalculating}
+            disabled={isLoading}
             className="h-14 flex-1 text-base font-bold md:h-12"
           >
             {text.back}
@@ -374,9 +495,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
           <Button
             type="button"
             onClick={handleNext}
-            disabled={
-              currentStep === 1 ? !formData.gender || !Number(formData.age) : !toOnboardingData(formData)
-            }
+            disabled={!stepDone}
             className="h-14 flex-2 text-base font-bold md:h-12"
           >
             {text.next}
@@ -385,11 +504,11 @@ export default function OnboardingForm({ userName }: { userName: string }) {
           <Button
             type="button"
             onClick={handleSubmit}
-            disabled={isLoading || !recommendation}
+            disabled={isLoading || !suggested}
             className="h-14 flex-2 text-base font-bold md:h-12"
           >
             {isLoading && <Loader2 className="animate-spin" />}
-            {isLoading ? text.saving : isReassess ? text.saveUpdate : text.startJourney}
+            {isLoading ? text.saving : warned ? t.goals.saveAnyway : isReassess ? text.saveUpdate : text.startJourney}
           </Button>
         )}
       </div>

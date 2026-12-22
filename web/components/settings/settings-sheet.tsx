@@ -25,6 +25,21 @@ import { tError } from '@/lib/i18n'
 import { signOut } from '@/app/actions/auth'
 import { getDemoStatus } from '@/app/actions/demo'
 import { updateUserSettings } from '@/app/actions/settings'
+import { TargetNotes } from '@/components/goals/target-notes'
+import { useLogChanges } from '@/lib/queries/log-changes'
+import { goalsFromSettings } from '@/lib/metrics/goals'
+import {
+  calculateDailyTargets,
+  deficitBlock,
+  goalFromPreferences,
+  goalOnOffer,
+  GOALS,
+  hasCustomTargets,
+  invalidDetail,
+  sameTargets,
+  type Goal,
+} from '@/lib/metrics/daily-targets'
+import { cn } from '@/lib/utils'
 import { useUserSettings, useInvalidateUserSettings } from '@/lib/queries/settings'
 
 type Gender = 'male' | 'female'
@@ -37,6 +52,8 @@ interface FormState {
   height: string
   weight: string
   activityLevel: Activity
+  /** `null`: never chosen. */
+  goal: Goal | null
 }
 
 const EMPTY_FORM: FormState = {
@@ -45,6 +62,7 @@ const EMPTY_FORM: FormState = {
   height: '',
   weight: '',
   activityLevel: 'moderate',
+  goal: null,
 }
 
 /** Long enough to read and act on; Settings still has the same way in afterwards. */
@@ -56,8 +74,9 @@ interface SettingsSheetProps {
 }
 
 /**
- * Account + body profile settings. Nutrition targets are reassessed from here
- * (links to onboarding) and edited in the targets dialog on Today.
+ * Account + body profile settings and the goal. A change offers new targets next
+ * to the current ones; they are saved only when chosen. They are also reassessed
+ * from here (links to onboarding) and edited in the targets dialog on Today.
  */
 export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   const t = useT()
@@ -66,12 +85,30 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   // Read on the first open and cached, shared with the targets dialog.
   const { data: settings, isLoading } = useUserSettings(open)
   const invalidateUserSettings = useInvalidateUserSettings()
+  const { handleTargetsSaved } = useLogChanges()
   const [saving, setSaving] = useState(false)
   const [seeded, setSeeded] = useState(false)
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   // The form as it was filled in, to tell whether anything was changed.
   const [saved, setSaved] = useState<FormState>(EMPTY_FORM)
   const changed = (Object.keys(form) as (keyof FormState)[]).some((key) => form[key] !== saved[key])
+  // The user chose the new targets on offer over the current ones.
+  const [useNew, setUseNew] = useState(false)
+
+  const profile = {
+    gender: form.gender,
+    age: Number(form.age),
+    height: Number(form.height),
+    weight: Number(form.weight),
+    activityLevel: form.activityLevel,
+  }
+  const usable = !invalidDetail(profile)
+  const noDeficit = usable ? deficitBlock(profile) : null
+  const goal = usable ? goalOnOffer(form.goal, profile) : form.goal
+  const current = goalsFromSettings(settings)
+  const calculated = changed && usable ? calculateDailyTargets(profile, form.goal) : null
+  const offer =
+    calculated && calculated.calories > 0 && !sameTargets(calculated, current) ? calculated : null
   // Fetched on each open, so the AI count is current after using the coach.
   const { data: demo } = useQuery({
     queryKey: ['demo-status'],
@@ -94,10 +131,12 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
           height: settings.height != null ? String(settings.height) : '',
           weight: settings.weight != null ? String(settings.weight) : '',
           activityLevel: (settings.activity_level as Activity) ?? 'moderate',
+          goal: goalFromPreferences(settings.preferences),
         }
       : EMPTY_FORM
     setForm(seed)
     setSaved(seed)
+    setUseNew(false)
     setSeeded(true)
   }
   if (!open && seeded) setSeeded(false)
@@ -105,25 +144,35 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   const loadFailed = open && !seeded && !isLoading
   const loading = open && !seeded && !loadFailed
 
-  const set = useCallback(
-    <K extends keyof FormState>(key: K, val: FormState[K]) =>
-      setForm((prev) => ({ ...prev, [key]: val })),
-    []
-  )
+  const set = useCallback(<K extends keyof FormState>(key: K, val: FormState[K]) => {
+    setForm((prev) => ({ ...prev, [key]: val }))
+    // Other details give other numbers, which nobody has accepted yet.
+    setUseNew(false)
+  }, [])
 
   /** Save the profile; says so itself when that fails. */
-  const saveProfile = useCallback(async () => {
+  const saveProfile = async () => {
+    const targets = offer && useNew ? offer : null
+    const refresh = () => {
+      invalidateUserSettings()
+      if (targets) handleTargetsSaved()
+    }
     setSaving(true)
     try {
       const res = await updateUserSettings({
-        gender: form.gender,
-        age: Number(form.age),
-        height: Number(form.height),
-        weight: Number(form.weight),
-        activityLevel: form.activityLevel,
+        ...profile,
+        goal,
+        ...(targets && {
+          targets: {
+            calories: targets.calories,
+            protein: targets.protein,
+            carbs: targets.carbs,
+            fat: targets.fat,
+          },
+        }),
       })
       if (res.success) {
-        invalidateUserSettings()
+        refresh()
         return true
       }
       toast({
@@ -133,12 +182,14 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
       })
     } catch (error) {
       console.error('[SettingsSheet] save failed:', error)
+      // Without an answer it may have been stored all the same.
+      refresh()
       toast({ variant: 'destructive', title: t.settings.saveFailed })
     } finally {
       setSaving(false)
     }
     return false
-  }, [form, invalidateUserSettings, t, toast])
+  }
 
   const openReassess = useCallback(() => router.push('/onboarding?reassess=true'), [router])
 
@@ -146,7 +197,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
     if (!(await saveProfile())) return
     // Targets are worked out from the profile, but only when asked to.
     toast(
-      changed
+      offer && !useNew
         ? {
             title: t.settings.saved,
             description: t.settings.targetsUnchanged,
@@ -157,7 +208,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
               </ToastAction>
             ),
           }
-        : { title: t.settings.saved }
+        : { title: offer ? t.goals.offer.saved : t.settings.saved }
     )
     onOpenChange(false)
   }
@@ -234,6 +285,71 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                         ))}
                       </select>
                     </Field>
+                    <ChoiceRow<Goal>
+                      label={goal ? t.goals.label : t.goals.notSet}
+                      options={GOALS.filter((value) => value !== 'lose' || !noDeficit).map(
+                        (value) => ({ value, label: t.goals.options[value].short })
+                      )}
+                      value={goal}
+                      onChange={(value) => set('goal', value)}
+                    />
+                    {noDeficit && !offer && (
+                      <p className="text-sm text-muted-foreground">
+                        {t.goals.noDeficit[noDeficit]}
+                      </p>
+                    )}
+                    {offer && (
+                      <div role="group" aria-label={t.goals.offer.title} className="space-y-3">
+                        <div>
+                          <h4 className="font-bold">{t.goals.offer.title}</h4>
+                          <p className="text-sm text-muted-foreground">{t.goals.offer.hint}</p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          {[
+                            {
+                              label: t.goals.offer.keep,
+                              note: hasCustomTargets(settings?.preferences) && t.goals.custom,
+                              targets: current,
+                              isNew: false,
+                            },
+                            {
+                              label: t.goals.offer.update,
+                              note: null,
+                              targets: offer,
+                              isNew: true,
+                            },
+                          ].map(({ label, note, targets, isNew }) => (
+                            <button
+                              key={label}
+                              type="button"
+                              aria-pressed={useNew === isNew}
+                              onClick={() => setUseNew(isNew)}
+                              className={cn(
+                                'rounded-lg border bg-card px-3 py-2.5 text-left text-sm transition-colors',
+                                useNew === isNew
+                                  ? 'border-foreground ring-1 ring-foreground'
+                                  : 'border-input text-muted-foreground hover:text-foreground'
+                              )}
+                            >
+                              <span className={cn('block', useNew === isNew && 'font-bold')}>
+                                {label}
+                                {note && ` (${note.toLowerCase()})`}
+                              </span>
+                              <span className="block text-xl font-extrabold text-foreground">
+                                {targets.calories.toLocaleString('en-US')} {t.common.kcal}
+                              </span>
+                              {(['protein', 'carbs', 'fat'] as const).map((key) => (
+                                <span key={key} className="flex justify-between">
+                                  <span>{t.onboarding[key]}</span> <span>{targets[key]} g</span>
+                                </span>
+                              ))}
+                            </button>
+                          ))}
+                        </div>
+                        <TargetNotes targets={offer} />
+                        <p className="text-sm text-muted-foreground">{t.goals.health}</p>
+                      </div>
+                    )}
                   </>
                 )}
               </section>

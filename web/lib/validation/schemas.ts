@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ActionError } from '@/lib/errors';
+import { GOALS, PROFILE_LIMITS, TYPED_CALORIES } from '@/lib/metrics/daily-targets';
 
 /**
  * Input validation schemas for server actions that accept client-supplied
@@ -76,22 +77,38 @@ export const onboardingDataSchema = z.object({
   age: z
     .number()
     .int(ActionError.AGE_INVALID)
-    .min(13, ActionError.AGE_INVALID)
-    .max(120, ActionError.AGE_INVALID),
-  height: z.number().min(50, ActionError.HEIGHT_INVALID).max(260, ActionError.HEIGHT_INVALID),
-  weight: z.number().min(20, ActionError.WEIGHT_INVALID).max(400, ActionError.WEIGHT_INVALID),
+    .min(PROFILE_LIMITS.age.min, ActionError.AGE_INVALID)
+    .max(PROFILE_LIMITS.age.max, ActionError.AGE_INVALID),
+  height: z
+    .number()
+    .min(PROFILE_LIMITS.height.min, ActionError.HEIGHT_INVALID)
+    .max(PROFILE_LIMITS.height.max, ActionError.HEIGHT_INVALID),
+  weight: z
+    .number()
+    .min(PROFILE_LIMITS.weight.min, ActionError.WEIGHT_INVALID)
+    .max(PROFILE_LIMITS.weight.max, ActionError.WEIGHT_INVALID),
   activityLevel: z.enum(['sedentary', 'light', 'moderate', 'heavy']),
+  /** `null`: none chosen. Left out: the caller says nothing about it. */
+  goal: z.enum(GOALS).nullable().optional(),
 });
 
-export const nutritionRecommendationSchema = z.object({
-  targetCalories: macro,
-  targetProtein: macro,
-  targetCarbs: macro,
-  targetFat: macro,
-  bmr: macro,
-  tdee: macro,
-  aiAdvice: z.string().max(2000),
-});
+const targetsOf = (calories: z.ZodNumber, grams: z.ZodNumber) =>
+  z.object({ calories, protein: grams, carbs: grams, fat: grams });
+
+/** Suggested targets the user accepted; the server checks them against its own calculation. */
+export const suggestedTargetsSchema = targetsOf(macro, macro);
+
+/**
+ * Targets typed by hand. Calories must be a real day's intake: a target of 0 used
+ * to save, and the dashboard then fell back to its default without saying so.
+ */
+export const typedTargetsSchema = targetsOf(
+  z
+    .number()
+    .min(TYPED_CALORIES.min, ActionError.CALORIE_TARGET_INVALID)
+    .max(TYPED_CALORIES.max, ActionError.CALORIE_TARGET_INVALID),
+  z.number().min(0, ActionError.MACRO_TARGET_INVALID).max(2_000, ActionError.MACRO_TARGET_INVALID)
+);
 
 export const planMetaSchema = z.object({
   name: z

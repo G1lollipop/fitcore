@@ -1,3 +1,7 @@
+import { TARGET_RULES, type DailyTargets } from '@/lib/metrics/daily-targets'
+
+const kcal = (value: number) => value.toLocaleString('en-US')
+
 /**
  * English UI copy. This is the single source of truth for all user-facing
  * strings; the `Dictionary` type is derived from its shape (see bottom of
@@ -80,6 +84,9 @@ export const en = {
     DEMO_DAILY_LIMIT:
       "The demo's AI allowance for today is used up — the sample data is still yours to explore",
     DEMO_UNAVAILABLE: 'The demo could not be started right now — please try again',
+    TARGETS_OUTDATED: 'These targets are out of date. Reload the page and try again.',
+    GOAL_UNAVAILABLE:
+      'We do not suggest eating less with these details. A doctor or dietitian can help.',
     VALIDATION_FAILED: 'Some of the values cannot be used. Check them and try again.',
     FOOD_NAME_REQUIRED: 'Food name is required',
     FOOD_NAME_TOO_LONG: 'Food name is too long',
@@ -297,7 +304,7 @@ export const en = {
     title: 'Settings',
     subtitle: 'Your body, your targets and how the app looks',
     profileTitle: 'Profile',
-    gender: 'Gender',
+    gender: 'Sex',
     male: 'Male',
     female: 'Female',
     age: 'Age',
@@ -450,9 +457,6 @@ export const en = {
 
   plans: {
     dietPlan: {
-      recalc: 'Work them out from my profile',
-      recalcDone: 'Targets recalculated from your profile',
-      recalcFailed: 'Could not recalculate targets',
       profileIncomplete: 'Add your age, height and weight in Settings first',
       calories: 'Calories (kcal)',
       protein: 'Protein (g)',
@@ -662,15 +666,15 @@ export const en = {
     reassessTitle: 'Work out new targets',
     welcomeTitle: (name: string) => `Welcome, ${name}.`,
     defaultName: 'fitness enthusiast',
-    reassessSubtitle: 'Check your details, then get updated daily targets.',
-    welcomeSubtitle: 'A few numbers, and you get daily targets that fit you.',
     progress: (step: number, total: number) => `Step ${step} of ${total}`,
-    genderLabel: 'Gender',
+    aboutTitle: 'About you',
+    aboutSubtitle: 'The formula for what you burn needs your sex and age.',
+    genderLabel: 'Sex',
     genders: { male: 'Male', female: 'Female' },
     ageLabel: 'Age',
     agePlaceholder: 'e.g. 25',
     bodyTitle: 'Your body and your week',
-    bodySubtitle: 'These set how much you should eat.',
+    bodySubtitle: 'These set how much you burn.',
     heightLabel: 'Height (cm)',
     heightPlaceholder: 'e.g. 170',
     weightLabel: 'Weight (kg)',
@@ -682,23 +686,88 @@ export const en = {
       moderate: { label: 'Moderately active', description: 'Exercise 3–5 days a week' },
       heavy: { label: 'Very active', description: 'Exercise 6–7 days a week' },
     } as Record<string, { label: string; description: string }>,
-    targetsTitle: 'Your daily targets',
-    targetsSubtitle: 'You can change them any time from Today.',
-    calculating: 'Working out your targets…',
-    calculateFailed: 'Could not work out your targets.',
+    targetsTitle: 'Your daily target',
     saveFailed: 'Could not save your targets. Please try again.',
-    retry: 'Try again',
     perDay: 'kcal a day',
     protein: 'Protein',
     carbs: 'Carbs',
     fat: 'Fat',
-    bmr: (v: number) => `At rest you burn ${v.toLocaleString('en-US')} kcal`,
-    tdee: (v: number) => `With your activity, ${v.toLocaleString('en-US')}`,
     back: 'Back',
     next: 'Next',
     saving: 'Saving…',
     saveUpdate: 'Save targets',
-    startJourney: 'Start logging',
+    startJourney: 'Start',
+  },
+
+  /** The goal behind the daily targets (`lib/metrics/daily-targets.ts`). */
+  goals: {
+    label: 'Weight goal',
+    notSet: 'Weight goal (not set)',
+    ask: 'What would you like to do?',
+    options: {
+      lose: { label: 'Lose weight', short: 'Lose', description: 'Eat a little less than you burn' },
+      maintain: { label: 'Keep my weight', short: 'Keep', description: 'Eat about what you burn' },
+      gain: { label: 'Gain weight', short: 'Gain', description: 'Eat a little more than you burn' },
+    },
+    health:
+      'Pregnant, breastfeeding, or managing a health condition or eating disorder? Choose to keep your weight, and ask your doctor or dietitian for your numbers.',
+    /** Why someone is not offered a deficit. */
+    noDeficit: {
+      under18:
+        "We don't set weight-loss targets for people under 18. A doctor or dietitian can help.",
+      lowWeight:
+        "At your height and weight we don't suggest eating less. A doctor or dietitian can help.",
+    },
+    /** How the calories came about. */
+    how: ({
+      goal,
+      basis,
+      maintenance,
+      calories,
+    }: Pick<DailyTargets, 'goal' | 'basis' | 'maintenance' | 'calories'>) => {
+      const needs = `your estimated maintenance of ${kcal(maintenance)}`
+      const side = goal === 'gain' ? 'above' : 'below'
+      const rule = TARGET_RULES[goal === 'gain' ? 'gain' : 'lose']
+      switch (basis) {
+        case 'maintenance':
+          return goal ? `About ${needs}.` : `No goal is set, so this is about ${needs}.`
+        case 'percent':
+          return `About ${rule.percent}% ${side} ${needs}.`
+        case 'cap':
+          return `About ${rule.maxKcal} kcal ${side} ${needs}. We suggest no more than that.`
+        case 'floor':
+          return `We stopped at ${kcal(calories)} kcal, ${kcal(maintenance - calories)} below ${needs}. Below that it is hard to get enough nutrients without professional help.`
+        case 'floorAboveMaintenance':
+          return `Your estimated needs are already low (${kcal(maintenance)} kcal), so we suggest keeping your calories steady. More activity or a dietitian can help.`
+        case 'under18':
+        case 'lowWeight':
+          return `This target keeps your weight steady, at about ${needs}.`
+      }
+    },
+    exercise: "Exercise is already included, so workouts don't add calories.",
+    estimate: 'This is an estimate, not medical advice. Adjust it any time.',
+    offer: {
+      title: 'Daily targets',
+      hint: 'Your new details give a new suggestion.',
+      keep: 'Keep mine',
+      update: 'Update',
+      now: (value: string) => `now ${value}`,
+      saved: 'Settings and targets saved',
+    },
+    custom: 'Custom',
+    customHint: 'You typed these numbers yourself.',
+    useSuggested: 'Use suggested',
+    /** A typed target below what the app would suggest to anyone. */
+    belowFloor: (floor: number) =>
+      `This is below ${kcal(floor)} kcal. Only go this low with a doctor or dietitian.`,
+    saveAnyway: 'Save anyway',
+    adjust: 'Adjust',
+    undoAdjust: 'Back to suggested',
+    tip: {
+      get: 'Get a tip from AI',
+      loading: 'Writing a tip…',
+      failed: 'No tip right now.',
+    },
   },
 
   coachSafety: {

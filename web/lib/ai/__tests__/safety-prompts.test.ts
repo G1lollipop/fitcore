@@ -14,7 +14,7 @@ vi.mock('@/lib/auth/guest-ai-credit', () => ({
 vi.mock('@/app/actions/plans', () => ({}))
 
 import { previewWorkoutPlan } from '@/app/actions/generatePlan'
-import { calculateNutritionRecommendation } from '@/app/actions/onboarding'
+import { getNutritionTip } from '@/app/actions/onboarding'
 import { buildAgentPlanMessages } from '@/lib/ai/agent-tools'
 import { splitQuickLog } from '@/lib/ai/quick-log-parser'
 
@@ -64,7 +64,7 @@ describe('safety sections in the prompts', () => {
   })
 
   it('the onboarding tip request carries its safety rules and no new personal data', async () => {
-    await calculateNutritionRecommendation({
+    await getNutritionTip({
       gender: 'female',
       age: 15,
       height: 160,

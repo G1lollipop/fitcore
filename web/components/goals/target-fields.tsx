@@ -1,0 +1,66 @@
+'use client'
+
+import { Field } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { useT } from '@/lib/i18n/provider'
+import type { TargetNumbers } from '@/lib/metrics/daily-targets'
+
+export type TargetForm = Record<keyof TargetNumbers, string>
+
+export const toTargetNumbers = (form: TargetForm): TargetNumbers => ({
+  calories: Number(form.calories),
+  protein: Number(form.protein),
+  carbs: Number(form.carbs),
+  fat: Number(form.fat),
+})
+
+export const toTargetForm = (targets: Record<keyof TargetNumbers, number | null>): TargetForm => ({
+  calories: targets.calories?.toString() ?? '',
+  protein: targets.protein?.toString() ?? '',
+  carbs: targets.carbs?.toString() ?? '',
+  fat: targets.fat?.toString() ?? '',
+})
+
+/** The daily targets, typed by hand. */
+export function TargetFields({
+  form,
+  onChange,
+}: {
+  form: TargetForm
+  onChange: (form: TargetForm) => void
+}) {
+  const text = useT().plans.dietPlan
+  return (
+    <div className="grid grid-cols-3 gap-3">
+      <Field label={text.calories} className="col-span-3">
+        <Input
+          type="number"
+          inputMode="numeric"
+          value={form.calories}
+          onChange={(e) => onChange({ ...form, calories: e.target.value })}
+          className="h-14 text-2xl font-extrabold md:h-14 md:text-2xl"
+        />
+      </Field>
+      {(['protein', 'carbs', 'fat'] as const).map((key) => (
+        <Field key={key} label={text[key]}>
+          <Input
+            type="number"
+            inputMode="numeric"
+            value={form[key]}
+            onChange={(e) => onChange({ ...form, [key]: e.target.value })}
+            className="px-2 font-bold"
+          />
+        </Field>
+      ))}
+    </div>
+  )
+}
+
+/** Below what the app suggests to anyone: said once, before a second tap saves it. */
+export function BelowFloorNotice({ floor }: { floor: number }) {
+  return (
+    <p role="alert" className="border-y border-border py-3 text-[15px] font-medium">
+      {useT().goals.belowFloor(floor)}
+    </p>
+  )
+}

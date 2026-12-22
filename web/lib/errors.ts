@@ -46,6 +46,10 @@ export const ActionError = {
   /** The day and time chosen for an entry have not come yet. */
   LOG_TIME_FUTURE: 'LOG_TIME_FUTURE',
   SAVE_FAILED: 'SAVE_FAILED',
+  /** The accepted targets are not what the profile and goal give; nothing was saved. */
+  TARGETS_OUTDATED: 'TARGETS_OUTDATED',
+  /** A weight-loss goal for someone who is not offered a deficit; nothing was saved. */
+  GOAL_UNAVAILABLE: 'GOAL_UNAVAILABLE',
   /** A different version of the same record is already stored; nothing was overwritten. */
   SAVE_CONFLICT: 'SAVE_CONFLICT',
   /** A guest (demo) account has used its AI allowance. */

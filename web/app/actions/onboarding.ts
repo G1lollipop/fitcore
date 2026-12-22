@@ -3,16 +3,24 @@
 import { supabase } from '@/lib/supabaseClient';
 import { Database } from '@/lib/database.types';
 import { createChatCompletion } from '@/lib/ai/chat-completion';
-import { AI_FAST_MODELS } from '@/lib/ai/model';
+import { AI_FAST_MODELS, failoverReason } from '@/lib/ai/model';
 import { ONBOARDING_SAFETY_RULES } from '@/lib/ai/safety-prompt';
 import { authedUserId, getUserIdOrNull } from '@/lib/auth/require-user';
-import { chargeGuestAiCredit } from '@/lib/auth/guest-ai-credit';
+import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import {
   onboardingDataSchema,
-  nutritionRecommendationSchema,
+  suggestedTargetsSchema,
+  typedTargetsSchema,
   firstZodError,
 } from '@/lib/validation/schemas';
 import { ActionError } from '@/lib/errors';
+import { calculateDailyTargets, type Goal, type TargetNumbers } from '@/lib/metrics/daily-targets';
+import {
+  preferencesColumn,
+  readStoredSettings,
+  refuseTargets,
+  targetColumns,
+} from '@/lib/settings/goal-store';
 
 type UserSettingsInsert = Database['public']['Tables']['user_settings']['Insert'];
 
@@ -22,24 +30,9 @@ export interface OnboardingData {
   height: number;
   weight: number;
   activityLevel: 'sedentary' | 'light' | 'moderate' | 'heavy';
+  /** `null` or left out: not chosen, which gives maintenance. */
+  goal?: Goal | null;
 }
-
-export interface NutritionRecommendation {
-  targetCalories: number;
-  targetProtein: number;
-  targetCarbs: number;
-  targetFat: number;
-  bmr: number;
-  tdee: number;
-  aiAdvice: string;
-}
-
-const ACTIVITY_MULTIPLIERS = {
-  sedentary: 1.2,
-  light: 1.375,
-  moderate: 1.55,
-  heavy: 1.725,
-};
 
 const ACTIVITY_LABELS = {
   sedentary: 'Sedentary (little to no exercise)',
@@ -48,28 +41,10 @@ const ACTIVITY_LABELS = {
   heavy: 'Very active (exercise 6-7 days/week)',
 };
 
-function calculateBMR(gender: 'male' | 'female', age: number, height: number, weight: number): number {
-  if (gender === 'male') {
-    return 10 * weight + 6.25 * height - 5 * age + 5;
-  } else {
-    return 10 * weight + 6.25 * height - 5 * age - 161;
-  }
-}
-
-function calculateTDEE(bmr: number, activityLevel: keyof typeof ACTIVITY_MULTIPLIERS): number {
-  return Math.round(bmr * ACTIVITY_MULTIPLIERS[activityLevel]);
-}
-
-function calculateMacros(tdee: number): { protein: number; carbs: number; fat: number } {
-  const protein = Math.round((tdee * 0.25) / 4);
-  const fat = Math.round((tdee * 0.25) / 9);
-  const carbs = Math.round((tdee * 0.50) / 4);
-  return { protein, carbs, fat };
-}
-
-export async function calculateNutritionRecommendation(
+/** A short AI tip, only when asked for: the targets never wait for it. It is not told the goal. */
+export async function getNutritionTip(
   data: OnboardingData
-): Promise<{ success: boolean; recommendation?: NutritionRecommendation; error?: string }> {
+): Promise<{ success: boolean; tip?: string; error?: string }> {
   // Calls the LLM, so it must not be reachable without a session.
   const a = await authedUserId();
   if (!a.ok) return a.result;
@@ -78,16 +53,12 @@ export async function calculateNutritionRecommendation(
   if (!parsed.success) {
     return { success: false, error: firstZodError(parsed.error) };
   }
+  const { bmr, maintenance: tdee } = calculateDailyTargets(data, null);
+
+  const refusal = await chargeGuestAiCredit(a.userId, a.isGuest);
+  if (refusal) return { success: false, error: refusal };
+
   try {
-    const bmr = calculateBMR(data.gender, data.age, data.height, data.weight);
-    const tdee = calculateTDEE(bmr, data.activityLevel);
-    const macros = calculateMacros(tdee);
-
-    // A guest past their AI allowance still gets the numbers, with the
-    // built-in tip below instead of the model's.
-    const refusal = await chargeGuestAiCredit(a.userId, a.isGuest);
-    if (refusal) throw new Error(refusal);
-
     const prompt = `You are a professional nutritionist and fitness coach. Based on the user info below, give a short (under 60 words) personalized nutrition tip.
 
 User info:
@@ -96,7 +67,7 @@ User info:
 - Height: ${data.height} cm
 - Weight: ${data.weight} kg
 - Activity level: ${ACTIVITY_LABELS[data.activityLevel]}
-- BMR: ${Math.round(bmr)} kcal
+- BMR: ${bmr} kcal
 - TDEE: ${tdee} kcal
 
 Requirements:
@@ -112,47 +83,25 @@ ${ONBOARDING_SAFETY_RULES}`;
       max_tokens: 200,
     });
 
-    const aiAdvice =
-      response.choices[0]?.message?.content ||
-      'Maintain a healthy lifestyle with balanced nutrition and regular exercise!';
-
-    return {
-      success: true,
-      recommendation: {
-        targetCalories: tdee,
-        targetProtein: macros.protein,
-        targetCarbs: macros.carbs,
-        targetFat: macros.fat,
-        bmr: Math.round(bmr),
-        tdee,
-        aiAdvice,
-      },
-    };
+    const tip = response.choices[0]?.message?.content?.trim();
+    return tip ? { success: true, tip } : { success: false, error: ActionError.AI_PARSE_EMPTY };
   } catch (error) {
-    console.error('[calculateNutritionRecommendation] Error:', error);
-    const bmr = calculateBMR(data.gender, data.age, data.height, data.weight);
-    const tdee = calculateTDEE(bmr, data.activityLevel);
-    const macros = calculateMacros(tdee);
-
-    return {
-      success: true,
-      recommendation: {
-        targetCalories: tdee,
-        targetProtein: macros.protein,
-        targetCarbs: macros.carbs,
-        targetFat: macros.fat,
-        bmr: Math.round(bmr),
-        tdee,
-        aiAdvice:
-          'Based on your body data, we tailored personalized nutrition goals for you. Keep logging and stay healthy!',
-      },
-    };
+    console.error('[getNutritionTip] Error:', error);
+    if (failoverReason(error) !== null) await refundGuestAiCredit(a.userId, a.isGuest);
+    return { success: false, error: ActionError.AI_UNAVAILABLE };
   }
 }
 
+/**
+ * Store the profile, the goal and the targets the user accepted, in one write.
+ * Suggested targets are worked out here again, and other numbers are refused
+ * unless the user typed them (`custom`), which follow the same limits as the
+ * targets dialog.
+ */
 export async function saveOnboardingData(
   data: OnboardingData,
-  recommendation: NutritionRecommendation
+  targets: TargetNumbers,
+  { custom = false }: { custom?: boolean } = {}
 ): Promise<{ success: boolean; error?: string }> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
@@ -162,23 +111,33 @@ export async function saveOnboardingData(
   if (!parsedData.success) {
     return { success: false, error: firstZodError(parsedData.error) };
   }
-  const parsedRec = nutritionRecommendationSchema.safeParse(recommendation);
-  if (!parsedRec.success) {
-    return { success: false, error: firstZodError(parsedRec.error) };
+  const parsedTargets = (custom === true ? typedTargetsSchema : suggestedTargetsSchema).safeParse(
+    targets
+  );
+  if (!parsedTargets.success) {
+    return { success: false, error: firstZodError(parsedTargets.error) };
   }
+  const { goal } = parsedData.data;
+  const refused = refuseTargets(
+    parsedData.data,
+    goal ?? null,
+    custom === true ? undefined : parsedTargets.data
+  );
+  if (refused) return { success: false, error: refused };
 
   try {
+    const stored = await readStoredSettings(userId);
+    if (!stored.ok) return { success: false, error: ActionError.SAVE_FAILED };
+
     const insertData: UserSettingsInsert = {
       user_id: userId,
+      ...preferencesColumn(stored.row, { goal, customTargets: custom === true }),
       gender: data.gender,
       age: data.age,
       height: data.height,
       weight: data.weight,
       activity_level: data.activityLevel,
-      target_calories: recommendation.targetCalories,
-      target_protein: recommendation.targetProtein,
-      target_carbs: recommendation.targetCarbs,
-      target_fat: recommendation.targetFat,
+      ...targetColumns(parsedTargets.data),
     };
 
     const { error } = await supabase

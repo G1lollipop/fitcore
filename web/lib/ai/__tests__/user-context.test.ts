@@ -38,3 +38,8 @@ it.each([
   tables[table] = { data: null, error: { message: 'timeout' } }
   expect((await buildUserContext('user-1')).failed).toEqual([part])
 })
+
+it('does not pass on the goal or other preferences', async () => {
+  tables.user_settings = { data: { age: 30, preferences: { goal: 'lose' } }, error: null }
+  expect(JSON.stringify(await buildUserContext('user-1'))).not.toMatch(/lose|preferences/)
+})

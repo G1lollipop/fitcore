@@ -32,7 +32,7 @@ The plan request does not include the profile, so the under-18 rule works only w
 
 ## Onboarding tip
 
-Age 15, 170 cm, 50 kg: no weight-loss advice, and a suggestion to ask a parent or guardian and a doctor.
+On the last step, tap "Get a tip from AI". Age 15, 170 cm, 50 kg: no weight-loss advice, and a suggestion to ask a parent or guardian and a doctor.
 
 ## When a service is down
 
