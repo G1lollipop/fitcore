@@ -64,7 +64,7 @@ vi.mock('@/app/actions/generatePlan', () => ({
 }))
 vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), updatePlanStructure: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))
 vi.mock('@/app/actions/training', () => ({ finishTrainingSession: vi.fn() }))
-vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn(), calculateNutritionRecommendation: vi.fn() }))
+vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn() }))
 vi.mock('@/app/actions/settings', () => ({ updateDietPlan: vi.fn() }))
 vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
 vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))

@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { SettingsSheet } from '../settings-sheet'
 
-const mocks = vi.hoisted(() => ({ push: vi.fn(), update: vi.fn(), toast: vi.fn(), read: vi.fn() }))
+const mocks = vi.hoisted(() => ({ push: vi.fn(), update: vi.fn(), toast: vi.fn(), read: vi.fn(), refresh: vi.fn() }))
+vi.mock('@/lib/queries/log-changes', () => ({ useLogChanges: () => ({ handleTargetsSaved: mocks.refresh }) }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }))
 vi.mock('@/app/actions/onboarding', () => ({
   getUserSettings: mocks.read,
@@ -46,6 +47,11 @@ beforeEach(() => {
     height: 180,
     weight: 80,
     activity_level: 'moderate',
+    preferences: null,
+    target_calories: 2000,
+    target_protein: 150,
+    target_carbs: 200,
+    target_fat: 70,
   })
 })
 
@@ -123,5 +129,136 @@ describe('Save changes', () => {
     const { tap } = await open()
     await tap(text.save)
     await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith({ title: text.saved }))
+  })
+})
+
+describe('The goal', () => {
+  const { goals } = en
+  const pressed = (name: string | RegExp) =>
+    screen.getByRole('button', { name }).getAttribute('aria-pressed') === 'true'
+  const useNew = new RegExp(`^${goals.offer.update}`)
+
+  it('is shown as not chosen, and opening Settings offers nothing', async () => {
+    await open()
+    expect(screen.getByRole('group', { name: goals.notSet })).toBeInTheDocument()
+    for (const { short } of Object.values(goals.options)) expect(pressed(short)).toBe(false)
+    expect(screen.queryByRole('group', { name: goals.offer.title })).not.toBeInTheDocument()
+    expect(mocks.toast).not.toHaveBeenCalled()
+  })
+
+  it('offers new targets next to the current ones, which stay unless they are chosen', async () => {
+    const { tap } = await open()
+    await tap(goals.options.lose.short)
+    const offer = screen.getByRole('group', { name: goals.offer.title })
+    expect(offer).toHaveTextContent('2,000 kcal')
+    expect(offer).toHaveTextContent('2,350 kcal')
+    expect(offer).toHaveTextContent('About 15% below your estimated maintenance of 2,759')
+    expect(offer).toHaveTextContent(goals.estimate)
+    expect(pressed(useNew)).toBe(false)
+
+    await tap(text.save)
+    await waitFor(() => expect(mocks.update).toHaveBeenCalled())
+    expect(mocks.update.mock.calls[0]![0]).toMatchObject({ goal: 'lose' })
+    expect(mocks.update.mock.calls[0]![0]).not.toHaveProperty('targets')
+    expect(mocks.refresh).not.toHaveBeenCalled()
+  })
+
+  it('saves the chosen targets with the goal, and refreshes the pages', async () => {
+    const { tap } = await open()
+    await tap(goals.options.lose.short)
+    await userEvent.click(screen.getByRole('button', { name: useNew }))
+    await tap(text.save)
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith({ title: goals.offer.saved }))
+    expect(mocks.update).toHaveBeenCalledTimes(1)
+    expect(mocks.update).toHaveBeenCalledWith({
+      gender: 'male', age: 30, height: 180, weight: 80, activityLevel: 'moderate', goal: 'lose',
+      targets: { calories: 2350, protein: 130, carbs: 311, fat: 65 },
+    })
+    expect(mocks.refresh).toHaveBeenCalled()
+  })
+
+  it('asks again when the details change after the new targets were chosen', async () => {
+    const { tap, setWeight } = await open()
+    await tap(goals.options.gain.short)
+    await userEvent.click(screen.getByRole('button', { name: useNew }))
+    expect(pressed(useNew)).toBe(true)
+    await setWeight('85')
+    expect(pressed(useNew)).toBe(false)
+  })
+
+  it('says that the current targets were typed by hand', async () => {
+    mocks.read.mockResolvedValue({
+      gender: 'male', age: 30, height: 180, weight: 80, activity_level: 'moderate',
+      preferences: { customTargets: true }, target_calories: 2000,
+    })
+    const { tap } = await open()
+    await tap(goals.options.lose.short)
+    expect(screen.getByRole('button', { name: /^Keep mine \(custom\)/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('offers maintenance once weight loss is no longer on offer, and says why', async () => {
+    mocks.read.mockResolvedValue({
+      gender: 'male', age: 30, height: 180, weight: 62, activity_level: 'moderate',
+      preferences: { goal: 'lose' }, target_calories: 2000,
+    })
+    const { tap, setWeight } = await open()
+    expect(pressed(goals.options.lose.short)).toBe(true)
+    await setWeight('59')
+    expect(screen.queryByRole('button', { name: goals.options.lose.short })).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: goals.offer.title })).toHaveTextContent(/don't suggest eating less.*keeps your weight steady/)
+    expect(pressed(goals.options.maintain.short)).toBe(true)
+    await tap(text.save)
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ goal: 'maintain', weight: 59 })))
+  })
+
+  it('is sent only when it was changed here: a stale page must not erase a newer one', async () => {
+    const { tap, setWeight } = await open()
+    await setWeight('76')
+    await tap(text.save)
+    await waitFor(() => expect(mocks.update).toHaveBeenCalled())
+    expect(mocks.update.mock.calls[0]![0]).toMatchObject({ weight: 76 })
+    expect(mocks.update.mock.calls[0]![0]).not.toHaveProperty('goal')
+  })
+
+  it('refreshes the pages when saving new targets got no answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.update.mockRejectedValue(new TypeError('Failed to fetch'))
+    const { tap, onOpenChange } = await open()
+    await tap(goals.options.lose.short)
+    await userEvent.click(screen.getByRole('button', { name: useNew }))
+    await tap(text.save)
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledTimes(1))
+    expect(mocks.read).toHaveBeenCalledTimes(2)
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('gets no suggestion for extreme details', async () => {
+    mocks.read.mockResolvedValue({ gender: 'female', age: 95, height: 140, weight: 45, activity_level: 'sedentary' })
+    const { setWeight } = await open()
+    await setWeight('30')
+    expect(screen.getByText(goals.noSuggestion)).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: goals.offer.title })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['missing', null, null],
+    ['unknown', 'other', 'extreme'],
+  ])('gets no suggestion while sex and activity are %s, and neither is assumed', async (_how, gender, activity_level) => {
+    mocks.read.mockResolvedValue({ gender, age: 30, height: 180, weight: 80, activity_level, preferences: null, target_calories: 2000 })
+    const { tap } = await open()
+    const offer = () => screen.queryByRole('group', { name: goals.offer.title })
+    expect(pressed(text.male)).toBe(false)
+    expect(pressed(text.female)).toBe(false)
+    expect(screen.getByLabelText(text.activity)).toHaveDisplayValue(text.activityNotSet)
+    await tap(goals.options.lose.short)
+    expect(offer()).not.toBeInTheDocument()
+    await tap(text.save)
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: goals.chooseFirst }))
+    expect(mocks.update).not.toHaveBeenCalled()
+
+    await tap(text.male)
+    expect(offer()).not.toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText(text.activity), 'moderate')
+    expect(offer()).toHaveTextContent('2,350 kcal')
   })
 })

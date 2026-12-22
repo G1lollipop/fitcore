@@ -1,33 +1,44 @@
 'use server';
 
-import { z } from 'zod';
+import type { z } from 'zod';
 import { supabase } from '@/lib/supabaseClient';
 import { Database } from '@/lib/database.types';
 import { authedUserId } from '@/lib/auth/require-user';
-import { onboardingDataSchema, firstZodError } from '@/lib/validation/schemas';
+import {
+  firstZodError,
+  onboardingDataSchema,
+  suggestedTargetsSchema,
+  typedTargetsSchema,
+} from '@/lib/validation/schemas';
 import { ActionError } from '@/lib/errors';
+import {
+  calculateDailyTargets,
+  goalFromPreferences,
+  profileFromSettings,
+  sameTargets,
+} from '@/lib/metrics/daily-targets';
+import {
+  preferencesColumn,
+  refuseTargets,
+  targetColumns,
+  writeSettings,
+} from '@/lib/settings/goal-store';
 
 type UserSettingsUpdate = Database['public']['Tables']['user_settings']['Update'];
 
-/**
- * Daily targets. Calories must be a real day's intake: a target of 0 used to
- * save, and the dashboard then fell back to its default without saying so.
- */
-const calorieTarget = z
-  .number()
-  .min(800, ActionError.CALORIE_TARGET_INVALID)
-  .max(10_000, ActionError.CALORIE_TARGET_INVALID);
-const macroTarget = z
-  .number()
-  .min(0, ActionError.MACRO_TARGET_INVALID)
-  .max(2_000, ActionError.MACRO_TARGET_INVALID);
+const updateSettingsSchema = onboardingDataSchema.extend({
+  /** New targets the user accepted along with these details. Left out: keep the old ones. */
+  targets: suggestedTargetsSchema.optional(),
+});
 
-export type UpdateSettingsInput = z.infer<typeof onboardingDataSchema>;
+export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;
 
 /**
  * Persist the edited body profile from the Settings panel (gender / age /
- * height / weight / activity). Nutrition targets are not edited here — they
- * have their own dialog on the home overview (see `updateDietPlan`).
+ * height / weight / activity) and the goal. The targets change only with
+ * `targets`, the calculated ones the user accepted; they are checked here and
+ * written together with the rest. Targets typed by hand have their own dialog on
+ * the home overview (see `updateDietPlan`).
  */
 export async function updateUserSettings(
   input: UpdateSettingsInput
@@ -36,13 +47,13 @@ export async function updateUserSettings(
   if (!a.ok) return a.result;
   const userId = a.userId;
 
-  const parsed = onboardingDataSchema.safeParse(input);
+  const parsed = updateSettingsSchema.safeParse(input);
   if (!parsed.success) {
     return { success: false, error: firstZodError(parsed.error) };
   }
   const data = parsed.data;
 
-  const update: UserSettingsUpdate = {
+  const details: UserSettingsUpdate = {
     gender: data.gender,
     age: data.age,
     height: data.height,
@@ -50,9 +61,27 @@ export async function updateUserSettings(
     activity_level: data.activityLevel,
   };
 
+  if (data.goal !== undefined || data.targets) {
+    return writeSettings(userId, (row) => {
+      const goal = data.goal === undefined ? goalFromPreferences(row?.preferences) : data.goal;
+      const refused = refuseTargets(data, goal, data.targets);
+      if (refused) return { error: refused };
+      return {
+        values: {
+          ...details,
+          ...preferencesColumn(row, {
+            goal: data.goal,
+            ...(data.targets && { customTargets: false }),
+          }),
+          ...(data.targets && targetColumns(data.targets)),
+        },
+      };
+    });
+  }
+
   const { error } = await supabase
     .from('user_settings')
-    .update(update)
+    .update(details)
     .eq('user_id', userId);
 
   if (error) {
@@ -63,19 +92,12 @@ export async function updateUserSettings(
   return { success: true };
 }
 
-const updateDietPlanSchema = z.object({
-  targetCalories: calorieTarget,
-  targetProtein: macroTarget,
-  targetCarbs: macroTarget,
-  targetFat: macroTarget,
-});
-
-export type UpdateDietPlanInput = z.infer<typeof updateDietPlanSchema>;
+export type UpdateDietPlanInput = z.infer<typeof typedTargetsSchema>;
 
 /**
  * Persist the user's "diet plan" — their daily nutrition targets. Edited from
- * the home overview's targets dialog, which can also recompute them from the
- * profile (see `calculateNutritionRecommendation`).
+ * the home overview's targets dialog. Numbers other than the suggested ones are
+ * marked as typed by hand.
  */
 export async function updateDietPlan(
   input: UpdateDietPlanInput
@@ -84,28 +106,22 @@ export async function updateDietPlan(
   if (!a.ok) return a.result;
   const userId = a.userId;
 
-  const parsed = updateDietPlanSchema.safeParse(input);
+  const parsed = typedTargetsSchema.safeParse(input);
   if (!parsed.success) {
     return { success: false, error: firstZodError(parsed.error) };
   }
-  const data = parsed.data;
+  const columns = targetColumns(parsed.data);
 
-  const update: UserSettingsUpdate = {
-    target_calories: Math.round(data.targetCalories),
-    target_protein: Math.round(data.targetProtein),
-    target_carbs: Math.round(data.targetCarbs),
-    target_fat: Math.round(data.targetFat),
-  };
-
-  const { error } = await supabase
-    .from('user_settings')
-    .update(update)
-    .eq('user_id', userId);
-
-  if (error) {
-    console.error('[updateDietPlan] Supabase error:', error.message);
-    return { success: false, error: ActionError.SAVE_FAILED };
-  }
-
-  return { success: true };
+  return writeSettings(userId, (row) => {
+    const unchanged = (Object.keys(columns) as (keyof typeof columns)[]).every(
+      (key) => columns[key] === row?.[key]
+    );
+    const profile = profileFromSettings(row);
+    const suggested =
+      profile && calculateDailyTargets(profile, goalFromPreferences(row?.preferences));
+    const customTargets = !suggested || !sameTargets(suggested, parsed.data);
+    return {
+      values: { ...columns, ...(!unchanged && preferencesColumn(row, { customTargets })) },
+    };
+  });
 }

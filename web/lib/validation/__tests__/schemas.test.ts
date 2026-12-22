@@ -4,7 +4,7 @@ import { ActionError } from '@/lib/errors'
 import {
   dietLogInputSchema,
   firstZodError,
-  nutritionRecommendationSchema,
+  suggestedTargetsSchema,
   onboardingDataSchema,
   planMetaSchema,
   workoutLogInputSchema,
@@ -101,19 +101,11 @@ describe('onboardingDataSchema', () => {
   })
 })
 
-describe('nutritionRecommendationSchema and planMetaSchema', () => {
+describe('suggestedTargetsSchema and planMetaSchema', () => {
   it('apply their length and range limits', () => {
-    const rec = {
-      targetCalories: 2000,
-      targetProtein: 120,
-      targetCarbs: 220,
-      targetFat: 70,
-      bmr: 1400,
-      tdee: 2100,
-      aiAdvice: 'a'.repeat(2000),
-    }
-    expect(errorFor(nutritionRecommendationSchema, rec)).toBe('ok')
-    expect(errorFor(nutritionRecommendationSchema, { ...rec, aiAdvice: 'a'.repeat(2001) })).toBe(
+    const targets = { calories: 2000, protein: 120, carbs: 220, fat: 70 }
+    expect(errorFor(suggestedTargetsSchema, targets)).toBe('ok')
+    expect(errorFor(suggestedTargetsSchema, { ...targets, calories: -1 })).toBe(
       ActionError.VALIDATION_FAILED
     )
 

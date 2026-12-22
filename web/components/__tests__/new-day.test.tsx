@@ -86,7 +86,7 @@ vi.mock('@/app/actions/training', () => ({
   finishTrainingSession: async ({ revision }: { revision: number }) => ({ success: true, workoutLogId: 'w', revision }),
 }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
-vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn(), calculateNutritionRecommendation: vi.fn() }))
+vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn() }))
 vi.mock('@/app/actions/settings', () => ({ updateDietPlan: vi.fn() }))
 vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
 vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))

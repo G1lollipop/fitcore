@@ -4,8 +4,8 @@ import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '@/lib/i18n/dictionaries/en'
 
-const { read, recalc, save, toast } = vi.hoisted(() => ({ read: vi.fn(), recalc: vi.fn(), save: vi.fn(), toast: vi.fn() }))
-vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: read, calculateNutritionRecommendation: recalc }))
+const { read, save, toast } = vi.hoisted(() => ({ read: vi.fn(), save: vi.fn(), toast: vi.fn() }))
+vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: read }))
 vi.mock('@/app/actions/settings', () => ({ updateDietPlan: save }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 
@@ -26,21 +26,21 @@ beforeEach(() => {
 
 function open() {
   const onOpenChange = vi.fn()
+  const onSaved = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <NutritionTargetsDialog open onOpenChange={onOpenChange} />
+      <NutritionTargetsDialog open onOpenChange={onOpenChange} onSaved={onSaved} />
     </QueryClientProvider>
   )
-  return { user: userEvent.setup({ delay: null }), onOpenChange }
+  return { user: userEvent.setup({ delay: null }), onOpenChange, onSaved }
 }
 
 describe('NutritionTargetsDialog without an answer from the server', () => {
-  it.each([
-    ['saving', save, text.save, text.saveFailed],
-    ['recalculating', recalc, text.recalc, text.recalcFailed],
-  ])('unlocks after %s, keeps the numbers and says so', async (_what, action, label, title) => {
-    action.mockImplementation(lost)
-    const { user, onOpenChange } = open()
+  it('unlocks after saving, keeps the numbers and says so', async () => {
+    const label = text.save
+    const title = text.saveFailed
+    save.mockImplementation(lost)
+    const { user, onOpenChange, onSaved } = open()
     await user.clear(await calories())
     await user.type(await calories(), '2400')
     await user.click(screen.getByRole('button', { name: label }))
@@ -51,6 +51,9 @@ describe('NutritionTargetsDialog without an answer from the server', () => {
     expect(screen.getByRole('button', { name: label })).toBeEnabled()
     expect(await calories()).toHaveValue(2400)
     expect(onOpenChange).not.toHaveBeenCalled()
+    // They may have been stored all the same, so everything showing them is read again.
+    expect(onSaved).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
   })
 
   it('says so while offline, then fills in once the connection is back', async () => {
@@ -73,5 +76,79 @@ describe('NutritionTargetsDialog without an answer from the server', () => {
     expect(screen.queryByLabelText(text.calories)).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: en.common.tryAgain }))
     expect(await calories()).toHaveValue(2000)
+  })
+})
+
+describe('suggested and typed targets', () => {
+  const stored = {
+    gender: 'male', age: 30, height: 180, weight: 80, activity_level: 'moderate', preferences: { goal: 'lose' },
+    target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70,
+  }
+  const how = 'About 15% below your estimated maintenance of 2,759.'
+  const useSuggested = `${en.goals.useSuggested} (2,350 kcal)`
+
+  it('fills in the suggestion for the stored goal only when asked to, and explains it', async () => {
+    read.mockResolvedValue(stored)
+    save.mockResolvedValue({ success: true })
+    const { user } = open()
+    expect(await calories()).toHaveValue(2000)
+    expect(screen.queryByText(how)).not.toBeInTheDocument()
+    expect(screen.queryByText(en.goals.customHint)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: useSuggested }))
+    expect(await calories()).toHaveValue(2350)
+    expect(screen.getByText(how)).toBeInTheDocument()
+    expect(save).not.toHaveBeenCalled()
+
+    await user.type(await calories(), '1')
+    expect(screen.queryByText(how)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: useSuggested }))
+    await user.click(screen.getByRole('button', { name: text.save }))
+    expect(save).toHaveBeenCalledWith({ calories: 2350, protein: 130, carbs: 311, fat: 65 })
+  })
+
+  it('says which stored targets were typed by hand', async () => {
+    read.mockResolvedValue({ ...stored, preferences: { customTargets: true } })
+    open()
+    expect(await screen.findByText(en.goals.customHint)).toBeInTheDocument()
+  })
+
+  it('confirms calories below the floor with a second tap', async () => {
+    read.mockResolvedValue(stored)
+    save.mockResolvedValue({ success: true })
+    const { user } = open()
+    await user.clear(await calories())
+    await user.type(await calories(), '1400')
+    await user.click(screen.getByRole('button', { name: text.save }))
+    expect(screen.getByRole('alert')).toHaveTextContent(en.goals.belowFloor(1500))
+    expect(save).not.toHaveBeenCalled()
+
+    // Another number has not been confirmed yet.
+    await user.clear(await calories())
+    await user.type(await calories(), '1300')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: text.save }))
+    expect(save).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: en.goals.saveAnyway }))
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ calories: 1300 }))
+  })
+
+  it('does not ask to confirm its own suggestion below the floor', async () => {
+    read.mockResolvedValue({ ...stored, gender: 'female', age: 70, height: 150, weight: 45, activity_level: 'sedentary' })
+    save.mockResolvedValue({ success: true })
+    const { user } = open()
+    await user.click(await screen.findByRole('button', { name: `${en.goals.useSuggested} (1,050 kcal)` }))
+    await user.click(screen.getByRole('button', { name: text.save }))
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ calories: 1050 }))
+  })
+
+  it('suggests nothing for extreme details, and still saves typed numbers', async () => {
+    read.mockResolvedValue({ ...stored, gender: 'female', age: 95, height: 140, weight: 30, activity_level: 'sedentary' })
+    save.mockResolvedValue({ success: true })
+    const { user } = open()
+    expect(await screen.findByText(en.goals.noSuggestion)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: new RegExp(en.goals.useSuggested) })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: text.save }))
+    expect(save).toHaveBeenCalledWith({ calories: 2000, protein: 150, carbs: 200, fat: 70 })
   })
 })

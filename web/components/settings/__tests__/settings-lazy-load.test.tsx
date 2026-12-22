@@ -15,15 +15,15 @@ const { row, getUserSettings } = vi.hoisted(() => ({
 
 vi.mock('@/app/actions/onboarding', () => ({
   getUserSettings,
-  calculateNutritionRecommendation: vi.fn(),
 }))
 vi.mock('@/app/actions/settings', () => ({
-  updateDietPlan: async (next: { targetCalories: number }) => {
-    row.target_calories = next.targetCalories
+  updateDietPlan: async (next: { calories: number }) => {
+    row.target_calories = next.calories
     return { success: true }
   },
   updateUserSettings: vi.fn(),
 }))
+vi.mock('@/lib/queries/log-changes', () => ({ useLogChanges: () => ({ handleTargetsSaved: vi.fn() }) }))
 vi.mock('@/app/actions/demo', () => ({ getDemoStatus: async () => ({ isGuest: false }) }))
 vi.mock('@/app/actions/auth', () => ({ signOut: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
