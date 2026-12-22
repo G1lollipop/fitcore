@@ -193,7 +193,7 @@ export function HomePlanSection({
               name: info.todayDay.name,
               rest_day: info.todayDay.isRestDay,
               exercises: info.exercises.map((e) => ({
-                name: e.text,
+                name: e.exerciseName,
                 sets: e.sets ?? null,
                 reps_min: e.repsMin ?? null,
                 reps_max: e.repsMax ?? null,
