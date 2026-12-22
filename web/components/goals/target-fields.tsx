@@ -4,6 +4,7 @@ import { Field } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { useT } from '@/lib/i18n/provider'
 import type { TargetNumbers } from '@/lib/metrics/daily-targets'
+import type { GoalColumns } from '@/lib/metrics/goals'
 
 export type TargetForm = Record<keyof TargetNumbers, string>
 
@@ -14,12 +15,23 @@ export const toTargetNumbers = (form: TargetForm): TargetNumbers => ({
   fat: Number(form.fat),
 })
 
+export const EMPTY_TARGETS: TargetForm = { calories: '', protein: '', carbs: '', fat: '' }
+
 export const toTargetForm = (targets: Record<keyof TargetNumbers, number | null>): TargetForm => ({
   calories: targets.calories?.toString() ?? '',
   protein: targets.protein?.toString() ?? '',
   carbs: targets.carbs?.toString() ?? '',
   fat: targets.fat?.toString() ?? '',
 })
+
+/** The stored targets as they are; a missing one stays empty instead of its default. */
+export const storedTargetForm = (settings: GoalColumns): TargetForm =>
+  toTargetForm({
+    calories: settings.target_calories,
+    protein: settings.target_protein,
+    carbs: settings.target_carbs,
+    fat: settings.target_fat,
+  })
 
 /** The daily targets, typed by hand. */
 export function TargetFields({

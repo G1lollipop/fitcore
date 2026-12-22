@@ -32,7 +32,7 @@ export type StoredSettings = Pick<
 >
 
 /** The row as stored (`null`: none), read before a write so the other preferences are kept. */
-export async function readStoredSettings(
+async function readStoredSettings(
   userId: string
 ): Promise<{ ok: true; row: StoredSettings | null } | { ok: false }> {
   const { data, error } = await supabase
@@ -76,8 +76,58 @@ export function refuseTargets(
   targets?: TargetNumbers
 ): string | null {
   if (goal === 'lose' && deficitBlock(profile)) return ActionError.GOAL_UNAVAILABLE
-  if (targets && !sameTargets(calculateDailyTargets(profile, goal), targets)) {
-    return ActionError.TARGETS_OUTDATED
+  if (targets) {
+    const suggested = calculateDailyTargets(profile, goal)
+    if (!suggested || !sameTargets(suggested, targets)) return ActionError.TARGETS_OUTDATED
   }
   return null
+}
+
+/** Postgres: a row with this key is already there. */
+const UNIQUE_VIOLATION = '23505'
+
+/**
+ * Write what `build` makes of the stored row, but only while its preferences are
+ * still the ones that were read: they are written back as a whole, so another
+ * save in between would be lost. After such a save it is tried once more from a
+ * fresh read. `create` also stores a first row.
+ */
+export async function writeSettings(
+  userId: string,
+  build: (row: StoredSettings | null) => { values: Settings['Update'] } | { error: string },
+  { create = false }: { create?: boolean } = {}
+): Promise<{ success: boolean; error?: string }> {
+  const failed = { success: false, error: ActionError.SAVE_FAILED }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const stored = await readStoredSettings(userId)
+    if (!stored.ok || (!stored.row && !create)) return failed
+    const built = build(stored.row)
+    if ('error' in built) return { success: false, error: built.error }
+
+    if (!stored.row) {
+      const { error } = await supabase
+        .from('user_settings')
+        .insert({ ...built.values, user_id: userId })
+      if (!error) return { success: true }
+      if (error.code === UNIQUE_VIOLATION) continue
+      console.error('[writeSettings] Insert error:', error.message)
+      return failed
+    }
+
+    const { preferences } = stored.row
+    const write = supabase.from('user_settings').update(built.values).eq('user_id', userId)
+    const { data, error } = await (
+      preferences === null
+        ? // An empty column and a stored JSON null both read as null.
+          write.or('preferences.is.null,preferences.eq.null')
+        : write.eq('preferences', JSON.stringify(preferences))
+    ).select('user_id')
+    if (error) {
+      console.error('[writeSettings] Update error:', error.message)
+      return failed
+    }
+    if (data.length > 0) return { success: true }
+  }
+  console.error('[writeSettings] The settings kept changing; nothing was saved')
+  return failed
 }

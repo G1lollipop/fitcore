@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { en } from '@/lib/i18n/dictionaries/en'
 import {
-  calculateDailyTargets,
+  calculateDailyTargets as suggest,
   calorieFloor,
   changePreferences,
   deficitBlock,
@@ -23,6 +23,9 @@ const person = (
   weight: number,
   activityLevel: TargetProfile['activityLevel']
 ): TargetProfile => ({ gender, age, height, weight, activityLevel })
+
+/** For people who do get a suggestion. */
+const calculateDailyTargets = (...of: Parameters<typeof suggest>) => suggest(...of)!
 
 const man = person('male', 30, 180, 80, 'moderate')
 
@@ -118,6 +121,20 @@ it('gives maintenance to the nearest 10 to keep weight, and without a goal', () 
   const unset = calculateDailyTargets(man, null)
   expect(unset).toMatchObject({ calories: 2760, goal: null })
   expect(en.goals.how(unset)).toMatch(/^No goal is set/)
+})
+
+it('suggests nothing below what can be saved', () => {
+  // The formula gives -430, 720 and, for the last one, exactly 800 kcal.
+  for (const goal of [...GOALS, null]) {
+    expect(suggest(person('female', 120, 50, 20, 'heavy'), goal)).toBeNull()
+    expect(
+      suggest(person('female', 95, 140, 36.3, 'sedentary'), goal)?.calories ?? 800
+    ).toBeGreaterThanOrEqual(800)
+  }
+  expect(suggest(person('female', 95, 140, 36.3, 'sedentary'), 'maintain')).toBeNull()
+  expect(suggest(person('female', 95, 140, 42.8, 'sedentary'), 'maintain')).toMatchObject({
+    calories: 800,
+  })
 })
 
 it('uses 1,200 for women and the more cautious 1,500 for anyone else', () => {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -20,6 +20,8 @@ import {
 } from "@/app/actions/onboarding"
 import {
   BelowFloorNotice,
+  EMPTY_TARGETS,
+  storedTargetForm,
   TargetFields,
   toTargetForm,
   toTargetNumbers,
@@ -36,6 +38,8 @@ import {
   hasCustomTargets,
   invalidDetail,
   isBelowFloor,
+  knownActivity,
+  knownGender,
   sameTargets,
   type Goal,
 } from "@/lib/metrics/daily-targets"
@@ -135,6 +139,9 @@ export default function OnboardingForm({ userName }: { userName: string }) {
   const [warned, setWarned] = useState(false)
   const [tip, setTip] = useState<string | null>(null)
   const [tipLoading, setTipLoading] = useState(false)
+  // Raised by each request and each change of the answers: a tip that comes back
+  // later was written for someone else.
+  const tipRequest = useRef(0)
   // Reassess mode is driven by the URL — derive it (no state/effect needed).
   const isReassess = searchParams.get("reassess") === "true"
   const [isLoadingSettings, setIsLoadingSettings] = useState(isReassess)
@@ -144,6 +151,9 @@ export default function OnboardingForm({ userName }: { userName: string }) {
 
   // What Today uses now, shown next to the new targets.
   const [currentTargets, setCurrentTargets] = useState<(NutritionGoals & { custom: boolean }) | null>(null)
+
+  // The same as stored, to start from when there is nothing to suggest.
+  const [storedForm, setStoredForm] = useState<TargetForm>(EMPTY_TARGETS)
 
   const [formData, setFormData] = useState<OnboardingFormState>(EMPTY_FORM)
 
@@ -162,13 +172,14 @@ export default function OnboardingForm({ userName }: { userName: string }) {
       }
       if (settings) {
         setFormData({
-          gender: settings.gender as OnboardingFormState["gender"],
+          gender: knownGender(settings.gender),
           age: settings.age != null ? String(settings.age) : "",
           height: settings.height != null ? String(settings.height) : "",
           weight: settings.weight != null ? String(settings.weight) : "",
-          activityLevel: settings.activity_level as OnboardingFormState["activityLevel"],
+          activityLevel: knownActivity(settings.activity_level),
           goal: goalFromPreferences(settings.preferences),
         })
+        setStoredForm(storedTargetForm(settings))
         setCurrentTargets({
           ...goalsFromSettings(settings),
           custom: hasCustomTargets(settings.preferences),
@@ -191,17 +202,24 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     setTyped(null)
     setWarned(false)
     setTip(null)
+    setTipLoading(false)
+    tipRequest.current++
   }
 
   const answers = toAnswers(formData)
-  const suggested =
-    answers && !invalidDetail(answers) ? calculateDailyTargets(answers, answers.goal) : null
+  const usable = answers !== null && !invalidDetail(answers)
+  const suggested = usable ? calculateDailyTargets(answers, answers.goal) : null
+  // Without a suggestion there is only typing.
+  const fields = typed ?? (usable && !suggested ? storedForm : null)
+  const complete = fields ? Object.values(fields).every((value) => value !== "") : suggested !== null
 
   const handleTip = async () => {
     if (!answers) return
+    const request = ++tipRequest.current
     setTipLoading(true)
     setError(null)
     const result = await settle(getNutritionTip(answers))
+    if (request !== tipRequest.current) return
     setTipLoading(false)
     if (result.success && "tip" in result && result.tip) setTip(result.tip)
     else setError(`${t.goals.tip.failed} ${tError(t, result.error)}`)
@@ -232,9 +250,9 @@ export default function OnboardingForm({ userName }: { userName: string }) {
   }
 
   const handleSubmit = async () => {
-    if (!answers || !suggested) return
-    const chosen = typed ? toTargetNumbers(typed) : suggested
-    const custom = !sameTargets(chosen, suggested)
+    const chosen = fields ? toTargetNumbers(fields) : suggested
+    if (!answers || !chosen || !complete) return
+    const custom = !suggested || !sameTargets(chosen, suggested)
     if (custom && !warned && isBelowFloor(chosen.calories, answers.gender)) {
       setWarned(true)
       return
@@ -258,6 +276,8 @@ export default function OnboardingForm({ userName }: { userName: string }) {
       router.push("/")
     } else {
       console.error("Failed to save:", result.error)
+      // Without an answer it may have been stored all the same.
+      if (isUnanswered(result)) queryClient.clear()
       setError(
         result.error === ActionError.SAVE_FAILED
           ? t.onboarding.saveFailed
@@ -402,17 +422,23 @@ export default function OnboardingForm({ userName }: { userName: string }) {
           </div>
         )}
 
-        {currentStep === TOTAL_STEPS && suggested && (
+        {currentStep === TOTAL_STEPS && usable && (
           <div className="mt-5 space-y-4 short-phone:mt-3 short-phone:space-y-3">
-            {typed ? (
+            {!suggested && (
+              <div className="space-y-1 text-[15px]">
+                <p className="font-medium">{t.goals.noSuggestion}</p>
+                <p className="text-muted-foreground">{t.goals.typeOwn}</p>
+              </div>
+            )}
+            {fields ? (
               <TargetFields
-                form={typed}
+                form={fields}
                 onChange={(next) => {
                   setTyped(next)
                   setWarned(false)
                 }}
               />
-            ) : (
+            ) : suggested ? (
               <>
                 <p className="flex items-baseline gap-2">
                   <span className="font-display text-[3.9rem] leading-none font-black">
@@ -442,33 +468,35 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                   ))}
                 </dl>
               </>
-            )}
+            ) : null}
             {warned && <BelowFloorNotice floor={calorieFloor(formData.gender)} />}
-            {!typed && <TargetNotes targets={suggested} exercise />}
+            {suggested && !typed && <TargetNotes targets={suggested} exercise />}
             {tip && <p className="text-[15px] leading-relaxed">{tip}</p>}
-            <div className="flex flex-wrap gap-x-6">
-              <button
-                type="button"
-                onClick={() => {
-                  setTyped(typed ? null : toTargetForm(suggested))
-                  setWarned(false)
-                }}
-                disabled={isLoading}
-                className={LINK}
-              >
-                {typed ? t.goals.undoAdjust : t.goals.adjust}
-              </button>
-              {!tip && (
+            {suggested && (
+              <div className="flex flex-wrap gap-x-6">
                 <button
                   type="button"
-                  onClick={handleTip}
-                  disabled={tipLoading || isLoading}
+                  onClick={() => {
+                    setTyped(typed ? null : toTargetForm(suggested))
+                    setWarned(false)
+                  }}
+                  disabled={isLoading}
                   className={LINK}
                 >
-                  {tipLoading ? t.goals.tip.loading : t.goals.tip.get}
+                  {typed ? t.goals.undoAdjust : t.goals.adjust}
                 </button>
-              )}
-            </div>
+                {!tip && (
+                  <button
+                    type="button"
+                    onClick={handleTip}
+                    disabled={tipLoading || isLoading}
+                    className={LINK}
+                  >
+                    {tipLoading ? t.goals.tip.loading : t.goals.tip.get}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -504,7 +532,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
           <Button
             type="button"
             onClick={handleSubmit}
-            disabled={isLoading || !suggested}
+            disabled={isLoading || !complete}
             className="h-14 flex-2 text-base font-bold md:h-12"
           >
             {isLoading && <Loader2 className="animate-spin" />}

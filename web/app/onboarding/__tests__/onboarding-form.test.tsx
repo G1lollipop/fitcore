@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -26,10 +26,14 @@ const text = en.onboarding
 const button = (name: string) => screen.getByRole('button', { name })
 const option = (label: string) => screen.getByRole('button', { name: new RegExp(`^${label}`) })
 
+let client: QueryClient
+
 function open(search = '') {
   mocks.search = search
+  client = new QueryClient()
+  client.setQueryData(['user-settings'], 'as it was')
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <OnboardingForm userName="Sam" />
     </QueryClientProvider>
   )
@@ -111,6 +115,8 @@ describe('a new user', () => {
       { custom: false }
     )
     expect(mocks.push).toHaveBeenCalledWith('/')
+    // Today and Settings must read the new row.
+    expect(client.getQueryData(['user-settings'])).toBeUndefined()
   })
 
   it.each([
@@ -164,6 +170,64 @@ describe('a new user', () => {
     expect(button(text.startJourney)).toBeEnabled()
     await user.click(button(goals.tip.get))
     expect(await screen.findByText('Eat well.')).toBeInTheDocument()
+  })
+
+  it('never shows a tip that was written for other details', async () => {
+    const user = open()
+    await answer(user)
+    let arrive!: (result: unknown) => void
+    mocks.tip.mockReturnValueOnce(new Promise((resolve) => (arrive = resolve)))
+    await user.click(button(goals.tip.get))
+    await user.click(button(text.back))
+    await user.click(button(text.back))
+    await user.clear(screen.getByLabelText(text.ageLabel))
+    await user.type(screen.getByLabelText(text.ageLabel), '15')
+    await user.click(button(text.next))
+    await user.click(button(text.next))
+    await act(async () => arrive({ success: true, tip: 'A tip for an adult.' }))
+    expect(screen.queryByText('A tip for an adult.')).not.toBeInTheDocument()
+
+    // One for the new details can be asked for.
+    await user.click(button(goals.tip.get))
+    expect(await screen.findByText('Eat well.')).toBeInTheDocument()
+    expect(mocks.tip.mock.lastCall![0]).toMatchObject({ age: 15 })
+  })
+
+  it('drops typed targets when an answer changes', async () => {
+    const user = open()
+    await answer(user)
+    await user.click(button(goals.adjust))
+    await user.clear(screen.getByLabelText(en.plans.dietPlan.calories))
+    await user.type(screen.getByLabelText(en.plans.dietPlan.calories), '1900')
+    await user.click(button(text.back))
+    await user.type(screen.getByLabelText(text.weightLabel), '.5')
+    await user.click(button(text.next))
+    expect(screen.queryByLabelText(en.plans.dietPlan.calories)).not.toBeInTheDocument()
+    await user.click(button(text.startJourney))
+    expect(mocks.save.mock.calls[0]![1].calories).not.toBe(1900)
+    expect(mocks.save.mock.calls[0]![2]).toEqual({ custom: false })
+  })
+
+  it('gets no suggestion for extreme details, and finishes with typed targets', async () => {
+    const user = open()
+    await answer(user, { goal: 'maintain', age: '95', height: '140', weight: '30' })
+    expect(screen.getByText(goals.noSuggestion)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: goals.tip.get })).not.toBeInTheDocument()
+    expect(button(text.startJourney)).toBeDisabled()
+
+    const plan = en.plans.dietPlan
+    await user.type(screen.getByLabelText(plan.calories), '1100')
+    await user.type(screen.getByLabelText(plan.protein), '60')
+    await user.type(screen.getByLabelText(plan.carbs), '130')
+    expect(button(text.startJourney)).toBeDisabled()
+    await user.type(screen.getByLabelText(plan.fat), '35')
+    await user.click(button(text.startJourney))
+    expect(screen.getByRole('alert')).toHaveTextContent(goals.belowFloor(1200))
+    await user.click(button(goals.saveAnyway))
+    expect(mocks.save.mock.calls[0]!.slice(1)).toEqual([
+      { calories: 1100, protein: 60, carbs: 130, fat: 35 },
+      { custom: true },
+    ])
   })
 })
 
@@ -221,6 +285,8 @@ describe('a returning user', () => {
     await user.click(await screen.findByRole('button', { name: text.saveUpdate }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/sign in again/)
     expect(button(text.saveUpdate)).toBeEnabled()
+    // It may have been stored all the same.
+    expect(client.getQueryData(['user-settings'])).toBeUndefined()
     expect(screen.getByText('1,940')).toBeInTheDocument()
     errorSpy.mockRestore()
   })

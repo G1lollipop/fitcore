@@ -1,17 +1,35 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ read: vi.fn(), upsert: vi.fn(), ai: vi.fn(), charge: vi.fn(), refund: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  read: vi.fn(),
+  insert: vi.fn(),
+  update: vi.fn(),
+  ai: vi.fn(),
+  charge: vi.fn(),
+  refund: vi.fn(),
+}))
 vi.mock('@/lib/auth/require-user', () => ({
   authedUserId: async () => ({ ok: true, userId: 'user-1', isGuest: true }),
   getUserIdOrNull: vi.fn(),
 }))
-vi.mock('@/lib/auth/guest-ai-credit', () => ({ chargeGuestAiCredit: mocks.charge, refundGuestAiCredit: mocks.refund }))
+vi.mock('@/lib/auth/guest-ai-credit', () => ({
+  chargeGuestAiCredit: mocks.charge,
+  refundGuestAiCredit: mocks.refund,
+}))
 vi.mock('@/lib/ai/chat-completion', () => ({ createChatCompletion: mocks.ai }))
 vi.mock('@/lib/supabaseClient', () => ({
   supabase: {
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: mocks.read }) }),
-      upsert: mocks.upsert,
+      insert: mocks.insert,
+      update: (values: unknown) => {
+        const query = {
+          eq: () => query,
+          or: () => query,
+          select: async () => mocks.update(values),
+        }
+        return query
+      },
     }),
   },
 }))
@@ -28,7 +46,7 @@ const person = {
   goal: 'lose',
 } satisfies OnboardingData
 const suggest = (of: OnboardingData) => {
-  const { calories, protein, carbs, fat } = calculateDailyTargets(of, of.goal ?? null)
+  const { calories, protein, carbs, fat } = calculateDailyTargets(of, of.goal ?? null)!
   return { calories, protein, carbs, fat }
 }
 const refused = (error: string) => ({ success: false, error })
@@ -39,7 +57,8 @@ beforeEach(() => {
   mocks.charge.mockResolvedValue(null)
   mocks.ai.mockResolvedValue({ choices: [{ message: { content: 'Eat well.' } }] })
   mocks.read.mockResolvedValue({ data: null, error: null })
-  mocks.upsert.mockResolvedValue({ error: null })
+  mocks.insert.mockResolvedValue({ error: null })
+  mocks.update.mockReturnValue({ data: [{ user_id: 'user-1' }], error: null })
 })
 
 it('asks the AI for a tip without telling it the goal', async () => {
@@ -62,7 +81,7 @@ it('says so when there is no tip, and does not ask the AI for a guest without cr
 
 it('stores goal, profile and targets together, for a new user and beside other preferences', async () => {
   expect(await saveOnboardingData(person, suggest(person))).toEqual({ success: true })
-  expect(mocks.upsert.mock.calls[0]![0]).toMatchObject({
+  expect(mocks.insert.mock.calls[0]![0]).toMatchObject({
     user_id: 'user-1',
     weight: 80,
     preferences: { goal: 'lose' },
@@ -74,20 +93,20 @@ it('stores goal, profile and targets together, for a new user and beside other p
     error: null,
   })
   await saveOnboardingData(person, suggest(person))
-  expect(mocks.upsert.mock.calls[1]![0].preferences).toEqual({ units: 'lb', goal: 'lose' })
+  expect(mocks.update.mock.calls[0]![0].preferences).toEqual({ units: 'lb', goal: 'lose' })
 })
 
 it('marks adjusted targets as custom, within the limits for typed ones', async () => {
   const typed = { ...suggest(person), calories: 2100 }
   expect(await saveOnboardingData(person, typed, { custom: true })).toEqual({ success: true })
-  expect(mocks.upsert.mock.calls[0]![0]).toMatchObject({
+  expect(mocks.insert.mock.calls[0]![0]).toMatchObject({
     preferences: { goal: 'lose', customTargets: true },
     target_calories: 2100,
   })
   expect(await saveOnboardingData(person, { ...typed, calories: 799 }, { custom: true })).toEqual(
     refused('CALORIE_TARGET_INVALID')
   )
-  expect(mocks.upsert).toHaveBeenCalledTimes(1)
+  expect(mocks.insert).toHaveBeenCalledTimes(1)
 })
 
 it('refuses numbers that are not the suggested ones, and a goal that is not on offer', async () => {
@@ -100,11 +119,42 @@ it('refuses numbers that are not the suggested ones, and a goal that is not on o
       refused('GOAL_UNAVAILABLE')
     )
   }
-  expect(mocks.upsert).not.toHaveBeenCalled()
+  expect(mocks.insert).not.toHaveBeenCalled()
 })
 
 it('writes nothing when the stored preferences cannot be read', async () => {
   mocks.read.mockResolvedValue({ data: null, error: { message: 'timeout' } })
   expect(await saveOnboardingData(person, suggest(person))).toEqual(refused('SAVE_FAILED'))
-  expect(mocks.upsert).not.toHaveBeenCalled()
+  expect(mocks.insert).not.toHaveBeenCalled()
+})
+
+describe('details the formula says nothing useful about', () => {
+  // 720 kcal: less than can be saved.
+  const small = {
+    gender: 'female',
+    age: 95,
+    height: 140,
+    weight: 36.3,
+    activityLevel: 'sedentary',
+    goal: 'maintain',
+  } satisfies OnboardingData
+  const typed = { calories: 1100, protein: 60, carbs: 130, fat: 35 }
+
+  it('save only with targets the user typed', async () => {
+    expect(
+      await saveOnboardingData(small, { calories: 720, protein: 60, carbs: 75, fat: 20 })
+    ).toEqual(refused('TARGETS_OUTDATED'))
+    expect(mocks.insert).not.toHaveBeenCalled()
+    expect(await saveOnboardingData(small, typed, { custom: true })).toEqual({ success: true })
+    expect(mocks.insert.mock.calls[0]![0]).toMatchObject({
+      target_calories: 1100,
+      preferences: { customTargets: true },
+    })
+  })
+
+  it('get no AI tip', async () => {
+    expect(await getNutritionTip(small)).toEqual(refused('VALIDATION_FAILED'))
+    expect(mocks.charge).not.toHaveBeenCalled()
+    expect(mocks.ai).not.toHaveBeenCalled()
+  })
 })

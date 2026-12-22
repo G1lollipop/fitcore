@@ -6,9 +6,20 @@ vi.mock('@/lib/supabaseClient', () => ({
   supabase: {
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: mocks.read }) }),
-      update: (values: unknown) => ({
-        eq: async (_column: string, userId: string) => mocks.update(values, userId),
-      }),
+      // The condition on the preferences is tested in lib/settings/__tests__/goal-store.test.ts.
+      update: (values: unknown) => {
+        let user: unknown
+        const query = {
+          eq: (column: string, value: unknown) => {
+            if (column === 'user_id') user = value
+            return query
+          },
+          or: () => query,
+          select: () => query,
+          then: (done: (answer: unknown) => unknown) => done(mocks.update(values, user)),
+        }
+        return query
+      },
     }),
   },
 }))
@@ -21,7 +32,7 @@ const targets = { calories: 2200, protein: 140.4, carbs: 250, fat: 70 }
 beforeEach(() => {
   vi.resetAllMocks()
   mocks.auth.mockResolvedValue({ ok: true, userId: 'user-1' })
-  mocks.update.mockResolvedValue({ error: null })
+  mocks.update.mockReturnValue({ data: [{ user_id: 'user-1' }], error: null })
   mocks.read.mockResolvedValue({ data: { preferences: null }, error: null })
 })
 
@@ -99,7 +110,7 @@ describe('the mark for targets typed by hand', () => {
   const suggested = calculateDailyTargets(
     { gender: 'male', age: 30, height: 180, weight: 80, activityLevel: 'moderate' },
     'lose'
-  )
+  )!
   const save = async (preferences: unknown, next: typeof targets) => {
     mocks.read.mockResolvedValue({ data: { ...row, preferences }, error: null })
     expect(await updateDietPlan(next)).toEqual({ success: true })
@@ -170,7 +181,7 @@ describe('updateUserSettings', () => {
     const person: UpdateSettingsInput = { ...profile, weight: 80 }
     const columns = { gender: 'male', age: 34, height: 180, weight: 80, activity_level: 'light' }
     const accepted = (goal: 'lose' | 'maintain' | 'gain', of = person) => {
-      const { calories, protein, carbs, fat } = calculateDailyTargets(of, goal)
+      const { calories, protein, carbs, fat } = calculateDailyTargets(of, goal)!
       return { calories, protein, carbs, fat }
     }
 

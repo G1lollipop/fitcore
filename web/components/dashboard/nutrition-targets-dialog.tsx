@@ -20,6 +20,8 @@ import { updateDietPlan } from '@/app/actions/settings'
 import { TargetNotes } from '@/components/goals/target-notes'
 import {
   BelowFloorNotice,
+  EMPTY_TARGETS,
+  storedTargetForm,
   TargetFields,
   toTargetForm,
   toTargetNumbers,
@@ -34,8 +36,7 @@ import {
   profileFromSettings,
   sameTargets,
 } from '@/lib/metrics/daily-targets'
-import type { GoalColumns } from '@/lib/metrics/goals'
-import { settle } from '@/lib/utils/settle'
+import { isUnanswered, settle } from '@/lib/utils/settle'
 import { useUserSettings, useInvalidateUserSettings } from '@/lib/queries/settings'
 
 interface NutritionTargetsDialogProps {
@@ -44,16 +45,6 @@ interface NutritionTargetsDialogProps {
   /** Fired after targets are saved so the home rings/goals refresh. */
   onSaved?: () => void
 }
-
-const EMPTY: TargetForm = { calories: '', protein: '', carbs: '', fat: '' }
-
-const toStoredForm = (settings: GoalColumns): TargetForm =>
-  toTargetForm({
-    calories: settings.target_calories,
-    protein: settings.target_protein,
-    carbs: settings.target_carbs,
-    fat: settings.target_fat,
-  })
 
 /**
  * Dialog for editing the user's daily nutrition targets (calories / macros)
@@ -74,20 +65,22 @@ export function NutritionTargetsDialog({
   // The user was told that the typed calories are very low.
   const [warned, setWarned] = useState(false)
   const [seeded, setSeeded] = useState(false)
-  const [form, setForm] = useState<TargetForm>(EMPTY)
+  const [form, setForm] = useState<TargetForm>(EMPTY_TARGETS)
 
   // `null` until the profile is complete.
-  const suggested = useMemo(() => {
-    const profile = profileFromSettings(settings)
-    return profile && calculateDailyTargets(profile, goalFromPreferences(settings?.preferences))
-  }, [settings])
+  const profile = useMemo(() => profileFromSettings(settings), [settings])
+  // Also `null` for details the formula says nothing useful about.
+  const suggested = useMemo(
+    () => profile && calculateDailyTargets(profile, goalFromPreferences(settings?.preferences)),
+    [profile, settings]
+  )
   const typed = toTargetNumbers(form)
   // Where the numbers came from, for as long as they are the suggested ones.
   const isSuggested = suggested !== null && sameTargets(suggested, typed)
   const isStoredCustom =
     settings != null &&
     hasCustomTargets(settings.preferences) &&
-    Object.entries(toStoredForm(settings)).every(
+    Object.entries(storedTargetForm(settings)).every(
       ([key, value]) => form[key as keyof TargetForm] === value
     )
 
@@ -98,7 +91,7 @@ export function NutritionTargetsDialog({
   // reflects the latest saved values.
   // `undefined`: the read failed, which is not the same as having no targets.
   if (open && !seeded && !isLoading && settings !== undefined) {
-    setForm(settings ? toStoredForm(settings) : EMPTY)
+    setForm(settings ? storedTargetForm(settings) : EMPTY_TARGETS)
     setWarned(false)
     setSeeded(true)
   }
@@ -122,15 +115,20 @@ export function NutritionTargetsDialog({
       setWarned(true)
       return
     }
+    const refresh = () => {
+      invalidateUserSettings()
+      onSaved?.()
+    }
     setSaving(true)
     try {
       const res = await settle(updateDietPlan(typed))
       if (res.success) {
-        invalidateUserSettings()
+        refresh()
         toast({ title: t.plans.dietPlan.saved })
-        onSaved?.()
         onOpenChange(false)
       } else {
+        // Without an answer they may have been stored all the same.
+        if (isUnanswered(res)) refresh()
         toast({
           variant: 'destructive',
           title: t.plans.dietPlan.saveFailed,
@@ -164,6 +162,8 @@ export function NutritionTargetsDialog({
             )}
             {isSuggested ? (
               <TargetNotes targets={suggested} />
+            ) : profile && !suggested ? (
+              <p className="text-sm text-muted-foreground">{t.goals.noSuggestion}</p>
             ) : (
               <button
                 type="button"

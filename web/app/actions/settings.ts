@@ -15,12 +15,13 @@ import {
   calculateDailyTargets,
   goalFromPreferences,
   profileFromSettings,
+  sameTargets,
 } from '@/lib/metrics/daily-targets';
 import {
   preferencesColumn,
-  readStoredSettings,
   refuseTargets,
   targetColumns,
+  writeSettings,
 } from '@/lib/settings/goal-store';
 
 type UserSettingsUpdate = Database['public']['Tables']['user_settings']['Update'];
@@ -52,7 +53,7 @@ export async function updateUserSettings(
   }
   const data = parsed.data;
 
-  const update: UserSettingsUpdate = {
+  const details: UserSettingsUpdate = {
     gender: data.gender,
     age: data.age,
     height: data.height,
@@ -61,24 +62,26 @@ export async function updateUserSettings(
   };
 
   if (data.goal !== undefined || data.targets) {
-    const stored = await readStoredSettings(userId);
-    if (!stored.ok || !stored.row) return { success: false, error: ActionError.SAVE_FAILED };
-    const goal = data.goal === undefined ? goalFromPreferences(stored.row.preferences) : data.goal;
-    const refused = refuseTargets(data, goal, data.targets);
-    if (refused) return { success: false, error: refused };
-    Object.assign(
-      update,
-      preferencesColumn(stored.row, {
-        goal: data.goal,
-        ...(data.targets && { customTargets: false }),
-      }),
-      data.targets && targetColumns(data.targets)
-    );
+    return writeSettings(userId, (row) => {
+      const goal = data.goal === undefined ? goalFromPreferences(row?.preferences) : data.goal;
+      const refused = refuseTargets(data, goal, data.targets);
+      if (refused) return { error: refused };
+      return {
+        values: {
+          ...details,
+          ...preferencesColumn(row, {
+            goal: data.goal,
+            ...(data.targets && { customTargets: false }),
+          }),
+          ...(data.targets && targetColumns(data.targets)),
+        },
+      };
+    });
   }
 
   const { error } = await supabase
     .from('user_settings')
-    .update(update)
+    .update(details)
     .eq('user_id', userId);
 
   if (error) {
@@ -107,34 +110,18 @@ export async function updateDietPlan(
   if (!parsed.success) {
     return { success: false, error: firstZodError(parsed.error) };
   }
-  const data = parsed.data;
+  const columns = targetColumns(parsed.data);
 
-  const stored = await readStoredSettings(userId);
-  if (!stored.ok || !stored.row) return { success: false, error: ActionError.SAVE_FAILED };
-  const { row } = stored;
-
-  const columns = targetColumns(data);
-  const unchanged = (Object.keys(columns) as (keyof typeof columns)[]).every(
-    (key) => columns[key] === row[key]
-  );
-  const profile = profileFromSettings(row);
-  const suggested =
-    profile && targetColumns(calculateDailyTargets(profile, goalFromPreferences(row.preferences)));
-  const customTargets = JSON.stringify(columns) !== JSON.stringify(suggested);
-  const update: UserSettingsUpdate = {
-    ...columns,
-    ...(!unchanged && preferencesColumn(row, { customTargets })),
-  };
-
-  const { error } = await supabase
-    .from('user_settings')
-    .update(update)
-    .eq('user_id', userId);
-
-  if (error) {
-    console.error('[updateDietPlan] Supabase error:', error.message);
-    return { success: false, error: ActionError.SAVE_FAILED };
-  }
-
-  return { success: true };
+  return writeSettings(userId, (row) => {
+    const unchanged = (Object.keys(columns) as (keyof typeof columns)[]).every(
+      (key) => columns[key] === row?.[key]
+    );
+    const profile = profileFromSettings(row);
+    const suggested =
+      profile && calculateDailyTargets(profile, goalFromPreferences(row?.preferences));
+    const customTargets = !suggested || !sameTargets(suggested, parsed.data);
+    return {
+      values: { ...columns, ...(!unchanged && preferencesColumn(row, { customTargets })) },
+    };
+  });
 }

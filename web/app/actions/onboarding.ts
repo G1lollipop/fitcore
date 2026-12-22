@@ -17,12 +17,10 @@ import { ActionError } from '@/lib/errors';
 import { calculateDailyTargets, type Goal, type TargetNumbers } from '@/lib/metrics/daily-targets';
 import {
   preferencesColumn,
-  readStoredSettings,
   refuseTargets,
   targetColumns,
+  writeSettings,
 } from '@/lib/settings/goal-store';
-
-type UserSettingsInsert = Database['public']['Tables']['user_settings']['Insert'];
 
 export interface OnboardingData {
   gender: 'male' | 'female';
@@ -53,7 +51,10 @@ export async function getNutritionTip(
   if (!parsed.success) {
     return { success: false, error: firstZodError(parsed.error) };
   }
-  const { bmr, maintenance: tdee } = calculateDailyTargets(data, null);
+  const targets = calculateDailyTargets(data, null);
+  // Nobody whose needs cannot be worked out gets advice based on them.
+  if (!targets) return { success: false, error: ActionError.VALIDATION_FAILED };
+  const { bmr, maintenance: tdee } = targets;
 
   const refusal = await chargeGuestAiCredit(a.userId, a.isGuest);
   if (refusal) return { success: false, error: refusal };
@@ -126,30 +127,21 @@ export async function saveOnboardingData(
   if (refused) return { success: false, error: refused };
 
   try {
-    const stored = await readStoredSettings(userId);
-    if (!stored.ok) return { success: false, error: ActionError.SAVE_FAILED };
-
-    const insertData: UserSettingsInsert = {
-      user_id: userId,
-      ...preferencesColumn(stored.row, { goal, customTargets: custom === true }),
-      gender: data.gender,
-      age: data.age,
-      height: data.height,
-      weight: data.weight,
-      activity_level: data.activityLevel,
-      ...targetColumns(parsedTargets.data),
-    };
-
-    const { error } = await supabase
-      .from('user_settings')
-      .upsert(insertData, { onConflict: 'user_id' });
-
-    if (error) {
-      console.error('[saveOnboardingData] Supabase error:', error);
-      return { success: false, error: ActionError.SAVE_FAILED };
-    }
-
-    return { success: true };
+    return await writeSettings(
+      userId,
+      (row) => ({
+        values: {
+          ...preferencesColumn(row, { goal, customTargets: custom === true }),
+          gender: data.gender,
+          age: data.age,
+          height: data.height,
+          weight: data.weight,
+          activity_level: data.activityLevel,
+          ...targetColumns(parsedTargets.data),
+        },
+      }),
+      { create: true }
+    );
   } catch (error) {
     console.error('[saveOnboardingData] Error:', error);
     return { success: false, error: ActionError.SAVE_FAILED };

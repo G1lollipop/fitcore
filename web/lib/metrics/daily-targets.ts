@@ -61,6 +61,19 @@ export function invalidDetail(
   )
 }
 
+/** A stored value this app offers as a choice; anything else counts as not chosen. */
+export function knownGender(value: string | null | undefined): TargetProfile['gender'] | null {
+  return value === 'male' || value === 'female' ? value : null
+}
+
+export function knownActivity(
+  value: string | null | undefined
+): TargetProfile['activityLevel'] | null {
+  return value && Object.hasOwn(ACTIVITY_MULTIPLIERS, value)
+    ? (value as TargetProfile['activityLevel'])
+    : null
+}
+
 /** The body details of a settings row, or `null` while they are incomplete or unusable. */
 export function profileFromSettings(
   row:
@@ -75,10 +88,10 @@ export function profileFromSettings(
     | undefined
 ): TargetProfile | null {
   if (!row || row.age == null || row.height == null || row.weight == null) return null
-  if (!row.activity_level || !Object.hasOwn(ACTIVITY_MULTIPLIERS, row.activity_level)) return null
-  const { gender, age, height, weight } = row
-  if (gender !== 'male' && gender !== 'female') return null
-  const activityLevel = row.activity_level as TargetProfile['activityLevel']
+  const { age, height, weight } = row
+  const gender = knownGender(row.gender)
+  const activityLevel = knownActivity(row.activity_level)
+  if (!gender || !activityLevel) return null
   const profile: TargetProfile = { gender, age, height, weight, activityLevel }
   return invalidDetail(profile) ? null : profile
 }
@@ -177,12 +190,20 @@ function macrosFor(calories: number, { height, weight }: TargetProfile) {
   return { protein, carbs: Math.round(rest / KCAL_PER_GRAM.carbs), fat }
 }
 
-/** The suggested targets. Without a goal the calories are maintenance. */
-export function calculateDailyTargets(profile: TargetProfile, goal: Goal | null): DailyTargets {
+/**
+ * The suggested targets. Without a goal the calories are maintenance. `null` when
+ * they would be less than can be saved at all: the formula says nothing useful
+ * about someone with such details, so the page points to a doctor or dietitian.
+ */
+export function calculateDailyTargets(
+  profile: TargetProfile,
+  goal: Goal | null
+): DailyTargets | null {
   const bmr = restingCalories(profile)
   // A whole number first: the steps below round from it.
   const maintenance = Math.round(bmr * ACTIVITY_MULTIPLIERS[profile.activityLevel])
   const { calories, basis } = caloriesFor(goal, maintenance, profile)
+  if (calories < TYPED_CALORIES.min) return null
   return {
     calories,
     ...macrosFor(calories, profile),

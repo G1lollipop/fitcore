@@ -36,6 +36,8 @@ import {
   GOALS,
   hasCustomTargets,
   invalidDetail,
+  knownActivity,
+  knownGender,
   sameTargets,
   type Goal,
 } from '@/lib/metrics/daily-targets'
@@ -47,21 +49,22 @@ type Activity = 'sedentary' | 'light' | 'moderate' | 'heavy'
 const ACTIVITY_OPTIONS: Activity[] = ['sedentary', 'light', 'moderate', 'heavy']
 
 interface FormState {
-  gender: Gender
+  /** `null`: not stored yet. Never assumed: calories depend on it. */
+  gender: Gender | null
   age: string
   height: string
   weight: string
-  activityLevel: Activity
+  activityLevel: Activity | null
   /** `null`: never chosen. */
   goal: Goal | null
 }
 
 const EMPTY_FORM: FormState = {
-  gender: 'male',
+  gender: null,
   age: '',
   height: '',
   weight: '',
-  activityLevel: 'moderate',
+  activityLevel: null,
   goal: null,
 }
 
@@ -95,20 +98,22 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   // The user chose the new targets on offer over the current ones.
   const [useNew, setUseNew] = useState(false)
 
-  const profile = {
-    gender: form.gender,
+  const body = {
     age: Number(form.age),
     height: Number(form.height),
     weight: Number(form.weight),
-    activityLevel: form.activityLevel,
   }
-  const usable = !invalidDetail(profile)
-  const noDeficit = usable ? deficitBlock(profile) : null
-  const goal = usable ? goalOnOffer(form.goal, profile) : form.goal
+  const usable = !invalidDetail(body)
+  const noDeficit = usable ? deficitBlock(body) : null
+  const goal = usable ? goalOnOffer(form.goal, body) : form.goal
+  const profile =
+    form.gender && form.activityLevel
+      ? { ...body, gender: form.gender, activityLevel: form.activityLevel }
+      : null
   const current = goalsFromSettings(settings)
-  const calculated = changed && usable ? calculateDailyTargets(profile, form.goal) : null
-  const offer =
-    calculated && calculated.calories > 0 && !sameTargets(calculated, current) ? calculated : null
+  const calculated =
+    changed && usable && profile ? calculateDailyTargets(profile, form.goal) : undefined
+  const offer = calculated && !sameTargets(calculated, current) ? calculated : null
   // Fetched on each open, so the AI count is current after using the coach.
   const { data: demo } = useQuery({
     queryKey: ['demo-status'],
@@ -126,11 +131,11 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   if (open && !seeded && !isLoading && settings !== undefined) {
     const seed: FormState = settings
       ? {
-          gender: (settings.gender as Gender) ?? 'male',
+          gender: knownGender(settings.gender),
           age: settings.age != null ? String(settings.age) : '',
           height: settings.height != null ? String(settings.height) : '',
           weight: settings.weight != null ? String(settings.weight) : '',
-          activityLevel: (settings.activity_level as Activity) ?? 'moderate',
+          activityLevel: knownActivity(settings.activity_level),
           goal: goalFromPreferences(settings.preferences),
         }
       : EMPTY_FORM
@@ -152,6 +157,14 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
 
   /** Save the profile; says so itself when that fails. */
   const saveProfile = async () => {
+    if (!profile) {
+      toast({
+        variant: 'destructive',
+        title: t.settings.saveFailed,
+        description: t.goals.chooseFirst,
+      })
+      return false
+    }
     const targets = offer && useNew ? offer : null
     const refresh = () => {
       invalidateUserSettings()
@@ -161,7 +174,8 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
     try {
       const res = await updateUserSettings({
         ...profile,
-        goal,
+        // Only a goal chosen here: this page may not know a newer one.
+        ...(goal !== saved.goal && { goal }),
         ...(targets && {
           targets: {
             calories: targets.calories,
@@ -274,10 +288,15 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                     </div>
                     <Field label={t.settings.activity}>
                       <select
-                        value={form.activityLevel}
+                        value={form.activityLevel ?? ''}
                         onChange={(e) => set('activityLevel', e.target.value as Activity)}
                         className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring md:h-10 md:text-sm"
                       >
+                        {!form.activityLevel && (
+                          <option value="" disabled>
+                            {t.settings.activityNotSet}
+                          </option>
+                        )}
                         {ACTIVITY_OPTIONS.map((a) => (
                           <option key={a} value={a}>
                             {t.settings.activityLevels[a]}
@@ -293,6 +312,9 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                       value={goal}
                       onChange={(value) => set('goal', value)}
                     />
+                    {calculated === null && (
+                      <p className="text-sm font-medium">{t.goals.noSuggestion}</p>
+                    )}
                     {noDeficit && !offer && (
                       <p className="text-sm text-muted-foreground">
                         {t.goals.noDeficit[noDeficit]}

@@ -210,4 +210,55 @@ describe('The goal', () => {
     await tap(text.save)
     await waitFor(() => expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ goal: 'maintain', weight: 59 })))
   })
+
+  it('is sent only when it was changed here: a stale page must not erase a newer one', async () => {
+    const { tap, setWeight } = await open()
+    await setWeight('76')
+    await tap(text.save)
+    await waitFor(() => expect(mocks.update).toHaveBeenCalled())
+    expect(mocks.update.mock.calls[0]![0]).toMatchObject({ weight: 76 })
+    expect(mocks.update.mock.calls[0]![0]).not.toHaveProperty('goal')
+  })
+
+  it('refreshes the pages when saving new targets got no answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.update.mockRejectedValue(new TypeError('Failed to fetch'))
+    const { tap, onOpenChange } = await open()
+    await tap(goals.options.lose.short)
+    await userEvent.click(screen.getByRole('button', { name: useNew }))
+    await tap(text.save)
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledTimes(1))
+    expect(mocks.read).toHaveBeenCalledTimes(2)
+    expect(onOpenChange).not.toHaveBeenCalled()
+  })
+
+  it('gets no suggestion for extreme details', async () => {
+    mocks.read.mockResolvedValue({ gender: 'female', age: 95, height: 140, weight: 45, activity_level: 'sedentary' })
+    const { setWeight } = await open()
+    await setWeight('30')
+    expect(screen.getByText(goals.noSuggestion)).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: goals.offer.title })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['missing', null, null],
+    ['unknown', 'other', 'extreme'],
+  ])('gets no suggestion while sex and activity are %s, and neither is assumed', async (_how, gender, activity_level) => {
+    mocks.read.mockResolvedValue({ gender, age: 30, height: 180, weight: 80, activity_level, preferences: null, target_calories: 2000 })
+    const { tap } = await open()
+    const offer = () => screen.queryByRole('group', { name: goals.offer.title })
+    expect(pressed(text.male)).toBe(false)
+    expect(pressed(text.female)).toBe(false)
+    expect(screen.getByLabelText(text.activity)).toHaveDisplayValue(text.activityNotSet)
+    await tap(goals.options.lose.short)
+    expect(offer()).not.toBeInTheDocument()
+    await tap(text.save)
+    expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ description: goals.chooseFirst }))
+    expect(mocks.update).not.toHaveBeenCalled()
+
+    await tap(text.male)
+    expect(offer()).not.toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText(text.activity), 'moderate')
+    expect(offer()).toHaveTextContent('2,350 kcal')
+  })
 })

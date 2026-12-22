@@ -26,12 +26,13 @@ beforeEach(() => {
 
 function open() {
   const onOpenChange = vi.fn()
+  const onSaved = vi.fn()
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <NutritionTargetsDialog open onOpenChange={onOpenChange} />
+      <NutritionTargetsDialog open onOpenChange={onOpenChange} onSaved={onSaved} />
     </QueryClientProvider>
   )
-  return { user: userEvent.setup({ delay: null }), onOpenChange }
+  return { user: userEvent.setup({ delay: null }), onOpenChange, onSaved }
 }
 
 describe('NutritionTargetsDialog without an answer from the server', () => {
@@ -39,7 +40,7 @@ describe('NutritionTargetsDialog without an answer from the server', () => {
     const label = text.save
     const title = text.saveFailed
     save.mockImplementation(lost)
-    const { user, onOpenChange } = open()
+    const { user, onOpenChange, onSaved } = open()
     await user.clear(await calories())
     await user.type(await calories(), '2400')
     await user.click(screen.getByRole('button', { name: label }))
@@ -50,6 +51,9 @@ describe('NutritionTargetsDialog without an answer from the server', () => {
     expect(screen.getByRole('button', { name: label })).toBeEnabled()
     expect(await calories()).toHaveValue(2400)
     expect(onOpenChange).not.toHaveBeenCalled()
+    // They may have been stored all the same, so everything showing them is read again.
+    expect(onSaved).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
   })
 
   it('says so while offline, then fills in once the connection is back', async () => {
@@ -118,8 +122,15 @@ describe('suggested and typed targets', () => {
     await user.click(screen.getByRole('button', { name: text.save }))
     expect(screen.getByRole('alert')).toHaveTextContent(en.goals.belowFloor(1500))
     expect(save).not.toHaveBeenCalled()
+
+    // Another number has not been confirmed yet.
+    await user.clear(await calories())
+    await user.type(await calories(), '1300')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: text.save }))
+    expect(save).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: en.goals.saveAnyway }))
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ calories: 1400 }))
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ calories: 1300 }))
   })
 
   it('does not ask to confirm its own suggestion below the floor', async () => {
@@ -129,5 +140,15 @@ describe('suggested and typed targets', () => {
     await user.click(await screen.findByRole('button', { name: `${en.goals.useSuggested} (1,050 kcal)` }))
     await user.click(screen.getByRole('button', { name: text.save }))
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ calories: 1050 }))
+  })
+
+  it('suggests nothing for extreme details, and still saves typed numbers', async () => {
+    read.mockResolvedValue({ ...stored, gender: 'female', age: 95, height: 140, weight: 30, activity_level: 'sedentary' })
+    save.mockResolvedValue({ success: true })
+    const { user } = open()
+    expect(await screen.findByText(en.goals.noSuggestion)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: new RegExp(en.goals.useSuggested) })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: text.save }))
+    expect(save).toHaveBeenCalledWith({ calories: 2000, protein: 150, carbs: 200, fat: 70 })
   })
 })

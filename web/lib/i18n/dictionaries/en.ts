@@ -311,6 +311,7 @@ export const en = {
     height: 'Height (cm)',
     weight: 'Weight (kg)',
     activity: 'Activity level',
+    activityNotSet: 'Choose one',
     activityLevels: {
       sedentary: 'Sedentary (little to no exercise)',
       light: 'Lightly active (1-3 days/week)',
@@ -744,6 +745,12 @@ export const en = {
           return `This target keeps your weight steady, at about ${needs}.`
       }
     },
+    /** Details for which the formula gives less than can be saved. */
+    noSuggestion:
+      "We can't suggest a daily target for these details. A doctor or dietitian can help you find the right numbers.",
+    typeOwn: 'If you have your numbers, type them here. You can change them any time.',
+    /** Settings, before there can be a suggestion or a save. */
+    chooseFirst: 'Choose your sex and activity level first.',
     exercise: "Exercise is already included, so workouts don't add calories.",
     estimate: 'This is an estimate, not medical advice. Adjust it any time.',
     offer: {
