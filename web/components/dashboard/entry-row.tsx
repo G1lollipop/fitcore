@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import { useT } from '@/lib/i18n/provider'
 import { clockLabel } from '@/lib/metrics/day-line'
@@ -32,6 +33,8 @@ interface EntryRowProps {
   className?: string
   /** What a tap does, for screen readers. Default: edits the entry. */
   actionLabel?: string
+  /** Set when a tap opens something under the row: whether it is open. */
+  expanded?: boolean
   onEdit: (entry: DayEntry) => void
 }
 
@@ -43,6 +46,7 @@ export function EntryRow({
   settle = false,
   className,
   actionLabel,
+  expanded,
   onEdit,
 }: EntryRowProps) {
   const t = useT()
@@ -83,6 +87,7 @@ export function EntryRow({
   return (
     <button
       type="button"
+      aria-expanded={expanded}
       onClick={() => onEdit(entry)}
       onAnimationEnd={() => setSettling(false)}
       className={cn(
@@ -115,6 +120,13 @@ export function EntryRow({
           kcal(value)
         )}
       </span>
+      {expanded !== undefined && (
+        <ChevronDown
+          size={16}
+          aria-hidden
+          className={cn('shrink-0 text-muted-foreground', expanded && 'rotate-180')}
+        />
+      )}
     </button>
   )
 }

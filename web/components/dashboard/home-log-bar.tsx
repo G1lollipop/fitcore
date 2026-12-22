@@ -81,6 +81,7 @@ export function HomeLogBar({
   const history = useHistoryActions()
   const { openPicker, notesInUse } = useMealPhoto()
   const noteHintId = useId()
+  const cameraHintId = useId()
   const nowMinutes = useNowMinutes()
   const { foods: frequent, loading: frequentLoading } = useFrequentFoods(userId)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -304,6 +305,8 @@ export function HomeLogBar({
   )
 
   const busy = pendingCount > 0
+  // Shares its line with what else is said there, so it takes no room from those.
+  const showCameraHint = !text.trim() && !feedback && !busy
   const example = t.dashboard.firstStep.example(nowMinutes)
 
   const iconButton =
@@ -349,6 +352,7 @@ export function HomeLogBar({
           onClick={openCamera}
           aria-label={unsent ? t.logForm.photo.note.cameraWithNote : t.logForm.photo.note.camera}
           title={unsent ? t.logForm.photo.note.cameraWithNote : t.logForm.photo.note.camera}
+          aria-describedby={showCameraHint ? cameraHintId : undefined}
           className={iconButton}
         >
           <Camera size={21} />
@@ -395,6 +399,15 @@ export function HomeLogBar({
               <span className="max-md:hidden">{t.dashboard.firstStep.sendWide}</span>
             </>
           )}
+        </p>
+      )}
+
+      {showCameraHint && (
+        <p
+          id={cameraHintId}
+          className="px-1 text-[13px] text-muted-foreground short-phone:-mt-0.5 short-phone:-mb-1.5 short-phone:leading-4"
+        >
+          {t.amounts.cameraHint}
         </p>
       )}
 

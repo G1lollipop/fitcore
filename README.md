@@ -1,85 +1,74 @@
 # FitCore
 
-**Log a meal and a workout in one sentence.** FitCore turns “I ate two eggs and ran for 20 minutes” into separate entries, updates daily totals and lets you correct the result. A meal photo can also start a food log. The read-only coach answers questions using personal context and retrieved sources.
+**FitCore is a mobile fitness app: type a sentence or take a meal photo, and AI writes the log for you to correct.**
 
-[Try the fixed-example demo](https://fitcore-web-eight.vercel.app/quick-log-demo.html) · [Open the live app](https://fitcore-web-eight.vercel.app/) · [Architecture](#architecture) · [Evaluation results](#evaluation-snapshot) · [Local setup](./DEVELOPMENT.md)
+[**Open the live app**](https://fitcore-web-eight.vercel.app/) and choose **Try the demo**. No sign-up: you get a guest account with a week of sample data, up to five AI actions, and it is deleted after three days.
 
-## Engineering highlights
+<a href="https://fitcore-web-eight.vercel.app/"><img src="./docs/app-screens.png" alt="Three phone screens. A sentence is typed on Today, it becomes a food entry and a workout entry marked for checking, and Record shows the day with both." width="600"></a>
 
-**How close are the calorie estimates?** The nutrition research pipeline replaced direct prediction with USDA food retrieval, Gemma selection and nutrient calculations in Python. On **156 scored, held-out food phrases**, the share of estimates within the reference calorie range rose from **39.1% to 87.2%** with Gemini fallback. The [pre-registered offline comparison](./nutrition/eval/results/r6-5-test.md) evaluates the two complete pipelines. Quick Log itself now uses Gemini's direct estimates, which scored **78.8%** on the same phrases, to avoid GPU cold starts.
+*The current app with its sample data. The AI reply in this picture is a fixed example.*
 
-**What if a request times out or is retried?** Quick Log moves through an [ordered list of Gemini models](./web/lib/ai/model.ts) within a bounded total time. It [validates each food estimate](./web/lib/ai/quick-log-parser.ts) and commits the entries and daily totals in [one PostgreSQL transaction](./web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql). A per-user request ID protects against duplicate saves.
+## Results
 
-| Contribution | Implementation and evidence |
+- **Redesigning the task more than doubled in-range calorie estimates, from 39.1% to 87.2%.** An untuned open model now picks a USDA food and code computes the nutrients. This replaced a fine-tuned Qwen2.5-3B that wrote the numbers itself. The 87.2% includes a Gemini fallback; without it the score is 85.3%. The gain is 48.1 points on 156 held-out phrases (95% CI 39.1 to 57.1). The whole method changed, not only the model. [Pre-registered test](./nutrition/eval/results/r6-5-test.md)
+- **A controlled comparison showed that fine-tuning the selector was not clearly worth it.** With the prompts matched, the better of two LoRA adapters added 2.9 points on 138 development phrases (95% CI −2.2 to +8.0), so I kept the untuned model. [Comparison](./nutrition/eval/results/r7a-controls.md)
+- **I served the pipeline on my own GPU endpoint, then chose Gemini for production.** Warm requests took about a second, but the first one after scaling down took 134 seconds. Gemini scored 78.8% on the same phrases. [Endpoint test](./nutrition/serve/README.md#isolated-l40s-check-december-13-2026)
+- **The app stopped saving things that are not logs.** In 7 test inputs such as questions and skipped meals, false saves fell from 4 to 0, and none of 6 real entries was missed. The set is small and each input ran once. [Parser evaluation](./docs/quick-log-eval.md#non-log-input-old-parser-vs-revised)
+
+## What runs in production, and what is research
+
+| In production | Research, not called by the app |
 | --- | --- |
-| Built a nutrition pipeline grounded in USDA data | [BM25 and dense retrieval](./nutrition/pipeline/retrieve.py) surface candidates. Untuned Gemma 4 E4B selects a food and portion. [Python computes the nutrients](./nutrition/pipeline/inference.py). Without fallback, v2 reached **85.3%** in range and scaled quantities correctly for **38/40 foods**. |
-| Tested when fine-tuning helps | [Controlled comparisons](./nutrition/eval/results/r7a-controls.md) held parsing and candidates fixed. Matching the prompts exposed an inconclusive LoRA gain on development data. The selected pipeline uses the untuned model. |
-| Built authenticated GPU inference on Modal | [vLLM on an NVIDIA L40S](./nutrition/serve/p6_modal.py) served the pipeline behind proxy authentication. In an [isolated endpoint test](./nutrition/serve/README.md#isolated-l40s-check-december-13-2026), three sequential warm food estimates took **0.90–0.97 s** each. The cold request took **134 s**, which is why Quick Log no longer depends on it. |
-| Protected writes across retries | [Quick Log](./web/app/actions/quickLog.ts) saves a mixed food and workout entry in one transaction. [PostgreSQL integration tests](./web/supabase/tests/quick-log/quick-log-integrity.db.test.ts) exercise duplicate requests and concurrent saves. |
-| Built a read-only coach with cited answers | The [streaming agent](./web/lib/ai/agent.ts) can use personal context and retrieve evidence from FastAPI. Separate evaluations check [retrieval quality](./rag/eval/README.md) and [tool selection](./web/lib/ai/eval/eval-agent.ts). |
-| Made RAG dependency installs reproducible | The [lock script](./rag/scripts/lock_deps.sh) resolves production and test dependencies with hashes in the [pinned Python image](./rag/Dockerfile). [RAG CI](./.github/workflows/rag-ci.yml) checks that the test lock includes every production version before running the backend suite. |
+| Gemini reads sentences and meal photos, estimates nutrition and answers in the coach | Fine-tuned Qwen2.5-3B (v1, called by the app until December 2026) |
+| Next.js server actions save the entries to Supabase Postgres | Gemma 4 with USDA retrieval (v2, connected to the app for about a week in December 2026) |
+| A FastAPI service retrieves sources for the coach with vector search and BM25 | LoRA training, vLLM benchmarks and a reranker |
 
-## Try FitCore
+## The fine-tuning story, decision by decision
 
-[![FitCore interactive walkthrough showing a sample nutrition dashboard and how Quick Log handles a request](./docs/quick-log-demo.png)](https://fitcore-web-eight.vercel.app/quick-log-demo.html)
+The task: turn a phrase such as "two eggs" into calories and macros. "In range" means that the calorie estimate falls inside a reference range computed from USDA data.
 
-**Interactive demo** · Choose a sample, inspect the result and retry the same request. The simulation uses fixed examples and keeps all changes in memory. You can also [download the HTML file](https://github.com/G1lollipop/fitcore/raw/refs/heads/main/web/public/quick-log-demo.html) and open it offline. [Demo guide and implementation links](./docs/demo.md)
+1. **Fine-tune a small model to output the numbers (v1).** Qwen2.5-3B ran in production, but it returned [71.5 kcal for one, two and three eggs](./docs/quick-log-eval.md#1-did-fitcore-understand-the-entry-live-replayable). Its training notebook is lost and its weights are not public, so the [model card](./nutrition/MODEL_CARD.md#v1-fine-tuned-qwen25-3b-in-production-from-july-2026-no-longer-called) records only what could be recovered.
+2. **Try better data with the same idea.** A LoRA for Gemma 4 E2B, trained on 15,447 examples with USDA labels, scored 55.7% on 88 development phrases. The untuned model with examples in its prompt scored 64.8%. That gap was not significant, but training had made [calories per gram worse](./nutrition/eval/results/phase4-first-runs.md#where-the-errors-come-from).
+3. **Let the model choose and let code calculate.** Search finds eight candidate USDA foods, and the model picks a food and a portion. [Python computes the nutrients](./nutrition/pipeline/inference.py).
+4. **Train the selector.** A LoRA on 4,091 synthetic examples raised accuracy on its own validation set [from 66% to 87%](./nutrition/eval/results/r4-selector-pilot.md#r4-conclusion). On 138 test phrases it scored 63.0% without a fallback, against 63.8% untuned, and it was weakest on [wording unlike its training data](./nutrition/eval/results/r5-test.md#seen-and-unseen-mentions).
+5. **Question my own comparison.** Two later LoRA pilots on Gemma 4 E4B had used a different prompt from the untuned model. With [prompts and candidates matched](./nutrition/eval/results/r7a-controls.md), one gained 2.9 points, within noise, and the other gained nothing. A last E2B pilot [missed both gates set in advance](./nutrition/eval/results/r7b-retry1.md), so I stopped.
+6. **Choose the untuned model and test it once.** Gemma 4 E4B with retrieval and computed nutrients reached 87.2% with the fallback on new phrases. Its lead over Gemini alone was 8.3 points (95% CI 0.6 to 16.0), but it depends on how well the test phrases match the USDA catalog: [read the caveat](./nutrition/eval/results/r6-5-test.md#caveat-the-set-favors-a-catalog-based-pipeline-more-than-the-dev-set-did).
+7. **Serve it, then take it out of the app.** The pipeline ran on [vLLM and an L40S GPU at Modal](./nutrition/serve/p6_modal.py). To avoid its cold starts, [typed logging](./web/lib/ai/quick-log-parser.ts) now uses Gemini alone, at the cost of a lower offline score.
 
-**Live app** · Select **Try the demo** on the sign-in page. Guest accounts start with a week of sample data, have limited AI usage and expire after three days.
+**More post-training work.** [LLM-Post-Training-Lab](https://github.com/G1lollipop/LLM-Post-Training-Lab) is a separate project where I compare SFT, DPO and GRPO on math problems with Qwen3.5-0.8B. On the official GSM8K test split, 64 GRPO updates added 6.3 points to the SFT model (95% interval 4.1 to 8.6, mean of five runs).
 
-## How it works
+## Retrieval for the coach
 
-- **Quick Log** — [Gemini splits the sentence](./web/lib/ai/quick-log-parser.ts) into foods and workouts and estimates each food's nutrition in the same request. Quick Log makes no Modal call. Without a usable estimate the write fails. [One database transaction](./web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql) commits all entries and totals together.
-- **AI coach:** a server-side agent can read personal context and retrieve cited evidence. It is a read-only surface. Logging stays on the home screen.
-- **Mobile-first interaction:** the Today view puts logging first, while Record combines nutrition and training history. Secondary detail opens behind taps instead of extending the main page scroll.
+The coach can read your log and search a fitness knowledge base, and it cites the passages it used. It cannot change your data. I also tried a trained reranker, which is [switched off in production](./rag/eval/README.md#fine-tuned-domain-reranker-training).
 
-## Architecture
+## How the app works
 
 ```mermaid
 flowchart LR
-    Browser["Next.js app"] -->|"web/app/auth-form.tsx · sign-in"| Auth[("Supabase Auth")]
-    Browser -->|"business data"| Actions["Server Actions"]
-    Browser --> Chat["AI chat API · SSE"]
-    Actions --> DB[("Supabase · business data")]
-    Actions --> Gemini["Gemini · log parsing, nutrition estimates, vision"]
-    Chat --> Context["Personal context · Supabase"]
-    Chat --> Agent["Gemini agent"]
-    Agent --> RAG["FastAPI RAG service"]
-    RAG --> Retrieval["Vector search + BM25 fusion"]
-    Retrieval --> KB[("Chroma or Supabase pgvector")]
-    KBSeed["Curated knowledge sources"] --> Ingest["Chunk + embed ingestion"]
-    Ingest --> KB
+    Browser["Next.js app"] -->|"sentence or photo"| Actions["Server actions"]
+    Browser -->|"question"| Chat["Coach API · streaming"]
+    Actions --> Gemini["Gemini"]
+    Actions --> DB[("Supabase Postgres")]
+    Chat --> Gemini
+    Chat -->|"your log, read-only"| DB
+    Chat --> RAG["FastAPI retrieval"]
+    RAG --> KB[("pgvector · knowledge base")]
 ```
 
-The [Next.js and TypeScript frontend](./web/README.md) uses Supabase Auth. Server actions resolve the user before reading or writing data. The [chat route](./web/app/api/ai/chat/route.ts) streams responses and can query the [Python and FastAPI retrieval service](./rag/README.md). Retrieval combines vector search with BM25 and supports optional reranking. See [reranker training and hard-negative mining](./rag/training/) and [retrieval evaluation](./rag/eval/README.md).
+- **One request per sentence.** Gemini splits the text and estimates each food. The server [checks every estimate](./web/lib/ai/quick-log-parser.ts) and refuses the whole entry if one is unusable.
+- **Safe retries.** Entries and daily totals are saved in [one database transaction](./web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql) with a request ID, so a retry cannot store a meal twice. [Tests on real PostgreSQL](./web/supabase/tests/quick-log/quick-log-integrity.db.test.ts) cover repeated and simultaneous requests.
+- **Model fallback.** If a Gemini model is out of quota, unavailable or slow, the call moves to [the next one](./web/lib/ai/model.ts) within a time limit.
+- **Easy to correct.** New AI estimates stay marked until you check them. You can edit or undo any of them, or log a missed meal to an earlier day.
 
-## Evaluation snapshot
+## Check it yourself
 
-| Engineering question | Observed result | Scope and evidence |
-| --- | --- | --- |
-| Can the parser recognize when to save nothing? | False saves fell from **4/7 to 0/7**. The revised parser missed **0/6** genuine entries and made **0/3** mixed-input errors. | [16 author-written cases](./docs/quick-log-eval.md), one run per input per version, fixed Gemini 3.5 Flash-Lite with failover disabled. |
-| Does selecting a USDA entry improve calorie estimates? | The v2 pipeline with fallback put **136/156 (87.2%)** estimates in the reference range versus **61/156 (39.1%)** for v1. The paired gain was **48.1 percentage points** (95% CI 39.1–57.1). | [Pre-registered held-out evaluation](./nutrition/eval/results/r6-5-test.md). This compares complete approaches. Both the model and the computation changed. |
-| How much does prompt reuse affect a speed benchmark? | Median throughput with vLLM prefix caching on was **63.58 requests/s** versus **7.28** off, a ratio of **8.73×**. | [Six timed passes](./nutrition/eval/results/r8-cache-study.md#check-the-headline-arithmetic-yourself), batch size 32, 143 repeated prompts, one L40S per condition. Performance on new requests remains open. |
+- **Recompute the main result** from saved predictions, without model calls: run `python -m eval.r65_report` in [`nutrition/`](./nutrition/README.md#setup). The [saved output](./nutrition/eval/results/r6-5-report.txt) is in the repository.
+- **Test the write path** on a temporary PostgreSQL: `npm ci`, then `npm run test:db` in [`web/`](./web/README.md).
+- **Read the [evaluation guide](./docs/evaluation.md)** for sample sizes, limits and what each test covers.
+- **Read the [inference case study](./nutrition/eval/results/r8-systems-review.md)** for the vLLM benchmark. It includes the control that showed my first speed numbers depended on repeated prompts.
 
-The [inference case study](./nutrition/eval/results/r8-systems-review.md) explains the model trade-off, a failed benchmark and the cache control. The [evaluation guide](./docs/evaluation.md) covers test isolation, retrieval, answer quality and agent routing.
+**Not measured:** use by real users, response times in production, and the safety of the coach's answers.
 
-## What runs in production
+## More
 
-Text-based Quick Log runs **entirely on Gemini**, with no Modal calls and no GPU cold starts. The nutrition models are not in the request path. Their training, evaluation and [serving code](./nutrition/serve/README.md) stay in this repository, and the fine-tuned Qwen2.5-3B model is hosted on Hugging Face ([model card](./nutrition/MODEL_CARD.md)). The offline walkthrough uses fixed v1 examples.
-
-A signed-in production save and the production latency distribution remain unmeasured. The **8.73×** cache result above applies only to repeated selector prompts.
-
-## Reproduction and write integrity
-
-- **Local parser replay and database checks:** from `web/`, run `npm ci` to install dependencies, then `npm run eval:quicklog -- --subset` to replay recorded Quick Log cases without model API calls, and `npm run test:db` to run transactional checks against an embedded temporary PostgreSQL instance. The database check does not require Supabase credentials. The replay is a local diagnostic: it reads the combined `quick-log-cases.json` file before filtering by split, so it is not isolated from frozen splits and is deferred from CI ([details](./docs/evaluation.md#evidence-types--boundaries)).
-- **RAG evaluation and ingestion:** see [`rag/README.md`](./rag/README.md) and [`rag/eval/README.md`](./rag/eval/README.md) for the service setup, source ingestion, and evaluation entry points.
-- **Idempotent writes:** Quick Log commits segments and daily totals in one database RPC keyed by a request ID. Completed training sessions use a transactional RPC with request IDs and revision checks, so retries cannot silently replace a newer session.
-- **Database limits:** recorded model replay does not recreate database state, and the repository cannot rebuild the hosted production database from zero. Do not replay migration history against a deployed database. Follow [Supabase operations](./docs/supabase-operations.md) for migration handling.
-
-## Project guides
-
-- [`DEVELOPMENT.md`](./DEVELOPMENT.md) — architecture, setup, environment, API contracts, and troubleshooting.
-- [`web/README.md`](./web/README.md) — frontend structure and commands.
-- [`rag/README.md`](./rag/README.md) — retrieval service and reproducibility.
-- [`nutrition/README.md`](./nutrition/README.md) — v2 model selection, evaluation and serving.
-- [`docs/README.md`](./docs/README.md) — documentation index.
+[Development setup](./DEVELOPMENT.md) · [Web app](./web/README.md) · [Retrieval service](./rag/README.md) · [Nutrition research](./nutrition/README.md) · [Demo guide](./docs/demo.md) · [All documentation](./docs/README.md)

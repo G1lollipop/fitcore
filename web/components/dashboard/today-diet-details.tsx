@@ -13,6 +13,8 @@ import { getTodayDate } from '@/lib/utils/date'
 
 interface TodayDietDetailsProps {
   userId?: string
+  /** Entries the AI estimated that the user has not checked yet. */
+  markedIds?: ReadonlySet<string>
   /** Refresh the dashboard after an edit here, which brings this list with it. */
   onDietChanged?: (saved?: DietLogItem, days?: EntryDays) => void
 }
@@ -24,7 +26,7 @@ interface TodayDietDetailsProps {
  * renders the editable <MealTimeline>. After an edit or delete the parent reads
  * the dashboard again, which also updates this query.
  */
-export function TodayDietDetails({ userId, onDietChanged }: TodayDietDetailsProps) {
+export function TodayDietDetails({ userId, markedIds, onDietChanged }: TodayDietDetailsProps) {
   const t = useT()
   const today = getTodayDate()
 
@@ -54,7 +56,13 @@ export function TodayDietDetails({ userId, onDietChanged }: TodayDietDetailsProp
         />
       )}
       {(data || !isError) && (
-        <MealTimeline logs={data?.dietLogs ?? []} dateStr={today} userId={userId} onChange={onDietChanged} />
+        <MealTimeline
+          logs={data?.dietLogs ?? []}
+          dateStr={today}
+          userId={userId}
+          markedIds={markedIds}
+          onChange={onDietChanged}
+        />
       )}
     </>
   )

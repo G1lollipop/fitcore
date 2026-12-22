@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -43,7 +43,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
-describe.each(kinds)('the $kind form without a connection', ({ Dialog: AnyDialog, label, field, log }) => {
+describe.each(kinds)('the $kind form without a connection', ({ kind, Dialog: AnyDialog, label, field, log }) => {
   const Dialog = AnyDialog as typeof DietLogEditDialog
 
   function open(mode: 'create' | 'edit') {
@@ -78,6 +78,9 @@ describe.each(kinds)('the $kind form without a connection', ({ Dialog: AnyDialog
     await user.click(screen.getByText('mount'))
     await user.keyboard('{Escape}')
     await user.click(screen.getByText('open'))
+    if (kind === 'food' && mode === 'edit') {
+      await user.click(screen.getByRole('button', { name: en.amounts.editNumbers }))
+    }
     vi.clearAllMocks()
     return user
   }
@@ -170,5 +173,89 @@ describe.each(kinds)('the $kind form without a connection', ({ Dialog: AnyDialog
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: expect.stringMatching(/sign in again/) }))
     )
+  })
+})
+
+describe('how much of a saved food was eaten', () => {
+  const log = { id: 'f1', food_name: 'Rice', calories: 205, protein: 5, carbs: 45, fat: 1, logged_at }
+  const portion = (n: number) =>
+    screen.getByRole('button', { name: n === 1 ? en.amounts.asWas : en.amounts.portionAria(n) })
+  const save = () => screen.getByRole('button', { name: text.edit.save })
+
+  function open(marked = false) {
+    const user = userEvent.setup({ delay: null })
+    const dialog = (shown: boolean) => (
+      <DietLogEditDialog
+        log={shown ? log : null}
+        marked={marked}
+        dateStr="2026-07-07"
+        onClose={() => {}}
+        onSuccess={onSuccess}
+      />
+    )
+    const { rerender } = render(dialog(false))
+    rerender(dialog(true))
+    return user
+  }
+
+  it('scales every number from the values it opened with, and saves only then', async () => {
+    update.mockResolvedValue({ success: true })
+    const user = open()
+    for (const n of [0.5, 1.5, 0.5, 2, 0.5]) await user.click(portion(n))
+    expect(portion(0.5)).toHaveAttribute('aria-pressed', 'true')
+    expect(update).not.toHaveBeenCalled()
+    await user.click(save())
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+    // Without a day or time, so the entry stays where it is.
+    expect(update.mock.calls).toEqual([
+      ['f1', { ...log, calories: 103, protein: 3, carbs: 23, fat: 1 }],
+    ])
+  })
+
+  it('goes back to exactly the opened values with 1', async () => {
+    update.mockResolvedValue({ success: true })
+    const user = open()
+    await user.click(portion(1.5))
+    await user.click(portion(1))
+    await user.click(save())
+    await waitFor(() => expect(update).toHaveBeenCalledWith('f1', log))
+  })
+
+  it('is sent together with a new time', async () => {
+    update.mockResolvedValue({ success: true })
+    const user = open()
+    await user.click(portion(2))
+    fireEvent.change(screen.getByLabelText(en.entryTime.time), { target: { value: '09:30' } })
+    await user.click(save())
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1))
+    expect(update.mock.calls[0]![1]).toMatchObject({ calories: 410 })
+    expect(update.mock.calls[0]![2]).toEqual({ from: '2026-07-07', date: '2026-07-07', time: '09:30' })
+  })
+
+  it('keeps the choice after a failure, and trying again does not scale it twice', async () => {
+    update.mockResolvedValueOnce({ success: false, error: 'DB_UPDATE_FAILED' }).mockResolvedValue({ success: true })
+    const user = open()
+    await user.click(portion(2))
+    await user.click(save())
+    await waitFor(() => expect(save()).toBeEnabled())
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(portion(2)).toHaveAttribute('aria-pressed', 'true')
+    await user.click(save())
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+    expect(update.mock.calls.map(([, sent]) => sent.calories)).toEqual([410, 410])
+  })
+
+  it('fills the detailed form, which then takes over', async () => {
+    const user = open()
+    await user.click(portion(2))
+    await user.click(screen.getByRole('button', { name: en.amounts.editNumbers }))
+    expect(screen.getByLabelText(text.edit.calories)).toHaveValue(410)
+    expect(screen.queryByRole('group', { name: en.amounts.portionOf('Rice') })).not.toBeInTheDocument()
+  })
+
+  it('shows an unchecked estimate as one, also after a portion was chosen', async () => {
+    const user = open(true)
+    await user.click(portion(2))
+    expect(screen.getByText(/^410/)).toHaveTextContent(en.dashboard.overview.estimated)
   })
 })

@@ -23,9 +23,12 @@ import { saveDietLog } from '@/app/actions/saveDietLog'
 import type { DietLogItem } from '@/app/actions/types'
 import { ActionError } from '@/lib/errors'
 import { formatDayLabel, getTodayDate } from '@/lib/utils/date'
+import { scalePart, type Portion } from '@/lib/metrics/meal-parts'
 import { newId } from '@/lib/utils/new-id'
 import { isUnanswered, settle, type Unanswered } from '@/lib/utils/settle'
+import { PortionPicker } from './portion-picker'
 import { useEntryWhen, WhenFields, type EntryDays } from './when-fields'
+import { cn } from '@/lib/utils'
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
 
 interface DietLogEditDialogProps {
@@ -38,6 +41,8 @@ interface DietLogEditDialogProps {
   mode?: 'edit' | 'create'
   /** Controls visibility in create mode (edit mode derives it from `log`). */
   open?: boolean
+  /** The AI estimated this entry and it has not been checked yet. Saving checks it. */
+  marked?: boolean
   /** The day (YYYY-MM-DD) a new entry goes to, or the one an edited entry is on. */
   dateStr?: string
   onClose: () => void
@@ -62,8 +67,10 @@ const EMPTY_FIELDS: EditFields = { food_name: '', calories: 0, protein: 0, carbs
 /**
  * Shared create + edit form for a single food entry.
  *
- * - Edit mode pre-fills from `log`, validates client-side numbers, and persists
- *   via `updateDietLog` (which recomputes the day's stats).
+ * - Edit mode opens on how much was eaten, with the name and numbers one tap
+ *   behind it, and persists via `updateDietLog` (which recomputes the day's stats).
+ *   A portion only fills the form: like a typed number it counts, and checks an AI
+ *   estimate, once it is saved.
  * - Create mode starts empty and inserts a new `food_logs` row via `saveDietLog`
  *   for the passed `dateStr` (so manual entries land on the day being viewed).
  *
@@ -74,6 +81,7 @@ export function DietLogEditDialog({
   log,
   mode = 'edit',
   open,
+  marked = false,
   dateStr,
   onClose,
   onSuccess,
@@ -86,6 +94,11 @@ export function DietLogEditDialog({
   const isOpen = isCreate ? !!open : (log ?? null) !== null
 
   const [fields, setFields] = useState<EditFields | null>(null)
+  // What portions are taken of: the entry as it was when the form opened.
+  const [opened, setOpened] = useState<EditFields>(EMPTY_FIELDS)
+  const [portion, setPortion] = useState<Portion>(1)
+  /** The name and numbers are showing. From there on they are what is typed, not a portion. */
+  const [byHand, setByHand] = useState(isCreate)
   const when = useEntryWhen()
   const [saving, setSaving] = useState(false)
   const editStartedAtRef = useRef<number | null>(null)
@@ -106,7 +119,7 @@ export function DietLogEditDialog({
   if (isOpen !== prevOpen) {
     setPrevOpen(isOpen)
     if (isOpen) {
-      setFields(
+      const start: EditFields =
         isCreate || !log
           ? { ...EMPTY_FIELDS }
           : {
@@ -116,7 +129,10 @@ export function DietLogEditDialog({
               carbs: log.carbs,
               fat: log.fat,
             }
-      )
+      setFields(start)
+      setOpened(start)
+      setPortion(1)
+      setByHand(isCreate)
       when.start(isCreate ? undefined : log?.logged_at, dateStr)
       setSaving(false)
     }
@@ -124,6 +140,11 @@ export function DietLogEditDialog({
 
   const setField = <K extends keyof EditFields>(key: K, value: EditFields[K]) => {
     setFields((prev) => (prev ? { ...prev, [key]: value } : prev))
+  }
+
+  const choosePortion = (next: Portion) => {
+    setPortion(next)
+    setFields((prev) => prev && { ...prev, ...scalePart(opened, next) })
   }
 
   const handleClose = () => {
@@ -258,55 +279,97 @@ export function DietLogEditDialog({
               ? t.entryTime.addFoodTo(earlierDay)
               : isCreate
                 ? t.logForm.create.dietDesc
-                : t.logForm.edit.dietDesc}
+                : byHand
+                  ? t.logForm.edit.dietDesc
+                  : t.amounts.howMuch}
           </DialogDescription>
         </DialogHeader>
 
         {fields && (
           <div className="space-y-3">
-            <Field label={t.logForm.edit.foodName}>
-              <Input
-                value={fields.food_name}
-                onChange={(e) => setField('food_name', e.target.value)}
-                disabled={saving}
-                autoFocus={isCreate}
-              />
-            </Field>
+            {byHand ? (
+              <>
+                <Field label={t.logForm.edit.foodName}>
+                  <Input
+                    value={fields.food_name}
+                    onChange={(e) => setField('food_name', e.target.value)}
+                    disabled={saving}
+                    autoFocus
+                  />
+                </Field>
 
-            <div className="grid grid-cols-3 gap-3">
-              <Field label={t.logForm.edit.calories} className="col-span-3">
-                <NumberInput
-                  value={fields.calories}
-                  onValueChange={(v) => setField('calories', v === '' ? 0 : v)}
+                <div className="grid grid-cols-3 gap-3">
+                  <Field label={t.logForm.edit.calories} className="col-span-3">
+                    <NumberInput
+                      value={fields.calories}
+                      onValueChange={(v) => setField('calories', v === '' ? 0 : v)}
+                      disabled={saving}
+                      className="h-14 text-2xl font-extrabold md:h-14 md:text-2xl"
+                    />
+                  </Field>
+                  <Field label={t.logForm.edit.protein}>
+                    <NumberInput
+                      value={fields.protein}
+                      onValueChange={(v) => setField('protein', v === '' ? 0 : v)}
+                      disabled={saving}
+                      className="px-2 font-bold"
+                    />
+                  </Field>
+                  <Field label={t.logForm.edit.carbs}>
+                    <NumberInput
+                      value={fields.carbs}
+                      onValueChange={(v) => setField('carbs', v === '' ? 0 : v)}
+                      disabled={saving}
+                      className="px-2 font-bold"
+                    />
+                  </Field>
+                  <Field label={t.logForm.edit.fat}>
+                    <NumberInput
+                      value={fields.fat}
+                      onValueChange={(v) => setField('fat', v === '' ? 0 : v)}
+                      disabled={saving}
+                      className="px-2 font-bold"
+                    />
+                  </Field>
+                </div>
+              </>
+            ) : (
+              <>
+                <div aria-live="polite">
+                  <p className="line-clamp-2 text-base leading-snug font-bold wrap-anywhere">
+                    {fields.food_name}
+                  </p>
+                  <p className="mt-1 text-3xl leading-tight font-extrabold">
+                    <span className={cn(marked && 'rounded-xs bg-mark px-1 text-mark-foreground')}>
+                      {Math.round(fields.calories).toLocaleString('en-US')}
+                      {marked && <span className="sr-only"> ({t.dashboard.overview.estimated})</span>}
+                    </span>
+                    <span className="text-base font-medium text-muted-foreground"> {t.common.kcal}</span>
+                  </p>
+                  <p className="mt-0.5 text-[13px] text-muted-foreground">
+                    {t.nutrition.macroLine(
+                      Math.round(fields.protein),
+                      Math.round(fields.carbs),
+                      Math.round(fields.fat)
+                    )}
+                  </p>
+                </div>
+                <PortionPicker
+                  name={fields.food_name}
+                  value={portion}
+                  onChange={choosePortion}
                   disabled={saving}
-                  className="h-14 text-2xl font-extrabold md:h-14 md:text-2xl"
                 />
-              </Field>
-              <Field label={t.logForm.edit.protein}>
-                <NumberInput
-                  value={fields.protein}
-                  onValueChange={(v) => setField('protein', v === '' ? 0 : v)}
+                <button
+                  type="button"
+                  onClick={() => setByHand(true)}
                   disabled={saving}
-                  className="px-2 font-bold"
-                />
-              </Field>
-              <Field label={t.logForm.edit.carbs}>
-                <NumberInput
-                  value={fields.carbs}
-                  onValueChange={(v) => setField('carbs', v === '' ? 0 : v)}
-                  disabled={saving}
-                  className="px-2 font-bold"
-                />
-              </Field>
-              <Field label={t.logForm.edit.fat}>
-                <NumberInput
-                  value={fields.fat}
-                  onValueChange={(v) => setField('fat', v === '' ? 0 : v)}
-                  disabled={saving}
-                  className="px-2 font-bold"
-                />
-              </Field>
-            </div>
+                  className="-my-1 h-11 text-sm font-semibold underline underline-offset-4"
+                >
+                  {t.amounts.editNumbers}
+                </button>
+              </>
+            )}
             <WhenFields when={when} withDay={!isCreate} disabled={saving} />
             {!isCreate && onDelete && log && (
               <Button

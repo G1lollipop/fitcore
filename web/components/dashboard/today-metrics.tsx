@@ -1,7 +1,6 @@
 'use client'
 
 import { useT } from '@/lib/i18n/provider'
-import { cn } from '@/lib/utils'
 
 /** Goals are `null` when they could not be read: then only what was eaten is shown. */
 interface TodayMetricsProps {
@@ -13,7 +12,11 @@ interface TodayMetricsProps {
   fatGoal?: number | null
 }
 
-/** Protein, carbs and fat against their goals, side by side. */
+/**
+ * Protein, carbs and fat against their goals, side by side. Never red: protein is a
+ * goal to reach, and carbs and fat only share out the calories, which have a limit
+ * and a warning of their own.
+ */
 export function TodayMetrics({
   protein = 0,
   proteinGoal = 0,
@@ -32,34 +35,23 @@ export function TodayMetrics({
 
   return (
     <div className="grid grid-cols-3 gap-4">
-      {macros.map(({ label, value, goal }) => {
-        const over = goal !== null && goal > 0 && value > goal
-        return (
-          <div key={label} className="min-w-0">
-            <p className="truncate text-xs text-muted-foreground md:text-sm">{label}</p>
-            <p
-              className={cn(
-                'text-lg leading-tight font-extrabold whitespace-nowrap md:text-xl',
-                over ? 'text-destructive' : 'text-foreground'
-              )}
-            >
-              {Math.round(value)}
-              <span className="text-xs font-medium text-muted-foreground md:text-sm">
-                {goal === null ? ' g' : `/${Math.round(goal)}g`}
-              </span>
-            </p>
-            <div className="mt-1 h-1 bg-border">
-              <div
-                className={cn(
-                  'h-full transition-[width] duration-500',
-                  over ? 'bg-destructive' : 'bg-foreground'
-                )}
-                style={{ width: `${goal ? Math.min((value / goal) * 100, 100) : 0}%` }}
-              />
-            </div>
+      {macros.map(({ label, value, goal }) => (
+        <div key={label} className="min-w-0">
+          <p className="truncate text-xs text-muted-foreground md:text-sm">{label}</p>
+          <p className="text-lg leading-tight font-extrabold whitespace-nowrap text-foreground md:text-xl">
+            {Math.round(value)}
+            <span className="text-xs font-medium text-muted-foreground md:text-sm">
+              {goal === null ? ' g' : `/${Math.round(goal)}g`}
+            </span>
+          </p>
+          <div className="mt-1 h-1 bg-border">
+            <div
+              className="h-full bg-foreground transition-[width] duration-500"
+              style={{ width: `${goal ? Math.min((value / goal) * 100, 100) : 0}%` }}
+            />
           </div>
-        )
-      })}
+        </div>
+      ))}
     </div>
   )
 }

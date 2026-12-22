@@ -1,7 +1,8 @@
 # nutrition/: FitCore nutrition model v2
 
-Data, evaluation, training and serving for the model that turns one food phrase
-("3 eggs") into items with grams and macros. Plan and success criteria:
+Research on turning one food phrase
+("3 eggs") into items with grams and macros: data, evaluation, training and serving. The app does
+not call anything in this directory. Plan and success criteria:
 [`docs/nutrition-model-v2-plan.md`](../docs/nutrition-model-v2-plan.md). Every reported
 number must reproduce from a command in this file and a committed config.
 
@@ -10,7 +11,8 @@ number must reproduce from a command in this file and a committed config.
 The v2 design: a model **picks** a USDA entry and a portion from retrieved candidates, and code
 **computes** grams and macros. Resolved estimates trace to USDA rows. Gemini supplies a separate
 fallback for unresolved foods. Quick Log does not call this pipeline: it runs
-entirely on Gemini. The fine-tuned v1 model is hosted on Hugging Face ([model card](MODEL_CARD.md)).
+entirely on Gemini. The fine-tuned v1 model
+is in a Hugging Face repository that is not publicly visible ([model card](MODEL_CARD.md)).
 
 | Arm (n = 156 scored phrases, fresh set) | kcal in range [95% CI] |
 | --- | --- |
@@ -124,7 +126,9 @@ Recorded Modal spend from Phase 4 through R6: about $7.50 (Phase 4 $1.70, R2–R
 R5 $0.35, R6 about $2.2). R7 added about $0.7–0.8 and R8 about $0.88 (N10–N13, including the $0.44 N13 cache study; both
 estimated).
 
-Reproduce the R6.5 and R5 tables from the committed predictions (no model calls):
+Reproduce the R6.5 and R5 criteria and result tables from the committed predictions (no model calls).
+The seen/unseen breakdown that follows them needs `data/build/selector-v2/train.jsonl`, which is not in
+git, so in a fresh clone the scripts stop there:
 
 ```bash
 python -m eval.r65_report
@@ -227,5 +231,5 @@ test, which reads every frozen set. Tests that need the local catalog use a synt
 | `pipeline/` | Retrieve (`retrieve.py`, hybrid BM25 + bge-small), select prompts (`prompts.py`), compute (`compute.py`, `quantity.py`), catalog and preference policy |
 | `eval/` | Frozen sets (`sets/`, hashes in `MANIFEST`), harness, scorers, pipeline runner (`pipeline_run.py`), R5 report |
 | `train/` | Modal LoRA SFT (`sft_modal.py`) and one config per run (`configs/`) |
-| `serve/` | vLLM batch inference on Modal (`bakeoff_modal.py`) |
+| `serve/` | vLLM on Modal: the authenticated v2 service (`p6_modal.py`), batch inference (`bakeoff_modal.py`) and the R8 benchmarks |
 | `tests/` | Unit tests with tiny FDC fixtures |

@@ -305,7 +305,7 @@ describe('a workout in progress at midnight', () => {
   it("does not offer Start for the new day's workout, which would open the old one", async () => {
     startWorkout()
     const user = await openApp()
-    expect(start()).toBeInTheDocument() // Push is the workout in progress.
+    expect(start()).not.toBeInTheDocument() // Push is the workout in progress.
     at(MORNING)
     await returnToPage()
     expect(await screen.findByText('Pull')).toBeInTheDocument()
@@ -430,13 +430,13 @@ describe('a workout in progress at midnight', () => {
     const user = await openApp()
     at('2026-12-22T05:59:50Z') // 23:59:50 on Monday
     server.ahead = true
-    server.sameName = true // Start is offered, and must open the logged workout.
+    server.sameName = true // It passes for the shown day's workout, so only the banner opens it.
     await readAgain()
     await waitFor(() => expect(eaten()).toHaveTextContent('300'))
 
     expect(draft(MONDAY)?.requestId).toBe(requestId)
-    expect(resume()).toBeInTheDocument()
-    await user.click(start()!)
+    expect(start()).not.toBeInTheDocument()
+    await user.click(resume())
     expect(screen.getByText(/62\.5\s*kg/)).toBeInTheDocument()
   })
 
@@ -473,7 +473,7 @@ describe('a workout in progress at midnight', () => {
     startWorkout()
     server.sameName = true
     await openApp()
-    expect(start()).toBeInTheDocument()
+    expect(resume()).toBeInTheDocument()
     at(MORNING)
     await returnToPage()
     await waitFor(() => expect(eaten()).toHaveTextContent('300'))

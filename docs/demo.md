@@ -4,7 +4,7 @@
 
 ## Try the walkthrough
 
-The walkthrough uses fixed examples from the earlier Qwen service. The [hosted app](https://fitcore-web-eight.vercel.app/) now uses Gemini alone for text-based food logging, so the Qwen budget and fallback below are historical.
+The walkthrough uses fixed examples from the earlier Qwen service and shows the design from before the December 2026 redesign. The [README](../README.md) has a picture of the current app. The [hosted app](https://fitcore-web-eight.vercel.app/) now uses Gemini alone for text-based food logging, so the Qwen budget and fallback below are historical.
 
 Open `web/public/quick-log-demo.html` directly in a browser. No install, API key or account is required. The sample dashboard and trace run entirely in memory. Refreshing the page starts over.
 
@@ -22,11 +22,11 @@ The walkthrough uses fixed examples to make failure paths repeatable. The [datab
 ## Try your own sentence
 
 1. Open the [live app](https://fitcore-web-eight.vercel.app/) in a signed-out browser and choose **Try the demo**. FitCore creates a temporary guest account with a week of [sample data](../web/lib/demo/guest-demo-data.ts).
-2. On **Today**, enter “I ate two eggs and ran for 20 minutes.” Open **Record** to inspect the entries. Live model estimates can vary.
+2. On **Today**, enter “I ate two eggs and ran for 20 minutes.” The new entries appear on the same screen, marked until you check them. **Record** shows them too. Live model estimates can vary.
 3. Try “Remind me to run tomorrow.” The intended result is **Nothing to log**. Check that the totals stay the same.
 
-Live actions can write to the guest account and consume its limited AI allowance. Guest accounts expire after three days. Use fictional inputs. If the shared quota is exhausted, the offline walkthrough remains available.
+Live actions can write to the guest account and consume its allowance of five AI actions. Guest accounts expire after three days. Use fictional inputs. All guests also share a daily limit. If it is used up, the offline walkthrough remains available.
 
 ## What runs where
 
-The app uses Gemini for text-based food entries and does not call Modal. [Meal photos](../web/app/actions/parseFoodFromPhoto.ts) use a separate vision path. The [coach](../web/app/api/ai/chat/route.ts) can retrieve evidence and answer questions without writing logs. The [offline benchmarks](../nutrition/README.md) run separately from both demos.
+The app uses Gemini for typed food and workout entries and does not call Modal. [Meal photos](../web/app/actions/parseFoodFromPhoto.ts) use a separate vision path. The [coach](../web/app/api/ai/chat/route.ts) can retrieve evidence and answer questions without writing logs. The [offline benchmarks](../nutrition/README.md) run separately from both demos.

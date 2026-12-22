@@ -127,7 +127,8 @@ const inPanel = () => within(panel()!)
 const todayPage = () => panel()?.parentElement ?? document.body
 const eaten = () => screen.getAllByTestId('calories-eaten')[0]!.textContent
 const row = (name: string) => inPanel().getByRole('button', { name: new RegExp(`^${name}`) })
-const portion = (n: number) => inPanel().getByRole('button', { name: text.portionAria(n) })
+const portionName = (n: number) => (n === 1 ? text.asInPhoto : en.amounts.portionAria(n))
+const portion = (n: number) => inPanel().getByRole('button', { name: portionName(n) })
 const marks = () => [...todayPage().querySelectorAll('mark')].map((mark) => mark.textContent)
 
 const bar = () => screen.getByLabelText<HTMLInputElement>(en.logForm.quick.homeTitle)
@@ -177,6 +178,7 @@ function hold(mock: ReturnType<typeof vi.fn>) {
 }
 /** In an open food editor. */
 async function editTo(user: ReturnType<typeof userEvent.setup>, field: string, value: string) {
+  await user.click(await screen.findByRole('button', { name: en.amounts.editNumbers }))
   const input = await screen.findByLabelText(field)
   await user.clear(input)
   await user.type(input, value)
@@ -332,6 +334,72 @@ describe('a meal photo on Today', () => {
     expect(portion(1)).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('keeps its parts when a correction was stored although its answer was lost', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    for (let i = 0; i < 2; i++) {
+      mocks.updateDietLog.mockImplementationOnce(async (id: string, next: DietLogItem) => {
+        db.foods = [{ ...next, id }]
+        throw new TypeError('Failed to fetch')
+      })
+    }
+    await user.click(row('Rice'))
+    await user.click(portion(2))
+    await waitFor(() => expect(mocks.getDashboardData).toHaveBeenCalled())
+    await waitFor(() => expect(eaten()).toBe('755 eaten'))
+    expect(row('Rice')).toHaveTextContent('470')
+    expect(portion(2)).toHaveAttribute('aria-pressed', 'true')
+    await user.click(portion(1))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(520))
+  })
+
+  it.each([
+    ['last', false],
+    ['first', true],
+  ])('tells two equal parts apart when the %s of two failed removals was stored', async (_, storedFirst) => {
+    const same = { calories: 100, protein: 2, carbs: 15, fat: 4 }
+    const user = await logPhoto({
+      food_name: 'Bar and cookie',
+      calories: 200,
+      protein: 4,
+      carbs: 30,
+      fat: 8,
+      parts: [{ name: 'Bar', ...same }, { name: 'Cookie', ...same }],
+    })
+    await findPanel()
+    const removeLosing = async (name: string, stored: boolean) => {
+      for (let i = 0; i < 2; i++) {
+        mocks.updateDietLog.mockImplementationOnce(async (id: string, next: DietLogItem) => {
+          if (stored) db.foods = [{ ...next, id }]
+          throw new TypeError('Failed to fetch')
+        })
+      }
+      await user.click(row(name))
+      await user.click(inPanel().getByRole('button', { name: text.removeAria(name) }))
+    }
+    // The day cannot be read between the two.
+    mocks.getDashboardData.mockResolvedValue(null)
+    const [lost, notStored] = storedFirst ? ['Bar', 'Cookie'] : ['Cookie', 'Bar']
+    await removeLosing(storedFirst ? lost! : notStored!, storedFirst)
+    await waitFor(() => expect(eaten()).toBe('200 eaten'))
+    mocks.getDashboardData.mockImplementation(async () => dashboard())
+    await removeLosing(storedFirst ? notStored! : lost!, !storedFirst)
+
+    await user.click(await inPanel().findByRole('button', { name: text.putBackAria(lost!) }))
+    await waitFor(() => expect(db.foods[0]).toMatchObject({ food_name: 'Bar and cookie', calories: 200 }))
+    expect(eaten()).toBe('200 eaten')
+  })
+
+  it('opens an unchecked meal as an estimate from "Today\'s meals" too', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    await user.click(screen.getByRole('button', { name: /Today's meals/ }))
+    const sheet = await screen.findByRole('dialog')
+    await user.click(await within(sheet).findByRole('button', { name: /Edit Chicken/ }))
+    const editor = await screen.findByRole('dialog', { name: en.logForm.edit.dietTitle })
+    expect(within(editor).getByText(/^520/)).toHaveTextContent(en.dashboard.overview.estimated)
+  })
+
   it('undo waits for a correction still being saved, then removes the meal', async () => {
     let answer!: () => void
     const user = await logPhoto()
@@ -358,15 +426,33 @@ describe('a meal photo on Today', () => {
     })
     await findPanel()
     expect(inPanel().getByText(`${text.fromLabel}. One bar`)).toBeInTheDocument()
-    expect(inPanel().getByText(text.wholeHint)).toBeInTheDocument()
+    expect(inPanel().getByText(en.amounts.howMuch)).toBeInTheDocument()
     await user.click(portion(0.5))
     await waitFor(() => expect(db.foods[0]!.calories).toBe(260))
+  })
+
+  it('drops the parts when the editor gives the entry an amount the parts had before', async () => {
+    const user = await logPhoto({
+      parts: [{ name: 'Bar', calories: 520, protein: 48, carbs: 52, fat: 12 }],
+    })
+    await findPanel()
+    await user.click(portion(0.5))
+    await user.click(portion(1))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(520))
+    await user.click(inPanel().getByRole('button', { name: /Edit Chicken and rice/ }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await user.click(dialog.getByRole('button', { name: en.amounts.portionAria(0.5) }))
+    await user.click(dialog.getByRole('button', { name: en.logForm.edit.save }))
+    await waitFor(() => expect(eaten()).toBe('260 eaten'))
+    // They would say 1 portion, of an entry that is now half.
+    expect(inPanel().queryByRole('group')).not.toBeInTheDocument()
   })
 
   it('drops the parts once the entry was edited by hand', async () => {
     const user = await logPhoto()
     await findPanel()
     await user.click(inPanel().getByRole('button', { name: /Edit Chicken and rice/ }))
+    await user.click(await screen.findByRole('button', { name: en.amounts.editNumbers }))
     const calories = await screen.findByLabelText(en.logForm.edit.calories)
     await user.clear(calories)
     await user.type(calories, '600')
@@ -424,7 +510,7 @@ describe('a meal photo on Today', () => {
         b.textContent!.startsWith('Rice')
       )!
       fireEvent.click(riceRow)
-      fireEvent.click(document.querySelector(`[aria-label="${text.portionAria(0.5)}"]`)!)
+      fireEvent.click(document.querySelector(`[aria-label="${portionName(0.5)}"]`)!)
       await waitFor(() => expect(db.foods[0]).toMatchObject({ food_name: 'Lunch', calories: 403 }))
       await answer()
     })

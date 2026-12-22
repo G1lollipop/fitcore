@@ -115,7 +115,7 @@ export function DayTimeline({
           setEditing({ kind: 'workout', log })
         }}
       />
-      <DietLogEditDialog log={editing?.kind === 'food' ? editing.log : null} dateStr={dateStr} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={(days) => handleChanged('food', false, undefined, days)} onDelete={(log) => deleteEntry({ kind: 'food', log }, dateStr, closeEditor)} />
+      <DietLogEditDialog log={editing?.kind === 'food' ? editing.log : null} marked={!!editing && markedIds.has(editing.log.id)} dateStr={dateStr} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={(days) => handleChanged('food', false, undefined, days)} onDelete={(log) => deleteEntry({ kind: 'food', log }, dateStr, closeEditor)} />
       <WorkoutLogEditDialog log={editing?.kind === 'workout' ? editing.log : null} dateStr={dateStr} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={(days) => handleChanged('workout', false, undefined, days)} onDelete={(log) => deleteEntry({ kind: 'workout', log }, dateStr, closeEditor)} />
       <DietLogEditDialog
         mode="create"

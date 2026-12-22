@@ -4,7 +4,7 @@ The web app is a mobile-first Next.js application. Today prioritizes AI logging;
 
 [Live guest app](https://fitcore-web-eight.vercel.app/) · [Quick Log walkthrough](../docs/demo.md)
 
-Open [`public/quick-log-demo.html`](./public/quick-log-demo.html) directly in a browser or visit `/quick-log-demo.html` on a running web server. The standalone page uses fixed samples, no credentials and no database. The live app uses [anonymous sign-in and sample data](./app/actions/demo.ts).
+Open [`public/quick-log-demo.html`](./public/quick-log-demo.html) directly in a browser or visit `/quick-log-demo.html` on a running web server. The standalone page uses fixed samples, no credentials and no database. It shows the design and the Qwen step from before December 2026. The live app uses [anonymous sign-in and sample data](./app/actions/demo.ts).
 
 ## Application flow
 
@@ -32,9 +32,7 @@ Quick Log runs entirely on Gemini. One request structures the input and estimate
 
 ## Local development
 
-Requires Node.js and npm. The frontend uses the repository's lockfile:
-
-Copy `.env.local.example` to `.env.local` and configure Supabase, Gemini, and `RAG_SERVICE_URL` before starting. `NEXT_PUBLIC_SUPABASE_ANON_KEY` holds the public Supabase publishable key (`sb_publishable_...`). `SUPABASE_SERVICE_ROLE_KEY`, which holds the secret key (`sb_secret_...`), and optional `RAG_API_KEY` are server-only values. If RAG authentication is enabled, the web server and RAG service must use the same `RAG_API_KEY`. Never expose either secret to the browser.
+Requires Node.js 24 (see [`.nvmrc`](../.nvmrc)) and npm. Copy `.env.local.example` to `.env.local` and configure Supabase, Gemini, and `RAG_SERVICE_URL` before starting. `NEXT_PUBLIC_SUPABASE_ANON_KEY` holds the public Supabase publishable key (`sb_publishable_...`). `SUPABASE_SERVICE_ROLE_KEY`, which holds the secret key (`sb_secret_...`), and optional `RAG_API_KEY` are server-only values. If RAG authentication is enabled, the web server and RAG service must use the same `RAG_API_KEY`. Never expose either secret to the browser.
 
 ```sh
 cd web
