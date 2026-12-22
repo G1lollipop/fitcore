@@ -14,7 +14,7 @@ vi.mock('@/lib/supabaseClient', () => ({
             if (column === 'user_id') user = value
             return query
           },
-          or: () => query,
+          is: () => query,
           select: () => query,
           then: (done: (answer: unknown) => unknown) => done(mocks.update(values, user)),
         }

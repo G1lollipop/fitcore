@@ -25,7 +25,7 @@ vi.mock('@/lib/supabaseClient', () => ({
       update: (values: unknown) => {
         const query = {
           eq: () => query,
-          or: () => query,
+          is: () => query,
           select: async () => mocks.update(values),
         }
         return query
