@@ -13,7 +13,7 @@ import type {
 import type { QuickLogResult } from '@/app/actions/quickLog'
 import { useAppDay } from '@/hooks/use-app-day'
 import type { PlanStructure } from '@/lib/plans/types'
-import { hasLoggedDraft, moveTrainingDraft } from '@/lib/utils/training-draft-day'
+import { hasLoggedDraft, moveTrainingDrafts } from '@/lib/utils/training-draft-day'
 import { addDays, getTodayDate } from '@/lib/utils/date'
 import { syncDay } from './history'
 import { quickLogItemsToRows } from './quick-log-rows'
@@ -116,8 +116,7 @@ export function useDashboardData(initialData: DashboardData | null, userId?: str
       const from = kept ?? shown?.date ?? to
       if (!kept || to > from) draftDays.set(qc, to)
       if (to <= from) return
-      const planId = shown?.todayWorkout?.plan?.id
-      if (userId && planId) moveTrainingDraft({ userId, planId, from, to })
+      if (userId) moveTrainingDrafts({ userId, from, to })
     },
     [qc, userId]
   )

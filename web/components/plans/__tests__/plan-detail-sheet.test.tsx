@@ -288,6 +288,39 @@ describe('reviewing an adjustment', () => {
     expect(screen.getByText(review.weightNote)).toBeInTheDocument()
   })
 
+  it('says that the preview is updated inside the sheet, not in a toast over its title or Apply', async () => {
+    mocks.previewWorkoutPlan.mockResolvedValueOnce(adjusted(swapRow))
+    const { adjust } = open()
+    const status = screen.getByRole('status')
+    expect(status).toBeEmptyDOMElement()
+    await adjust('swap rows')
+    await waitFor(() => expect(status).toHaveTextContent(text.previewGenerated))
+
+    // Told again for the next one, even though the words are the same.
+    let answer!: (value: unknown) => void
+    mocks.previewWorkoutPlan.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+    await adjust('and fewer sets')
+    expect(status).toHaveTextContent(text.aiAdjusting)
+    answer(adjusted((week) => { week[0]!.exercises[0]!.sets = 1 }))
+    await waitFor(() => expect(status).toHaveTextContent(text.previewGenerated))
+    expect(mocks.toast).not.toHaveBeenCalled()
+  })
+
+  it('takes the message about a failed adjustment away when trying again', async () => {
+    const dismiss = vi.fn()
+    mocks.toast.mockReturnValue({ dismiss })
+    mocks.previewWorkoutPlan
+      .mockResolvedValueOnce({ success: false, error: 'AI_UNAVAILABLE' })
+      .mockResolvedValueOnce(adjusted(swapRow))
+    const { adjust, user } = open()
+    await adjust('swap rows')
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledTimes(1))
+    expect(dismiss).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: text.aiAdjust }))
+    await screen.findByText(text.previewGenerated)
+    expect(dismiss).toHaveBeenCalledTimes(1)
+  })
+
   it('adjusts again from the preview, with a weight filled in there, and keeps comparing with the saved plan', async () => {
     mocks.previewWorkoutPlan.mockResolvedValueOnce(adjusted(swapRow))
     const { user, adjust, onConfirm } = open()

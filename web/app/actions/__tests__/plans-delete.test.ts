@@ -98,7 +98,8 @@ describe('deletePlan', () => {
 
     const result = await deletePlan('plan-1')
 
-    expect(result).toMatchObject({ success: false })
+    // The database's own words are for the log.
+    expect(result).toEqual({ success: false, error: 'DB_DELETE_FAILED' })
     expect(db.tables.workout_plans.map((p) => p.id)).toEqual(['plan-1', 'plan-2'])
     // Same plan and the same start date as before: as if nothing had happened.
     expect(db.tables.user_settings[0]).toMatchObject({ current_plan_id: 'plan-1', current_plan_start_date: '2026-11-01' })

@@ -1,7 +1,9 @@
 import {
+  buildTrainingSessionKey,
   clearTrainingSession,
   loadTrainingSession,
   saveTrainingSession,
+  withStorage,
   type TrainingSession,
 } from '@/lib/training/session-state'
 
@@ -69,19 +71,57 @@ export function moveTrainingDraft({
   if (from !== to) moveDraft(at(draft, from), at(draft, to))
 }
 
+/** An unfinished workout, and the plan it is kept under. That plan may be gone. */
+export interface TrainingDraft {
+  planId: string
+  session: TrainingSession
+}
+
+/** Every unfinished workout of a day: those with logged sets first, then the latest. */
+function draftsOn(userId: string, date: string): TrainingDraft[] {
+  const [start, end] = buildTrainingSessionKey({ userId, planId: '*', dayId: '', date }).split('*')
+  const keys = withStorage<string[]>([], (storage) =>
+    Array.from({ length: storage.length }, (_, i) => storage.key(i) ?? '')
+  )
+  return keys
+    .filter((key) => key.startsWith(start!) && key.endsWith(end!))
+    .flatMap((key) => {
+      const planId = key.slice(start!.length, -end!.length)
+      const session = loadTrainingSession(at({ userId, planId }, date))
+      return session ? { planId, session } : []
+    })
+    .sort(
+      (a, b) =>
+        Number(hasSets(b.session)) - Number(hasSets(a.session)) ||
+        b.session.startedAt.getTime() - a.session.startedAt.getTime()
+    )
+}
+
+/** Move every unfinished workout to another day, also those of a plan that is gone. */
+export function moveTrainingDrafts(params: { userId: string; from: string; to: string }): void {
+  const { userId, from, to } = params
+  for (const { planId } of draftsOn(userId, from)) moveTrainingDraft({ userId, planId, from, to })
+}
+
 /**
- * Keep an unfinished workout within reach when another plan becomes the active
- * one: an adjusted plan has a new id, and drafts are looked up under the active
- * plan's. The session itself still names the plan it was trained on, which is
- * what it is saved under.
+ * The unfinished workout to offer on a day, whatever became of its plan: a plan
+ * can be deleted, and an adjusted one has a new id. One with logged sets moves
+ * along to the active plan, if there is one. The session itself still names the
+ * plan it was trained on, which is what it is saved under.
  */
-export function moveTrainingDraftToPlan(params: {
+export function findTrainingDraft({
+  userId,
+  date,
+  planId,
+}: {
   userId: string
   date: string
-  fromPlan: string
-  toPlan: string
-}): void {
-  const { userId, date, fromPlan, toPlan } = params
-  if (fromPlan === toPlan) return
-  moveDraft(at({ userId, planId: fromPlan }, date), at({ userId, planId: toPlan }, date))
+  planId?: string
+}): TrainingDraft | null {
+  const drafts = draftsOn(userId, date)
+  if (!planId) return drafts[0] ?? null
+  const other = drafts.find((draft) => draft.planId !== planId && hasSets(draft.session))
+  if (other) moveDraft(at({ userId, planId: other.planId }, date), at({ userId, planId }, date))
+  const own = loadTrainingSession(at({ userId, planId }, date))
+  return own ? { planId, session: own } : (other ?? null)
 }

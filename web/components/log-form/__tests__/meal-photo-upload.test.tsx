@@ -169,6 +169,44 @@ describe('logging a meal photo', () => {
     expect((photo(1) as File).size).toBe((photo(0) as File).size)
   })
 
+  it('says what to do when the connection fails, not what the browser threw', async () => {
+    parseFoodFromPhoto.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const { user, pick } = open()
+    await pick()
+    expect(await screen.findByText(en.errors.NO_ANSWER!)).toBeInTheDocument()
+
+    parseFoodFromPhoto.mockResolvedValueOnce(read('Rice bowl', 0.9))
+    saveDietLog.mockRejectedValueOnce(new Error('An error occurred in the Server Components render'))
+    await user.click(screen.getByRole('button', { name: text.retry }))
+    expect(await screen.findByText(en.errors.UNEXPECTED_ANSWER!)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: text.retry }))
+    expect(await screen.findByText(text.logged)).toBeInTheDocument()
+  })
+
+  it('asks for another photo when this one cannot be opened', async () => {
+    vi.stubGlobal('createImageBitmap', async () => {
+      throw new DOMException('The source image could not be decoded.')
+    })
+    const { pick } = open()
+    await pick()
+    expect(await screen.findByText(en.errors.PHOTO_UNUSABLE!)).toBeInTheDocument()
+    // The same photo would only fail again.
+    expect(screen.queryByRole('button', { name: text.retry })).not.toBeInTheDocument()
+    expect(parseFoodFromPhoto).not.toHaveBeenCalled()
+  })
+
+  it('keeps the review open when the connection fails while saving', async () => {
+    parseFoodFromPhoto.mockResolvedValue(read('Mystery stew', 0.4))
+    saveDietLog.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const { user, pick } = open()
+    await pick()
+    await foodName()
+    await user.click(screen.getByRole('button', { name: text.saveToToday }))
+    expect(await screen.findByText(en.errors.NO_ANSWER!)).toBeInTheDocument()
+    expect(await foodName()).toHaveValue('Mystery stew')
+    expect(screen.getByRole('button', { name: text.saveToToday })).toBeEnabled()
+  })
+
   it('retries only the save when the photo was read but could not be saved', async () => {
     parseFoodFromPhoto.mockResolvedValue(read('Rice bowl', 0.9))
     saveDietLog.mockResolvedValueOnce({ success: false, error: 'DB_INSERT_FAILED' })

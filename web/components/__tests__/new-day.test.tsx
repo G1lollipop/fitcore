@@ -22,7 +22,7 @@ const MORNING = '2026-12-22T14:00:00Z' // 08:00 on Tuesday
 
 const { server, reads, toast } = vi.hoisted(() => ({
   toast: vi.fn(),
-  server: { down: false, planDown: false, noDay: false, sameName: false, ahead: false, meals: {} as Record<string, unknown[]> },
+  server: { down: false, planDown: false, noDay: false, noPlan: false, sameName: false, ahead: false, meals: {} as Record<string, unknown[]> },
   reads: [] as string[],
 }))
 const goals = { calories: 2000, protein: 150, carbs: 200, fat: 70 }
@@ -41,12 +41,12 @@ function dashboard(date = getTodayDate()): DashboardData {
       diet_logs,
       workout_logs: [],
     },
-    todayWorkout: {
+    todayWorkout: server.noPlan ? null : {
       plan: { id: 'plan-1', name: 'My plan' },
       todayDay: { id: 'd', name, isRestDay: false },
       exercises: [{ id: 'e', text: '', exerciseName: exercise.name, sets: 3, repsMin: 8, repsMax: 10, weight: 60 }],
     },
-    currentPlan: {
+    currentPlan: server.noPlan ? null : {
       id: 'plan-1', name: 'My plan', description: null,
       structure: { days: Array.from({ length: 7 }, () => ({ name, rest_day: false, exercises: [exercise] })) },
     },
@@ -67,7 +67,7 @@ vi.mock('@/app/actions/dashboard', () => ({
     if (server.down) throw new Error('offline')
     // The server's clock may pass midnight before the device's does.
     const data = dashboard(server.ahead ? TUESDAY : undefined)
-    if (server.noDay) return { ...data, todayWorkout: { ...data.todayWorkout, todayDay: null, exercises: [] } }
+    if (server.noDay) return { ...data, todayWorkout: { ...data.todayWorkout!, todayDay: null, exercises: [] } }
     return server.planDown ? { ...data, failed: ['plan'], todayWorkout: null, currentPlan: null } : data
   },
 }))
@@ -142,6 +142,7 @@ beforeEach(() => {
   server.down = false
   server.planDown = false
   server.noDay = false
+  server.noPlan = false
   server.sameName = false
   server.ahead = false
   server.meals = {
@@ -284,6 +285,18 @@ describe('a workout in progress at midnight', () => {
     await act(async () => {})
     expect(screen.getByRole('heading', { name: 'Push exercise' })).toBeInTheDocument()
     expect(screen.getByText(/62\.5\s*kg/)).toBeInTheDocument()
+  })
+
+  it('moves along to the new day when its plan was deleted', async () => {
+    const { requestId } = startWorkout()
+    server.noPlan = true
+    const user = await openApp()
+    at(MORNING)
+    await returnToPage()
+    await waitFor(() => expect(eaten()).toHaveTextContent('300'))
+    expect(draft(TUESDAY)?.requestId).toBe(requestId)
+    await user.click(resume())
+    expect(await screen.findByText(/62\.5\s*kg/)).toBeInTheDocument()
   })
 
   const resume = () => screen.getByRole('button', { name: new RegExp(en.training.mode.inProgress) })

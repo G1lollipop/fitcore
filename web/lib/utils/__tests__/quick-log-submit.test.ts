@@ -57,10 +57,10 @@ describe('quickLogItemsToRows', () => {
 
 describe('summarizeQuickLogItems', () => {
   it('formats food, workout, and mixed summaries without a Logged prefix', () => {
-    expect(summarizeQuickLogItems([sampleItems[0], sampleItems[1]], en)).toBe('2 food (+270 kcal)')
-    expect(summarizeQuickLogItems([sampleItems[2]], en)).toBe('1 workouts (−110 kcal)')
+    expect(summarizeQuickLogItems([sampleItems[0], sampleItems[1]], en)).toBe('2 foods (+270 kcal)')
+    expect(summarizeQuickLogItems([sampleItems[2]], en)).toBe('1 workout (−110 kcal)')
     expect(summarizeQuickLogItems(sampleItems, en)).toBe(
-      '2 food (+270 kcal) · 1 workouts (−110 kcal)'
+      '2 foods (+270 kcal) · 1 workout (−110 kcal)'
     )
     expect(summarizeQuickLogItems([], en)).toBe('')
   })

@@ -202,7 +202,7 @@ export function SetLogger({
               <span className="min-w-0 flex-1 text-base font-bold text-foreground">
                 {set.weightKg != null && `${set.weightKg}kg`}
                 {set.weightKg != null && set.reps != null && ' × '}
-                {set.reps != null && `${set.reps} reps`}
+                {set.reps != null && `${set.reps} ${set.reps === 1 ? 'rep' : 'reps'}`}
               </span>
               {bestSets?.has(set.setNumber) ? (
                 <span className="shrink-0 text-sm font-bold text-foreground">

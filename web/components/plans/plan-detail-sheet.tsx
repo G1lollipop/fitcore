@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronDown, Loader2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   Sheet,
   SheetBody,
@@ -107,6 +107,7 @@ export function PlanDetailSheet({
   const [instruction, setInstruction] = useState('')
   const [adjusting, setAdjusting] = useState(false)
   const [aiOpen, setAiOpen] = useState(false)
+  const adjustFailure = useRef<ReturnType<typeof toast> | null>(null)
   const [openDay, setOpenDay] = useState<number | null>(null)
   const drag = useDragReorder<string>()
 
@@ -199,6 +200,8 @@ export function PlanDetailSheet({
       days: rowsToStructure(localPreview ? days : original, 'null').days,
     }
     setAdjusting(true)
+    // Its words would otherwise still be up beside the preview that worked.
+    adjustFailure.current?.dismiss()
     try {
       const res = await settle(
         previewWorkoutPlan({ instruction: text, current: { ...localPreview, ...current, planId: plan.id } })
@@ -215,9 +218,8 @@ export function PlanDetailSheet({
         setLocalPreview({ ...next, id: localPreview?.id ?? next.id })
         setInstruction('')
         setAiOpen(false)
-        toast({ title: t.plans.detail.previewGenerated })
       } else {
-        toast({
+        adjustFailure.current = toast({
           variant: 'destructive',
           title: t.plans.detail.aiFailed,
           description: tError(t, res.error),
@@ -263,9 +265,14 @@ export function PlanDetailSheet({
         </SheetHeader>
 
         <SheetBody className="px-5 pb-6">
+          {/* Not a toast, which would cover the title or Apply. Always there, since a
+              screen reader only announces what changes in it. */}
+          <p role="status" className={cn('text-[15px] font-bold', changes && 'pt-4')}>
+            {changes && (adjusting ? t.plans.detail.aiAdjusting : t.plans.detail.previewGenerated)}
+          </p>
           {changes && (
-            <div className="pt-4 text-[15px]">
-              <p className="font-bold">{t.planAdjust.summary(changedDays)}</p>
+            <div className="text-[15px]">
+              <p>{t.planAdjust.summary(changedDays)}</p>
               {newName && <p className="wrap-anywhere">{t.planAdjust.newName(newName)}</p>}
               <p className="text-muted-foreground">{t.planAdjust.weightNote}</p>
             </div>

@@ -170,7 +170,7 @@ describe('Quick Log feedback, placeholder lifecycle, and telemetry', () => {
     })
 
     await waitFor(() =>
-      expect(screen.getByText('Logged · 1 food (+165 kcal) · 1 workouts (−200 kcal)')).toBeInTheDocument()
+      expect(screen.getByText('Logged · 1 food (+165 kcal) · 1 workout (−200 kcal)')).toBeInTheDocument()
     )
     expect(dayDietLogs().some((l) => l.pending)).toBe(false)
     expect(dayDietLogs().map((l) => l.id)).toEqual(['f1'])
@@ -273,7 +273,7 @@ describe('Quick Log feedback, placeholder lifecycle, and telemetry', () => {
     await waitFor(() => expect(mocks.dismiss).toHaveBeenCalledTimes(1))
     expect(mocks.toast).toHaveBeenLastCalledWith({
       title: text.logged,
-      description: '1 food (+165 kcal) · 1 workouts (−200 kcal)',
+      description: '1 food (+165 kcal) · 1 workout (−200 kcal)',
     })
     expect(dashboardToday()?.total_calories).toBe(165)
     expect(onLogged).toHaveBeenCalledTimes(1)
