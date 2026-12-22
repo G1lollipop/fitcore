@@ -154,9 +154,9 @@ describe('adjusting the current plan', () => {
   })
 
   it.each([
-    ['cannot be read', () => (h.failPlanRead = true), ActionError.PLAN_READ_FAILED],
-    ['is gone', () => (h.plans = []), ActionError.PLAN_NOT_FOUND],
-    ["is someone else's", () => (h.userId = 'user-2'), ActionError.PLAN_NOT_FOUND],
+    ['cannot be read', () => { h.failPlanRead = true }, ActionError.PLAN_READ_FAILED],
+    ['is gone', () => { h.plans = [] }, ActionError.PLAN_NOT_FOUND],
+    ["is someone else's", () => { h.userId = 'user-2' }, ActionError.PLAN_NOT_FOUND],
   ])('does not make up a new plan when the current one %s', async (_what, setUp, error) => {
     setUp()
     await expect(adjust()).resolves.toEqual({ success: false, error })
