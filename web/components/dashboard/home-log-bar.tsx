@@ -304,7 +304,7 @@ export function HomeLogBar({
   const example = t.dashboard.firstStep.example(nowMinutes)
 
   const iconButton =
-    'inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary max-[359px]:w-9'
+    'inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary active:bg-accent active:opacity-100 active:duration-0 max-[359px]:w-9'
 
   return (
     <section className={cn('flex flex-col gap-1', className)}>

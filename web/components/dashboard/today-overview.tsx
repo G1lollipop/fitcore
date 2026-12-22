@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
@@ -90,6 +91,8 @@ export function TodayOverview({
   const entries = mergeEntries([...pending, ...dietLogs], workoutLogs).filter(
     ({ log }) => !resultIds.has(log.id)
   )
+  // Everything the page did not open with was logged since.
+  const [openedWith] = useState(() => new Set(entries.map(({ log }) => log.id)))
   const kcal = dietLogs.reduce((sum, log) => sum + log.calories, 0)
 
   return (
@@ -102,6 +105,7 @@ export function TodayOverview({
             minutes: minutesOfDay(logged_at),
           }))}
           goal={kcalGoal ?? 0}
+          moves
         />
         <div className="mt-3 short-phone:mt-2 md:mt-5">
           <TodayMetrics {...macros} />
@@ -138,7 +142,8 @@ export function TodayOverview({
           so the page itself stays one screen. */}
       <div
         className={cn(
-          'relative max-md:flex-1 max-md:basis-0 max-md:overflow-y-auto max-md:overscroll-contain',
+          // The padding is room for the rows' tint.
+          'relative -mx-2 px-2 max-md:flex-1 max-md:basis-0 max-md:overflow-y-auto max-md:overscroll-contain',
           entries.length > 0 ? 'max-md:min-h-22' : 'max-md:min-h-11'
         )}
       >
@@ -152,6 +157,7 @@ export function TodayOverview({
               key={entry.log.id}
               entry={entry}
               marked={markedIds.has(entry.log.id)}
+              settle={!openedWith.has(entry.log.id)}
               onEdit={onEdit}
             />
           ))
