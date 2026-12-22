@@ -1,11 +1,14 @@
 /// <reference types="@testing-library/jest-dom" />
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, screen, fireEvent, waitFor } from '@testing-library/react'
 import { TrainingMode } from '@/components/training/training-mode'
 import type { PlanDay } from '@/lib/plans/types'
+import { renderWithQueries as render } from './render-with-queries'
 import { saveTrainingSession, createTrainingSession, logSet } from '@/lib/training/session-state'
 import { finishTrainingSession } from '@/app/actions/training'
 import { getTodayDate } from '@/lib/utils/date'
+
+vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn(async () => []) }))
 
 vi.mock('@/app/actions/training', () => ({
   // By default the server stores whatever snapshot it is sent.
@@ -60,7 +63,9 @@ vi.mock('@/lib/i18n/provider', async () => {
   const { en } = await import('@/lib/i18n/dictionaries/en')
   return {
     useT: () => ({
+      common: en.common,
       resilience: en.resilience,
+      trainingHistory: en.trainingHistory,
       training: {
         mode: {
           back: 'Back',

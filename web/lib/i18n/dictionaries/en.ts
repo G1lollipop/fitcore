@@ -107,6 +107,19 @@ export const en = {
     backToToday: 'Back to Today',
   },
 
+  /** Earlier workouts, shown while training and in Record. */
+  trainingHistory: {
+    lastTime: (day: string) => `Last time, ${day}:`,
+    earlierToday: 'earlier today',
+    loadFailed: 'Could not load your last sets.',
+    bestYet: 'Best yet',
+    planWeight: (weight: number) => `at ${weight}kg`,
+    openAria: (name: string) => `Open ${name}`,
+    noSets: 'No single sets were recorded for this workout.',
+    setsFailed: 'Could not load the sets.',
+    editWorkout: 'Edit workout',
+  },
+
   theme: {
     toggle: 'Toggle theme',
     toLight: 'Switch to light',

@@ -27,11 +27,13 @@ interface EntryRowProps {
   /** Adds the macros or the duration under the name. */
   detailed?: boolean
   className?: string
+  /** What a tap does, for screen readers. Default: edits the entry. */
+  actionLabel?: string
   onEdit: (entry: DayEntry) => void
 }
 
-/** One logged line: time, name, calories. The whole row opens the editor. */
-export function EntryRow({ entry, marked = false, detailed = false, className, onEdit }: EntryRowProps) {
+/** One logged line: time, name, calories. The whole row is one button. */
+export function EntryRow({ entry, marked = false, detailed = false, className, actionLabel, onEdit }: EntryRowProps) {
   const t = useT()
   const { log } = entry
   const name = entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name
@@ -75,7 +77,7 @@ export function EntryRow({ entry, marked = false, detailed = false, className, o
         className
       )}
     >
-      <span className="sr-only">{t.nutrition.editAria(name)}: </span>
+      <span className="sr-only">{actionLabel ?? t.nutrition.editAria(name)}: </span>
       {time}
       <span className="min-w-0 flex-1">
         <span className={cn('block truncate text-[15px]', detailed && 'font-bold')}>{name}</span>

@@ -4,6 +4,8 @@
 import { Minus, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
+import { useT } from '@/lib/i18n/provider'
+import type { SetValues } from '@/lib/metrics/training-history'
 import type { CompletedSet } from '@/lib/training/session-state'
 
 interface SetLoggerProps {
@@ -13,7 +15,11 @@ interface SetLoggerProps {
   targetWeight?: number | null
   targetRepsMin?: number | null
   targetRepsMax?: number | null
+  /** The first set of the last workout with this exercise. May arrive late. */
+  lastTime?: SetValues | null
   completedSets: CompletedSet[]
+  /** Numbers of the finished sets that beat everything before them. */
+  bestSets?: ReadonlySet<number>
   /** Offer one more set after the planned ones are done. */
   adding: boolean
   onAdd: () => void
@@ -102,8 +108,14 @@ function SetForm({
   initialReps?: number | null
   onConfirm: (weightKg: number | null, reps: number | null) => void
 }) {
-  const [weight, setWeight] = useState(initialWeight?.toString() ?? '')
-  const [reps, setReps] = useState(initialReps?.toString() ?? '')
+  // The suggested values can still change while last time's sets are being read.
+  // From the first touch the form is the user's, and nothing replaces it.
+  const [own, setOwn] = useState<{ weight: string; reps: string } | null>(null)
+  const values = own ?? {
+    weight: initialWeight?.toString() ?? '',
+    reps: initialReps?.toString() ?? '',
+  }
+  const { weight, reps } = values
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -117,6 +129,9 @@ function SetForm({
     <form
       id={formId}
       onSubmit={handleSubmit}
+      onFocus={(e) => {
+        if (e.target instanceof HTMLInputElement) setOwn(values)
+      }}
       data-set-number={setNumber}
       className="mt-3 rounded-2xl border-2 border-foreground bg-card p-4"
     >
@@ -131,7 +146,7 @@ function SetForm({
           step={2.5}
           inputMode="decimal"
           value={weight}
-          onChange={setWeight}
+          onChange={(next) => setOwn({ ...values, weight: next })}
         />
         <Stepper
           label={`Set ${setNumber} reps`}
@@ -139,7 +154,7 @@ function SetForm({
           step={1}
           inputMode="numeric"
           value={reps}
-          onChange={setReps}
+          onChange={(next) => setOwn({ ...values, reps: next })}
         />
       </div>
     </form>
@@ -153,14 +168,29 @@ export function SetLogger({
   targetWeight,
   targetRepsMin,
   targetRepsMax,
+  lastTime,
   completedSets,
+  bestSets,
   adding,
   onAdd,
   onLogSet,
   onRemoveSet,
 }: SetLoggerProps) {
+  const t = useT()
   const next = completedSets.length + 1
+  // What was just lifted is the best guess for the next set, then what was
+  // lifted last time, then the plan.
   const last = completedSets.at(-1)
+  // Weight and reps belong together: when last time was without a weight and the
+  // plan has one, last time's reps say nothing about it.
+  const start = lastTime?.weightKg == null && targetWeight != null ? null : lastTime
+  const firstWeight = start?.weightKg ?? targetWeight
+  const reps = repsLabel(targetRepsMin, targetRepsMax)
+  // The plan's own weight is still worth seeing when last time's takes its place.
+  const planWeight =
+    !last && targetWeight != null && firstWeight !== targetWeight
+      ? t.trainingHistory.planWeight(targetWeight)
+      : null
 
   return (
     <div>
@@ -174,7 +204,13 @@ export function SetLogger({
                 {set.weightKg != null && set.reps != null && ' × '}
                 {set.reps != null && `${set.reps} reps`}
               </span>
-              <span className="shrink-0 text-sm text-muted-foreground">done</span>
+              {bestSets?.has(set.setNumber) ? (
+                <span className="shrink-0 text-sm font-bold text-foreground">
+                  {t.trainingHistory.bestYet}
+                </span>
+              ) : (
+                <span className="shrink-0 text-sm text-muted-foreground">done</span>
+              )}
               <button
                 type="button"
                 onClick={() => onRemoveSet(set.setNumber)}
@@ -195,10 +231,9 @@ export function SetLogger({
           formId={formId}
           setNumber={next}
           targetSets={targetSets}
-          aim={repsLabel(targetRepsMin, targetRepsMax)}
-          // What was just lifted is the best guess for the next set.
-          initialWeight={last ? last.weightKg : targetWeight}
-          initialReps={last?.reps ?? targetRepsMin}
+          aim={[reps, planWeight].filter(Boolean).join(' ') || null}
+          initialWeight={last ? last.weightKg : firstWeight}
+          initialReps={(last ?? start)?.reps ?? targetRepsMin}
           onConfirm={(weightKg, reps) => onLogSet(next, weightKg, reps)}
         />
       ) : (

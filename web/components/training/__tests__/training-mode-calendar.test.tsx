@@ -1,8 +1,9 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { TrainingMode } from '@/components/training/training-mode'
 import type { PlanDay } from '@/lib/plans/types'
+import { renderWithQueries as render } from './render-with-queries'
 import {
   buildTrainingSessionKey,
   createTrainingSession,
@@ -14,6 +15,8 @@ import { finishTrainingSession } from '@/app/actions/training'
 // Unlike training-mode.test.tsx, the app calendar is not mocked here: the date
 // a draft is stored under comes from the real America/Chicago calendar at a
 // faked instant, so these tests pin how drafts follow the app's day.
+
+vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn(async () => []) }))
 
 vi.mock('@/app/actions/training', () => ({
   finishTrainingSession: vi.fn(async (input: { revision: number }) => ({
@@ -31,7 +34,9 @@ vi.mock('@/lib/i18n/provider', async () => {
   const { en } = await import('@/lib/i18n/dictionaries/en')
   return {
     useT: () => ({
+      common: en.common,
       resilience: en.resilience,
+      trainingHistory: en.trainingHistory,
       training: {
         mode: {
           back: 'Back',
