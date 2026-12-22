@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
 import { Field } from '@/components/ui/field'
 import { useToast } from '@/hooks/use-toast'
+import { pendingSave } from '@/lib/utils/pending-saves'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { updateDietLog } from '@/app/actions/updateDietLog'
@@ -169,6 +170,8 @@ export function DietLogEditDialog({
     // Edit mode.
     if (!log) return
     setSaving(true)
+    // What was typed here must land last.
+    await pendingSave(log.id)
     const next: DietLogItem = {
       id: log.id,
       logged_at: log.logged_at,
@@ -201,7 +204,8 @@ export function DietLogEditDialog({
         elapsed_ms: elapsedLoggingMs(editStartedAtRef.current ?? performance.now()),
       })
     }
-    onSuccess?.()
+    // The edited row too, so callers show it before the next read returns.
+    onSuccess?.(next)
     toast({
       title: t.logForm.edit.updated,
       description: `${next.food_name} · ${next.calories} kcal`,

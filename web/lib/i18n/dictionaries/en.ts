@@ -287,6 +287,28 @@ export const en = {
       done: 'Looks right',
       undoFailed: 'Could not undo everything',
     },
+    /** A saved meal photo, in the same panel as a typed line. */
+    photoResult: {
+      fromPhoto: 'From your photo',
+      fromLabel: 'Read from the printed label',
+      photoAlt: 'Your meal',
+      notAbout: 'Not about this meal?',
+      notAboutAria: 'Not about this meal? Put the text back in the log bar',
+      barNotEmpty: 'The log bar already has text',
+      barNotEmptyDesc: 'Log or clear it first, then try again.',
+      parts: 'What the AI saw',
+      partHint: (foods: number) => `${foods} foods. Tap one to change how much you had.`,
+      wholeHint: 'How much did you have?',
+      portionOf: (name: string) => `Portion of ${name}`,
+      portions: { 0.5: '½', 1: '1', 1.5: '1½', 2: '2' } as Record<number, string>,
+      portionAria: (n: number) => (n === 1 ? '1 portion, as in the photo' : `${n} portions`),
+      remove: 'Remove',
+      removeAria: (name: string) => `Remove ${name}`,
+      putBack: 'Put back',
+      putBackAria: (name: string) => `Put ${name} back`,
+      saveFailed: 'Could not save the change',
+      saveFailedDesc: 'The entry is back to its last saved values.',
+    },
   },
 
   nutrition: {
@@ -512,13 +534,9 @@ export const en = {
       retryAlt: 'Try the same photo again',
       logged: 'Logged',
       loggedDesc: (name: string, kcal: number) => `${name} · ${kcal} kcal`,
-      adjust: 'Adjust',
-      adjustAlt: 'Adjust the result',
       saveFailed: 'Save failed',
       processFailed: 'Processing failed',
-      adjustTitle: 'Adjust the result',
       confirmReviewTitle: 'Confirm the result',
-      adjustedDesc: 'Auto-saved — your changes will replace the original entry.',
       lowConfDesc: 'AI confidence is low; please review and adjust before saving.',
       foodName: 'Food name',
       calories: 'Calories (kcal)',
@@ -526,10 +544,22 @@ export const en = {
       carbs: 'Carbs (g)',
       fat: 'Fat (g)',
       cancel: 'Cancel',
-      updateRecord: 'Update entry',
       saveToToday: 'Save to today',
-      updateFailed: 'Update failed',
-      updated: 'Updated',
+      /** The text in the log bar goes with the photo. */
+      note: {
+        camera: 'Add meal photo',
+        cameraWithNote: 'Add meal photo, with your text as its note',
+        hint: 'The camera sends this text along with your photo.',
+        inUse: 'Sent with your photo. Clears once it is saved.',
+        partlyInUse: 'Your new words are not with the photo being read.',
+      },
+      /** Why numbers have to be checked before they are saved. */
+      check: {
+        reason: (problems: readonly string[]) =>
+          problems.includes('mismatch')
+            ? 'The calories do not match the protein, carbs and fat. Check them before saving.'
+            : `The AI gave no believable number for ${problems.join(', ')}. Check before saving.`,
+      },
     },
   },
 

@@ -19,7 +19,7 @@ import { settle } from '@/lib/utils/settle'
 import { useToast } from '@/hooks/use-toast'
 import { WorkoutDetailSheet } from './workout-detail-sheet'
 import type { NutritionDayData } from '@/app/actions/history'
-import type { WorkoutLogItem } from '@/app/actions/types'
+import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 
 interface DayTimelineProps {
   /** The day shown, as the `YYYY-MM-DD` the logs are stored under. */
@@ -68,8 +68,8 @@ export function DayTimeline({
 
   // The parent decides what to read again. `patched`: this day's caches already
   // hold the result.
-  const handleChanged = (kind: DayChange['kind'], patched: boolean) => {
-    if (onChange) onChange({ date: dateStr, kind, patched })
+  const handleChanged = (kind: DayChange['kind'], patched: boolean, food?: DietLogItem) => {
+    if (onChange) onChange({ date: dateStr, kind, patched, food })
     else history.invalidateDate(dateStr)
   }
 
@@ -78,10 +78,10 @@ export function DayTimeline({
     [dietData, workoutLogs]
   )
 
-  const handleEdited = () => {
+  const handleEdited = (saved?: DietLogItem | WorkoutLogItem) => {
     if (!editing) return
     onChecked?.(editing.log.id)
-    handleChanged(editing.kind, false)
+    handleChanged(editing.kind, false, saved && 'food_name' in saved ? saved : undefined)
   }
 
   const handleDelete = (entry: DayEntry) => {

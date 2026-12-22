@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Camera, Check, CornerDownLeft, Loader2, Mic, PencilLine, RotateCcw } from 'lucide-react'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
@@ -10,6 +10,7 @@ import { useFrequentFoods } from '@/lib/queries/frequent-foods'
 import { useMealPhoto } from '@/components/log-form/meal-photo-context'
 import { FrequentFoods } from '@/components/dashboard/frequent-foods'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
+import { withoutNote } from '@/lib/utils/photo-note'
 import { getTodayDate } from '@/lib/utils/date'
 import { useSpeechInput } from '@/hooks/use-speech-input'
 import type { QuickLogContextValue } from '@/hooks/use-quick-log'
@@ -74,7 +75,8 @@ export function HomeLogBar({
   const t = useT()
   const { applyQuickLogItems, applyDietLog } = useDashboardActions()
   const history = useHistoryActions()
-  const { openPicker } = useMealPhoto()
+  const { openPicker, notesInUse } = useMealPhoto()
+  const noteHintId = useId()
   const { foods: frequent, loading: frequentLoading } = useFrequentFoods(userId)
   const inputRef = useRef<HTMLInputElement>(null)
   const speechBaseRef = useRef('')
@@ -243,10 +245,38 @@ export function HomeLogBar({
     inputRef.current?.focus()
   }
 
+  // Words already sent with a photo being read go neither with another photo
+  // nor through Enter: they would be logged a second time.
+  const unsent = [...notesInUse].reduce((rest, note) => withoutNote(rest, note) ?? rest, text).trim()
+  const partlySent = unsent !== text.trim()
+  const submitText = () => {
+    if (!unsent) return
+    submit(unsent)
+    // The photo may still fail, so its words stay.
+    if (partlySent) setDraft({ text: withoutNote(text, unsent) ?? '' })
+  }
+
+  // The note is what the user saw when tapping, not what is here once a photo is picked.
+  const openCamera = () =>
+    openPicker({
+      note: unsent,
+      onUsed: () =>
+        setDraft((current) => {
+          const rest = withoutNote(current.text, unsent)
+          return rest === null ? current : { text: rest }
+        }),
+      putBack: (focus) => {
+        if (inputRef.current?.value.trim()) return false
+        setDraft({ text: unsent })
+        if (focus) inputRef.current?.focus()
+        return true
+      },
+    })
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      submit(text)
+      submitText()
     }
   }
 
@@ -275,7 +305,7 @@ export function HomeLogBar({
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          submit(text)
+          submitText()
         }}
         className="flex h-14 items-center gap-0.5 rounded-2xl border-2 border-foreground bg-card pr-1.5 pl-3.5 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/25"
       >
@@ -289,6 +319,7 @@ export function HomeLogBar({
             speech.listening ? t.logForm.quick.micListening : t.logForm.quick.homeSubtitle
           }
           aria-label={t.logForm.quick.homeTitle}
+          aria-describedby={text.trim() ? noteHintId : undefined}
           enterKeyHint="send"
           className="h-full min-w-0 flex-1 bg-transparent text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground md:text-[17px]"
         />
@@ -303,9 +334,9 @@ export function HomeLogBar({
         </button>
         <button
           type="button"
-          onClick={openPicker}
-          aria-label="Add meal photo"
-          title="Add meal photo"
+          onClick={openCamera}
+          aria-label={unsent ? t.logForm.photo.note.cameraWithNote : t.logForm.photo.note.camera}
+          title={unsent ? t.logForm.photo.note.cameraWithNote : t.logForm.photo.note.camera}
           className={iconButton}
         >
           <Camera size={21} />
@@ -327,14 +358,25 @@ export function HomeLogBar({
         {text.trim() && (
           <button
             type="submit"
+            disabled={!unsent}
             aria-label={t.logForm.quick.submit}
-            className="ml-0.5 inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85 md:px-4"
+            className="ml-0.5 inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50 md:px-4"
           >
             <CornerDownLeft size={18} className="md:hidden" />
             <span className="max-md:hidden">{t.logForm.quick.submit}</span>
           </button>
         )}
       </form>
+
+      {text.trim() && (
+        <p id={noteHintId} role="status" className="px-1 text-[13px] text-muted-foreground">
+          {!unsent
+            ? t.logForm.photo.note.inUse
+            : partlySent
+              ? t.logForm.photo.note.partlyInUse
+              : t.logForm.photo.note.hint}
+        </p>
+      )}
 
       {/* Its own row, so a message or an entry still being parsed never takes it away. */}
       {userId && frequent.length > 0 && (

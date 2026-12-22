@@ -19,7 +19,8 @@ import { settle } from '@/lib/utils/settle'
 interface MealTimelineProps {
   logs: DietLogItem[]
   userId?: string
-  onChange?: () => void
+  /** An entry was deleted, or edited: then `saved` is the entry as it is now. */
+  onChange?: (saved?: DietLogItem) => void
   className?: string
 }
 

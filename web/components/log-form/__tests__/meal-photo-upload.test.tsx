@@ -2,6 +2,7 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ParsedMealPhoto } from '@/app/actions/parseFoodFromPhoto'
+import { CoachProvider } from '@/components/ai-chat/coach-context'
 import { Toaster } from '@/components/ui/toaster'
 import { toast, useToast } from '@/hooks/use-toast'
 import { en } from '@/lib/i18n/dictionaries/en'
@@ -14,7 +15,6 @@ const { parseFoodFromPhoto, saveDietLog } = vi.hoisted(() => ({
 }))
 vi.mock('@/app/actions/parseFoodFromPhoto', () => ({ parseFoodFromPhoto }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
 vi.mock('@/lib/analytics/logging-events', () => ({
   trackLoggingEvent: vi.fn(),
   elapsedLoggingMs: () => 0,
@@ -31,6 +31,9 @@ const meal = (food_name: string, confidence: number): ParsedMealPhoto => ({
   fat: 15,
   logged_at: '2026-07-08T18:00:00.000Z',
   confidence,
+  parts: [{ name: food_name, calories: 520, protein: 30, carbs: 50, fat: 15 }],
+  fromLabel: false,
+  problems: [],
 })
 const read = (food: string, confidence: number) => ({ success: true, data: meal(food, confidence) })
 
@@ -43,10 +46,12 @@ function pendingAnswer() {
 
 function Page() {
   return (
-    <MealPhotoProvider>
-      <MealPhotoUpload userId="user-1" />
-      <Toaster />
-    </MealPhotoProvider>
+    <CoachProvider>
+      <MealPhotoProvider>
+        <MealPhotoUpload userId="user-1" />
+        <Toaster />
+      </MealPhotoProvider>
+    </CoachProvider>
   )
 }
 
@@ -185,6 +190,34 @@ describe('logging a meal photo', () => {
     await pick()
     expect(await screen.findByText(text.recognizeFailed)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: text.retry })).not.toBeInTheDocument()
+  })
+
+  it('reads a photo as soon as it is picked, and shows it until there is an answer', async () => {
+    const answer = pendingAnswer()
+    const { pick } = open()
+    await pick()
+    await waitFor(() => expect(parseFoodFromPhoto).toHaveBeenCalledTimes(1))
+    expect(screen.getByAltText(en.dashboard.photoResult.photoAlt)).toBeInTheDocument()
+    expect((parseFoodFromPhoto.mock.calls[0]![0] as FormData).has('caption')).toBe(false)
+    await answer(read('Rice bowl', 0.9))
+    await waitFor(() => expect(screen.queryByText(text.recognizing)).not.toBeInTheDocument())
+  })
+
+  it.each([
+    [['mismatch'] as const, 'do not match'],
+    [['calories', 'fat'] as const, 'calories, fat'],
+  ])('asks before saving when the numbers are not believable (%s), however sure the AI is', async (problems, reason) => {
+    parseFoodFromPhoto.mockResolvedValue({
+      success: true,
+      data: { ...meal('Rice bowl', 0.95), problems: [...problems] },
+    })
+    const { user, pick } = open()
+    await pick()
+    expect(await foodName()).toHaveValue('Rice bowl')
+    expect(screen.getByText(new RegExp(reason))).toBeInTheDocument()
+    expect(saveDietLog).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: text.saveToToday }))
+    await waitFor(() => expect(saveDietLog).toHaveBeenCalledTimes(1))
   })
 
   it('lets a phone offer its photo library, not only the camera', () => {
