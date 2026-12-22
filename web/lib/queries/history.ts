@@ -5,7 +5,6 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import type { NutritionDayData } from '@/app/actions/history'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
-import { DEFAULT_NUTRITION_GOALS } from '@/lib/metrics/goals'
 import { quickLogItemsToRows } from './quick-log-rows'
 
 /**
@@ -48,7 +47,7 @@ function patchNutrition(
   fn: (logs: DietLogItem[]) => DietLogItem[]
 ) {
   qc.setQueryData<NutritionDayData>(nutritionKey(dateStr), (old) => ({
-    goals: old?.goals ?? { ...DEFAULT_NUTRITION_GOALS },
+    goals: old?.goals ?? null,
     dietLogs: fn(old?.dietLogs ?? []),
   }))
   patchRanges<NutritionDayData>(qc, nutritionRangeKey, dateStr, (day) => ({

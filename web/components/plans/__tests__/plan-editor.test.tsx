@@ -87,7 +87,7 @@ describe('PlanEditor characterization', () => {
     const user = userEvent.setup({ delay: null })
     render(<PlanEditor open onOpenChange={vi.fn()} onCreated={vi.fn()} />)
 
-    // Toggle Mon off (clears exercises) then back on (adds one blank row).
+    // Toggle Mon off (hides its exercises) then back on (shows them again).
     const restCheckboxes = screen.getAllByRole('checkbox')
     await user.click(restCheckboxes[0]!)
     expect(screen.getAllByPlaceholderText(en.plans.detail.exercisePlaceholder)).toHaveLength(2)

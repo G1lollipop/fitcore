@@ -82,9 +82,14 @@ describe('editor-rows', () => {
     expect(removed[0]?.exercises.map((e) => e.name)).toEqual(['A'])
 
     const rested = rowEdits.toggleRest(removed, 0)
-    expect(rested[0]).toEqual({ name: 'Day 1', rest: true, exercises: [] })
-    const unrested = rowEdits.toggleRest(rested, 0)
-    expect(unrested[0]?.rest).toBe(false)
-    expect(unrested[0]?.exercises).toEqual([blankExerciseRow()])
+    // The exercises stay while Rest is ticked, but are not saved with a rest day.
+    expect(rested[0]).toEqual({ ...removed[0], rest: true })
+    expect(rowsToStructure(rested, 'null').days[0]).toEqual({ name: 'Day 1', rest_day: true, exercises: [] })
+    expect(rowsToStructure(rested, 'default').days[0]).toEqual({ name: 'Day 1', rest_day: true, exercises: [] })
+    expect(rowEdits.toggleRest(rested, 0)).toEqual(removed)
+
+    // A day that had none gets a blank row to start with.
+    const training = rowEdits.toggleRest(start, 1)
+    expect(training[1]).toMatchObject({ rest: false, exercises: [blankExerciseRow()] })
   })
 })

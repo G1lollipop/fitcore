@@ -19,8 +19,8 @@ import { cn } from '@/lib/utils'
 import { updatePlanStructure } from '@/app/actions/plans'
 import { getTodayDate, weekdayIndex } from '@/lib/utils/date'
 import { previewWorkoutPlan } from '@/app/actions/generatePlan'
-import { type PlanPreviewPayload } from '@/lib/plans/types'
-import { rowsToStructure, structureToRows } from '@/lib/plans/editor-rows'
+import type { PlanPreviewPayload, PlanStructure } from '@/lib/plans/types'
+import { rowsToStructure, structureToRows, type DayRow } from '@/lib/plans/editor-rows'
 import { ExerciseFields, PlanSheetFooter, RestToggle } from './plan-sheet-parts'
 import { useDragReorder, usePlanRows } from './use-plan-rows'
 
@@ -41,11 +41,14 @@ function todayWeekdayIndex(): number {
   return weekdayIndex(getTodayDate())
 }
 
+/** What saving these rows would write, to tell whether anything was changed. */
+const savedForm = (rows: DayRow[]) => JSON.stringify(rowsToStructure(rows, 'null'))
+
 interface PlanDetailSheetProps {
   plan?: DetailPlan | null
   onOpenChange: (open: boolean) => void
-  /** Fired after the plan structure is saved or AI-adjusted. */
-  onSaved: () => void
+  /** Fired with the new days after they are saved. */
+  onSaved: (structure: PlanStructure) => void
   /** Optional delete/replace affordance — when provided, a delete button shows. */
   onDelete?: () => void
   /** Whether a delete is in flight (disables the sheet + shows a spinner). */
@@ -120,16 +123,16 @@ export function PlanDetailSheet({
   // generated plan instead of the original one being edited. Previews are
   // told apart by object, since an adjusted plan often keeps its name.
   const sourceKey = localPreview ?? plan?.id ?? null
+  // Closing the sheet forgets the source, so the next opening starts from the
+  // plan as saved, not from changes that were dropped.
   const [seededKey, setSeededKey] = useState<PlanPreviewPayload | string | null>(null)
+  const [original, setOriginal] = useState<DayRow[]>([])
+  if (!sourceKey && seededKey) setSeededKey(null)
   if (sourceKey && sourceKey !== seededKey) {
     setSeededKey(sourceKey)
-    if (localPreview) {
-      setDays(structureToRows({ days: localPreview.days }))
-    } else if (plan) {
-      setDays(structureToRows(plan.structure))
-    } else {
-      setDays([])
-    }
+    const rows = structureToRows(localPreview ? { days: localPreview.days } : plan?.structure)
+    setDays(rows)
+    setOriginal(rows)
     setInstruction('')
     setAiOpen(false)
     setOpenDay(null)
@@ -138,14 +141,19 @@ export function PlanDetailSheet({
 
   const busy = saving || adjusting || deleting || confirming
 
+  /** True when nothing would be lost, or the user agrees to lose it. */
+  const mayDropChanges = () =>
+    savedForm(days) === savedForm(original) || confirm(t.plans.detail.unsavedConfirm)
+
   const handleSave = async () => {
     if (!plan) return
     setSaving(true)
     try {
-      const res = await updatePlanStructure(plan.id, rowsToStructure(days, 'null'))
+      const structure = rowsToStructure(days, 'null')
+      const res = await updatePlanStructure(plan.id, structure)
       if (res.success) {
         toast({ title: t.plans.detail.saved })
-        onSaved()
+        onSaved(structure)
         onOpenChange(false)
       } else {
         const err = (res as { error?: unknown }).error
@@ -162,7 +170,8 @@ export function PlanDetailSheet({
 
   const handleAdjust = async () => {
     const text = instruction.trim()
-    if (!text || busy) return
+    // The adjusted plan replaces what is on screen.
+    if (!text || busy || !mayDropChanges()) return
     setAdjusting(true)
     try {
       const res = await previewWorkoutPlan({ instruction: text })
@@ -214,7 +223,7 @@ export function PlanDetailSheet({
   const trainingDays = days.filter((d) => !d.rest).length
 
   return (
-    <Sheet open={plan != null || localPreview != null} onOpenChange={(next) => !busy && onOpenChange(next)}>
+    <Sheet open={plan != null || localPreview != null} onOpenChange={(next) => !busy && (next || mayDropChanges()) && onOpenChange(next)}>
       <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-lg">
         <SheetHeader className="border-b border-border px-5 py-4">
           <SheetTitle className="font-display text-2xl leading-tight font-extrabold wrap-anywhere">

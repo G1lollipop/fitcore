@@ -104,8 +104,8 @@ describe('Record keeps existing entries on their assigned dates', () => {
   })
 
   it('returns a single day by its stored date', async () => {
-    expect((await getNutritionByDate('2026-07-08')).dietLogs.map((log) => log.id)).toEqual(['food-1'])
-    expect((await getNutritionByDate('2026-07-07')).dietLogs).toEqual([])
+    expect((await getNutritionByDate('2026-07-08'))!.dietLogs.map((log) => log.id)).toEqual(['food-1'])
+    expect((await getNutritionByDate('2026-07-07'))!.dietLogs).toEqual([])
   })
 
   it('lists workouts under their stored date too', async () => {

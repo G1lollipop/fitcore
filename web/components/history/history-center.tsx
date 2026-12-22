@@ -4,16 +4,17 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
+import { LoadFailed } from '@/components/ui/load-failed'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useT } from '@/lib/i18n/provider'
 import { addDays, formatCalendarDate, getTodayDate, isDateStr, minutesOfDay } from '@/lib/utils/date'
-import { getNutritionRange, getWorkoutHistory } from '@/app/actions/history'
 import { DayLine } from '@/components/dashboard/day-line'
 import { TodayMetrics } from '@/components/dashboard/today-metrics'
 import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { dayHeadline, pastDayHeadline } from '@/lib/metrics/day-headline'
-import { DEFAULT_NUTRITION_GOALS } from '@/lib/metrics/goals'
+import type { NutritionGoals } from '@/lib/metrics/goals'
+import { readNutritionRange, readWorkoutRange } from '@/lib/queries/history-reads'
 import type { DayChange } from '@/lib/queries/log-changes'
 import { sumMacros } from '@/lib/metrics/macros'
 import { buildWeek } from '@/lib/metrics/week'
@@ -21,6 +22,9 @@ import { cn } from '@/lib/utils'
 import { DayTimeline } from './day-timeline'
 import { TrendCharts } from './trend-charts'
 import { WeekList, WeekStrip } from './week-strip'
+
+/** For targets that could not be read: the charts then draw no goal. */
+const NO_GOALS: NutritionGoals = { calories: 0, protein: 0, carbs: 0, fat: 0 }
 
 interface HistoryCenterProps {
   userId?: string
@@ -53,14 +57,14 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
 
   const nutritionQuery = useQuery({
     queryKey: ['nutrition', 'range', weekStart, todayStr],
-    queryFn: () => getNutritionRange(weekStart, todayStr),
+    queryFn: () => readNutritionRange(weekStart, todayStr),
     enabled: !!userId,
     staleTime: 5 * 60 * 1000,
   })
 
   const workoutQuery = useQuery({
     queryKey: ['workouts', 'range', weekStart, todayStr],
-    queryFn: () => getWorkoutHistory(weekStart, todayStr),
+    queryFn: () => readWorkoutRange(weekStart, todayStr),
     enabled: !!userId,
     staleTime: 5 * 60 * 1000,
   })
@@ -87,13 +91,13 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
   const outsideWeek = selectedStr < weekStart
   const dayNutritionQuery = useQuery({
     queryKey: ['nutrition', 'range', selectedStr, selectedStr],
-    queryFn: () => getNutritionRange(selectedStr, selectedStr),
+    queryFn: () => readNutritionRange(selectedStr, selectedStr),
     enabled: !!userId && outsideWeek,
     staleTime: 5 * 60 * 1000,
   })
   const dayWorkoutQuery = useQuery({
     queryKey: ['workouts', 'range', selectedStr, selectedStr],
-    queryFn: () => getWorkoutHistory(selectedStr, selectedStr),
+    queryFn: () => readWorkoutRange(selectedStr, selectedStr),
     enabled: !!userId && outsideWeek,
     staleTime: 5 * 60 * 1000,
   })
@@ -103,20 +107,30 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
   const dietData = foodSource.data?.[selectedStr]
   const workoutLogs = workoutSource.data?.[selectedStr]
   const loading = foodSource.isPending || workoutSource.isPending
-  // The actions answer a failed read with no day at all; a day without entries
-  // still comes back, empty.
+  // A failed read has no day at all; a day without entries is there, empty.
   const failed = !loading && (!dietData || !workoutLogs)
+  // Read before, but not again just now.
+  const stale = foodSource.isError || workoutSource.isError
+  const problem = stale
+    ? t.common.loadFailed.stale
+    : dietData && !dietData.goals
+      ? t.common.loadFailed.targets
+      : null
+  const readDayAgain = () => {
+    void foodSource.refetch()
+    void workoutSource.refetch()
+  }
 
   const foods = (dietData?.dietLogs ?? []).filter((log) => !log.pending)
-  const goals = dietData?.goals ?? DEFAULT_NUTRITION_GOALS
+  const goals = dietData?.goals ?? null
   const totals = sumMacros(foods)
   const workoutCount = workoutLogs?.length ?? 0
   const nowMinutes = useNowMinutes()
   const day = {
     calories: totals.calories,
-    calorieGoal: goals.calories,
+    calorieGoal: goals?.calories ?? 0,
     protein: totals.protein,
-    proteinGoal: goals.protein,
+    proteinGoal: goals?.protein ?? 0,
   }
   const headline = isToday
     ? dayHeadline({ ...day, entryCount: foods.length + workoutCount, nowMinutes })
@@ -126,8 +140,25 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
     () => buildWeek(todayStr, nutritionQuery.data, workoutQuery.data),
     [todayStr, nutritionQuery.data, workoutQuery.data]
   )
-  const weekGoals = nutritionQuery.data?.[todayStr]?.goals ?? DEFAULT_NUTRITION_GOALS
-  const strip = { week, goal: weekGoals.calories, selected: selectedStr, onSelect: setSelectedStr }
+  const weekGoals = nutritionQuery.data?.[todayStr]?.goals ?? NO_GOALS
+  const weekFailed =
+    (nutritionQuery.isError && !nutritionQuery.data) || (workoutQuery.isError && !workoutQuery.data)
+  const weekNotice = weekFailed && (
+    <LoadFailed
+      message={t.common.loadFailed.week}
+      onRetry={() => {
+        void nutritionQuery.refetch()
+        void workoutQuery.refetch()
+      }}
+    />
+  )
+  const strip = {
+    week,
+    unread: weekFailed,
+    goal: weekGoals.calories,
+    selected: selectedStr,
+    onSelect: setSelectedStr,
+  }
 
   const trendsButton = (className: string) => (
     <button
@@ -207,12 +238,9 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
               type="button"
               variant="outline"
               className="mt-3 h-11 md:h-11"
-              onClick={() => {
-                void foodSource.refetch()
-                void workoutSource.refetch()
-              }}
+              onClick={readDayAgain}
             >
-              {t.history.retry}
+              {t.common.tryAgain}
             </Button>
           </div>
         ) : (
@@ -220,6 +248,15 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
             <h1 className="font-display max-w-[17em] shrink-0 text-[1.65rem] leading-[1.08] font-extrabold text-balance text-foreground short-phone:text-[1.45rem] max-[359px]:text-[1.35rem] md:text-[2.75rem]">
               {headline}
             </h1>
+
+            {problem && (
+              <LoadFailed
+                message={problem}
+                onRetry={readDayAgain}
+                retrying={foodSource.isFetching || workoutSource.isFetching}
+                className="mt-3 shrink-0"
+              />
+            )}
 
             {foods.length > 0 && (
               <div className="mt-4 shrink-0 short-phone:mt-2 md:mt-8">
@@ -229,17 +266,17 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
                     calories,
                     minutes: minutesOfDay(logged_at),
                   }))}
-                  goal={goals.calories}
+                  goal={goals?.calories ?? 0}
                   closed={!isToday}
                 />
                 <div className="mt-3 short-phone:mt-2 md:mt-5">
                   <TodayMetrics
                     protein={totals.protein}
-                    proteinGoal={goals.protein}
+                    proteinGoal={goals ? goals.protein : null}
                     carbs={totals.carbs}
-                    carbsGoal={goals.carbs}
+                    carbsGoal={goals ? goals.carbs : null}
                     fat={totals.fat}
-                    fatGoal={goals.fat}
+                    fatGoal={goals ? goals.fat : null}
                   />
                 </div>
               </div>
@@ -264,6 +301,7 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
           <h2 className="text-lg font-extrabold">{t.history.last7Days}</h2>
           {trendsButton('flex')}
         </div>
+        {weekNotice}
         <WeekList {...strip} className="mt-2 border-b border-border" />
       </aside>
 
@@ -274,7 +312,7 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
             <SheetTitle className="font-display text-xl font-extrabold">{t.history.last7Days}</SheetTitle>
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-            <TrendCharts week={week} goals={weekGoals} />
+            {weekNotice || <TrendCharts week={week} goals={weekGoals} />}
           </div>
         </SheetContent>
       </Sheet>

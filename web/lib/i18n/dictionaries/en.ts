@@ -9,6 +9,17 @@ export const en = {
     cancel: 'Cancel',
     delete: 'Delete',
     kcal: 'kcal',
+    tryAgain: 'Try again',
+    /** A read that failed. Never shown for a day, plan or target that is really not there. */
+    loadFailed: {
+      today: 'Could not load today.',
+      todaySafe: 'What you logged is still saved.',
+      targets: 'Could not load your targets.',
+      plan: 'Could not load your plan.',
+      week: 'Could not load this week.',
+      meals: "Could not load today's meals.",
+      stale: 'Could not refresh. This may be out of date.',
+    },
   },
 
   auth: {
@@ -88,7 +99,6 @@ export const en = {
     addWorkout: 'Workout',
     empty: 'Nothing here yet. Add what you remember.',
     loadFailed: 'Could not load this day.',
-    retry: 'Try again',
   },
 
   nav: {
@@ -129,6 +139,8 @@ export const en = {
     saving: 'Saving…',
     saved: 'Settings saved',
     saveFailed: 'Failed to save settings',
+    targetsUnchanged: 'Your daily targets are still the old ones.',
+    updateTargets: 'Update targets',
     signOut: 'Sign out',
   },
 
@@ -291,6 +303,9 @@ export const en = {
       weightShort: 'kg',
       aiAdjustTrigger: 'Ask AI to adjust',
       dragToReorder: 'Drag to reorder',
+      moveUp: (name: string) => `Move ${name || 'exercise'} up`,
+      moveDown: (name: string) => `Move ${name || 'exercise'} down`,
+      unsavedConfirm: 'Discard your unsaved changes to this plan?',
       save: 'Save changes',
       saving: 'Saving…',
       saved: 'Plan updated',
@@ -385,10 +400,8 @@ export const en = {
       recognizing: 'Recognizing',
       recognizingDesc: 'AI is analyzing the photo…',
       recognizeFailed: 'Recognition failed',
-      confirmTitle: 'Confirm the result',
-      confirmDesc: (name: string, pct: number) => `${name} · confidence ${pct}%`,
-      review: 'Review',
-      reviewAlt: 'Review and save',
+      retry: 'Retry',
+      retryAlt: 'Try the same photo again',
       logged: 'Logged',
       loggedDesc: (name: string, kcal: number) => `${name} · ${kcal} kcal`,
       adjust: 'Adjust',

@@ -21,29 +21,36 @@ import { Check, Loader2 } from "lucide-react"
 const TOTAL_STEPS = 3
 
 interface OnboardingFormState {
-  gender: 'male' | 'female'
+  gender: OnboardingData["gender"] | null
   age: string
   height: string
   weight: string
-  activityLevel: 'sedentary' | 'light' | 'moderate' | 'heavy'
+  activityLevel: OnboardingData["activityLevel"] | null
 }
 
-const DEFAULT_FORM: OnboardingFormState = {
-  gender: 'male',
-  age: '25',
-  height: '170',
-  weight: '65',
-  activityLevel: 'moderate',
+/** Nothing is assumed: targets worked out from made-up details would be someone else's. */
+const EMPTY_FORM: OnboardingFormState = {
+  gender: null,
+  age: "",
+  height: "",
+  weight: "",
+  activityLevel: null,
 }
 
-function toOnboardingData(form: OnboardingFormState): OnboardingData {
-  return {
-    gender: form.gender,
-    age: Number(form.age),
-    height: Number(form.height),
-    weight: Number(form.weight),
-    activityLevel: form.activityLevel,
-  }
+/** The answers as the server takes them, or null while one is missing. */
+function toOnboardingData({ gender, activityLevel, ...form }: OnboardingFormState): OnboardingData | null {
+  const age = Number(form.age)
+  const height = Number(form.height)
+  const weight = Number(form.weight)
+  if (!gender || !activityLevel || !age || !height || !weight) return null
+  return { gender, age, height, weight, activityLevel }
+}
+
+/** Keep digits and, for a decimal field, one separator (a comma counts as one). */
+function cleanNumber(raw: string, decimals: boolean): string {
+  if (!decimals) return raw.replace(/\D/g, "")
+  const [whole = "", ...rest] = raw.replace(/,/g, ".").replace(/[^\d.]/g, "").split(".")
+  return rest.length ? `${whole}.${rest.join("")}` : whole
 }
 
 const ACTIVITY_VALUES = ["sedentary", "light", "moderate", "heavy"] as const
@@ -62,7 +69,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
   const isReassess = searchParams.get("reassess") === "true"
   const [isLoadingSettings, setIsLoadingSettings] = useState(isReassess)
 
-  const [formData, setFormData] = useState<OnboardingFormState>(DEFAULT_FORM)
+  const [formData, setFormData] = useState<OnboardingFormState>(EMPTY_FORM)
 
   // In reassess mode, prefill from saved settings. State is only set after the
   // await, so this is not a synchronous set-state-in-effect.
@@ -74,11 +81,11 @@ export default function OnboardingForm({ userName }: { userName: string }) {
       if (cancelled) return
       if (settings) {
         setFormData({
-          gender: (settings.gender as "male" | "female") || "male",
-          age: settings.age != null ? String(settings.age) : DEFAULT_FORM.age,
-          height: settings.height != null ? String(settings.height) : DEFAULT_FORM.height,
-          weight: settings.weight != null ? String(settings.weight) : DEFAULT_FORM.weight,
-          activityLevel: (settings.activity_level as OnboardingFormState["activityLevel"]) || "moderate",
+          gender: settings.gender as OnboardingFormState["gender"],
+          age: settings.age != null ? String(settings.age) : "",
+          height: settings.height != null ? String(settings.height) : "",
+          weight: settings.weight != null ? String(settings.weight) : "",
+          activityLevel: settings.activity_level as OnboardingFormState["activityLevel"],
         })
       }
       setIsLoadingSettings(false)
@@ -98,10 +105,12 @@ export default function OnboardingForm({ userName }: { userName: string }) {
   }
 
   const handleCalculateRecommendation = async () => {
+    const data = toOnboardingData(formData)
+    if (!data) return
     setIsCalculating(true)
     setError(null)
     try {
-      const result = await calculateNutritionRecommendation(toOnboardingData(formData))
+      const result = await calculateNutritionRecommendation(data)
       if (result.success && result.recommendation) {
         setRecommendation(result.recommendation)
       } else {
@@ -133,12 +142,13 @@ export default function OnboardingForm({ userName }: { userName: string }) {
   }
 
   const handleSubmit = async () => {
-    if (!recommendation) return
+    const data = toOnboardingData(formData)
+    if (!recommendation || !data) return
 
     setIsLoading(true)
     setError(null)
     try {
-      const result = await saveOnboardingData(toOnboardingData(formData), recommendation)
+      const result = await saveOnboardingData(data, recommendation)
       if (result.success) {
         // Today and Settings must show the new profile and targets, not cached ones.
         queryClient.clear()
@@ -176,10 +186,9 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     <Field label={label}>
       <Input
         type="text"
-        inputMode="numeric"
-        pattern="[0-9]*"
+        inputMode={key === "age" ? "numeric" : "decimal"}
         value={formData[key]}
-        onChange={(e) => updateFormData(key, e.target.value.replace(/\D/g, ""))}
+        onChange={(e) => updateFormData(key, cleanNumber(e.target.value, key !== "age"))}
         placeholder={placeholder}
         className="h-14 text-2xl font-extrabold placeholder:text-base placeholder:font-normal md:h-14 md:text-2xl"
       />
@@ -192,7 +201,19 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))] md:justify-center md:py-10">
       <div className="flex h-14 items-center justify-between">
         <p className="font-display text-xl font-black">FitCore</p>
-        <p className="text-sm text-muted-foreground">{text.progress(currentStep, TOTAL_STEPS)}</p>
+        <div className="flex items-center gap-4 text-sm text-muted-foreground">
+          <p>{text.progress(currentStep, TOTAL_STEPS)}</p>
+          {isReassess && (
+            <button
+              type="button"
+              onClick={() => router.push("/")}
+              disabled={isLoading}
+              className="-mr-2 h-11 px-2 font-bold text-foreground underline-offset-4 hover:underline disabled:opacity-50"
+            >
+              {t.common.cancel}
+            </button>
+          )}
+        </div>
       </div>
       <div aria-hidden className="grid grid-cols-3 gap-1.5">
         {Array.from({ length: TOTAL_STEPS }, (_, i) => (
@@ -331,7 +352,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
             type="button"
             onClick={handleNext}
             disabled={
-              currentStep === 1 ? !formData.age : !formData.height || !formData.weight
+              currentStep === 1 ? !formData.gender || !Number(formData.age) : !toOnboardingData(formData)
             }
             className="h-14 flex-2 text-base font-bold md:h-12"
           >

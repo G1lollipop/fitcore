@@ -3,13 +3,14 @@
 import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
 
+/** Goals are `null` when they could not be read: then only what was eaten is shown. */
 interface TodayMetricsProps {
   protein?: number
-  proteinGoal?: number
+  proteinGoal?: number | null
   carbs?: number
-  carbsGoal?: number
+  carbsGoal?: number | null
   fat?: number
-  fatGoal?: number
+  fatGoal?: number | null
 }
 
 /** Protein, carbs and fat against their goals, side by side. */
@@ -32,7 +33,7 @@ export function TodayMetrics({
   return (
     <div className="grid grid-cols-3 gap-4">
       {macros.map(({ label, value, goal }) => {
-        const over = goal > 0 && value > goal
+        const over = goal !== null && goal > 0 && value > goal
         return (
           <div key={label} className="min-w-0">
             <p className="truncate text-xs text-muted-foreground md:text-sm">{label}</p>
@@ -44,7 +45,7 @@ export function TodayMetrics({
             >
               {Math.round(value)}
               <span className="text-xs font-medium text-muted-foreground md:text-sm">
-                /{Math.round(goal)}g
+                {goal === null ? ' g' : `/${Math.round(goal)}g`}
               </span>
             </p>
             <div className="mt-1 h-1 bg-border">
@@ -53,7 +54,7 @@ export function TodayMetrics({
                   'h-full transition-[width] duration-500',
                   over ? 'bg-destructive' : 'bg-foreground'
                 )}
-                style={{ width: `${goal > 0 ? Math.min((value / goal) * 100, 100) : 0}%` }}
+                style={{ width: `${goal ? Math.min((value / goal) * 100, 100) : 0}%` }}
               />
             </div>
           </div>

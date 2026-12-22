@@ -11,6 +11,7 @@ export interface ExerciseRow {
 
 export interface DayRow {
   name: string
+  /** A rest day is saved without exercises, but its rows stay here until then. */
   rest: boolean
   exercises: ExerciseRow[]
 }
@@ -109,11 +110,11 @@ export const rowEdits = {
   toggleRest: (rows: DayRow[], idx: number): DayRow[] =>
     rows.map((d, i) => {
       if (i !== idx) return d
-      const rest = !d.rest
+      // Ticking Rest by mistake must not cost the day's exercises.
       return {
         ...d,
-        rest,
-        exercises: rest ? [] : d.exercises.length ? d.exercises : [blankExerciseRow()],
+        rest: !d.rest,
+        exercises: d.rest && !d.exercises.length ? [blankExerciseRow()] : d.exercises,
       }
     }),
 

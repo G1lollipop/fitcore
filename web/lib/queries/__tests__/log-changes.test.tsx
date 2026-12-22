@@ -98,7 +98,7 @@ describe('what is read again after a save', () => {
     getDashboardData.mockImplementation(async () => payload([food('eggs')], [run]))
     act(() => result.current.changes.handleDayChanged({ date: TODAY, kind: 'food', patched: false }))
 
-    await waitFor(() => expect(result.current.data?.today.diet_logs).toHaveLength(1))
+    await waitFor(() => expect(result.current.data?.today?.diet_logs).toHaveLength(1))
     expect(getDashboardData).toHaveBeenCalledTimes(1)
     expect(staleRanges()).toEqual([])
     const ids = (logs?: { id: string }[]) => logs?.map((log) => log.id)
@@ -146,7 +146,7 @@ describe("patching today's dashboard", () => {
     )
     expect(trend().maxKcal).toBe(520)
     expect(trend().days[1]).toMatchObject({ kcalIntake: 520, kcalBurn: 150, workoutMinutes: 15 })
-    expect(client.getQueryData<DashboardData>(DASHBOARD_KEY)?.today.diet_logs[0]?.logged_at).toBe(
+    expect(client.getQueryData<DashboardData>(DASHBOARD_KEY)?.today?.diet_logs[0]?.logged_at).toBe(
       '2026-10-08T17:00:00.000Z'
     )
 

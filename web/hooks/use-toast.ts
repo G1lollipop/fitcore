@@ -11,6 +11,12 @@ const TOAST_LIMIT = 1
 // dismissed toasts in memory; 5s is enough to cover the exit transition.
 const TOAST_REMOVE_DELAY = 5000
 
+/**
+ * A toast without a time limit (work in progress, or a failure with a Retry)
+ * is not pushed out by the next message; the limit counts only the others.
+ */
+const isPinned = (toast: ToasterToast) => toast.duration === Infinity && toast.open !== false
+
 type ToasterToast = ToastProps & {
   id: string
   title?: React.ReactNode
@@ -79,7 +85,10 @@ export const reducer = (state: State, action: Action): State => {
     case 'ADD_TOAST':
       return {
         ...state,
-        toasts: [action.toast, ...state.toasts].slice(0, TOAST_LIMIT),
+        toasts: [
+          ...[action.toast, ...state.toasts.filter((t) => !isPinned(t))].slice(0, TOAST_LIMIT),
+          ...state.toasts.filter(isPinned),
+        ],
       }
 
     case 'UPDATE_TOAST':
