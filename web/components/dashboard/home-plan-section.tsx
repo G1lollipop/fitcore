@@ -138,18 +138,21 @@ export function HomePlanSection({
       setConfirmingPlan(true)
       try {
         const res = await settle(confirmWorkoutPlan(preview))
-        if (res.success && 'data' in res && res.data) {
+        if (res.success) {
           toast({ title: t.plans.detail.applied })
           setSheetOpen(false)
           refreshPlan()
         } else {
           // It may have been applied all the same: show what the server has.
           if (isUnanswered(res)) refreshPlan()
-          const err = (res as { error?: unknown }).error
+          // Stored under the preview's id, so applying again only activates it.
+          const inactive = res.error === ActionError.PLAN_NOT_ACTIVE
           toast({
             variant: 'destructive',
-            title: t.plans.detail.applyFailed,
-            description: typeof err === 'string' ? tError(t, err) : t.plans.list.tryLater,
+            title: inactive ? t.resilience.planInactiveTitle : t.plans.detail.applyFailed,
+            description: inactive
+              ? t.resilience.planInactiveDesc
+              : tError(t, res.error),
           })
         }
       } finally {

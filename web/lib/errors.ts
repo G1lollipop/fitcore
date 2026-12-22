@@ -20,6 +20,12 @@ export const ActionError = {
   RECORD_NOT_FOUND: 'RECORD_NOT_FOUND',
   ORIGINAL_RECORD_GONE: 'ORIGINAL_RECORD_GONE',
   PLAN_NOT_FOUND: 'PLAN_NOT_FOUND',
+  PLAN_READ_FAILED: 'PLAN_READ_FAILED',
+  /** The plan is stored, but could not be made the current one. */
+  PLAN_NOT_ACTIVE: 'PLAN_NOT_ACTIVE',
+  PLAN_REQUEST_TOO_LONG: 'PLAN_REQUEST_TOO_LONG',
+  /** The current week is too long to send to the AI. */
+  PLAN_WEEK_TOO_LONG: 'PLAN_WEEK_TOO_LONG',
   SAVE_FAILED: 'SAVE_FAILED',
   /** A different version of the same record is already stored; nothing was overwritten. */
   SAVE_CONFLICT: 'SAVE_CONFLICT',

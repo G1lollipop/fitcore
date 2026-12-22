@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
 import { useT } from '@/lib/i18n/provider'
 import type { ExerciseRow } from '@/lib/plans/editor-rows'
+import { PLAN_REQUEST_MAX_LENGTH } from '@/lib/plans/adjust-plan'
 import { cn } from '@/lib/utils'
 import type { useDragReorder } from './use-plan-rows'
 
@@ -169,5 +170,21 @@ export function RestToggle({ checked, onChange }: { checked: boolean; onChange: 
       <input type="checkbox" checked={checked} onChange={onChange} className="size-5 accent-foreground" />
       {t.plans.detail.restDay}
     </label>
+  )
+}
+
+export const isRequestTooLong = (text: string) => text.trim().length > PLAN_REQUEST_MAX_LENGTH
+
+/** Under a plan request field, once there is more in it than the AI is sent. */
+export function RequestTooLong({ id, text }: { id: string; text: string }) {
+  const t = useT()
+  return (
+    <p id={id} aria-live="polite" className="text-[13px] leading-snug text-destructive">
+      {isRequestTooLong(text) && (
+        <span className="mt-1.5 block">
+          {t.planAdjust.tooLong(text.trim().length, PLAN_REQUEST_MAX_LENGTH)}
+        </span>
+      )}
+    </p>
   )
 }

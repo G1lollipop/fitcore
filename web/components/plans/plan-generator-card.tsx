@@ -3,17 +3,17 @@
 import { Loader2 } from 'lucide-react'
 import { useRef, useState, useTransition } from 'react'
 import { generateWorkoutPlan } from '@/app/actions/generatePlan'
-import { setCurrentPlan } from '@/app/actions/plans'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
+import { ActionError } from '@/lib/errors'
+import { newId } from '@/lib/utils/new-id'
 import { isUnanswered, settle } from '@/lib/utils/settle'
-
-type MadePlan = { id: string; name: string; frequency_per_week?: number }
+import { isRequestTooLong, RequestTooLong } from './plan-sheet-parts'
 
 interface PlanGeneratorCardProps {
-  /** Called after a plan is generated (and set current) so the list refreshes. */
+  /** Reads the plan again: one was made, or may have been when no answer came. */
   onGenerated: () => void
   /** Secondary affordance: open the manual plan editor. */
   onManual: () => void
@@ -22,7 +22,7 @@ interface PlanGeneratorCardProps {
 /**
  * AI-first plan builder shown in the home plan section when there is no active
  * plan. The user describes their goal in one line and the coach produces a full
- * structured plan (`generateWorkoutPlan`), which is then set as the current
+ * structured plan (`generateWorkoutPlan`), which also makes it the current
  * plan. The manual editor (`PlanEditor`) is a secondary text link.
  */
 export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardProps) {
@@ -30,46 +30,32 @@ export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardPr
   const { toast } = useToast()
   const [goal, setGoal] = useState('')
   const [isPending, startTransition] = useTransition()
-  // A plan made for this goal that could not be made current: trying again only
-  // activates it, instead of asking the AI for another one.
-  const madeRef = useRef<{ goalText: string; plan: MadePlan } | null>(null)
+  // Kept until a plan is made: trying again then finds a plan that was stored
+  // after all, instead of asking the AI for a second one.
+  const idRef = useRef<string | null>(null)
+  const tooLong = isRequestTooLong(goal)
 
   const submit = () => {
     const goalText = goal.trim()
-    if (!goalText || isPending) return
+    if (!goalText || tooLong || isPending) return
     startTransition(async () => {
-      if (madeRef.current?.goalText !== goalText) {
-        const res = await settle(generateWorkoutPlan({ goalText }))
-        if (!res.success || !('data' in res) || !res.data) {
-          const err = (res as { error?: unknown }).error
-          toast({
-            variant: 'destructive',
-            title: t.plans.ai.failed,
-            description: typeof err === 'string' ? tError(t, err) : t.plans.ai.tryLater,
-          })
-          return
-        }
-        madeRef.current = { goalText, plan: res.data as MadePlan }
-      }
-      const { plan } = madeRef.current!
-      // Make the freshly generated plan the active one so "today's workout"
-      // immediately reflects it.
-      const activated = await settle(setCurrentPlan(plan.id))
-      if (!activated.success) {
+      const id = (idRef.current ??= newId())
+      const res = await settle(generateWorkoutPlan({ goalText, id }))
+      if (!res.success) {
+        const inactive = res.error === ActionError.PLAN_NOT_ACTIVE
         toast({
           variant: 'destructive',
-          title: t.resilience.planInactiveTitle,
-          description: isUnanswered(activated)
-            ? tError(t, activated.error)
-            : t.resilience.planInactiveDesc,
+          title: inactive ? t.resilience.planInactiveTitle : t.plans.ai.failed,
+          description: inactive ? t.resilience.planInactiveDesc : tError(t, res.error),
         })
+        if (isUnanswered(res)) onGenerated()
         return
       }
-      madeRef.current = null
+      idRef.current = null
       setGoal('')
       toast({
         title: t.plans.ai.generated,
-        description: t.plans.ai.generatedDesc(plan.name, plan.frequency_per_week ?? 0),
+        description: t.plans.ai.generatedDesc(res.data.name, res.data.frequency_per_week),
       })
       onGenerated()
     })
@@ -104,18 +90,21 @@ export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardPr
           }}
           disabled={isPending}
           aria-label={t.plans.ai.title}
+          aria-describedby="plan-goal-note"
+          aria-invalid={tooLong}
           placeholder={t.plans.ai.placeholder}
           className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 disabled:opacity-60 md:text-[15px] lg:flex-none"
         />
         <Button
           onClick={submit}
-          disabled={isPending || !goal.trim()}
+          disabled={isPending || tooLong || !goal.trim()}
           className="h-11 px-4 font-bold md:h-11"
         >
           {isPending && <Loader2 className="animate-spin" />}
           {isPending ? t.plans.ai.generating : t.plans.ai.generate}
         </Button>
       </div>
+      <RequestTooLong id="plan-goal-note" text={goal} />
     </section>
   )
 }
