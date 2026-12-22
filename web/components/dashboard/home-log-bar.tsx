@@ -298,8 +298,8 @@ export function HomeLogBar({
         <button
           type="button"
           onClick={openPicker}
-          aria-label="Take meal photo"
-          title="Take meal photo"
+          aria-label="Add meal photo"
+          title="Add meal photo"
           className={iconButton}
         >
           <Camera size={21} />

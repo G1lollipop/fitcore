@@ -1,0 +1,195 @@
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ParsedMealPhoto } from '@/app/actions/parseFoodFromPhoto'
+import { Toaster } from '@/components/ui/toaster'
+import { toast, useToast } from '@/hooks/use-toast'
+import { en } from '@/lib/i18n/dictionaries/en'
+import { MealPhotoProvider } from '../meal-photo-context'
+import { MealPhotoUpload } from '../meal-photo-upload'
+
+const { parseFoodFromPhoto, saveDietLog } = vi.hoisted(() => ({
+  parseFoodFromPhoto: vi.fn(),
+  saveDietLog: vi.fn(),
+}))
+vi.mock('@/app/actions/parseFoodFromPhoto', () => ({ parseFoodFromPhoto }))
+vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog }))
+vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
+vi.mock('@/lib/analytics/logging-events', () => ({
+  trackLoggingEvent: vi.fn(),
+  elapsedLoggingMs: () => 0,
+}))
+
+const text = en.logForm.photo
+
+const meal = (food_name: string, confidence: number): ParsedMealPhoto => ({
+  id: `id-${food_name}`,
+  food_name,
+  calories: 520,
+  protein: 30,
+  carbs: 50,
+  fat: 15,
+  logged_at: '2026-07-08T18:00:00.000Z',
+  confidence,
+})
+const read = (food: string, confidence: number) => ({ success: true, data: meal(food, confidence) })
+
+/** An answer from the model that arrives when the test says so. */
+function pendingAnswer() {
+  let resolve!: (value: unknown) => void
+  parseFoodFromPhoto.mockImplementationOnce(() => new Promise((r) => (resolve = r)))
+  return (value: unknown) => act(async () => resolve(value))
+}
+
+function Page() {
+  return (
+    <MealPhotoProvider>
+      <MealPhotoUpload userId="user-1" />
+      <Toaster />
+    </MealPhotoProvider>
+  )
+}
+
+function open() {
+  const { container } = render(<Page />)
+  const user = userEvent.setup({ delay: null, advanceTimers: vi.advanceTimersByTime })
+  const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
+  const pick = (name = 'lunch.jpg') =>
+    user.upload(input, new File([name], name, { type: 'image/jpeg' }))
+  return { user, input, pick }
+}
+
+const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+const foodName = () => screen.findByLabelText<HTMLInputElement>(text.foodName)
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  vi.clearAllMocks()
+  parseFoodFromPhoto.mockReset()
+  saveDietLog.mockReset().mockImplementation(async (item) => ({ success: true, data: item }))
+  vi.stubGlobal('createImageBitmap', async () => ({ width: 100, height: 100 }))
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as never)
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) =>
+    done(new Blob(['jpeg'], { type: 'image/jpeg' }))
+  )
+  // Radix's swipe handling calls this; jsdom does not have it.
+  Element.prototype.hasPointerCapture = () => false
+  URL.createObjectURL = vi.fn(() => 'blob:photo')
+  URL.revokeObjectURL = vi.fn()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+
+afterEach(() => {
+  // The toast list outlives the page.
+  const { result } = renderHook(() => useToast())
+  act(() => result.current.dismiss())
+  vi.advanceTimersByTime(10_000)
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+describe('logging a meal photo', () => {
+  it('opens the review itself when the AI is unsure, and keeps it until the user decides', async () => {
+    parseFoodFromPhoto.mockResolvedValue(read('Mystery stew', 0.4))
+    const { user, pick } = open()
+    await pick()
+
+    expect(await foodName()).toHaveValue('Mystery stew')
+    await wait(60_000)
+    // A stray tap beside the dialog must not throw the meal away either.
+    await user.click(document.querySelector('[data-slot="dialog-overlay"]')!)
+    expect(await foodName()).toHaveValue('Mystery stew')
+    expect(saveDietLog).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: text.saveToToday }))
+    await waitFor(() => expect(saveDietLog).toHaveBeenCalledTimes(1))
+    expect(saveDietLog.mock.calls[0]![0]).toMatchObject({ food_name: 'Mystery stew', calories: 520 })
+  })
+
+  it('reviews two unsure photos one after the other', async () => {
+    parseFoodFromPhoto
+      .mockResolvedValueOnce(read('Stew', 0.4))
+      .mockResolvedValueOnce(read('Curry', 0.4))
+    const { user, input, pick } = open()
+    await pick()
+    expect(await foodName()).toHaveValue('Stew')
+    // The first dialog is still open when the second answer arrives.
+    await act(async () => {
+      Object.defineProperty(input, 'files', {
+        value: [new File(['b'], 'b.jpg', { type: 'image/jpeg' })],
+        configurable: true,
+      })
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await waitFor(() => expect(parseFoodFromPhoto).toHaveBeenCalledTimes(2))
+    expect(await foodName()).toHaveValue('Stew')
+
+    await user.click(screen.getByRole('button', { name: text.saveToToday }))
+    await waitFor(async () => expect(await foodName()).toHaveValue('Curry'))
+  })
+
+  it('says "Recognizing" until there is an answer, whatever else is announced', async () => {
+    const answer = pendingAnswer()
+    const { pick } = open()
+    await pick()
+
+    expect(await screen.findByText(text.recognizing)).toBeInTheDocument()
+    await wait(30_000)
+    expect(screen.getByText(text.recognizing)).toBeInTheDocument()
+    act(() => void toast({ title: 'Settings saved' }))
+    expect(screen.getByText('Settings saved')).toBeInTheDocument()
+    expect(screen.getByText(text.recognizing)).toBeInTheDocument()
+
+    await answer(read('Rice bowl', 0.9))
+    await waitFor(() => expect(screen.queryByText(text.recognizing)).not.toBeInTheDocument())
+    expect(screen.getByText(text.logged)).toBeInTheDocument()
+  })
+
+  it('keeps a failed photo and reads it again on Retry, only when tapped', async () => {
+    parseFoodFromPhoto
+      .mockResolvedValueOnce({ success: false, error: 'AI_UNAVAILABLE' })
+      .mockResolvedValueOnce(read('Rice bowl', 0.9))
+    const { user, pick } = open()
+    await pick()
+
+    expect(await screen.findByText(text.recognizeFailed)).toBeInTheDocument()
+    await wait(60_000)
+    expect(parseFoodFromPhoto).toHaveBeenCalledTimes(1)
+
+    await user.click(screen.getByRole('button', { name: text.retry }))
+    expect(await screen.findByText(text.logged)).toBeInTheDocument()
+    expect(parseFoodFromPhoto).toHaveBeenCalledTimes(2)
+    const photo = (call: number) => (parseFoodFromPhoto.mock.calls[call]![0] as FormData).get('photo')
+    expect((photo(1) as File).size).toBe((photo(0) as File).size)
+  })
+
+  it('retries only the save when the photo was read but could not be saved', async () => {
+    parseFoodFromPhoto.mockResolvedValue(read('Rice bowl', 0.9))
+    saveDietLog.mockResolvedValueOnce({ success: false, error: 'DB_INSERT_FAILED' })
+    const { user, pick } = open()
+    await pick()
+
+    expect(await screen.findByText(text.saveFailed)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: text.retry }))
+
+    expect(await screen.findByText(text.logged)).toBeInTheDocument()
+    expect(parseFoodFromPhoto).toHaveBeenCalledTimes(1)
+    // The same id, so a save that did go through cannot be stored twice.
+    expect(saveDietLog.mock.calls[1]![0].id).toBe(saveDietLog.mock.calls[0]![0].id)
+  })
+
+  it('offers no Retry once a demo account has used its AI allowance', async () => {
+    parseFoodFromPhoto.mockResolvedValue({ success: false, error: 'DEMO_LIMIT_REACHED' })
+    const { pick } = open()
+    await pick()
+    expect(await screen.findByText(text.recognizeFailed)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: text.retry })).not.toBeInTheDocument()
+  })
+
+  it('lets a phone offer its photo library, not only the camera', () => {
+    const { input } = open()
+    expect(input).not.toHaveAttribute('capture')
+    expect(input).toHaveAttribute('accept', 'image/*')
+  })
+})
