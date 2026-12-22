@@ -105,7 +105,7 @@ export function HomePlanSection({
 
   // The dashboard payload carries both the today slice and the whole plan, so
   // one refresh covers any change to the active plan.
-  const { invalidate: refreshPlan } = useDashboardActions()
+  const { invalidate: refreshPlan, applyPlanStructure } = useDashboardActions()
 
   const handleDelete = useCallback(async () => {
     if (!currentPlan || deleting) return
@@ -198,7 +198,10 @@ export function HomePlanSection({
       <PlanDetailSheet
         plan={sheetOpen ? currentPlan : null}
         onOpenChange={setSheetOpen}
-        onSaved={refreshPlan}
+        onSaved={(structure) => {
+          if (currentPlan) applyPlanStructure(currentPlan.id, structure)
+          refreshPlan()
+        }}
         onDelete={handleDelete}
         deleting={deleting}
         onConfirm={handleConfirmPlan}

@@ -11,6 +11,7 @@ import type {
   WorkoutLogItem,
 } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
+import type { PlanStructure } from '@/lib/plans/types'
 import { syncDay } from './history'
 import { quickLogItemsToRows } from './quick-log-rows'
 
@@ -192,6 +193,18 @@ export function useDashboardActions() {
     [patchToday]
   )
 
+  /** The active plan was saved with these days: show them before the next read. */
+  const applyPlanStructure = useCallback(
+    (planId: string, structure: PlanStructure) => {
+      qc.setQueryData<DashboardData | null>(DASHBOARD_KEY, (prev) =>
+        prev?.currentPlan?.id === planId
+          ? { ...prev, currentPlan: { ...prev.currentPlan, structure } }
+          : prev
+      )
+    },
+    [qc]
+  )
+
   /** Background refetch — used when we don't have the delta locally. */
   const invalidate = useCallback(() => {
     void qc.invalidateQueries({ queryKey: DASHBOARD_KEY })
@@ -203,6 +216,7 @@ export function useDashboardActions() {
     applyDietLog,
     applyWorkoutLog,
     removeLogs,
+    applyPlanStructure,
     invalidate,
   }
 }

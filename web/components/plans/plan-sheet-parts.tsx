@@ -1,6 +1,6 @@
 'use client'
 
-import { GripVertical, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, GripVertical, Plus, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
 import { useT } from '@/lib/i18n/provider'
@@ -22,7 +22,8 @@ interface ExerciseFieldsProps {
 
 /**
  * The exercises of one day as ruled rows: the name gets a full line, the numbers
- * the line under it. Rows are reordered by dragging.
+ * the line under it. Rows are reordered by dragging, or on touch screens, where
+ * browsers send no drag events, with Move up / Move down in the same column.
  */
 export function ExerciseFields({
   dayIdx,
@@ -51,6 +52,22 @@ export function ExerciseFields({
     />
   )
 
+  const move = (exIdx: number, by: 1 | -1) => {
+    const Icon = by === 1 ? ChevronDown : ChevronUp
+    const { name } = exercises[exIdx]!
+    return (
+      <button
+        type="button"
+        onClick={() => onMove(dayIdx, exIdx, exIdx + by)}
+        disabled={!exercises[exIdx + by]}
+        aria-label={by === 1 ? text.moveDown(name) : text.moveUp(name)}
+        className="-ml-2 hidden h-11 w-9 shrink-0 items-center justify-center text-muted-foreground disabled:invisible pointer-coarse:flex"
+      >
+        <Icon size={20} aria-hidden />
+      </button>
+    )
+  }
+
   return (
     <div>
       {exercises.map((ex, exIdx) => {
@@ -68,10 +85,11 @@ export function ExerciseFields({
               <button
                 type="button"
                 aria-label={text.dragToReorder}
-                className="-ml-2 flex h-11 w-9 shrink-0 cursor-grab items-center justify-center text-muted-foreground active:cursor-grabbing"
+                className="-ml-2 flex h-11 w-9 shrink-0 cursor-grab items-center justify-center text-muted-foreground active:cursor-grabbing pointer-coarse:hidden"
               >
                 <GripVertical size={16} aria-hidden />
               </button>
+              {move(exIdx, -1)}
               <Input
                 value={ex.name}
                 onChange={(e) => onPatch(dayIdx, exIdx, { name: e.target.value })}
@@ -88,23 +106,26 @@ export function ExerciseFields({
                 <Trash2 size={16} aria-hidden />
               </button>
             </div>
-            <div
-              className={cn(
-                'mt-2 grid gap-3 pr-9 pl-7 max-[359px]:gap-2 max-[359px]:px-0',
-                showWeight ? 'grid-cols-[1fr_2fr_1.25fr]' : 'grid-cols-[1fr_2fr]'
-              )}
-            >
-              <NumberGroup label={text.setsShort}>{number(exIdx, 'sets', text.setsShort)}</NumberGroup>
-              <NumberGroup label={text.repsShort}>
-                {number(exIdx, 'repsMin', text.repsShort)}
-                <span className="shrink-0 text-sm text-muted-foreground">–</span>
-                {number(exIdx, 'repsMax', text.repsShort)}
-              </NumberGroup>
-              {showWeight && (
-                <NumberGroup label={text.weightShort}>
-                  {number(exIdx, 'weight', text.weightShort)}
+            <div className="mt-2 flex items-end">
+              {move(exIdx, 1)}
+              <div
+                className={cn(
+                  'grid min-w-0 flex-1 gap-3 pr-9 pl-7 max-[359px]:gap-2 max-[359px]:px-0 pointer-coarse:pl-0',
+                  showWeight ? 'grid-cols-[1fr_2fr_1.25fr]' : 'grid-cols-[1fr_2fr]'
+                )}
+              >
+                <NumberGroup label={text.setsShort}>{number(exIdx, 'sets', text.setsShort)}</NumberGroup>
+                <NumberGroup label={text.repsShort}>
+                  {number(exIdx, 'repsMin', text.repsShort)}
+                  <span className="shrink-0 text-sm text-muted-foreground">–</span>
+                  {number(exIdx, 'repsMax', text.repsShort)}
                 </NumberGroup>
-              )}
+                {showWeight && (
+                  <NumberGroup label={text.weightShort}>
+                    {number(exIdx, 'weight', text.weightShort)}
+                  </NumberGroup>
+                )}
+              </div>
             </div>
           </div>
         )
