@@ -56,6 +56,25 @@ export async function saveDietLog(
     logged_at: loggedAt,
   });
 
+  // The id is already stored: this repeats a save whose answer was lost. Confirm
+  // it if it is the user's own entry with the same content, otherwise refuse.
+  if (insertError?.code === '23505') {
+    const { data: stored } = await supabase
+      .from('food_logs')
+      .select('id, date, food_name, calories, protein, carbs, fat, logged_at')
+      .eq('id', item.id)
+      .eq('user_id', userId)
+      .maybeSingle();
+    const same = (['food_name', 'calories', 'protein', 'carbs', 'fat'] as const).every(
+      (field) => stored?.[field] === item[field]
+    );
+    if (stored && same) {
+      const { date: storedDate, ...data } = stored;
+      await recomputeDailyStats(userId, storedDate);
+      return { success: true, data };
+    }
+  }
+
   if (insertError) {
     console.error('[saveDietLog] Insert error:', insertError.message);
     return { success: false, error: ActionError.DB_INSERT_FAILED };

@@ -143,16 +143,20 @@ export function useDashboardActions() {
     [patchToday]
   )
 
+  /** Add an entry, or bring one that is already there up to date. */
   const applyDietLog = useCallback(
     (item: DietLogItem) => {
-      patchToday((today) => ({
-        ...today,
-        total_calories: today.total_calories + item.calories,
-        total_protein: today.total_protein + item.protein,
-        total_carbs: today.total_carbs + item.carbs,
-        total_fat: today.total_fat + item.fat,
-        diet_logs: [...today.diet_logs, item],
-      }))
+      patchToday((today) => {
+        const old = today.diet_logs.find((log) => log.id === item.id)
+        return {
+          ...today,
+          total_calories: today.total_calories + item.calories - (old?.calories ?? 0),
+          total_protein: today.total_protein + item.protein - (old?.protein ?? 0),
+          total_carbs: today.total_carbs + item.carbs - (old?.carbs ?? 0),
+          total_fat: today.total_fat + item.fat - (old?.fat ?? 0),
+          diet_logs: [...today.diet_logs.filter((log) => log !== old), item],
+        }
+      })
     },
     [patchToday]
   )

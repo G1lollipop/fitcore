@@ -1,0 +1,55 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { saveDietLog } from '../saveDietLog'
+
+const { db, recompute } = vi.hoisted(() => ({
+  db: { rows: [] as Record<string, unknown>[] },
+  recompute: vi.fn(),
+}))
+vi.mock('@/lib/auth/require-user', () => ({ authedUserId: async () => ({ ok: true, userId: 'user-1' }) }))
+vi.mock('@/lib/stats/recompute-daily-stats', () => ({ recomputeDailyStats: recompute }))
+vi.mock('@/lib/supabaseClient', () => ({
+  supabase: {
+    from: () => ({
+      insert: async (row: Record<string, unknown>) => {
+        if (db.rows.some((r) => r.id === row.id)) return { error: { code: '23505', message: 'duplicate key' } }
+        db.rows.push(row)
+        return { error: null }
+      },
+      select: () => {
+        let rows = db.rows
+        const query = {
+          eq: (column: string, value: unknown) => {
+            rows = rows.filter((r) => r[column] === value)
+            return query
+          },
+          maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),
+        }
+        return query
+      },
+    }),
+  },
+}))
+
+const item = { id: 'a', food_name: 'Rice', calories: 200, protein: 4, carbs: 45, fat: 1, logged_at: '2026-12-21T18:00:00Z' }
+
+beforeEach(() => {
+  db.rows = []
+  recompute.mockReset()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+
+describe('saveDietLog sent twice with one id', () => {
+  it('confirms the stored entry and refreshes the totals, without a second row', async () => {
+    const first = await saveDietLog(item)
+    expect(await saveDietLog(item)).toMatchObject({ success: true, data: { id: 'a', logged_at: first.data!.logged_at } })
+    expect(db.rows).toHaveLength(1)
+    expect(recompute).toHaveBeenCalledTimes(2)
+  })
+
+  it('refuses other content, and an id that belongs to someone else', async () => {
+    await saveDietLog(item)
+    expect(await saveDietLog({ ...item, calories: 300 })).toEqual({ success: false, error: 'DB_INSERT_FAILED' })
+    db.rows[0]!.user_id = 'user-2'
+    expect(await saveDietLog(item)).toEqual({ success: false, error: 'DB_INSERT_FAILED' })
+  })
+})

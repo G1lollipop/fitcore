@@ -366,6 +366,19 @@ export const en = {
       micDenied: 'Microphone access denied',
       micError: 'Voice input failed',
     },
+    frequent: {
+      title: 'Your frequent foods',
+      kcal: (n: number) => `${Math.round(n).toLocaleString('en-US')}\u00a0kcal`,
+      logAria: (name: string, kcal: number) =>
+        `Log ${name}, ${Math.round(kcal).toLocaleString('en-US')} kcal`,
+      undo: 'Undo',
+      undoAlt: (name: string) => `Remove the ${name} just logged`,
+      undoFailed: 'Could not undo',
+      removed: 'Removed',
+      failedTitle: 'Could not log this food',
+      lost: 'No answer from the server. Retry will not log it twice.',
+      retryAlt: (name: string) => `Log ${name} again`,
+    },
     edit: {
       dietTitle: 'Edit food',
       dietDesc: "Update this entry's name and macros.",
