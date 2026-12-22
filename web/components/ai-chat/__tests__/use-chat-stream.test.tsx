@@ -71,6 +71,13 @@ describe('useChatStream', () => {
     expect(answer.isStreaming).toBe(false)
   })
 
+  it('never shows the text of an error event', async () => {
+    const { answer } = await ask(
+      sseResponse('data: {"type":"error","message":"connect ECONNREFUSED 10.0.0.7:5432"}\n\n')
+    )
+    expect(answer.content).toBe(en.aiChat.streamError)
+  })
+
   it('keeps text that already streamed when an error event follows it', async () => {
     const { answer } = await ask(
       sseResponse(

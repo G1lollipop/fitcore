@@ -85,7 +85,8 @@ function applyEvent(
           ? t.errors.DEMO_LIMIT_REACHED
           : event.code === 'demo_daily_limit'
             ? t.errors.DEMO_DAILY_LIMIT
-            : event.message || t.aiChat.streamError
+            : // Never the event's own text, which could be a technical error.
+              t.aiChat.streamError
     setMessages((prev) =>
       prev.map((m) => {
         if (m.id !== aiMsgId) return m

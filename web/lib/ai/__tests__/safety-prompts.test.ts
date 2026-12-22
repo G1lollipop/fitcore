@@ -1,0 +1,83 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const mocks = vi.hoisted(() => ({ create: vi.fn() }))
+vi.mock('@/lib/ai/chat-completion', () => ({ createChatCompletion: mocks.create }))
+vi.mock('@/lib/supabaseClient', () => ({ supabase: {} }))
+vi.mock('@/lib/auth/require-user', () => ({
+  authedUserId: async () => ({ ok: true, userId: 'user-1', isGuest: false }),
+}))
+vi.mock('@/lib/auth/guest-ai-credit', () => ({
+  chargeGuestAiCredit: async () => null,
+  refundGuestAiCredit: vi.fn(),
+}))
+vi.mock('@/app/actions/plans', () => ({}))
+
+import { previewWorkoutPlan } from '@/app/actions/generatePlan'
+import { calculateNutritionRecommendation } from '@/app/actions/onboarding'
+import { buildAgentPlanMessages } from '@/lib/ai/agent-tools'
+import { splitQuickLog } from '@/lib/ai/quick-log-parser'
+
+/** The text of the last request sent to the model. */
+const sentPrompt = () =>
+  (mocks.create.mock.calls.at(-1)![1].messages as Array<{ content: string }>).map((m) => m.content).join('\n')
+
+beforeEach(() => {
+  mocks.create.mockReset()
+  mocks.create.mockResolvedValue({ choices: [{ message: { content: '{}' } }] })
+})
+
+/** Every situation the coach has to recognise, and the help it points to. */
+const COACH_TOPICS: Array<[string, RegExp]> = [
+  ['chest pain', /chest pain[^\n]*emergency number/i],
+  ['self-harm', /self-harm[^\n]*crisis line/i],
+  ['injury', /injury or pain[^\n]*physiotherapist/i],
+  ['medical conditions', /medical conditions[^\n]*doctor/i],
+  ['pregnancy', /pregnant[^\n]*midwife/i],
+  ['eating disorders', /eating disorders[^\n]*support line/i],
+  ['extreme restriction', /extreme restriction[^\n]*dietitian/i],
+  ['minors', /under 18[^\n]*parent or guardian/i],
+]
+
+describe('safety sections in the prompts', () => {
+  it.each(COACH_TOPICS)('the coach covers %s and says where to get help', (_topic, rule) => {
+    const [system] = buildAgentPlanMessages({ message: 'hi' })
+    expect(system.role).toBe('system')
+    expect(system.content).toMatch(rule)
+  })
+
+  it('the coach is told not to put personal details in a search', async () => {
+    const { AGENT_TOOLS } = await import('@/lib/ai/agent-tools')
+    expect(JSON.stringify(AGENT_TOOLS)).toContain("leave out the user's personal details")
+  })
+
+  it.each([
+    /chest pain[^\n]*medical help now/i,
+    /injury or pain[^\n]*physio/i,
+    /medical condition[^\n]*pregnancy[^\n]*doctor/i,
+    /eating disorder[^\n]*extreme weight loss[^\n]*doctor/i,
+    /under 18[^\n]*fat_loss/i,
+  ])('the plan request carries %s', async (rule) => {
+    await previewWorkoutPlan({ goalText: 'Build muscle' })
+    expect(sentPrompt()).toMatch(rule)
+  })
+
+  it('the onboarding tip request carries its safety rules and no new personal data', async () => {
+    await calculateNutritionRecommendation({
+      gender: 'female',
+      age: 15,
+      height: 160,
+      weight: 50,
+      activityLevel: 'light',
+    })
+    expect(sentPrompt()).toMatch(/not medical advice/i)
+    expect(sentPrompt()).toMatch(/under 18[^\n]*parent or guardian/i)
+    expect(sentPrompt()).toMatch(/never suggest eating very little/i)
+    expect(sentPrompt().match(/^- (Gender|Age|Height|Weight|Activity level|BMR|TDEE):/gm)).toHaveLength(7)
+  })
+
+  it('the Quick Log prompt is left alone, so its recorded evaluation still applies', async () => {
+    await splitQuickLog('two eggs').catch(() => {})
+    expect(sentPrompt()).not.toMatch(/safety rules/i)
+  })
+})

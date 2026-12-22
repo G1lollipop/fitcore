@@ -6,6 +6,7 @@ import { z } from "zod"
 
 import type { AgentSSEEvent, CoachChatMessage } from "@/lib/ai/types"
 import { runAgent, type AgentResult } from "@/lib/ai/agent"
+import { COACH_MESSAGE_MAX_LENGTH } from "@/lib/ai/coach-limits"
 import { failoverReason } from "@/lib/ai/model"
 import { buildUserContext } from "@/lib/ai/user-context"
 
@@ -44,8 +45,9 @@ async function saveTrace(
 }
 
 const MESSAGE_REQUIRED = "message is required"
+const MESSAGE_TOO_LONG = `message is longer than ${COACH_MESSAGE_MAX_LENGTH} characters`
 const requestSchema = z.object({
-  message: z.string({ error: MESSAGE_REQUIRED }).trim().min(1, MESSAGE_REQUIRED),
+  message: z.string({ error: MESSAGE_REQUIRED }).trim().min(1, MESSAGE_REQUIRED).max(COACH_MESSAGE_MAX_LENGTH, MESSAGE_TOO_LONG),
   conversationId: z.string().trim().optional(),
 })
 
@@ -136,7 +138,9 @@ export async function POST(request: Request) {
     // Only this route's own wording goes back to the client, never zod's.
     const issue = parsed.error.issues[0]?.message
     return new Response(
-      JSON.stringify({ error: issue === MESSAGE_REQUIRED ? issue : "Invalid request" }),
+      JSON.stringify({
+        error: issue === MESSAGE_REQUIRED || issue === MESSAGE_TOO_LONG ? issue : "Invalid request",
+      }),
       { status: 400 }
     )
   }
@@ -179,7 +183,6 @@ export async function POST(request: Request) {
         // onToken pushes each token to the client as it is generated.
         const result = await runAgent({
           message,
-          sessionId: effectiveConversationId,
           userContext,
           conversationHistory,
           onToken: (token) => {
@@ -240,13 +243,9 @@ export async function POST(request: Request) {
                 // the client says so in plain words instead of showing the
                 // provider's raw text ("503 status code (no body)") as the answer.
                 { type: "error", code: "ai_unavailable", message: "" }
-              : {
-                  type: "error",
-                  // Empty for the generic case so the client renders its own
-                  // localized fallback (t.aiChat.streamError); real Error messages
-                  // (often technical) are still forwarded for debugging.
-                  message: error instanceof Error ? error.message : "",
-                }
+              : // The client words it (t.aiChat.streamError); the details, often
+                // technical, are only in the log above.
+                { type: "error", message: "" }
           )
         )
         controller.close()

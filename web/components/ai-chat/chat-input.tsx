@@ -1,7 +1,10 @@
 'use client'
 
+import { useId } from 'react'
 import { ArrowUp, Loader2 } from 'lucide-react'
+import { COACH_MESSAGE_MAX_LENGTH } from '@/lib/ai/coach-limits'
 import { useT } from '@/lib/i18n/provider'
+import { cn } from '@/lib/utils'
 
 interface ChatInputProps {
   input: string
@@ -14,11 +17,14 @@ interface ChatInputProps {
 /** The box to ask in, always at the bottom of the panel. */
 export function ChatInput({ input, setInput, onSend, isTyping, placeholder }: ChatInputProps) {
   const t = useT()
+  const noteId = useId()
+  const length = input.trim().length
+  const tooLong = length > COACH_MESSAGE_MAX_LENGTH
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      onSend(input)
+      if (!tooLong) onSend(input)
     }
   }
 
@@ -31,6 +37,8 @@ export function ChatInput({ input, setInput, onSend, isTyping, placeholder }: Ch
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           aria-label={placeholder}
+          aria-describedby={noteId}
+          aria-invalid={tooLong}
           placeholder={placeholder}
           disabled={isTyping}
           className="h-full min-w-0 flex-1 bg-transparent pl-4 text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
@@ -38,13 +46,25 @@ export function ChatInput({ input, setInput, onSend, isTyping, placeholder }: Ch
         <button
           type="button"
           onClick={() => onSend(input)}
-          disabled={!input.trim() || isTyping}
+          disabled={!length || tooLong || isTyping}
           className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/85 disabled:bg-secondary disabled:text-muted-foreground"
           aria-label={t.aiChat.send}
         >
           {isTyping ? <Loader2 size={18} className="animate-spin" /> : <ArrowUp size={20} strokeWidth={2.5} />}
         </button>
       </div>
+      <p
+        id={noteId}
+        aria-live="polite"
+        className={cn(
+          'mt-1.5 text-center text-[13px] leading-snug',
+          tooLong ? 'text-destructive' : 'text-muted-foreground'
+        )}
+      >
+        {tooLong
+          ? t.coachSafety.tooLong(length, COACH_MESSAGE_MAX_LENGTH)
+          : t.coachSafety.notMedicalAdvice}
+      </p>
     </div>
   )
 }

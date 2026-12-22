@@ -481,6 +481,12 @@ export const en = {
     startJourney: 'Start logging',
   },
 
+  coachSafety: {
+    notMedicalAdvice: 'General guidance, not medical advice.',
+    tooLong: (length: number, max: number) =>
+      `Too long: ${length.toLocaleString('en-US')} of ${max.toLocaleString('en-US')} characters.`,
+  },
+
   aiChat: {
     coach: 'AI Coach',
     switchSession: (title: string) => `Switch conversation: ${title}`,

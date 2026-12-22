@@ -15,6 +15,7 @@ export type AgentSSEEvent =
   | { type: "done"; mode: AgentMode; citations: Citation[]; toolsUsed: string[]; meta: AIChatMeta }
   | {
       type: "error"
+      /** Always empty: the client words the error itself, and details stay in the server log. */
       message: string
       /**
        * `ai_unavailable`: every model was out of quota, unavailable or too slow.
@@ -40,7 +41,12 @@ export interface Citation {
   score?: number | null
 }
 
+/** A read behind the coach's view of the user. */
+export type UserContextPart = "settings" | "today" | "meals" | "workouts"
+
 export interface UserContextPayload {
+  /** Reads that failed: their values below are unknown, not empty. */
+  failed: UserContextPart[]
   profile: {
     age?: number | null
     gender?: string | null
@@ -70,10 +76,4 @@ export interface UserContextPayload {
     dietLogs: DietLogItem[]
     workoutLogs: WorkoutLogItem[]
   }
-}
-
-export interface RagChatRequest {
-  query: string
-  sessionId: string
-  userContext: UserContextPayload
 }

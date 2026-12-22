@@ -1,6 +1,7 @@
 """Contract tests for POST /v1/retrieve."""
 
 import pytest
+from langchain_core.documents import Document
 
 
 def test_retrieve_response_shape(client):
@@ -21,6 +22,27 @@ def test_retrieve_response_shape(client):
     assert isinstance(chunk["title"], str)
     assert isinstance(chunk["source"], str)
     assert isinstance(chunk["snippet"], str)
+
+
+def test_retrieve_returns_the_whole_passage_next_to_the_display_snippet(
+    client, stub_rag, monkeypatch
+):
+    """`content` is the full passage for the model; `snippet` stays 180 characters."""
+    passage = "Creatine monohydrate.\n\n" + "Take three to five grams a day. " * 20
+    monkeypatch.setattr(
+        stub_rag,
+        "retrieve",
+        lambda query, k: [Document(page_content=passage, metadata={"title": "ISSN"})],
+    )
+    chunk = client.post("/v1/retrieve", json={"query": "q"}).json()["chunks"][0]
+    assert chunk["content"] == passage
+    assert len(chunk["snippet"]) == 180
+
+
+def test_retrieve_needs_only_the_query(client, stub_rag):
+    """The web app sends no profile, log or session id."""
+    r = client.post("/v1/retrieve", json={"query": "protein", "topK": 0})
+    assert r.status_code == 200
 
 
 def test_retrieve_topk_default_is_5(client, stub_rag):

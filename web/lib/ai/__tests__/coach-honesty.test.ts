@@ -1,0 +1,177 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const mocks = vi.hoisted(() => ({ create: vi.fn(), rag: vi.fn() }))
+vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.create } } } }))
+vi.mock('@/lib/ai/rag-client', () => ({ chatWithRagRetrieve: mocks.rag }))
+
+import { runAgent } from '@/lib/ai/agent'
+import { RESEARCH_MAX_CHARS } from '@/lib/ai/coach-limits'
+import type { UserContextPart, UserContextPayload } from '@/lib/ai/types'
+
+type Message = { role: string; content: string }
+let planTools: string[]
+let answerPrompt: Message[]
+
+const context = (failed: UserContextPart[] = []): UserContextPayload => ({
+  failed,
+  profile: { age: 30, gender: 'male', height: 180, weight: 80, activityLevel: 'light' },
+  targets: { calories: 2400, protein: 150, carbs: 300, fat: 70 },
+  today: { calories: 900, protein: 60, carbs: 100, fat: 30, caloriesBurned: 0, workoutDuration: 0 },
+  plan: {},
+  logs: { dietLogs: [], workoutLogs: [] },
+})
+const emptied = (failed: UserContextPart[]): UserContextPayload => ({
+  ...context(failed),
+  profile: {},
+  targets: {},
+  today: {},
+})
+const passage = (name: string, text: string, id: string | null = name) => ({
+  text,
+  citation: { id, title: name, source: `${name}.txt`, snippet: text.slice(0, 180) },
+})
+
+beforeEach(() => {
+  planTools = []
+  answerPrompt = []
+  mocks.rag.mockReset()
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  mocks.create.mockReset()
+  mocks.create.mockImplementation(async (params: { model: string; stream?: boolean; messages: Message[] }) => {
+    if (!params.stream) {
+      const tool_calls = planTools.map((name, i) => ({
+        id: `call-${i}`,
+        type: 'function',
+        function: { name, arguments: '{"query":"creatine"}' },
+      }))
+      return {
+        model: params.model,
+        choices: [{ index: 0, finish_reason: planTools.length ? 'tool_calls' : 'stop', message: { role: 'assistant', content: null, tool_calls } }],
+      }
+    }
+    answerPrompt = [...params.messages]
+    return (async function* () {
+      yield { model: params.model, choices: [{ index: 0, delta: { content: 'Answer.' } }] }
+    })()
+  })
+})
+afterEach(() => vi.restoreAllMocks())
+
+const ask = (userContext = context()) =>
+  runAgent({ message: 'Should I take creatine?', userContext, conversationHistory: [], onToken: () => {} })
+const toolResults = () => answerPrompt.filter((m) => m.role === 'tool').map((m) => m.content)
+
+describe('research given to the model', () => {
+  it('is the whole passage, while the user is shown the short one', async () => {
+    planTools = ['query_knowledge_base']
+    const text = `${'Background. '.repeat(50)}The dose is 3 to 5 g a day.`
+    mocks.rag.mockResolvedValue([passage('A', text)])
+
+    const { citations } = await ask()
+
+    expect(toolResults()[0]).toContain(text)
+    expect(citations[0].snippet).toHaveLength(180)
+    expect(JSON.stringify(citations)).not.toContain('The dose is')
+  })
+
+  it('stays within the limit, and lists no source the model did not get', async () => {
+    planTools = ['query_knowledge_base']
+    const size = Math.floor(RESEARCH_MAX_CHARS / 2.5)
+    mocks.rag.mockResolvedValue(['A', 'B', 'C'].map((name) => passage(name, name.repeat(size))))
+
+    const { citations } = await ask()
+
+    expect(citations.map((c) => c.title)).toEqual(['A', 'B'])
+    expect(toolResults()[0]).toContain('B'.repeat(size))
+    expect(toolResults()[0]).not.toContain('CC')
+  })
+
+  it('shares one limit between several searches', async () => {
+    planTools = ['query_knowledge_base', 'query_knowledge_base']
+    const size = Math.floor(RESEARCH_MAX_CHARS * 0.6)
+    mocks.rag
+      .mockResolvedValueOnce([passage('A', 'A'.repeat(size))])
+      .mockResolvedValueOnce([passage('B', 'B'.repeat(size))])
+
+    const { citations } = await ask()
+
+    expect(citations).toHaveLength(1)
+    expect(toolResults().join('').length).toBeLessThan(RESEARCH_MAX_CHARS)
+  })
+
+  it('cuts a single passage longer than the whole limit', async () => {
+    planTools = ['query_knowledge_base']
+    mocks.rag.mockResolvedValue([passage('A', 'A'.repeat(RESEARCH_MAX_CHARS * 2))])
+    expect((await ask()).citations).toHaveLength(1)
+    expect(toolResults()[0].match(/A{100,}/)![0]).toHaveLength(RESEARCH_MAX_CHARS)
+  })
+
+  it('gives a passage found twice only once', async () => {
+    planTools = ['query_knowledge_base', 'query_knowledge_base']
+    mocks.rag.mockResolvedValue([passage('A', 'Unique sentence.', null)])
+    expect((await ask()).citations).toHaveLength(1)
+    expect(toolResults().join('').split('Unique sentence.')).toHaveLength(2)
+  })
+})
+
+describe('the label of an answer', () => {
+  it('says research when a passage came back', async () => {
+    planTools = ['query_knowledge_base']
+    mocks.rag.mockResolvedValue([passage('A', 'Text')])
+    expect((await ask()).mode).toBe('knowledge')
+    planTools.push('get_user_stats')
+    expect((await ask()).mode).toBe('hybrid')
+  })
+
+  it.each([
+    ['nothing was found', () => mocks.rag.mockResolvedValue([]), 'No relevant content'],
+    ['the RAG service is down', () => mocks.rag.mockRejectedValue(new Error('RAG down')), 'could not be searched'],
+  ])('does not say research when %s', async (_label, arrange, note) => {
+    arrange()
+    planTools = ['query_knowledge_base']
+    const result = await ask()
+    expect(result.mode).toBe('direct')
+    expect(result.citations).toEqual([])
+    expect(toolResults()[0]).toContain(note)
+
+    planTools = ['query_knowledge_base', 'get_user_stats']
+    expect((await ask()).mode).toBe('personal')
+  })
+
+  it('does not say "from your log" when none of the log could be read', async () => {
+    planTools = ['get_user_stats']
+    expect((await ask(emptied(['today', 'meals', 'workouts']))).mode).toBe('direct')
+    expect((await ask(emptied(['meals']))).mode).toBe('personal')
+  })
+})
+
+describe('data that could not be read', () => {
+  it('is described as unknown, never as zero or not set', async () => {
+    planTools = ['get_user_stats']
+    await ask(emptied(['settings', 'today', 'meals', 'workouts']))
+
+    const [stats] = toolResults()
+    for (const part of ['Profile and daily targets', "Today's totals", 'Food log', 'Workout log']) {
+      expect(stats).toContain(`${part}: could not be read right now`)
+    }
+    expect(stats).not.toMatch(/not set|\b0 \/|: 0/)
+  })
+
+  it('leaves the parts that were read in place', async () => {
+    planTools = ['get_user_stats']
+    await ask(context(['today']))
+    expect(toolResults()[0]).toContain("Today's totals: could not be read")
+    expect(toolResults()[0]).toContain('Daily targets: 2400 kcal')
+
+    await ask(context(['settings']))
+    expect(toolResults()[0]).toContain('Calories: 900 / target unavailable kcal')
+  })
+
+  it('says nothing about failures when every read worked', async () => {
+    planTools = ['get_user_stats']
+    await ask()
+    expect(toolResults()[0]).toContain('Calories: 900 / 2400 kcal')
+    expect(toolResults()[0]).not.toContain('could not be read')
+  })
+})
