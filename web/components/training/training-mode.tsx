@@ -24,7 +24,7 @@ import {
   isBestYet,
   type ExerciseHistory,
 } from '@/lib/metrics/training-history'
-import { useExerciseHistory } from '@/lib/queries/training-history'
+import { useExerciseHistory, useForgetWorkoutSets } from '@/lib/queries/training-history'
 import { cn } from '@/lib/utils'
 import { getTodayDate } from '@/lib/utils/date'
 import { settle } from '@/lib/utils/settle'
@@ -151,6 +151,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     setShowingRest(false)
   }, [])
 
+  const forgetWorkoutSets = useForgetWorkoutSets()
   const handleFinish = useCallback(async () => {
     setSaving(true)
     setSaveError(null)
@@ -183,6 +184,9 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
             })),
           })),
         }))
+        // Whatever the answer, the sets may have been stored. They are saved under
+        // the session's id, and Record may have read an earlier save of them.
+        forgetWorkoutSets(snapshot.requestId)
         if (!res.success) {
           // The server holds a different save of this session and kept it.
           if (res.error === ActionError.SAVE_CONFLICT) problem = 'conflict'
@@ -221,7 +225,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     // the session and is still showing sets this save did not cover.
     if (!cleared && !mountedRef.current) return
     onFinish()
-  }, [userId, planId, dayId, today, kept, onFinish])
+  }, [userId, planId, dayId, today, kept, forgetWorkoutSets, onFinish])
 
   const handleDiscard = useCallback(() => {
     if (!confirm(t.training.mode.discardConfirm)) return
@@ -376,7 +380,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
                   history={history}
                   today={today}
                   loading={earlier.isFetching}
-                  failed={earlier.isError}
+                  failed={earlier.isUnread}
                   onRetry={() => void earlier.refetch()}
                 />
               </div>

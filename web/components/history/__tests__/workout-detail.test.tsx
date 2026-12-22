@@ -1,6 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getWorkoutSets } from '@/app/actions/training-history'
 import type { WorkoutLogItem } from '@/app/actions/types'
@@ -76,6 +76,21 @@ it('says so when the sets could not be read, and tries again', async () => {
 
   await user.click(screen.getByRole('button', { name: en.common.tryAgain }))
   expect(await screen.findByText(en.trainingHistory.noSets)).toBeInTheDocument()
+})
+
+it('without a connection says so instead of loading forever', async () => {
+  onlineManager.setOnline(false)
+  try {
+    read.mockResolvedValue([row('Pull-ups', 1, null, 10)])
+    const { tap } = open()
+    await tap()
+    expect(await screen.findByText(en.trainingHistory.setsFailed)).toBeInTheDocument()
+
+    act(() => onlineManager.setOnline(true))
+    expect(await screen.findByRole('heading', { name: 'Pull-ups' })).toBeInTheDocument()
+  } finally {
+    onlineManager.setOnline(true)
+  }
 })
 
 it('still leads to the editor', async () => {

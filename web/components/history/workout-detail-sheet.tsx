@@ -49,7 +49,7 @@ interface WorkoutDetailSheetProps {
 /** One workout from Record: its numbers, and the sets if it was trained in the app. */
 export function WorkoutDetailSheet({ log, onClose, onEdit }: WorkoutDetailSheetProps) {
   const t = useT()
-  const { data, isPending, isFetching, refetch } = useWorkoutSets(log?.id ?? null)
+  const { data, isUnread, isFetching, refetch } = useWorkoutSets(log?.id ?? null)
   const exercises = useMemo(() => byExercise(data ?? []), [data])
 
   return (
@@ -95,18 +95,18 @@ export function WorkoutDetailSheet({ log, onClose, onEdit }: WorkoutDetailSheetP
                     {t.trainingHistory.noSets}
                   </p>
                 )
-              ) : isPending ? (
-                <div className="space-y-3 border-t border-border py-3">
-                  <Skeleton className="h-5 w-2/5" />
-                  <Skeleton className="h-20 w-full" />
-                </div>
-              ) : (
+              ) : isUnread ? (
                 <LoadFailed
                   message={t.trainingHistory.setsFailed}
                   onRetry={() => void refetch()}
                   retrying={isFetching}
                   className="border-t border-border py-3"
                 />
+              ) : (
+                <div className="space-y-3 border-t border-border py-3">
+                  <Skeleton className="h-5 w-2/5" />
+                  <Skeleton className="h-20 w-full" />
+                </div>
               )}
             </SheetBody>
 
