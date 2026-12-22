@@ -1,10 +1,10 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { ChevronDown, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useT } from '@/lib/i18n/provider'
 import type { ChatConversationSummary } from '@/app/actions/chat'
-import { sessionSelectLabel } from './utils'
+import { ConversationPicker } from './conversation-picker'
 
 interface ChatHeaderProps {
   conversationId: string
@@ -29,26 +29,12 @@ export function ChatHeader({
       <p className="font-display shrink-0 text-xl font-extrabold max-[359px]:sr-only">{t.aiChat.coach}</p>
 
       {conversationId ? (
-        <div className="relative ml-3 min-w-0 flex-1 max-[359px]:ml-0">
-          <select
-            value={conversationId}
-            onChange={(e) => onSwitchConversation(e.target.value)}
-            disabled={isTyping}
-            className="h-11 w-full cursor-pointer appearance-none truncate rounded-lg bg-transparent pr-5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
-            aria-label={t.aiChat.switchSession}
-          >
-            {sessionOptions.map((c) => (
-              <option key={c.conversationId} value={c.conversationId}>
-                {sessionSelectLabel(c, conversationId, t)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            size={14}
-            className="pointer-events-none absolute top-1/2 right-0.5 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-        </div>
+        <ConversationPicker
+          conversationId={conversationId}
+          conversations={sessionOptions}
+          disabled={isTyping}
+          onSwitch={onSwitchConversation}
+        />
       ) : (
         <span className="ml-3 min-w-0 flex-1 truncate text-sm text-muted-foreground">
           {t.aiChat.loading}

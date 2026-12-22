@@ -3,7 +3,7 @@
 import { supabase } from '@/lib/supabaseClient';
 import type { Json } from '@/lib/database.types';
 import { authedUserId } from '@/lib/auth/require-user';
-import { stripMarkdown } from '@/lib/ai/markdown';
+import { conversationTitle } from '@/lib/ai/conversation-title';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -13,7 +13,8 @@ export interface ChatMessage {
 export interface ChatConversationSummary {
   conversationId: string;
   lastAt: string;
-  preview: string;
+  /** What the user first asked about; null when they wrote nothing readable. */
+  title: string | null;
 }
 
 export async function listChatConversations(): Promise<{
@@ -38,17 +39,26 @@ export async function listChatConversations(): Promise<{
       return { success: false, error: 'Failed to fetch conversation list' };
     }
 
-    const map = new Map<string, { lastAt: string; preview: string }>();
+    // Rows come newest first: a conversation's first row dates it, and its user
+    // messages are collected in reverse.
+    const map = new Map<string, { lastAt: string; userMessages: string[] }>();
     for (const row of data ?? []) {
-      const cid = row.conversation_id as string | null;
-      if (!cid || map.has(cid)) continue;
-      const raw = stripMarkdown(row.content ?? '');
-      const preview = raw.length > 72 ? `${raw.slice(0, 72)}…` : raw;
-      map.set(cid, { lastAt: row.created_at ?? '', preview: preview || '(empty message)' });
+      const cid = row.conversation_id;
+      if (!cid) continue;
+      let entry = map.get(cid);
+      if (!entry) {
+        entry = { lastAt: row.created_at ?? '', userMessages: [] };
+        map.set(cid, entry);
+      }
+      if (row.role !== 'assistant' && row.content) entry.userMessages.push(row.content);
     }
 
     const conversations: ChatConversationSummary[] = Array.from(map.entries())
-      .map(([conversationId, v]) => ({ conversationId, ...v }))
+      .map(([conversationId, { lastAt, userMessages }]) => ({
+        conversationId,
+        lastAt,
+        title: conversationTitle(userMessages.reverse()),
+      }))
       .sort((a, b) => b.lastAt.localeCompare(a.lastAt));
 
     return { success: true, conversations };

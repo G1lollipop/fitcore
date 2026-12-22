@@ -457,14 +457,15 @@ export const en = {
 
   aiChat: {
     coach: 'AI Coach',
-    switchSession: 'Switch conversation',
+    switchSession: (title: string) => `Switch conversation: ${title}`,
+    conversations: 'Conversations',
+    conversationsHint: 'Pick a conversation to open it.',
+    untitled: 'Untitled conversation',
     newSession: 'New conversation',
     loading: 'Loading conversations…',
     clearSession: 'Clear this conversation',
     closeChat: 'Close chat',
     close: 'Close',
-    current: 'Current',
-    newSessionPreview: '(Current new chat)',
     confirmClear: 'Clear all messages in this conversation?',
     welcome: 'What do you want to know?',
     thinking: 'Thinking…',

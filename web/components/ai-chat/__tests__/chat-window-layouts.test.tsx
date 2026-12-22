@@ -12,8 +12,8 @@ vi.mock('@/app/actions/chat', () => ({ submitMessageFeedback: vi.fn() }))
 const baseProps = (): ComponentProps<typeof ChatWindow> => ({
   conversationId: 'c1',
   sessionOptions: [
-    { conversationId: 'c1', preview: 'Session One', lastAt: '2026-12-18T12:00:00Z' },
-    { conversationId: 'c2', preview: 'Session Two', lastAt: '2026-12-18T11:00:00Z' },
+    { conversationId: 'c1', title: 'Session One', lastAt: '2026-12-18T12:00:00Z' },
+    { conversationId: 'c2', title: 'Session Two', lastAt: '2026-12-18T11:00:00Z' },
   ],
   isLoadingHistory: false,
   messages: [],
@@ -59,8 +59,14 @@ describe('ChatWindow layouts (C1 regression)', () => {
     await user.click(within(desktop).getByRole('button', { name: en.aiChat.newSession }))
     expect(props.onStartNewChat).toHaveBeenCalledTimes(2)
 
-    await user.selectOptions(within(phone).getByRole('combobox', { name: en.aiChat.switchSession }), 'c2')
-    await user.selectOptions(within(desktop).getByRole('combobox', { name: en.aiChat.switchSession }), 'c2')
+    for (const panel of [phone, desktop]) {
+      await user.click(within(panel).getByRole('button', { name: en.aiChat.switchSession('Session One') }))
+      await user.click(
+        within(screen.getByRole('dialog', { name: en.aiChat.conversations })).getByRole('button', {
+          name: /Session Two/,
+        })
+      )
+    }
     expect(props.onSwitchConversation).toHaveBeenCalledTimes(2)
     expect(props.onSwitchConversation).toHaveBeenCalledWith('c2')
   })
@@ -132,6 +138,20 @@ describe('ChatWindow layouts (C1 regression)', () => {
 
     await user.keyboard('{Escape}')
     expect(props.onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes only the conversation list on Escape, not the coach under it', async () => {
+    const user = userEvent.setup({ delay: null })
+    const props = baseProps()
+    const { container } = render(<ChatWindow {...props} />)
+    await user.click(
+      within(container.children[0] as HTMLElement).getByRole('button', {
+        name: en.aiChat.switchSession('Session One'),
+      })
+    )
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(props.onClose).not.toHaveBeenCalled()
   })
 
   it('respects preventDefault on Escape and exposes no mutation controls', () => {
