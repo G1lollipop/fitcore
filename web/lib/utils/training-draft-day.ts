@@ -43,25 +43,45 @@ const holdsAllSets = (copy: TrainingSession | null, session: TrainingSession) =>
     )
   )
 
+type Place = ReturnType<typeof at>
+
 /**
- * Move a workout with logged sets to another day, unless that day already has
- * one. The old copy goes only when the new day's holds all of its sets.
+ * Move a workout with logged sets, unless there already is one at the new place.
+ * The old copy goes only when the new one holds all of its sets.
  */
+function moveDraft(from: Place, to: Place): void {
+  try {
+    const session = loadTrainingSession(from)
+    if (!session) return
+    if (hasSets(session) && !loadTrainingSession(to)) saveTrainingSession(session, to)
+    if (holdsAllSets(loadTrainingSession(to), session)) clearTrainingSession(from)
+  } catch (error) {
+    console.error('[training] could not carry the workout over:', error)
+  }
+}
+
+/** Move an unfinished workout to another day. */
 export function moveTrainingDraft({
   from,
   to,
   ...draft
 }: Draft & { from: string; to: string }): void {
-  try {
-    const session = loadTrainingSession(at(draft, from))
-    if (from === to || !session) return
-    if (hasSets(session) && !loadTrainingSession(at(draft, to))) {
-      saveTrainingSession(session, at(draft, to))
-    }
-    if (holdsAllSets(loadTrainingSession(at(draft, to)), session)) {
-      clearTrainingSession(at(draft, from))
-    }
-  } catch (error) {
-    console.error('[new day] could not carry the workout over:', error)
-  }
+  if (from !== to) moveDraft(at(draft, from), at(draft, to))
+}
+
+/**
+ * Keep an unfinished workout within reach when another plan becomes the active
+ * one: an adjusted plan has a new id, and drafts are looked up under the active
+ * plan's. The session itself still names the plan it was trained on, which is
+ * what it is saved under.
+ */
+export function moveTrainingDraftToPlan(params: {
+  userId: string
+  date: string
+  fromPlan: string
+  toPlan: string
+}): void {
+  const { userId, date, fromPlan, toPlan } = params
+  if (fromPlan === toPlan) return
+  moveDraft(at({ userId, planId: fromPlan }, date), at({ userId, planId: toPlan }, date))
 }

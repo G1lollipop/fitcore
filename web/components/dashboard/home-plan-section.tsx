@@ -22,7 +22,7 @@ import {
   type TrainingSession,
 } from '@/lib/training/session-state'
 import { getTodayDate, toLocalDateStr } from '@/lib/utils/date'
-import { moveTrainingDraft } from '@/lib/utils/training-draft-day'
+import { moveTrainingDraft, moveTrainingDraftToPlan } from '@/lib/utils/training-draft-day'
 import { cn } from '@/lib/utils'
 import { LoadFailed } from '@/components/ui/load-failed'
 import { ActiveSessionBanner } from '@/components/dashboard/active-session-banner'
@@ -88,6 +88,7 @@ export function HomePlanSection({
   const [opened, setOpened] = useState<{ info: TodayWorkoutInfo; dayName?: string } | null>(null)
   const info = trainingOpen && opened ? opened.info : latestInfo
   const sessionDate = useRef(getTodayDate())
+  const draftPlan = useRef<string | undefined>(undefined)
   // Start would open the unfinished workout, so it is not offered for another
   // plan day, nor for the same one when the workout is from an earlier date.
   const startBlocked =
@@ -126,8 +127,13 @@ export function HomePlanSection({
     // The same lookup the training screen uses, so the banner offers exactly
     // the draft that Resume will open.
     sessionDate.current = getTodayDate()
+    const date = sessionDate.current
+    if (draftPlan.current) {
+      moveTrainingDraftToPlan({ userId, date, fromPlan: draftPlan.current, toPlan: info.plan.id })
+    }
+    draftPlan.current = info.plan.id
     setActiveSession(
-      loadTrainingSession({ userId, planId: info.plan.id, dayId: '', date: sessionDate.current })
+      loadTrainingSession({ userId, planId: info.plan.id, dayId: '', date })
     )
   }, [trainingOpen, userId, info])
 

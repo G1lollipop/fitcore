@@ -69,3 +69,32 @@ it('trains and saves exercises under their plain names, without sets, reps or we
   const sent = finishTrainingSession.mock.calls[0]![0] as unknown as { exercises: { name: string }[] }
   expect(sent.exercises.map((exercise) => exercise.name)).toEqual(['Bench Press', 'Overhead Press'])
 })
+
+it('keeps an unfinished workout within reach when an adjusted plan becomes the active one', async () => {
+  const user = userEvent.setup({ delay: null })
+  const client = new QueryClient()
+  const page = (shown: TodayWorkoutInfo) => (
+    <QueryClientProvider client={client}>
+      <HomePlanSection info={shown} userId="user-1" />
+    </QueryClientProvider>
+  )
+  const { rerender } = render(page(info))
+  await user.click(screen.getByRole('button', { name: new RegExp(en.dashboard.todayPlan.startLong) }))
+  await user.click(screen.getByRole('button', { name: 'Log set 1' }))
+  await user.click(screen.getByRole('button', { name: /Minimize/ }))
+  expect(await screen.findByText('Workout in progress')).toBeInTheDocument()
+
+  rerender(page({ ...info!, plan: { id: 'plan-2', name: 'My plan, adjusted' } }))
+  await user.click(await screen.findByText('Workout in progress'))
+  await user.click(await screen.findByRole('button', { name: 'Finish Training' }))
+
+  // Saved with its set, under the plan it was trained on, and nothing is left behind.
+  await waitFor(() => expect(finishTrainingSession).toHaveBeenCalledTimes(1))
+  const sent = finishTrainingSession.mock.calls[0]![0] as unknown as {
+    planId: string
+    exercises: { name: string; sets: unknown[] }[]
+  }
+  expect(sent.planId).toBe('plan-1')
+  expect(JSON.stringify(sent.exercises[0])).toContain('70')
+  await waitFor(() => expect(Object.keys(localStorage).filter((key) => key.includes('session'))).toEqual([]))
+})
