@@ -154,6 +154,34 @@ describe('matching the reply to the current week', () => {
     ])
   })
 
+  it('does not cut a kept exercise down to the limits for new ones', () => {
+    const current = week()
+    current[0] = train('Core', ex('Plank', null, 3, 60, 90), ex('Push-up', null, 10, 60, 60))
+    const reply = echo()
+    reply[0]!.exercises = [
+      { id: 'Mon1', name: 'Plank', sets: '3', reps_min: '60', reps_max: 120 },
+      { id: 'Mon2', name: 'Push-up', sets: 12, reps_min: 9999, reps_max: 9999 },
+    ]
+    expect(reconcileWeek(current, reply)![0]!.exercises).toEqual([
+      ex('Plank', null, 3, 60, 120), ex('Push-up', null, 12, 300, 300),
+    ])
+  })
+
+  it('keeps the exercises of a day that is still marked as rest', () => {
+    const reply = echo()
+    reply[1] = { day: 'Tuesday', name: 'Rest', rest_day: true, exercises: [{ id: null, name: 'Plank', sets: 3, reps_min: 8, reps_max: 12 }] }
+    reply[2]!.rest_day = true
+    const result = reconcileWeek(week(), reply)!
+    expect(result[1]).toEqual(train('Training day 2', ex('Plank')))
+    expect(result[2]).toEqual(week()[2])
+  })
+
+  it('takes a day marked as rest without a list as rest', () => {
+    const reply = echo()
+    reply[2] = { day: 'Wednesday', rest_day: true }
+    expect(reconcileWeek(week(), reply)![2]).toEqual(rest())
+  })
+
   it('keeps days the reply left out or did not finish', () => {
     const reply = echo().filter((_, i) => i === 0 || i === 2)
     reply[0]!.exercises!.pop()

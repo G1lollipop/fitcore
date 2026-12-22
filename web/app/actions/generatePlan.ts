@@ -16,7 +16,7 @@ import {
   reconcileWeek,
   type AdjustContext,
 } from '@/lib/plans/adjust-plan';
-import { readOwnPlan } from '@/lib/plans/store-plan';
+import { readCurrentPlanId, readOwnPlan } from '@/lib/plans/store-plan';
 import {
   normalizePlanStructure,
   type PlanDay,
@@ -31,10 +31,13 @@ export interface GeneratePlanInput {
   /** Free-text goal, e.g. "Build muscle, train 4 days/week, have dumbbells and a barbell". */
   goalText: string;
   /**
-   * Made by the form and kept while it tries again: a plan that was stored, but
-   * whose answer was lost or that is not active yet, is then used as it is.
+   * Made by the form, one per goal, and kept while it tries again: a plan that
+   * was stored, but whose answer was lost or that is not active yet, is then
+   * used as it is.
    */
   id?: string;
+  /** Ids of this form's requests for other goals, which this one replaces. */
+  replaces?: string[];
 }
 
 const SYSTEM_PROMPT = `You are FitCore's professional personal trainer. Based on the user's goal, design a structured weekly workout plan with concrete, well-known exercises.
@@ -116,7 +119,12 @@ async function askForPlan(
 
 const asText = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
-/** The plan around its days. What the reply leaves out comes from `current`. */
+/**
+ * The plan around its days. An adjustment keeps the goal, level and length of
+ * the `current` plan: the review does not show them. The description is not
+ * shown either, so it only changes along with the name, which is. Safety advice
+ * is put in both.
+ */
 function toPreview(
   reply: GeneratedPlan,
   days: PlanDay[],
@@ -124,17 +132,29 @@ function toPreview(
   current?: AdjustContext
 ): PlanPreviewPayload {
   const weeks = reply.duration_weeks;
+  // The longest name that can be stored.
+  const name = (asText(reply.name) || current?.name || 'AI workout plan').slice(0, 100);
+  const description = asText(reply.description) || null;
+  const about = current
+    ? {
+        description: name === current.name ? current.description : (description ?? current.description),
+        goal: current.goal,
+        experience_level: current.experience_level,
+        duration_weeks: current.duration_weeks,
+      }
+    : {
+        description,
+        goal: asText(reply.goal) || 'general',
+        experience_level: asText(reply.experience_level) || 'beginner',
+        duration_weeks:
+          typeof weeks === 'number' && Number.isFinite(weeks)
+            ? Math.min(52, Math.max(1, Math.round(weeks)))
+            : null,
+      };
   return {
     id: randomUUID(),
-    // The longest name that can be stored.
-    name: (asText(reply.name) || current?.name || 'AI workout plan').slice(0, 100),
-    description: asText(reply.description) || current?.description || null,
-    goal: asText(reply.goal) || current?.goal || 'general',
-    experience_level: asText(reply.experience_level) || current?.experience_level || 'beginner',
-    duration_weeks:
-      typeof weeks === 'number' && Number.isFinite(weeks)
-        ? Math.min(52, Math.max(1, Math.round(weeks)))
-        : (current?.duration_weeks ?? null),
+    name,
+    ...about,
     frequency_per_week: days.filter((d) => !d.rest_day).length,
     days,
     aiPrompt,
@@ -190,14 +210,32 @@ export async function generateWorkoutPlan(
     return stored.ok && stored.plan?.ai_prompt === goalText ? stored.plan : null;
   };
 
-  const earlier = await storedForGoal();
+  const [earlier, currentBefore] = await Promise.all([
+    storedForGoal(),
+    readCurrentPlanId(a.userId),
+  ]);
   if (earlier) return activate(earlier);
 
   const preview = await previewWorkoutPlan({ goalText });
   if (!preview.success) return preview;
   // The try whose answer was lost may have finished while the AI was working.
-  const meanwhile = await storedForGoal();
-  return meanwhile ? activate(meanwhile) : confirmWorkoutPlan({ ...preview.data, id });
+  const [meanwhile, currentNow] = await Promise.all([
+    storedForGoal(),
+    readCurrentPlanId(a.userId),
+  ]);
+  if (meanwhile) return activate(meanwhile);
+  // Another plan became current while this one was made, such as that of a later
+  // request with a changed goal: a slow answer must not take its place.
+  if (
+    currentNow &&
+    currentBefore !== undefined &&
+    currentNow !== currentBefore &&
+    currentNow !== id &&
+    !input.replaces?.includes(currentNow)
+  ) {
+    return failure(ActionError.PLAN_SUPERSEDED);
+  }
+  return confirmWorkoutPlan({ ...preview.data, id });
 }
 
 export interface PreviewPlanInput {

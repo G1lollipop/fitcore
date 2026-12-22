@@ -61,6 +61,24 @@ describe('PlanGeneratorCard', () => {
     expect(ids[2]).not.toBe(ids[0])
   })
 
+  it('uses another id for another goal, and says which request it replaces', async () => {
+    generate.mockImplementationOnce(lost).mockImplementationOnce(lost)
+    const user = await ask()
+    await waitFor(() => expect(submit()).toBeEnabled())
+    await user.type(goal(), ' fast')
+    await user.click(submit())
+    await waitFor(() => expect(generate).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(submit()).toBeEnabled())
+    await user.type(goal(), '{Backspace>5/}')
+    await user.click(submit())
+    await waitFor(() => expect(generate).toHaveBeenCalledTimes(3))
+
+    const [first, second, third] = generate.mock.calls.map(([input]) => input)
+    expect(second.id).not.toBe(first.id)
+    expect(second.replaces).toEqual([first.id])
+    expect(third).toEqual({ goalText: 'get strong', id: first.id, replaces: [second.id] })
+  })
+
   it('says how much too long a goal is instead of sending it', async () => {
     const user = userEvent.setup({ delay: null })
     render(<PlanGeneratorCard onGenerated={onGenerated} onManual={vi.fn()} />)

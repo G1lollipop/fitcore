@@ -61,6 +61,20 @@ export async function readOwnPlan(
   return { ok: true, plan: data }
 }
 
+/** The id of the current plan, `null` without one, `undefined` when it could not be read. */
+export async function readCurrentPlanId(userId: string): Promise<string | null | undefined> {
+  const { data, error } = await supabase
+    .from('user_settings')
+    .select('current_plan_id')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error) {
+    planLogger.warn('Failed to read current plan id', { error: error.message })
+    return undefined
+  }
+  return data?.current_plan_id ?? null
+}
+
 /**
  * Store a plan under an id made before the first try. When that try did get
  * through and only its answer was lost, the row is already there: it takes the

@@ -123,9 +123,6 @@ export function PlanDetailSheet({
     [isPreview, before, days]
   )
   const changedDays = changes?.filter(Boolean).length ?? 0
-  const newWithoutWeight = changes?.some((day) =>
-    day?.changes.some((change) => change.kind === 'added' && !change.exercise.weight)
-  )
   const newName = localPreview && before && localPreview.name !== before.name ? localPreview.name : null
 
   // Sync local preview with the external preview prop at render time.
@@ -270,9 +267,7 @@ export function PlanDetailSheet({
             <div className="pt-4 text-[15px]">
               <p className="font-bold">{t.planAdjust.summary(changedDays)}</p>
               {newName && <p className="wrap-anywhere">{t.planAdjust.newName(newName)}</p>}
-              {newWithoutWeight && (
-                <p className="text-muted-foreground">{t.planAdjust.weightNote}</p>
-              )}
+              <p className="text-muted-foreground">{t.planAdjust.weightNote}</p>
             </div>
           )}
           {!aiOpen ? (

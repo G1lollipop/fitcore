@@ -23,6 +23,8 @@ export const ActionError = {
   PLAN_READ_FAILED: 'PLAN_READ_FAILED',
   /** The plan is stored, but could not be made the current one. */
   PLAN_NOT_ACTIVE: 'PLAN_NOT_ACTIVE',
+  /** A slow request finished after another plan became current; nothing was stored. */
+  PLAN_SUPERSEDED: 'PLAN_SUPERSEDED',
   PLAN_REQUEST_TOO_LONG: 'PLAN_REQUEST_TOO_LONG',
   /** The current week is too long to send to the AI. */
   PLAN_WEEK_TOO_LONG: 'PLAN_WEEK_TOO_LONG',

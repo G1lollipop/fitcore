@@ -1,7 +1,7 @@
 'use client'
 
 import { useT } from '@/lib/i18n/provider'
-import type { DayChanges, PlanChange } from '@/lib/plans/plan-changes'
+import { sameExercise, type DayChanges, type PlanChange } from '@/lib/plans/plan-changes'
 import type { PlanExercise } from '@/lib/plans/types'
 
 /** "3 × 8–12 · 60 kg", from whatever is filled in. */
@@ -19,15 +19,19 @@ export function PlanChangeList({ day, changes }: { day: string; changes: DayChan
   const t = useT()
   const text = t.planAdjust
   const weekdays = t.training.calendar.weekDaysMonFirst
+  const beforeAfter = (before: PlanExercise, after: PlanExercise) =>
+    sameExercise(before, after)
+      ? numbers(after)
+      : `${numbers(before) || '–'} → ${numbers(after) || '–'}`
 
   const line = (change: PlanChange) => {
     switch (change.kind) {
       case 'added':
         return [text.added, change.exercise.name, numbers(change.exercise)]
       case 'changed':
-        return [text.changed, change.after.name, `${numbers(change.before) || '–'} → ${numbers(change.after) || '–'}`]
+        return [text.changed, change.after.name, beforeAfter(change.before, change.after)]
       case 'movedFrom':
-        return [text.movedFrom(weekdays[change.day]!), change.after.name, numbers(change.after)]
+        return [text.movedFrom(weekdays[change.day]!), change.after.name, beforeAfter(change.before, change.after)]
       case 'movedTo':
         return [text.movedTo(weekdays[change.day]!), change.exercise.name, '']
       case 'removed':

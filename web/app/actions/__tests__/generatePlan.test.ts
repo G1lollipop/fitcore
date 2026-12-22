@@ -137,6 +137,22 @@ describe('adjusting the current plan', () => {
     expect(sent()[0]!.startsWith(planPrompt)).toBe(true)
   })
 
+  it('keeps what the review does not show, and takes the description only along with a new name', async () => {
+    const unseen = { goal: 'fat_loss', experience_level: 'beginner', duration_weeks: 4, description: 'Check with a physio first' }
+    const kept = { goal: 'strength', experience_level: 'advanced', duration_weeks: 8 }
+    h.ask.mockResolvedValueOnce(reply({ ...aiPlan(), ...unseen, name: 'PPL' }))
+    await expect(adjust()).resolves.toMatchObject({ data: { ...kept, name: 'PPL', description: 'Heavy' } })
+    h.ask.mockResolvedValueOnce(reply({ ...aiPlan(), ...unseen, name: 'Check with a physio first: PPL' }))
+    await expect(adjust()).resolves.toMatchObject({
+      data: { ...kept, name: 'Check with a physio first: PPL', description: 'Check with a physio first' },
+    })
+  })
+
+  it('tells the AI to leave a request about weights undone', async () => {
+    await adjust('make bench lighter')
+    expect(sent()[0]).toMatch(/about weights[^\n]*leave that part undone: do not change names, sets, reps/)
+  })
+
   it('stores the adjusted plan with the original goal text', async () => {
     const res = await adjust()
     if (!res.success) throw new Error(res.error)
@@ -228,6 +244,29 @@ describe('generating a plan', () => {
     })
     await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toMatchObject({ data: { name: 'First' } })
     expect(h.plans).toHaveLength(2)
+  })
+
+  const OTHER = '22222222-2222-4222-8222-222222222222'
+  /** While the AI works on this request, the one with the other goal finishes. */
+  const otherFinishesFirst = () =>
+    h.ask.mockImplementationOnce(async (): Promise<unknown> => {
+      await generateWorkoutPlan({ goalText: 'legs', id: OTHER })
+      return reply(aiPlan())
+    })
+
+  it('does not let a slow first answer take the place of a later plan for another goal', async () => {
+    otherFinishesFirst()
+    await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toEqual({
+      success: false, error: ActionError.PLAN_SUPERSEDED,
+    })
+    expect(current()).toBe(OTHER)
+    expect(h.plans.map((p) => p.id)).toEqual(['plan-1', OTHER])
+  })
+
+  it('lets the later request win when the earlier one finishes first', async () => {
+    otherFinishesFirst()
+    await expect(generateWorkoutPlan({ goalText: 'pull', id: ID, replaces: [OTHER] })).resolves.toMatchObject({ success: true })
+    expect(current()).toBe(ID)
   })
 
   it('gives a guest the AI action back only when no model answered', async () => {

@@ -31,17 +31,21 @@ export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardPr
   const { toast } = useToast()
   const [goal, setGoal] = useState('')
   const [isPending, startTransition] = useTransition()
-  // Kept until a plan is made: trying again then finds a plan that was stored
-  // after all, instead of asking the AI for a second one.
-  const idRef = useRef<string | null>(null)
+  // One id per goal, kept until a plan is made: trying again then finds a plan
+  // that was stored after all, instead of asking the AI for a second one. Another
+  // goal is another plan, so that a slow first answer cannot overwrite it.
+  const idsRef = useRef(new Map<string, string>())
   const tooLong = isRequestTooLong(goal)
 
   const submit = () => {
     const goalText = goal.trim()
     if (!goalText || tooLong || isPending) return
     startTransition(async () => {
-      const id = (idRef.current ??= newId())
-      const res = await settle(generateWorkoutPlan({ goalText, id }))
+      const ids = idsRef.current
+      const id = ids.get(goalText) ?? newId()
+      ids.set(goalText, id)
+      const replaces = [...ids.values()].filter((other) => other !== id)
+      const res = await settle(generateWorkoutPlan({ goalText, id, replaces }))
       if (!res.success) {
         const inactive = res.error === ActionError.PLAN_NOT_ACTIVE
         toast({
@@ -49,10 +53,10 @@ export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardPr
           title: inactive ? t.resilience.planInactiveTitle : t.plans.ai.failed,
           description: inactive ? t.resilience.planInactiveDesc : tError(t, res.error),
         })
-        if (isUnanswered(res)) onGenerated()
+        if (isUnanswered(res) || res.error === ActionError.PLAN_SUPERSEDED) onGenerated()
         return
       }
-      idRef.current = null
+      ids.clear()
       setGoal('')
       toast({
         title: t.plans.ai.generated,

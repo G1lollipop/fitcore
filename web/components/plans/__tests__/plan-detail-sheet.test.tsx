@@ -286,6 +286,29 @@ describe('reviewing an adjustment', () => {
     expect(onConfirm.mock.calls[0]![0].days[0].exercises[1].weight).toBe(10)
   })
 
+  it.each<[string, (week: PlanDay[]) => void, Partial<PlanPreviewPayload>, number]>([
+    ['reps', (week) => { week[0]!.exercises[0]!.reps_max = 20 }, {}, 1],
+    ['the plan name', () => {}, { name: 'Lighter bench' }, 0],
+  ])('says that weights stay when a request for lighter weights only changes %s', async (_what, change, extra, count) => {
+    mocks.previewWorkoutPlan.mockResolvedValue(adjusted(change, extra))
+    await open().adjust('make bench lighter')
+    expect(await screen.findByText('AI does not change weights. Tap a day to edit them.')).toBeInTheDocument()
+    expect(screen.getByText(review.summary(count))).toBeInTheDocument()
+  })
+
+  it('shows a weight that got lost in a move', async () => {
+    mocks.previewWorkoutPlan.mockResolvedValue(
+      adjusted((week) => {
+        const [squat] = week[2]!.exercises.splice(0, 1)
+        week[0]!.exercises.push({ ...squat!, weight: null })
+        week[2] = { name: 'Rest', rest_day: true, exercises: [] }
+      })
+    )
+    await open().adjust('squat on Monday')
+    await screen.findByText(review.weightNote)
+    expect(linesOn('Mon')).toEqual(['From Wed Squat 4 × 5 · 100 kg → 4 × 5'])
+  })
+
   it('says so when the AI changed nothing, and keeps the request', async () => {
     mocks.previewWorkoutPlan.mockResolvedValue(adjusted(() => {}))
     await open().adjust('bench 65 kg')

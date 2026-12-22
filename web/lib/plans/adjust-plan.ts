@@ -24,9 +24,9 @@ export const ADJUST_RULES = `You are adjusting the user's current plan, not desi
 - Change only what the adjustment request asks for. Return every other day and exercise exactly as given: same order, name, sets, reps and "id".
 - Keep the "id" of an exercise that stays, also when it moves to another day. A replacement or new exercise has "id": null.
 - Never reuse an "id", and never rename an exercise that stays.
-- Do not return weights. The app keeps them for exercises that stay.
+- Do not return weights. The app keeps them for exercises that stay, and only the user can change them. If the request is about weights (such as "make bench lighter"), leave that part undone: do not change names, sets, reps or exercises instead.
 - The limits on exercises per day, sets and reps apply only to what you add or change.
-- Keep the plan's "name", "description", "goal", "experience_level" and "duration_weeks" unless the request or a safety rule changes them.
+- Keep the plan's "name" and "description" unless the request or a safety rule changes them. Return "goal", "experience_level" and "duration_weeks" as given: the app keeps them.
 - Where the original request and the current week differ, the current week is right.`
 
 export interface AdjustContext {
@@ -109,13 +109,14 @@ function keptExercise(current: PlanExercise, raw: Raw, weight: number | null): P
   // Numbers sent back as they were stay so, also when outside the AI's limits.
   const pick = (key: 'sets' | 'reps_min' | 'reps_max', max: number): number | null => {
     const old = current[key] ?? null
-    if (raw[key] == null || raw[key] === old) return old
+    if (old !== null && raw[key] !== '' && Number(raw[key]) === old) return old
     const n = clampInt(raw[key], 1, max, NaN)
     return Number.isNaN(n) ? old : n
   }
-  const sets = pick('sets', 8)
-  const repsMin = pick('reps_min', 50)
-  let repsMax = pick('reps_max', 50)
+  // Higher than for new exercises: the user may well have a plank of 90 "reps".
+  const sets = pick('sets', 20)
+  const repsMin = pick('reps_min', 300)
+  let repsMax = pick('reps_max', 300)
   const repsChanged = repsMin !== (current.reps_min ?? null) || repsMax !== (current.reps_max ?? null)
   if (repsChanged && repsMin != null && repsMax != null) repsMax = Math.max(repsMin, repsMax)
   return { name: current.name, sets, reps_min: repsMin, reps_max: repsMax, weight }
@@ -165,8 +166,9 @@ export function reconcileWeek(current: PlanDay[], reply: unknown): PlanDay[] | n
 
   const items: Item[] = []
   for (const [d, day] of answered) {
-    if (day.rest_day === true) continue
-    ;(day.exercises as unknown[]).forEach((value, i) => {
+    // Exercises count, also on a day that is still marked as rest.
+    if (!Array.isArray(day.exercises)) continue
+    day.exercises.forEach((value: unknown, i) => {
       const raw = asRecord(value)
       const id = asText(raw.id)
       // An id without a name still says which exercise stays.
@@ -220,7 +222,8 @@ export function reconcileWeek(current: PlanDay[], reply: unknown): PlanDay[] | n
       .map((item) => item.result!)
     const rest = exercises.length === 0
     if (rest && day.rest_day) return day
-    const name = asText(raw.name)
+    const said = asText(raw.name)
+    const name = !rest && /^rest( day)?$/i.test(said) ? '' : said
     return {
       name:
         name && name.toLowerCase() !== day.name.toLowerCase()
