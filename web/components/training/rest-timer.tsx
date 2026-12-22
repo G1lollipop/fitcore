@@ -11,6 +11,8 @@ interface RestTimerProps {
   endsAt: number
   /** What to do when it is over: "Bench Press, set 2 of 4". */
   next: string
+  /** The same in a few characters, for a short phone: "Set 2 of 4". */
+  nextShort: string
   muted: boolean
   onToggleMuted: () => void
   /** Seconds to add or take off. */
@@ -30,6 +32,7 @@ const secondsLeft = (endsAt: number) => Math.max(0, Math.ceil((endsAt - Date.now
 export function RestTimer({
   endsAt,
   next,
+  nextShort,
   muted,
   onToggleMuted,
   onShift,
@@ -68,7 +71,7 @@ export function RestTimer({
 
   const over = remaining === 0
   const button = cn(
-    'h-11 rounded-lg border px-3.5 text-sm font-bold transition-colors max-[359px]:px-2.5',
+    'h-11 shrink-0 rounded-lg border px-3.5 text-sm font-bold transition-colors max-[359px]:px-2.5',
     over ? 'border-background hover:bg-background/15' : 'border-foreground hover:bg-secondary'
   )
 
@@ -76,52 +79,75 @@ export function RestTimer({
     <div
       role="group"
       aria-label={t.restTimer.label}
-      className={cn('text-foreground', over && '-mx-3 rounded-xl bg-foreground px-3 pb-3 text-background')}
+      // Two rows: what is next and the sound, then the time and the buttons. A
+      // short phone gets a single row, so the set being logged stays in view.
+      className={cn(
+        'flex flex-wrap items-center gap-x-2 text-foreground short-phone:flex-nowrap max-[359px]:gap-x-1.5',
+        over &&
+          '-mx-3 rounded-xl bg-foreground px-3 pb-3 text-background short-phone:-my-1.5 short-phone:py-1.5'
+      )}
     >
-      <div className="flex items-center gap-2">
-        <p
-          className={cn(
-            'min-w-0 flex-1 truncate text-sm',
-            over ? 'font-semibold' : 'text-muted-foreground'
-          )}
-        >
-          {t.restTimer.next(next)}
-        </p>
-        <button
-          type="button"
-          onClick={onToggleMuted}
-          aria-pressed={!muted}
-          aria-label={t.restTimer.sound}
-          title={muted ? t.restTimer.soundOff : t.restTimer.soundOn}
-          className={cn(
-            '-mr-3 flex size-11 shrink-0 items-center justify-center rounded-lg',
-            !over && 'text-muted-foreground hover:text-foreground'
-          )}
-        >
-          {muted ? <VolumeX size={18} aria-hidden /> : <Volume2 size={18} aria-hidden />}
-        </button>
-      </div>
-      <div className="flex items-center gap-2">
-        <p className="mr-auto flex items-baseline gap-2">
-          <span className="font-display text-[2.1rem] leading-none font-extrabold max-[359px]:text-[1.7rem]">
+      <p
+        className={cn(
+          'min-w-0 flex-1 truncate text-sm short-phone:sr-only',
+          over ? 'font-semibold' : 'text-muted-foreground'
+        )}
+      >
+        {t.restTimer.next(next)}
+      </p>
+      <button
+        type="button"
+        onClick={onToggleMuted}
+        aria-pressed={!muted}
+        aria-label={t.restTimer.sound}
+        title={muted ? t.restTimer.soundOff : t.restTimer.soundOn}
+        className={cn(
+          '-mr-3 flex size-11 shrink-0 items-center justify-center rounded-lg short-phone:order-last',
+          !over && 'text-muted-foreground hover:text-foreground'
+        )}
+      >
+        {muted ? <VolumeX size={18} aria-hidden /> : <Volume2 size={18} aria-hidden />}
+      </button>
+      <span aria-hidden className="h-0 basis-full short-phone:hidden" />
+      <div className="mr-auto min-w-0 short-phone:flex-1">
+        <p className="flex items-baseline gap-2">
+          <span
+            className={cn(
+              'font-display text-[2.1rem] leading-none font-extrabold whitespace-nowrap',
+              over ? 'short-phone:text-[1.3rem]' : 'short-phone:text-[1.7rem]'
+            )}
+          >
             {over
               ? t.restTimer.over
               : `${Math.floor(remaining / 60)}:${(remaining % 60).toString().padStart(2, '0')}`}
           </span>
-          {!over && <span className="text-sm text-muted-foreground">{t.restTimer.rest}</span>}
+          {!over && (
+            <span className="text-sm text-muted-foreground short-phone:hidden">
+              {t.restTimer.rest}
+            </span>
+          )}
         </p>
-        {!over && (
-          <button type="button" onClick={() => onShift(-REST_STEP)} aria-label={t.restTimer.less} className={button}>
-            −{REST_STEP}
-          </button>
-        )}
-        <button type="button" onClick={() => onShift(REST_STEP)} aria-label={t.restTimer.more} className={button}>
-          +{REST_STEP}
-        </button>
-        <button type="button" onClick={onClose} className={button}>
-          {over ? t.restTimer.done : t.restTimer.skip}
-        </button>
+        <p
+          aria-hidden
+          className={cn(
+            'hidden truncate text-xs leading-4 short-phone:block',
+            over ? 'font-semibold' : 'text-muted-foreground'
+          )}
+        >
+          {nextShort}
+        </p>
       </div>
+      {!over && (
+        <button type="button" onClick={() => onShift(-REST_STEP)} aria-label={t.restTimer.less} className={button}>
+          −{REST_STEP}
+        </button>
+      )}
+      <button type="button" onClick={() => onShift(REST_STEP)} aria-label={t.restTimer.more} className={button}>
+        +{REST_STEP}
+      </button>
+      <button type="button" onClick={onClose} className={button}>
+        {over ? t.restTimer.done : t.restTimer.skip}
+      </button>
       <p role="status" className="sr-only">
         {over && t.restTimer.overStatus(next)}
       </p>

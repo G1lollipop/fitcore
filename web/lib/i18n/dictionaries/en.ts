@@ -129,6 +129,8 @@ export const en = {
     next: (next: string) => `Next: ${next}`,
     set: (exercise: string, set: number, of: number) =>
       set > of ? `${exercise}, extra set` : `${exercise}, set ${set} of ${of}`,
+    /** The same set where the exercise is already on the screen and space is short. */
+    setShort: (set: number, of: number) => (set > of ? 'Extra set' : `Set ${set} of ${of}`),
     less: '15 seconds less',
     more: '15 seconds more',
     skip: 'Skip',
@@ -284,7 +286,7 @@ export const en = {
     mode: {
       minimize: 'Minimize',
       discard: 'Discard',
-      discardConfirm: 'Discard this workout? The sets you logged in it will be deleted.',
+      discardConfirm: 'Discard this workout? Sets that are not saved yet will be lost.',
       saveFailed: 'Could not save your workout. Your sets are still here. Try again.',
       saveConflict:
         'A different version of this workout was already saved. Your changes are still here.',

@@ -420,7 +420,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mb-4"
+                className="mb-4 short-phone:mb-2.5"
               >
                 <RestTimer
                   endsAt={rest.endsAt}
@@ -429,6 +429,11 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
                     afterRest.completedSets.length + 1,
                     targetSets(afterRest)
                   )}
+                  nextShort={
+                    afterRest === active
+                      ? t.restTimer.setShort(active.completedSets.length + 1, targetSets(active))
+                      : afterRest.exercise.name
+                  }
                   muted={muted}
                   onToggleMuted={toggleMuted}
                   onShift={shift}

@@ -18,6 +18,7 @@ vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn(asy
 
 // The real training screen, with stand-ins for what the phone provides.
 const tones = vi.fn()
+const closeSound = vi.fn(async () => {})
 const vibrate = vi.fn()
 const release = vi.fn(async () => {})
 const requestLock = vi.fn(async () => ({ released: false, release }))
@@ -30,7 +31,7 @@ class FakeAudioContext {
   currentTime = 0
   destination = {}
   resume = vi.fn(async () => {})
-  close = vi.fn(async () => {})
+  close = closeSound
   createGain = () => ({
     gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() },
     connect: (to: unknown) => to,
@@ -171,6 +172,14 @@ describe('the end of a rest', () => {
     await pass(91)
     expect(tones).not.toHaveBeenCalled()
     expect(bar()).toHaveTextContent(en.restTimer.over)
+  })
+
+  it('gives the sound device back when the screen closes', async () => {
+    const view = open()
+    press(/^Overhead Press/)
+    expect(closeSound).not.toHaveBeenCalled()
+    view.unmount()
+    expect(closeSound).toHaveBeenCalledTimes(1)
   })
 
   it('works on a phone without sound, vibration or wake lock', async () => {
