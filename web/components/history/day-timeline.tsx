@@ -1,7 +1,7 @@
 // web/components/history/day-timeline.tsx
 'use client'
 
-import { useEffect, useMemo, useState, useTransition } from 'react'
+import { useMemo, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useT } from '@/lib/i18n/provider'
@@ -11,12 +11,7 @@ import { cn } from '@/lib/utils'
 import { EntryRow, mergeEntries, type DayEntry } from '@/components/dashboard/entry-row'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'
-import { deleteDietLog } from '@/app/actions/logFood'
-import { deleteWorkoutLog } from '@/app/actions/logWorkout'
-import { ActionError } from '@/lib/errors'
-import { tError } from '@/lib/i18n'
-import { settle } from '@/lib/utils/settle'
-import { useToast } from '@/hooks/use-toast'
+import { useDeleteEntry } from '@/hooks/use-delete-entry'
 import { WorkoutDetailSheet } from './workout-detail-sheet'
 import type { NutritionDayData } from '@/app/actions/history'
 import type { WorkoutLogItem } from '@/app/actions/types'
@@ -49,22 +44,12 @@ export function DayTimeline({
   className,
 }: DayTimelineProps) {
   const t = useT()
-  const { toast } = useToast()
-  const [isPending, startTransition] = useTransition()
   const history = useHistoryActions()
+  const { deleteEntry, confirmDialog } = useDeleteEntry()
   const [editing, setEditing] = useState<DayEntry | null>(null)
   // A workout opens on its sets first; editing is one tap further.
   const [viewing, setViewing] = useState<WorkoutLogItem | null>(null)
   const [adding, setAdding] = useState<'diet' | 'workout' | null>(null)
-  // Delete takes two taps: the first arms the button (it turns red and says
-  // "Delete?"), the second deletes. The edit and delete buttons sit side by
-  // side on a phone, and a deleted entry cannot be brought back.
-  const [armedDelete, setArmedDelete] = useState<string | null>(null)
-  useEffect(() => {
-    if (!armedDelete) return
-    const timer = setTimeout(() => setArmedDelete(null), 3000)
-    return () => clearTimeout(timer)
-  }, [armedDelete])
 
   // The parent decides what to read again. `patched`: this day's caches already
   // hold the result.
@@ -84,22 +69,6 @@ export function DayTimeline({
     handleChanged(editing.kind, false)
   }
 
-  const handleDelete = (entry: DayEntry) => {
-    if (!userId || isPending) return
-    const { id } = entry.log
-    startTransition(async () => {
-      const result = await settle(entry.kind === 'food' ? deleteDietLog(id) : deleteWorkoutLog(id))
-      // Already gone (an earlier try whose answer was lost) is what was asked for.
-      if (!result.success && result.error !== ActionError.RECORD_NOT_FOUND) {
-        toast({ variant: 'destructive', title: t.nutrition.deleteFailed, description: tError(t, result.error) })
-        return
-      }
-      if (entry.kind === 'food') history.removeFood(dateStr, id)
-      else history.removeWorkout(dateStr, id)
-      handleChanged(entry.kind, true)
-    })
-  }
-
   // Manual entry for the day being viewed — the only way to back-date an
   // entry or to log a workout by hand (Quick Log always logs to today).
   const addButton = (kind: 'diet' | 'workout', label: string) => (
@@ -113,6 +82,8 @@ export function DayTimeline({
     </button>
   )
 
+  const closeEditor = () => setEditing(null)
+
   const dialogs = (
     <>
       <WorkoutDetailSheet
@@ -123,8 +94,8 @@ export function DayTimeline({
           setEditing({ kind: 'workout', log })
         }}
       />
-      <DietLogEditDialog log={editing?.kind === 'food' ? editing.log : null} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={() => handleChanged('food', false)} />
-      <WorkoutLogEditDialog log={editing?.kind === 'workout' ? editing.log : null} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={() => handleChanged('workout', false)} />
+      <DietLogEditDialog log={editing?.kind === 'food' ? editing.log : null} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={() => handleChanged('food', false)} onDelete={(log) => deleteEntry({ kind: 'food', log }, dateStr, closeEditor)} />
+      <WorkoutLogEditDialog log={editing?.kind === 'workout' ? editing.log : null} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={() => handleChanged('workout', false)} onDelete={(log) => deleteEntry({ kind: 'workout', log }, dateStr, closeEditor)} />
       <DietLogEditDialog
         mode="create"
         open={adding === 'diet'}
@@ -147,6 +118,7 @@ export function DayTimeline({
         }}
         onUnconfirmed={() => handleChanged('workout', false)}
       />
+      {confirmDialog}
     </>
   )
 
@@ -167,7 +139,6 @@ export function DayTimeline({
         )}
         {entries.map((entry) => {
           const { id, pending } = entry.log
-          const armed = armedDelete === id
           const name = entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name
           return (
             <li key={id} className="flex items-center gap-1 border-t border-border">
@@ -185,23 +156,11 @@ export function DayTimeline({
               {userId && !pending && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (!armed) {
-                      setArmedDelete(id)
-                      return
-                    }
-                    setArmedDelete(null)
-                    handleDelete(entry)
-                  }}
-                  aria-label={armed ? `Tap again to delete ${name}` : t.nutrition.deleteAria(name)}
-                  className={cn(
-                    'flex h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition-colors',
-                    armed
-                      ? 'bg-destructive px-2.5 text-destructive-foreground'
-                      : 'text-muted-foreground hover:text-destructive'
-                  )}
+                  onClick={() => deleteEntry(entry, dateStr)}
+                  aria-label={t.nutrition.deleteAria(name)}
+                  className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-destructive"
                 >
-                  {armed ? 'Delete?' : <Trash2 size={16} aria-hidden />}
+                  <Trash2 size={16} aria-hidden />
                 </button>
               )}
             </li>

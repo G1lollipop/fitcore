@@ -221,7 +221,7 @@ export async function getDashboardData(): Promise<DashboardData | null> {
       .order('logged_at', { ascending: true }),
     supabase
       .from('workout_logs')
-      .select('id, workout_name, sets, duration_minutes, calories_burned, plan_id, day_id, logged_at')
+      .select('id, workout_name, sets, duration_minutes, calories_burned, plan_id, day_id, session_revision, logged_at')
       .eq('user_id', userId)
       .eq('date', today)
       .order('logged_at', { ascending: true }),

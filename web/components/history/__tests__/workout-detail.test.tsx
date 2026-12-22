@@ -14,6 +14,7 @@ vi.mock('@/app/actions/logWorkout', () => ({
 }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
 vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
+vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
 vi.mock('@/app/actions/training-history', () => ({ getWorkoutSets: vi.fn() }))
 
 import { DayTimeline } from '../day-timeline'

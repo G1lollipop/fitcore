@@ -19,6 +19,8 @@ export type WorkoutLogItem = {
   logged_at: string;
   plan_id?: string | null;
   day_id?: string | null;
+  /** Set only on a workout saved from a training session in the app. */
+  session_revision?: number | null;
   /** Client-only: row is an optimistic placeholder while AI parsing runs. */
   pending?: boolean;
 };

@@ -52,7 +52,7 @@ export function TodayDietDetails({ userId, onDietChanged }: TodayDietDetailsProp
         />
       )}
       {(data || !isError) && (
-        <MealTimeline logs={data?.dietLogs ?? []} userId={userId} onChange={onDietChanged} />
+        <MealTimeline logs={data?.dietLogs ?? []} dateStr={today} userId={userId} onChange={onDietChanged} />
       )}
     </>
   )
