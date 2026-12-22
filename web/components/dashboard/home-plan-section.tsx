@@ -60,7 +60,7 @@ interface HomePlanSectionProps {
  * after the user taps to expand.
  */
 export function HomePlanSection({
-  info,
+  info: latestInfo,
   onRetry,
   retrying,
   currentPlan = null,
@@ -77,6 +77,14 @@ export function HomePlanSection({
   const [deleting, setDeleting] = useState(false)
   const [confirmingPlan, setConfirmingPlan] = useState(false)
   const [activeSession, setActiveSession] = useState<TrainingSession | null>(null)
+  // What the training screen was opened on. It stays open on that, whatever a
+  // later read of the plan finds, and may be on an earlier day's workout.
+  const [opened, setOpened] = useState<{ info: TodayWorkoutInfo; dayName?: string } | null>(null)
+  const info = trainingOpen && opened ? opened.info : latestInfo
+  const openTraining = () => {
+    setOpened({ info, dayName: activeSession?.dayName ?? info?.todayDay?.name })
+    setTrainingOpen(true)
+  }
   // A finished training session is logged under the plan with the day's name.
   const doneToday = Boolean(
     info?.plan &&
@@ -191,7 +199,7 @@ export function HomePlanSection({
         <ActiveSessionBanner
           startedAt={activeSession.startedAt}
           dayName={activeSession.dayName}
-          onResume={() => setTrainingOpen(true)}
+          onResume={openTraining}
         />
       )}
 
@@ -199,7 +207,10 @@ export function HomePlanSection({
         info={info}
         doneToday={doneToday}
         onExpand={() => setSheetOpen(true)}
-        onStartTraining={() => setTrainingOpen(true)}
+        // Start would open the unfinished workout, so it is not offered for another one.
+        onStartTraining={
+          activeSession && activeSession.dayName !== info.todayDay?.name ? undefined : openTraining
+        }
         // A running workout takes the row's place where there is no room for both.
         className={cn(activeSession && !trainingOpen && 'short-phone:hidden')}
       />
@@ -240,7 +251,7 @@ export function HomePlanSection({
               setTrainingOpen(false)
               toast({
                 title: 'Workout saved',
-                description: `${info.todayDay?.name ?? 'Workout'} is in today's Record.`,
+                description: `${opened?.dayName ?? 'Workout'} is in today's Record.`,
               })
               // The finished workout is a new log that only the server has.
               onLogged?.()

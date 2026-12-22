@@ -3,7 +3,7 @@
 
 import { useT } from '@/lib/i18n/provider'
 import type { NutritionGoals } from '@/lib/metrics/goals'
-import { streakOf, type WeekDay } from '@/lib/metrics/week'
+import { averagedDays, streakOf, type WeekDay } from '@/lib/metrics/week'
 import { cn } from '@/lib/utils'
 import { formatCalendarDate } from '@/lib/utils/date'
 
@@ -105,12 +105,13 @@ function DayBars({
 /** Food and training over the last seven days, each measure on its own scale. */
 export function TrendCharts({ week, goals }: TrendChartsProps) {
   const t = useT()
-  const eating = week.filter((day) => day.calories > 0)
+  const eating = averagedDays(week)
   const average = (value: (day: WeekDay) => number) =>
-    eating.length ? eating.reduce((sum, day) => sum + value(day), 0) / eating.length : 0
+    eating.reduce((sum, day) => sum + value(day), 0) / eating.length
+  const nothing = week.some((day) => day.calories > 0) ? t.trends.noFullDay : t.trends.nothing
   const versusGoal = (value: (day: WeekDay) => number, goal: number, unit: string) =>
     [
-      eating.length ? `Average ${n(average(value))}${unit} a day` : 'Nothing logged',
+      eating.length ? t.trends.average(`${n(average(value))}${unit}`) : nothing,
       goal > 0 ? `goal ${n(goal)}${unit}` : null,
     ]
       .filter(Boolean)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
-import { buildWeek, streakOf } from '@/lib/metrics/week'
+import { averagedDays, buildWeek, streakOf } from '@/lib/metrics/week'
 
 const goals = { calories: 2500, protein: 150, carbs: 300, fat: 80 }
 const food = (calories: number, pending = false) =>
@@ -23,8 +23,23 @@ describe('buildWeek', () => {
     expect(streakOf(week)).toBe(2)
   })
 
-  it('has no streak without an entry today, and works before data arrives', () => {
+  it('keeps a streak through a today without entries, until the day is over', () => {
+    const logged = { '2026-06-30': [run], '2026-07-01': [run] }
+    expect(streakOf(buildWeek('2026-07-02', undefined, logged))).toBe(2)
+    // 2 July ended without an entry.
+    expect(streakOf(buildWeek('2026-07-03', undefined, logged))).toBe(0)
+    expect(streakOf(buildWeek('2026-07-02', undefined, { ...logged, '2026-07-02': [run] }))).toBe(3)
     expect(streakOf(buildWeek('2026-07-02', undefined, undefined))).toBe(0)
-    expect(streakOf(buildWeek('2026-07-02', undefined, { '2026-07-01': [run] }))).toBe(0)
+    expect(streakOf([])).toBe(0)
+  })
+
+  it('averages the days with food, without today', () => {
+    const day = (calories: number) => ({ goals, dietLogs: [food(calories)] })
+    const week = buildWeek(
+      '2026-07-02',
+      { '2026-06-29': day(1800), '2026-07-01': day(2000), '2026-07-02': day(300) },
+      { '2026-06-30': [run] }
+    )
+    expect(averagedDays(week).map((d) => d.calories)).toEqual([1800, 2000])
   })
 })

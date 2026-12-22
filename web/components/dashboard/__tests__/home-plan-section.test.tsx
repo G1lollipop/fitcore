@@ -6,6 +6,7 @@ import type { CurrentPlan, DashboardData, TodayWorkoutInfo } from '@/app/actions
 import { en } from '@/lib/i18n/dictionaries/en'
 import type { PlanPreviewPayload, PlanStructure } from '@/lib/plans/types'
 import { useDashboardData } from '@/lib/queries/dashboard'
+import { getTodayDate } from '@/lib/utils/date'
 import { HomePlanSection } from '../home-plan-section'
 
 const { deletePlan, previewWorkoutPlan, confirmWorkoutPlan, updatePlanStructure, getDashboardData, toast } = vi.hoisted(() => ({
@@ -57,7 +58,7 @@ const info: TodayWorkoutInfo = {
 let current: CurrentPlan
 
 const dashboard = (): DashboardData => ({
-  date: '2026-07-08',
+  date: getTodayDate(),
   goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
   today: {
     total_calories: 0,

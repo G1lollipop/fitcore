@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'crypto';
 import { supabase } from '@/lib/supabaseClient';
 import {
   addNutrition,
+  ImplausibleWorkoutError,
   isTransientAiFailure,
   splitQuickLog,
   toQuickLogItems,
@@ -15,6 +16,7 @@ import { getTodayDate } from '@/lib/utils/date';
 import { authedUserId } from '@/lib/auth/require-user';
 import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import { ActionError } from '@/lib/errors';
+import { QUICK_LOG_MAX_CHARS } from '@/lib/validation/schemas';
 
 export type {
   QuickLogFoodResult,
@@ -112,6 +114,10 @@ export async function quickLog(
   if (!trimmed) {
     return { success: false, error: ActionError.MISSING_PARAMS };
   }
+  // Refused, never cut: a cut sentence would silently leave food out.
+  if (trimmed.length > QUICK_LOG_MAX_CHARS) {
+    return { success: false, error: ActionError.QUICK_LOG_TOO_LONG };
+  }
 
   const resolvedRequestId = requestId ?? randomUUID();
   timing.set('requestId', resolvedRequestId);
@@ -158,7 +164,11 @@ export async function quickLog(
     timing.flush(transient ? 'ai_unavailable' : 'parse_failed');
     return {
       success: false,
-      error: transient ? ActionError.AI_UNAVAILABLE : ActionError.AI_PARSE_FAILED,
+      error: transient
+        ? ActionError.AI_UNAVAILABLE
+        : parseError instanceof ImplausibleWorkoutError
+          ? ActionError.AI_WORKOUT_IMPLAUSIBLE
+          : ActionError.AI_PARSE_FAILED,
     };
   }
 
