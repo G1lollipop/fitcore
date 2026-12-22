@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabaseClient"
 
 import type { Database } from "@/lib/database.types"
-import type { UserContextPayload } from "@/lib/ai/types"
+import type { UserContextPart, UserContextPayload } from "@/lib/ai/types"
 import type { DietLogItem, WorkoutLogItem } from "@/app/actions/types"
 import { getTodayDate } from "@/lib/utils/date"
 
@@ -37,10 +37,23 @@ export async function buildUserContext(userId: string): Promise<UserContextPaylo
       .order("logged_at", { ascending: true }),
   ])
 
+  // A failed read must reach the coach as "could not read", not as "no meals".
+  const reads: Array<[UserContextPart, { error: unknown }]> = [
+    ["settings", settingsResult],
+    ["today", dailyStatsResult],
+    ["meals", foodLogsResult],
+    ["workouts", workoutLogsResult],
+  ]
+  const failed = reads.filter(([, { error }]) => error).map(([part]) => part)
+  for (const [part, { error }] of reads) {
+    if (error) console.error(`[buildUserContext] ${part} read failed:`, error)
+  }
+
   const settings = settingsResult.data as UserSettingsRow | null
   const dailyStats = dailyStatsResult.data as DailyStatsRow | null
 
   return {
+    failed,
     profile: {
       age: settings?.age ?? null,
       gender: settings?.gender ?? null,

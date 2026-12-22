@@ -13,9 +13,11 @@ Production server-side AI modules for FitCore's web app live directly in this di
 | `quick-log-parser.ts` | Pure natural-language splitting, validation of Gemini's nutrition estimates, and normalization shared by `app/actions/quickLog.ts` and offline evaluation. |
 | `agent.ts` | Read-only streaming coach agent (`runAgent`) combining tool planning, knowledge-base retrieval, personal-context reads, and cited answers. |
 | `agent-tools.ts` | Tool definitions (`query_knowledge_base`, `get_user_stats`) and system prompt shared by `runAgent` and offline evaluation. |
+| `safety-prompt.ts` | Safety sections of the coach, plan and onboarding prompts. Hand checks: [`docs/coach-safety-checks.md`](../../../docs/coach-safety-checks.md). |
+| `coach-limits.ts` | Longest coach question and most research text per answer. Browser-safe. |
 | `plan-step.ts` | Coach Step 1 planning-only LLM call (tool selection without execution). |
-| `rag-client.ts` | Server-side HTTP client calling the FastAPI RAG service's `/v1/retrieve` endpoint (`RAG_SERVICE_URL`, optional `RAG_API_KEY` header, 30 s timeout). |
-| `user-context.ts` | Server-side Supabase reader assembling a user's daily intake, targets, and logs for coach context. Server-only. |
+| `rag-client.ts` | Server-side HTTP client calling the FastAPI RAG service's `/v1/retrieve` endpoint (`RAG_SERVICE_URL`, optional `RAG_API_KEY` header, 30 s timeout). Sends only the query and the number of passages. |
+| `user-context.ts` | Server-side Supabase reader assembling a user's daily intake, targets, and logs for coach context, and naming the reads that failed. Server-only. |
 | `conversation-title.ts` | Names a saved coach conversation from the user's first meaningful message, on every read (nothing stored, no model call). |
 | `conversation-id.ts` | Browser-safe conversation ID generation and `localStorage` key helpers for coach threads. |
 | `markdown.ts` | Safe, HTML-free Markdown AST parser for rendering coach replies without markup injection. |

@@ -481,6 +481,12 @@ export const en = {
     startJourney: 'Start logging',
   },
 
+  coachSafety: {
+    notMedicalAdvice: 'General guidance, not medical advice.',
+    tooLong: (length: number, max: number) =>
+      `Too long: ${length.toLocaleString('en-US')} of ${max.toLocaleString('en-US')} characters.`,
+  },
+
   aiChat: {
     coach: 'AI Coach',
     switchSession: (title: string) => `Switch conversation: ${title}`,
@@ -499,7 +505,6 @@ export const en = {
     streamError: 'Sorry, something went wrong',
     busy: 'The coach is busy right now. Please ask again in a minute.',
     interrupted: 'The answer was cut off. Please ask again.',
-    requestFailed: (status: number) => `Request failed (${status})`,
     citations: 'Sources',
     tools: (list: string) => `Tools: ${list}`,
     modeLabel: {

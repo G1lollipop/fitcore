@@ -56,9 +56,10 @@ async def retrieve_v1(request: RetrieveRequest):
                 title=c["title"],
                 source=c["source"],
                 snippet=c["snippet"],
+                content=doc.page_content,
                 score=c.get("score"),
             )
-            for c in citations
+            for c, doc in zip(citations, docs, strict=True)
         ]
         return RetrieveResponse(chunks=chunks)
     except HTTPException:

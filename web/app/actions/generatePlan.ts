@@ -2,6 +2,7 @@
 
 import { createChatCompletion } from '@/lib/ai/chat-completion';
 import { AI_CHAT_MODEL, AI_CHAT_MODELS } from '@/lib/ai/model';
+import { PLAN_SAFETY_RULES } from '@/lib/ai/safety-prompt';
 import { authedUserId } from '@/lib/auth/require-user';
 import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import { ActionError } from '@/lib/errors';
@@ -65,7 +66,9 @@ Rules:
 2) Choose a sensible training frequency and rest days for the goal (typically 3-5 training days/week).
 3) sets 3-5; hypertrophy reps 8-12, strength 4-6, endurance 12-20.
 4) Don't repeat the same exercise within a day.
-5) Output JSON only — no extra text.`;
+5) Output JSON only — no extra text.
+
+${PLAN_SAFETY_RULES}`;
 
 function safeParseJson(content: string): GeneratedPlan | null {
   try {

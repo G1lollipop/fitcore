@@ -152,6 +152,29 @@ describe('PlanDetailSheet characterization', () => {
     expect(todayRow()).toBe(0)
   })
 
+  it('titles an adjusted plan with its name before it is applied, since safety advice is put there', async () => {
+    const name = 'Check with a physio first: Easy legs'
+    mocks.previewWorkoutPlan.mockResolvedValue({
+      success: true,
+      data: {
+        name,
+        frequency_per_week: 1,
+        days: [{ name: 'Walk', rest_day: false, exercises: [{ name: 'Easy walking', sets: 1, reps_min: 1, reps_max: 1, weight: null }] }],
+      },
+    })
+    const user = userEvent.setup({ delay: null })
+    const onConfirm = vi.fn()
+    render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} onConfirm={onConfirm} />)
+
+    await user.click(screen.getByRole('button', { name: en.plans.detail.aiAdjustTrigger }))
+    await user.type(screen.getByPlaceholderText(en.plans.detail.aiPlaceholder), 'my knee hurts')
+    await user.click(screen.getByRole('button', { name: en.plans.detail.aiAdjust }))
+
+    expect(await screen.findByRole('heading', { name })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: en.plans.detail.applyPlan })).toBeInTheDocument()
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
   it('supports repeated same-name AI adjustments, edited preview Apply, Discard, and failed save recovery', async () => {
     const previewA: PlanPreviewPayload = {
       name: 'Upper / Lower',

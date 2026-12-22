@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { Database } from '@/lib/database.types';
 import { createChatCompletion } from '@/lib/ai/chat-completion';
 import { AI_FAST_MODELS } from '@/lib/ai/model';
+import { ONBOARDING_SAFETY_RULES } from '@/lib/ai/safety-prompt';
 import { authedUserId, getUserIdOrNull } from '@/lib/auth/require-user';
 import { chargeGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import {
@@ -101,7 +102,9 @@ User info:
 Requirements:
 1. Concise and friendly, in English
 2. You may include a small fitness tip or encouragement
-3. Don't restate the numbers — give advice directly`;
+3. Don't restate the numbers — give advice directly
+
+${ONBOARDING_SAFETY_RULES}`;
 
     const response = await createChatCompletion(AI_FAST_MODELS, {
       messages: [{ role: 'user', content: prompt }],

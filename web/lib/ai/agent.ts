@@ -7,33 +7,57 @@ import type {
 import { streamChatCompletion } from "@/lib/ai/chat-completion"
 import { AI_CHAT_MODELS, AI_USES_GOOGLE } from "@/lib/ai/model"
 import { createAgentPlan } from "@/lib/ai/plan-step"
+import { RESEARCH_MAX_CHARS } from "@/lib/ai/coach-limits"
 import type { Citation, AgentMode, UserContextPayload, CoachChatMessage } from "@/lib/ai/types"
-import { chatWithRagRetrieve } from "@/lib/ai/rag-client"
+import { chatWithRagRetrieve, type RagPassage } from "@/lib/ai/rag-client"
+
+const UNREADABLE = "could not be read right now (unknown, not zero and not empty)"
 
 function formatUserContext(ctx: UserContextPayload): string {
-  const lines: string[] = ["[User profile]"]
   const { profile, targets, today, logs } = ctx
+  const failed = new Set(ctx.failed)
+  const lines: string[] = ["[User profile]"]
 
-  if (profile.age) lines.push(`Age: ${profile.age}`)
-  if (profile.gender) lines.push(`Gender: ${profile.gender === "male" ? "male" : "female"}`)
-  if (profile.height) lines.push(`Height: ${profile.height} cm`)
-  if (profile.weight) lines.push(`Weight: ${profile.weight} kg`)
+  if (failed.has("settings")) {
+    lines.push(`Profile and daily targets: ${UNREADABLE}`)
+  } else {
+    if (profile.age) lines.push(`Age: ${profile.age}`)
+    if (profile.gender) lines.push(`Gender: ${profile.gender === "male" ? "male" : "female"}`)
+    if (profile.height) lines.push(`Height: ${profile.height} cm`)
+    if (profile.weight) lines.push(`Weight: ${profile.weight} kg`)
+  }
 
+  const target = (value: number | null | undefined) =>
+    failed.has("settings") ? "target unavailable" : (value ?? "not set")
   lines.push(`\n[Today's nutrition progress]`)
-  lines.push(`Calories: ${today.calories ?? 0} / ${targets.calories ?? "not set"} kcal`)
-  lines.push(`Protein: ${today.protein ?? 0} / ${targets.protein ?? "not set"} g`)
-  lines.push(`Carbs: ${today.carbs ?? 0} / ${targets.carbs ?? "not set"} g`)
-  lines.push(`Fat: ${today.fat ?? 0} / ${targets.fat ?? "not set"} g`)
-  lines.push(`Calories burned: ${today.caloriesBurned ?? 0} kcal / Workout duration: ${today.workoutDuration ?? 0} min`)
+  if (failed.has("today")) {
+    lines.push(`Today's totals: ${UNREADABLE}`)
+    if (!failed.has("settings")) {
+      lines.push(
+        `Daily targets: ${target(targets.calories)} kcal, protein ${target(targets.protein)} g, ` +
+          `carbs ${target(targets.carbs)} g, fat ${target(targets.fat)} g`
+      )
+    }
+  } else {
+    lines.push(`Calories: ${today.calories ?? 0} / ${target(targets.calories)} kcal`)
+    lines.push(`Protein: ${today.protein ?? 0} / ${target(targets.protein)} g`)
+    lines.push(`Carbs: ${today.carbs ?? 0} / ${target(targets.carbs)} g`)
+    lines.push(`Fat: ${today.fat ?? 0} / ${target(targets.fat)} g`)
+    lines.push(`Calories burned: ${today.caloriesBurned ?? 0} kcal / Workout duration: ${today.workoutDuration ?? 0} min`)
+  }
 
-  if (logs.dietLogs.length > 0) {
+  if (failed.has("meals")) {
+    lines.push(`\n[Today's food log]\nFood log: ${UNREADABLE}`)
+  } else if (logs.dietLogs.length > 0) {
     lines.push(`\n[Today's food log (last 5)]`)
     logs.dietLogs.slice(-5).forEach((log) => {
       lines.push(`- ${log.food_name || "food"}: ${log.calories || 0} kcal`)
     })
   }
 
-  if (logs.workoutLogs.length > 0) {
+  if (failed.has("workouts")) {
+    lines.push(`\n[Today's workout log]\nWorkout log: ${UNREADABLE}`)
+  } else if (logs.workoutLogs.length > 0) {
     lines.push(`\n[Today's workout log (last 5)]`)
     logs.workoutLogs.slice(-5).forEach((log) => {
       lines.push(`- ${log.workout_name || "workout"}: ${log.duration_minutes || 0} min`)
@@ -42,6 +66,10 @@ function formatUserContext(ctx: UserContextPayload): string {
 
   return lines.join("\n")
 }
+
+/** Whether any of today's log could be read: without it, no answer is "from your log". */
+const hasReadableLog = (ctx: UserContextPayload) =>
+  (["today", "meals", "workouts"] as const).some((part) => !ctx.failed.includes(part))
 
 export interface AgentResult {
   answer: string
@@ -140,14 +168,13 @@ export function modelsAfter(models: readonly string[], answeredBy: string | unde
 
 export async function runAgent(params: {
   message: string
-  sessionId: string
   userContext: UserContextPayload
   conversationHistory: CoachChatMessage[]
   onToken: (token: string) => void
   /** Aborted when the user goes away; stops the model calls without trying another model. */
   signal?: AbortSignal
 }): Promise<AgentResult> {
-  const { message, sessionId, userContext, conversationHistory, onToken, signal } = params
+  const { message, userContext, conversationHistory, onToken, signal } = params
 
   const planStart = Date.now()
   const { messages, planChoice, parsed } = await createAgentPlan({
@@ -161,6 +188,34 @@ export async function runAgent(params: {
   const citations: Citation[] = []
   const retrievalK = parsed.retrievalK
   let toolsMs = 0
+  let researchChars = 0
+  /** Passages already given to the model, with the number each was given under. */
+  const given = new Map<string, number>()
+
+  /**
+   * The passages as the model reads them, each labelled with its source's number
+   * in the citation list the user sees, so "[n]" in the answer points at item n.
+   * A passage that no longer fits the answer's research limit is left out of
+   * both, so no source is listed that the model did not read.
+   */
+  const formatPassages = (passages: RagPassage[]): string[] => {
+    const shown: string[] = []
+    for (const { text, citation } of passages) {
+      const seenAs = given.get(text)
+      if (seenAs !== undefined) {
+        shown.push(`[${seenAs}] "${citation.title}"\n(same passage as [${seenAs}], already given)`)
+        continue
+      }
+      // Passages are given whole; only one longer than the entire limit is cut.
+      const passage = researchChars === 0 ? text.slice(0, RESEARCH_MAX_CHARS) : text
+      if (researchChars + passage.length > RESEARCH_MAX_CHARS) continue
+      researchChars += passage.length
+      const number = citationNumber(citations, citation)
+      given.set(text, number)
+      shown.push(`[${number}] "${citation.title}"\n${passage}`)
+    }
+    return shown
+  }
 
   /** Runs one round of tool calls and returns their results, in order. */
   const runTools = async (toolCalls: ToolCall[]): Promise<ChatCompletionToolMessageParam[]> => {
@@ -173,37 +228,37 @@ export async function runAgent(params: {
         const toolName = toolCall.function.name
         let args: Record<string, unknown> = {}
         try {
-          args = JSON.parse(toolCall.function.arguments || "{}")
+          const parsedArgs: unknown = JSON.parse(toolCall.function.arguments || "{}")
+          if (parsedArgs && typeof parsedArgs === "object") args = parsedArgs as Record<string, unknown>
         } catch {
-          // ignore
+          // Malformed: handled below as missing arguments.
         }
 
         toolsUsed.push(toolName)
         let content = ""
 
-        if (toolName === "query_knowledge_base") {
+        const query = typeof args.query === "string" ? args.query.trim() : ""
+        if (toolName === "query_knowledge_base" && !query) {
+          // Never search with the user's own message instead: it may hold
+          // personal details. The model gets at most MAX_ANSWER_TOOL_ROUNDS more
+          // chances to search, so this cannot loop.
+          content =
+            "The search did not run because it had no query. Search again with a short query about the topic, without the user's personal details, or answer from general fitness knowledge, say that you did not check the research, and do not cite a source."
+        } else if (toolName === "query_knowledge_base") {
           try {
             const k = typeof args.k === "number" ? args.k : retrievalK
-            const result = await chatWithRagRetrieve({
-              query: (args.query as string) || message,
-              sessionId,
-              userContext,
-              topK: k,
-            })
-            // Each snippet is labelled with its source's number in the
-            // citation list the user sees, so "[n]" in the answer points at
-            // item n.
-            const numbers = result.citations.map((c) => citationNumber(citations, c))
-            if (result.chunks.length === 0) {
-              content = "No relevant content found in the knowledge base for this question."
+            const passages = await chatWithRagRetrieve({ query, topK: k })
+            const shown = formatPassages(passages)
+            if (passages.length === 0) {
+              content = "No relevant content found in the knowledge base for this question. Say so, and do not cite a source for it."
+            } else if (shown.length === 0) {
+              content = "No room for more research in this answer. Use the passages you already have."
             } else {
-              const snippets = result.chunks
-                .map((c, i) => `[${numbers[i]}] "${c.title}"\n${c.snippet}`)
-                .join("\n\n")
-              content = `Relevant content from the knowledge base for "${args.query}" (${result.chunks.length} item(s)):\n\n${snippets}`
+              content = `Relevant content from the knowledge base for "${query}" (${shown.length} item(s)):\n\n${shown.join("\n\n")}`
             }
           } catch (err) {
-            content = "The knowledge base is temporarily unavailable; answer based on general fitness knowledge."
+            content =
+              "The knowledge base could not be searched right now. Answer from general fitness knowledge, say that you could not check the research, and do not cite a source for it."
             console.error("[Agent] query_knowledge_base failed:", err)
           }
 
@@ -287,8 +342,9 @@ export async function runAgent(params: {
   )
   const generationMs = Date.now() - genStart
 
-  const hasKnowledge = toolsUsed.includes("query_knowledge_base")
-  const hasPersonal = toolsUsed.includes("get_user_stats")
+  // The label says what the answer rests on, not which tools were tried.
+  const hasKnowledge = citations.length > 0
+  const hasPersonal = toolsUsed.includes("get_user_stats") && hasReadableLog(userContext)
   const mode: AgentMode =
     hasKnowledge && hasPersonal ? "hybrid" : hasKnowledge ? "knowledge" : hasPersonal ? "personal" : "direct"
 

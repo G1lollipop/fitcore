@@ -227,7 +227,7 @@ export function PlanDetailSheet({
       <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-lg">
         <SheetHeader className="border-b border-border px-5 py-4">
           <SheetTitle className="font-display text-2xl leading-tight font-extrabold wrap-anywhere">
-            {isPreview ? t.plans.detail.reviewTitle : plan?.name || t.plans.detail.title}
+            {isPreview ? localPreview.name || t.plans.detail.reviewTitle : plan?.name || t.plans.detail.title}
           </SheetTitle>
           <SheetDescription className="text-sm">
             {isPreview ? t.plans.detail.reviewSubtitle : t.plans.detail.subtitle(trainingDays)}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
+import { COACH_MESSAGE_MAX_LENGTH } from '@/lib/ai/coach-limits'
 import type { AgentSSEEvent } from '@/lib/ai/types'
 import { useLanguage } from '@/lib/i18n/provider'
 import type { Dictionary } from '@/lib/i18n'
@@ -85,7 +86,8 @@ function applyEvent(
           ? t.errors.DEMO_LIMIT_REACHED
           : event.code === 'demo_daily_limit'
             ? t.errors.DEMO_DAILY_LIMIT
-            : event.message || t.aiChat.streamError
+            : // Never the event's own text, which could be a technical error.
+              t.aiChat.streamError
     setMessages((prev) =>
       prev.map((m) => {
         if (m.id !== aiMsgId) return m
@@ -181,7 +183,13 @@ export function useChatStream({
         })
 
         if (!response.ok || !response.body) {
-          throw new RequestFailedError(t.aiChat.requestFailed(response.status))
+          throw new RequestFailedError(
+            response.status === 401
+              ? t.errors.UNAUTHORIZED
+              : response.status === 400 && trimmed.length > COACH_MESSAGE_MAX_LENGTH
+                ? t.coachSafety.tooLong(trimmed.length, COACH_MESSAGE_MAX_LENGTH)
+                : t.aiChat.streamError
+          )
         }
 
         // 3. Read the SSE stream. Each "block" is terminated with \n\n.

@@ -98,11 +98,11 @@ The retrieve schemas under `rag/app/schemas/` are **LOCKED** and require front/b
 ~~~json
 {
   "query": "how to build muscle",
-  "sessionId": "anonymous",
-  "userContext": {},
   "topK": 5
 }
 ~~~
+
+`sessionId` and `userContext` are still accepted, but retrieval ignores them and the web app does not send them.
 
 ~~~json
 {
@@ -112,11 +112,14 @@ The retrieve schemas under `rag/app/schemas/` are **LOCKED** and require front/b
       "title": "...",
       "source": "...",
       "snippet": "...",
+      "content": "...",
       "score": 0.83
     }
   ]
 }
 ~~~
+
+`snippet` is the first 180 characters, for display. `content` is the whole passage, which the coach's model reads. It is optional: the web app uses `snippet` when an older service leaves it out.
 
 ## Model fallback
 
