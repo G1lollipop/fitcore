@@ -44,7 +44,7 @@ export interface UseConversationsResult {
 
 /**
  * Owns conversation-level state: the current conversation id (persisted in
- * localStorage), the list of sibling conversations for the dropdown, the
+ * localStorage), the list of sibling conversations for the picker, the
  * currently loaded message list, and history loading state.
  *
  * Nothing is read from the server until `isOpen` is first true: server actions
@@ -106,7 +106,7 @@ export function useConversations(userId: string, isOpen: boolean): UseConversati
   }, [])
 
   // First open: load the conversation, then the sibling list (the header's
-  // dropdown can fill in later). Switching conversations does its own loading.
+  // title and list can fill in later). Switching conversations does its own loading.
   const loadedOnce = useRef(false)
   useEffect(() => {
     if (!userId || !isOpen || loadedOnce.current) return
@@ -116,7 +116,7 @@ export function useConversations(userId: string, isOpen: boolean): UseConversati
   }, [userId, isOpen, loadHistoryFor, refreshSummaries])
 
   /**
-   * The dropdown options always include the active conversation, even when
+   * The picker's options always include the active conversation, even when
    * it isn't yet in the persisted list (e.g. brand new chat). We unshift a
    * synthetic entry for that case.
    */
@@ -126,7 +126,7 @@ export function useConversations(userId: string, isOpen: boolean): UseConversati
       base.unshift({
         conversationId,
         lastAt: new Date().toISOString(),
-        preview: t.aiChat.newSessionPreview,
+        title: t.aiChat.newSession,
       })
     }
     return base

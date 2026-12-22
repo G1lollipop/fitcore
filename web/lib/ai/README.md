@@ -16,6 +16,7 @@ Production server-side AI modules for FitCore's web app live directly in this di
 | `plan-step.ts` | Coach Step 1 planning-only LLM call (tool selection without execution). |
 | `rag-client.ts` | Server-side HTTP client calling the FastAPI RAG service's `/v1/retrieve` endpoint (`RAG_SERVICE_URL`, optional `RAG_API_KEY` header, 30 s timeout). |
 | `user-context.ts` | Server-side Supabase reader assembling a user's daily intake, targets, and logs for coach context. Server-only. |
+| `conversation-title.ts` | Names a saved coach conversation from the user's first meaningful message, on every read (nothing stored, no model call). |
 | `conversation-id.ts` | Browser-safe conversation ID generation and `localStorage` key helpers for coach threads. |
 | `markdown.ts` | Safe, HTML-free Markdown AST parser for rendering coach replies without markup injection. |
 | `types.ts` | Shared TypeScript types for coach messages, agent modes, citations, and user context payloads. |

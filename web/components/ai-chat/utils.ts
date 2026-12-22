@@ -1,7 +1,5 @@
-import type { ChatConversationSummary } from '@/app/actions/chat'
-import type { Dictionary } from '@/lib/i18n'
 import { clockLabel } from '@/lib/metrics/day-line'
-import { minutesOfDay, toLocalDateStr } from '@/lib/utils/date'
+import { formatCalendarDate, getTodayDate, minutesOfDay, toLocalDateStr } from '@/lib/utils/date'
 
 /** Current wall-clock in the app time zone, written like every other time in the app. */
 export function nowLabel(): string {
@@ -14,16 +12,17 @@ export function isHttpUrl(s: string): boolean {
 }
 
 /**
- * Compose the dropdown label for a single conversation entry.
- * Format: "<short> MM/DD · <preview>" — where <short> is "Current" for the
- * active conversation or "…<lastSix>" for siblings.
+ * When a conversation was last used, on the app's calendar and clock:
+ * `Dec 18, 2:30 pm`, with the year once it is not this one.
  */
-export function sessionSelectLabel(c: ChatConversationSummary, activeId: string, t: Dictionary): string {
-  const short = c.conversationId === activeId ? t.aiChat.current : `…${c.conversationId.slice(-6)}`
-  const d = c.lastAt ? new Date(c.lastAt) : new Date()
-  // Month/day of the conversation's last message on the app's calendar.
-  const [, month, day] = toLocalDateStr(d).split('-')
-  const md = `${month}/${day}`
-  const pv = (c.preview || '').replace(/\s+/g, ' ').slice(0, 20)
-  return pv ? `${short} ${md} · ${pv}` : `${short} ${md}`
+export function conversationTimeLabel(lastAt: string, locale: string): string {
+  const instant = new Date(lastAt)
+  if (Number.isNaN(instant.getTime())) return ''
+  const date = toLocalDateStr(instant)
+  const day = formatCalendarDate(date, locale, {
+    month: 'short',
+    day: 'numeric',
+    ...(date.slice(0, 4) === getTodayDate().slice(0, 4) ? {} : { year: 'numeric' }),
+  })
+  return `${day}, ${clockLabel(minutesOfDay(instant))}`
 }
