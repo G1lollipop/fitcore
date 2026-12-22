@@ -1,4 +1,4 @@
-/** The last seven days as Record shows them: one row per day, oldest first. */
+/** The last days as Record and Trends show them: one row per day, oldest first. */
 
 import type { NutritionDayData } from '@/app/actions/history'
 import type { WorkoutLogItem } from '@/app/actions/types'
@@ -21,10 +21,11 @@ export interface WeekDay {
 export function buildWeek(
   todayStr: string,
   diet: Record<string, NutritionDayData> | undefined,
-  workouts: Record<string, WorkoutLogItem[]> | undefined
+  workouts: Record<string, WorkoutLogItem[]> | undefined,
+  length = 7
 ): WeekDay[] {
-  return Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(todayStr, i - 6)
+  return Array.from({ length }, (_, i) => {
+    const date = addDays(todayStr, i + 1 - length)
     const foods = (diet?.[date]?.dietLogs ?? []).filter((log) => !log.pending)
     const sessions = (workouts?.[date] ?? []).filter((log) => !log.pending)
     const { calories, protein, carbs, fat } = sumMacros(foods)
@@ -43,7 +44,7 @@ export function buildWeek(
 }
 
 /**
- * Days in a row with something logged, at most seven. A day that is not over
+ * Days in a row with something logged, at most the days given. A day that is not over
  * cannot be missed yet, so until something is logged today the streak is the
  * one that ended yesterday.
  */

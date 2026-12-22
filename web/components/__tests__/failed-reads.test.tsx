@@ -42,6 +42,7 @@ vi.mock('@/lib/supabaseClient', () => ({
           return builder
         },
         order: () => builder,
+        limit: () => builder,
         eq: (column: string, value: unknown) => add((row) => row[column] === value),
         gte: (column: string, value: string) => add((row) => String(row[column]) >= value),
         lte: (column: string, value: string) => add((row) => String(row[column]) <= value),

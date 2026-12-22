@@ -1,0 +1,56 @@
+/** Strength over time: the heaviest set of each exercise on every day it was trained. */
+
+import { exerciseKey, plainExerciseName, type StoredWorkout } from '@/lib/metrics/training-history'
+
+/** How far back the strength lines reach, today included. */
+export const STRENGTH_DAYS = 84
+
+export interface StrengthPoint {
+  date: string
+  value: number
+}
+
+export interface StrengthLine {
+  /** {@link exerciseKey} of the name. */
+  key: string
+  name: string
+  /** `reps`: an exercise never done with a weight, so its most reps in one set stand in. */
+  unit: 'kg' | 'reps'
+  /** One per day it was trained, oldest first. */
+  points: StrengthPoint[]
+}
+
+/**
+ * Every exercise in `workouts`, the most recently trained first. A set of zero
+ * reps is an attempt, not something that was lifted. Once an exercise has a
+ * weight, sets without one are left out: the weight may just not have been entered.
+ */
+export function buildStrength(workouts: StoredWorkout[]): StrengthLine[] {
+  const oldestFirst = [...workouts].sort(
+    (a, b) => a.date.localeCompare(b.date) || Date.parse(a.logged_at) - Date.parse(b.logged_at)
+  )
+  const found = new Map<
+    string,
+    { name: string; kg: Map<string, number>; reps: Map<string, number> }
+  >()
+  for (const { date, workout_set_logs } of oldestFirst) {
+    for (const { exercise_name, weight_kg, reps } of workout_set_logs) {
+      if (reps === 0 || (!weight_kg && !reps)) continue
+      const key = exerciseKey(exercise_name)
+      const exercise = found.get(key) ?? { name: '', kg: new Map(), reps: new Map() }
+      // The latest spelling is the one the user knows.
+      exercise.name = plainExerciseName(exercise_name)
+      const [best, value] = weight_kg ? [exercise.kg, weight_kg] : [exercise.reps, reps!]
+      best.set(date, Math.max(best.get(date) ?? 0, value))
+      found.set(key, exercise)
+    }
+  }
+  return [...found]
+    .map(([key, { name, kg, reps }]): StrengthLine => ({
+      key,
+      name,
+      unit: kg.size ? 'kg' : 'reps',
+      points: [...(kg.size ? kg : reps)].map(([date, value]) => ({ date, value })),
+    }))
+    .sort((a, b) => b.points.at(-1)!.date.localeCompare(a.points.at(-1)!.date))
+}
