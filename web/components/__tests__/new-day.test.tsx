@@ -10,6 +10,8 @@ import { MealPhotoProvider } from '@/components/log-form/meal-photo-context'
 import type { PlanDay } from '@/lib/plans/types'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { createTrainingSession, loadTrainingSession, logSet, saveTrainingSession } from '@/lib/training/session-state'
+import { DASHBOARD_KEY } from '@/lib/queries/dashboard'
+import { moveTrainingDraft } from '@/lib/utils/training-draft-day'
 import { addDays, getTodayDate } from '@/lib/utils/date'
 
 /** The app stays open from Monday evening, 21 December 2026, into Tuesday (Chicago). */
@@ -20,15 +22,14 @@ const MORNING = '2026-12-22T14:00:00Z' // 08:00 on Tuesday
 
 const { server, reads, toast } = vi.hoisted(() => ({
   toast: vi.fn(),
-  server: { down: false, planDown: false, noDay: false, meals: {} as Record<string, unknown[]> },
+  server: { down: false, planDown: false, noDay: false, sameName: false, ahead: false, meals: {} as Record<string, unknown[]> },
   reads: [] as string[],
 }))
 const goals = { calories: 2000, protein: 150, carbs: 200, fat: 70 }
 
-function dashboard(): DashboardData {
-  const date = getTodayDate()
+function dashboard(date = getTodayDate()): DashboardData {
   const diet_logs = (server.meals[date] ?? []) as DietLogItem[]
-  const name = date === MONDAY ? 'Push' : 'Pull'
+  const name = date === MONDAY || server.sameName ? 'Push' : 'Pull'
   const exercise = { name: `${name} exercise`, sets: 3, reps_min: 8, reps_max: 10, weight: 60 }
   return {
     date,
@@ -64,7 +65,8 @@ vi.mock('@/app/actions/dashboard', () => ({
   getDashboardData: async () => {
     reads.push('dashboard')
     if (server.down) throw new Error('offline')
-    const data = dashboard()
+    // The server's clock may pass midnight before the device's does.
+    const data = dashboard(server.ahead ? TUESDAY : undefined)
     if (server.noDay) return { ...data, todayWorkout: { ...data.todayWorkout, todayDay: null, exercises: [] } }
     return server.planDown ? { ...data, failed: ['plan'], todayWorkout: null, currentPlan: null } : data
   },
@@ -113,15 +115,20 @@ const eaten = () => screen.getAllByTestId('calories-eaten')[0]
 const where = { userId: 'user-1', planId: 'plan-1', dayId: '' }
 const draft = (date: string) => loadTrainingSession({ ...where, date })
 
-async function openApp() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
-  render(
+let client: QueryClient
+let closeApp: () => void
+/** Read the page's data again, as after a save. */
+const readAgain = () => act(() => client.invalidateQueries({ queryKey: DASHBOARD_KEY }))
+
+async function openApp({ again = false } = {}) {
+  if (!again) client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
+  closeApp = render(
     <QueryClientProvider client={client}>
       <MealPhotoProvider>
         <DashboardClient userId="user-1" userName="Sam" initialDashboardData={dashboard()} />
       </MealPhotoProvider>
     </QueryClientProvider>
-  )
+  ).unmount
   await act(async () => {})
   reads.length = 0
   return userEvent.setup({ delay: null })
@@ -135,6 +142,8 @@ beforeEach(() => {
   server.down = false
   server.planDown = false
   server.noDay = false
+  server.sameName = false
+  server.ahead = false
   server.meals = {
     '2026-12-19': [meal('m0', 'Saturday soup', 400, '2026-12-19')],
     [MONDAY]: [meal('m1', 'Rice bowl', 700, MONDAY)],
@@ -288,6 +297,7 @@ describe('a workout in progress at midnight', () => {
     await returnToPage()
     expect(await screen.findByText('Pull')).toBeInTheDocument()
     expect(start()).not.toBeInTheDocument()
+    expect(screen.getByText(en.dashboard.todayPlan.startBlocked)).toBeInTheDocument()
 
     // Once it is discarded, today's workout can be started.
     vi.stubGlobal('confirm', () => true)
@@ -394,6 +404,131 @@ describe('a workout in progress at midnight', () => {
     await returnToPage()
     await waitFor(() => expect(eaten()).toHaveTextContent('300'))
     expect(screen.getByRole('button', { name: 'Finish Training' })).toBeInTheDocument()
+  })
+
+  const discard = async (user: Awaited<ReturnType<typeof openApp>>) => {
+    vi.stubGlobal('confirm', () => true)
+    await user.click(screen.getByRole('button', { name: /^(exit|discard)/i }))
+    vi.unstubAllGlobals()
+  }
+
+  it('stays within reach while only the server has passed midnight', async () => {
+    const { requestId } = startWorkout()
+    const user = await openApp()
+    at('2026-12-22T05:59:50Z') // 23:59:50 on Monday
+    server.ahead = true
+    server.sameName = true // Start is offered, and must open the logged workout.
+    await readAgain()
+    await waitFor(() => expect(eaten()).toHaveTextContent('300'))
+
+    expect(draft(MONDAY)?.requestId).toBe(requestId)
+    expect(resume()).toBeInTheDocument()
+    await user.click(start()!)
+    expect(screen.getByText(/62\.5\s*kg/)).toBeInTheDocument()
+  })
+
+  it('keeps the sets that are logged while only the server has passed midnight', async () => {
+    startWorkout()
+    const user = await openApp()
+    await user.click(resume())
+    at('2026-12-22T05:59:50Z')
+    server.ahead = true
+    await readAgain()
+    await user.click(screen.getByRole('button', { name: /^log set/i }))
+    await user.click(screen.getByRole('button', { name: /^(back|minimize)/i }))
+    at('2026-12-22T06:00:10Z')
+    await returnToPage()
+
+    expect(draft(TUESDAY)?.exercises[0]!.completedSets).toHaveLength(2)
+    expect(draft(MONDAY)).toBeNull()
+    await user.click(resume())
+    expect(screen.getByRole('button', { name: /^log set 3/i })).toBeInTheDocument()
+  })
+
+  it('opens with its sets when midnight passed a moment ago', async () => {
+    startWorkout()
+    const user = await openApp()
+    at('2026-12-22T06:00:00Z') // The page turns the day only at its next check.
+    fireEvent.click(resume())
+    expect(screen.getByText(/62\.5\s*kg/)).toBeInTheDocument()
+    expect(draft(MONDAY)).toBeNull()
+    await user.click(screen.getByRole('button', { name: /^(back|minimize)/i }))
+    expect(draft(TUESDAY)?.exercises[0]!.completedSets).toHaveLength(1)
+  })
+
+  it('does not offer Start when both plan days have the same name', async () => {
+    startWorkout()
+    server.sameName = true
+    await openApp()
+    expect(start()).toBeInTheDocument()
+    at(MORNING)
+    await returnToPage()
+    await waitFor(() => expect(eaten()).toHaveTextContent('300'))
+    expect(screen.getByText('Push', { selector: '.font-display' })).toBeInTheDocument()
+    expect(start()).not.toBeInTheDocument()
+    expect(screen.getByText(en.dashboard.todayPlan.startBlocked)).toBeInTheDocument()
+    expect(resume()).toBeInTheDocument()
+  })
+
+  it.each([
+    ['is read again', 'up'],
+    ['still cannot be read', 'planDown'],
+    ['cannot be read because nothing can', 'down'],
+  ])("drops yesterday's plan after a discard when the plan %s", async (_what, state) => {
+    startWorkout()
+    const user = await openApp()
+    server.planDown = true
+    at(MORNING)
+    await returnToPage()
+    await waitFor(() => expect(eaten()).toHaveTextContent('300'))
+    await user.click(resume())
+    server.planDown = state === 'planDown'
+    server.down = state === 'down'
+    reads.length = 0
+    await discard(user)
+
+    expect(reads).toContain('dashboard')
+    expect(await screen.findByText(state === 'up' ? 'Pull' : en.common.loadFailed.plan)).toBeInTheDocument()
+    expect(screen.queryByText('Push')).not.toBeInTheDocument()
+    if (state !== 'up') expect(start()).not.toBeInTheDocument()
+  })
+
+  it('reads nothing when a workout is only minimized, or discarded with the plan at hand', async () => {
+    startWorkout()
+    const user = await openApp()
+    await user.click(resume())
+    await user.click(screen.getByRole('button', { name: /^(back|minimize)/i }))
+    await user.click(resume())
+    await discard(user)
+    expect(reads).toEqual([])
+  })
+
+  it('is carried over when the page was left before midnight and opened again after it', async () => {
+    const { requestId } = startWorkout()
+    await openApp()
+    closeApp()
+    at(MORNING)
+    await openApp({ again: true })
+    await waitFor(() => expect(screen.getByText('Pull')).toBeInTheDocument())
+    expect(draft(TUESDAY)?.requestId).toBe(requestId)
+    expect(draft(MONDAY)).toBeNull()
+    expect(resume()).toBeInTheDocument()
+  })
+
+  it('leaves no second copy, unless that one has a set the new one lacks', () => {
+    const move = () => moveTrainingDraft({ userId: 'user-1', planId: 'plan-1', from: MONDAY, to: TUESDAY })
+    const first = startWorkout()
+    const second = logSet(first, 0, 2, 65, 6)
+
+    saveTrainingSession(second, { ...where, date: TUESDAY })
+    move()
+    expect(draft(MONDAY)).toBeNull()
+    expect(draft(TUESDAY)?.exercises[0]!.completedSets).toHaveLength(2)
+
+    saveTrainingSession(second, { ...where, date: MONDAY })
+    saveTrainingSession(first, { ...where, date: TUESDAY })
+    move()
+    expect(draft(MONDAY)?.exercises[0]!.completedSets).toHaveLength(2)
   })
 
   it('does not replace a workout already started on the new day', async () => {

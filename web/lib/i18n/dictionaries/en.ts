@@ -236,6 +236,7 @@ export const en = {
       done: 'Done',
       start: 'Start',
       startLong: 'Start training',
+      startBlocked: 'Finish or discard your open workout first',
       again: 'Again',
       againLong: 'Train again',
     },

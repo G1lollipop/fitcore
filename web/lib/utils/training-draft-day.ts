@@ -29,18 +29,38 @@ export function hasLoggedDraft({ date, ...draft }: Draft & { date: string }): bo
   }
 }
 
-/** Move a workout with logged sets to another day, unless that day already has one. */
+/** Whether `copy` is the same workout and holds every set that is logged in `session`. */
+const holdsAllSets = (copy: TrainingSession | null, session: TrainingSession) =>
+  copy?.requestId === session.requestId &&
+  session.exercises.every((ex, i) =>
+    ex.completedSets.every((set) =>
+      copy.exercises[i]?.completedSets.some(
+        (kept) =>
+          kept.loggedAt.getTime() === set.loggedAt.getTime() &&
+          kept.weightKg === set.weightKg &&
+          kept.reps === set.reps
+      )
+    )
+  )
+
+/**
+ * Move a workout with logged sets to another day, unless that day already has
+ * one. The old copy goes only when the new day's holds all of its sets.
+ */
 export function moveTrainingDraft({
   from,
   to,
   ...draft
 }: Draft & { from: string; to: string }): void {
   try {
-    if (loadTrainingSession(at(draft, to))) return
     const session = loadTrainingSession(at(draft, from))
-    if (!session || !hasSets(session)) return
-    saveTrainingSession(session, at(draft, to))
-    if (hasLoggedDraft({ ...draft, date: to })) clearTrainingSession(at(draft, from))
+    if (from === to || !session) return
+    if (hasSets(session) && !loadTrainingSession(at(draft, to))) {
+      saveTrainingSession(session, at(draft, to))
+    }
+    if (holdsAllSets(loadTrainingSession(at(draft, to)), session)) {
+      clearTrainingSession(at(draft, from))
+    }
   } catch (error) {
     console.error('[new day] could not carry the workout over:', error)
   }
