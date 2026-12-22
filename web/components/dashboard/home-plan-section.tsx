@@ -34,6 +34,8 @@ interface HomePlanSectionProps {
    */
   onRetry?: () => void
   retrying?: boolean
+  /** Before the first log: creating a plan is only a link, so the log bar leads. */
+  quiet?: boolean
   /** The whole active plan from the same payload, for the expanded sheet. */
   currentPlan?: CurrentPlan | null
   /** Today's logged workouts, to tell whether today's plan day is done. */
@@ -49,7 +51,8 @@ interface HomePlanSectionProps {
  *
  * - **Plan not read** → says so, with a way to try again.
  * - **No active plan** → a compact "create your plan" card: AI generate
- *   (auto-activates) with a manual-create fallback.
+ *   (auto-activates) with a manual-create fallback. Before the first log it is
+ *   one link that opens the card.
  * - **Has active plan** → the compact today slice ({@link TodayPlanCard}); tapping
  *   it expands to the full-week {@link PlanDetailSheet} (view all 7 days, inline
  *   edit, "let AI adjust", and delete/replace).
@@ -61,6 +64,7 @@ export function HomePlanSection({
   info,
   onRetry,
   retrying,
+  quiet = false,
   currentPlan = null,
   todayWorkoutLogs,
   userId,
@@ -71,6 +75,7 @@ export function HomePlanSection({
   const { toast } = useToast()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editorOpen, setEditorOpen] = useState(false)
+  const [planAsked, setPlanAsked] = useState(false)
   const [trainingOpen, setTrainingOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmingPlan, setConfirmingPlan] = useState(false)
@@ -169,7 +174,21 @@ export function HomePlanSection({
   if (!info) {
     return (
       <div className={className}>
-        <PlanGeneratorCard onGenerated={refreshPlan} onManual={() => setEditorOpen(true)} />
+        {quiet && !planAsked ? (
+          <button
+            type="button"
+            onClick={() => setPlanAsked(true)}
+            className="h-11 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground lg:-mt-3 lg:text-[15px]"
+          >
+            {t.dashboard.firstStep.plan}
+          </button>
+        ) : (
+          <PlanGeneratorCard
+            onGenerated={refreshPlan}
+            onManual={() => setEditorOpen(true)}
+            autoFocus={planAsked}
+          />
+        )}
         <PlanEditor open={editorOpen} onOpenChange={setEditorOpen} onCreated={refreshPlan} />
       </div>
     )

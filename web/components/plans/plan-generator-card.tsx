@@ -14,6 +14,8 @@ interface PlanGeneratorCardProps {
   onGenerated: () => void
   /** Secondary affordance: open the manual plan editor. */
   onManual: () => void
+  /** Start in the text field, when the user asked for this card. */
+  autoFocus?: boolean
 }
 
 /**
@@ -22,7 +24,7 @@ interface PlanGeneratorCardProps {
  * structured plan (`generateWorkoutPlan`), which is then set as the current
  * plan. The manual editor (`PlanEditor`) is a secondary text link.
  */
-export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardProps) {
+export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGeneratorCardProps) {
   const t = useT()
   const { toast } = useToast()
   const [goal, setGoal] = useState('')
@@ -77,6 +79,7 @@ export function PlanGeneratorCard({ onGenerated, onManual }: PlanGeneratorCardPr
       <div className="mt-2 flex gap-2 lg:mt-3 lg:flex-col">
         <input
           type="text"
+          autoFocus={autoFocus}
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
           onKeyDown={(e) => {

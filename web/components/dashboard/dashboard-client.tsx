@@ -18,6 +18,7 @@ import { HistoryCenter } from '@/components/history/history-center'
 import { LoadFailed } from '@/components/ui/load-failed'
 import { useDashboardActions, useDashboardData } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
+import { useEarlierLogs } from '@/lib/queries/earlier-logs'
 import { useLogChanges } from '@/lib/queries/log-changes'
 import type { DashboardData, DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
@@ -158,6 +159,18 @@ export function DashboardClient({
   )
   const entryCount = (today?.diet_logs.length ?? 0) + (today?.workout_logs.length ?? 0)
 
+  // Someone new: no plan and nothing logged, now or in the week before. The log
+  // bar then leads. A read that failed is not an empty one, so it never counts.
+  const earlierLogs = useEarlierLogs()
+  const maybeNew =
+    !!today &&
+    entryCount === 0 &&
+    !isError &&
+    failed.length === 0 &&
+    !dashboardData?.todayWorkout &&
+    !dashboardData?.currentPlan
+  const isNew = maybeNew && earlierLogs === 'none'
+
   /** An entry was edited (then `saved` is what it is now) or deleted. */
   const handleEdited = (saved?: DietLogItem | WorkoutLogItem) => {
     if (saved && 'food_name' in saved) showEditedFood(saved)
@@ -222,6 +235,7 @@ export function DashboardClient({
             // While the day cannot be shown, the bar itself has to confirm the entry.
             onSaved={today ? handleQuickLogSaved : undefined}
             showExamples={!!today && entryCount === 0}
+            firstLog={isNew}
             // On a phone too small for the page it stays above the tab bar, in reach,
             // and the page scrolls behind it.
             className="shrink-0 max-md:sticky max-md:bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] max-md:z-10 max-md:order-3 max-md:-mb-3 max-md:bg-background max-md:pt-2 max-md:pb-3 md:mt-5"
@@ -278,6 +292,8 @@ export function DashboardClient({
             info={dashboardData?.todayWorkout ?? null}
             onRetry={planFailed ? retry : undefined}
             retrying={retrying}
+            // Also until it is known, so the prompt never shows and goes away again.
+            quiet={isNew || (maybeNew && earlierLogs === 'loading')}
             currentPlan={dashboardData?.currentPlan}
             todayWorkoutLogs={today?.workout_logs}
             userId={userId}
