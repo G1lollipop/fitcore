@@ -8,7 +8,10 @@ import {
   type ExerciseHistory,
   type StoredWorkout,
 } from '@/lib/metrics/training-history'
+import { buildStrength, STRENGTH_DAYS, type StrengthLine } from '@/lib/metrics/strength'
+import { buildRecap, lastWeekOf, type WeeklyRecap } from '@/lib/metrics/weekly-recap'
 import { supabase } from '@/lib/supabaseClient'
+import { addDays, isDateStr } from '@/lib/utils/date'
 
 // `workout_set_logs` has no `user_id`, and this client is not held back by row
 // level security. Every read here therefore starts from the user's own
@@ -92,4 +95,56 @@ export async function getWorkoutSets(workoutLogId: string): Promise<WorkoutSet[]
     return null
   }
   return data ? (data.workout_set_logs as WorkoutSet[]) : null
+}
+
+export interface Progress {
+  recap: WeeklyRecap
+  /** Exercises trained on two days or more, the most recently trained first. */
+  strength: StrengthLine[]
+}
+
+/**
+ * What Trends says beside its charts: last week in numbers, and how the heaviest
+ * set of each exercise moved over the last {@link STRENGTH_DAYS} days. Only the
+ * results are sent, not the sets. `null` when any of it could not be read.
+ */
+export async function getProgress(today: string): Promise<Progress | null> {
+  const userId = await getUserIdOrNull()
+  if (!userId || !isDateStr(today)) return null
+
+  const week = lastWeekOf(today)
+  const [workoutsRes, foodRes] = await Promise.all([
+    supabase
+      .from('workout_logs')
+      .select('date, logged_at, workout_set_logs(exercise_name, set_number, weight_kg, reps)')
+      .eq('user_id', userId)
+      .gte('date', addDays(today, 1 - STRENGTH_DAYS))
+      .lte('date', today)
+      .order('date', { ascending: false })
+      .order('logged_at', { ascending: false })
+      .limit(MAX_WORKOUTS),
+    supabase
+      .from('food_logs')
+      .select('date')
+      .eq('user_id', userId)
+      .gte('date', week.start)
+      .lte('date', week.end),
+  ])
+
+  const error = workoutsRes.error ?? foodRes.error
+  if (error) {
+    console.error('[getProgress] Query failed:', error.message)
+    return null
+  }
+  const workouts = workoutsRes.data as StoredWorkout[]
+  const lines = buildStrength(workouts)
+  return {
+    recap: buildRecap(
+      today,
+      (foodRes.data as { date: string }[]).map((row) => row.date),
+      workouts.map((row) => row.date),
+      lines
+    ),
+    strength: lines.filter((line) => line.points.length > 1),
+  }
 }

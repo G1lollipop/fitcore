@@ -2,20 +2,14 @@
 
 import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { getExerciseHistory, getWorkoutSets } from '@/app/actions/training-history'
+import { getExerciseHistory, getProgress, getWorkoutSets } from '@/app/actions/training-history'
+import { isUnread } from './read-state'
 
 /** A failed read is an error here, so it is tried again and never looks like "never done". */
 function read<T>(data: T | null): T {
   if (data === null) throw new Error('Could not read the training history')
   return data
 }
-
-/**
- * Nothing to show: the read failed, or is waiting for a connection. React Query
- * holds a read back while offline, and then it is neither loading nor an error.
- */
-const isUnread = (query: { data: unknown; isError: boolean; isPaused: boolean }) =>
-  query.data === undefined && (query.isError || query.isPaused)
 
 /**
  * Earlier workouts for the exercises of the running session. Read once, when the
@@ -29,6 +23,19 @@ export function useExerciseHistory(userId: string, sessionId: string, names: str
     staleTime: Infinity,
   })
   return { ...query, isUnread: isUnread(query) }
+}
+
+/**
+ * Last week and the strength lines. Read each time Trends opens: any save could
+ * have changed them, and what was read before stays on screen meanwhile.
+ */
+export function useProgress(userId: string | undefined, today: string) {
+  return useQuery({
+    queryKey: ['progress', userId, today],
+    queryFn: async () => read(await getProgress(today)),
+    enabled: !!userId,
+    staleTime: 0,
+  })
 }
 
 const workoutSetsKey = (workoutLogId: string | null) => ['workout-sets', workoutLogId] as const

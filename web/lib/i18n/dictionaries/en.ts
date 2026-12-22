@@ -144,9 +144,40 @@ export const en = {
 
   /** The line above each chart in Trends. */
   trends: {
-    average: (value: string) => `Average ${value} a day up to yesterday`,
+    average: (value: string, days: number) =>
+      `Average ${value} a day over ${days} ${days === 1 ? 'day' : 'days'}`,
     noFullDay: 'No full day yet',
     nothing: 'Nothing logged',
+  },
+
+  /** The rest of Trends: the range switch, last week's sentence, strength lines. */
+  progress: {
+    range: 'Days shown',
+    days: (count: number) => `${count} days`,
+    averageRule: 'Averages leave out today and days without food.',
+    streak: (days: number, atLeast: boolean) =>
+      `Logged ${atLeast ? 'at least ' : ''}${days} days in a row.`,
+    dayNothing: 'nothing logged',
+    recapTitle: (dates: string) => `Last week, ${dates}`,
+    recapEmpty: 'Nothing was logged last week, so there is nothing to sum up yet.',
+    recapLittle: 'You logged 1 day last week. That is too little to sum up yet.',
+    recap: (loggedDays: number, workouts: number) =>
+      `You logged ${loggedDays} days${
+        workouts ? ` and trained ${workouts === 1 ? 'once' : `${workouts} times`}` : ''
+      }.`,
+    recapGain: (name: string, change: string) => `${name} went from ${change}.`,
+    /** A weight or a number of reps, as strength lines and the sentence show it. */
+    amount: (value: number, unit: 'kg' | 'reps') =>
+      `${value.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${unit === 'reps' && value === 1 ? 'rep' : unit}`,
+    change: (from: number, to: string) =>
+      `${from.toLocaleString('en-US', { maximumFractionDigits: 2 })} to ${to}`,
+    strength: 'Strength',
+    strengthRule: (weeks: number) =>
+      `Your heaviest set each day you trained, last ${weeks} weeks. Without a weight, the most reps.`,
+    strengthEmpty: 'Once you have trained an exercise in the app on two days, its line appears here.',
+    showAll: (count: number) => `Show all ${count} exercises`,
+    progressFailed: 'Could not load last week and your strength.',
+    olderFailed: 'Could not load the last 30 days.',
   },
 
   nav: {

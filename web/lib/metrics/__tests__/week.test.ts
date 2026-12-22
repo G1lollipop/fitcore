@@ -23,6 +23,15 @@ describe('buildWeek', () => {
     expect(streakOf(week)).toBe(2)
   })
 
+  it.each([
+    ['2026-11-10', '2026-10-12'], // clocks went back on 1 November
+    ['2026-03-20', '2026-02-19'], // clocks went forward on 8 March
+  ])('returns each of the thirty days up to %s once', (today, first) => {
+    const days = buildWeek(today, undefined, undefined, 30).map((d) => d.date)
+    expect(new Set(days).size).toBe(30)
+    expect([days[0], days[29]]).toEqual([first, today])
+  })
+
   it('keeps a streak through a today without entries, until the day is over', () => {
     const logged = { '2026-06-30': [run], '2026-07-01': [run] }
     expect(streakOf(buildWeek('2026-07-02', undefined, logged))).toBe(2)

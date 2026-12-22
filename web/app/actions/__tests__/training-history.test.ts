@@ -17,6 +17,8 @@ interface WorkoutRow {
 const mocks = vi.hoisted(() => ({
   userId: vi.fn(),
   rows: [] as unknown[],
+  food: [] as { user_id: string; date: string }[],
+  failFood: false,
   requests: [] as URL[],
   fail: false,
 }))
@@ -27,9 +29,16 @@ vi.mock('@/lib/auth/require-user', () => ({ getUserIdOrNull: mocks.userId }))
 vi.mock('@/lib/supabaseClient', async () => {
   const { createClient } = await import('@supabase/supabase-js')
   const like = (pattern: string) => new RegExp(`^${pattern.replace(/%/g, '.*')}$`, 'i')
+  const matches = (row: { user_id: string; date: string }, params: URLSearchParams) =>
+    params.getAll('date').every((test) => {
+      const [op, value] = test.split('.') as [string, string]
+      return op === 'gte' ? row.date >= value : row.date <= value
+    }) &&
+    (!params.has('user_id') || params.get('user_id') === `eq.${row.user_id}`)
   const answer = (url: URL) => {
     const params = url.searchParams
-    let rows = mocks.rows as WorkoutRow[]
+    if (url.pathname.endsWith('/food_logs')) return mocks.food.filter((row) => matches(row, params))
+    let rows = (mocks.rows as WorkoutRow[]).filter((row) => matches(row, params))
     for (const column of ['id', 'user_id'] as const) {
       const [op, value] = params.get(column)?.split('.') ?? []
       if (op === 'eq') rows = rows.filter((row) => row[column] === value)
@@ -55,7 +64,7 @@ vi.mock('@/lib/supabaseClient', async () => {
         fetch: async (input: RequestInfo | URL) => {
           const url = new URL(String(input))
           mocks.requests.push(url)
-          return mocks.fail
+          return mocks.fail || (mocks.failFood && url.pathname.endsWith('/food_logs'))
             ? Response.json({ message: 'down' }, { status: 400 })
             : Response.json(answer(url))
         },
@@ -64,7 +73,7 @@ vi.mock('@/lib/supabaseClient', async () => {
   }
 })
 
-import { getExerciseHistory, getWorkoutSets } from '../training-history'
+import { getExerciseHistory, getProgress, getWorkoutSets } from '../training-history'
 
 const SESSION = '00000000-0000-4000-8000-000000000001'
 const MINE = '00000000-0000-4000-8000-000000000002'
@@ -89,6 +98,8 @@ beforeEach(() => {
   mocks.userId.mockResolvedValue('user-1')
   mocks.requests = []
   mocks.fail = false
+  mocks.failFood = false
+  mocks.food = []
   mocks.rows = [
     workout(MINE, 'user-1', '2026-12-15', [
       set('Bench Press 4 sets 6-8 reps 70kg', 70, 8),
@@ -157,5 +168,68 @@ describe('getWorkoutSets', () => {
     mocks.fail = true
     expect(await getWorkoutSets(MINE)).toBeNull()
     expect(await getWorkoutSets('not-an-id')).toBeNull()
+  })
+})
+
+describe('getProgress', () => {
+  const TODAY = '2026-12-22'
+  beforeEach(() => {
+    mocks.rows = [
+      workout('a', 'user-1', '2026-12-08', [set('Squat', 70, 5), set('Row', 50, 8)]),
+      workout('b', 'user-1', '2026-12-15', [set('Squat', 75, 5)]),
+      // Typed in by hand, so it has no sets.
+      workout('c', 'user-1', '2026-12-17', []),
+      workout('d', 'user-2', '2026-12-16', [set('Squat', 200, 5), set('Row', 200, 5)]),
+      // Before the twelve weeks.
+      workout('e', 'user-1', '2026-09-29', [set('Row', 40, 5)]),
+    ]
+    mocks.food = [
+      { user_id: 'user-1', date: '2026-12-14' },
+      { user_id: 'user-1', date: '2026-12-15' },
+      { user_id: 'user-2', date: '2026-12-18' },
+    ]
+  })
+
+  it("sums up the user's own week and lines, and never another user's", async () => {
+    expect(await getProgress(TODAY)).toEqual({
+      recap: {
+        start: '2026-12-14',
+        end: '2026-12-20',
+        loggedDays: 3,
+        workouts: 2,
+        gain: { name: 'Squat', unit: 'kg', from: 70, to: 75 },
+      },
+      strength: [
+        {
+          key: 'squat',
+          name: 'Squat',
+          unit: 'kg',
+          points: [{ date: '2026-12-08', value: 70 }, { date: '2026-12-15', value: 75 }],
+        },
+      ],
+    })
+  })
+
+  it('makes two requests, both scoped to the user, and reaches sets only through workouts', async () => {
+    await getProgress(TODAY)
+    expect(mocks.requests.map((url) => url.pathname)).toEqual([
+      '/rest/v1/workout_logs',
+      '/rest/v1/food_logs',
+    ])
+    for (const url of mocks.requests) expect(url.searchParams.get('user_id')).toBe('eq.user-1')
+  })
+
+  it('answers null when any part of it cannot be read', async () => {
+    mocks.failFood = true
+    expect(await getProgress(TODAY)).toBeNull()
+    mocks.failFood = false
+    mocks.fail = true
+    expect(await getProgress(TODAY)).toBeNull()
+    mocks.fail = false
+    mocks.requests = []
+    expect(await getProgress('yesterday')).toBeNull()
+    mocks.userId.mockResolvedValue(null)
+    expect(await getProgress(TODAY)).toBeNull()
+    expect(mocks.requests).toHaveLength(0)
   })
 })
