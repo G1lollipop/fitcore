@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { settle } from '@/lib/utils/settle'
 import { updatePlanStructure } from '@/app/actions/plans'
 import { getTodayDate, weekdayIndex } from '@/lib/utils/date'
 import { previewWorkoutPlan } from '@/app/actions/generatePlan'
@@ -150,7 +151,7 @@ export function PlanDetailSheet({
     setSaving(true)
     try {
       const structure = rowsToStructure(days, 'null')
-      const res = await updatePlanStructure(plan.id, structure)
+      const res = await settle(updatePlanStructure(plan.id, structure))
       if (res.success) {
         toast({ title: t.plans.detail.saved })
         onSaved(structure)
@@ -174,7 +175,7 @@ export function PlanDetailSheet({
     if (!text || busy || !mayDropChanges()) return
     setAdjusting(true)
     try {
-      const res = await previewWorkoutPlan({ instruction: text })
+      const res = await settle(previewWorkoutPlan({ instruction: text }))
       if (res.success && 'data' in res && res.data) {
         setLocalPreview(res.data as PlanPreviewPayload)
         setInstruction('')
@@ -188,13 +189,6 @@ export function PlanDetailSheet({
           description: typeof err === 'string' ? tError(t, err) : t.plans.list.tryLater,
         })
       }
-    } catch (e) {
-      console.error('[PlanDetailSheet] previewWorkoutPlan threw:', e)
-      toast({
-        variant: 'destructive',
-        title: t.plans.detail.aiFailed,
-        description: t.plans.list.tryLater,
-      })
     } finally {
       setAdjusting(false)
     }

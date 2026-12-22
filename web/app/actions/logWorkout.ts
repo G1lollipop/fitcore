@@ -1,6 +1,6 @@
 'use server';
 
-import { randomUUID } from 'crypto';
+import { z } from 'zod';
 import { supabase } from '@/lib/supabaseClient';
 import { resolveLogTimestamp } from '@/lib/utils/date';
 import { authedUserId } from '@/lib/auth/require-user';
@@ -91,8 +91,12 @@ export async function deleteWorkoutLog(
  * side: the structured create-mode dialog builds the fields and this persists
  * them. An optional `dateStr` back-dates the row (historical-day editing) via
  * `resolveLogTimestamp`.
+ *
+ * `id` is made by the form and stays the same when it tries again, so a save
+ * whose answer was lost is confirmed instead of stored twice.
  */
 export async function createWorkoutLog(
+  id: string,
   input: Pick<WorkoutLogItem, 'workout_name' | 'sets' | 'duration_minutes' | 'calories_burned'>,
   dateStr?: string
 ): Promise<{ success: boolean; data?: WorkoutLogItem; error?: string }> {
@@ -105,9 +109,13 @@ export async function createWorkoutLog(
     return { success: false, error: firstZodError(parsed.error) };
   }
 
+  if (!z.uuid().safeParse(id).success) {
+    return { success: false, error: ActionError.VALIDATION_FAILED };
+  }
+
   const { date, loggedAt } = resolveLogTimestamp(dateStr);
   const row: WorkoutLogItem = {
-    id: randomUUID(),
+    id,
     workout_name: parsed.data.workout_name,
     sets: parsed.data.sets,
     duration_minutes: parsed.data.duration_minutes,
@@ -125,6 +133,25 @@ export async function createWorkoutLog(
     calories_burned: row.calories_burned,
     logged_at: row.logged_at,
   });
+
+  // The id is already stored: confirm it if it is the user's own entry with the
+  // same content, otherwise refuse (as `saveDietLog` does).
+  if (insertError?.code === '23505') {
+    const { data: stored } = await supabase
+      .from('workout_logs')
+      .select('id, date, workout_name, sets, duration_minutes, calories_burned, logged_at')
+      .eq('id', id)
+      .eq('user_id', userId)
+      .maybeSingle();
+    const same = (['workout_name', 'sets', 'duration_minutes', 'calories_burned'] as const).every(
+      (field) => stored?.[field] === row[field]
+    );
+    if (stored && same) {
+      const { date: storedDate, ...data } = stored;
+      await recomputeDailyStats(userId, storedDate);
+      return { success: true, data };
+    }
+  }
 
   if (insertError) {
     console.error('[createWorkoutLog] Insert error:', insertError.message);

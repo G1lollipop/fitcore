@@ -8,11 +8,13 @@ import { EntryRow } from '@/components/dashboard/entry-row'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useToast } from '@/hooks/use-toast'
+import { ActionError } from '@/lib/errors'
 import { tError } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/provider'
 import { sumMacros } from '@/lib/metrics/macros'
 import { cn } from '@/lib/utils'
 import { MEAL_ORDER, groupByMealSlot } from '@/lib/utils/meal-slot'
+import { settle } from '@/lib/utils/settle'
 
 interface MealTimelineProps {
   logs: DietLogItem[]
@@ -69,7 +71,7 @@ export function MealTimeline({ logs, userId, onChange, className }: MealTimeline
           )
         })}
       </div>
-      <DietLogEditDialog log={editing} onClose={() => setEditing(null)} onSuccess={onChange} />
+      <DietLogEditDialog log={editing} onClose={() => setEditing(null)} onSuccess={onChange} onUnconfirmed={onChange} />
     </>
   )
 }
@@ -89,8 +91,9 @@ function MealRow({ log, userId, onChange, onEdit }: MealRowProps) {
   const handleDelete = () => {
     if (!userId || isPending) return
     startTransition(async () => {
-      const result = await deleteDietLog(log.id)
-      if (!result.success) {
+      const result = await settle(deleteDietLog(log.id))
+      // Already gone (an earlier try whose answer was lost) is what was asked for.
+      if (!result.success && result.error !== ActionError.RECORD_NOT_FOUND) {
         toast({
           variant: 'destructive',
           title: t.nutrition.deleteFailed,

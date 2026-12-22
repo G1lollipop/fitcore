@@ -105,6 +105,37 @@ describe('a returning user', () => {
     expect(mocks.save).not.toHaveBeenCalled()
   })
 
+  it('says so when the saved details cannot be read, and tries again', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.getUserSettings.mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch')))
+    const user = open('reassess=true')
+    expect(await screen.findByRole('alert')).toHaveTextContent(en.resilience.profileFailed)
+    await user.click(button(en.resilience.backToToday))
+    expect(mocks.push).toHaveBeenCalledWith('/')
+
+    await user.click(button(en.common.tryAgain))
+    expect(await screen.findByLabelText(text.ageLabel)).toHaveValue('41')
+    errorSpy.mockRestore()
+  })
+
+  it('keeps the targets on screen when saving them gets an answer that is not one', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.calculate.mockResolvedValue({
+      success: true,
+      recommendation: { targetCalories: 2100, targetProtein: 120, targetCarbs: 220, targetFat: 70, bmr: 1500, tdee: 2100, aiAdvice: '' },
+    })
+    mocks.save.mockRejectedValue(new Error('An unexpected response was received from the server.'))
+    const user = open('reassess=true')
+    await screen.findByLabelText(text.ageLabel)
+    await user.click(button(text.next))
+    await user.click(button(text.next))
+    await user.click(await screen.findByRole('button', { name: text.saveUpdate }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/sign in again/)
+    expect(button(text.saveUpdate)).toBeEnabled()
+    expect(screen.getByText('2,100')).toBeInTheDocument()
+    errorSpy.mockRestore()
+  })
+
   it('leaves what was never saved empty instead of guessing it', async () => {
     mocks.getUserSettings.mockResolvedValue({ gender: null, age: null, height: null, weight: null, activity_level: null })
     open('reassess=true')

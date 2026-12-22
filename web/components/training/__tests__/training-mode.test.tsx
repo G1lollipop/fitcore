@@ -1,5 +1,5 @@
 /// <reference types="@testing-library/jest-dom" />
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { TrainingMode } from '@/components/training/training-mode'
 import type { PlanDay } from '@/lib/plans/types'
@@ -56,19 +56,23 @@ vi.mock('@/components/training/rest-timer', () => ({
   ),
 }))
 
-vi.mock('@/lib/i18n/provider', () => ({
-  useT: () => ({
-    training: {
-      mode: {
-        back: 'Back',
-        exit: 'Exit',
-        discardConfirm: 'Discard workout progress?',
-        saveFailed: 'Could not save your workout.',
-        saveConflict: 'Already saved with different sets.',
+vi.mock('@/lib/i18n/provider', async () => {
+  const { en } = await import('@/lib/i18n/dictionaries/en')
+  return {
+    useT: () => ({
+      resilience: en.resilience,
+      training: {
+        mode: {
+          back: 'Back',
+          exit: 'Exit',
+          discardConfirm: 'Discard workout progress?',
+          saveFailed: 'Could not save your workout.',
+          saveConflict: 'Already saved with different sets.',
+        },
       },
-    },
-  }),
-}))
+    }),
+  }
+})
 
 vi.mock('framer-motion', async (importOriginal) => {
   const actual = await importOriginal<typeof import('framer-motion')>()
@@ -173,7 +177,8 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
 
   it('clears localStorage on finish', async () => {
     const today = getTodayDate()
-    render(<TrainingMode {...baseProps} />)
+    const { container } = render(<TrainingMode {...baseProps} />)
+    logFirstExerciseSet(container, '60', '8')
 
     // Click Finish Training
     const finishBtn = screen.getByText('Finish Training')
@@ -188,7 +193,8 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
 
   it('calls onFinish after finishing', async () => {
     const onFinish = vi.fn()
-    render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    const { container } = render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    logFirstExerciseSet(container, '60', '8')
 
     const finishBtn = screen.getByText('Finish Training')
     finishBtn.click()
@@ -279,7 +285,8 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
 
   it('Finish clears the saved session and calls onFinish once the save succeeds', async () => {
     const onFinish = vi.fn()
-    render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    const { container } = render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    logFirstExerciseSet(container, '60', '8')
     const key = `fitcore-training-session:user-1:plan-1::${getTodayDate()}`
 
     fireEvent.click(screen.getByText('Finish Training'))
@@ -294,7 +301,8 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
       error: 'DB_INSERT_FAILED',
     })
     const onFinish = vi.fn()
-    render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    const { container } = render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    logFirstExerciseSet(container, '60', '8')
     const key = `fitcore-training-session:user-1:plan-1::${getTodayDate()}`
 
     fireEvent.click(screen.getByText('Finish Training'))
@@ -312,7 +320,8 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
       error: 'DB_INSERT_FAILED',
     })
     const onFinish = vi.fn()
-    render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    const { container } = render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    logFirstExerciseSet(container, '60', '8')
     const key = `fitcore-training-session:user-1:plan-1::${getTodayDate()}`
 
     fireEvent.click(screen.getByText('Finish Training'))
@@ -336,7 +345,8 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
       date: getTodayDate(),
     })
     const onFinish = vi.fn()
-    render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    const { container } = render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    logFirstExerciseSet(container, '60', '8')
 
     fireEvent.click(screen.getByText('Finish Training'))
     await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
@@ -348,7 +358,8 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
     vi.mocked(finishTrainingSession).mockRejectedValueOnce(new Error('network down'))
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const onFinish = vi.fn()
-    render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    const { container } = render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    logFirstExerciseSet(container, '60', '8')
     const key = `fitcore-training-session:user-1:plan-1::${getTodayDate()}`
 
     fireEvent.click(screen.getByText('Finish Training'))
@@ -387,26 +398,30 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
     const secondSave = pendingSave()
     const onFinish = vi.fn()
     const { container } = render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    logFirstExerciseSet(container, '60', '8')
 
     fireEvent.click(screen.getByText('Finish Training'))
-    // The first save (no sets yet) is on its way; the user logs a set meanwhile.
+    // The first save is on its way; the user logs another set meanwhile.
     logFirstExerciseSet(container, '70', '10')
-    await firstSave.reply({ success: true, workoutLogId: 'w-1', revision: 0 })
+    await firstSave.reply({ success: true, workoutLogId: 'w-1', revision: 1 })
 
     // The confirmed save did not include that set: nothing is cleared or
     // closed. The newer snapshot goes out instead, under the same request id.
     await waitFor(() => expect(finishTrainingSession).toHaveBeenCalledTimes(2))
     expect(onFinish).not.toHaveBeenCalled()
-    expect(storedSession().exercises[0].completedSets).toHaveLength(1)
+    expect(storedSession().exercises[0].completedSets).toHaveLength(2)
     const [first, second] = vi.mocked(finishTrainingSession).mock.calls.map(([input]) => input)
-    expect(first.revision).toBe(0)
-    expect(first.exercises[0].completedSets).toEqual([])
+    expect(first.revision).toBe(1)
+    expect(first.exercises[0].completedSets).toEqual([{ setNumber: 1, weightKg: 60, reps: 8 }])
     expect(second.requestId).toBe(first.requestId)
-    expect(second.revision).toBe(1)
-    expect(second.exercises[0].completedSets).toEqual([{ setNumber: 1, weightKg: 70, reps: 10 }])
+    expect(second.revision).toBe(2)
+    expect(second.exercises[0].completedSets).toEqual([
+      { setNumber: 1, weightKg: 60, reps: 8 },
+      { setNumber: 2, weightKg: 70, reps: 10 },
+    ])
 
     // Only once the server holds everything on screen does the session go.
-    await secondSave.reply({ success: true, workoutLogId: 'w-1', revision: 1 })
+    await secondSave.reply({ success: true, workoutLogId: 'w-1', revision: 2 })
     await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
     expect(storedSession()).toBeNull()
   })
@@ -419,15 +434,16 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
     })
     const onFinish = vi.fn()
     const { container } = render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    logFirstExerciseSet(container, '60', '8')
 
     fireEvent.click(screen.getByText('Finish Training'))
     logFirstExerciseSet(container, '70', '10')
-    await firstSave.reply({ success: true, workoutLogId: 'w-1', revision: 0 })
+    await firstSave.reply({ success: true, workoutLogId: 'w-1', revision: 1 })
 
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(onFinish).not.toHaveBeenCalled()
-    expect(storedSession().revision).toBe(1)
-    expect(storedSession().exercises[0].completedSets).toHaveLength(1)
+    expect(storedSession().revision).toBe(2)
+    expect(storedSession().exercises[0].completedSets).toHaveLength(2)
     expect(screen.getByText(/70kg/)).toBeInTheDocument()
   })
 
@@ -435,19 +451,20 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
     const firstSave = pendingSave()
     const onFinish = vi.fn()
     const first = render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    logFirstExerciseSet(first.container, '60', '8')
     fireEvent.click(screen.getByText('Finish Training'))
 
-    // Back out while the save is in flight, resume, and log a set.
+    // Back out while the save is in flight, resume, and log another set.
     first.unmount()
     const resumed = render(<TrainingMode {...baseProps} onFinish={onFinish} />)
     logFirstExerciseSet(resumed.container, '70', '10')
 
-    await firstSave.reply({ success: true, workoutLogId: 'w-1', revision: 0 })
+    await firstSave.reply({ success: true, workoutLogId: 'w-1', revision: 1 })
 
     // The reply confirms the older snapshot only: the resumed session and its
     // new set stay, and the screen showing them is not closed.
-    expect(storedSession().revision).toBe(1)
-    expect(storedSession().exercises[0].completedSets).toHaveLength(1)
+    expect(storedSession().revision).toBe(2)
+    expect(storedSession().exercises[0].completedSets).toHaveLength(2)
     expect(onFinish).not.toHaveBeenCalled()
     expect(screen.getByText(/70kg/)).toBeInTheDocument()
   })
@@ -459,7 +476,8 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
       revision: 5,
     })
     const onFinish = vi.fn()
-    render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    const { container } = render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+    logFirstExerciseSet(container, '60', '8')
 
     fireEvent.click(screen.getByText('Finish Training'))
 
@@ -578,5 +596,83 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
     fireEvent.click(screen.getByRole('button', { name: /Bench Press.*1 of 3 done/ }))
     expect(screen.getByText(/70kg/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Log set 2' })).toBeInTheDocument()
+  })
+
+  it('cannot finish until a set is logged, nor after the last one is removed', () => {
+    const { container } = render(<TrainingMode {...baseProps} />)
+    const finish = () => screen.getByText('Finish Training').closest('button')!
+    expect(finish()).toBeDisabled()
+    fireEvent.click(finish())
+    expect(finishTrainingSession).not.toHaveBeenCalled()
+
+    logFirstExerciseSet(container, '60', '8')
+    expect(finish()).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove set 1' }))
+    expect(finish()).toBeDisabled()
+  })
+
+  it.each([
+    ['an answer that is not one', () => Promise.reject(new Error('An unexpected response was received from the server.'))],
+    ['an ended sign-in', () => Promise.resolve({ success: false, error: 'UNAUTHORIZED' })],
+  ])('suggests signing in again after %s', async (_what, reply) => {
+    vi.mocked(finishTrainingSession).mockImplementationOnce(reply as typeof finishTrainingSession)
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { container } = render(<TrainingMode {...baseProps} />)
+    logFirstExerciseSet(container, '60', '8')
+    fireEvent.click(screen.getByText('Finish Training'))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/sign in again/)
+    errorSpy.mockRestore()
+  })
+
+  describe('when the browser blocks or fills its storage', () => {
+    const refuse = () => {
+      throw new DOMException('no', 'QuotaExceededError')
+    }
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('opens, warns, and still saves the workout', async () => {
+      for (const method of ['getItem', 'setItem', 'removeItem'] as const) {
+        vi.spyOn(Storage.prototype, method).mockImplementation(refuse)
+      }
+      const onFinish = vi.fn()
+      const { container } = render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+      expect(screen.getByRole('status')).toHaveTextContent(/not keeping a copy/)
+
+      logFirstExerciseSet(container, '60', '8')
+      fireEvent.click(screen.getByText('Finish Training'))
+      await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
+    })
+
+    it('asks before Back throws away sets that are nowhere else', () => {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse)
+      const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      const onClose = vi.fn()
+      const { container } = render(<TrainingMode {...baseProps} onClose={onClose} />)
+      logFirstExerciseSet(container, '60', '8')
+
+      fireEvent.click(screen.getByText('Back'))
+      expect(onClose).not.toHaveBeenCalled()
+      confirmSpy.mockReturnValue(true)
+      fireEvent.click(screen.getByText('Back'))
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves no older draft behind once the workout is saved', async () => {
+      const onFinish = vi.fn()
+      const { container } = render(<TrainingMode {...baseProps} onFinish={onFinish} />)
+      logFirstExerciseSet(container, '60', '8')
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse)
+      logFirstExerciseSet(container, '65', '8')
+      expect(storedSession().revision).toBe(1)
+
+      fireEvent.click(screen.getByText('Finish Training'))
+      await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
+      expect(storedSession()).toBeNull()
+    })
   })
 })

@@ -8,7 +8,9 @@ import { useDashboardActions } from '@/lib/queries/dashboard'
 import type { PlanPreviewPayload, PlanDay } from '@/lib/plans/types'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
+import { ActionError } from '@/lib/errors'
 import { tError } from '@/lib/i18n'
+import { isUnanswered, settle } from '@/lib/utils/settle'
 import type { CurrentPlan, TodayWorkoutInfo, WorkoutLogItem } from '@/app/actions/types'
 import { TodayPlanCard } from '@/components/dashboard/today-plan-card'
 import { PlanGeneratorCard } from '@/components/plans/plan-generator-card'
@@ -112,12 +114,14 @@ export function HomePlanSection({
     if (!confirm(t.plans.list.confirmDelete)) return
     setDeleting(true)
     try {
-      const res = await deletePlan(currentPlan.id)
+      const res = await settle(deletePlan(currentPlan.id))
       if (res.success) {
         setSheetOpen(false)
         refreshPlan()
         toast({ title: t.plans.list.deleteSuccess, description: t.plans.list.deleteSuccessDesc })
       } else {
+        // It may be gone all the same: show what the server has.
+        if (isUnanswered(res) || res.error === ActionError.PLAN_NOT_FOUND) refreshPlan()
         toast({
           variant: 'destructive',
           title: t.plans.list.deleteFailed,
@@ -133,12 +137,14 @@ export function HomePlanSection({
     async (preview: PlanPreviewPayload) => {
       setConfirmingPlan(true)
       try {
-        const res = await confirmWorkoutPlan(preview)
+        const res = await settle(confirmWorkoutPlan(preview))
         if (res.success && 'data' in res && res.data) {
           toast({ title: t.plans.detail.applied })
           setSheetOpen(false)
           refreshPlan()
         } else {
+          // It may have been applied all the same: show what the server has.
+          if (isUnanswered(res)) refreshPlan()
           const err = (res as { error?: unknown }).error
           toast({
             variant: 'destructive',
@@ -152,6 +158,9 @@ export function HomePlanSection({
     },
     [refreshPlan, t, toast]
   )
+
+  // The plan went away under an open sheet; the next one must not open it again.
+  if (!info && sheetOpen) setSheetOpen(false)
 
   // ── Not read → never offer a new plan ───────────────────────────────────
   if (!info && onRetry) {

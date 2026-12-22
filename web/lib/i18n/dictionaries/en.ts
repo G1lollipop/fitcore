@@ -80,7 +80,32 @@ export const en = {
     PLAN_NAME_REQUIRED: 'Plan name is required',
     PLAN_NAME_TOO_LONG: 'Plan name is too long',
     FREQUENCY_INVALID: 'Training days per week must be 1-7',
+    // Set in the browser when an action brought back no usable answer (lib/utils/settle.ts).
+    NO_ANSWER: 'No answer from the server. Check your connection and try again.',
+    UNEXPECTED_ANSWER:
+      'The server gave an unexpected answer. Try again. If it keeps happening, sign in again.',
   } as Record<string, string>,
+
+  /** When a request, a page or the browser's storage lets the user down. */
+  resilience: {
+    retrySafe: 'Trying again will not add it twice.',
+    planInactiveTitle: 'Plan saved, but not active yet',
+    planInactiveDesc: 'Try again to make it your current plan.',
+    targetsNotSaved: 'Could not save your targets.',
+    profileFailed: 'Could not load your details.',
+    needSet: 'Log at least one set to finish.',
+    workoutUnexpected:
+      'Could not save your workout. Your sets are still here. Try again, and if it keeps happening, sign in again.',
+    workoutNotKept:
+      'This browser is not keeping a copy of your workout. Stay on this screen until you finish.',
+    workoutLeave: 'Leave this workout? This browser could not keep a copy, so your sets will be lost.',
+    errorTitle: 'This page stopped working.',
+    errorBody:
+      'What you already logged is saved. Try again, and if it keeps happening, go back to Today or sign in again.',
+    notFoundTitle: 'Nothing on this page.',
+    notFoundBody: 'The link may be old or mistyped. What you logged is not affected.',
+    backToToday: 'Back to Today',
+  },
 
   theme: {
     toggle: 'Toggle theme',
