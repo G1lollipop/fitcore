@@ -44,6 +44,19 @@ describe('buildStrength', () => {
     expect(bench).toMatchObject({ unit: 'kg', points: [{ date: '2026-12-15', value: 60 }] })
   })
 
+  it('does not let one day with a weight hide a history of reps', () => {
+    const reps = [
+      workout('2026-12-01', ['Pull-ups', null, 8]),
+      workout('2026-12-08', ['Pull-ups', null, 10]),
+      workout('2026-12-15', ['Pull-ups', 10, 5]),
+    ]
+    expect(buildStrength(reps)).toMatchObject([{ unit: 'reps', points: [{ value: 8 }, { value: 10 }] }])
+    // A second day with a weight makes a line of its own.
+    expect(buildStrength([...reps, workout('2026-12-18', ['Pull-ups', 12.5, 5])])).toMatchObject([
+      { unit: 'kg', points: [{ value: 10 }, { value: 12.5 }] },
+    ])
+  })
+
   it('lists the most recently trained exercise first', () => {
     const lines = buildStrength([
       workout('2026-12-01', ['Row', 60, 8]),

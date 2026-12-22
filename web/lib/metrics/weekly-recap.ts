@@ -1,7 +1,8 @@
 /** Last week in one sentence, worked out from the log by fixed rules. No AI. */
 
 import type { Dictionary } from '@/lib/i18n'
-import type { StrengthLine } from '@/lib/metrics/strength'
+import { buildStrength, STRENGTH_DAYS, type StrengthLine } from '@/lib/metrics/strength'
+import type { StoredWorkout } from '@/lib/metrics/training-history'
 import { addDays, weekdayIndex } from '@/lib/utils/date'
 
 export interface StrengthGain {
@@ -19,6 +20,8 @@ export interface WeeklyRecap {
   loggedDays: number
   workouts: number
   gain: StrengthGain | null
+  /** Without entries that week: whether there are any from before it. */
+  hasEarlier: boolean
 }
 
 /** The last full week, Monday to Sunday: this one is still going. */
@@ -32,11 +35,11 @@ export function lastWeekOf(today: string): { start: string; end: string } {
  * earlier day in `lines`, so a return from a light day is not called progress.
  * A weight goes before reps. A week without a gain has none; a drop is never named.
  */
-function biggestGain(lines: StrengthLine[], start: string, end: string): StrengthGain | null {
+function biggestGain(lines: StrengthLine[], start: string): StrengthGain | null {
   const gains = lines.flatMap(({ name, unit, points }) => {
     const best = (some: typeof points) => Math.max(0, ...some.map((point) => point.value))
     const from = best(points.filter((point) => point.date < start))
-    const to = best(points.filter((point) => point.date >= start && point.date <= end))
+    const to = best(points.filter((point) => point.date >= start))
     return from > 0 && to > from ? [{ name, unit, from, to }] : []
   })
   gains.sort(
@@ -47,26 +50,33 @@ function biggestGain(lines: StrengthLine[], start: string, end: string): Strengt
 
 export function buildRecap(
   today: string,
-  /** The date of every food entry and of every workout; other weeks are ignored. */
+  /** The date of every food entry; other weeks are ignored. */
   foodDates: string[],
-  workoutDates: string[],
-  lines: StrengthLine[]
+  /** The workouts of the last {@link STRENGTH_DAYS} days. */
+  workouts: StoredWorkout[],
+  /** Whether there is any entry from before that week. Only asked for a week without entries. */
+  hasEarlier: boolean
 ): WeeklyRecap {
   const { start, end } = lastWeekOf(today)
   const inWeek = (date: string) => date >= start && date <= end
-  const workouts = workoutDates.filter(inWeek)
+  const trained = workouts.filter(({ date }) => inWeek(date))
+  // The read reaches less far back each day. Compare only with what it still holds
+  // on Sunday, and leave out this week, so the sentence stays the same all week.
+  const from = addDays(start, 14 - STRENGTH_DAYS)
+  const compared = workouts.filter(({ date }) => date >= from && date <= end)
   return {
     start,
     end,
-    loggedDays: new Set([...foodDates.filter(inWeek), ...workouts]).size,
-    workouts: workouts.length,
-    gain: biggestGain(lines, start, end),
+    loggedDays: new Set([...foodDates, ...trained.map(({ date }) => date)].filter(inWeek)).size,
+    workouts: trained.length,
+    gain: biggestGain(buildStrength(compared), start),
+    hasEarlier,
   }
 }
 
 /** Last week in one plain sentence. */
-export function recapText(t: Dictionary, { loggedDays, workouts, gain }: WeeklyRecap): string {
-  if (loggedDays === 0) return t.progress.recapEmpty
+export function recapText(t: Dictionary, { loggedDays, workouts, gain, hasEarlier }: WeeklyRecap): string {
+  if (loggedDays === 0) return hasEarlier ? t.progress.recapSkipped : t.progress.recapFirst
   if (loggedDays === 1) return t.progress.recapLittle
   const change = gain && t.progress.change(gain.from, t.progress.amount(gain.to, gain.unit))
   return [t.progress.recap(loggedDays, workouts), change && t.progress.recapGain(gain!.name, change)]

@@ -11,16 +11,23 @@ const FIRST = 6
 const shortDate = (date: string) =>
   formatCalendarDate(date, 'en-US', { month: 'short', day: 'numeric' })
 
-/** Where each point sits, in percent: time across, its own lowest to highest upwards. */
+/** The least a line's height stands for, as a share of its highest value. */
+const MIN_RANGE = 0.2
+
+/**
+ * Where each point sits, in percent: time across, value upwards. The line is
+ * centred in its range, which has a minimum so that a small step looks small.
+ */
 function place(points: StrengthPoint[]) {
   const time = points.map(({ date }) => Date.parse(date))
   const values = points.map(({ value }) => value)
-  const [start, low] = [Math.min(...time), Math.min(...values)]
+  const start = Math.min(...time)
+  const [low, high] = [Math.min(...values), Math.max(...values)]
   const span = Math.max(...time) - start || 1
-  const height = Math.max(...values) - low
+  const range = Math.max(high - low, high * MIN_RANGE)
   return points.map(({ value }, i) => ({
     x: ((time[i]! - start) / span) * 100,
-    y: height ? 100 - ((value - low) / height) * 100 : 50,
+    y: 50 - ((value - (low + high) / 2) / range) * 100,
   }))
 }
 

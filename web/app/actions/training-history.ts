@@ -137,14 +137,27 @@ export async function getProgress(today: string): Promise<Progress | null> {
     return null
   }
   const workouts = workoutsRes.data as StoredWorkout[]
-  const lines = buildStrength(workouts)
+  const foodDates = (foodRes.data as { date: string }[]).map((row) => row.date)
+
+  // A week without entries reads differently for a new user than for one who
+  // skipped it, and only then is it worth asking which it is.
+  let hasEarlier = workouts.some((row) => row.date <= week.end)
+  if (!hasEarlier && foodDates.length === 0) {
+    const earlier = await Promise.all(
+      (['food_logs', 'workout_logs'] as const).map((table) =>
+        supabase.from(table).select('date').eq('user_id', userId).lt('date', week.start).limit(1)
+      )
+    )
+    const failed = earlier.find((res) => res.error)?.error
+    if (failed) {
+      console.error('[getProgress] Query failed:', failed.message)
+      return null
+    }
+    hasEarlier = earlier.some((res) => res.data!.length > 0)
+  }
+
   return {
-    recap: buildRecap(
-      today,
-      (foodRes.data as { date: string }[]).map((row) => row.date),
-      workouts.map((row) => row.date),
-      lines
-    ),
-    strength: lines.filter((line) => line.points.length > 1),
+    recap: buildRecap(today, foodDates, workouts, hasEarlier),
+    strength: buildStrength(workouts).filter((line) => line.points.length > 1),
   }
 }

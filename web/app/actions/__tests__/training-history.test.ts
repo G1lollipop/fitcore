@@ -32,7 +32,7 @@ vi.mock('@/lib/supabaseClient', async () => {
   const matches = (row: { user_id: string; date: string }, params: URLSearchParams) =>
     params.getAll('date').every((test) => {
       const [op, value] = test.split('.') as [string, string]
-      return op === 'gte' ? row.date >= value : row.date <= value
+      return op === 'gte' ? row.date >= value : op === 'lt' ? row.date < value : row.date <= value
     }) &&
     (!params.has('user_id') || params.get('user_id') === `eq.${row.user_id}`)
   const answer = (url: URL) => {
@@ -198,6 +198,7 @@ describe('getProgress', () => {
         loggedDays: 3,
         workouts: 2,
         gain: { name: 'Squat', unit: 'kg', from: 70, to: 75 },
+        hasEarlier: true,
       },
       strength: [
         {
@@ -217,6 +218,24 @@ describe('getProgress', () => {
       '/rest/v1/food_logs',
     ])
     for (const url of mocks.requests) expect(url.searchParams.get('user_id')).toBe('eq.user-1')
+  })
+
+  it('tells a new user from one who skipped a week, by their own entries only', async () => {
+    mocks.rows = [workout('d', 'user-2', '2026-12-08', [])]
+    mocks.food = [
+      { user_id: 'user-1', date: '2026-12-21' },
+      { user_id: 'user-2', date: '2026-12-01' },
+    ]
+    expect((await getProgress(TODAY))!.recap).toMatchObject({ loggedDays: 0, hasEarlier: false })
+    expect(mocks.requests).toHaveLength(4)
+    for (const url of mocks.requests) expect(url.searchParams.get('user_id')).toBe('eq.user-1')
+
+    // Longer ago than the strength lines reach.
+    mocks.food.push({ user_id: 'user-1', date: '2026-03-01' })
+    expect((await getProgress(TODAY))!.recap.hasEarlier).toBe(true)
+    mocks.food.pop()
+    mocks.rows = [workout('f', 'user-1', '2026-03-01', [])]
+    expect((await getProgress(TODAY))!.recap.hasEarlier).toBe(true)
   })
 
   it('answers null when any part of it cannot be read', async () => {

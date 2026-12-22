@@ -15,6 +15,7 @@ import { recapText } from '@/lib/metrics/weekly-recap'
 import { recordOlderDays } from '@/lib/queries/history-reads'
 import { isOutOfDate, isUnread } from '@/lib/queries/read-state'
 import { useProgress } from '@/lib/queries/training-history'
+import { cn } from '@/lib/utils'
 import { formatCalendarDate } from '@/lib/utils/date'
 import { StrengthLines } from './strength-lines'
 import { TrendCharts } from './trend-charts'
@@ -80,7 +81,14 @@ function Trends({
           <h3 className="text-sm text-muted-foreground">
             {t.progress.recapTitle(`${shortDate(recap.start)} to ${shortDate(recap.end)}`)}
           </h3>
-          <p className="mt-0.5 text-[17px] leading-snug font-bold wrap-anywhere">{recapText(t, recap)}</p>
+          <p
+            className={cn(
+              'mt-0.5 leading-snug wrap-anywhere',
+              recap.loggedDays ? 'text-[17px] font-bold' : 'text-[15px]'
+            )}
+          >
+            {recapText(t, recap)}
+          </p>
           {isOutOfDate(progress) && (
             <LoadFailed
               message={t.common.loadFailed.stale}
