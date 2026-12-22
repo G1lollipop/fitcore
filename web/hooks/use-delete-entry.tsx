@@ -126,9 +126,11 @@ export function useDeleteEntry(userId: string | undefined) {
 
   /** False once the page is gone: the caches may be someone else's by now. */
   const onPage = () => !!userId && pageUsers.includes(userId)
+  /** Nothing about these entries may be shown or read there. */
+  const onOthersPage = () => pageUsers.length > 0 && !onPage()
 
   const say = (message: Parameters<typeof toast>[0]) => {
-    if (!userId || (pageUsers.length > 0 && !onPage())) return
+    if (!userId || onOthersPage()) return
     const { dismiss } = toast(message)
     messages.push({ userId, dismiss })
     return dismiss
@@ -155,13 +157,16 @@ export function useDeleteEntry(userId: string | undefined) {
       history.addPendingWorkout(date, entry.log)
     }
   }
+  /** The caches do not hold the result, or nobody knows it: read the day. */
+  const readAgain = (entry: DayEntry, date: string) => {
+    if (!onOthersPage()) handleDayChanged({ date, kind: entry.kind, patched: false })
+  }
   /** The caches hold the result. Only the week's chart may still need a read. */
   const settled = (entry: DayEntry, date: string) => {
-    if (!todayShows(date)) handleDayChanged({ date, kind: entry.kind, patched: true })
+    // Without the page nothing was patched, so it reads when it opens again.
+    if (!onPage()) readAgain(entry, date)
+    else if (!todayShows(date)) handleDayChanged({ date, kind: entry.kind, patched: true })
   }
-  /** Nobody knows whether it happened: read the day. */
-  const readAgain = (entry: DayEntry, date: string) =>
-    handleDayChanged({ date, kind: entry.kind, patched: false })
 
   const summary = (entry: DayEntry, reason?: string) => (
     <>
@@ -270,6 +275,7 @@ export function useDeleteEntry(userId: string | undefined) {
     show(entry, date)
     if (answer.error === ActionError.WORKOUT_HAS_SETS) {
       if (onPage()) setAsking({ entry, date })
+      else readAgain(entry, date)
       return
     }
     readAgain(entry, date)

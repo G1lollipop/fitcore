@@ -157,9 +157,10 @@ const RUN = workout(3, 'Morning run')
 const PUSH = workout(4, 'Push day', { session_revision: 7 })
 const text = en.deleteEntry
 
-async function start(userId = 'user-1') {
+const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
+
+async function start(userId = 'user-1', client = newClient()) {
   session.userId = userId
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
   const initial = await getDashboardData()
   const view = render(
     <QueryClientProvider client={client}>
@@ -501,6 +502,48 @@ describe('two messages at once', () => {
     await waitFor(() => expect(stored('food_logs', EGGS.id)).toEqual([EGGS]))
     await eaten('800')
     expect(stored('food_logs', RICE.id)).toEqual([RICE])
+  })
+})
+
+describe('with Today closed for another page of the app', () => {
+  const deleteRice = fromTodayEditor('Rice bowl', text.deleteFood)
+  /** Only the messages stay, as on the page that recalculates the targets. */
+  const leave = async () => {
+    const page = await start()
+    await deleteRice(page.user)
+    await waitFor(() => expect(stored('food_logs', RICE.id)).toEqual([]))
+    await idle(page.client)
+    page.unmount()
+    const other = render(<Toaster />)
+    return { ...page, other }
+  }
+
+  it('shows an entry brought back there when Today opens again', async () => {
+    const { user, client, other } = await leave()
+    await user.click(await undoButton())
+    expect(await screen.findByText(text.restored)).toBeInTheDocument()
+    other.unmount()
+    await start('user-1', client)
+    await eaten('800')
+    expect(row('Rice bowl')).toBeInTheDocument()
+  })
+
+  it('reads nothing on the page of someone who signed in before the answer', async () => {
+    let arrive = () => {}
+    db.fate.insert = [new Promise<void>((resolve) => (arrive = resolve))]
+    const { user, client, other } = await leave()
+    await user.click(await undoButton())
+    await waitFor(() => expect(count('insert food_logs')).toBe(1))
+    other.unmount()
+    client.clear() // As the sign-in page does.
+    await start('user-2', client)
+    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    await act(async () => arrive())
+    await waitFor(() => expect(stored('food_logs', RICE.id)).toHaveLength(1))
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 50))))
+    expect(invalidate).not.toHaveBeenCalled()
+    expect(screen.queryByText('Rice bowl')).not.toBeInTheDocument()
+    expect(screen.queryByText(text.restored)).not.toBeInTheDocument()
   })
 })
 
