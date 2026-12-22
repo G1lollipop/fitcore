@@ -24,7 +24,7 @@ import {
   isBestYet,
   type ExerciseHistory,
 } from '@/lib/metrics/training-history'
-import { useExerciseHistory } from '@/lib/queries/training-history'
+import { useExerciseHistory, useForgetWorkoutSets } from '@/lib/queries/training-history'
 import { primeRestSound } from '@/lib/training/rest-cue'
 import { useRest } from '@/lib/training/use-rest'
 import { useWakeLock } from '@/lib/training/use-wake-lock'
@@ -149,6 +149,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     [],
   )
 
+  const forgetWorkoutSets = useForgetWorkoutSets()
   const handleFinish = useCallback(async () => {
     setSaving(true)
     setSaveError(null)
@@ -181,6 +182,9 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
             })),
           })),
         }))
+        // Whatever the answer, the sets may have been stored. They are saved under
+        // the session's id, and Record may have read an earlier save of them.
+        forgetWorkoutSets(snapshot.requestId)
         if (!res.success) {
           // The server holds a different save of this session and kept it.
           if (res.error === ActionError.SAVE_CONFLICT) problem = 'conflict'
@@ -220,7 +224,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     if (!cleared && !mountedRef.current) return
     stopRest()
     onFinish()
-  }, [userId, planId, dayId, today, kept, stopRest, onFinish])
+  }, [userId, planId, dayId, today, kept, forgetWorkoutSets, stopRest, onFinish])
 
   const handleDiscard = useCallback(() => {
     if (!confirm(t.training.mode.discardConfirm)) return
@@ -380,7 +384,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
                   history={history}
                   today={today}
                   loading={earlier.isFetching}
-                  failed={earlier.isError}
+                  failed={earlier.isUnread}
                   onRetry={() => void earlier.refetch()}
                 />
               </div>
