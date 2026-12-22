@@ -4,7 +4,7 @@ Use this guide for local setup and operations. See [web/README.md](web/README.md
 
 ## Service boundaries
 
-- The browser uses Supabase Auth with the public URL and anon key for sign-in, OAuth, and its cookie session. Business data reads and writes go through Next.js Server Actions and the server-only service-role client. The service-role key bypasses RLS and must never reach the browser.
+- The browser uses Supabase Auth with the public URL and publishable key for sign-in, OAuth, and its cookie session. Business data reads and writes go through Next.js Server Actions and the server-only service-role client. Its secret key bypasses RLS and must never reach the browser.
 - Coach chat streams through Next.js at `/api/ai/chat`. The server-side Agent calls RAG `/v1/retrieve` when it needs evidence. RAG `/v1/chat` and `/v1/chat/stream` are standalone backend endpoints; the current frontend does not call them. The standalone Knowledge tab has been retired and evidence Q&A now lives in the coach.
 - Meal photos are submitted through the `parseFoodFromPhoto` Server Action, which calls Gemini Vision.
 - Gemini splits Quick Log entries and estimates each food's nutrition in the same request. Quick Log does not call Modal. The [nutrition models](./nutrition/README.md) are kept for research and evaluation.
@@ -56,8 +56,8 @@ The checked-in example files are templates. Keep real `.env` and `.env.local` fi
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser Supabase Auth and cookie session. The anon key is public. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only business data access. Never expose it to the browser. |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser Supabase Auth and cookie session. The key variable holds the publishable key (`sb_publishable_...`), which is public. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret key (`sb_secret_...`) for server-only business data access. Never expose it to the browser. |
 | `GOOGLE_AI_STUDIO_API_KEY` | Gemini chat, parsing, and vision. |
 | `RAG_SERVICE_URL` | RAG backend URL; local default is `http://127.0.0.1:8000`. |
 | `RAG_API_KEY` | Optional server-side key; when enabled, set the same value in rag/.env. |
@@ -73,7 +73,7 @@ The frontend RAG retrieval timeout is fixed at 30 seconds in code; it has no env
 | --- | --- |
 | `GOOGLE_AI_STUDIO_API_KEY` | Gemini generation and embeddings; `GEMINI_API_KEY` and legacy `DASHSCOPE_API_KEY` are also accepted. |
 | `VECTOR_BACKEND` | Local default is `chroma`; `supabase` requires a verified pgvector schema. |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Required only for the Supabase vector backend. |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Required only for the Supabase vector backend. The key is the secret key (`sb_secret_...`). |
 | `EMBEDDING_MODEL`, `EMBEDDING_DIM` | Defaults are `models/gemini-embedding-001` and 768; dimension must match the vector column. |
 | `RAG_API_KEY` | Optional; protected routes require a matching `X-API-Key` header. |
 | `RAG_CHAT_MODEL`, `LLM_BASE_URL` | Optional chat model and endpoint overrides. |
@@ -172,7 +172,7 @@ This evaluator calls `/v1/chat` with an empty user context. It does not exercise
 
 ## Deployment
 
-The frontend deploys to Vercel with project Root Directory set to `web`. Configure variables from `web/.env.local.example` in Vercel, including `RAG_SERVICE_URL` set to the deployed Render service URL. Keep service-role and RAG keys server-side.
+The frontend deploys to Vercel with project Root Directory set to `web`. Configure variables from `web/.env.local.example` in Vercel, including `RAG_SERVICE_URL` set to the deployed Render service URL. Keep the Supabase secret key and RAG keys server-side.
 
 The backend deploys through the root `render.yaml` Blueprint, which sets `rootDir: rag`. Values marked `sync: false` (including API keys and database credentials) must be entered in the Render Dashboard. Keep cloud reranking disabled on memory-limited instances.
 
