@@ -106,7 +106,9 @@ export function useMealParts(
   }
   const stored =
     log && !busy && !current
-      ? unconfirmed.find((version) => sameNutrition(log, version.row))
+      ? // By name first: two parts can have the same numbers.
+        (unconfirmed.find((version) => sameRow(log, version.row)) ??
+        unconfirmed.find((version) => sameNutrition(log, version.row)))
       : undefined
   if (stored) {
     // It was stored: the portions are the ones that were sent, not a new beginning.

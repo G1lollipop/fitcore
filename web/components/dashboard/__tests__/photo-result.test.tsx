@@ -353,6 +353,43 @@ describe('a meal photo on Today', () => {
     await waitFor(() => expect(db.foods[0]!.calories).toBe(520))
   })
 
+  it.each([
+    ['last', false],
+    ['first', true],
+  ])('tells two equal parts apart when the %s of two failed removals was stored', async (_, storedFirst) => {
+    const same = { calories: 100, protein: 2, carbs: 15, fat: 4 }
+    const user = await logPhoto({
+      food_name: 'Bar and cookie',
+      calories: 200,
+      protein: 4,
+      carbs: 30,
+      fat: 8,
+      parts: [{ name: 'Bar', ...same }, { name: 'Cookie', ...same }],
+    })
+    await findPanel()
+    const removeLosing = async (name: string, stored: boolean) => {
+      for (let i = 0; i < 2; i++) {
+        mocks.updateDietLog.mockImplementationOnce(async (id: string, next: DietLogItem) => {
+          if (stored) db.foods = [{ ...next, id }]
+          throw new TypeError('Failed to fetch')
+        })
+      }
+      await user.click(row(name))
+      await user.click(inPanel().getByRole('button', { name: text.removeAria(name) }))
+    }
+    // The day cannot be read between the two.
+    mocks.getDashboardData.mockResolvedValue(null)
+    const [lost, notStored] = storedFirst ? ['Bar', 'Cookie'] : ['Cookie', 'Bar']
+    await removeLosing(storedFirst ? lost! : notStored!, storedFirst)
+    await waitFor(() => expect(eaten()).toBe('200 eaten'))
+    mocks.getDashboardData.mockImplementation(async () => dashboard())
+    await removeLosing(storedFirst ? notStored! : lost!, !storedFirst)
+
+    await user.click(await inPanel().findByRole('button', { name: text.putBackAria(lost!) }))
+    await waitFor(() => expect(db.foods[0]).toMatchObject({ food_name: 'Bar and cookie', calories: 200 }))
+    expect(eaten()).toBe('200 eaten')
+  })
+
   it('opens an unchecked meal as an estimate from "Today\'s meals" too', async () => {
     const user = await logPhoto()
     await findPanel()
