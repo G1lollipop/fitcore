@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { createCustomPlan, setCurrentPlan } from '@/app/actions/plans'
+import { newId } from '@/lib/utils/new-id'
 import { isUnanswered, settle } from '@/lib/utils/settle'
 import { rowsToStructure, starterWeekRows } from '@/lib/plans/editor-rows'
 import { ExerciseFields, PlanSheetFooter, RestToggle } from './plan-sheet-parts'
@@ -56,6 +57,10 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
   // again only activates it, instead of storing another copy.
   const storedRef = useRef<{ id: string; content: string } | null>(null)
 
+  // Kept until the plan is created, so that a save whose answer was lost is
+  // stored only once, also when the plan was changed before trying again.
+  const idRef = useRef<string | null>(null)
+
   const reset = () => {
     setName('')
     setDays(starterWeekRows())
@@ -83,7 +88,7 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
     try {
       const res = stored
         ? { success: true, data: { id: stored.id } }
-        : await settle(createCustomPlan(plan))
+        : await settle(createCustomPlan(plan, undefined, (idRef.current ??= newId())))
       if (res.success) {
         // Activate the newly created plan so the home "Today" card reflects it
         // right away; onCreated() then refreshes both the plans + dashboard caches.
@@ -102,6 +107,7 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
           }
         }
         storedRef.current = null
+        idRef.current = null
         toast({ title: t.plans.editor.created, description: t.plans.editor.createdDesc })
         reset()
         onCreated()

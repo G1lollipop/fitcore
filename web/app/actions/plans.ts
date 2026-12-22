@@ -1,7 +1,9 @@
 'use server';
 
+import { randomUUID } from 'crypto';
+import { z } from 'zod';
 import { supabase } from '@/lib/supabaseClient';
-import { Database, Json } from '@/lib/database.types';
+import type { Json } from '@/lib/database.types';
 import { createModuleLogger } from '@/lib/logger';
 import { authedUserId } from '@/lib/auth/require-user';
 import { planMetaSchema, firstZodError } from '@/lib/validation/schemas';
@@ -13,27 +15,9 @@ import {
   normalizePlanStructure,
   type PlanStructure,
 } from '@/lib/plans/types';
-
-type WorkoutPlanInsert = Database['public']['Tables']['workout_plans']['Insert'];
+import { PLAN_COLUMNS, storePlan, type StoredPlan } from '@/lib/plans/store-plan';
 
 const planLogger = createModuleLogger('PlanAPI');
-
-// Columns selected for plan reads. Plans now carry their whole body in the
-// `structure` JSON column — no day/exercise joins.
-const PLAN_COLUMNS = `
-  id,
-  name,
-  description,
-  goal,
-  experience_level,
-  frequency_per_week,
-  duration_weeks,
-  completed_sessions,
-  is_ai_generated,
-  ai_prompt,
-  structure,
-  created_at
-`;
 
 /**
  * Verifies the given plan exists and is owned by `userId`.
@@ -56,44 +40,6 @@ async function assertPlanOwner(
     return { success: false, error: ActionError.FORBIDDEN };
   }
   return null;
-}
-
-export async function getCurrentPlanLight() {
-  const a = await authedUserId();
-  if (!a.ok) return a.result;
-  const userId = a.userId;
-  try {
-    planLogger.info("Fetching user's current plan", { userId });
-
-    const { data: settingsWithPlan, error } = await supabase
-      .from('user_settings')
-      .select(`
-        current_plan_id,
-        current_plan_start_date,
-        workout_plans!current_plan_id (${PLAN_COLUMNS})
-      `)
-      .eq('user_id', userId)
-      .single();
-
-    if (error && error.code !== 'PGRST116') {
-      planLogger.warn('Failed to fetch user settings', { error: error.message });
-    }
-
-    if (!settingsWithPlan?.current_plan_id || !settingsWithPlan?.workout_plans) {
-      return { success: true, data: null };
-    }
-
-    return {
-      success: true,
-      data: {
-        plan: settingsWithPlan.workout_plans,
-        startDate: settingsWithPlan.current_plan_start_date,
-      },
-    };
-  } catch (error) {
-    planLogger.error('Error fetching current plan', { error: String(error) });
-    return { success: false, error: String(error) };
-  }
 }
 
 /**
@@ -287,6 +233,10 @@ function buildStructure(days: CustomPlanDay[]): PlanStructure {
   return structure;
 }
 
+/**
+ * Store a new plan. `id` is made by the form and stays the same when it tries
+ * again, so a save whose answer was lost does not leave a second plan.
+ */
 export async function createCustomPlan(
   planData: {
     name: string;
@@ -297,8 +247,9 @@ export async function createCustomPlan(
     duration_weeks?: number;
     days: CustomPlanDay[];
   },
-  aiMeta?: PlanAiMeta
-) {
+  aiMeta?: PlanAiMeta,
+  id: string = randomUUID()
+): Promise<{ success: true; data: StoredPlan } | { success: false; error: string }> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
   const userId = a.userId;
@@ -308,13 +259,18 @@ export async function createCustomPlan(
     return { success: false, error: firstZodError(parsed.error) };
   }
 
+  if (!z.uuid().safeParse(id).success) {
+    return { success: false, error: ActionError.VALIDATION_FAILED };
+  }
+
   try {
-    planLogger.info('Creating custom plan', { userId, planName: planData.name });
+    planLogger.info('Creating custom plan', { userId, planId: id });
 
     const structure = buildStructure(planData.days);
     const trainingDays = structure.days.filter((d) => !d.rest_day).length;
 
-    const insert: WorkoutPlanInsert = {
+    const stored = await storePlan({
+      id,
       name: planData.name,
       description: planData.description || null,
       goal: planData.goal || 'general',
@@ -323,28 +279,16 @@ export async function createCustomPlan(
       duration_weeks: planData.duration_weeks || null,
       creator_id: userId,
       plan_type: 'custom',
-      completed_sessions: 0,
       is_ai_generated: aiMeta?.isAiGenerated ?? false,
       ai_prompt: aiMeta?.aiPrompt ?? null,
       ai_model_version: aiMeta?.aiModelVersion ?? null,
       structure: structure as unknown as Json,
-    };
-
-    const { data, error } = await supabase
-      .from('workout_plans')
-      .insert(insert)
-      .select(PLAN_COLUMNS)
-      .single();
-
-    if (error) {
-      planLogger.error('Failed to create plan', { error: error.message });
-      throw new Error(error.message);
-    }
-
-    planLogger.info('Created custom plan successfully', { planId: data.id });
-    return { success: true, data };
+    });
+    return stored
+      ? { success: true, data: stored }
+      : { success: false, error: ActionError.DB_INSERT_FAILED };
   } catch (error) {
     planLogger.error('Error creating custom plan', { error: String(error) });
-    return { success: false, error: String(error) };
+    return { success: false, error: ActionError.DB_INSERT_FAILED };
   }
 }

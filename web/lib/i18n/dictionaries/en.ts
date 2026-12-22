@@ -63,6 +63,11 @@ export const en = {
     RECORD_NOT_FOUND: 'Record not found',
     ORIGINAL_RECORD_GONE: 'The original record no longer exists — please log it again',
     PLAN_NOT_FOUND: 'Plan not found',
+    PLAN_READ_FAILED: 'Could not read your plan. Please try again.',
+    PLAN_NOT_ACTIVE: 'The plan is saved, but not active yet',
+    PLAN_SUPERSEDED: 'Another plan was made in the meantime. That one is kept.',
+    PLAN_REQUEST_TOO_LONG: 'Your request is too long. Keep it under 1,000 characters.',
+    PLAN_WEEK_TOO_LONG: 'This plan is too long for AI to adjust. You can still edit it by hand.',
     SAVE_FAILED: 'Save failed',
     SAVE_CONFLICT: 'A different version was already saved',
     DEMO_LIMIT_REACHED:
@@ -141,6 +146,27 @@ export const en = {
     sound: 'Timer sound',
     soundOn: 'Sound on',
     soundOff: 'Sound off',
+  },
+
+  /** Asking AI for a plan, and reviewing what it changed. */
+  planAdjust: {
+    tooLong: (length: number, max: number) =>
+      `Too long: ${length.toLocaleString('en-US')} of ${max.toLocaleString('en-US')} characters.`,
+    summary: (days: number) =>
+      days === 0 ? 'No day changes' : `${days} of 7 days ${days === 1 ? 'changes' : 'change'}`,
+    newName: (name: string) => `New plan name: ${name}`,
+    weightNote: 'AI does not change weights. Tap a day to edit them or add missing ones.',
+    noChange: 'AI changed nothing',
+    noChangeDesc: 'Try asking in other words. AI does not change weights: tap a day to edit those.',
+    changesOn: (day: string) => `Changes on ${day}`,
+    added: 'New',
+    changed: 'Changed',
+    removed: 'Removed',
+    wasCalled: 'Was called',
+    nowRest: 'Now a rest day',
+    movedFrom: (day: string) => `From ${day}`,
+    movedTo: (day: string) => `To ${day}`,
+    reordered: 'New order',
   },
 
   theme: {
@@ -380,7 +406,7 @@ export const en = {
       saved: 'Plan updated',
       saveFailed: 'Could not save plan',
       aiTitle: 'Let AI adjust this plan',
-      aiPlaceholder: 'e.g. swap leg day for upper body, lower the intensity',
+      aiPlaceholder: 'e.g. swap leg day for upper body, fewer sets on Friday',
       aiAdjust: 'Adjust',
       aiAdjusting: 'Adjusting…',
       aiFailed: 'Adjustment failed',

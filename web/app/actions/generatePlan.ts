@@ -1,44 +1,44 @@
 'use server';
 
+import { randomUUID } from 'crypto';
+import { z } from 'zod';
 import { createChatCompletion } from '@/lib/ai/chat-completion';
 import { AI_CHAT_MODEL, AI_CHAT_MODELS } from '@/lib/ai/model';
 import { PLAN_SAFETY_RULES } from '@/lib/ai/safety-prompt';
 import { authedUserId } from '@/lib/auth/require-user';
 import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import { ActionError } from '@/lib/errors';
+import { createCustomPlan, setCurrentPlan } from '@/app/actions/plans';
 import {
-  createCustomPlan,
-  setCurrentPlan,
-  getCurrentPlanLight,
-  type CustomPlanDay,
-} from '@/app/actions/plans';
-import { type PlanPreviewPayload } from '@/lib/plans/types';
+  ADJUST_RULES,
+  adjustmentMessage,
+  newExercise,
+  PLAN_REQUEST_MAX_LENGTH,
+  reconcileWeek,
+  type AdjustContext,
+} from '@/lib/plans/adjust-plan';
+import { readCurrentPlanId, readOwnPlan } from '@/lib/plans/store-plan';
+import {
+  normalizePlanStructure,
+  type PlanDay,
+  type PlanExercise,
+  type PlanPreviewPayload,
+} from '@/lib/plans/types';
 
-interface GeneratedExercise {
-  name?: string;
-  sets?: number;
-  reps_min?: number;
-  reps_max?: number;
-}
-
-interface GeneratedDay {
-  name?: string;
-  rest_day?: boolean;
-  exercises?: GeneratedExercise[];
-}
-
-interface GeneratedPlan {
-  name?: string;
-  description?: string;
-  goal?: string;
-  experience_level?: string;
-  duration_weeks?: number;
-  days?: GeneratedDay[];
-}
+/** The model's reply. Only `days` is known to be a list; the rest is unchecked. */
+type GeneratedPlan = Record<string, unknown> & { days: unknown[] };
 
 export interface GeneratePlanInput {
   /** Free-text goal, e.g. "Build muscle, train 4 days/week, have dumbbells and a barbell". */
   goalText: string;
+  /**
+   * Made by the form, one per goal, and kept while it tries again: a plan that
+   * was stored, but whose answer was lost or that is not active yet, is then
+   * used as it is.
+   */
+  id?: string;
+  /** Ids of this form's requests for other goals, which this one replaces. */
+  replaces?: string[];
 }
 
 const SYSTEM_PROMPT = `You are FitCore's professional personal trainer. Based on the user's goal, design a structured weekly workout plan with concrete, well-known exercises.
@@ -70,117 +70,117 @@ Rules:
 
 ${PLAN_SAFETY_RULES}`;
 
-function safeParseJson(content: string): GeneratedPlan | null {
+type Failure = { success: false; error: string };
+type PreviewResult = { success: true; data: PlanPreviewPayload } | Failure;
+
+const failure = (error: string): Failure => ({ success: false, error });
+
+function parsePlan(content: string | null | undefined): GeneratedPlan | null {
   try {
-    const parsed = JSON.parse(content) as unknown;
-    if (parsed && typeof parsed === 'object') return parsed as GeneratedPlan;
-    return null;
+    const parsed = JSON.parse(content ?? '') as { days?: unknown } | null;
+    return parsed && Array.isArray(parsed.days) && parsed.days.length > 0
+      ? (parsed as GeneratedPlan)
+      : null;
   } catch {
     return null;
   }
 }
 
-interface BuiltPlanData {
-  name: string;
-  description?: string;
-  goal?: string;
-  experience_level?: string;
-  frequency_per_week: number;
-  duration_weeks?: number;
-  days: CustomPlanDay[];
-}
-
-type BuildResult =
-  | { ok: true; planData: BuiltPlanData }
-  | { ok: false; error: string };
-
-function builtPlanDataToPreview(
-  planData: BuiltPlanData,
-  aiPrompt?: string | null
-): PlanPreviewPayload {
-  return {
-    name: planData.name,
-    description: planData.description ?? null,
-    goal: planData.goal ?? null,
-    experience_level: planData.experience_level ?? null,
-    duration_weeks: planData.duration_weeks ?? null,
-    frequency_per_week: planData.frequency_per_week,
-    days: planData.days.map((d) => ({
-      name: d.name,
-      rest_day: d.rest_day ?? false,
-      exercises: d.exercises.map((e) => ({
-        name: e.name,
-        sets: e.sets ?? null,
-        reps_min: e.reps_min ?? null,
-        reps_max: e.reps_max ?? null,
-        weight: e.weight ?? null,
-      })),
-    })),
-    aiPrompt,
-    isAiGenerated: true,
-  }
-}
-
-const clampInt = (v: unknown, min: number, max: number, fallback: number): number => {
-  const n = Math.round(Number(v));
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(max, Math.max(min, n));
-};
-
-/**
- * Core LLM step shared by generating a new plan and adjusting the current one: ask the model for a 7-day plan with
- * free-text exercises, then normalize into `CustomPlanDay[]`. Does not persist.
- * No exercise catalog — the app is AI-first and stores exercises as free text.
- */
 /**
  * A whole multi-day plan is by far the longest reply the app asks for, so each
  * model gets longer to produce it than the default before the next is tried.
  */
 const PLAN_GENERATION_TIMEOUTS = { attemptTimeoutMs: 60_000, totalTimeoutMs: 120_000 };
 
-async function buildPlanStructureFromGoal(goalText: string): Promise<BuildResult> {
-  let generated: GeneratedPlan | null = null;
+/** Ask the model for a week; the caller checks what it says. Charges a guest's AI action. */
+async function askForPlan(
+  user: { userId: string; isGuest: boolean },
+  system: string,
+  message: string
+): Promise<{ success: true; reply: GeneratedPlan } | Failure> {
+  const refusal = await chargeGuestAiCredit(user.userId, user.isGuest);
+  if (refusal) return failure(refusal);
+
   try {
     const response = await createChatCompletion(AI_CHAT_MODELS, {
       messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user', content: `User goal: ${goalText}` },
+        { role: 'system', content: system },
+        { role: 'user', content: message },
       ],
       response_format: { type: 'json_object' },
       temperature: 0.4,
     }, PLAN_GENERATION_TIMEOUTS);
-    const content = response.choices[0]?.message?.content;
-    if (content) generated = safeParseJson(content);
+    const reply = parsePlan(response.choices[0]?.message?.content);
+    return reply ? { success: true, reply } : failure(ActionError.AI_PARSE_EMPTY);
   } catch (error) {
-    console.error('[buildPlanStructureFromGoal] LLM error:', error);
-    return { ok: false, error: ActionError.AI_PARSE_FAILED };
+    console.error('[askForPlan] LLM error:', error);
+    // No model answered at all: give the guest's action back.
+    await refundGuestAiCredit(user.userId, user.isGuest);
+    return failure(ActionError.AI_PARSE_FAILED);
   }
+}
 
-  if (!generated || !Array.isArray(generated.days) || generated.days.length === 0) {
-    return { ok: false, error: ActionError.AI_PARSE_EMPTY };
-  }
+const asText = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
-  const rawDays = generated.days.slice(0, 7);
-  const days: CustomPlanDay[] = rawDays.map((day, i) => {
-    const exercises = (day.exercises ?? [])
-      .map((ex) => {
-        const name = typeof ex.name === 'string' ? ex.name.trim() : '';
-        if (!name) return null;
-        const repsMin = clampInt(ex.reps_min, 1, 50, 8);
-        const repsMax = clampInt(ex.reps_max, repsMin, 50, Math.max(repsMin, 12));
-        return {
-          name,
-          sets: clampInt(ex.sets, 1, 8, 3),
-          reps_min: repsMin,
-          reps_max: repsMax,
-        };
-      })
-      .filter((e): e is NonNullable<typeof e> => e !== null);
+/**
+ * The plan around its days. An adjustment keeps the goal, level and length of
+ * the `current` plan: the review does not show them. The description is not
+ * shown either, so it only changes along with the name, which is. Safety advice
+ * is put in both.
+ */
+function toPreview(
+  reply: GeneratedPlan,
+  days: PlanDay[],
+  aiPrompt: string | null,
+  current?: AdjustContext
+): PlanPreviewPayload {
+  const weeks = reply.duration_weeks;
+  // The longest name that can be stored.
+  const name = (asText(reply.name) || current?.name || 'AI workout plan').slice(0, 100);
+  const description = asText(reply.description) || null;
+  const about = current
+    ? {
+        description: name === current.name ? current.description : (description ?? current.description),
+        goal: current.goal,
+        experience_level: current.experience_level,
+        duration_weeks: current.duration_weeks,
+      }
+    : {
+        description,
+        goal: asText(reply.goal) || 'general',
+        experience_level: asText(reply.experience_level) || 'beginner',
+        duration_weeks:
+          typeof weeks === 'number' && Number.isFinite(weeks)
+            ? Math.min(52, Math.max(1, Math.round(weeks)))
+            : null,
+      };
+  return {
+    id: randomUUID(),
+    name,
+    ...about,
+    frequency_per_week: days.filter((d) => !d.rest_day).length,
+    days,
+    aiPrompt,
+    isAiGenerated: true,
+  };
+}
 
-    const isRest = day.rest_day === true || exercises.length === 0;
+/**
+ * The 7-day week of a brand-new plan. No exercise catalog: the app is AI-first
+ * and stores exercises as free text.
+ */
+function newWeek(reply: GeneratedPlan): PlanDay[] | null {
+  const days = reply.days.slice(0, 7).map((value, i): PlanDay => {
+    const day = (value ?? {}) as { name?: unknown; rest_day?: unknown; exercises?: unknown };
+    const listed = Array.isArray(day.exercises) ? day.exercises : [];
+    const exercises =
+      day.rest_day === true
+        ? []
+        : listed.map(newExercise).filter((ex): ex is PlanExercise => ex !== null);
+    const rest = exercises.length === 0;
     return {
-      name: day.name?.trim() || (isRest ? 'Rest' : `Training day ${i + 1}`),
-      rest_day: isRest,
+      name: asText(day.name) || (rest ? 'Rest' : `Training day ${i + 1}`),
+      rest_day: rest,
       exercises,
     };
   });
@@ -189,123 +189,154 @@ async function buildPlanStructureFromGoal(goalText: string): Promise<BuildResult
   while (days.length < 7) {
     days.push({ name: 'Rest', rest_day: true, exercises: [] });
   }
-
-  const trainingDays = days.filter((d) => !d.rest_day).length;
-  if (trainingDays === 0) {
-    return { ok: false, error: ActionError.AI_PARSE_EMPTY };
-  }
-
-  return {
-    ok: true,
-    planData: {
-      name: generated.name?.trim() || 'AI workout plan',
-      description: generated.description?.trim() || undefined,
-      goal: generated.goal || 'general',
-      experience_level: generated.experience_level || 'beginner',
-      frequency_per_week: trainingDays,
-      duration_weeks:
-        typeof generated.duration_weeks === 'number'
-          ? Math.min(52, Math.max(1, Math.round(generated.duration_weeks)))
-          : undefined,
-      days,
-    },
-  };
+  return days.some((day) => !day.rest_day) ? days : null;
 }
 
 /**
- * Generate a structured workout plan from a natural-language goal and persist
- * it via `createCustomPlan` with AI provenance.
+ * Generate a plan from a natural-language goal, store it and make it current.
+ * Trying again with the same id and goal uses the plan that is already stored.
  */
-export async function generateWorkoutPlan(input: GeneratePlanInput) {
-  const preview = await previewWorkoutPlan(input);
-  if (!preview.success || !('data' in preview) || !preview.data) {
-    return preview;
+export async function generateWorkoutPlan(
+  input: GeneratePlanInput
+): Promise<ConfirmResult> {
+  const a = await authedUserId();
+  if (!a.ok) return a.result;
+
+  const goalText = input.goalText?.trim();
+  if (!goalText) return failure(ActionError.MISSING_PARAMS);
+  if (goalText.length > PLAN_REQUEST_MAX_LENGTH) return failure(ActionError.PLAN_REQUEST_TOO_LONG);
+  const id = input.id ?? randomUUID();
+  if (!z.uuid().safeParse(id).success) return failure(ActionError.VALIDATION_FAILED);
+
+  const storedForGoal = async () => {
+    const stored = await readOwnPlan(a.userId, id);
+    return stored.ok && stored.plan?.ai_prompt === goalText ? stored.plan : null;
+  };
+
+  const [earlier, currentBefore] = await Promise.all([
+    storedForGoal(),
+    readCurrentPlanId(a.userId),
+  ]);
+  if (earlier) return activate(earlier);
+
+  const preview = await previewWorkoutPlan({ goalText });
+  if (!preview.success) return preview;
+  // The try whose answer was lost may have finished while the AI was working.
+  const [meanwhile, currentNow] = await Promise.all([
+    storedForGoal(),
+    readCurrentPlanId(a.userId),
+  ]);
+  if (meanwhile) return activate(meanwhile);
+  // Another plan became current while this one was made, such as that of a later
+  // request with a changed goal: a slow answer must not take its place.
+  if (
+    currentNow &&
+    currentBefore !== undefined &&
+    currentNow !== currentBefore &&
+    currentNow !== id &&
+    !input.replaces?.includes(currentNow)
+  ) {
+    return failure(ActionError.PLAN_SUPERSEDED);
   }
-  return confirmWorkoutPlan(preview.data);
+  return confirmWorkoutPlan({ ...preview.data, id });
 }
 
 export interface PreviewPlanInput {
   /** Free-text goal for a brand-new plan, e.g. "Build muscle, train 4 days/week". */
   goalText?: string;
-  /** Conversational adjustment request; if a current plan exists it is used as context. */
+  /** What to change in the plan given by `current`. */
   instruction?: string;
+  /**
+   * The plan as it is on screen, which may be an adjustment that is not applied
+   * yet. Whatever it leaves out is read from the stored plan.
+   */
+  current?: Partial<PlanPreviewPayload> & { planId: string; days: PlanDay[] };
 }
 
-async function buildAdjustmentGoalText(instruction: string): Promise<string | null> {
-  const currentRes = await getCurrentPlanLight();
-  if (!currentRes.success || !currentRes.data?.plan) {
-    // No active plan: treat the instruction itself as the generation prompt.
-    return instruction;
-  }
+async function previewAdjustment(
+  user: { userId: string; isGuest: boolean },
+  instruction: string,
+  current: PreviewPlanInput['current']
+): Promise<PreviewResult> {
+  if (!current?.planId || !Array.isArray(current.days)) return failure(ActionError.MISSING_PARAMS);
 
-  const current = currentRes.data.plan as {
-    name?: string | null;
-    goal?: string | null;
-    frequency_per_week?: number | null;
-    ai_prompt?: string | null;
+  const stored = await readOwnPlan(user.userId, current.planId);
+  // Without the plan there is nothing to adjust: never make up a new one instead.
+  if (!stored.ok) return failure(ActionError.PLAN_READ_FAILED);
+  if (!stored.plan) return failure(ActionError.PLAN_NOT_FOUND);
+
+  const plan: AdjustContext = {
+    name: current.name || stored.plan.name,
+    description: current.description ?? stored.plan.description,
+    goal: current.goal ?? stored.plan.goal,
+    experience_level: current.experience_level ?? stored.plan.experience_level,
+    duration_weeks: current.duration_weeks ?? stored.plan.duration_weeks,
+    aiPrompt: stored.plan.ai_prompt,
+    days: normalizePlanStructure({ days: current.days }).days,
   };
+  const message = adjustmentMessage(plan, instruction);
+  if (!message) return failure(ActionError.PLAN_WEEK_TOO_LONG);
 
-  return [
-    `Current plan: "${current.name ?? 'Workout plan'}"`,
-    `Goal: ${current.goal ?? 'general'}`,
-    `Training per week: ${current.frequency_per_week ?? 'unknown'} days`,
-    current.ai_prompt ? `Original request: ${current.ai_prompt}` : null,
-    `Adjustment request: ${instruction}`,
-    'Keeping a sensible structure, re-output a complete weekly plan following the adjustment request.',
-  ]
-    .filter(Boolean)
-    .join('\n');
+  const answer = await askForPlan(user, `${SYSTEM_PROMPT}\n\n${ADJUST_RULES}`, message);
+  if (!answer.success) return answer;
+  const days = reconcileWeek(plan.days, answer.reply.days);
+  return days
+    ? { success: true, data: toPreview(answer.reply, days, plan.aiPrompt ?? null, plan) }
+    : failure(ActionError.AI_PARSE_EMPTY);
 }
 
 /**
- * Build a plan preview from a free-text goal or an adjustment instruction.
- * Does not persist anything — the caller must confirm via `confirmWorkoutPlan`.
+ * Build a plan preview from a free-text goal, or from the current plan and what
+ * to change in it. Does not persist anything — the caller must confirm via
+ * `confirmWorkoutPlan`.
  */
-export async function previewWorkoutPlan(input: PreviewPlanInput) {
+export async function previewWorkoutPlan(input: PreviewPlanInput): Promise<PreviewResult> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
 
   const instruction = input.instruction?.trim();
   const goalText = input.goalText?.trim();
-  if (!instruction && !goalText) {
-    return { success: false, error: ActionError.MISSING_PARAMS };
-  }
+  const request = instruction || goalText;
+  if (!request) return failure(ActionError.MISSING_PARAMS);
+  if (request.length > PLAN_REQUEST_MAX_LENGTH) return failure(ActionError.PLAN_REQUEST_TOO_LONG);
 
-  const prompt = instruction
-    ? await buildAdjustmentGoalText(instruction)
-    : goalText;
-  if (!prompt) {
-    return { success: false, error: ActionError.PLAN_NOT_FOUND };
-  }
+  if (instruction) return previewAdjustment(a, instruction, input.current);
 
-  const refusal = await chargeGuestAiCredit(a.userId, a.isGuest);
-  if (refusal) {
-    return { success: false, error: refusal };
-  }
+  const answer = await askForPlan(a, SYSTEM_PROMPT, `User goal: ${request}`);
+  if (!answer.success) return answer;
+  const days = newWeek(answer.reply);
+  return days
+    ? { success: true, data: toPreview(answer.reply, days, request) }
+    : failure(ActionError.AI_PARSE_EMPTY);
+}
 
-  const built = await buildPlanStructureFromGoal(prompt);
-  if (!built.ok) {
-    // No model answered at all: give the guest's action back.
-    if (built.error === ActionError.AI_PARSE_FAILED) await refundGuestAiCredit(a.userId, a.isGuest);
-    return { success: false, error: built.error };
-  }
+type ConfirmResult =
+  | { success: true; data: { id: string; name: string; frequency_per_week: number } }
+  | Failure;
 
-  return {
-    success: true,
-    data: builtPlanDataToPreview(built.planData, instruction ?? goalText ?? null),
-  };
+/** Make a stored plan the current one, so "today's workout" reflects it. */
+async function activate(plan: {
+  id: string;
+  name: string;
+  frequency_per_week: number;
+}): Promise<ConfirmResult> {
+  const activated = await setCurrentPlan(plan.id);
+  if (!activated.success) return failure(ActionError.PLAN_NOT_ACTIVE);
+  const { id, name, frequency_per_week } = plan;
+  return { success: true, data: { id, name, frequency_per_week } };
 }
 
 /**
- * Persist a previously-generated plan preview: create the plan, then set it as
- * the user's current plan so "today's workout" reflects it immediately.
+ * Persist a previously generated plan preview and make it current. Confirming
+ * the same preview again, after a lost answer or a failed activation, stores no
+ * second plan.
  */
-export async function confirmWorkoutPlan(preview: PlanPreviewPayload) {
+export async function confirmWorkoutPlan(preview: PlanPreviewPayload): Promise<ConfirmResult> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
 
   if (!preview?.name?.trim() || !Array.isArray(preview.days) || preview.days.length === 0) {
-    return { success: false, error: ActionError.MISSING_PARAMS };
+    return failure(ActionError.MISSING_PARAMS);
   }
 
   const created = await createCustomPlan(
@@ -320,14 +351,10 @@ export async function confirmWorkoutPlan(preview: PlanPreviewPayload) {
     },
     {
       isAiGenerated: preview.isAiGenerated ?? true,
-      aiPrompt: preview.aiPrompt ?? 'AI-generated plan',
+      aiPrompt: preview.aiPrompt ?? undefined,
       aiModelVersion: AI_CHAT_MODEL,
-    }
+    },
+    preview.id
   );
-
-  if (created.success && 'data' in created && created.data?.id) {
-    await setCurrentPlan(created.data.id);
-  }
-
-  return created;
+  return created.success ? activate(created.data) : created;
 }

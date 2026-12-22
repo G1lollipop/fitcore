@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronDown, Loader2 } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Sheet,
   SheetBody,
@@ -20,9 +20,17 @@ import { settle } from '@/lib/utils/settle'
 import { updatePlanStructure } from '@/app/actions/plans'
 import { getTodayDate, weekdayIndex } from '@/lib/utils/date'
 import { previewWorkoutPlan } from '@/app/actions/generatePlan'
-import type { PlanPreviewPayload, PlanStructure } from '@/lib/plans/types'
+import { planChanges } from '@/lib/plans/plan-changes'
+import type { PlanDay, PlanPreviewPayload, PlanStructure } from '@/lib/plans/types'
 import { rowsToStructure, structureToRows, type DayRow } from '@/lib/plans/editor-rows'
-import { ExerciseFields, PlanSheetFooter, RestToggle } from './plan-sheet-parts'
+import { PlanChangeList } from './plan-change-list'
+import {
+  ExerciseFields,
+  isRequestTooLong,
+  PlanSheetFooter,
+  RequestTooLong,
+  RestToggle,
+} from './plan-sheet-parts'
 import { useDragReorder, usePlanRows } from './use-plan-rows'
 
 /** Minimal shape needed to open the detail sheet for a plan. */
@@ -106,6 +114,16 @@ export function PlanDetailSheet({
   // forcing the parent to re-render for every regeneration.
   const [localPreview, setLocalPreview] = useState<PlanPreviewPayload | null>(null)
   const isPreview = localPreview !== null
+  // The plan an adjustment started from. Not read from `plan`: that becomes the
+  // new plan when applying worked but its answer was lost.
+  const [before, setBefore] = useState<{ name: string; days: PlanDay[] } | null>(null)
+  const changes = useMemo(
+    () =>
+      isPreview && before ? planChanges(before.days, rowsToStructure(days, 'null').days) : null,
+    [isPreview, before, days]
+  )
+  const changedDays = changes?.filter(Boolean).length ?? 0
+  const newName = localPreview && before && localPreview.name !== before.name ? localPreview.name : null
 
   // Sync local preview with the external preview prop at render time.
   const previewKey = preview ? `preview:${preview.name}` : null
@@ -140,6 +158,7 @@ export function PlanDetailSheet({
     drag.resetDrag()
   }
 
+  const tooLong = isRequestTooLong(instruction)
   const busy = saving || adjusting || deleting || confirming
 
   /** True when nothing would be lost, or the user agrees to lose it. */
@@ -171,22 +190,37 @@ export function PlanDetailSheet({
 
   const handleAdjust = async () => {
     const text = instruction.trim()
-    // The adjusted plan replaces what is on screen.
-    if (!text || busy || !mayDropChanges()) return
+    if (!plan || !text || tooLong || busy) return
+    // An adjustment builds on the plan as saved, or on the preview as it is on
+    // screen, with the weights the user has filled in there.
+    if (!localPreview && !mayDropChanges()) return
+    const current = {
+      name: localPreview?.name ?? plan.name,
+      days: rowsToStructure(localPreview ? days : original, 'null').days,
+    }
     setAdjusting(true)
     try {
-      const res = await settle(previewWorkoutPlan({ instruction: text }))
-      if (res.success && 'data' in res && res.data) {
-        setLocalPreview(res.data as PlanPreviewPayload)
+      const res = await settle(
+        previewWorkoutPlan({ instruction: text, current: { ...localPreview, ...current, planId: plan.id } })
+      )
+      if (res.success) {
+        const next = res.data
+        if (next.name === current.name && !planChanges(current.days, next.days).some(Boolean)) {
+          toast({ title: t.planAdjust.noChange, description: t.planAdjust.noChangeDesc })
+          return
+        }
+        if (!localPreview) setBefore(current)
+        // Still the same plan to store, should an earlier try to apply it have
+        // got through.
+        setLocalPreview({ ...next, id: localPreview?.id ?? next.id })
         setInstruction('')
         setAiOpen(false)
         toast({ title: t.plans.detail.previewGenerated })
       } else {
-        const err = (res as { error?: unknown }).error
         toast({
           variant: 'destructive',
           title: t.plans.detail.aiFailed,
-          description: typeof err === 'string' ? tError(t, err) : t.plans.list.tryLater,
+          description: tError(t, res.error),
         })
       }
     } finally {
@@ -229,6 +263,13 @@ export function PlanDetailSheet({
         </SheetHeader>
 
         <SheetBody className="px-5 pb-6">
+          {changes && (
+            <div className="pt-4 text-[15px]">
+              <p className="font-bold">{t.planAdjust.summary(changedDays)}</p>
+              {newName && <p className="wrap-anywhere">{t.planAdjust.newName(newName)}</p>}
+              <p className="text-muted-foreground">{t.planAdjust.weightNote}</p>
+            </div>
+          )}
           {!aiOpen ? (
             <button
               type="button"
@@ -254,8 +295,11 @@ export function PlanDetailSheet({
                 }}
                 disabled={busy}
                 placeholder={t.plans.detail.aiPlaceholder}
+                aria-describedby="plan-ai-note"
+                aria-invalid={tooLong}
                 className="h-11 w-full bg-transparent text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60 md:text-[15px]"
               />
+              <RequestTooLong id="plan-ai-note" text={instruction} />
               <div className="mt-1 flex justify-end gap-2">
                 <Button
                   type="button"
@@ -269,7 +313,7 @@ export function PlanDetailSheet({
                 <Button
                   type="button"
                   onClick={handleAdjust}
-                  disabled={busy || !instruction.trim()}
+                  disabled={busy || tooLong || !instruction.trim()}
                   className="h-11 px-5 font-bold md:h-11"
                 >
                   {adjusting && <Loader2 className="animate-spin" />}
@@ -318,6 +362,12 @@ export function PlanDetailSheet({
                       className={cn('shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')}
                     />
                   </button>
+
+                  {!open && changes?.[dayIdx] && (
+                    <div className="pb-3">
+                      <PlanChangeList day={weekdays[dayIdx]!} changes={changes[dayIdx]} />
+                    </div>
+                  )}
 
                   {open && (
                     <div className="pb-2">

@@ -89,9 +89,15 @@ function Home({ initial }: { initial: DashboardData }) {
 const sheet = () => screen.getByRole('dialog')
 const button = (name: string) => within(sheet()).getByRole('button', { name })
 
-/** The sheet lists this exercise on all seven days. */
+/** The sheet lists this exercise on the lines of all seven days. */
 const expectWeekOf = (exercise: string) =>
-  waitFor(() => expect(within(sheet()).getAllByText(exercise)).toHaveLength(7))
+  waitFor(() =>
+    expect(
+      within(sheet())
+        .getAllByRole('button', { name: /^Edit / })
+        .filter((line) => within(line).queryByText(exercise))
+    ).toHaveLength(7)
+  )
 
 const expectClosed = () =>
   waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -217,6 +223,44 @@ describe('adjusting the plan with AI', () => {
     await user.click(button(text.applyPlan))
     await expectClosed()
     expect(confirmWorkoutPlan.mock.calls[1]).toEqual(confirmWorkoutPlan.mock.calls[0])
+  })
+
+  it('says when the applied plan is not active yet, and applies the same one again', async () => {
+    previewWorkoutPlan.mockResolvedValue({ success: true, data: { ...weekOf('New plan', 'Squat'), id: 'preview-1' } })
+    confirmWorkoutPlan.mockResolvedValueOnce({ success: false, error: 'PLAN_NOT_ACTIVE' })
+    const { user, adjust } = await openSheet()
+    await adjust('more legs')
+    await expectWeekOf('Squat')
+    await user.click(button(text.applyPlan))
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        variant: 'destructive',
+        title: en.resilience.planInactiveTitle,
+        description: en.resilience.planInactiveDesc,
+      })
+    )
+    expect(toast).not.toHaveBeenCalledWith({ title: text.applied })
+
+    await user.click(button(text.applyPlan))
+    await expectClosed()
+    expect(confirmWorkoutPlan.mock.calls.map(([plan]) => plan.id)).toEqual(['preview-1', 'preview-1'])
+  })
+
+  it('still shows what changed after the answer to applying was lost', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    previewWorkoutPlan.mockResolvedValue({ success: true, data: weekOf('New plan', 'Squat') })
+    confirmWorkoutPlan.mockImplementationOnce(async (plan: PlanPreviewPayload) => {
+      current = { id: 'plan-2', name: plan.name, description: null, structure: { days: plan.days } }
+      throw new TypeError('Failed to fetch')
+    })
+    const { user, adjust } = await openSheet()
+    await adjust('more legs')
+    await expectWeekOf('Squat')
+    await user.click(button(text.applyPlan))
+    await waitFor(() => expect(getDashboardData).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(button(text.applyPlan)).toBeEnabled())
+    expect(within(sheet()).getByText(en.planAdjust.summary(7))).toBeInTheDocument()
+    vi.mocked(console.error).mockRestore()
   })
 
   it('returns to the current plan on Discard, and can then be closed', async () => {
