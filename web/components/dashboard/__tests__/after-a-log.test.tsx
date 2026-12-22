@@ -103,7 +103,8 @@ describe('the day line', () => {
     rerender(chart(before))
     expect(eaten()).toBe('400 eaten')
     await waitFor(() => expect(level(container)).toBeCloseTo(at(before)))
-    expect(container.querySelectorAll('span.rounded-full')).toHaveLength(1)
+    // Its dot goes with the last frame, a moment after the line looks level.
+    await waitFor(() => expect(container.querySelectorAll('span.rounded-full')).toHaveLength(1))
   })
 })
 
