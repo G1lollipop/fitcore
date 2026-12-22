@@ -11,11 +11,19 @@ import { EARLIER_DAY_TIME, resolveLogWhen, type LogWhen } from '@/lib/utils/log-
 import { takeFailedRequest, takeRequestId } from '@/lib/utils/quick-log-request-id'
 import { runSafely, sendQuickLog, startQuickLogAttempt } from '@/lib/utils/quick-log-submit'
 
-/** How the last sentence for one day went. */
-export type DayLogFeedback =
-  | { kind: 'success'; text: string; ids: string[] }
-  | { kind: 'info'; text: string }
-  | { kind: 'error'; text: string; failed: { text: string; time: string; requestId: string } }
+/** What became of the last sentence the server took for one day. */
+export interface DayLogFeedback {
+  text: string
+  /** The entries it became; none when there was nothing to log. */
+  ids: string[]
+}
+
+/** A sentence that was not logged. It stays until it is sent again or dismissed. */
+export interface FailedSentence {
+  sentence: string
+  reason: string
+  requestId: string
+}
 
 interface DayLogOptions {
   userId?: string
@@ -47,6 +55,7 @@ export function useDayLog({ userId, date, visible, onEstimated, onDayChanged }: 
   const [draft, setDraft] = useState<{ text: string; failedOn?: string }>({ text: '' })
   const [times, setTimes] = useState<Record<string, string>>({})
   const [feedback, setFeedback] = useState<Record<string, DayLogFeedback>>({})
+  const [failures, setFailures] = useState<Record<string, FailedSentence[]>>({})
   const [sending, setSending] = useState<Record<string, number>>({})
 
   const text = draft.failedOn && draft.failedOn !== date ? '' : draft.text
@@ -58,19 +67,19 @@ export function useDayLog({ userId, date, visible, onEstimated, onDayChanged }: 
     onScreen.current = visible ? date : null
   }, [visible, date])
 
-  const send = async (
-    sentence: string,
-    chosen: LogWhen,
-    loggedAt: string,
-    requestId: string,
-    /** An earlier try may have been stored with another time than this one's. */
-    timeMayDiffer: boolean
-  ) => {
+  const dropFailure = (day: string, requestId: string) =>
+    setFailures((old) => ({
+      ...old,
+      [day]: (old[day] ?? []).filter((failure) => failure.requestId !== requestId),
+    }))
+
+  const send = async (sentence: string, chosen: LogWhen, loggedAt: string, requestId: string) => {
     if (!userId) return
     const day = chosen.date
     const dayLabel = formatDayLabel(day, t.common.locale)
     const startedAt = startQuickLogAttempt('record_day_bar')
     setFeedback((old) => without(old, day))
+    dropFailure(day, requestId)
     setDraft((old) => (old.text.trim() === sentence ? { text: '' } : old))
     setSending((old) => ({ ...old, [day]: (old[day] ?? 0) + 1 }))
 
@@ -87,13 +96,9 @@ export function useDayLog({ userId, date, visible, onEstimated, onDayChanged }: 
     })
     const dropPlaceholder = () =>
       runSafely('remove placeholder', () => history.removeFood(day, tempId))
-    const say = (next: DayLogFeedback, title: string, description?: string) => {
-      if (next.kind === 'error' || onScreen.current === day) {
-        setFeedback((old) => ({ ...old, [day]: next }))
-      }
-      if (onScreen.current !== day) {
-        toast({ title, description, ...(next.kind === 'error' && { variant: 'destructive' }) })
-      }
+    // Kept for the day either way; a message says it when that day is not on screen.
+    const sayElsewhere = (message: Parameters<typeof toast>[0]) => {
+      if (onScreen.current !== day) toast(message)
     }
 
     try {
@@ -107,16 +112,19 @@ export function useDayLog({ userId, date, visible, onEstimated, onDayChanged }: 
       })
       if (outcome.kind === 'refused' || outcome.kind === 'lost') {
         dropPlaceholder()
-        const reason =
-          outcome.kind === 'refused' ? tError(t, outcome.error) : t.entryTime.lost
+        const reason = outcome.kind === 'refused' ? tError(t, outcome.error) : t.entryTime.lost
         if (onScreen.current === day) {
           setDraft((old) => (old.text.trim() ? old : { text: sentence, failedOn: day }))
         }
-        say(
-          { kind: 'error', text: reason, failed: { text: sentence, time: chosen.time, requestId } },
-          t.entryTime.notLogged(dayLabel),
-          `${reason} ${t.entryTime.retryInRecord}`
-        )
+        setFailures((old) => ({
+          ...old,
+          [day]: [{ sentence, reason, requestId }, ...(old[day] ?? [])],
+        }))
+        sayElsewhere({
+          variant: 'destructive',
+          title: t.entryTime.notLogged(dayLabel),
+          description: `${reason} ${t.entryTime.retryInRecord}`,
+        })
         // It may have been stored all the same.
         if (outcome.kind === 'lost') onDayChanged?.({ date: day, kind: 'both', patched: false })
         return
@@ -124,13 +132,15 @@ export function useDayLog({ userId, date, visible, onEstimated, onDayChanged }: 
       if (outcome.kind === 'nothingToLog') {
         dropPlaceholder()
         const nothing = t.logForm.quick.nothingToLog
-        say({ kind: 'info', text: nothing }, nothing, sentence)
+        setFeedback((old) => ({ ...old, [day]: { text: nothing, ids: [] } }))
+        sayElsewhere({ title: nothing, description: sentence })
         return
       }
       // Stored. Nothing that goes wrong from here on may make it look failed.
       const { items, stamp } = outcome
       const ids = items.map((item) => item.id)
-      // Without a stamp the rows are those of an earlier try, and have to be read.
+      // Without a stamp the rows are those of an earlier try, with the time chosen
+      // then, and have to be read.
       const patched =
         !!stamp &&
         runSafely('history patch', () =>
@@ -140,17 +150,17 @@ export function useDayLog({ userId, date, visible, onEstimated, onDayChanged }: 
       runSafely('mark entries', () => onEstimated?.(ids))
       runSafely('day changed', () => onDayChanged?.({ date: day, kind: 'both', patched }))
       const done = t.entryTime.logged(dayLabel)
-      say(
-        { kind: 'success', text: !stamp && timeMayDiffer ? t.entryTime.loggedBefore : done, ids },
-        done,
-        sentence
-      )
+      setFeedback((old) => ({
+        ...old,
+        [day]: { text: stamp ? done : t.entryTime.loggedBefore, ids },
+      }))
+      sayElsewhere({ title: done, description: sentence })
     } finally {
       setSending((old) => ({ ...old, [day]: Math.max(0, (old[day] ?? 0) - 1) }))
     }
   }
 
-  const shown = feedback[date]
+  const failed = failures[date] ?? []
 
   return {
     text,
@@ -159,7 +169,8 @@ export function useDayLog({ userId, date, visible, onEstimated, onDayChanged }: 
     setTime: (next: string) => setTimes((old) => ({ ...old, [date]: next })),
     /** Why the chosen time cannot be used. */
     problem: when.ok ? null : when.error,
-    feedback: shown,
+    feedback: feedback[date],
+    failed,
     clearFeedback: () => setFeedback((old) => without(old, date)),
     busy: (sending[date] ?? 0) > 0,
 
@@ -167,28 +178,22 @@ export function useDayLog({ userId, date, visible, onEstimated, onDayChanged }: 
       const sentence = text.trim()
       if (!sentence || !userId || !when.ok) return
       // The same words again are a retry however long ago they failed.
-      const failed =
-        shown?.kind === 'error' && shown.failed.text === sentence ? shown.failed : undefined
-      const requestId = failed
-        ? takeFailedRequest(userId, failed.requestId)
+      const again = failed.find((failure) => failure.sentence === sentence)
+      const requestId = again
+        ? takeFailedRequest(userId, again.requestId)
         : takeRequestId(userId, sentence, date)
-      if (!requestId) return
-      void send(
-        sentence,
-        { date, time },
-        when.loggedAt,
-        requestId,
-        !!failed && failed.time !== time
-      )
+      if (requestId) void send(sentence, { date, time }, when.loggedAt, requestId)
     },
 
-    /** Send what failed again as it was, with the time it had. */
-    retry: () => {
-      if (!userId || shown?.kind !== 'error') return
-      const { text: sentence, time: failedTime, requestId } = shown.failed
-      const failedWhen = resolveLogWhen({ date, time: failedTime })
-      if (!failedWhen.ok || !takeFailedRequest(userId, requestId)) return
-      void send(sentence, { date, time: failedTime }, failedWhen.loggedAt, requestId, false)
+    /** Send a failed sentence again, at the time the field shows now. */
+    retry: ({ sentence, requestId }: FailedSentence) => {
+      if (!userId || !when.ok || !takeFailedRequest(userId, requestId)) return
+      void send(sentence, { date, time }, when.loggedAt, requestId)
+    },
+
+    dismiss: ({ sentence, requestId }: FailedSentence) => {
+      dropFailure(date, requestId)
+      setDraft((old) => (old.failedOn && old.text.trim() === sentence ? { text: '' } : old))
     },
   }
 }

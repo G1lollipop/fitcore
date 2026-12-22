@@ -65,7 +65,7 @@ export function DayTimeline({
     edited?: DietLogItem | WorkoutLogItem,
     days?: EntryDays
   ) => {
-    if (onChange) onChange({ date: dateStr, kind, patched, edited, movedTo: days?.to })
+    if (onChange) onChange({ date: dateStr, kind, patched, edited, movedTo: days?.to, tried: days?.tried })
     else history.invalidateDate(dateStr)
   }
 
@@ -77,7 +77,7 @@ export function DayTimeline({
   // What a sentence became has its place by time, which may be out of sight.
   const listRef = useRef<HTMLUListElement>(null)
   const feedback = dayLog?.feedback
-  const loggedId = feedback?.kind === 'success' ? feedback.ids[0] : undefined
+  const loggedId = feedback?.ids[0]
   useEffect(() => {
     if (!loggedId) return
     listRef.current

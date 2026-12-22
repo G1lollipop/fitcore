@@ -13,6 +13,8 @@ import { EARLIER_DAY_TIME, resolveLogWhen, type LogMove, type LogWhen } from '@/
 export interface EntryDays {
   from: string
   to: string
+  /** Days sent in saves that got no answer: the entry may have been on them since. */
+  tried?: string[]
 }
 
 interface WhenState extends LogWhen {
@@ -20,6 +22,8 @@ interface WhenState extends LogWhen {
   opened: LogWhen
   /** The stored time of an entry being edited, down to the second. */
   storedAt?: string
+  /** The days sent in saves that got no answer. */
+  tried: string[]
 }
 
 const now = (): LogWhen => ({ date: getTodayDate(), time: formatClock() })
@@ -28,16 +32,17 @@ const now = (): LogWhen => ({ date: getTodayDate(), time: formatClock() })
  * The day and time in an entry's form. They are sent only when they were chosen:
  * saving another field leaves the stored time as it is, and a new entry for today
  * gets the moment it is saved. A new entry for an earlier day has no such moment,
- * so the time shown is always sent.
+ * so the time shown is always sent. So is it once a chosen one got no answer: it may
+ * be stored, and choosing the old one again has to put it back.
  */
 export function useEntryWhen() {
   const [state, setState] = useState<WhenState>(() => {
     const opened = now()
-    return { ...opened, opened }
+    return { ...opened, opened, tried: [] }
   })
-  const { date, time, opened, storedAt } = state
+  const { date, time, opened, storedAt, tried } = state
   const changed = date !== opened.date || time !== opened.time
-  const isChosen = changed || (!storedAt && date < getTodayDate())
+  const isChosen = changed || tried.length > 0 || (!storedAt && date < getTodayDate())
   const resolved = isChosen ? resolveLogWhen({ date, time }) : null
 
   return {
@@ -50,7 +55,11 @@ export function useEntryWhen() {
         : !day || day >= getTodayDate()
           ? now()
           : { date: day, time: EARLIER_DAY_TIME }
-      setState({ ...next, opened: next, storedAt })
+      setState({ ...next, opened: next, storedAt, tried: [] })
+    },
+    /** Call when a save with what is chosen now got no answer. */
+    unanswered: () => {
+      if (resolved?.ok) setState((old) => ({ ...old, tried: [...new Set([...old.tried, date])] }))
     },
     set: (part: Partial<LogWhen>) => setState((old) => ({ ...old, ...part })),
     /** What to send, when the time is not simply left alone. */
@@ -59,7 +68,7 @@ export function useEntryWhen() {
     problem: resolved && !resolved.ok ? resolved.error : null,
     /** The time the entry has once it is saved. */
     loggedAt: resolved?.ok ? resolved.loggedAt : (storedAt ?? new Date().toISOString()),
-    days: { from: opened.date, to: date } satisfies EntryDays,
+    days: { from: opened.date, to: date, ...(tried.length > 0 && { tried }) } satisfies EntryDays,
     moved: date !== opened.date,
   }
 }

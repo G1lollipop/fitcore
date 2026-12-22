@@ -18,6 +18,8 @@ export interface DayChange {
   edited?: DietLogItem | WorkoutLogItem
   /** The day an edited entry is on now, when that is not `date`. */
   movedTo?: string
+  /** Other days it may have been on meanwhile, from saves without an answer. */
+  tried?: string[]
 }
 
 /**
@@ -28,7 +30,12 @@ export interface DayChange {
  */
 export function useLogChanges() {
   const qc = useQueryClient()
-  const { invalidate: refreshToday, applyDietLog, applyWorkoutLog, removeLogs } = useDashboardActions()
+  const {
+    invalidate: refreshToday,
+    applyDietLog,
+    applyWorkoutLog,
+    removeLogs,
+  } = useDashboardActions()
   const {
     invalidateDate,
     invalidateRecordDay,
@@ -60,12 +67,13 @@ export function useLogChanges() {
    * old values and save them again.
    */
   const showEdited = useCallback(
-    (log: DietLogItem | WorkoutLogItem, from: string, to: string) => {
+    (log: DietLogItem | WorkoutLogItem, days: string[], to: string) => {
       const isFood = 'food_name' in log
-      if (to !== from) {
-        removeLogs(new Set([log.id]))
-        if (isFood) removeFood(from, log.id)
-        else removeWorkout(from, log.id)
+      const others = days.filter((day) => day !== to)
+      if (others.length > 0) removeLogs(new Set([log.id]))
+      for (const day of others) {
+        if (isFood) removeFood(day, log.id)
+        else removeWorkout(day, log.id)
       }
       const onToday = qc.getQueryData<DashboardData | null>(DASHBOARD_KEY)?.date === to
       if (isFood) {
@@ -88,17 +96,17 @@ export function useLogChanges() {
     ]
   )
 
-  /** A change made on the day Today or Record shows. A move changes two days. */
+  /** A change made on the day Today or Record shows. A move changes two days or more. */
   const handleDayChanged = useCallback(
-    ({ date, kind, patched, edited, movedTo = date }: DayChange) => {
-      if (edited) showEdited(edited, date, movedTo)
+    ({ date, kind, patched, edited, movedTo = date, tried = [] }: DayChange) => {
+      const days = [...new Set([date, movedTo, ...tried])]
+      if (edited) showEdited(edited, days, movedTo)
       const today = getTodayDate()
-      const days = movedTo === date ? [date] : [date, movedTo]
       if (!patched) {
         for (const day of days) if (day !== today) invalidateRecordDay(day, kind)
       }
       // "Last time" is kept for the length of a session, and goes by the day.
-      if (movedTo !== date && kind !== 'food') {
+      if (days.length > 1 && kind !== 'food') {
         void qc.invalidateQueries({ queryKey: ['training-history'] })
       }
       // Of an earlier day, Today shows only this week's chart (Monday onwards),

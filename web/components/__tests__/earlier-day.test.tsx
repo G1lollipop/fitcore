@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionGlobalConfig } from 'framer-motion'
 import type { ReactNode } from 'react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDashboardData } from '@/app/actions/dashboard'
 import { DashboardClient } from '@/components/dashboard/dashboard-client'
 import { MealPhotoProvider } from '@/components/log-form/meal-photo-context'
@@ -20,6 +20,10 @@ const { db, ask, charge } = vi.hoisted(() => ({
     requests: new Map<string, { hash: unknown; result: unknown }>(),
     /** What happens to the next commits: the answer is lost, or waits. */
     commits: [] as ('lost' | Promise<void>)[],
+    /** How many of the next updates are stored without an answer. */
+    lostUpdates: 0,
+    /** Nothing reaches the server. */
+    down: false,
   },
   ask: vi.fn(),
   charge: vi.fn(),
@@ -40,6 +44,7 @@ vi.mock('@/lib/supabaseClient', () => {
     ]
   }
   const rpc = async (name: string, p: Record<string, unknown>) => {
+    if (db.down) throw new TypeError('Failed to fetch')
     if (name === 'recompute_daily_stats') {
       recompute(p.p_date)
       return { data: null, error: null }
@@ -65,6 +70,10 @@ vi.mock('@/lib/supabaseClient', () => {
       if (change === 'delete') db.tables[table] = db.tables[table]!.filter((row) => !rows.includes(row))
       else if (change) {
         for (const row of rows) Object.assign(row, change)
+        if (db.lostUpdates > 0) {
+          db.lostUpdates -= 1
+          throw new TypeError('Failed to fetch')
+        }
         return { data: rows.map((row) => ({ ...row })), error: null }
       }
       return { data: found, error: null }
@@ -151,6 +160,8 @@ beforeEach(() => {
   act(() => toast({}).dismiss())
   db.requests.clear()
   db.commits = []
+  db.lostUpdates = 0
+  db.down = false
   db.tables = {
     user_settings: [{ user_id: 'user-1', target_calories: 2000, target_protein: 140, target_carbs: 180, target_fat: 60 }],
     daily_stats: [{ user_id: 'user-1', date: today, total_calories: 600 }],
@@ -229,6 +240,130 @@ it('keeps a sentence on the day it was sent from when the user turns to another 
   expect(row('Burrito')).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: en.nutrition.nextDay }))
   expect(row('Burrito')!.querySelector('mark')).toBeInTheDocument()
+
+  // The whole sentence can still be undone there.
+  await user.click(screen.getByRole('button', { name: text.undoAria }))
+  await waitFor(() => expect(row('Walk')).not.toBeInTheDocument())
+  expect(foods(yesterday)).toEqual([])
+  expect(db.tables.workout_logs!.filter((log) => log.date === yesterday)).toEqual([])
+})
+
+it('retries at the time the field shows, and not at one that is not real', async () => {
+  const { user } = await openYesterday()
+  db.down = true
+  await user.type(bar(), 'a burrito{Enter}')
+  const retry = await screen.findByRole('button', { name: text.retryAria('a burrito') })
+  db.down = false
+  fireEvent.change(barTime(), { target: { value: '' } })
+  expect(retry).toBeDisabled()
+  fireEvent.change(barTime(), { target: { value: '19:30' } })
+  await user.click(retry)
+  await screen.findByText(text.logged(label(yesterday)))
+  expect(foods(yesterday)).toMatchObject([{ logged_at: zonedWallTime(yesterday, 19, 30).toISOString() }])
+  expect(row('Burrito')).toHaveTextContent('7:30 pm')
+})
+
+it('says so when a later retry finds the first try stored with another time', async () => {
+  const { user } = await openYesterday()
+  db.commits.push('lost')
+  await user.type(bar(), 'a burrito{Enter}')
+  const retry = () => screen.findByRole('button', { name: text.retryAria('a burrito') })
+  await retry()
+  fireEvent.change(barTime(), { target: { value: '08:00' } })
+  db.down = true
+  await user.click(await retry())
+  await retry()
+  db.down = false
+  await user.click(await retry())
+  await screen.findByText(text.loggedBefore)
+  expect(foods(yesterday)).toMatchObject([{ logged_at: noon(yesterday) }])
+})
+
+it('keeps a failed sentence until it is retried, whatever happens to the others', async () => {
+  const { user } = await openYesterday()
+  let failA = () => {}
+  let storeB = () => {}
+  db.commits.push(
+    new Promise((_, reject) => (failA = () => reject(new TypeError('Failed to fetch')))),
+    new Promise((resolve) => (storeB = resolve))
+  )
+  await user.type(bar(), 'sentence A{Enter}')
+  await user.type(bar(), 'sentence B{Enter}')
+  await waitFor(() => expect(db.commits).toEqual([]))
+  await user.type(bar(), 'C')
+  await act(async () => failA())
+  const failedA = () => screen.queryByText(`“sentence A”: ${text.lost}`)
+  await waitFor(() => expect(failedA()).toBeInTheDocument())
+  await act(async () => storeB())
+  await screen.findByText(text.logged(label(yesterday)))
+  expect(failedA()).toBeInTheDocument()
+  expect(bar()).toHaveValue('C')
+
+  // Nor does sending something else take it away.
+  await user.keyboard('{Enter}')
+  await waitFor(() => expect(foods(yesterday)).toHaveLength(2))
+  expect(failedA()).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: text.retryAria('sentence A') }))
+  await waitFor(() => expect(foods(yesterday)).toHaveLength(3))
+  expect(failedA()).not.toBeInTheDocument()
+})
+
+it('lets go of a failed sentence when it is dismissed', async () => {
+  const { user } = await openYesterday()
+  db.down = true
+  await user.type(bar(), 'a burrito{Enter}')
+  await user.click(await screen.findByRole('button', { name: text.dismissAria('a burrito') }))
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  expect(bar()).toHaveValue('')
+})
+
+describe.each([
+  { name: 'Rice bowl', table: 'food_logs' },
+  { name: 'Push day', table: 'workout_logs' },
+])('after a move of $name whose answer was lost', ({ name, table }) => {
+  const stored = () => db.tables[table]!.find((log) => (log.food_name ?? log.workout_name) === name)
+  const setWhen = (day: string, time: string) => {
+    const dialog = within(screen.getByRole('dialog'))
+    fireEvent.change(dialog.getByLabelText(text.day), { target: { value: day } })
+    fireEvent.change(dialog.getByLabelText(text.time), { target: { value: time } })
+  }
+  const button = (label: string) => within(screen.getByRole('dialog')).getByRole('button', { name: label })
+
+  /** Moved to noon yesterday on the server, while the form is back on what it opened with. */
+  async function loseMove() {
+    const page = await openYesterday()
+    await page.user.click(screen.getByText('Today tab'))
+    await page.user.click(row(name)!)
+    await screen.findByRole('dialog')
+    db.lostUpdates = 1
+    setWhen(yesterday, '12:30')
+    await page.user.click(button(en.logForm.edit.save))
+    await waitFor(() => expect(button(en.logForm.edit.save)).toBeEnabled())
+    expect(stored()).toMatchObject({ date: yesterday })
+    setWhen(today, '00:00')
+    return page
+  }
+
+  it('puts it back when the old day and time are saved again', async () => {
+    const { user, client } = await loseMove()
+    await user.click(button(en.logForm.edit.save))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    expect(stored()).toMatchObject({ date: today, logged_at: midnight })
+    const kcal = table === 'food_logs' ? { total_calories: 600 } : { calories_burned: 250 }
+    const none = table === 'food_logs' ? { total_calories: 0 } : { calories_burned: 0 }
+    expect(db.tables.daily_stats!.find((day) => day.date === today)).toMatchObject(kcal)
+    expect(db.tables.daily_stats!.find((day) => day.date === yesterday)).toMatchObject(none)
+    expect(row(name)).toBeInTheDocument()
+  })
+
+  it('reads the day it was sent to when the form is closed', async () => {
+    const { user } = await loseMove()
+    await user.click(button(en.common.cancel))
+    await waitFor(() => expect(row(name)).not.toBeInTheDocument())
+    await user.click(screen.getByText('Record tab'))
+    await waitFor(() => expect(row(name)).toHaveTextContent('12:30 pm'))
+  })
 })
 
 it('treats the same words for another day as another entry after a failure', async () => {

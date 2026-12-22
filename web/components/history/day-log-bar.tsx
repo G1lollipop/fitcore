@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { Check, Loader2, RotateCcw } from 'lucide-react'
+import { Check, Loader2, RotateCcw, X } from 'lucide-react'
 import type { DayEntry } from '@/components/dashboard/entry-row'
 import { Input } from '@/components/ui/input'
 import type { DayLog } from '@/hooks/use-day-log'
@@ -38,8 +38,7 @@ export function DayLogBar({ dayLog, date, entries, onUndone, children }: DayLogB
   const day = formatDayLabel(date, t.common.locale)
   const hasText = dayLog.text.trim() !== ''
   // Read back from the day: one that was deleted or moved since is not undone here.
-  const undoable =
-    feedback?.kind === 'success' ? entries.filter(({ log }) => feedback.ids.includes(log.id)) : []
+  const undoable = entries.filter(({ log }) => feedback?.ids.includes(log.id))
 
   const undo = async () => {
     setUndoing(true)
@@ -57,7 +56,7 @@ export function DayLogBar({ dayLog, date, entries, onUndone, children }: DayLogB
   }
 
   const lineButton =
-    '-my-1 inline-flex h-10 shrink-0 items-center gap-1 rounded-lg px-2 font-bold text-foreground hover:bg-secondary disabled:opacity-50'
+    'inline-flex h-10 shrink-0 items-center gap-1 rounded-lg px-2 font-bold text-foreground hover:bg-secondary disabled:opacity-50'
 
   return (
     <div className="shrink-0 pb-1">
@@ -101,30 +100,53 @@ export function DayLogBar({ dayLog, date, entries, onUndone, children }: DayLogB
         {children}
       </div>
 
+      {/* Each until it is dealt with. More than two scroll, so the day stays in sight. */}
+      {dayLog.failed.length > 0 && (
+        <ul className="max-h-20 overflow-y-auto overscroll-contain">
+          {dayLog.failed.map((failure) => (
+            <li
+              key={failure.requestId}
+              className="flex min-h-10 min-w-0 items-center gap-1 pl-1 text-[13px] font-medium text-destructive"
+            >
+              <span role="alert" className="line-clamp-2 min-w-0 flex-1 wrap-anywhere">
+                {failure.sentence === dayLog.text.trim()
+                  ? failure.reason
+                  : `“${failure.sentence}”: ${failure.reason}`}
+              </span>
+              <button
+                type="button"
+                onClick={() => dayLog.retry(failure)}
+                disabled={problem !== null}
+                aria-label={text.retryAria(failure.sentence)}
+                className={lineButton}
+              >
+                <RotateCcw size={13} aria-hidden />
+                {t.logForm.quick.retry}
+              </button>
+              <button
+                type="button"
+                onClick={() => dayLog.dismiss(failure)}
+                aria-label={text.dismissAria(failure.sentence)}
+                className={cn(lineButton, 'w-10 justify-center px-0')}
+              >
+                <X size={15} aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
       {problem ? (
         <p role="alert" className="px-1 py-1 text-[13px] font-medium text-destructive">
           {tError(t, problem)}
         </p>
       ) : feedback ? (
         <p
-          role={feedback.kind === 'error' ? 'alert' : 'status'}
-          className={cn(
-            'flex min-h-8 min-w-0 items-center gap-1 px-1 text-[13px] font-medium',
-            feedback.kind === 'error' ? 'text-destructive' : 'text-foreground'
-          )}
+          role="status"
+          className="flex min-h-8 min-w-0 items-center gap-1 px-1 text-[13px] font-medium text-foreground"
         >
-          {feedback.kind === 'success' && <Check size={14} aria-hidden className="shrink-0" />}
-          <span className="line-clamp-2 min-w-0 wrap-anywhere">
-            {feedback.kind === 'error' && feedback.failed.text !== dayLog.text.trim()
-              ? `“${feedback.failed.text}”: ${feedback.text}`
-              : feedback.text}
-          </span>
-          {feedback.kind === 'error' && (
-            <button type="button" onClick={dayLog.retry} className={lineButton}>
-              <RotateCcw size={13} aria-hidden />
-              {t.logForm.quick.retry}
-            </button>
-          )}
+          {feedback.ids.length > 0 && <Check size={14} aria-hidden className="shrink-0" />}
+          <span className="line-clamp-2 min-w-0 wrap-anywhere">{feedback.text}</span>
           {undoable.length > 0 && (
             <button
               type="button"

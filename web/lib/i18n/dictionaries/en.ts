@@ -206,6 +206,8 @@ export const en = {
     notLogged: (day: string) => `Not logged to ${day}`,
     retryInRecord: 'Open that day in Record to try again.',
     movedTo: (day: string) => `Moved to ${day}`,
+    retryAria: (sentence: string) => `Log “${sentence}” again`,
+    dismissAria: (sentence: string) => `Dismiss “${sentence}”`,
     undoAria: 'Undo the last entry',
     addFoodTo: (day: string) => `Goes to ${day}. Enter the food and its macros.`,
     addWorkoutTo: (day: string) => `Goes to ${day}. Enter the workout's details.`,

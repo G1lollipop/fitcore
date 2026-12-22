@@ -162,7 +162,10 @@ export function DietLogEditDialog({
       if (!result.success) {
         setSaving(false)
         const lost = isUnanswered(result)
-        if (lost) draft.unanswered = true
+        if (lost) {
+          draft.unanswered = true
+          when.unanswered()
+        }
         const reason = result.error ? tError(t, result.error) : t.logForm.edit.tryLater
         toast({
           variant: 'destructive',
@@ -199,7 +202,10 @@ export function DietLogEditDialog({
     )
     if (!result.success) {
       setSaving(false)
-      if (isUnanswered(result)) draftRef.current.unanswered = true
+      if (isUnanswered(result)) {
+        draftRef.current.unanswered = true
+        when.unanswered()
+      }
       toast({
         variant: 'destructive',
         title: t.logForm.edit.updateFailed,

@@ -194,6 +194,7 @@ export function DashboardClient({
       patched: false,
       edited: saved,
       movedTo: days?.to,
+      tried: days?.tried,
     })
   }
 
