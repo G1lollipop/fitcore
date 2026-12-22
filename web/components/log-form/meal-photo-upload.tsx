@@ -20,17 +20,13 @@ import { useT } from '@/lib/i18n/provider';
 import { tError } from '@/lib/i18n';
 import { parseFoodFromPhoto, type ParsedMealPhoto } from '@/app/actions/parseFoodFromPhoto';
 import { saveDietLog } from '@/app/actions/saveDietLog';
-import { updateDietLog } from '@/app/actions/updateDietLog';
 import { useMealPhoto } from './meal-photo-context';
 import type { DietLogItem } from '@/app/actions/types';
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events';
 import { ActionError } from '@/lib/errors';
+import type { MealPart } from '@/lib/metrics/meal-parts';
 
-/**
- * Strips transient parse-only fields (confidence, notes) so they don't end
- * up serialized into the diet_logs JSON column. Saving and updating both
- * persist exactly the DietLogItem shape — confidence is a UI signal only.
- */
+/** Only the entry itself is stored; the parse-only fields (confidence, parts…) are for the UI. */
 function toDietLogItem(parsed: ParsedMealPhoto, loggedAt: string): DietLogItem {
   return {
     id: parsed.id,
@@ -43,15 +39,32 @@ function toDietLogItem(parsed: ParsedMealPhoto, loggedAt: string): DietLogItem {
   };
 }
 
+/** What the result panel shows about a photo that was saved without asking first. */
+export type PhotoResult = {
+  /** Object URL of the photo. Whoever receives the result revokes it. */
+  previewUrl: string;
+  caption: string;
+  /** The entry's name when it was saved. */
+  foodName: string;
+  parts: MealPart[];
+  fromLabel: boolean;
+  notes?: string;
+};
+
 type Props = {
   userId: string;
-  onSuccess?: () => void;
+  /**
+   * A meal was saved. `photo` comes with one the user has not checked yet, to be
+   * shown for checking. Answer true if it is on screen; otherwise a message here
+   * confirms the save.
+   */
+  onSaved?: (log: DietLogItem, photo?: PhotoResult) => boolean;
 };
 
 /**
- * Confidence floor for the auto-save fast path. Above this the entry is
- * persisted immediately and the user can optionally tap "Adjust" to edit;
- * below it the user must confirm before anything is written.
+ * Confidence floor for saving straight away, to be checked afterwards. Below
+ * it, or with numbers that are not believable, the user must confirm before
+ * anything is written.
  */
 const HIGH_CONFIDENCE_THRESHOLD = 0.75;
 
@@ -70,13 +83,10 @@ type Review = {
   previewUrl: string;
   startedAt: number;
   reviewOpenedAt: number;
-  /**
-   * Present only when the entry was already auto-saved (high-confidence path)
-   * and we are now editing it in place. Undefined means the user is reviewing
-   * an unsaved low-confidence parse — save creates a new row.
-   */
-  savedLogId?: string;
 };
+
+/** A photo on its way to the AI. Retry sends the same one again. */
+type Photo = { file: File; caption: string; compressed?: Blob };
 
 async function compressImage(
   file: File,
@@ -103,32 +113,41 @@ async function compressImage(
 }
 
 /**
- * Meal-photo upload with the "async parse + smart preview" flow:
+ * Meal-photo upload:
  *
  *   camera button (home Quick Log bar) → file picker
- *     ↓ (immediate, no dialog)
+ *     ↓
+ *   the photo with an optional caption → "Log photo"
+ *     ↓ (the dialog closes; the rest runs in the background)
  *   "Recognizing…" toast, up until there is an answer
- *     ↓ background parse via Gemini
- *   ┌─ confidence ≥ 0.75 → auto-save → "Logged" toast w/ "Adjust" action
- *   ├─ confidence  < 0.75 → the review dialog opens; nothing is saved before it is confirmed
+ *   ┌─ sure of believable numbers → saved, and shown on Today to be checked like a typed line
+ *   ├─ otherwise → the review dialog opens; nothing is saved before it is confirmed
  *   └─ failure → toast w/ "Retry", which reuses the photo (or, if it was read, only saves again)
- *
- * The happy path is fully background and zero-wait.
  */
-export function MealPhotoUpload({ onSuccess }: Props) {
+export function MealPhotoUpload({ onSaved }: Props) {
   const t = useT();
   const { registerOpener } = useMealPhoto();
+  /** Picked, but not sent yet. */
+  const [picked, setPicked] = useState<{ file: File; previewUrl: string } | null>(null);
+  const [caption, setCaption] = useState('');
   // Unsure results wait their turn: a second photo must not replace the first.
   const [reviews, setReviews] = useState<Review[]>([]);
   const editing = reviews[0] ?? null;
   const edited = editing?.edited ?? null;
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const sendRef = useRef<HTMLButtonElement>(null);
   const { toast } = useToast();
   const lastFailure = useRef<{ dismiss: () => void } | null>(null);
+  // An answer arrives seconds after the photo was sent; what the page shows may
+  // have changed by then.
+  const onSavedRef = useRef(onSaved);
+  useEffect(() => {
+    onSavedRef.current = onSaved;
+  }, [onSaved]);
 
   const openReview = useCallback(
-    (parsed: ParsedMealPhoto, previewUrl: string, startedAt: number, savedLogId?: string) => {
+    (parsed: ParsedMealPhoto, previewUrl: string, startedAt: number) => {
       const { food_name, calories, protein, carbs, fat } = parsed;
       const review: Review = {
         parsed,
@@ -136,7 +155,6 @@ export function MealPhotoUpload({ onSuccess }: Props) {
         previewUrl,
         startedAt,
         reviewOpenedAt: performance.now(),
-        savedLogId,
       };
       setReviews((prev) => [...prev, review]);
     },
@@ -150,7 +168,7 @@ export function MealPhotoUpload({ onSuccess }: Props) {
         trackLoggingEvent('FitCore Logging Review Cancelled', {
           source: 'photo',
           entry_point: 'meal_photo_review',
-          review_type: editing.savedLogId ? 'adjustment' : 'confirmation',
+          review_type: 'confirmation',
         });
       }
     }
@@ -178,9 +196,23 @@ export function MealPhotoUpload({ onSuccess }: Props) {
     [toast, t]
   );
 
-  /** Save a confident result, then offer to adjust it. Takes over the preview URL. */
+  const confirmSaved = useCallback(
+    (log: DietLogItem) =>
+      void toast({
+        title: t.logForm.photo.logged,
+        description: t.logForm.photo.loggedDesc(log.food_name, log.calories),
+      }),
+    [toast, t]
+  );
+
+  /** Save a confident result, then hand it over to be checked. Takes over the preview URL. */
   const saveParsed = useCallback(
-    async function save(parsed: ParsedMealPhoto, previewUrl: string, startedAt: number) {
+    async function save(
+      parsed: ParsedMealPhoto,
+      previewUrl: string,
+      caption: string,
+      startedAt: number
+    ) {
       const fail = (description: string | undefined) => {
         trackLoggingEvent('FitCore Logging Failed', {
           source: 'photo',
@@ -191,7 +223,7 @@ export function MealPhotoUpload({ onSuccess }: Props) {
         // The photo has been read: Retry saves that result under the same id.
         showFailure(t.logForm.photo.saveFailed, description, () => {
           trackLoggingEvent('FitCore Logging Attempt', { source: 'photo', entry_point: 'meal_photo' });
-          void save(parsed, previewUrl, performance.now());
+          void save(parsed, previewUrl, caption, performance.now());
         });
       };
 
@@ -216,36 +248,22 @@ export function MealPhotoUpload({ onSuccess }: Props) {
         elapsed_ms: elapsedLoggingMs(startedAt),
         item_count: 1,
       });
-      onSuccess?.();
-      toast({
-        title: t.logForm.photo.logged,
-        description: t.logForm.photo.loggedDesc(saved.food_name, saved.calories),
-        action: (
-          <ToastAction
-            altText={t.logForm.photo.adjustAlt}
-            onClick={() =>
-              openReview(
-                { ...parsed, ...saved, confidence: parsed.confidence, notes: parsed.notes },
-                previewUrl,
-                startedAt,
-                saved.id
-              )
-            }
-          >
-            {t.logForm.photo.adjust}
-          </ToastAction>
-        ),
-      });
+      const photo: PhotoResult = {
+        previewUrl,
+        caption,
+        foodName: saved.food_name,
+        parts: parsed.parts,
+        fromLabel: parsed.fromLabel,
+        notes: parsed.notes,
+      };
+      if (!onSavedRef.current?.(saved, photo)) confirmSaved(saved);
     },
-    [toast, showFailure, onSuccess, openReview, t]
+    [confirmSaved, showFailure, t]
   );
 
-  /**
-   * Background pipeline: read the photo, then save the result or have the user
-   * review it. `compressed` is the photo as sent before, when this is a retry.
-   */
+  /** Background pipeline: read the photo, then save the result or have the user review it. */
   const processPhoto = useCallback(
-    async function run(file: File, compressed?: Blob) {
+    async function run(sent: Photo) {
       const startedAt = performance.now();
       trackLoggingEvent('FitCore Logging Attempt', {
         source: 'photo',
@@ -258,7 +276,7 @@ export function MealPhotoUpload({ onSuccess }: Props) {
           failure_reason: reason,
           elapsed_ms: elapsedLoggingMs(startedAt),
         });
-      const retry = () => void run(file, compressed);
+      const retry = () => void run(sent);
       const loading = toast({
         title: t.logForm.photo.recognizing,
         description: t.logForm.photo.recognizingDesc,
@@ -268,9 +286,10 @@ export function MealPhotoUpload({ onSuccess }: Props) {
       let parsed: ParsedMealPhoto;
       let photo: Blob;
       try {
-        photo = compressed ??= await compressImage(file);
+        photo = sent.compressed ??= await compressImage(sent.file);
         const fd = new FormData();
         fd.append('photo', photo, 'meal.jpg');
+        if (sent.caption) fd.append('caption', sent.caption);
         const result = await parseFoodFromPhoto(fd);
         loading.dismiss();
 
@@ -297,14 +316,15 @@ export function MealPhotoUpload({ onSuccess }: Props) {
       }
 
       const previewUrl = URL.createObjectURL(photo);
-      if (parsed.confidence >= HIGH_CONFIDENCE_THRESHOLD) {
-        await saveParsed(parsed, previewUrl, startedAt);
+      const sure = parsed.confidence >= HIGH_CONFIDENCE_THRESHOLD;
+      if (sure && parsed.problems.length === 0) {
+        await saveParsed(parsed, previewUrl, sent.caption, startedAt);
         return;
       }
       trackLoggingEvent('FitCore Logging Review Required', {
         source: 'photo',
         entry_point: 'meal_photo',
-        confidence_band: 'low',
+        confidence_band: sure ? 'high' : 'low',
         elapsed_ms: elapsedLoggingMs(startedAt),
       });
       openReview(parsed, previewUrl, startedAt);
@@ -318,11 +338,26 @@ export function MealPhotoUpload({ onSuccess }: Props) {
       // Reset so picking the same file twice still fires onChange.
       if (fileInputRef.current) fileInputRef.current.value = '';
       if (!file) return;
-      lastFailure.current?.dismiss();
-      void processPhoto(file);
+      setCaption('');
+      setPicked({ file, previewUrl: URL.createObjectURL(file) });
     },
-    [processPhoto]
+    []
   );
+
+  const closePicked = () => {
+    if (picked) URL.revokeObjectURL(picked.previewUrl);
+    setPicked(null);
+  };
+
+  const onSend = (e: React.FormEvent) => {
+    e.preventDefault();
+    // React events bubble through the portal; no form on the page may see this one.
+    e.stopPropagation();
+    if (!picked) return;
+    lastFailure.current?.dismiss();
+    void processPhoto({ file: picked.file, caption: caption.trim() });
+    closePicked();
+  };
 
   // Expose the picker so the home Quick Log bar's camera button can open it.
   useEffect(() => {
@@ -334,37 +369,34 @@ export function MealPhotoUpload({ onSuccess }: Props) {
     if (!editing || !edited) return;
     setSaving(true);
 
-    const isUpdate = !!editing.savedLogId;
     const changedFieldCount = (
       ['food_name', 'calories', 'protein', 'carbs', 'fat'] as const
     ).filter((field) => edited[field] !== editing.parsed[field]).length;
     const next: DietLogItem = {
-      id: editing.savedLogId ?? editing.parsed.id,
+      id: editing.parsed.id,
       food_name: edited.food_name,
       calories: edited.calories,
       protein: edited.protein,
       carbs: edited.carbs,
       fat: edited.fat,
-      logged_at: isUpdate ? editing.parsed.logged_at : new Date().toISOString(),
+      logged_at: new Date().toISOString(),
     };
 
     let persisted = false;
     try {
-      const result = isUpdate
-        ? await updateDietLog(editing.savedLogId!, next)
-        : await saveDietLog(next);
+      const result = await saveDietLog(next);
 
       if (!result.success) {
         trackLoggingEvent('FitCore Logging Failed', {
           source: 'photo',
           entry_point: 'meal_photo_review',
           failure_reason: 'save_failed',
-          review_type: isUpdate ? 'adjustment' : 'confirmation',
-          elapsed_ms: elapsedLoggingMs(isUpdate ? editing.reviewOpenedAt : editing.startedAt),
+          review_type: 'confirmation',
+          elapsed_ms: elapsedLoggingMs(editing.startedAt),
         });
         setSaving(false);
         toast({
-          title: isUpdate ? t.logForm.photo.updateFailed : t.logForm.photo.saveFailed,
+          title: t.logForm.photo.saveFailed,
           description: tError(t, result.error),
           variant: 'destructive',
         });
@@ -382,21 +414,16 @@ export function MealPhotoUpload({ onSuccess }: Props) {
         });
       }
 
-      if (!isUpdate) {
-        trackLoggingEvent('FitCore Logging Completed', {
-          source: 'photo',
-          entry_point: 'meal_photo_review',
-          confidence_band: 'low',
-          elapsed_ms: elapsedLoggingMs(editing.startedAt),
-          item_count: 1,
-        });
-      }
-
-      onSuccess?.();
-      toast({
-        title: isUpdate ? t.logForm.photo.updated : t.logForm.photo.logged,
-        description: `${next.food_name} · ${next.calories} kcal`,
+      trackLoggingEvent('FitCore Logging Completed', {
+        source: 'photo',
+        entry_point: 'meal_photo_review',
+        confidence_band: editing.parsed.confidence >= HIGH_CONFIDENCE_THRESHOLD ? 'high' : 'low',
+        elapsed_ms: elapsedLoggingMs(editing.startedAt),
+        item_count: 1,
       });
+
+      const saved = result.data ?? next;
+      if (!onSavedRef.current?.(saved)) confirmSaved(saved);
       closeReview('saved');
     } catch (err) {
       if (!persisted) {
@@ -404,18 +431,18 @@ export function MealPhotoUpload({ onSuccess }: Props) {
           source: 'photo',
           entry_point: 'meal_photo_review',
           failure_reason: 'save_failed',
-          review_type: isUpdate ? 'adjustment' : 'confirmation',
-          elapsed_ms: elapsedLoggingMs(isUpdate ? editing.reviewOpenedAt : editing.startedAt),
+          review_type: 'confirmation',
+          elapsed_ms: elapsedLoggingMs(editing.startedAt),
         });
       }
       setSaving(false);
       toast({
-        title: isUpdate ? t.logForm.photo.updateFailed : t.logForm.photo.saveFailed,
+        title: t.logForm.photo.saveFailed,
         description: err instanceof Error ? err.message : undefined,
         variant: 'destructive',
       });
     }
-  }, [editing, edited, onSuccess, toast, closeReview, t]);
+  }, [editing, edited, confirmSaved, toast, closeReview, t]);
 
   const setField = <K extends keyof EditedFields>(key: K, value: EditedFields[K]) => {
     setReviews(([head, ...rest]) =>
@@ -434,8 +461,55 @@ export function MealPhotoUpload({ onSuccess }: Props) {
         className="hidden"
       />
 
+      <Dialog open={picked !== null} onOpenChange={(next) => !next && closePicked()}>
+        <DialogContent
+          className="sm:max-w-md"
+          // Ready to send, and no keyboard over the photo on a phone.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            sendRef.current?.focus();
+          }}
+          // A stray tap must not lose a photo just taken.
+          onInteractOutside={(e) => e.preventDefault()}
+        >
+          <DialogHeader>
+            <DialogTitle>{t.logForm.photo.send.title}</DialogTitle>
+            <DialogDescription>{t.logForm.photo.send.desc}</DialogDescription>
+          </DialogHeader>
+          {picked && (
+            <form id="meal-photo-form" onSubmit={onSend} className="space-y-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={picked.previewUrl}
+                alt={t.logForm.photo.send.photoAlt}
+                className="max-h-56 w-full rounded-lg object-cover"
+              />
+              <Field label={t.logForm.photo.send.caption}>
+                <Input
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value)}
+                  placeholder={t.logForm.photo.send.captionPlaceholder}
+                  maxLength={200}
+                  enterKeyHint="send"
+                  autoComplete="off"
+                />
+              </Field>
+            </form>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={closePicked}>
+              {t.logForm.photo.cancel}
+            </Button>
+            <Button ref={sendRef} type="submit" form="meal-photo-form">
+              {t.logForm.photo.send.submit}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog
-        open={editing !== null}
+        // One at a time: a photo about to be sent goes before a result to review.
+        open={editing !== null && picked === null}
         onOpenChange={(next) => {
           if (!next && !saving) closeReview();
         }}
@@ -449,17 +523,13 @@ export function MealPhotoUpload({ onSuccess }: Props) {
             (e.currentTarget as HTMLElement).focus();
           }}
           // An unsaved meal is only dropped with Cancel, the X or Escape.
-          onInteractOutside={(e) => {
-            if (!editing?.savedLogId) e.preventDefault();
-          }}
+          onInteractOutside={(e) => e.preventDefault()}
         >
           <DialogHeader>
-            <DialogTitle>
-              {editing?.savedLogId ? t.logForm.photo.adjustTitle : t.logForm.photo.confirmReviewTitle}
-            </DialogTitle>
+            <DialogTitle>{t.logForm.photo.confirmReviewTitle}</DialogTitle>
             <DialogDescription>
-              {editing?.savedLogId
-                ? t.logForm.photo.adjustedDesc
+              {editing?.parsed.problems.length
+                ? t.logForm.photo.check.reason(editing.parsed.problems)
                 : t.logForm.photo.lowConfDesc}
             </DialogDescription>
           </DialogHeader>
@@ -477,6 +547,7 @@ export function MealPhotoUpload({ onSuccess }: Props) {
 
               <p className="text-sm text-muted-foreground">
                 {t.logForm.photo.aiConfidence(Math.round(editing.parsed.confidence * 100))}
+                {editing.parsed.fromLabel && `. ${t.dashboard.photoResult.fromLabel}`}
                 {editing.parsed.notes && `. ${editing.parsed.notes}`}
               </p>
 
@@ -530,7 +601,7 @@ export function MealPhotoUpload({ onSuccess }: Props) {
             </Button>
             <Button onClick={onSave} disabled={saving}>
               {saving && <Loader2 className="animate-spin" />}
-              {editing?.savedLogId ? t.logForm.photo.updateRecord : t.logForm.photo.saveToToday}
+              {t.logForm.photo.saveToToday}
             </Button>
           </DialogFooter>
         </DialogContent>

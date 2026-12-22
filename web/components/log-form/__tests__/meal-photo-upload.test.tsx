@@ -14,7 +14,6 @@ const { parseFoodFromPhoto, saveDietLog } = vi.hoisted(() => ({
 }))
 vi.mock('@/app/actions/parseFoodFromPhoto', () => ({ parseFoodFromPhoto }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
 vi.mock('@/lib/analytics/logging-events', () => ({
   trackLoggingEvent: vi.fn(),
   elapsedLoggingMs: () => 0,
@@ -31,6 +30,9 @@ const meal = (food_name: string, confidence: number): ParsedMealPhoto => ({
   fat: 15,
   logged_at: '2026-07-08T18:00:00.000Z',
   confidence,
+  parts: [{ name: food_name, calories: 520, protein: 30, carbs: 50, fat: 15 }],
+  fromLabel: false,
+  problems: [],
 })
 const read = (food: string, confidence: number) => ({ success: true, data: meal(food, confidence) })
 
@@ -54,9 +56,14 @@ function open() {
   const { container } = render(<Page />)
   const user = userEvent.setup({ delay: null, advanceTimers: vi.advanceTimersByTime })
   const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
-  const pick = (name = 'lunch.jpg') =>
+  const choose = (name = 'lunch.jpg') =>
     user.upload(input, new File([name], name, { type: 'image/jpeg' }))
-  return { user, input, pick }
+  const send = () => user.click(screen.getByRole('button', { name: text.send.submit }))
+  const pick = async (name?: string) => {
+    await choose(name)
+    await send()
+  }
+  return { user, input, choose, send, pick }
 }
 
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
@@ -111,7 +118,7 @@ describe('logging a meal photo', () => {
     parseFoodFromPhoto
       .mockResolvedValueOnce(read('Stew', 0.4))
       .mockResolvedValueOnce(read('Curry', 0.4))
-    const { user, input, pick } = open()
+    const { user, input, pick, send } = open()
     await pick()
     expect(await foodName()).toHaveValue('Stew')
     // The first dialog is still open when the second answer arrives.
@@ -122,6 +129,9 @@ describe('logging a meal photo', () => {
       })
       input.dispatchEvent(new Event('change', { bubbles: true }))
     })
+    // The photo about to be sent goes first; the review waits behind it.
+    expect(screen.queryByLabelText(text.foodName)).not.toBeInTheDocument()
+    await send()
     await waitFor(() => expect(parseFoodFromPhoto).toHaveBeenCalledTimes(2))
     expect(await foodName()).toHaveValue('Stew')
 
@@ -185,6 +195,48 @@ describe('logging a meal photo', () => {
     await pick()
     expect(await screen.findByText(text.recognizeFailed)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: text.retry })).not.toBeInTheDocument()
+  })
+
+  it('sends nothing before "Log photo", and nothing at all after Cancel', async () => {
+    const { user, choose } = open()
+    await choose()
+    expect(screen.getByAltText(text.send.photoAlt)).toBeInTheDocument()
+    expect(parseFoodFromPhoto).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: text.cancel }))
+    expect(screen.queryByAltText(text.send.photoAlt)).not.toBeInTheDocument()
+    expect(parseFoodFromPhoto).not.toHaveBeenCalled()
+  })
+
+  it('sends the note with the photo in the one AI call, again on Retry, and not with the next photo', async () => {
+    parseFoodFromPhoto
+      .mockResolvedValueOnce({ success: false, error: 'AI_UNAVAILABLE' })
+      .mockResolvedValue(read('Rice bowl', 0.9))
+    const { user, choose, pick } = open()
+    await choose()
+    await user.type(screen.getByLabelText(text.send.caption), ' half the rice {Enter}')
+    await user.click(await screen.findByRole('button', { name: text.retry }))
+    expect(await screen.findByText(text.logged)).toBeInTheDocument()
+    await pick()
+    await waitFor(() => expect(parseFoodFromPhoto).toHaveBeenCalledTimes(3))
+    const captions = parseFoodFromPhoto.mock.calls.map(([fd]) => (fd as FormData).get('caption'))
+    expect(captions).toEqual(['half the rice', 'half the rice', null])
+  })
+
+  it.each([
+    [['mismatch'] as const, 'do not match'],
+    [['calories', 'fat'] as const, 'calories, fat'],
+  ])('asks before saving when the numbers are not believable (%s), however sure the AI is', async (problems, reason) => {
+    parseFoodFromPhoto.mockResolvedValue({
+      success: true,
+      data: { ...meal('Rice bowl', 0.95), problems: [...problems] },
+    })
+    const { user, pick } = open()
+    await pick()
+    expect(await foodName()).toHaveValue('Rice bowl')
+    expect(screen.getByText(new RegExp(reason))).toBeInTheDocument()
+    expect(saveDietLog).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: text.saveToToday }))
+    await waitFor(() => expect(saveDietLog).toHaveBeenCalledTimes(1))
   })
 
   it('lets a phone offer its photo library, not only the camera', () => {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import { AppShell } from '@/components/layout/app-shell'
 import { TodayOverview } from '@/components/dashboard/today-overview'
@@ -13,14 +13,17 @@ import { QuickLogResultPanel } from '@/components/dashboard/quick-log-result'
 import type { DayEntry } from '@/components/dashboard/entry-row'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'
+import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
 import { HistoryCenter } from '@/components/history/history-center'
 import { LoadFailed } from '@/components/ui/load-failed'
-import { useDashboardData } from '@/lib/queries/dashboard'
+import { useDashboardActions, useDashboardData } from '@/lib/queries/dashboard'
+import { useHistoryActions } from '@/lib/queries/history'
 import { useLogChanges } from '@/lib/queries/log-changes'
-import type { DashboardData } from '@/app/actions/types'
+import type { DashboardData, DietLogItem } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
+import { getTodayDate } from '@/lib/utils/date'
 
 /**
  * AI chat is opened on demand — defer its bundle until after first paint.
@@ -34,9 +37,9 @@ const AIChatWidget = dynamic(
 
 /**
  * Meal-photo upload — opened from the camera button in the home Quick Log bar;
- * runs Gemini vision to estimate macros and saves to today's diet log after the
- * user confirms. Lazy because the dialog + image-compress code is only needed
- * once a photo is picked.
+ * runs Gemini vision to estimate macros and saves to today's diet log, asking
+ * first when the estimate is doubtful. Lazy because the dialog + image-compress
+ * code is only needed once a photo is picked.
  */
 const MealPhotoUpload = dynamic(
   () => import('@/components/log-form/meal-photo-upload').then((m) => m.MealPhotoUpload),
@@ -77,10 +80,17 @@ export function DashboardClient({
 
   const displayName = userName || t.greeting.defaultUserName
 
-  // The last Quick Log, shown for checking, and every entry the AI estimated
-  // this session that has not been checked. Neither is stored: after a reload
+  const { applyDietLog } = useDashboardActions()
+  const { addPendingFood } = useHistoryActions()
+
+  // The last Quick Log or meal photo, shown for checking, and every entry the AI
+  // estimated this session that has not been checked. Neither is stored: after a reload
   // the entries are ordinary ones.
-  const [lastLog, setLastLog] = useState<{ sentence: string; ids: string[] } | null>(null)
+  const [lastLog, setLastLog] = useState<{
+    sentence: string
+    ids: string[]
+    photo?: PhotoResult
+  } | null>(null)
   const [markedIds, setMarkedIds] = useState<ReadonlySet<string>>(new Set())
   const [editing, setEditing] = useState<DayEntry | null>(null)
 
@@ -89,6 +99,28 @@ export function DashboardClient({
     setLastLog({ sentence, ids })
     setMarkedIds((prev) => new Set([...prev, ...ids]))
   }, [])
+
+  const shownDate = dashboardData?.today ? dashboardData.date : null
+  const onToday = activeNav === 'dashboard'
+  const handlePhotoSaved = useCallback(
+    (log: DietLogItem, photo?: PhotoResult) => {
+      const date = getTodayDate()
+      if (shownDate === date) applyDietLog(log)
+      addPendingFood(date, log)
+      handleLogged(date)
+      if (!photo) return false
+      setLastLog({ sentence: photo.caption, ids: [log.id], photo })
+      setMarkedIds((prev) => new Set([...prev, log.id]))
+      return onToday && shownDate === date
+    },
+    [shownDate, onToday, applyDietLog, addPendingFood, handleLogged]
+  )
+
+  // The panel's photo lives as long as the panel's content.
+  const previewUrl = lastLog?.photo?.previewUrl
+  useEffect(() => {
+    if (previewUrl) return () => URL.revokeObjectURL(previewUrl)
+  }, [previewUrl])
 
   const unmark = useCallback((ids: string[]) => {
     setMarkedIds((prev) => new Set([...prev].filter((id) => !ids.includes(id))))
@@ -142,7 +174,7 @@ export function DashboardClient({
       overlay={
         <>
           <AIChatWidget userId={userId} />
-          <MealPhotoUpload userId={userId} onSuccess={refreshToday} />
+          <MealPhotoUpload userId={userId} onSaved={handlePhotoSaved} />
         </>
       }
     >
@@ -194,7 +226,10 @@ export function DashboardClient({
 
           {showResult && (
             <QuickLogResultPanel
+              // Portions belong to one result.
+              key={lastLog.ids[0]}
               sentence={lastLog.sentence}
+              photo={lastLog.photo}
               entries={resultEntries}
               markedIds={markedIds}
               onEdit={setEditing}
@@ -224,7 +259,12 @@ export function DashboardClient({
               resultIds={resultIds}
               onEdit={setEditing}
               onDietChanged={refreshToday}
-              className={cn('max-md:order-1 max-md:flex-1 md:mt-8', !showResult && 'max-md:mt-5 short-phone:mt-3')}
+              className={cn(
+                'max-md:order-1 max-md:flex-1 md:mt-8',
+                !showResult && 'max-md:mt-5 short-phone:mt-3',
+                // A photo's parts need the room; the rest of the day is one tap away.
+                showResult && lastLog.photo && 'short-phone:[&>:last-child]:hidden'
+              )}
             />
           )}
         </div>
