@@ -78,7 +78,7 @@ export async function updatePlanStructure(planId: string, structure: PlanStructu
     return { success: true, data };
   } catch (error) {
     planLogger.error('Error updating plan structure', { error: String(error), planId });
-    return { success: false, error: String(error) };
+    return { success: false, error: ActionError.DB_UPDATE_FAILED };
   }
 }
 
@@ -141,7 +141,7 @@ export async function deletePlan(planId: string) {
     return { success: true };
   } catch (error) {
     planLogger.error('Error deleting plan', { error: String(error), planId });
-    return { success: false, error: String(error) };
+    return { success: false, error: ActionError.DB_DELETE_FAILED };
   }
 }
 
@@ -186,7 +186,7 @@ export async function setCurrentPlan(planId: string) {
     return { success: true };
   } catch (error) {
     planLogger.error('Error setting current plan', { error: String(error) });
-    return { success: false, error: String(error) };
+    return { success: false, error: ActionError.DB_UPDATE_FAILED };
   }
 }
 

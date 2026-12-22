@@ -28,19 +28,14 @@ const info: TodayWorkoutInfo = {
 }
 
 /** An unfinished workout with one logged set, stored the way the training screen stores it. */
-function seedDraft(date: string, dayName: string) {
-  const draft = logSet(
-    createTrainingSession('plan-1', {
-      name: dayName,
-      rest_day: false,
-      exercises: [{ name: 'Row', sets: 3, reps_min: 8, reps_max: 12, weight: null }],
-    }),
-    0,
-    1,
-    40,
-    10
-  )
-  saveTrainingSession(draft, { userId: 'user-1', planId: 'plan-1', dayId: '', date })
+function seedDraft(date: string, dayName: string, { planId = 'plan-1', sets = true } = {}) {
+  const opened = createTrainingSession(planId, {
+    name: dayName,
+    rest_day: false,
+    exercises: [{ name: 'Row', sets: 3, reps_min: 8, reps_max: 12, weight: null }],
+  })
+  const draft = sets ? logSet(opened, 0, 1, 40, 10) : opened
+  saveTrainingSession(draft, { userId: 'user-1', planId, dayId: '', date })
 }
 
 function renderSection() {
@@ -71,6 +66,18 @@ describe('the in-progress workout banner on Today', () => {
 
     await waitFor(() => expect(banner()).toBeInTheDocument())
     expect(screen.getByText('Pull Day')).toBeInTheDocument()
+  })
+
+  it("offers another plan's workout with sets before one that was only opened", async () => {
+    vi.setSystemTime(new Date('2026-07-08T18:00:00Z'))
+    seedDraft('2026-07-08', 'Old plan day', { planId: 'plan-0' })
+    seedDraft('2026-07-08', 'Only opened', { sets: false })
+    renderSection()
+
+    expect(await screen.findByText('Old plan day')).toBeInTheDocument()
+    expect(screen.queryByText('Only opened')).not.toBeInTheDocument()
+    // Neither took the other's place.
+    expect(localStorage).toHaveLength(2)
   })
 
   it("does not offer a workout stored under the next day's date in the afternoon", () => {

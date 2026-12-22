@@ -123,9 +123,9 @@ describe('ChatWindow layouts (C1 regression)', () => {
     const [, desktop] = Array.from(container.children) as [HTMLElement, HTMLElement]
 
     expect(within(desktop).getByText(/Aim for 1\.6-2\.2 g\/kg\./)).toBeInTheDocument()
-    expect(within(desktop).getByTitle(en.aiChat.tools(['get_user_stats'].join(', ')))).toHaveTextContent(
-      en.aiChat.modeLabel.hybrid!
-    )
+    expect(within(desktop).getByText(en.aiChat.modeLabel.hybrid!)).toBeInTheDocument()
+    // The names of the coach's tools mean nothing to the user.
+    expect(container.innerHTML).not.toContain('get_user_stats')
     expect(within(desktop).getByText(/ISSN Position Stand/)).toBeInTheDocument()
 
     const input = within(desktop).getByRole('textbox')

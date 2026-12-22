@@ -25,6 +25,7 @@ import { useMealPhoto, type NoteSource } from './meal-photo-context';
 import type { DietLogItem } from '@/app/actions/types';
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events';
 import { ActionError } from '@/lib/errors';
+import { isUnanswered, settle } from '@/lib/utils/settle';
 import type { MealPart } from '@/lib/metrics/meal-parts';
 
 /** Only the entry itself is stored; the parse-only fields (confidence, parts…) are for the UI. */
@@ -76,6 +77,8 @@ const NOT_RETRYABLE: ReadonlySet<string> = new Set([
   ActionError.UNAUTHORIZED,
   ActionError.DEMO_LIMIT_REACHED,
   ActionError.DEMO_DAILY_LIMIT,
+  ActionError.PHOTO_UNUSABLE,
+  ActionError.PHOTO_TOO_LARGE,
 ]);
 
 type EditedFields = Pick<ParsedMealPhoto, 'food_name' | 'calories' | 'protein' | 'carbs' | 'fat'>;
@@ -238,19 +241,14 @@ export function MealPhotoUpload({ onSaved }: Props) {
         });
       };
 
-      let saved: DietLogItem;
-      try {
-        const result = await saveDietLog(toDietLogItem(parsed, new Date().toISOString()));
-        if (!result.success || !result.data) {
-          fail(tError(t, result.error));
-          return;
-        }
-        saved = result.data;
-      } catch (err) {
-        console.error('[MealPhotoUpload] save failed:', err);
-        fail(err instanceof Error ? err.message : undefined);
+      const result = await settle(
+        saveDietLog(toDietLogItem(parsed, new Date().toISOString()))
+      );
+      if (!result.success || !result.data) {
+        fail(tError(t, result.error));
         return;
       }
+      const saved = result.data;
 
       trackLoggingEvent('FitCore Logging Completed', {
         source: 'photo',
@@ -311,36 +309,30 @@ export function MealPhotoUpload({ onSaved }: Props) {
         duration: Infinity,
       });
 
-      let parsed: ParsedMealPhoto;
       try {
         sent.compressed ??= await compressImage(sent.file);
-        const fd = new FormData();
-        fd.append('photo', sent.compressed, 'meal.jpg');
-        if (sent.note) fd.append('caption', sent.note);
-        const result = await parseFoodFromPhoto(fd);
-        loading.dismiss();
-
-        if (!result.success || !result.data) {
-          fail('parse_failed');
-          showFailure(
-            t.logForm.photo.recognizeFailed,
-            tError(t, result.error),
-            NOT_RETRYABLE.has(result.error ?? '') ? undefined : retry
-          );
-          return;
-        }
-        parsed = result.data;
       } catch (err) {
-        console.error('[MealPhotoUpload] processPhoto failed:', err);
+        console.error('[MealPhotoUpload] could not open the photo:', err);
         fail('processing_failed');
         loading.dismiss();
+        showFailure(t.logForm.photo.processFailed, t.errors.PHOTO_UNUSABLE);
+        return;
+      }
+      const fd = new FormData();
+      fd.append('photo', sent.compressed, 'meal.jpg');
+      if (sent.note) fd.append('caption', sent.note);
+      const result = await settle(parseFoodFromPhoto(fd));
+      loading.dismiss();
+      if (!result.success || !result.data) {
+        fail(isUnanswered(result) ? 'processing_failed' : 'parse_failed');
         showFailure(
-          t.logForm.photo.processFailed,
-          err instanceof Error ? err.message : undefined,
-          retry
+          t.logForm.photo.recognizeFailed,
+          tError(t, result.error),
+          NOT_RETRYABLE.has(result.error ?? '') ? undefined : retry
         );
         return;
       }
+      const parsed = result.data;
 
       const sure = parsed.confidence >= HIGH_CONFIDENCE_THRESHOLD;
       if (sure && parsed.problems.length === 0) {
@@ -397,66 +389,45 @@ export function MealPhotoUpload({ onSaved }: Props) {
       logged_at: new Date().toISOString(),
     };
 
-    let persisted = false;
-    try {
-      const result = await saveDietLog(next);
+    const result = await settle(saveDietLog(next));
 
-      if (!result.success) {
-        trackLoggingEvent('FitCore Logging Failed', {
-          source: 'photo',
-          entry_point: 'meal_photo_review',
-          failure_reason: 'save_failed',
-          review_type: 'confirmation',
-          elapsed_ms: elapsedLoggingMs(editing.startedAt),
-        });
-        setSaving(false);
-        toast({
-          title: t.logForm.photo.saveFailed,
-          description: tError(t, result.error),
-          variant: 'destructive',
-        });
-        return;
-      }
-      persisted = true;
-
-      if (changedFieldCount > 0) {
-        trackLoggingEvent('FitCore Logging Correction', {
-          source: 'photo',
-          entry_point: 'meal_photo_review',
-          log_type: 'food',
-          changed_field_count: changedFieldCount,
-          elapsed_ms: elapsedLoggingMs(editing.reviewOpenedAt),
-        });
-      }
-
-      trackLoggingEvent('FitCore Logging Completed', {
+    if (!result.success) {
+      trackLoggingEvent('FitCore Logging Failed', {
         source: 'photo',
         entry_point: 'meal_photo_review',
-        confidence_band: editing.parsed.confidence >= HIGH_CONFIDENCE_THRESHOLD ? 'high' : 'low',
+        failure_reason: 'save_failed',
+        review_type: 'confirmation',
         elapsed_ms: elapsedLoggingMs(editing.startedAt),
-        item_count: 1,
       });
-
-      const saved = result.data ?? next;
-      finish(saved, editing.photo);
-      closeReview('saved');
-    } catch (err) {
-      if (!persisted) {
-        trackLoggingEvent('FitCore Logging Failed', {
-          source: 'photo',
-          entry_point: 'meal_photo_review',
-          failure_reason: 'save_failed',
-          review_type: 'confirmation',
-          elapsed_ms: elapsedLoggingMs(editing.startedAt),
-        });
-      }
       setSaving(false);
       toast({
         title: t.logForm.photo.saveFailed,
-        description: err instanceof Error ? err.message : undefined,
+        description: tError(t, result.error),
         variant: 'destructive',
       });
+      return;
     }
+    if (changedFieldCount > 0) {
+      trackLoggingEvent('FitCore Logging Correction', {
+        source: 'photo',
+        entry_point: 'meal_photo_review',
+        log_type: 'food',
+        changed_field_count: changedFieldCount,
+        elapsed_ms: elapsedLoggingMs(editing.reviewOpenedAt),
+      });
+    }
+
+    trackLoggingEvent('FitCore Logging Completed', {
+      source: 'photo',
+      entry_point: 'meal_photo_review',
+      confidence_band: editing.parsed.confidence >= HIGH_CONFIDENCE_THRESHOLD ? 'high' : 'low',
+      elapsed_ms: elapsedLoggingMs(editing.startedAt),
+      item_count: 1,
+    });
+
+    const saved = result.data ?? next;
+    finish(saved, editing.photo);
+    closeReview('saved');
   }, [editing, edited, finish, toast, closeReview, t]);
 
   const setField = <K extends keyof EditedFields>(key: K, value: EditedFields[K]) => {

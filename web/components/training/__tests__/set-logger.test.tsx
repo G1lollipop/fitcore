@@ -41,6 +41,11 @@ describe('SetLogger', () => {
     expect(reps()).toHaveValue(8)
   })
 
+  it('says "1 rep" for a single', () => {
+    setup({ completedSets: done(1, 100, 1) })
+    expect(screen.getByText(/100kg × 1 rep$/)).toBeInTheDocument()
+  })
+
   it('lists finished sets and starts the next one from what was just lifted', () => {
     const { onLogSet, submit } = setup({ completedSets: done(1, 62.5, 10) })
     expect(screen.getByText(/62\.5kg × 10 reps/)).toBeInTheDocument()

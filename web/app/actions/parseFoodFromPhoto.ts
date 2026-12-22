@@ -70,18 +70,19 @@ export async function parseFoodFromPhoto(
 
   const file = formData.get('photo');
   if (!(file instanceof File)) {
-    return { success: false, error: 'No image provided' };
+    return { success: false, error: ActionError.PHOTO_UNUSABLE };
   }
   if (file.size === 0) {
-    return { success: false, error: 'Image is empty' };
+    return { success: false, error: ActionError.PHOTO_UNUSABLE };
   }
   if (file.size > MAX_BYTES) {
-    return { success: false, error: 'Image too large; please compress and retry (< 8 MB)' };
+    return { success: false, error: ActionError.PHOTO_TOO_LARGE };
   }
 
   const mimeType = file.type || 'image/jpeg';
   if (!ALLOWED_MIME.has(mimeType)) {
-    return { success: false, error: `Unsupported image format: ${mimeType}` };
+    console.error('[parseFoodFromPhoto] unsupported image format:', mimeType);
+    return { success: false, error: ActionError.PHOTO_UNUSABLE };
   }
 
   const rawCaption = formData.get('caption');
@@ -106,24 +107,18 @@ export async function parseFoodFromPhoto(
     raw = result.text;
   } catch (error) {
     console.error('[parseFoodFromPhoto] Gemini call failed:', error);
-    // Out of quota, unavailable or too slow on every model: say so plainly
-    // rather than showing the SDK's raw error text.
+    // The SDK's own text is only for the log above. Out of quota, unavailable or
+    // too slow on every model: the same photo may work in a moment.
     if (failoverReason(error) !== null) {
       await refundGuestAiCredit(a.userId, a.isGuest);
       return { success: false, error: ActionError.AI_UNAVAILABLE };
     }
-    const message = error instanceof Error ? error.message : 'Recognition failed';
-    if (/fetch failed|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT/i.test(message)) {
-      return {
-        success: false,
-        error: 'Could not reach the Google AI service; check your network and retry',
-      };
-    }
-    return { success: false, error: `Recognition failed: ${message}` };
+    return { success: false, error: ActionError.PHOTO_READ_FAILED };
   }
 
   if (!raw.trim()) {
-    return { success: false, error: 'Recognition returned an empty result' };
+    console.error('[parseFoodFromPhoto] empty response');
+    return { success: false, error: ActionError.PHOTO_READ_FAILED };
   }
 
   let parsed: Record<string, unknown> | null = null;
@@ -139,7 +134,7 @@ export async function parseFoodFromPhoto(
     // Should not happen — generationConfig.responseMimeType pins JSON output —
     // but be defensive in case Gemini returns something else anyway.
     console.error('[parseFoodFromPhoto] unexpected response:', raw.slice(0, 300));
-    return { success: false, error: 'Unexpected recognition result format; please retry' };
+    return { success: false, error: ActionError.PHOTO_READ_FAILED };
   }
 
   const name = typeof parsed.food_name === 'string' ? parsed.food_name.trim().slice(0, 200) : '';
@@ -153,7 +148,7 @@ export async function parseFoodFromPhoto(
 
   // A named food whose numbers are unusable is still worth reviewing.
   if (values.calories === 0 && (!name || (confidence === 0 && problems.length === 0))) {
-    return { success: false, error: notes || 'No food detected; please try a clearer photo' };
+    return { success: false, error: ActionError.PHOTO_NO_FOOD };
   }
 
   const foodName = name || 'Unrecognized food';
