@@ -59,4 +59,23 @@ describe('TrendCharts', () => {
     show(0)
     expect(screen.getByText('Nothing logged, goal 2,000')).toBeInTheDocument()
   })
+
+  it('draws only calories above the goal in red, never protein, carbs or fat', () => {
+    const day = (calories: number, macro: number): Record<string, NutritionDayData> => ({
+      [TODAY]: {
+        goals,
+        dietLogs: [
+          { id: 'x', food_name: 'x', calories, protein: macro, carbs: macro, fat: macro, logged_at: '' },
+        ],
+      },
+    })
+    const draw = (diet: Record<string, NutritionDayData>) =>
+      render(<TrendCharts week={buildWeek(TODAY, diet, {}, 7)} goals={goals} />)
+    const macros = draw(day(1900, 250))
+    expect(screen.getAllByText('250')).toHaveLength(3)
+    expect(macros.container.innerHTML).not.toContain('destructive')
+    macros.unmount()
+    draw(day(2300, 50))
+    expect(screen.getByText('2,300')).toHaveClass('text-destructive')
+  })
 })

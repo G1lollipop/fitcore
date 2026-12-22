@@ -46,7 +46,12 @@ export function readMealParts(raw: unknown, name: string, total: Nutrition): Mea
   return parts
 }
 
-export function scalePart(part: MealPart, portion: Portion): Nutrition {
+/** `1` is the part exactly as it was. */
+export function scalePart(part: Nutrition, portion: Portion): Nutrition {
+  if (portion === 1) {
+    const { calories, protein, carbs, fat } = part
+    return { calories, protein, carbs, fat }
+  }
   return {
     calories: Math.round(part.calories * portion),
     protein: Math.round(part.protein * portion),

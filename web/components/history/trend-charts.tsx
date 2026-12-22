@@ -21,7 +21,8 @@ const DATE_STEP = 14
 /**
  * One bar per day. Of seven, each carries its value; of thirty, only the highest
  * does, as there is no room for more. So there is no axis to read against; the
- * dotted line is the goal, and what goes past it is red.
+ * dotted line is the goal. What goes past it is red only for a `limit`, which
+ * calories are: protein is a goal to reach, and carbs and fat share out the calories.
  */
 function DayBars({
   title,
@@ -30,6 +31,7 @@ function DayBars({
   value,
   unit,
   goal = 0,
+  limit = false,
   tall = false,
 }: {
   title: string
@@ -38,6 +40,8 @@ function DayBars({
   value: (day: WeekDay) => number
   unit: string
   goal?: number
+  /** Going past the goal is too much. */
+  limit?: boolean
   tall?: boolean
 }) {
   const t = useT()
@@ -60,7 +64,7 @@ function DayBars({
         <ol aria-label={title} {...columns} className={cn('h-full', columns.className)}>
           {week.map((day, i) => {
             const v = value(day)
-            const over = goal > 0 && v > goal
+            const over = limit && goal > 0 && v > goal
             return (
               <li key={day.date} className="relative h-full">
                 <span className="sr-only">
@@ -164,6 +168,7 @@ export function TrendCharts({ week, goals }: TrendChartsProps) {
         value={(d) => d.calories}
         unit={t.common.kcal}
         goal={goals.calories}
+        limit
         tall
       />
       <div className="grid gap-8 md:grid-cols-2">

@@ -96,4 +96,26 @@ describe('the in-progress workout banner on Today', () => {
 
     expect(banner()).not.toBeInTheDocument()
   })
+
+  const starts = () =>
+    screen.queryAllByRole('button', {
+      name: new RegExp(`${en.dashboard.todayPlan.startLong}|${en.dashboard.todayPlan.againLong}`),
+    })
+
+  it("is the only control while today's own workout is going on", async () => {
+    vi.setSystemTime(new Date('2026-07-08T18:00:00Z'))
+    seedDraft('2026-07-08', 'Day 1')
+    renderSection()
+
+    await waitFor(() => expect(banner()).toBeInTheDocument())
+    expect(starts()).toEqual([])
+    // It is this workout, so there is no other one to finish first.
+    expect(screen.queryByText(en.dashboard.todayPlan.startBlocked)).not.toBeInTheDocument()
+    expect(screen.getByText(en.dashboard.todayPlan.viewWeek)).toBeInTheDocument()
+  })
+
+  it('leaves Start when nothing is going on', () => {
+    renderSection()
+    expect(starts()).toHaveLength(1)
+  })
 })

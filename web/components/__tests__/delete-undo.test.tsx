@@ -307,6 +307,8 @@ it.each([en.dashboard.result.done, en.dashboard.result.undo])(
     })
     await user.type(screen.getByRole('textbox', { name: en.logForm.quick.homeTitle }), 'pancakes, orange juice{Enter}')
     await eaten('1,360')
+    // Of several foods a tap opens the portions first, with the editor behind Edit.
+    await user.click(screen.getByRole('button', { name: /^Change how much you had.*Pancakes/ }))
     await fromTodayEditor('Pancakes', text.deleteFood)(user)
     await eaten('910')
 

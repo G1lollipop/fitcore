@@ -19,6 +19,7 @@ type LoggingProperties = {
     | 'floating_quick_log'
     | 'meal_photo'
     | 'meal_photo_review'
+    | 'quick_log_result'
     | 'record_editor'
     | 'frequent_foods'
     | 'record_day_bar'

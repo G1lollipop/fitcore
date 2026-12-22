@@ -300,8 +300,8 @@ export function DashboardClient({
               className={cn(
                 'max-md:order-1 max-md:flex-1 md:mt-8',
                 !showResult && 'max-md:mt-5 short-phone:mt-3',
-                // A photo's parts need the room; the rest of the day is one tap away.
-                showResult && lastLog.photo && 'short-phone:[&>:last-child]:hidden'
+                // The portions need the room; the rest of the day is one tap away.
+                showResult && 'short-phone:[&>:last-child]:hidden'
               )}
             />
           )}
@@ -333,6 +333,7 @@ export function DashboardClient({
 
         <DietLogEditDialog
           log={editing?.kind === 'food' ? editing.log : null}
+          marked={!!editing && markedIds.has(editing.log.id)}
           dateStr={dashboardData?.date}
           onClose={() => setEditing(null)}
           onSuccess={handleEdited}

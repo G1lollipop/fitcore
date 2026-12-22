@@ -43,4 +43,11 @@ describe('TodayMetrics macro goal presentation', () => {
     expect(screen.getByText('/250g')).toBeInTheDocument()
     expect(screen.getByText('/70g')).toBeInTheDocument()
   })
+
+  it('never draws a macro above its goal as a failure', () => {
+    const { container } = render(
+      <TodayMetrics protein={161} proteinGoal={160} carbs={300} carbsGoal={200} fat={90} fatGoal={70} />
+    )
+    expect(container.innerHTML).not.toContain('destructive')
+  })
 })

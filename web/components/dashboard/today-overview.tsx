@@ -138,7 +138,11 @@ export function TodayOverview({
             <SheetTitle className="font-display text-lg">{text.todaysMeals}</SheetTitle>
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-            <TodayDietDetails userId={userId} onDietChanged={onDietChanged} />
+            <TodayDietDetails
+              userId={userId}
+              markedIds={markedIds}
+              onDietChanged={onDietChanged}
+            />
           </div>
         </SheetContent>
       </Sheet>
