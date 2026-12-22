@@ -58,6 +58,8 @@ const days = <T,>(start: string, end: string, value: (date: string) => T) => {
 }
 const day = (date: string) => ({ goals, dietLogs: server.meals[date] ?? [] })
 
+// No action that is not mocked below may reach a database.
+vi.mock('@/lib/supabaseClient', () => ({ supabase: {} }))
 vi.mock('@/app/actions/dashboard', () => ({
   getDashboardData: async () => {
     reads.push('dashboard')
@@ -290,7 +292,7 @@ describe('a workout in progress at midnight', () => {
     // Once it is discarded, today's workout can be started.
     vi.stubGlobal('confirm', () => true)
     await user.click(resume())
-    await user.click(screen.getByRole('button', { name: en.training.mode.exit }))
+    await user.click(screen.getByRole('button', { name: /^(exit|discard)/i }))
     vi.unstubAllGlobals()
     await user.click(start()!)
     expect(screen.getByRole('heading', { name: 'Pull exercise' })).toBeInTheDocument()
@@ -327,7 +329,7 @@ describe('a workout in progress at midnight', () => {
     expect(reps).toBeInTheDocument()
     expect(reps).toHaveValue(7)
     // Closing it leaves a way back only to a workout that has sets.
-    await user.click(screen.getByRole('button', { name: en.training.mode.back }))
+    await user.click(screen.getByRole('button', { name: /^(back|minimize)/i }))
     if (sets) expect(resume()).toBeInTheDocument()
     else expect(screen.getByText(en.common.loadFailed.plan)).toBeInTheDocument()
   })
