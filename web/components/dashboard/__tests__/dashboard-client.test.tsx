@@ -12,7 +12,7 @@ import { addDays, getTodayDate } from '@/lib/utils/date'
 import { DashboardClient } from '../dashboard-client'
 
 // The meals on the server. Reads and writes below go through this list.
-const { db } = vi.hoisted(() => ({ db: { meals: [] as DietLogItem[] } }))
+const { db } = vi.hoisted(() => ({ db: { meals: [] as DietLogItem[], loseReply: false } }))
 
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: async () => dashboard() }))
 vi.mock('@/app/actions/history', () => ({
@@ -30,6 +30,7 @@ vi.mock('@/app/actions/logFood', () => ({
 vi.mock('@/app/actions/updateDietLog', () => ({
   updateDietLog: async (id: string, next: DietLogItem) => {
     db.meals = db.meals.map((meal) => (meal.id === id ? next : meal))
+    if (db.loseReply) throw new TypeError('Failed to fetch')
     return { success: true }
   },
 }))
@@ -117,7 +118,30 @@ afterAll(() => {
   MotionGlobalConfig.skipAnimations = false
 })
 beforeEach(() => {
+  db.loseReply = false
   db.meals = [meal('m1', 'Rice bowl', 500), meal('m2', 'Two eggs', 200)]
+})
+
+it('shows an edit made from the Today list that was stored although its answer was lost', async () => {
+  const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  db.loseReply = true
+  const user = userEvent.setup({ delay: null })
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })}>
+      <DashboardClient userId="user-1" userName="Sam" initialDashboardData={dashboard()} />
+    </QueryClientProvider>
+  )
+  await user.click(screen.getAllByRole('button', { name: new RegExp(`^${en.nutrition.editAria('Rice bowl')}`) })[0]!)
+  const calories = await screen.findByLabelText(en.logForm.edit.calories)
+  await user.clear(calories)
+  await user.type(calories, '650')
+  await user.click(screen.getByRole('button', { name: en.logForm.edit.save }))
+  await waitFor(() => expect(screen.getByRole('button', { name: en.common.cancel })).toBeEnabled())
+  await expectEaten('700')
+
+  await user.click(screen.getByRole('button', { name: en.common.cancel }))
+  await expectEaten('850')
+  errorSpy.mockRestore()
 })
 
 describe("changing a meal in Today's meals", () => {
