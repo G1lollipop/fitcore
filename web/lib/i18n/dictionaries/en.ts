@@ -239,6 +239,17 @@ export const en = {
   },
 
   dashboard: {
+    /** Before the first log. The meals follow the headline (`dayHeadline`). */
+    firstStep: {
+      example: (nowMinutes: number) =>
+        nowMinutes < 11 * 60
+          ? '2 eggs and a coffee'
+          : nowMinutes < 16 * 60
+            ? 'Soup and a sandwich'
+            : 'Salmon with rice',
+      tryExample: (example: string) => `Try “${example}”`,
+      plan: 'Set up a training plan',
+    },
     weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     todayPlan: {
       trainToday: "Today's workout",

@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import { useT } from '@/lib/i18n/provider'
 import { clockLabel } from '@/lib/metrics/day-line'
@@ -26,6 +27,8 @@ interface EntryRowProps {
   marked?: boolean
   /** Adds the macros or the duration under the name. */
   detailed?: boolean
+  /** Just logged: it settles into its place once. Read when the row first appears. */
+  settle?: boolean
   className?: string
   /** What a tap does, for screen readers. Default: edits the entry. */
   actionLabel?: string
@@ -33,8 +36,18 @@ interface EntryRowProps {
 }
 
 /** One logged line: time, name, calories. The whole row is one button. */
-export function EntryRow({ entry, marked = false, detailed = false, className, actionLabel, onEdit }: EntryRowProps) {
+export function EntryRow({
+  entry,
+  marked = false,
+  detailed = false,
+  settle = false,
+  className,
+  actionLabel,
+  onEdit,
+}: EntryRowProps) {
   const t = useT()
+  // Off when done, or it would run again each time a hidden page is shown.
+  const [settling, setSettling] = useState(settle)
   const { log } = entry
   const name = entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name
   const time = (
@@ -71,8 +84,10 @@ export function EntryRow({ entry, marked = false, detailed = false, className, a
     <button
       type="button"
       onClick={() => onEdit(entry)}
+      onAnimationEnd={() => setSettling(false)}
       className={cn(
-        'flex w-full items-center gap-2 border-t border-border text-left transition-colors hover:bg-secondary/60',
+        'flex w-full items-center gap-2 border-t border-border text-left transition-[background-color,box-shadow] hover:row-tint-secondary active:row-tint-accent active:opacity-100 active:duration-0',
+        settling && 'animate-settle',
         detailed ? 'min-h-15' : 'min-h-11',
         className
       )}

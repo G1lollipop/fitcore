@@ -139,13 +139,14 @@ export function QuickLogResultPanel({
       )}
 
       {/* On phones, two entries and the top of a third before it scrolls. */}
-      <div className="overflow-y-auto overscroll-contain max-md:max-h-38">
+      <div className="-mx-2 overflow-y-auto overscroll-contain px-2 max-md:max-h-38">
         {entries.map((entry) => (
           <EntryRow
             key={entry.log.id}
             entry={entry}
             marked={markedIds.has(entry.log.id)}
             detailed
+            settle
             onEdit={onEdit}
           />
         ))}

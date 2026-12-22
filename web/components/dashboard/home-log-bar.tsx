@@ -6,6 +6,7 @@ import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
+import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { useFrequentFoods } from '@/lib/queries/frequent-foods'
 import { useMealPhoto } from '@/components/log-form/meal-photo-context'
 import { FrequentFoods } from '@/components/dashboard/frequent-foods'
@@ -44,6 +45,8 @@ interface HomeLogBarProps {
    * foods take their place, and stay for the whole day.
    */
   showExamples?: boolean
+  /** Nothing was ever logged: one example that fills the bar, instead of the list. */
+  firstLog?: boolean
   className?: string
 }
 
@@ -70,6 +73,7 @@ export function HomeLogBar({
   onLogged,
   onSaved,
   showExamples = true,
+  firstLog = false,
   className,
 }: HomeLogBarProps) {
   const t = useT()
@@ -77,6 +81,7 @@ export function HomeLogBar({
   const history = useHistoryActions()
   const { openPicker, notesInUse } = useMealPhoto()
   const noteHintId = useId()
+  const nowMinutes = useNowMinutes()
   const { foods: frequent, loading: frequentLoading } = useFrequentFoods(userId)
   const inputRef = useRef<HTMLInputElement>(null)
   const speechBaseRef = useRef('')
@@ -296,9 +301,10 @@ export function HomeLogBar({
   )
 
   const busy = pendingCount > 0
+  const example = t.dashboard.firstStep.example(nowMinutes)
 
   const iconButton =
-    'inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary max-[359px]:w-9'
+    'inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary active:bg-accent active:opacity-100 active:duration-0 max-[359px]:w-9'
 
   return (
     <section className={cn('flex flex-col gap-1', className)}>
@@ -384,7 +390,7 @@ export function HomeLogBar({
           userId={userId}
           foods={frequent}
           onLogged={onLogged}
-          className="max-md:order-first max-md:pb-1"
+          className="max-md:order-first max-md:pb-1 md:mt-1"
         />
       )}
 
@@ -425,7 +431,24 @@ export function HomeLogBar({
           <Loader2 size={13} className="animate-spin" />
           {t.logForm.quick.homeSubmitting}
         </p>
-      ) : frequent.length > 0 ? null : frequentLoading ? (
+      ) : frequent.length > 0 ? null : firstLog ? (
+        <div className="max-md:order-first max-md:pb-1 md:mt-1">
+          <button
+            type="button"
+            onClick={() => {
+              setDraft({ text: example })
+              inputRef.current?.focus()
+            }}
+            // Keeps its place, but must not replace what the user is typing.
+            className={cn(
+              'flex h-10 max-w-full items-center rounded-lg border border-border px-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary',
+              text && 'invisible'
+            )}
+          >
+            <span className="truncate">{t.dashboard.firstStep.tryExample(example)}</span>
+          </button>
+        </div>
+      ) : frequentLoading ? (
         // Holds the row until it is known what goes in it, so nothing moves under a finger.
         <div className="h-10 max-md:order-first max-md:h-11" aria-hidden />
       ) : showExamples ? (
@@ -435,7 +458,7 @@ export function HomeLogBar({
               key={food}
               type="button"
               onClick={() => submit(food)}
-              className="h-10 shrink-0 px-2 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground"
+              className="h-10 shrink-0 px-2 first:pl-0 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground"
             >
               {food}
             </button>
