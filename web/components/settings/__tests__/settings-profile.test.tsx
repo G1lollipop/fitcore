@@ -6,16 +6,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { SettingsSheet } from '../settings-sheet'
 
-const mocks = vi.hoisted(() => ({ push: vi.fn(), update: vi.fn(), toast: vi.fn() }))
+const mocks = vi.hoisted(() => ({ push: vi.fn(), update: vi.fn(), toast: vi.fn(), read: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }))
 vi.mock('@/app/actions/onboarding', () => ({
-  getUserSettings: async () => ({
-    gender: 'male',
-    age: 30,
-    height: 180,
-    weight: 80,
-    activity_level: 'moderate',
-  }),
+  getUserSettings: mocks.read,
 }))
 vi.mock('@/app/actions/settings', () => ({ updateUserSettings: mocks.update }))
 vi.mock('@/app/actions/demo', () => ({ getDemoStatus: async () => ({ isGuest: false }) }))
@@ -46,6 +40,30 @@ async function open() {
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.update.mockReset().mockResolvedValue({ success: true })
+  mocks.read.mockReset().mockResolvedValue({
+    gender: 'male',
+    age: 30,
+    height: 180,
+    weight: 80,
+    activity_level: 'moderate',
+  })
+})
+
+it('offers to read a profile that failed to load again, and keeps the rest of Settings', async () => {
+  mocks.read.mockRejectedValueOnce(new Error('no database'))
+  const user = userEvent.setup({ delay: null })
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <SettingsSheet open onOpenChange={vi.fn()} />
+    </QueryClientProvider>
+  )
+  expect(await screen.findByRole('alert')).toHaveTextContent(en.resilience.profileFailed)
+  expect(screen.queryByLabelText(text.weight)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: text.save })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: text.signOut })).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: en.common.tryAgain }))
+  expect(await screen.findByLabelText(text.weight)).toHaveValue(80)
 })
 
 describe('Reassess nutrition goals', () => {

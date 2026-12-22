@@ -15,6 +15,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ChoiceRow, Field } from '@/components/ui/field'
+import { LoadFailed } from '@/components/ui/load-failed'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { ToastAction } from '@/components/ui/toast'
@@ -84,7 +85,8 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   // render-time "adjust state on prop change" pattern (no effect). If the
   // cache is warm this seeds on the first open render
   // (no skeleton); otherwise it waits for the query to resolve.
-  if (open && !seeded && !isLoading) {
+  // `undefined`: the read failed, which is not the same as an empty profile.
+  if (open && !seeded && !isLoading && settings !== undefined) {
     const seed: FormState = settings
       ? {
           gender: (settings.gender as Gender) ?? 'male',
@@ -100,7 +102,8 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   }
   if (!open && seeded) setSeeded(false)
 
-  const loading = open && !seeded
+  const loadFailed = open && !seeded && !isLoading
+  const loading = open && !seeded && !loadFailed
 
   const set = useCallback(
     <K extends keyof FormState>(key: K, val: FormState[K]) =>
@@ -188,42 +191,51 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
               {/* ── Profile ── */}
               <section className="space-y-4">
                 <h3 className="text-lg font-extrabold">{t.settings.profileTitle}</h3>
-                <ChoiceRow<Gender>
-                  label={t.settings.gender}
-                  options={[
-                    { value: 'male', label: t.settings.male },
-                    { value: 'female', label: t.settings.female },
-                  ]}
-                  value={form.gender}
-                  onChange={(gender) => set('gender', gender)}
-                />
-                <div className="grid grid-cols-3 gap-3">
-                  {(['age', 'height', 'weight'] as const).map((key) => (
-                    <Field key={key} label={t.settings[key]}>
-                      <Input
-                        type="number"
-                        inputMode={key === 'age' ? 'numeric' : 'decimal'}
-                        step={key === 'age' ? 1 : 'any'}
-                        value={form[key]}
-                        onChange={(e) => set(key, e.target.value)}
-                        className="font-bold"
-                      />
+                {loadFailed ? (
+                  <LoadFailed
+                    message={t.resilience.profileFailed}
+                    onRetry={invalidateUserSettings}
+                  />
+                ) : (
+                  <>
+                    <ChoiceRow<Gender>
+                      label={t.settings.gender}
+                      options={[
+                        { value: 'male', label: t.settings.male },
+                        { value: 'female', label: t.settings.female },
+                      ]}
+                      value={form.gender}
+                      onChange={(gender) => set('gender', gender)}
+                    />
+                    <div className="grid grid-cols-3 gap-3">
+                      {(['age', 'height', 'weight'] as const).map((key) => (
+                        <Field key={key} label={t.settings[key]}>
+                          <Input
+                            type="number"
+                            inputMode={key === 'age' ? 'numeric' : 'decimal'}
+                            step={key === 'age' ? 1 : 'any'}
+                            value={form[key]}
+                            onChange={(e) => set(key, e.target.value)}
+                            className="font-bold"
+                          />
+                        </Field>
+                      ))}
+                    </div>
+                    <Field label={t.settings.activity}>
+                      <select
+                        value={form.activityLevel}
+                        onChange={(e) => set('activityLevel', e.target.value as Activity)}
+                        className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring md:h-10 md:text-sm"
+                      >
+                        {ACTIVITY_OPTIONS.map((a) => (
+                          <option key={a} value={a}>
+                            {t.settings.activityLevels[a]}
+                          </option>
+                        ))}
+                      </select>
                     </Field>
-                  ))}
-                </div>
-                <Field label={t.settings.activity}>
-                  <select
-                    value={form.activityLevel}
-                    onChange={(e) => set('activityLevel', e.target.value as Activity)}
-                    className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring md:h-10 md:text-sm"
-                  >
-                    {ACTIVITY_OPTIONS.map((a) => (
-                      <option key={a} value={a}>
-                        {t.settings.activityLevels[a]}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                  </>
+                )}
               </section>
 
               {/* ── Everything else, one line each ── */}
@@ -276,17 +288,19 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
               </div>
             </SheetBody>
 
-            <div className="flex shrink-0 border-t border-border px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-              <Button
-                type="button"
-                onClick={handleSave}
-                disabled={saving}
-                className="h-12 flex-1 text-base font-bold md:h-12"
-              >
-                {saving && <Loader2 className="animate-spin" />}
-                {saving ? t.settings.saving : t.settings.save}
-              </Button>
-            </div>
+            {!loadFailed && (
+              <div className="flex shrink-0 border-t border-border px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+                <Button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={saving}
+                  className="h-12 flex-1 text-base font-bold md:h-12"
+                >
+                  {saving && <Loader2 className="animate-spin" />}
+                  {saving ? t.settings.saving : t.settings.save}
+                </Button>
+              </div>
+            )}
           </>
         )}
       </SheetContent>

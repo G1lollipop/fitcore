@@ -255,11 +255,13 @@ export function DashboardClient({
           log={editing?.kind === 'food' ? editing.log : null}
           onClose={() => setEditing(null)}
           onSuccess={handleEdited}
+          onUnconfirmed={refreshToday}
         />
         <WorkoutLogEditDialog
           log={editing?.kind === 'workout' ? editing.log : null}
           onClose={() => setEditing(null)}
           onSuccess={handleEdited}
+          onUnconfirmed={refreshToday}
         />
       </TabPanel>
 
