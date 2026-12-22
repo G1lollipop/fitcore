@@ -132,6 +132,7 @@ it('shows an edit made from the Today list that was stored although its answer w
     </QueryClientProvider>
   )
   await user.click(screen.getAllByRole('button', { name: new RegExp(`^${en.nutrition.editAria('Rice bowl')}`) })[0]!)
+  await user.click(await screen.findByRole('button', { name: en.amounts.editNumbers }))
   const calories = await screen.findByLabelText(en.logForm.edit.calories)
   await user.clear(calories)
   await user.type(calories, '650')
@@ -159,6 +160,7 @@ describe("changing a meal in Today's meals", () => {
     const { user, recordCalories } = await openTodaysMeals()
 
     await user.click(screen.getByRole('button', { name: new RegExp(`^${en.nutrition.editAria('Rice bowl')}`) }))
+    await user.click(await screen.findByRole('button', { name: en.amounts.editNumbers }))
     const calories = await screen.findByLabelText(en.logForm.edit.calories)
     await user.clear(calories)
     await user.type(calories, '650')
@@ -166,5 +168,15 @@ describe("changing a meal in Today's meals", () => {
 
     await expectEaten('850')
     expect(recordCalories()).toEqual([650, 200])
+  })
+
+  it('updates the calorie line and the Record tab after an amount chosen by tap', async () => {
+    const { user, recordCalories } = await openTodaysMeals()
+    await user.click(screen.getByRole('button', { name: new RegExp(`^${en.nutrition.editAria('Rice bowl')}`) }))
+    await user.click(await screen.findByRole('button', { name: en.amounts.portionAria(1.5) }))
+    await user.click(screen.getByRole('button', { name: en.logForm.edit.save }))
+
+    await expectEaten('950')
+    expect(recordCalories()).toEqual([750, 200])
   })
 })

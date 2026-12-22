@@ -263,7 +263,8 @@ export function HomePlanSection({
           info={info}
           doneToday={doneToday}
           onExpand={() => setSheetOpen(true)}
-          onStartTraining={openTraining}
+          // The same workout is already going on: the banner above goes back to it.
+          onStartTraining={activeSession ? undefined : openTraining}
           startBlocked={startBlocked}
           // A running workout takes the row's place where there is no room for both.
           className={cn(draft && 'short-phone:hidden')}

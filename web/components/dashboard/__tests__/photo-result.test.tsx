@@ -127,7 +127,8 @@ const inPanel = () => within(panel()!)
 const todayPage = () => panel()?.parentElement ?? document.body
 const eaten = () => screen.getAllByTestId('calories-eaten')[0]!.textContent
 const row = (name: string) => inPanel().getByRole('button', { name: new RegExp(`^${name}`) })
-const portion = (n: number) => inPanel().getByRole('button', { name: text.portionAria(n) })
+const portionName = (n: number) => (n === 1 ? text.asInPhoto : en.amounts.portionAria(n))
+const portion = (n: number) => inPanel().getByRole('button', { name: portionName(n) })
 const marks = () => [...todayPage().querySelectorAll('mark')].map((mark) => mark.textContent)
 
 const bar = () => screen.getByLabelText<HTMLInputElement>(en.logForm.quick.homeTitle)
@@ -177,6 +178,7 @@ function hold(mock: ReturnType<typeof vi.fn>) {
 }
 /** In an open food editor. */
 async function editTo(user: ReturnType<typeof userEvent.setup>, field: string, value: string) {
+  await user.click(await screen.findByRole('button', { name: en.amounts.editNumbers }))
   const input = await screen.findByLabelText(field)
   await user.clear(input)
   await user.type(input, value)
@@ -358,15 +360,33 @@ describe('a meal photo on Today', () => {
     })
     await findPanel()
     expect(inPanel().getByText(`${text.fromLabel}. One bar`)).toBeInTheDocument()
-    expect(inPanel().getByText(text.wholeHint)).toBeInTheDocument()
+    expect(inPanel().getByText(en.amounts.howMuch)).toBeInTheDocument()
     await user.click(portion(0.5))
     await waitFor(() => expect(db.foods[0]!.calories).toBe(260))
+  })
+
+  it('drops the parts when the editor gives the entry an amount the parts had before', async () => {
+    const user = await logPhoto({
+      parts: [{ name: 'Bar', calories: 520, protein: 48, carbs: 52, fat: 12 }],
+    })
+    await findPanel()
+    await user.click(portion(0.5))
+    await user.click(portion(1))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(520))
+    await user.click(inPanel().getByRole('button', { name: /Edit Chicken and rice/ }))
+    const dialog = within(await screen.findByRole('dialog'))
+    await user.click(dialog.getByRole('button', { name: en.amounts.portionAria(0.5) }))
+    await user.click(dialog.getByRole('button', { name: en.logForm.edit.save }))
+    await waitFor(() => expect(eaten()).toBe('260 eaten'))
+    // They would say 1 portion, of an entry that is now half.
+    expect(inPanel().queryByRole('group')).not.toBeInTheDocument()
   })
 
   it('drops the parts once the entry was edited by hand', async () => {
     const user = await logPhoto()
     await findPanel()
     await user.click(inPanel().getByRole('button', { name: /Edit Chicken and rice/ }))
+    await user.click(await screen.findByRole('button', { name: en.amounts.editNumbers }))
     const calories = await screen.findByLabelText(en.logForm.edit.calories)
     await user.clear(calories)
     await user.type(calories, '600')
@@ -424,7 +444,7 @@ describe('a meal photo on Today', () => {
         b.textContent!.startsWith('Rice')
       )!
       fireEvent.click(riceRow)
-      fireEvent.click(document.querySelector(`[aria-label="${text.portionAria(0.5)}"]`)!)
+      fireEvent.click(document.querySelector(`[aria-label="${portionName(0.5)}"]`)!)
       await waitFor(() => expect(db.foods[0]).toMatchObject({ food_name: 'Lunch', calories: 403 }))
       await answer()
     })

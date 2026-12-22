@@ -198,6 +198,19 @@ export const en = {
   },
 
   /** Logging to an earlier day in Record, and the day and time of an entry. */
+  /** Correcting how much of a food was eaten, and what the camera can read. */
+  amounts: {
+    howMuch: 'How much did you have?',
+    portionOf: (name: string) => `Portion of ${name}`,
+    portionAria: (n: number) => `${n} portions`,
+    asWas: '1 portion, as it was',
+    /** Before the food's name, for screen readers. */
+    change: 'Change how much you had',
+    editNumbers: 'Edit name or numbers',
+    edit: 'Edit',
+    cameraHint: 'The camera reads meals and nutrition labels.',
+  },
+
   entryTime: {
     day: 'Day',
     time: 'Time',
@@ -395,10 +408,8 @@ export const en = {
       barNotEmptyDesc: 'Log or clear it first, then try again.',
       parts: 'What the AI saw',
       partHint: (foods: number) => `${foods} foods. Tap one to change how much you had.`,
-      wholeHint: 'How much did you have?',
-      portionOf: (name: string) => `Portion of ${name}`,
       portions: { 0.5: '½', 1: '1', 1.5: '1½', 2: '2' } as Record<number, string>,
-      portionAria: (n: number) => (n === 1 ? '1 portion, as in the photo' : `${n} portions`),
+      asInPhoto: '1 portion, as in the photo',
       remove: 'Remove',
       removeAria: (name: string) => `Remove ${name}`,
       putBack: 'Put back',

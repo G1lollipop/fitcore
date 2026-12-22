@@ -133,7 +133,7 @@ export function DayLine({ entries, goal, closed = false, moves = false, classNam
       aria-label={text.chartAria(n(result.total), n(goal), rest)}
       className={cn('flex flex-col', className)}
     >
-      <div className={cn('relative h-26 short-phone:h-21 md:h-44', margin)}>
+      <div className={cn('relative h-26 short-phone:h-20 md:h-44', margin)}>
         <svg
           viewBox="0 0 100 100"
           preserveAspectRatio="none"

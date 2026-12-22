@@ -1,9 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import type { DietLogItem } from '@/app/actions/types'
 import { EntryRow, type DayEntry } from '@/components/dashboard/entry-row'
-import { PhotoParts, usePhotoParts } from '@/components/dashboard/photo-parts'
+import { PhotoParts, reveal, useMealParts } from '@/components/dashboard/photo-parts'
 import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
+import { PortionPicker } from '@/components/log-form/portion-picker'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 import { useUndoLog } from '@/hooks/use-undo-log'
@@ -11,6 +13,7 @@ import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
 import { getTodayDate } from '@/lib/utils/date'
 import { markSentence } from '@/lib/utils/mark-sentence'
+import { pendingSave } from '@/lib/utils/pending-saves'
 
 interface QuickLogResultPanelProps {
   /** What the user typed. For a photo, the note sent with it, if any. */
@@ -35,8 +38,9 @@ interface QuickLogResultPanelProps {
 /**
  * What the AI made of the last Quick Log. The words it used are highlighted in
  * the user's own sentence when every entry can be found there; either way each
- * entry has a row whose estimated calories are highlighted until checked. A meal
- * photo is shown the same way, with the photo and its parts.
+ * entry has a row whose estimated calories are highlighted until checked, and each
+ * food can be scaled there. A meal photo is shown the same way, with the photo and
+ * its parts.
  */
 export function QuickLogResultPanel({
   sentence,
@@ -57,7 +61,16 @@ export function QuickLogResultPanel({
   const [note, setNote] = useState(photo?.caption)
 
   const meal = photo && entries[0]?.kind === 'food' ? entries[0].log : undefined
-  const photoParts = usePhotoParts(photo, meal, onChanged)
+  const photoParts = useMealParts(photo, meal, onChanged)
+
+  /** Of several typed foods, the one whose portions are showing. A single one always shows them. */
+  const [openId, setOpenId] = useState<string | null>(null)
+  const foods = entries.filter((entry) => entry.kind === 'food').length
+  const folds = (entry: DayEntry) => !photo && entry.kind === 'food' && foods > 1
+  const tap = (entry: DayEntry) => {
+    if (folds(entry)) setOpenId(openId === entry.log.id ? null : entry.log.id)
+    else onEdit(entry)
+  }
 
   const parts = markSentence(
     sentence,
@@ -77,7 +90,7 @@ export function QuickLogResultPanel({
   const undo = async () => {
     setUndoing(true)
     // Or a correction still being saved would find its entry gone.
-    await photoParts.settled()
+    await Promise.all(entries.map((entry) => pendingSave(entry.log.id)))
     const today = getTodayDate()
     const gone = await undoLog(entries, today)
     onChanged(gone ? today : undefined)
@@ -108,7 +121,7 @@ export function QuickLogResultPanel({
               // A shortcut for pointers; the row below is the accessible control.
               <mark
                 key={i}
-                onClick={() => onEdit(entry)}
+                onClick={() => tap(entry)}
                 className="cursor-pointer rounded-xs bg-mark box-decoration-clone px-1 py-0.5 text-mark-foreground"
               >
                 {part.text}
@@ -120,17 +133,36 @@ export function QuickLogResultPanel({
       )}
 
       {/* On phones, two entries and the top of a third before it scrolls. */}
-      <div className="-mx-2 overflow-y-auto overscroll-contain px-2 max-md:max-h-38">
-        {entries.map((entry) => (
-          <EntryRow
-            key={entry.log.id}
-            entry={entry}
-            marked={markedIds.has(entry.log.id)}
-            detailed
-            settle
-            onEdit={onEdit}
-          />
-        ))}
+      <div className="-mx-2 overflow-y-auto overscroll-contain px-2 max-md:max-h-44 short-phone:max-h-41">
+        {!photo && foods > 1 && (
+          <p className="border-t border-border pt-2 pb-1 text-[13px] text-muted-foreground">
+            {t.dashboard.photoResult.partHint(foods)}
+          </p>
+        )}
+        {entries.map((entry) => {
+          const marked = markedIds.has(entry.log.id)
+          return photo || entry.kind !== 'food' ? (
+            <EntryRow
+              key={entry.log.id}
+              entry={entry}
+              marked={marked}
+              detailed
+              settle
+              onEdit={onEdit}
+            />
+          ) : (
+            <TypedFood
+              key={entry.log.id}
+              log={entry.log}
+              marked={marked}
+              expanded={folds(entry) ? openId === entry.log.id : undefined}
+              disabled={undoing}
+              onTap={() => tap(entry)}
+              onEdit={() => onEdit(entry)}
+              onChanged={onChanged}
+            />
+          )
+        })}
       </div>
 
       {/* Scrolls on its own, so the total above stays in sight while a part changes. */}
@@ -160,6 +192,71 @@ export function QuickLogResultPanel({
         </Button>
       </div>
     </section>
+  )
+}
+
+/** A food from the typed line, with the portions a photographed meal has. */
+function TypedFood({
+  log,
+  marked,
+  expanded,
+  disabled,
+  onTap,
+  onEdit,
+  onChanged,
+}: {
+  log: DietLogItem
+  marked: boolean
+  /** Whether its portions show; `undefined` when they always do. */
+  expanded?: boolean
+  disabled: boolean
+  onTap: () => void
+  onEdit: () => void
+  onChanged: (patchedDate?: string) => void
+}) {
+  const t = useT()
+  const { portions, setPortion } = useMealParts(undefined, log, onChanged)
+  const picker = (
+    <PortionPicker
+      name={log.food_name}
+      value={portions[0]!}
+      onChange={(portion) => setPortion(0, portion)}
+      disabled={disabled}
+    />
+  )
+  return (
+    <div>
+      <EntryRow
+        entry={{ kind: 'food', log }}
+        marked={marked}
+        detailed
+        settle
+        actionLabel={expanded === undefined ? undefined : t.amounts.change}
+        expanded={expanded}
+        onEdit={onTap}
+      />
+      {expanded === undefined ? (
+        <div className="px-px pb-2.5">
+          <p className="pb-1.5 text-[13px] text-muted-foreground">{t.amounts.howMuch}</p>
+          {picker}
+        </div>
+      ) : (
+        expanded && (
+          <div ref={reveal} className="flex items-center gap-1.5 px-px pt-0.5 pb-2.5">
+            {picker}
+            <button
+              type="button"
+              disabled={disabled}
+              aria-label={t.nutrition.editAria(log.food_name)}
+              onClick={onEdit}
+              className="h-11 shrink-0 rounded-lg px-2 text-[13px] font-semibold underline underline-offset-4 transition-colors hover:bg-secondary"
+            >
+              {t.amounts.edit}
+            </button>
+          </div>
+        )
+      )}
+    </div>
   )
 }
 

@@ -5,17 +5,23 @@ import { useQueryClient } from '@tanstack/react-query'
 import { ChevronDown } from 'lucide-react'
 import type { DashboardData, DietLogItem } from '@/app/actions/types'
 import { updateDietLog } from '@/app/actions/updateDietLog'
-import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
+import { PortionPicker } from '@/components/log-form/portion-picker'
 import { useToast } from '@/hooks/use-toast'
 import { trackLoggingEvent } from '@/lib/analytics/logging-events'
 import { tError } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/provider'
-import { mealName, mealTotal, PORTIONS, scalePart, type Portion } from '@/lib/metrics/meal-parts'
+import {
+  mealName,
+  mealTotal,
+  scalePart,
+  type MealPart,
+  type Portion,
+} from '@/lib/metrics/meal-parts'
 import { DASHBOARD_KEY, useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
 import { cn } from '@/lib/utils'
 import { toLocalDateStr } from '@/lib/utils/date'
-import { pendingSave, trackSave } from '@/lib/utils/pending-saves'
+import { trackSave } from '@/lib/utils/pending-saves'
 import { NUTRITION_FIELDS, type Nutrition } from '@/lib/validation/nutrition-check'
 
 const sameNutrition = (a: Nutrition, b: Nutrition) =>
@@ -40,13 +46,36 @@ interface Version {
   row: DietLogItem
 }
 
+/** What the portions are of: the entry as it was before the first of them was changed. */
+interface Meal {
+  foodName: string
+  parts: MealPart[]
+}
+
+/** A typed food has no parts, so it is its own only one. */
+const wholeMeal = (log: DietLogItem): Meal => ({
+  foodName: log.food_name,
+  parts: [
+    {
+      name: log.food_name,
+      calories: log.calories,
+      protein: log.protein,
+      carbs: log.carbs,
+      fat: log.fat,
+    },
+  ],
+})
+
 /**
- * Corrects a photographed meal by its parts. The entry changes on screen at
- * once and is saved behind it; quick taps in a row end in one last save. If
- * that fails, the last saved values come back.
+ * Corrects how much of an entry was eaten: a photographed meal by its parts
+ * (`photo`), a typed food as a whole. The entry changes on screen at once and is
+ * saved behind it; quick taps in a row end in one last save. If that fails, the
+ * last saved values come back. Portions always count from the values the entry
+ * began with, so rounding never adds up. It stays unchecked: the estimate behind
+ * the portion is still the AI's.
  */
-export function usePhotoParts(
-  photo: PhotoResult | undefined,
+export function useMealParts(
+  photo: Meal | undefined,
   log: DietLogItem | undefined,
   /** See `onChanged` in the result panel. */
   onChanged: (patchedDate?: string) => void
@@ -56,12 +85,29 @@ export function usePhotoParts(
   const qc = useQueryClient()
   const { applyDietLog } = useDashboardActions()
   const history = useHistoryActions()
-  const parts = photo?.parts ?? []
+  const [meal, setMeal] = useState<Meal>(
+    () => photo ?? (log ? wholeMeal(log) : { foodName: '', parts: [] })
+  )
+  const { parts } = meal
   const [portions, setPortions] = useState<Portion[]>(() => parts.map(() => 1))
-  // Every total these portions have given the entry. The cache tells the page
-  // about a new total a moment after `portions` changed, so for that moment the
-  // entry still shows the one before.
+  // Every total these portions have given the entry since it was last at rest. The
+  // cache tells the page about a new total a moment after `portions` changed, so for
+  // that moment the entry still shows the one before.
   const [totals, setTotals] = useState<Nutrition[]>(() => [mealTotal(parts, portions)])
+  const [busy, setBusy] = useState(false)
+  const current = !!log && parts.length > 0 && totals.some((total) => sameNutrition(log, total))
+  // At rest only the present total counts. An earlier one can come back through the
+  // food editor, and then it is not what these portions say.
+  if (log && !busy && totals.length > 1 && sameNutrition(log, mealTotal(parts, portions))) {
+    setTotals([mealTotal(parts, portions)])
+  }
+  // A typed food that was edited by hand is measured from its new values.
+  if (!photo && log && !busy && !current) {
+    const edited = wholeMeal(log)
+    setMeal(edited)
+    setPortions([1])
+    setTotals([mealTotal(edited.parts, [1])])
+  }
   const wanted = useRef<Version | null>(null)
   const saving = useRef<Promise<void> | null>(null)
 
@@ -88,6 +134,7 @@ export function usePhotoParts(
           title: t.dashboard.photoResult.saveFailed,
           description: res ? tError(t, res.error) : t.dashboard.photoResult.saveFailedDesc,
         })
+        setBusy(false)
         onChanged()
         return
       }
@@ -95,16 +142,17 @@ export function usePhotoParts(
       if (now && wanted.current === target && sameRow(now, saved.row)) show(target.row)
       saved = target
     }
+    setBusy(false)
     trackLoggingEvent('FitCore Logging Correction', {
-      source: 'photo',
-      entry_point: 'meal_photo',
+      source: photo ? 'photo' : 'text',
+      entry_point: photo ? 'meal_photo' : 'quick_log_result',
       log_type: 'food',
     })
     onChanged(date)
   }
 
   const setPortion = (index: number, portion: Portion) => {
-    if (!photo || !log || portions[index] === portion) return
+    if (!log || portions[index] === portion) return
     const next = portions.map((old, i) => (i === index ? portion : old))
     // On a quick second tap `log` may still be the entry before the first one.
     const now = (saving.current && wanted.current?.row) || log
@@ -113,11 +161,12 @@ export function usePhotoParts(
       ...mealTotal(parts, next),
       // Follows the parts, unless the user has given the meal a name.
       food_name:
-        now.food_name === mealName(photo.foodName, parts, portions)
-          ? mealName(photo.foodName, parts, next)
+        now.food_name === mealName(meal.foodName, parts, portions)
+          ? mealName(meal.foodName, parts, next)
           : now.food_name,
     }
     const date = toLocalDateStr(new Date(log.logged_at))
+    setBusy(true)
     setPortions(next)
     setTotals((old) => [...old, mealTotal(parts, next)])
     applyDietLog(row)
@@ -133,17 +182,15 @@ export function usePhotoParts(
     portions,
     setPortion,
     /** False once the entry was edited by hand: the parts no longer describe it. */
-    current: !!log && parts.length > 0 && totals.some((total) => sameNutrition(log, total)),
-    /** Resolves when no change is still being saved. */
-    settled: () => (log ? pendingSave(log.id) : Promise.resolve()),
+    current,
   }
 }
 
 /** The list scrolls inside the panel, so what a tap opens may be below its edge. */
-const reveal = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'nearest' })
+export const reveal = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'nearest' })
 
 interface PhotoPartsProps extends Pick<
-  ReturnType<typeof usePhotoParts>,
+  ReturnType<typeof useMealParts>,
   'parts' | 'portions' | 'setPortion'
 > {
   /** The entry has not been checked yet, so neither have its parts. */
@@ -159,36 +206,19 @@ export function PhotoParts({ parts, portions, setPortion, marked, disabled }: Ph
   const canRemove = portions.filter((portion) => portion !== 0).length > 1
 
   const choices = (index: number) => (
-    <div
-      role="group"
-      aria-label={text.portionOf(parts[index]!.name)}
-      className="flex flex-1 gap-1.5"
-    >
-      {PORTIONS.map((portion) => (
-        <button
-          key={portion}
-          type="button"
-          disabled={disabled}
-          aria-pressed={portions[index] === portion}
-          aria-label={text.portionAria(portion)}
-          onClick={() => setPortion(index, portion)}
-          className={cn(
-            'h-11 min-w-11 flex-1 rounded-lg border bg-card text-[15px] transition-colors md:max-w-16',
-            portions[index] === portion
-              ? 'border-foreground font-bold text-foreground ring-1 ring-foreground'
-              : 'border-input text-muted-foreground hover:text-foreground'
-          )}
-        >
-          {text.portions[portion]}
-        </button>
-      ))}
-    </div>
+    <PortionPicker
+      name={parts[index]!.name}
+      value={portions[index]!}
+      onChange={(portion) => setPortion(index, portion)}
+      asWas={text.asInPhoto}
+      disabled={disabled}
+    />
   )
 
   if (parts.length === 1) {
     return (
       <div className="border-t border-border py-2">
-        <p className="pb-1.5 text-[13px] text-muted-foreground">{text.wholeHint}</p>
+        <p className="pb-1.5 text-[13px] text-muted-foreground">{t.amounts.howMuch}</p>
         {choices(0)}
       </div>
     )
