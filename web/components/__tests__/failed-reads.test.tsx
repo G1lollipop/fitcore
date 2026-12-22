@@ -1,10 +1,11 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionGlobalConfig } from 'framer-motion'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDashboardData } from '@/app/actions/dashboard'
+import { deleteDietLog } from '@/app/actions/logFood'
 import { DashboardClient } from '@/components/dashboard/dashboard-client'
 import { HistoryCenter } from '@/components/history/history-center'
 import { MealPhotoProvider } from '@/components/log-form/meal-photo-context'
@@ -42,6 +43,7 @@ vi.mock('@/lib/supabaseClient', () => ({
           return builder
         },
         order: () => builder,
+        limit: () => builder,
         eq: (column: string, value: unknown) => add((row) => row[column] === value),
         gte: (column: string, value: string) => add((row) => String(row[column]) >= value),
         lte: (column: string, value: string) => add((row) => String(row[column]) <= value),
@@ -133,7 +135,7 @@ afterEach(() => {
 })
 
 describe('Today', () => {
-  it.each(['food_logs', 'workout_logs', 'daily_stats'])(
+  it.each(['food_logs', 'workout_logs'])(
     'says it could not load, not that nothing was logged, when %s cannot be read',
     async (table) => {
       db.down.add(table)
@@ -153,6 +155,34 @@ describe('Today', () => {
       expect(screen.queryByText(en.common.loadFailed.today)).not.toBeInTheDocument()
     }
   )
+
+  it("shows today in full when only the week's totals cannot be read", async () => {
+    db.down.add('daily_stats')
+    await openToday()
+    expect(screen.getByRole('button', { name: /edit rice bowl/i })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent(en.common.loadFailed.today)
+    expect(screen.getByText(en.common.loadFailed.week)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['is out of date', [{ user_id: 'user-1', date: today, total_calories: 100, total_protein: 1, calories_burned: 9 }]],
+    ['has no row yet', []],
+  ])('totals the listed entries when the daily_stats cache %s', async (_how, rows) => {
+    db.tables.daily_stats = rows
+    db.tables.food_logs!.push(food('f3', 'Omelette'))
+    db.tables.workout_logs = [
+      { id: 'w1', user_id: 'user-1', date: today, workout_name: 'Run', sets: null, duration_minutes: 30, calories_burned: 300, logged_at: `${today}T19:00:00.000Z` },
+    ]
+    const data = (await getDashboardData())!
+    expect(data.today).toMatchObject({
+      total_calories: 1200, total_protein: 80, total_carbs: 120, total_fat: 40, calories_burned: 300, workout_duration: 30,
+    })
+    // The week's chart shows the same number for today.
+    expect(data.weeklyTrend!.days.find((day) => day.isToday)).toMatchObject({
+      kcalIntake: 1200, kcalBurn: 300, workoutMinutes: 30,
+    })
+    expect(data.weeklyTrend!.maxKcal).toBe(1200)
+  })
 
   it('still says "Nothing logged yet" for a day that is really empty', async () => {
     db.tables.food_logs = []
@@ -272,5 +302,162 @@ describe('Record', () => {
     await act(async () => void (await client.invalidateQueries({ queryKey: ['nutrition', 'range'] })))
     await waitFor(() => expect(screen.getByText(en.common.loadFailed.stale)).toBeInTheDocument())
     expect(screen.getByText('Rice bowl')).toBeInTheDocument()
+  })
+})
+
+describe('someone new', () => {
+  const text = en.dashboard.firstStep
+  const planLink = () => screen.queryByRole('button', { name: text.plan })
+  const example = () => screen.queryByRole('button', { name: /^Try “/ })
+  const bar = () => screen.getByRole('textbox', { name: en.logForm.quick.homeTitle })
+
+  beforeEach(() => {
+    db.tables.user_settings![0]!.workout_plans = null
+    db.tables.food_logs = []
+    db.tables.daily_stats = []
+  })
+
+  it('gets one example that fills the bar without sending, and the plan as a link', async () => {
+    const { user } = await openToday()
+    await user.click((await screen.findByRole('button', { name: /^Try “/ }))!)
+
+    expect(text.tryExample((bar() as HTMLInputElement).value)).toMatch(/^Try “.+”$/)
+    expect((bar() as HTMLInputElement).value).not.toBe('')
+    expect(bar()).toHaveFocus()
+    expect(quickLog).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: '2 eggs' })).not.toBeInTheDocument()
+    expect(buildPlan()).not.toBeInTheDocument()
+    // It says how to send it, also while the example is being changed.
+    expect(screen.getByText(text.send)).toBeInTheDocument()
+    expect(screen.queryByText(en.logForm.photo.note.hint)).not.toBeInTheDocument()
+    await user.type(bar(), ' and juice')
+    expect(screen.getByText(text.send)).toBeInTheDocument()
+    await user.clear(bar())
+    await user.type(bar(), 'soup')
+    expect(screen.getByText(en.logForm.photo.note.hint)).toBeInTheDocument()
+
+    await user.click(planLink()!)
+    expect(buildPlan()).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: en.plans.ai.title })).toHaveFocus()
+  })
+
+  it('gets the plan prompt back after the first log', async () => {
+    const { user } = await openToday()
+    expect(await screen.findByRole('button', { name: /^Try “/ })).toBeInTheDocument()
+    quickLog.mockImplementation(async () => {
+      db.tables.food_logs = [food('f9', 'Eggs')]
+      return {
+        success: true,
+        items: [{ kind: 'food', id: 'f9', name: 'Eggs', calories: 600, protein: 40, carbs: 60, fat: 20 }],
+      }
+    })
+    await user.type(bar(), 'eggs{Enter}')
+
+    await waitFor(() => expect(buildPlan()).toBeInTheDocument())
+    expect(planLink()).not.toBeInTheDocument()
+    expect(example()).not.toBeInTheDocument()
+  })
+
+  it.each(['food', 'workout'])('is not a user who logged %s earlier this week', async (kind) => {
+    const date = addDays(today, -3)
+    if (kind === 'food') db.tables.food_logs = [food('f2', 'Old soup', date)]
+    else
+      db.tables.workout_logs = [
+        { id: 'w1', user_id: 'user-1', date, workout_name: 'Run', duration_minutes: 30, calories_burned: 300, logged_at: `${date}T18:00:00.000Z` },
+      ]
+    await openToday()
+    await waitFor(() => expect(buildPlan()).toBeInTheDocument())
+    expect(example()).not.toBeInTheDocument()
+  })
+
+  it.each(['food_logs', 'workout_logs', 'daily_stats', 'targets', 'plan'])(
+    'is not a user whose %s could not be read',
+    async (table) => {
+      db.down.add(table)
+      await openToday()
+      await act(async () => {})
+      expect(example()).not.toBeInTheDocument()
+      expect(planLink()).not.toBeInTheDocument()
+    }
+  )
+
+  it.each(['food_logs', 'workout_logs'])(
+    'is not a user whose earlier days could not be read (%s)',
+    async (table) => {
+      const client = query()
+      const initial = await getDashboardData()
+      db.down.add(table)
+      wrap(client, <DashboardClient userId="user-1" userName="Sam" initialDashboardData={initial} />)
+      await waitFor(() => expect(buildPlan()).toBeInTheDocument())
+      expect(example()).not.toBeInTheDocument()
+      // An ordinary empty day, as before.
+      expect(screen.getByRole('button', { name: '2 eggs' })).toBeInTheDocument()
+    }
+  )
+
+  describe('the plan box, once shown,', () => {
+    const goal = () => screen.getByRole('textbox', { name: en.plans.ai.title })
+
+    it('keeps its text when a failed week is read after all', async () => {
+      const client = query()
+      const initial = await getDashboardData()
+      db.down.add('food_logs')
+      wrap(client, <DashboardClient userId="user-1" userName="Sam" initialDashboardData={initial} />)
+      await waitFor(() => expect(buildPlan()).toBeInTheDocument())
+      const user = userEvent.setup({ delay: null })
+      await user.type(goal(), 'build muscle')
+
+      db.down.clear()
+      await act(async () => void (await client.refetchQueries({ queryKey: ['nutrition', 'range'] })))
+      expect(await screen.findByRole('button', { name: /^Try “/ })).toBeInTheDocument()
+      expect(goal()).toHaveValue('build muscle')
+      expect(planLink()).not.toBeInTheDocument()
+    })
+
+    it('keeps its text when the first log is removed again', async () => {
+      const { user } = await openToday()
+      await screen.findByRole('button', { name: /^Try “/ })
+      quickLog.mockImplementation(async () => {
+        db.tables.food_logs = [food('f9', 'Eggs')]
+        return {
+          success: true,
+          items: [{ kind: 'food', id: 'f9', name: 'Eggs', calories: 600, protein: 40, carbs: 60, fat: 20 }],
+        }
+      })
+      vi.mocked(deleteDietLog).mockImplementation(async () => {
+        db.tables.food_logs = []
+        return { success: true }
+      })
+      await user.type(bar(), 'eggs{Enter}')
+      await waitFor(() => expect(buildPlan()).toBeInTheDocument())
+      await user.type(goal(), 'build muscle')
+
+      await user.click(await screen.findByRole('button', { name: en.dashboard.result.undo }))
+      expect(await screen.findByRole('button', { name: /^Try “/ })).toBeInTheDocument()
+      expect(goal()).toHaveValue('build muscle')
+      expect(planLink()).not.toBeInTheDocument()
+    })
+  })
+
+  it('is not a user who is offline before the week was read', async () => {
+    const initial = await getDashboardData()
+    onlineManager.setOnline(false)
+    try {
+      wrap(query(), <DashboardClient userId="user-1" userName="Sam" initialDashboardData={initial} />)
+      await waitFor(() => expect(buildPlan()).toBeInTheDocument())
+      expect(planLink()).not.toBeInTheDocument()
+      expect(example()).not.toBeInTheDocument()
+    } finally {
+      onlineManager.setOnline(true)
+    }
+  })
+})
+
+describe('the example for someone new', () => {
+  it('fits the time of day, as the headline does', () => {
+    const at = en.dashboard.firstStep.example
+    expect(at(8 * 60)).toMatch(/eggs/)
+    expect(at(13 * 60)).toMatch(/sandwich/)
+    expect(at(19 * 60)).toMatch(/salmon/i)
   })
 })

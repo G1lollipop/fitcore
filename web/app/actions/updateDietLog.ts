@@ -11,10 +11,8 @@ import type { DietLogItem } from './types';
  * Replaces an existing `food_logs` row's nutrition values in place, then
  * recomputes the daily_stats aggregate cache for that row's date.
  *
- * Backs the meal-photo "Adjust" path: a high-confidence parse auto-saves, then
- * the success toast offers an "Adjust" action that re-opens the review dialog.
- * Saving from that dialog calls updateDietLog so the entry is replaced in
- * place rather than producing a duplicate row.
+ * Used by the food editor (Today, "Today's meals", Record) and by the portion
+ * buttons of a meal photo's result.
  */
 export async function updateDietLog(
   originalId: string,

@@ -6,9 +6,11 @@ import type { CurrentPlan, DashboardData, TodayWorkoutInfo } from '@/app/actions
 import { en } from '@/lib/i18n/dictionaries/en'
 import type { PlanPreviewPayload, PlanStructure } from '@/lib/plans/types'
 import { useDashboardData } from '@/lib/queries/dashboard'
+import { getTodayDate } from '@/lib/utils/date'
 import { HomePlanSection } from '../home-plan-section'
 
-const { previewWorkoutPlan, confirmWorkoutPlan, updatePlanStructure, getDashboardData, toast } = vi.hoisted(() => ({
+const { deletePlan, previewWorkoutPlan, confirmWorkoutPlan, updatePlanStructure, getDashboardData, toast } = vi.hoisted(() => ({
+  deletePlan: vi.fn(),
   updatePlanStructure: vi.fn(),
   previewWorkoutPlan: vi.fn(),
   confirmWorkoutPlan: vi.fn(),
@@ -22,7 +24,7 @@ vi.mock('@/app/actions/generatePlan', () => ({
   generateWorkoutPlan: vi.fn(),
 }))
 vi.mock('@/app/actions/plans', () => ({
-  deletePlan: vi.fn(),
+  deletePlan,
   updatePlanStructure,
   createCustomPlan: vi.fn(),
   setCurrentPlan: vi.fn(),
@@ -56,7 +58,7 @@ const info: TodayWorkoutInfo = {
 let current: CurrentPlan
 
 const dashboard = (): DashboardData => ({
-  date: '2026-07-08',
+  date: getTodayDate(),
   goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
   today: {
     total_calories: 0,
@@ -87,9 +89,15 @@ function Home({ initial }: { initial: DashboardData }) {
 const sheet = () => screen.getByRole('dialog')
 const button = (name: string) => within(sheet()).getByRole('button', { name })
 
-/** The sheet lists this exercise on all seven days. */
+/** The sheet lists this exercise on the lines of all seven days. */
 const expectWeekOf = (exercise: string) =>
-  waitFor(() => expect(within(sheet()).getAllByText(exercise)).toHaveLength(7))
+  waitFor(() =>
+    expect(
+      within(sheet())
+        .getAllByRole('button', { name: /^Edit / })
+        .filter((line) => within(line).queryByText(exercise))
+    ).toHaveLength(7)
+  )
 
 const expectClosed = () =>
   waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -217,6 +225,44 @@ describe('adjusting the plan with AI', () => {
     expect(confirmWorkoutPlan.mock.calls[1]).toEqual(confirmWorkoutPlan.mock.calls[0])
   })
 
+  it('says when the applied plan is not active yet, and applies the same one again', async () => {
+    previewWorkoutPlan.mockResolvedValue({ success: true, data: { ...weekOf('New plan', 'Squat'), id: 'preview-1' } })
+    confirmWorkoutPlan.mockResolvedValueOnce({ success: false, error: 'PLAN_NOT_ACTIVE' })
+    const { user, adjust } = await openSheet()
+    await adjust('more legs')
+    await expectWeekOf('Squat')
+    await user.click(button(text.applyPlan))
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        variant: 'destructive',
+        title: en.resilience.planInactiveTitle,
+        description: en.resilience.planInactiveDesc,
+      })
+    )
+    expect(toast).not.toHaveBeenCalledWith({ title: text.applied })
+
+    await user.click(button(text.applyPlan))
+    await expectClosed()
+    expect(confirmWorkoutPlan.mock.calls.map(([plan]) => plan.id)).toEqual(['preview-1', 'preview-1'])
+  })
+
+  it('still shows what changed after the answer to applying was lost', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    previewWorkoutPlan.mockResolvedValue({ success: true, data: weekOf('New plan', 'Squat') })
+    confirmWorkoutPlan.mockImplementationOnce(async (plan: PlanPreviewPayload) => {
+      current = { id: 'plan-2', name: plan.name, description: null, structure: { days: plan.days } }
+      throw new TypeError('Failed to fetch')
+    })
+    const { user, adjust } = await openSheet()
+    await adjust('more legs')
+    await expectWeekOf('Squat')
+    await user.click(button(text.applyPlan))
+    await waitFor(() => expect(getDashboardData).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(button(text.applyPlan)).toBeEnabled())
+    expect(within(sheet()).getByText(en.planAdjust.summary(7))).toBeInTheDocument()
+    vi.mocked(console.error).mockRestore()
+  })
+
   it('returns to the current plan on Discard, and can then be closed', async () => {
     previewWorkoutPlan.mockResolvedValue({ success: true, data: weekOf('My plan', 'Squat') })
     const { user, adjust } = await openSheet()
@@ -248,6 +294,55 @@ describe('adjusting the plan with AI', () => {
     await expectWeekOf('Row')
     expect(button(text.save)).toBeInTheDocument()
     expect(confirmWorkoutPlan).not.toHaveBeenCalled()
+  })
+})
+
+describe('without an answer from the server', () => {
+  const lost = () => Promise.reject(new TypeError('Failed to fetch'))
+  const said = (title: string) =>
+    waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({ variant: 'destructive', title, description: en.errors.NO_ANSWER })
+    )
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.stubGlobal('confirm', () => true)
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.mocked(console.error).mockRestore()
+  })
+
+  it('unlocks the sheet after a delete, and reads whether the plan is still there', async () => {
+    deletePlan.mockImplementationOnce(lost)
+    const { user } = await openSheet()
+    await user.click(button(text.deletePlan))
+    await said(en.plans.list.deleteFailed)
+    expect(button(text.deletePlan)).toBeEnabled()
+    await waitFor(() => expect(getDashboardData).toHaveBeenCalledTimes(1))
+  })
+
+  it('keeps an adjusted plan that could not be applied', async () => {
+    previewWorkoutPlan.mockResolvedValue({ success: true, data: weekOf('New plan', 'Squat') })
+    confirmWorkoutPlan.mockImplementationOnce(lost)
+    const { user, adjust } = await openSheet()
+    await adjust('more legs')
+    await expectWeekOf('Squat')
+    await user.click(button(text.applyPlan))
+    await said(text.applyFailed)
+    expect(button(text.applyPlan)).toBeEnabled()
+    await expectWeekOf('Squat')
+    await waitFor(() => expect(getDashboardData).toHaveBeenCalledTimes(1))
+  })
+
+  it('keeps hand edits that could not be saved', async () => {
+    updatePlanStructure.mockImplementationOnce(lost)
+    const { user } = await openSheet()
+    await user.click(button(text.editDayAria('Day 1')))
+    await user.type(within(sheet()).getByLabelText(text.exerciseName), 'er')
+    await user.click(button(text.save))
+    await said(text.saveFailed)
+    expect(button(text.save)).toBeEnabled()
+    expect(within(sheet()).getByLabelText(text.exerciseName)).toHaveValue('Rower')
   })
 })
 

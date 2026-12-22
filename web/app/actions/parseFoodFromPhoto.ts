@@ -6,19 +6,23 @@ import { authedUserId } from '@/lib/auth/require-user';
 import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import { failoverReason } from '@/lib/ai/model';
 import { ActionError } from '@/lib/errors';
+import { readMealParts, type MealPart } from '@/lib/metrics/meal-parts';
+import { checkNutrition, type NutritionProblem } from '@/lib/validation/nutrition-check';
 import type { DietLogItem } from './types';
 
 /**
- * Parsed photo result. Adds confidence + notes on top of DietLogItem so the
- * UI can warn on low-confidence predictions and surface model caveats
- * (e.g. "can't tell the cooking method") to the user before they confirm.
- *
- * confidence + notes are NOT persisted to daily_stats — they're transient,
- * for the preview/edit step only.
+ * Parsed photo result: one entry, plus what the UI needs to have it checked.
+ * The extra fields are never stored.
  */
 export type ParsedMealPhoto = DietLogItem & {
   confidence: number;
   notes?: string;
+  /** The foods in the photo, adding up to the entry. Always at least one: the whole meal. */
+  parts: MealPart[];
+  /** The values were read from a printed nutrition label. */
+  fromLabel: boolean;
+  /** Not empty: the numbers are not believable, so the user has to check them before a save. */
+  problems: NutritionProblem[];
 };
 
 const PROMPT = `You are a professional nutritionist assistant. Analyze this food photo and estimate its nutritional content.
@@ -31,7 +35,9 @@ Return JSON only, matching the schema below (no markdown code block):
   "carbs": number,
   "fat": number,
   "confidence": number,
-  "notes": string
+  "notes": string,
+  "from_label": boolean,
+  "parts": [{ "name": string, "calories": number, "protein": number, "carbs": number, "fat": number }]
 }
 
 Field notes:
@@ -40,10 +46,17 @@ Field notes:
 - protein / carbs / fat: grams, integer
 - confidence: 0.0 - 1.0, your confidence in the estimate. Below 0.5 means it's hard to tell (unclear portion or preparation).
 - notes: a short note, may be an empty string. e.g. "small portion" or "can't tell the sugar content"
+- from_label: true only if a nutrition label in the photo is readable. Then use its printed values for the amount eaten (one serving unless stated otherwise) instead of estimating, and say in notes which amount you used.
+- parts: each separate food in the photo with its share of the totals above; together they add up to those totals
 
 If there is no recognizable food in the photo, return:
 {"food_name":"","calories":0,"protein":0,"carbs":0,"fat":0,"confidence":0,"notes":"No food detected"}`;
 
+/** A separate part of the request, so the caption never changes the instructions themselves. */
+const captionPrompt = (caption: string) =>
+  `The user added this note about what they ate: ${JSON.stringify(caption)}. Follow it where it says what the food is or how much of it was eaten.`;
+
+const MAX_CAPTION_LENGTH = 500;
 const MAX_BYTES = 8 * 1024 * 1024; // 8 MB upper bound — client should compress first
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
 
@@ -71,6 +84,10 @@ export async function parseFoodFromPhoto(
     return { success: false, error: `Unsupported image format: ${mimeType}` };
   }
 
+  const rawCaption = formData.get('caption');
+  const caption =
+    typeof rawCaption === 'string' ? rawCaption.trim().slice(0, MAX_CAPTION_LENGTH) : '';
+
   const refusal = await chargeGuestAiCredit(a.userId, a.isGuest);
   if (refusal) {
     return { success: false, error: refusal };
@@ -83,6 +100,7 @@ export async function parseFoodFromPhoto(
   try {
     const result = await generateVisionJson([
       PROMPT,
+      ...(caption ? [captionPrompt(caption)] : []),
       { inlineData: { data: base64, mimeType } },
     ]);
     raw = result.text;
@@ -108,34 +126,48 @@ export async function parseFoodFromPhoto(
     return { success: false, error: 'Recognition returned an empty result' };
   }
 
-  let parsed: Record<string, unknown>;
+  let parsed: Record<string, unknown> | null = null;
   try {
-    parsed = JSON.parse(raw);
+    const reply: unknown = JSON.parse(raw);
+    if (typeof reply === 'object' && !Array.isArray(reply)) {
+      parsed = reply as Record<string, unknown> | null;
+    }
   } catch {
+    // Reported below, with JSON that is not an object.
+  }
+  if (!parsed) {
     // Should not happen — generationConfig.responseMimeType pins JSON output —
-    // but be defensive in case Gemini returns prose anyway.
-    console.error('[parseFoodFromPhoto] non-JSON response:', raw.slice(0, 300));
+    // but be defensive in case Gemini returns something else anyway.
+    console.error('[parseFoodFromPhoto] unexpected response:', raw.slice(0, 300));
     return { success: false, error: 'Unexpected recognition result format; please retry' };
   }
 
-  const num = (k: string) => Math.max(0, Math.round(Number(parsed[k]) || 0));
+  const name = typeof parsed.food_name === 'string' ? parsed.food_name.trim().slice(0, 200) : '';
+  const notes = typeof parsed.notes === 'string' ? parsed.notes.trim() : '';
+  // Anything but a number from 0 to 1 says nothing about how sure the model is.
+  const confidence =
+    typeof parsed.confidence === 'number' && parsed.confidence >= 0 && parsed.confidence <= 1
+      ? parsed.confidence
+      : 0;
+  const { values, problems } = checkNutrition(parsed);
+
+  // A named food whose numbers are unusable is still worth reviewing.
+  if (values.calories === 0 && (!name || (confidence === 0 && problems.length === 0))) {
+    return { success: false, error: notes || 'No food detected; please try a clearer photo' };
+  }
+
+  const foodName = name || 'Unrecognized food';
   const data: ParsedMealPhoto = {
     id: randomUUID(),
-    food_name: typeof parsed.food_name === 'string' && parsed.food_name.trim()
-      ? parsed.food_name.trim()
-      : 'Unrecognized food',
-    calories: num('calories'),
-    protein: num('protein'),
-    carbs: num('carbs'),
-    fat: num('fat'),
+    food_name: foodName,
+    ...values,
     logged_at: new Date().toISOString(),
-    confidence: Math.max(0, Math.min(1, Number(parsed.confidence) || 0)),
-    notes: typeof parsed.notes === 'string' && parsed.notes.trim() ? parsed.notes.trim() : undefined,
+    confidence,
+    notes: notes || undefined,
+    parts: readMealParts(parsed.parts, foodName, values),
+    fromLabel: parsed.from_label === true,
+    problems,
   };
-
-  if (data.confidence === 0 && data.calories === 0) {
-    return { success: false, error: data.notes || 'No food detected; please try a clearer photo' };
-  }
 
   return { success: true, data };
 }

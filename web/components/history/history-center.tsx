@@ -6,25 +6,22 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { LoadFailed } from '@/components/ui/load-failed'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useT } from '@/lib/i18n/provider'
-import { addDays, formatCalendarDate, getTodayDate, isDateStr, minutesOfDay } from '@/lib/utils/date'
+import { addDays, formatCalendarDate, isDateStr, minutesOfDay } from '@/lib/utils/date'
 import { DayLine } from '@/components/dashboard/day-line'
 import { TodayMetrics } from '@/components/dashboard/today-metrics'
+import { useAppDay } from '@/hooks/use-app-day'
 import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { dayHeadline, pastDayHeadline } from '@/lib/metrics/day-headline'
-import type { NutritionGoals } from '@/lib/metrics/goals'
 import { readNutritionRange, readWorkoutRange, recordWeekNutrition } from '@/lib/queries/history-reads'
 import type { DayChange } from '@/lib/queries/log-changes'
+import { isOutOfDate, isUnread } from '@/lib/queries/read-state'
 import { sumMacros } from '@/lib/metrics/macros'
 import { buildWeek } from '@/lib/metrics/week'
 import { cn } from '@/lib/utils'
 import { DayTimeline } from './day-timeline'
-import { TrendCharts } from './trend-charts'
+import { TrendsSheet } from './trends-sheet'
 import { WeekList, WeekStrip } from './week-strip'
-
-/** For targets that could not be read: the charts then draw no goal. */
-const NO_GOALS: NutritionGoals = { calories: 0, protein: 0, carbs: 0, fat: 0 }
 
 interface HistoryCenterProps {
   userId?: string
@@ -43,8 +40,14 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
   // `YYYY-MM-DD` string. Not a `Date`: stepping a `Date` by a day, or building
   // one from the picker's value, follows the browser's zone and can land on a
   // different day than the one the logs are stored under.
-  const todayStr = getTodayDate()
+  const todayStr = useAppDay()
   const [selectedStr, setSelectedStr] = useState(todayStr)
+  // A new day began: follow it if today was open, and stay on a day picked before it.
+  const [lastToday, setLastToday] = useState(todayStr)
+  if (todayStr !== lastToday) {
+    setLastToday(todayStr)
+    if (selectedStr === lastToday) setSelectedStr(todayStr)
+  }
   const [trendsOpen, setTrendsOpen] = useState(false)
 
   const isToday = selectedStr === todayStr
@@ -101,11 +104,12 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
   const workoutSource = outsideWeek ? dayWorkoutQuery : workoutQuery
   const dietData = foodSource.data?.[selectedStr]
   const workoutLogs = workoutSource.data?.[selectedStr]
-  const loading = foodSource.isPending || workoutSource.isPending
+  const unread = isUnread(foodSource) || isUnread(workoutSource)
+  const loading = !unread && (foodSource.isPending || workoutSource.isPending)
   // A failed read has no day at all; a day without entries is there, empty.
   const failed = !loading && (!dietData || !workoutLogs)
   // Read before, but not again just now.
-  const stale = foodSource.isError || workoutSource.isError
+  const stale = isOutOfDate(foodSource) || isOutOfDate(workoutSource)
   const problem = stale
     ? t.common.loadFailed.stale
     : dietData && !dietData.goals
@@ -135,9 +139,7 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
     () => buildWeek(todayStr, nutritionQuery.data, workoutQuery.data),
     [todayStr, nutritionQuery.data, workoutQuery.data]
   )
-  const weekGoals = nutritionQuery.data?.[todayStr]?.goals ?? NO_GOALS
-  const weekFailed =
-    (nutritionQuery.isError && !nutritionQuery.data) || (workoutQuery.isError && !workoutQuery.data)
+  const weekFailed = isUnread(nutritionQuery) || isUnread(workoutQuery)
   const weekNotice = weekFailed && (
     <LoadFailed
       message={t.common.loadFailed.week}
@@ -149,8 +151,9 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
   )
   const strip = {
     week,
-    unread: weekFailed,
-    goal: weekGoals.calories,
+    // Nor are they known to be while they are still being read.
+    unread: !nutritionQuery.data || !workoutQuery.data,
+    goal: nutritionQuery.data?.[todayStr]?.goals?.calories ?? 0,
     selected: selectedStr,
     onSelect: setSelectedStr,
   }
@@ -248,7 +251,7 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
               <LoadFailed
                 message={problem}
                 onRetry={readDayAgain}
-                retrying={foodSource.isFetching || workoutSource.isFetching}
+                retrying={[foodSource, workoutSource].some((q) => q.isFetching && !q.isPaused)}
                 className="mt-3 shrink-0"
               />
             )}
@@ -300,17 +303,14 @@ export function HistoryCenter({ userId, onDayChanged, markedIds, onChecked }: Hi
         <WeekList {...strip} className="mt-2 border-b border-border" />
       </aside>
 
-      {/* Trend charts sheet */}
-      <Sheet open={trendsOpen} onOpenChange={setTrendsOpen}>
-        <SheetContent side="bottom" className="h-[85dvh] rounded-t-2xl p-0">
-          <SheetHeader className="border-b border-border px-5 py-4">
-            <SheetTitle className="font-display text-xl font-extrabold">{t.history.last7Days}</SheetTitle>
-          </SheetHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-            {weekNotice || <TrendCharts week={week} goals={weekGoals} />}
-          </div>
-        </SheetContent>
-      </Sheet>
+      <TrendsSheet
+        open={trendsOpen}
+        onOpenChange={setTrendsOpen}
+        userId={userId}
+        today={todayStr}
+        food={nutritionQuery}
+        workouts={workoutQuery}
+      />
     </div>
   )
 }

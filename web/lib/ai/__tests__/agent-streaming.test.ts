@@ -47,10 +47,9 @@ beforeEach(() => {
   for (const key of Object.keys(streamCalls)) delete streamCalls[key]
   answerPrompts.length = 0
   rag.mockReset()
-  rag.mockResolvedValue({
-    chunks: [{ title: 'ISSN creatine', snippet: '3–5 g a day' }],
-    citations: [{ title: 'ISSN creatine', source: 'issn.txt', snippet: '3–5 g a day' }],
-  })
+  rag.mockResolvedValue([
+    { text: '3–5 g a day', citation: { title: 'ISSN creatine', source: 'issn.txt', snippet: '3–5 g a day' } },
+  ])
   planRateLimited = []
   planSearch = null
   asked.length = 0
@@ -113,7 +112,6 @@ function ask(signal?: AbortSignal) {
   const tokens: string[] = []
   const result = runAgent({
     message: 'How much protein should I eat?',
-    sessionId: 'session-1',
     userContext: {} as UserContextPayload,
     conversationHistory: [],
     onToken: (token) => tokens.push(token),
@@ -296,7 +294,7 @@ describe('coach answer streaming', () => {
 
   it('numbers overlapping sources from two searches by their place in the citation list', async () => {
     const doc = (name: string, id?: string) => ({ id, title: name, source: `${name}.txt`, snippet: `${name} text` })
-    const found = (...docs: ReturnType<typeof doc>[]) => ({ chunks: docs, citations: docs })
+    const found = (...docs: ReturnType<typeof doc>[]) => docs.map((d) => ({ text: d.snippet, citation: d }))
     // First search (planner): A B C. Second search (answer step): C D A E,
     // where A comes back with an id the first result lacked → matched by text.
     planSearch = 'creatine'

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import { AppShell } from '@/components/layout/app-shell'
 import { TodayOverview } from '@/components/dashboard/today-overview'
@@ -10,17 +10,22 @@ import { CoachAskBar } from '@/components/dashboard/coach-ask-bar'
 import { HomeLogBar } from '@/components/dashboard/home-log-bar'
 import { TodayHeadline } from '@/components/dashboard/today-headline'
 import { QuickLogResultPanel } from '@/components/dashboard/quick-log-result'
+import { useDeleteEntry } from '@/hooks/use-delete-entry'
 import type { DayEntry } from '@/components/dashboard/entry-row'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'
+import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
 import { HistoryCenter } from '@/components/history/history-center'
 import { LoadFailed } from '@/components/ui/load-failed'
-import { useDashboardData } from '@/lib/queries/dashboard'
+import { useDashboardActions, useDashboardData } from '@/lib/queries/dashboard'
+import { useHistoryActions } from '@/lib/queries/history'
+import { useEarlierLogs } from '@/lib/queries/earlier-logs'
 import { useLogChanges } from '@/lib/queries/log-changes'
-import type { DashboardData } from '@/app/actions/types'
+import type { DashboardData, DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
+import { getTodayDate } from '@/lib/utils/date'
 
 /**
  * AI chat is opened on demand — defer its bundle until after first paint.
@@ -34,9 +39,9 @@ const AIChatWidget = dynamic(
 
 /**
  * Meal-photo upload — opened from the camera button in the home Quick Log bar;
- * runs Gemini vision to estimate macros and saves to today's diet log after the
- * user confirms. Lazy because the dialog + image-compress code is only needed
- * once a photo is picked.
+ * runs Gemini vision to estimate macros and saves to today's diet log, asking
+ * first when the estimate is doubtful. Lazy because the dialog + image-compress
+ * code is only needed once a photo is picked.
  */
 const MealPhotoUpload = dynamic(
   () => import('@/components/log-form/meal-photo-upload').then((m) => m.MealPhotoUpload),
@@ -72,23 +77,57 @@ export function DashboardClient({
     isError,
     isFetching: retrying,
     refetch,
-  } = useDashboardData(initialDashboardData)
-  const { refreshToday, handleLogged, handleDayChanged, handleTargetsSaved } = useLogChanges()
+  } = useDashboardData(initialDashboardData, userId)
+  const { refreshToday, showEditedFood, handleLogged, handleDayChanged, handleTargetsSaved } = useLogChanges()
 
   const displayName = userName || t.greeting.defaultUserName
 
-  // The last Quick Log, shown for checking, and every entry the AI estimated
-  // this session that has not been checked. Neither is stored: after a reload
+  const { applyDietLog } = useDashboardActions()
+  const { addPendingFood } = useHistoryActions()
+
+  // The last Quick Log or meal photo, shown for checking, and every entry the AI
+  // estimated this session that has not been checked. Neither is stored: after a reload
   // the entries are ordinary ones.
-  const [lastLog, setLastLog] = useState<{ sentence: string; ids: string[] } | null>(null)
+  const [lastLog, setLastLog] = useState<{
+    sentence: string
+    ids: string[]
+    photo?: PhotoResult
+  } | null>(null)
   const [markedIds, setMarkedIds] = useState<ReadonlySet<string>>(new Set())
   const [editing, setEditing] = useState<DayEntry | null>(null)
+  const { deleteEntry, confirmDialog } = useDeleteEntry(userId)
+  // The mark stays on a deleted entry's id, so that Undo brings it back unchecked.
+  const deleteEditing = () => {
+    if (editing && dashboardData) deleteEntry(editing, dashboardData.date, () => setEditing(null))
+  }
 
   const handleQuickLogSaved = useCallback((sentence: string, items: QuickLogResult[]) => {
     const ids = items.map((item) => item.id)
     setLastLog({ sentence, ids })
     setMarkedIds((prev) => new Set([...prev, ...ids]))
   }, [])
+
+  const shownDate = dashboardData?.today ? dashboardData.date : null
+  const onToday = activeNav === 'dashboard'
+  const handlePhotoSaved = useCallback(
+    (log: DietLogItem, photo?: PhotoResult) => {
+      const date = getTodayDate()
+      if (shownDate === date) applyDietLog(log)
+      addPendingFood(date, log)
+      handleLogged(date)
+      if (!photo) return false
+      setLastLog({ sentence: photo.caption, ids: [log.id], photo })
+      setMarkedIds((prev) => new Set([...prev, log.id]))
+      return onToday && shownDate === date
+    },
+    [shownDate, onToday, applyDietLog, addPendingFood, handleLogged]
+  )
+
+  // The panel's photo lives as long as the panel's content.
+  const previewUrl = lastLog?.photo?.previewUrl
+  useEffect(() => {
+    if (previewUrl) return () => URL.revokeObjectURL(previewUrl)
+  }, [previewUrl])
 
   const unmark = useCallback((ids: string[]) => {
     setMarkedIds((prev) => new Set([...prev].filter((id) => !ids.includes(id))))
@@ -126,8 +165,23 @@ export function DashboardClient({
   )
   const entryCount = (today?.diet_logs.length ?? 0) + (today?.workout_logs.length ?? 0)
 
-  const handleEdited = () => {
-    if (editing) unmark([editing.log.id])
+  // Someone new: no plan and nothing logged, now or in the week before. The log
+  // bar then leads. A read that failed is not an empty one, so it never counts.
+  const earlierLogs = useEarlierLogs()
+  const maybeNew =
+    !!today &&
+    entryCount === 0 &&
+    !isError &&
+    failed.length === 0 &&
+    !dashboardData?.todayWorkout &&
+    !dashboardData?.currentPlan
+  const isNew = maybeNew && earlierLogs === 'none'
+
+  /** An entry was edited (then `saved` is what it is now) or deleted. */
+  const handleEdited = (saved?: DietLogItem | WorkoutLogItem) => {
+    if (saved && 'food_name' in saved) showEditedFood(saved)
+    const id = saved?.id ?? editing?.log.id
+    if (id) unmark([id])
     refreshToday()
   }
 
@@ -142,7 +196,7 @@ export function DashboardClient({
       overlay={
         <>
           <AIChatWidget userId={userId} />
-          <MealPhotoUpload userId={userId} onSuccess={refreshToday} />
+          <MealPhotoUpload userId={userId} onSaved={handlePhotoSaved} />
         </>
       }
     >
@@ -187,6 +241,7 @@ export function DashboardClient({
             // While the day cannot be shown, the bar itself has to confirm the entry.
             onSaved={today ? handleQuickLogSaved : undefined}
             showExamples={!!today && entryCount === 0}
+            firstLog={isNew}
             // On a phone too small for the page it stays above the tab bar, in reach,
             // and the page scrolls behind it.
             className="shrink-0 max-md:sticky max-md:bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] max-md:z-10 max-md:order-3 max-md:-mb-3 max-md:bg-background max-md:pt-2 max-md:pb-3 md:mt-5"
@@ -194,12 +249,17 @@ export function DashboardClient({
 
           {showResult && (
             <QuickLogResultPanel
+              // Portions belong to one result.
+              key={lastLog.ids[0]}
               sentence={lastLog.sentence}
+              photo={lastLog.photo}
               entries={resultEntries}
               markedIds={markedIds}
               onEdit={setEditing}
               onDone={() => {
-                unmark(lastLog.ids)
+                // Only what the panel shows: one deleted before was not checked,
+                // and its own Undo may still bring it back.
+                unmark([...resultIds])
                 setLastLog(null)
               }}
               onChanged={handleLogged}
@@ -223,8 +283,13 @@ export function DashboardClient({
               markedIds={markedIds}
               resultIds={resultIds}
               onEdit={setEditing}
-              onDietChanged={refreshToday}
-              className={cn('max-md:order-1 max-md:flex-1 md:mt-8', !showResult && 'max-md:mt-5 short-phone:mt-3')}
+              onDietChanged={handleEdited}
+              className={cn(
+                'max-md:order-1 max-md:flex-1 md:mt-8',
+                !showResult && 'max-md:mt-5 short-phone:mt-3',
+                // A photo's parts need the room; the rest of the day is one tap away.
+                showResult && lastLog.photo && 'short-phone:[&>:last-child]:hidden'
+              )}
             />
           )}
         </div>
@@ -235,6 +300,8 @@ export function DashboardClient({
             info={dashboardData?.todayWorkout ?? null}
             onRetry={planFailed ? retry : undefined}
             retrying={retrying}
+            // Also until it is known, so the prompt never shows and goes away again.
+            quiet={isNew || (maybeNew && earlierLogs === 'loading')}
             currentPlan={dashboardData?.currentPlan}
             todayWorkoutLogs={today?.workout_logs}
             userId={userId}
@@ -255,12 +322,17 @@ export function DashboardClient({
           log={editing?.kind === 'food' ? editing.log : null}
           onClose={() => setEditing(null)}
           onSuccess={handleEdited}
+          onUnconfirmed={refreshToday}
+          onDelete={deleteEditing}
         />
         <WorkoutLogEditDialog
           log={editing?.kind === 'workout' ? editing.log : null}
           onClose={() => setEditing(null)}
           onSuccess={handleEdited}
+          onUnconfirmed={refreshToday}
+          onDelete={deleteEditing}
         />
+        {confirmDialog}
       </TabPanel>
 
       <TabPanel active={activeNav === 'nutrition'} prefetch>

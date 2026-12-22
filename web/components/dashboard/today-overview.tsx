@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
@@ -33,7 +34,7 @@ interface TodayOverviewProps {
   markedIds?: ReadonlySet<string>
   onEdit?: (entry: DayEntry) => void
   /** Reconcile Today after an edit or delete in the "Today's meals" sheet. */
-  onDietChanged?: () => void
+  onDietChanged?: (saved?: DietLogItem) => void
   /**
    * Entries the Quick Log result above is already showing. They are left out of
    * the list, and phones drop the chart to make room for the result.
@@ -90,6 +91,12 @@ export function TodayOverview({
   const entries = mergeEntries([...pending, ...dietLogs], workoutLogs).filter(
     ({ log }) => !resultIds.has(log.id)
   )
+  // Entries that do not settle in here: the page opened with them, or they already
+  // did so in the Quick Log result.
+  const [known, setKnown] = useState<ReadonlySet<string>>(
+    () => new Set(entries.map(({ log }) => log.id))
+  )
+  if ([...resultIds].some((id) => !known.has(id))) setKnown(new Set([...known, ...resultIds]))
   const kcal = dietLogs.reduce((sum, log) => sum + log.calories, 0)
 
   return (
@@ -102,6 +109,7 @@ export function TodayOverview({
             minutes: minutesOfDay(logged_at),
           }))}
           goal={kcalGoal ?? 0}
+          moves
         />
         <div className="mt-3 short-phone:mt-2 md:mt-5">
           <TodayMetrics {...macros} />
@@ -138,7 +146,8 @@ export function TodayOverview({
           so the page itself stays one screen. */}
       <div
         className={cn(
-          'relative max-md:flex-1 max-md:basis-0 max-md:overflow-y-auto max-md:overscroll-contain',
+          // The padding is room for the rows' tint.
+          'relative -mx-2 px-2 max-md:flex-1 max-md:basis-0 max-md:overflow-y-auto max-md:overscroll-contain',
           entries.length > 0 ? 'max-md:min-h-22' : 'max-md:min-h-11'
         )}
       >
@@ -152,6 +161,7 @@ export function TodayOverview({
               key={entry.log.id}
               entry={entry}
               marked={markedIds.has(entry.log.id)}
+              settle={!known.has(entry.log.id)}
               onEdit={onEdit}
             />
           ))

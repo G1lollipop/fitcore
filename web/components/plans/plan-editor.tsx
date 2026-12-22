@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import {
   Sheet,
@@ -17,6 +17,8 @@ import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { createCustomPlan, setCurrentPlan } from '@/app/actions/plans'
+import { newId } from '@/lib/utils/new-id'
+import { isUnanswered, settle } from '@/lib/utils/settle'
 import { rowsToStructure, starterWeekRows } from '@/lib/plans/editor-rows'
 import { ExerciseFields, PlanSheetFooter, RestToggle } from './plan-sheet-parts'
 import { useDragReorder, usePlanRows } from './use-plan-rows'
@@ -51,6 +53,13 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
   } = usePlanRows(starterWeekRows)
   const [saving, setSaving] = useState(false)
   const drag = useDragReorder<string>()
+  // A plan stored as it is on screen that could not be made current: saving
+  // again only activates it, instead of storing another copy.
+  const storedRef = useRef<{ id: string; content: string } | null>(null)
+
+  // Kept until the plan is created, so that a save whose answer was lost is
+  // stored only once, also when the plan was changed before trying again.
+  const idRef = useRef<string | null>(null)
 
   const reset = () => {
     setName('')
@@ -67,19 +76,38 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
       return
     }
 
+    const plan = {
+      name: name.trim() || t.plans.list.workoutDefaultName,
+      frequency_per_week: trainingDays.length,
+      days: planDays,
+    }
+    const content = JSON.stringify(plan)
+    const stored = storedRef.current?.content === content ? storedRef.current : null
+
     setSaving(true)
     try {
-      const res = await createCustomPlan({
-        name: name.trim() || t.plans.list.workoutDefaultName,
-        frequency_per_week: trainingDays.length,
-        days: planDays,
-      })
+      const res = stored
+        ? { success: true, data: { id: stored.id } }
+        : await settle(createCustomPlan(plan, undefined, (idRef.current ??= newId())))
       if (res.success) {
         // Activate the newly created plan so the home "Today" card reflects it
         // right away; onCreated() then refreshes both the plans + dashboard caches.
         if ('data' in res && res.data?.id) {
-          await setCurrentPlan(res.data.id)
+          storedRef.current = { id: res.data.id, content }
+          const activated = await settle(setCurrentPlan(res.data.id))
+          if (!activated.success) {
+            toast({
+              variant: 'destructive',
+              title: t.resilience.planInactiveTitle,
+              description: isUnanswered(activated)
+                ? tError(t, activated.error)
+                : t.resilience.planInactiveDesc,
+            })
+            return
+          }
         }
+        storedRef.current = null
+        idRef.current = null
         toast({ title: t.plans.editor.created, description: t.plans.editor.createdDesc })
         reset()
         onCreated()

@@ -1,8 +1,9 @@
 /// <reference types="@testing-library/jest-dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { TrainingMode } from '@/components/training/training-mode'
 import type { PlanDay } from '@/lib/plans/types'
+import { renderWithQueries as render } from './render-with-queries'
 import {
   buildTrainingSessionKey,
   createTrainingSession,
@@ -15,6 +16,8 @@ import { finishTrainingSession } from '@/app/actions/training'
 // a draft is stored under comes from the real America/Chicago calendar at a
 // faked instant, so these tests pin how drafts follow the app's day.
 
+vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn(async () => []) }))
+
 vi.mock('@/app/actions/training', () => ({
   finishTrainingSession: vi.fn(async (input: { revision: number }) => ({
     success: true,
@@ -24,22 +27,27 @@ vi.mock('@/app/actions/training', () => ({
 }))
 
 vi.mock('@/components/training/rest-timer', () => ({
-  RestTimer: ({ onSkip }: { onSkip: () => void }) => <button onClick={onSkip}>Skip</button>,
+  RestTimer: ({ onClose }: { onClose: () => void }) => <button onClick={onClose}>Skip</button>,
 }))
 
-vi.mock('@/lib/i18n/provider', () => ({
-  useT: () => ({
-    training: {
-      mode: {
-        back: 'Back',
-        exit: 'Exit',
-        discardConfirm: 'Discard workout progress?',
-        saveFailed: 'Could not save your workout.',
-        saveConflict: 'Already saved with different sets.',
+vi.mock('@/lib/i18n/provider', async () => {
+  const { en } = await import('@/lib/i18n/dictionaries/en')
+  return {
+    useT: () => ({
+      common: en.common,
+      resilience: en.resilience,
+      trainingHistory: en.trainingHistory,
+      restTimer: en.restTimer,
+      training: {
+        mode: {
+          ...en.training.mode,
+          saveFailed: 'Could not save your workout.',
+          saveConflict: 'Already saved with different sets.',
+        },
       },
-    },
-  }),
-}))
+    }),
+  }
+})
 
 vi.mock('framer-motion', async (importOriginal) => {
   const actual = await importOriginal<typeof import('framer-motion')>()

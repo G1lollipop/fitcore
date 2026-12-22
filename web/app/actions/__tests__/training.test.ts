@@ -3,9 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   rpc: vi.fn(),
+  weight: vi.fn(),
 }))
 vi.mock('@/lib/auth/require-user', () => ({ authedUserId: mocks.auth }))
-vi.mock('@/lib/supabaseClient', () => ({ supabase: { rpc: mocks.rpc } }))
+vi.mock('@/lib/supabaseClient', () => ({
+  supabase: {
+    rpc: mocks.rpc,
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.weight }) }) }),
+  },
+}))
 
 import { finishTrainingSession, type FinishTrainingInput } from '../training'
 
@@ -162,6 +168,7 @@ beforeEach(() => {
   // (America/Chicago, CDT) — the UTC date is a day ahead.
   vi.setSystemTime(new Date('2026-07-08T04:45:00.000Z'))
   mocks.auth.mockResolvedValue({ ok: true, userId: 'user-1' })
+  mocks.weight.mockResolvedValue({ data: { weight: 80 }, error: null })
 })
 
 afterEach(() => {
@@ -185,7 +192,7 @@ describe('finishTrainingSession', () => {
       p_plan_id: planId,
       p_workout_name: 'Push Day',
       p_duration_minutes: 45,
-      p_calories_burned: 108, // (60*10 + 60*8) * 0.1
+      p_calories_burned: 117, // 3.5 MET x 80 kg x the 25 minutes three sets account for
       p_sets: [
         { exercise_name: 'Bench Press', set_number: 1, weight_kg: 60, reps: 10 },
         { exercise_name: 'Bench Press', set_number: 2, weight_kg: 60, reps: 8 },
@@ -193,6 +200,26 @@ describe('finishTrainingSession', () => {
       ],
     })
     expect(db.sets.get(requestId)).toHaveLength(3)
+  })
+
+  it.each([
+    ['is not set', async () => ({ data: { weight: null }, error: null })],
+    ['has no settings row', async () => ({ data: null, error: null })],
+    ['cannot be read', async () => ({ data: null, error: { message: 'connection lost' } })],
+    ['read throws', async () => Promise.reject(new Error('fetch failed'))],
+  ])('still saves the workout, for a 70 kg adult, when the weight %s', async (_why, read) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    fakeDatabase()
+    mocks.weight.mockImplementation(read)
+    expect(await finishTrainingSession(input)).toEqual(saved(3))
+    expect(mocks.rpc.mock.calls[0]![1].p_calories_burned).toBe(102)
+  })
+
+  it('does not store the hours a session was left open', async () => {
+    fakeDatabase()
+    vi.setSystemTime(new Date('2026-07-08T13:00:00.000Z')) // nine hours after the start
+    await finishTrainingSession(input)
+    expect(mocks.rpc.mock.calls[0]![1]).toMatchObject({ p_duration_minutes: 25, p_calories_burned: 117 })
   })
 
   it('dates the workout by the app calendar on either side of Chicago midnight', async () => {

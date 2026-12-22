@@ -30,6 +30,7 @@
 - [Evaluation evidence & reproduction guide](./evaluation.md) — interviewer summary table, Quick Log tracked-results inventory, RAG/Agent harness map, and scoped verification commands.
 - [Quick Log evaluation](./quick-log-eval.md) — parser intent, nutrition fallback, replay methodology, aggregate results, and known limitations.
 - [RAG evaluation guide](../rag/eval/README.md) — retrieval and answer evaluation workflow.
+- [Coach safety checks](./coach-safety-checks.md) — risky questions to try by hand after a prompt or model change.
 - [AI logging metric definitions](./ai-logging-metrics.md) — measurement definitions for future logging validation.
 - [Mobile usability test kit](./mobile-usability-test.md) — small-sample phone test procedure.
 

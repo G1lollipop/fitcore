@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Trash2 } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -19,6 +19,10 @@ import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { updateWorkoutLog, createWorkoutLog } from '@/app/actions/logWorkout'
 import type { WorkoutLogItem } from '@/app/actions/types'
+import { ActionError } from '@/lib/errors'
+import { resolveLogTimestamp } from '@/lib/utils/date'
+import { newId } from '@/lib/utils/new-id'
+import { isUnanswered, settle, type Unanswered } from '@/lib/utils/settle'
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
 
 interface WorkoutLogEditDialogProps {
@@ -36,6 +40,13 @@ interface WorkoutLogEditDialogProps {
   onClose: () => void
   /** In create mode, receives the inserted row so callers can patch caches. */
   onSuccess?: (created?: WorkoutLogItem) => void
+  /**
+   * The form was closed after a save that got no answer, so the entry may or
+   * may not have been stored: read the day again.
+   */
+  onUnconfirmed?: () => void
+  /** Offers Delete in edit mode. The caller deletes, and closes the dialog. */
+  onDelete?: (log: WorkoutLogItem) => void
 }
 
 type EditFields = {
@@ -70,6 +81,8 @@ export function WorkoutLogEditDialog({
   dateStr,
   onClose,
   onSuccess,
+  onUnconfirmed,
+  onDelete,
 }: WorkoutLogEditDialogProps) {
   const t = useT()
   const { toast } = useToast()
@@ -79,9 +92,13 @@ export function WorkoutLogEditDialog({
   const [fields, setFields] = useState<EditFields | null>(null)
   const [saving, setSaving] = useState(false)
   const editStartedAtRef = useRef<number | null>(null)
+  // One id for everything this opening of the form sends, so trying again after
+  // a lost answer cannot store the entry twice. Made on the first save.
+  const draftRef = useRef<{ id: string | null; unanswered: boolean }>({ id: null, unanswered: false })
 
   useEffect(() => {
     editStartedAtRef.current = isOpen ? performance.now() : null
+    draftRef.current = { id: null, unanswered: false }
   }, [isOpen, log?.id])
 
   // Sync form state on the closed→open transition — React's "adjust state
@@ -108,6 +125,11 @@ export function WorkoutLogEditDialog({
     setFields((prev) => (prev ? { ...prev, [key]: value } : prev))
   }
 
+  const handleClose = () => {
+    if (draftRef.current.unanswered) onUnconfirmed?.()
+    onClose()
+  }
+
   const handleSave = async () => {
     if (!fields) return
     const payload = {
@@ -120,17 +142,36 @@ export function WorkoutLogEditDialog({
     if (isCreate) {
       if (!payload.workout_name) return
       setSaving(true)
-      const result = await createWorkoutLog(payload, dateStr)
+      const draft = draftRef.current
+      const id = (draft.id ??= newId())
+      let result: Awaited<ReturnType<typeof createWorkoutLog>> | Unanswered = await settle(
+        createWorkoutLog(id, payload, dateStr)
+      )
+      // Refused after a lost answer: the earlier try was stored and the form has
+      // changed since, so bring the stored entry up to date.
+      if (draft.unanswered && result.error === ActionError.DB_INSERT_FAILED) {
+        const updated = await settle(updateWorkoutLog(id, payload))
+        if (updated.success || isUnanswered(updated)) result = updated
+      }
       if (!result.success) {
         setSaving(false)
+        const lost = isUnanswered(result)
+        if (lost) draft.unanswered = true
+        const reason = result.error ? tError(t, result.error) : t.logForm.edit.tryLater
         toast({
           variant: 'destructive',
           title: t.logForm.create.createFailed,
-          description: result.error ? tError(t, result.error) : t.logForm.edit.tryLater,
+          description: lost ? `${reason} ${t.resilience.retrySafe}` : reason,
         })
         return
       }
-      onSuccess?.(result.data)
+      onSuccess?.(
+        ('data' in result && result.data) || {
+          id,
+          ...payload,
+          logged_at: resolveLogTimestamp(dateStr).loggedAt,
+        }
+      )
       toast({ title: t.logForm.create.workoutAdded, description: payload.workout_name })
       onClose()
       return
@@ -139,9 +180,10 @@ export function WorkoutLogEditDialog({
     // Edit mode.
     if (!log) return
     setSaving(true)
-    const result = await updateWorkoutLog(log.id, payload)
+    const result = await settle(updateWorkoutLog(log.id, payload))
     if (!result.success) {
       setSaving(false)
+      if (isUnanswered(result)) draftRef.current.unanswered = true
       toast({
         variant: 'destructive',
         title: t.logForm.edit.updateFailed,
@@ -173,7 +215,7 @@ export function WorkoutLogEditDialog({
     <Dialog
       open={isOpen}
       onOpenChange={(next) => {
-        if (!next && !saving) onClose()
+        if (!next && !saving) handleClose()
       }}
     >
       <DialogContent className="sm:max-w-md">
@@ -224,11 +266,23 @@ export function WorkoutLogEditDialog({
                 />
               </Field>
             </div>
+            {!isCreate && onDelete && log && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="-mb-1 -ml-3 h-11 px-3 text-destructive hover:text-destructive md:h-11"
+                onClick={() => onDelete(log)}
+                disabled={saving}
+              >
+                <Trash2 aria-hidden />
+                {t.deleteEntry.deleteWorkout}
+              </Button>
+            )}
           </div>
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>
+          <Button variant="outline" onClick={handleClose} disabled={saving}>
             {t.common.cancel}
           </Button>
           <Button

@@ -12,14 +12,29 @@ export const ActionError = {
   MISSING_ORIGINAL_ID: 'MISSING_ORIGINAL_ID',
   AI_PARSE_FAILED: 'AI_PARSE_FAILED',
   AI_PARSE_EMPTY: 'AI_PARSE_EMPTY',
+  /** The AI gave a workout impossible numbers; nothing was saved. */
+  AI_WORKOUT_IMPLAUSIBLE: 'AI_WORKOUT_IMPLAUSIBLE',
+  QUICK_LOG_TOO_LONG: 'QUICK_LOG_TOO_LONG',
   /** Every AI model was out of quota, unavailable, or too slow. */
   AI_UNAVAILABLE: 'AI_UNAVAILABLE',
   DB_INSERT_FAILED: 'DB_INSERT_FAILED',
   DB_UPDATE_FAILED: 'DB_UPDATE_FAILED',
   DB_DELETE_FAILED: 'DB_DELETE_FAILED',
   RECORD_NOT_FOUND: 'RECORD_NOT_FOUND',
+  /** The workout was trained in the app, so deleting it has to be confirmed. */
+  WORKOUT_HAS_SETS: 'WORKOUT_HAS_SETS',
+  /** An Undo by someone other than the user who deleted the entry. */
+  DIFFERENT_USER: 'DIFFERENT_USER',
   ORIGINAL_RECORD_GONE: 'ORIGINAL_RECORD_GONE',
   PLAN_NOT_FOUND: 'PLAN_NOT_FOUND',
+  PLAN_READ_FAILED: 'PLAN_READ_FAILED',
+  /** The plan is stored, but could not be made the current one. */
+  PLAN_NOT_ACTIVE: 'PLAN_NOT_ACTIVE',
+  /** A slow request finished after another plan became current; nothing was stored. */
+  PLAN_SUPERSEDED: 'PLAN_SUPERSEDED',
+  PLAN_REQUEST_TOO_LONG: 'PLAN_REQUEST_TOO_LONG',
+  /** The current week is too long to send to the AI. */
+  PLAN_WEEK_TOO_LONG: 'PLAN_WEEK_TOO_LONG',
   SAVE_FAILED: 'SAVE_FAILED',
   /** A different version of the same record is already stored; nothing was overwritten. */
   SAVE_CONFLICT: 'SAVE_CONFLICT',

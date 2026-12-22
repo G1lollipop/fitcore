@@ -2,6 +2,7 @@
  * Agent tool definitions and system prompts — shared by runAgent and offline eval.
  */
 
+import { COACH_SAFETY_RULES } from "@/lib/ai/safety-prompt"
 import type { CoachChatMessage } from "@/lib/ai/types"
 
 export const AGENT_TOOLS: Parameters<
@@ -19,7 +20,9 @@ export const AGENT_TOOLS: Parameters<
         properties: {
           query: {
             type: "string",
-            description: "Search query — be specific",
+            description:
+              "Search query — be specific about the topic, but leave out the user's " +
+              "personal details (age, weight, health conditions, what they ate)",
           },
           k: {
             type: "integer",
@@ -59,13 +62,17 @@ Tool-calling rules:
 • User asks about exercises / nutrition knowledge / fitness principles → call query_knowledge_base
 • User asks "how much did I eat today" / "my data" / "is it enough" → call get_user_stats
 • User asks a question that needs both general knowledge AND the user's personal numbers → call both query_knowledge_base and get_user_stats
+• User wants to lose weight, eat less or get a diet for themselves → also call get_user_stats: it shows their age, which the safety rules depend on
 • Simple small talk or greeting → answer directly, no tools
 
 Answer requirements:
 - Reply in the same language the user writes in (e.g. answer in Chinese when the user asks in Chinese, in English when they ask in English), with a professional and friendly tone, using emoji where appropriate
 - Base answers strictly on the data returned by tools; never fabricate numbers
-- If the knowledge base has no relevant content, say so honestly
-- When citing knowledge base sources, reference them by title`
+- If the knowledge base has no relevant content or could not be searched, say so honestly and do not present the answer as research
+- If part of the user's data could not be read, say that you could not read it; never treat it as zero, not set, or nothing eaten
+- When citing knowledge base sources, reference them by title
+
+${COACH_SAFETY_RULES}`
 
 export function buildAgentSystemPrompt(): string {
   return SYSTEM_PROMPT

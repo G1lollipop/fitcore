@@ -156,7 +156,7 @@ export async function getWorkoutHistory(
 
   const { data, error } = await supabase
     .from('workout_logs')
-    .select('id, date, workout_name, sets, duration_minutes, calories_burned, plan_id, day_id, logged_at')
+    .select('id, date, workout_name, sets, duration_minutes, calories_burned, plan_id, day_id, session_revision, logged_at')
     .eq('user_id', userId)
     .gte('date', startStr)
     .lte('date', endStr)

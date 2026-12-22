@@ -1,15 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Camera, Check, CornerDownLeft, Loader2, Mic, PencilLine, RotateCcw } from 'lucide-react'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
+import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { useFrequentFoods } from '@/lib/queries/frequent-foods'
 import { useMealPhoto } from '@/components/log-form/meal-photo-context'
 import { FrequentFoods } from '@/components/dashboard/frequent-foods'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
+import { withoutNote } from '@/lib/utils/photo-note'
 import { getTodayDate } from '@/lib/utils/date'
 import { useSpeechInput } from '@/hooks/use-speech-input'
 import type { QuickLogContextValue } from '@/hooks/use-quick-log'
@@ -43,6 +45,8 @@ interface HomeLogBarProps {
    * foods take their place, and stay for the whole day.
    */
   showExamples?: boolean
+  /** Nothing was ever logged: one example that fills the bar, instead of the list. */
+  firstLog?: boolean
   className?: string
 }
 
@@ -69,19 +73,25 @@ export function HomeLogBar({
   onLogged,
   onSaved,
   showExamples = true,
+  firstLog = false,
   className,
 }: HomeLogBarProps) {
   const t = useT()
   const { applyQuickLogItems, applyDietLog } = useDashboardActions()
   const history = useHistoryActions()
-  const { openPicker } = useMealPhoto()
+  const { openPicker, notesInUse } = useMealPhoto()
+  const noteHintId = useId()
+  const nowMinutes = useNowMinutes()
   const { foods: frequent, loading: frequentLoading } = useFrequentFoods(userId)
   const inputRef = useRef<HTMLInputElement>(null)
   const speechBaseRef = useRef('')
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  /** `failedId`: the text is a failed entry put back here, not edited or sent since. */
-  const [draft, setDraft] = useState<{ text: string; failedId?: string }>({ text: '' })
+  /**
+   * `failedId`: the text is a failed entry put back here, not edited or sent since.
+   * `fromExample`: it began as the example for someone new.
+   */
+  const [draft, setDraft] = useState<{ text: string; failedId?: string; fromExample?: boolean }>({ text: '' })
   const { text } = draft
   const [pendingCount, setPendingCount] = useState(0)
   const [lastFeedback, setFeedback] = useState<Feedback | null>(null)
@@ -243,10 +253,38 @@ export function HomeLogBar({
     inputRef.current?.focus()
   }
 
+  // Words already sent with a photo being read go neither with another photo
+  // nor through Enter: they would be logged a second time.
+  const unsent = [...notesInUse].reduce((rest, note) => withoutNote(rest, note) ?? rest, text).trim()
+  const partlySent = unsent !== text.trim()
+  const submitText = () => {
+    if (!unsent) return
+    submit(unsent)
+    // The photo may still fail, so its words stay.
+    if (partlySent) setDraft({ text: withoutNote(text, unsent) ?? '' })
+  }
+
+  // The note is what the user saw when tapping, not what is here once a photo is picked.
+  const openCamera = () =>
+    openPicker({
+      note: unsent,
+      onUsed: () =>
+        setDraft((current) => {
+          const rest = withoutNote(current.text, unsent)
+          return rest === null ? current : { text: rest }
+        }),
+      putBack: (focus) => {
+        if (inputRef.current?.value.trim()) return false
+        setDraft({ text: unsent })
+        if (focus) inputRef.current?.focus()
+        return true
+      },
+    })
+
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      submit(text)
+      submitText()
     }
   }
 
@@ -266,16 +304,17 @@ export function HomeLogBar({
   )
 
   const busy = pendingCount > 0
+  const example = t.dashboard.firstStep.example(nowMinutes)
 
   const iconButton =
-    'inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary max-[359px]:w-9'
+    'inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary active:bg-accent active:opacity-100 active:duration-0 max-[359px]:w-9'
 
   return (
     <section className={cn('flex flex-col gap-1', className)}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          submit(text)
+          submitText()
         }}
         className="flex h-14 items-center gap-0.5 rounded-2xl border-2 border-foreground bg-card pr-1.5 pl-3.5 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/25"
       >
@@ -283,12 +322,16 @@ export function HomeLogBar({
           ref={inputRef}
           type="text"
           value={text}
-          onChange={(e) => setDraft({ text: e.target.value })}
+          onChange={(e) => {
+            const next = e.target.value
+            setDraft((current) => ({ text: next, fromExample: current.fromExample && !!next.trim() }))
+          }}
           onKeyDown={onKeyDown}
           placeholder={
             speech.listening ? t.logForm.quick.micListening : t.logForm.quick.homeSubtitle
           }
           aria-label={t.logForm.quick.homeTitle}
+          aria-describedby={text.trim() ? noteHintId : undefined}
           enterKeyHint="send"
           className="h-full min-w-0 flex-1 bg-transparent text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground md:text-[17px]"
         />
@@ -303,9 +346,9 @@ export function HomeLogBar({
         </button>
         <button
           type="button"
-          onClick={openPicker}
-          aria-label="Add meal photo"
-          title="Add meal photo"
+          onClick={openCamera}
+          aria-label={unsent ? t.logForm.photo.note.cameraWithNote : t.logForm.photo.note.camera}
+          title={unsent ? t.logForm.photo.note.cameraWithNote : t.logForm.photo.note.camera}
           className={iconButton}
         >
           <Camera size={21} />
@@ -327,8 +370,9 @@ export function HomeLogBar({
         {text.trim() && (
           <button
             type="submit"
+            disabled={!unsent}
             aria-label={t.logForm.quick.submit}
-            className="ml-0.5 inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85 md:px-4"
+            className="ml-0.5 inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50 md:px-4"
           >
             <CornerDownLeft size={18} className="md:hidden" />
             <span className="max-md:hidden">{t.logForm.quick.submit}</span>
@@ -336,13 +380,31 @@ export function HomeLogBar({
         )}
       </form>
 
+      {text.trim() && (
+        <p id={noteHintId} role="status" className="px-1 text-[13px] text-muted-foreground">
+          {!unsent
+            ? t.logForm.photo.note.inUse
+            : partlySent
+              ? t.logForm.photo.note.partlyInUse
+              : !draft.fromExample
+                ? t.logForm.photo.note.hint
+                : null}
+          {unsent && !partlySent && draft.fromExample && (
+            <>
+              <span className="md:hidden">{t.dashboard.firstStep.send}</span>
+              <span className="max-md:hidden">{t.dashboard.firstStep.sendWide}</span>
+            </>
+          )}
+        </p>
+      )}
+
       {/* Its own row, so a message or an entry still being parsed never takes it away. */}
       {userId && frequent.length > 0 && (
         <FrequentFoods
           userId={userId}
           foods={frequent}
           onLogged={onLogged}
-          className="max-md:order-first max-md:pb-1"
+          className="max-md:order-first max-md:pb-1 md:mt-1"
         />
       )}
 
@@ -383,7 +445,25 @@ export function HomeLogBar({
           <Loader2 size={13} className="animate-spin" />
           {t.logForm.quick.homeSubmitting}
         </p>
-      ) : frequent.length > 0 ? null : frequentLoading ? (
+      ) : frequent.length > 0 ? null : firstLog ? (
+        // Not while there is text, which it would replace. On phones its row goes too:
+        // it is above the bar, so nothing below moves, and a small screen needs the room.
+        <div className={cn('max-md:order-first max-md:pb-1 md:mt-1', text && 'max-md:hidden')}>
+          <button
+            type="button"
+            onClick={() => {
+              setDraft({ text: example, fromExample: true })
+              inputRef.current?.focus()
+            }}
+            className={cn(
+              'flex h-10 max-w-full items-center rounded-lg border border-border px-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary',
+              text && 'invisible'
+            )}
+          >
+            <span className="truncate">{t.dashboard.firstStep.tryExample(example)}</span>
+          </button>
+        </div>
+      ) : frequentLoading ? (
         // Holds the row until it is known what goes in it, so nothing moves under a finger.
         <div className="h-10 max-md:order-first max-md:h-11" aria-hidden />
       ) : showExamples ? (
@@ -393,7 +473,7 @@ export function HomeLogBar({
               key={food}
               type="button"
               onClick={() => submit(food)}
-              className="h-10 shrink-0 px-2 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground"
+              className="h-10 shrink-0 px-2 first:pl-0 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground"
             >
               {food}
             </button>

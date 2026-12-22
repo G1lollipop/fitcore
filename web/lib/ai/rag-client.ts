@@ -1,4 +1,4 @@
-import type { Citation, RagChatRequest } from "@/lib/ai/types"
+import type { Citation } from "@/lib/ai/types"
 
 const DEFAULT_RAG_SERVICE_URL = "http://127.0.0.1:8000"
 
@@ -22,30 +22,34 @@ export interface RagRetrieveChunk {
   id?: string | null
   title: string
   source: string
+  /** The start of the passage, for display. */
   snippet: string
+  /** The whole passage. Missing from a RAG service older than this field. */
+  content?: string | null
   score?: number | null
 }
 
-export interface RagRetrieveResponse {
-  chunks: RagRetrieveChunk[]
-  citations: Citation[]
+/** One passage found: what the model reads, and what the user is shown. */
+export interface RagPassage {
+  text: string
+  citation: Citation
 }
 
-/** Pure retrieval: vector recall + reranking only, no LLM call — for use by Agent tools. */
+/**
+ * Pure retrieval: vector recall + reranking only, no LLM call — for use by Agent tools.
+ * Sends the search query and nothing else about the user. Passages with no text are left out.
+ */
 export async function chatWithRagRetrieve(payload: {
   query: string
-  sessionId: string
-  userContext: RagChatRequest["userContext"]
   topK?: number   // selected by query_knowledge_base; omit to let the backend choose automatically
-}): Promise<RagRetrieveResponse> {
+}): Promise<RagPassage[]> {
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), 30_000)
   try {
-    const { topK, ...rest } = payload
     const response = await fetch(`${getRagServiceUrl()}/v1/retrieve`, {
       method: "POST",
       headers: buildRagHeaders(),
-      body: JSON.stringify({ ...rest, topK: topK ?? 0 }),
+      body: JSON.stringify({ query: payload.query, topK: payload.topK ?? 0 }),
       signal: controller.signal,
       cache: "no-store",
     })
@@ -53,15 +57,19 @@ export async function chatWithRagRetrieve(payload: {
       const errorText = await response.text()
       throw new Error(`RAG retrieve error (${response.status}): ${errorText}`)
     }
-    const data = (await response.json()) as { chunks: RagRetrieveChunk[] }
-    const citations: Citation[] = (data.chunks ?? []).map((c) => ({
-      id: c.id ?? null,
-      title: c.title,
-      source: c.source,
-      snippet: c.snippet,
-      score: c.score ?? null,
-    }))
-    return { chunks: data.chunks ?? [], citations }
+    const data = (await response.json()) as { chunks?: RagRetrieveChunk[] }
+    return (data.chunks ?? [])
+      .map((c) => ({
+        text: c.content?.trim() || c.snippet?.trim() || "",
+        citation: {
+          id: c.id ?? null,
+          title: c.title,
+          source: c.source,
+          snippet: c.snippet,
+          score: c.score ?? null,
+        },
+      }))
+      .filter((passage) => passage.text)
   } finally {
     clearTimeout(timeoutId)
   }

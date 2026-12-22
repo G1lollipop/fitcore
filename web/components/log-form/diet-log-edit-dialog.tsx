@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Trash2 } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -15,18 +15,17 @@ import { Input } from '@/components/ui/input'
 import { NumberInput } from '@/components/ui/number-input'
 import { Field } from '@/components/ui/field'
 import { useToast } from '@/hooks/use-toast'
+import { pendingSave } from '@/lib/utils/pending-saves'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { updateDietLog } from '@/app/actions/updateDietLog'
 import { saveDietLog } from '@/app/actions/saveDietLog'
 import type { DietLogItem } from '@/app/actions/types'
+import { ActionError } from '@/lib/errors'
+import { resolveLogTimestamp } from '@/lib/utils/date'
+import { newId } from '@/lib/utils/new-id'
+import { isUnanswered, settle, type Unanswered } from '@/lib/utils/settle'
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
-
-/** Client-side row id for optimistic inserts, with a non-crypto fallback. */
-function newId(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID()
-  return `manual-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
-}
 
 interface DietLogEditDialogProps {
   /** The entry being edited; `null` keeps the dialog closed (edit mode). */
@@ -43,6 +42,13 @@ interface DietLogEditDialogProps {
   onClose: () => void
   /** In create mode, receives the inserted row so callers can patch caches. */
   onSuccess?: (created?: DietLogItem) => void
+  /**
+   * The form was closed after a save that got no answer, so the entry may or
+   * may not have been stored: read the day again.
+   */
+  onUnconfirmed?: () => void
+  /** Offers Delete in edit mode. The caller deletes, and closes the dialog. */
+  onDelete?: (log: DietLogItem) => void
 }
 
 type EditFields = Pick<DietLogItem, 'food_name' | 'calories' | 'protein' | 'carbs' | 'fat'>
@@ -67,6 +73,8 @@ export function DietLogEditDialog({
   dateStr,
   onClose,
   onSuccess,
+  onUnconfirmed,
+  onDelete,
 }: DietLogEditDialogProps) {
   const t = useT()
   const { toast } = useToast()
@@ -76,9 +84,13 @@ export function DietLogEditDialog({
   const [fields, setFields] = useState<EditFields | null>(null)
   const [saving, setSaving] = useState(false)
   const editStartedAtRef = useRef<number | null>(null)
+  // One id for everything this opening of the form sends, so trying again after
+  // a lost answer cannot store the entry twice. Made on the first save.
+  const draftRef = useRef<{ id: string | null; unanswered: boolean }>({ id: null, unanswered: false })
 
   useEffect(() => {
     editStartedAtRef.current = isOpen ? performance.now() : null
+    draftRef.current = { id: null, unanswered: false }
   }, [isOpen, log?.id])
 
   // Sync form state on the closed→open transition — React's "adjust state
@@ -108,33 +120,48 @@ export function DietLogEditDialog({
     setFields((prev) => (prev ? { ...prev, [key]: value } : prev))
   }
 
+  const handleClose = () => {
+    if (draftRef.current.unanswered) onUnconfirmed?.()
+    onClose()
+  }
+
   const handleSave = async () => {
     if (!fields) return
     if (isCreate) {
       if (!fields.food_name.trim()) return
       setSaving(true)
+      const draft = draftRef.current
       const created: DietLogItem = {
-        id: newId(),
+        id: (draft.id ??= newId()),
         food_name: fields.food_name.trim(),
         calories: fields.calories,
         protein: fields.protein,
         carbs: fields.carbs,
         fat: fields.fat,
-        // Server resolves the real timestamp from `dateStr`; this is a
-        // reasonable default for the "today" case.
-        logged_at: new Date().toISOString(),
+        logged_at: resolveLogTimestamp(dateStr).loggedAt,
       }
-      const result = await saveDietLog(created, dateStr)
+      let result: Awaited<ReturnType<typeof saveDietLog>> | Unanswered = await settle(
+        saveDietLog(created, dateStr)
+      )
+      // Refused after a lost answer: the earlier try was stored and the form has
+      // changed since, so bring the stored entry up to date.
+      if (draft.unanswered && result.error === ActionError.DB_INSERT_FAILED) {
+        const updated = await settle(updateDietLog(created.id, created))
+        if (updated.success || isUnanswered(updated)) result = updated
+      }
       if (!result.success) {
         setSaving(false)
+        const lost = isUnanswered(result)
+        if (lost) draft.unanswered = true
+        const reason = result.error ? tError(t, result.error) : t.logForm.edit.tryLater
         toast({
           variant: 'destructive',
           title: t.logForm.create.createFailed,
-          description: result.error ? tError(t, result.error) : t.logForm.edit.tryLater,
+          description: lost ? `${reason} ${t.resilience.retrySafe}` : reason,
         })
         return
       }
-      onSuccess?.(result.data ?? created)
+      onSuccess?.(('data' in result && result.data) || created)
       toast({
         title: t.logForm.create.foodAdded,
         description: `${created.food_name} · ${created.calories} kcal`,
@@ -146,6 +173,8 @@ export function DietLogEditDialog({
     // Edit mode.
     if (!log) return
     setSaving(true)
+    // What was typed here must land last.
+    await pendingSave(log.id)
     const next: DietLogItem = {
       id: log.id,
       logged_at: log.logged_at,
@@ -155,9 +184,10 @@ export function DietLogEditDialog({
       carbs: fields.carbs,
       fat: fields.fat,
     }
-    const result = await updateDietLog(log.id, next)
+    const result = await settle(updateDietLog(log.id, next))
     if (!result.success) {
       setSaving(false)
+      if (isUnanswered(result)) draftRef.current.unanswered = true
       toast({
         variant: 'destructive',
         title: t.logForm.edit.updateFailed,
@@ -177,7 +207,8 @@ export function DietLogEditDialog({
         elapsed_ms: elapsedLoggingMs(editStartedAtRef.current ?? performance.now()),
       })
     }
-    onSuccess?.()
+    // The edited row too, so callers show it before the next read returns.
+    onSuccess?.(next)
     toast({
       title: t.logForm.edit.updated,
       description: `${next.food_name} · ${next.calories} kcal`,
@@ -189,7 +220,7 @@ export function DietLogEditDialog({
     <Dialog
       open={isOpen}
       onOpenChange={(next) => {
-        if (!next && !saving) onClose()
+        if (!next && !saving) handleClose()
       }}
     >
       <DialogContent className="sm:max-w-md">
@@ -247,11 +278,23 @@ export function DietLogEditDialog({
                 />
               </Field>
             </div>
+            {!isCreate && onDelete && log && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="-mb-1 -ml-3 h-11 px-3 text-destructive hover:text-destructive md:h-11"
+                onClick={() => onDelete(log)}
+                disabled={saving}
+              >
+                <Trash2 aria-hidden />
+                {t.deleteEntry.deleteFood}
+              </Button>
+            )}
           </div>
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={saving}>
+          <Button variant="outline" onClick={handleClose} disabled={saving}>
             {t.common.cancel}
           </Button>
           <Button

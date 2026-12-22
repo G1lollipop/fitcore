@@ -15,6 +15,7 @@ const { db, mocks } = vi.hoisted(() => ({
   db: { rows: [] as (import('@/app/actions/types').DietLogItem & { date: string })[], historyDown: false },
   mocks: { saveDietLog: vi.fn(), deleteDietLog: vi.fn(), quickLog: vi.fn(), getDashboardData: vi.fn(), getNutritionRange: vi.fn() },
 }))
+vi.mock('@/app/actions/training-history', () => ({ getWorkoutSets: vi.fn() }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: mocks.saveDietLog }))
 vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: mocks.deleteDietLog }))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: mocks.quickLog }))
@@ -236,6 +237,28 @@ describe('frequent foods on Today', () => {
     await tap(/oatmeal/i)
     expect(eatenToday()).toHaveLength(2)
     expect(eaten()).toBe('425 eaten')
+  })
+})
+
+describe('the order of frequent foods', () => {
+  it('stands still while the page is in view, and follows the hour when it is shown again', async () => {
+    const at = (r: Row, time: string) => ({ ...r, logged_at: `${r.date}T${time}Z` })
+    db.rows = [
+      at(row('p1', 1, 'Oatmeal', 420), '13:30:00'),
+      at(row('p2', 1, 'Chicken rice', 640), '18:30:00'),
+      at(row('p3', 2, 'Chicken rice', 640), '18:30:00'),
+    ]
+    const first = () => within(chips()!).getAllByRole('button')[0]!.textContent
+    vi.setSystemTime(`${today}T14:00:00Z`)
+    await open()
+    expect(first()).toContain('Oatmeal')
+
+    vi.setSystemTime(`${today}T18:59:30Z`)
+    await wait(120_000)
+    expect(first()).toContain('Oatmeal')
+
+    act(() => void document.dispatchEvent(new Event('visibilitychange')))
+    expect(first()).toContain('Chicken rice')
   })
 })
 

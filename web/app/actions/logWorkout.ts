@@ -1,13 +1,18 @@
 'use server';
 
-import { randomUUID } from 'crypto';
+import { z } from 'zod';
 import { supabase } from '@/lib/supabaseClient';
 import { resolveLogTimestamp } from '@/lib/utils/date';
 import { authedUserId } from '@/lib/auth/require-user';
 import { ActionError } from '@/lib/errors';
+import { isTrainingSession } from '@/lib/metrics/training-session';
 import { recomputeDailyStats } from '@/lib/stats/recompute-daily-stats';
+import { restoreWorkoutSchema } from '@/lib/validation/restore';
 import { workoutLogInputSchema, firstZodError } from '@/lib/validation/schemas';
 import type { WorkoutLogItem } from './types';
+
+const WORKOUT_COLUMNS =
+  'id, date, workout_name, sets, duration_minutes, calories_burned, logged_at';
 
 /**
  * Replaces an existing `workout_logs` row's fields in place, then recomputes
@@ -54,9 +59,18 @@ export async function updateWorkoutLog(
   return { success: true };
 }
 
+/**
+ * Delete one workout. `data` is the entry as it was stored, for an Undo.
+ *
+ * A workout trained in the app also loses its sets, and cannot be restored: the
+ * sets go with the row, and the database closes the session for good. It is
+ * refused with `WORKOUT_HAS_SETS` until the user has confirmed (`withSets`),
+ * whatever the page knew about it.
+ */
 export async function deleteWorkoutLog(
-  logId: string
-): Promise<{ success: boolean; error?: string }> {
+  logId: string,
+  withSets = false
+): Promise<{ success: boolean; data?: WorkoutLogItem; error?: string }> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
   const userId = a.userId;
@@ -64,12 +78,29 @@ export async function deleteWorkoutLog(
     return { success: false, error: ActionError.MISSING_PARAMS };
   }
 
+  if (!withSets) {
+    const { data: found, error: readError } = await supabase
+      .from('workout_logs')
+      .select('plan_id, session_revision, workout_set_logs(id)')
+      .eq('id', logId)
+      .eq('user_id', userId)
+      .limit(1, { referencedTable: 'workout_set_logs' })
+      .maybeSingle();
+    if (readError) {
+      console.error('[deleteWorkoutLog] Read error:', readError.message);
+      return { success: false, error: ActionError.DB_DELETE_FAILED };
+    }
+    if (found && (isTrainingSession(found) || found.workout_set_logs.length > 0)) {
+      return { success: false, error: ActionError.WORKOUT_HAS_SETS };
+    }
+  }
+
   const { data: deleted, error: deleteError } = await supabase
     .from('workout_logs')
     .delete()
     .eq('id', logId)
     .eq('user_id', userId)
-    .select('id, date');
+    .select(WORKOUT_COLUMNS);
 
   if (deleteError) {
     console.error('[deleteWorkoutLog] Delete error:', deleteError.message);
@@ -80,9 +111,54 @@ export async function deleteWorkoutLog(
     return { success: false, error: ActionError.RECORD_NOT_FOUND };
   }
 
-  await recomputeDailyStats(userId, deleted[0].date);
+  const { date, ...data } = deleted[0];
+  await recomputeDailyStats(userId, date);
 
-  return { success: true };
+  return { success: true, data };
+}
+
+/**
+ * Put a deleted workout without sets back on its day with the same id, time and
+ * values. Safe to repeat and only for `expectedUserId`, like `restoreDietLog`.
+ */
+export async function restoreWorkoutLog(
+  log: WorkoutLogItem,
+  date: string,
+  expectedUserId: string
+): Promise<{ success: boolean; data?: WorkoutLogItem; error?: string }> {
+  const a = await authedUserId();
+  if (!a.ok) return a.result;
+  const userId = a.userId;
+
+  if (expectedUserId !== userId) return { success: false, error: ActionError.DIFFERENT_USER };
+
+  const parsed = restoreWorkoutSchema.safeParse({ ...log, date });
+  if (!parsed.success) return { success: false, error: ActionError.VALIDATION_FAILED };
+
+  const { error } = await supabase
+    .from('workout_logs')
+    .insert({ ...parsed.data, user_id: userId });
+  if (error && error.code !== '23505') {
+    console.error('[restoreWorkoutLog] Insert error:', error.message);
+    return { success: false, error: ActionError.DB_INSERT_FAILED };
+  }
+
+  const { date: storedDate, ...restored } = parsed.data;
+  if (!error) {
+    await recomputeDailyStats(userId, storedDate);
+    return { success: true, data: restored };
+  }
+
+  const { data: stored } = await supabase
+    .from('workout_logs')
+    .select(WORKOUT_COLUMNS)
+    .eq('id', restored.id)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (!stored) return { success: false, error: ActionError.DB_INSERT_FAILED };
+  const { date: day, ...data } = stored;
+  await recomputeDailyStats(userId, day);
+  return { success: true, data };
 }
 
 /**
@@ -91,8 +167,12 @@ export async function deleteWorkoutLog(
  * side: the structured create-mode dialog builds the fields and this persists
  * them. An optional `dateStr` back-dates the row (historical-day editing) via
  * `resolveLogTimestamp`.
+ *
+ * `id` is made by the form and stays the same when it tries again, so a save
+ * whose answer was lost is confirmed instead of stored twice.
  */
 export async function createWorkoutLog(
+  id: string,
   input: Pick<WorkoutLogItem, 'workout_name' | 'sets' | 'duration_minutes' | 'calories_burned'>,
   dateStr?: string
 ): Promise<{ success: boolean; data?: WorkoutLogItem; error?: string }> {
@@ -105,9 +185,13 @@ export async function createWorkoutLog(
     return { success: false, error: firstZodError(parsed.error) };
   }
 
+  if (!z.uuid().safeParse(id).success) {
+    return { success: false, error: ActionError.VALIDATION_FAILED };
+  }
+
   const { date, loggedAt } = resolveLogTimestamp(dateStr);
   const row: WorkoutLogItem = {
-    id: randomUUID(),
+    id,
     workout_name: parsed.data.workout_name,
     sets: parsed.data.sets,
     duration_minutes: parsed.data.duration_minutes,
@@ -125,6 +209,25 @@ export async function createWorkoutLog(
     calories_burned: row.calories_burned,
     logged_at: row.logged_at,
   });
+
+  // The id is already stored: confirm it if it is the user's own entry with the
+  // same content, otherwise refuse (as `saveDietLog` does).
+  if (insertError?.code === '23505') {
+    const { data: stored } = await supabase
+      .from('workout_logs')
+      .select('id, date, workout_name, sets, duration_minutes, calories_burned, logged_at')
+      .eq('id', id)
+      .eq('user_id', userId)
+      .maybeSingle();
+    const same = (['workout_name', 'sets', 'duration_minutes', 'calories_burned'] as const).every(
+      (field) => stored?.[field] === row[field]
+    );
+    if (stored && same) {
+      const { date: storedDate, ...data } = stored;
+      await recomputeDailyStats(userId, storedDate);
+      return { success: true, data };
+    }
+  }
 
   if (insertError) {
     console.error('[createWorkoutLog] Insert error:', insertError.message);

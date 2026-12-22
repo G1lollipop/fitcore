@@ -1,6 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import type { DietLogItem } from '@/app/actions/types'
 import { MealTimeline } from '@/components/nutrition/meal-timeline'
 import { LoadFailed } from '@/components/ui/load-failed'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -12,7 +13,7 @@ import { getTodayDate } from '@/lib/utils/date'
 interface TodayDietDetailsProps {
   userId?: string
   /** Refresh the dashboard after an edit here, which brings this list with it. */
-  onDietChanged?: () => void
+  onDietChanged?: (saved?: DietLogItem) => void
 }
 
 /**
@@ -52,7 +53,7 @@ export function TodayDietDetails({ userId, onDietChanged }: TodayDietDetailsProp
         />
       )}
       {(data || !isError) && (
-        <MealTimeline logs={data?.dietLogs ?? []} userId={userId} onChange={onDietChanged} />
+        <MealTimeline logs={data?.dietLogs ?? []} dateStr={today} userId={userId} onChange={onDietChanged} />
       )}
     </>
   )

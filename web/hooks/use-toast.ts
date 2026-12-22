@@ -17,6 +17,13 @@ const TOAST_REMOVE_DELAY = 5000
  */
 const isPinned = (toast: ToasterToast) => toast.duration === Infinity && toast.open !== false
 
+/**
+ * A message that still offers something, such as Undo, gives way only to the next
+ * offer of that kind. A late failure or a confirmation is shown with it.
+ */
+const stays = (toast: ToasterToast, next: ToasterToast) =>
+  isPinned(toast) || (!!toast.action && toast.open !== false && (!next.action || isPinned(next)))
+
 type ToasterToast = ToastProps & {
   id: string
   title?: React.ReactNode
@@ -86,8 +93,8 @@ export const reducer = (state: State, action: Action): State => {
       return {
         ...state,
         toasts: [
-          ...[action.toast, ...state.toasts.filter((t) => !isPinned(t))].slice(0, TOAST_LIMIT),
-          ...state.toasts.filter(isPinned),
+          ...[action.toast, ...state.toasts.filter((t) => !stays(t, action.toast))].slice(0, TOAST_LIMIT),
+          ...state.toasts.filter((t) => stays(t, action.toast)),
         ],
       }
 

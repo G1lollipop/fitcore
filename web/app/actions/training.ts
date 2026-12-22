@@ -4,11 +4,10 @@ import { z } from 'zod'
 import { authedUserId } from '@/lib/auth/require-user'
 import type { Json } from '@/lib/database.types'
 import { ActionError } from '@/lib/errors'
+import { estimateSession } from '@/lib/metrics/workout-calories'
 import { supabase } from '@/lib/supabaseClient'
 import { getTodayDate } from '@/lib/utils/date'
 
-/** A finished session can't plausibly run longer than this; guards a stale/forged `startedAt`. */
-const MAX_SESSION_MINUTES = 12 * 60
 const MAX_EXERCISES = 100
 const MAX_SETS_PER_EXERCISE = 200
 
@@ -60,6 +59,22 @@ function listsWithinLimits(input: unknown): boolean {
   })
 }
 
+/** The user's weight, or `null` when it is not set or cannot be read: a workout is saved either way. */
+async function readWeightKg(userId: string): Promise<number | null> {
+  try {
+    const { data, error } = await supabase
+      .from('user_settings')
+      .select('weight')
+      .eq('user_id', userId)
+      .maybeSingle()
+    if (error) console.warn('[finishTrainingSession] could not read the weight:', error.message)
+    return data?.weight ?? null
+  } catch (error) {
+    console.warn('[finishTrainingSession] could not read the weight:', String(error))
+    return null
+  }
+}
+
 /**
  * Persist a finished in-app training session: one summary `workout_logs` row
  * plus one `workout_set_logs` row per completed set.
@@ -104,10 +119,11 @@ export async function finishTrainingSession(
       reps: set.reps,
     }))
   )
-  const totalWeight = sets.reduce((sum, set) => sum + (set.weight_kg ?? 0) * (set.reps ?? 0), 0)
-  const estimatedCalories = Math.round(totalWeight * 0.1) // rough estimate
-  const elapsedMinutes = Math.round((Date.now() - new Date(startedAt).getTime()) / 60000)
-  const durationMinutes = Math.min(Math.max(elapsedMinutes, 1), MAX_SESSION_MINUTES)
+  const { durationMinutes, caloriesBurned } = estimateSession({
+    elapsedMinutes: (Date.now() - new Date(startedAt).getTime()) / 60000,
+    setCount: sets.length,
+    weightKg: await readWeightKg(userId),
+  })
 
   const { data, error } = await supabase.rpc('finish_training_session', {
     p_user_id: userId,
@@ -119,7 +135,7 @@ export async function finishTrainingSession(
     p_plan_id: planId,
     p_workout_name: workoutName,
     p_duration_minutes: durationMinutes,
-    p_calories_burned: estimatedCalories,
+    p_calories_burned: caloriesBurned,
     p_sets: sets as unknown as Json,
   })
 

@@ -3,20 +3,25 @@
 
 import { useT } from '@/lib/i18n/provider'
 import type { NutritionGoals } from '@/lib/metrics/goals'
-import { streakOf, type WeekDay } from '@/lib/metrics/week'
+import { averagedDays, streakOf, type WeekDay } from '@/lib/metrics/week'
 import { cn } from '@/lib/utils'
 import { formatCalendarDate } from '@/lib/utils/date'
 
 interface TrendChartsProps {
+  /** Seven days or thirty. */
   week: WeekDay[]
   goals: NutritionGoals
 }
 
 const n = (value: number) => Math.round(value).toLocaleString('en-US')
 
+/** Days between two dates under the thirty bars, counted back from today. */
+const DATE_STEP = 14
+
 /**
- * Seven labelled bars. Every bar carries its value, so there is no axis to read
- * against; the dotted line is the goal, and what goes past it is red.
+ * One bar per day. Of seven, each carries its value; of thirty, only the highest
+ * does, as there is no room for more. So there is no axis to read against; the
+ * dotted line is the goal, and what goes past it is red.
  */
 function DayBars({
   title,
@@ -35,24 +40,32 @@ function DayBars({
   goal?: number
   tall?: boolean
 }) {
+  const t = useT()
   // Room above the highest bar for its label.
   const top = Math.max(goal, ...week.map(value), 1) * 1.15
   const pct = (v: number) => `${(v / top) * 100}%`
+  const dense = week.length > 7
+  const highest = Math.max(...week.map(value))
+  const peak = week.findLastIndex((day) => value(day) === highest)
+  const columns = {
+    className: cn('grid', dense ? 'gap-[3px] md:gap-2' : 'gap-2 md:gap-4'),
+    style: { gridTemplateColumns: `repeat(${week.length}, minmax(0, 1fr))` },
+  }
 
   return (
     <section>
       <h3 className="text-lg font-extrabold">{title}</h3>
       <p className="text-sm text-muted-foreground">{summary}</p>
       <div className={cn('relative mt-3 border-b border-border', tall ? 'h-40 md:h-48' : 'h-24')}>
-        <ol className="grid h-full grid-cols-7 gap-2 md:gap-4">
-          {week.map((day) => {
+        <ol aria-label={title} {...columns} className={cn('h-full', columns.className)}>
+          {week.map((day, i) => {
             const v = value(day)
             const over = goal > 0 && v > goal
             return (
               <li key={day.date} className="relative h-full">
                 <span className="sr-only">
                   {formatCalendarDate(day.date, 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })}:{' '}
-                  {n(v)} {unit}
+                  {day.logged ? `${n(v)} ${unit}` : t.progress.dayNothing}
                 </span>
                 <span
                   aria-hidden
@@ -66,7 +79,7 @@ function DayBars({
                     style={{ bottom: pct(goal), height: pct(v - goal), minHeight: 2 }}
                   />
                 )}
-                {v > 0 && (
+                {v > 0 && (!dense || i === peak) && (
                   <span
                     aria-hidden
                     className={cn(
@@ -91,26 +104,45 @@ function DayBars({
           />
         )}
       </div>
-      <ol aria-hidden className="mt-1.5 grid grid-cols-7 gap-2 text-center text-[13px] text-muted-foreground md:gap-4">
-        {week.map((day, i) => (
-          <li key={day.date} className={cn(i === week.length - 1 && 'font-bold text-foreground')}>
-            {formatCalendarDate(day.date, 'en-US', { weekday: 'short' })}
-          </li>
-        ))}
+      <ol
+        aria-hidden
+        {...columns}
+        className={cn('mt-1.5 text-center text-[13px] text-muted-foreground', columns.className)}
+      >
+        {week.map((day, i) => {
+          const isToday = i === week.length - 1
+          const dated = dense && (week.length - 1 - i) % DATE_STEP === 0
+          return (
+            <li
+              key={day.date}
+              className={cn(
+                isToday && 'font-bold text-foreground',
+                // A date is wider than its bar: it starts there, or for today ends there.
+                dense && 'flex h-5 whitespace-nowrap',
+                dense && isToday && 'justify-end'
+              )}
+            >
+              {dense
+                ? dated && formatCalendarDate(day.date, 'en-US', { month: 'short', day: 'numeric' })
+                : formatCalendarDate(day.date, 'en-US', { weekday: 'short' })}
+            </li>
+          )
+        })}
       </ol>
     </section>
   )
 }
 
-/** Food and training over the last seven days, each measure on its own scale. */
+/** Food and training per day, each measure on its own scale. The last day is today. */
 export function TrendCharts({ week, goals }: TrendChartsProps) {
   const t = useT()
-  const eating = week.filter((day) => day.calories > 0)
+  const eating = averagedDays(week)
   const average = (value: (day: WeekDay) => number) =>
-    eating.length ? eating.reduce((sum, day) => sum + value(day), 0) / eating.length : 0
+    eating.reduce((sum, day) => sum + value(day), 0) / eating.length
+  const nothing = week.some((day) => day.calories > 0) ? t.trends.noFullDay : t.trends.nothing
   const versusGoal = (value: (day: WeekDay) => number, goal: number, unit: string) =>
     [
-      eating.length ? `Average ${n(average(value))}${unit} a day` : 'Nothing logged',
+      eating.length ? t.trends.average(`${n(average(value))}${unit}`, eating.length) : nothing,
       goal > 0 ? `goal ${n(goal)}${unit}` : null,
     ]
       .filter(Boolean)
@@ -120,12 +152,14 @@ export function TrendCharts({ week, goals }: TrendChartsProps) {
   const minutes = week.reduce((sum, day) => sum + day.minutes, 0)
   const burned = week.reduce((sum, day) => sum + day.burned, 0)
   const streak = streakOf(week)
+  // It runs to the first day shown, so it may have begun before that.
+  const streakIsCut = week[0]?.logged === true && !week.slice(0, -1).some((day) => !day.logged)
 
   return (
     <div className="space-y-8">
       <DayBars
         title={t.history.caloriesTrend}
-        summary={`${versusGoal((d) => d.calories, goals.calories, '')}${streak > 1 ? `. Logged ${streak} days in a row.` : ''}`}
+        summary={`${versusGoal((d) => d.calories, goals.calories, '')}${streak > 1 ? `. ${t.progress.streak(streak, streakIsCut)}` : ''}`}
         week={week}
         value={(d) => d.calories}
         unit={t.common.kcal}

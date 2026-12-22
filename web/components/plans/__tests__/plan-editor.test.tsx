@@ -150,6 +150,58 @@ describe('PlanEditor characterization', () => {
     expect(mocks.setCurrentPlan).not.toHaveBeenCalled()
   })
 
+  it('unlocks and keeps the plan on screen when the save gets no answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.createCustomPlan.mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch')))
+    const user = userEvent.setup({ delay: null })
+    render(<PlanEditor open onOpenChange={vi.fn()} onCreated={vi.fn()} />)
+    const first = screen.getAllByPlaceholderText(en.plans.detail.exercisePlaceholder)[0]!
+    await user.type(first, 'Squat')
+    await user.click(screen.getByRole('button', { name: en.plans.editor.create }))
+
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith({
+        variant: 'destructive',
+        title: en.plans.editor.createFailed,
+        description: en.errors.NO_ANSWER,
+      })
+    )
+    expect(screen.getByRole('button', { name: en.plans.editor.create })).toBeEnabled()
+    expect(first).toHaveValue('Squat')
+
+    // Trying again, also with another content, is for the same plan.
+    await user.type(first, ' jump')
+    await user.click(screen.getByRole('button', { name: en.plans.editor.create }))
+    await waitFor(() => expect(mocks.createCustomPlan).toHaveBeenCalledTimes(2))
+    const ids = mocks.createCustomPlan.mock.calls.map((call) => call[2])
+    expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/)
+    expect(ids[1]).toBe(ids[0])
+  })
+
+  it.each([
+    ['gets no answer', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['is refused', () => Promise.resolve({ success: false, error: 'boom' })],
+  ])('does not store the plan again when only making it current %s', async (_how, reply) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.setCurrentPlan.mockImplementationOnce(reply)
+    const user = userEvent.setup({ delay: null })
+    const onCreated = vi.fn()
+    render(<PlanEditor open onOpenChange={vi.fn()} onCreated={onCreated} />)
+    await user.type(screen.getAllByPlaceholderText(en.plans.detail.exercisePlaceholder)[0]!, 'Squat')
+    const create = () => user.click(screen.getByRole('button', { name: en.plans.editor.create }))
+
+    await create()
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: en.resilience.planInactiveTitle }))
+    )
+    expect(onCreated).not.toHaveBeenCalled()
+
+    await create()
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1))
+    expect(mocks.createCustomPlan).toHaveBeenCalledTimes(1)
+    expect(mocks.setCurrentPlan.mock.calls).toEqual([['new-plan-1'], ['new-plan-1']])
+  })
+
   it('blocks closing the sheet while a save is in flight', async () => {
     let resolveSave!: (v: unknown) => void
     mocks.createCustomPlan.mockImplementationOnce(

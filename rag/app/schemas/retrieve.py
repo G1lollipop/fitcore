@@ -21,6 +21,9 @@ class RetrieveChunk(BaseModel):
     title: str
     source: str
     snippet: str
+    # The whole passage, for the model; `snippet` is its start, for display.
+    # Optional, so a client and a service on either side of its addition still work.
+    content: str | None = None
     score: float | None = None
 
 

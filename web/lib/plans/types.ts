@@ -30,6 +30,8 @@ export interface PlanStructure {
 
 /** Plan preview payload carried from the AI coach to the plan detail sheet. */
 export interface PlanPreviewPayload {
+  /** What the plan is stored under, so that applying it again cannot store it twice. */
+  id?: string
   name: string
   description?: string | null
   goal?: string | null
@@ -37,6 +39,7 @@ export interface PlanPreviewPayload {
   duration_weeks?: number | null
   frequency_per_week: number
   days: PlanDay[]
+  /** The goal the user first typed. An adjustment does not replace it. */
   aiPrompt?: string | null
   isAiGenerated?: boolean
 }

@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { Database } from '@/lib/database.types';
 import { createChatCompletion } from '@/lib/ai/chat-completion';
 import { AI_FAST_MODELS } from '@/lib/ai/model';
+import { ONBOARDING_SAFETY_RULES } from '@/lib/ai/safety-prompt';
 import { authedUserId, getUserIdOrNull } from '@/lib/auth/require-user';
 import { chargeGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import {
@@ -101,7 +102,9 @@ User info:
 Requirements:
 1. Concise and friendly, in English
 2. You may include a small fitness tip or encouragement
-3. Don't restate the numbers — give advice directly`;
+3. Don't restate the numbers — give advice directly
+
+${ONBOARDING_SAFETY_RULES}`;
 
     const response = await createChatCompletion(AI_FAST_MODELS, {
       messages: [{ role: 'user', content: prompt }],
@@ -196,23 +199,24 @@ export async function saveOnboardingData(
 
 type UserSettingsRow = Database['public']['Tables']['user_settings']['Row'];
 
+/**
+ * The user's settings row; `null` only when there is none. A read that failed
+ * throws, so that no form takes it for a user without a profile or targets.
+ */
 export async function getUserSettings(): Promise<UserSettingsRow | null> {
   const userId = await getUserIdOrNull();
-  if (!userId) return null;
+  if (!userId) throw new Error(ActionError.UNAUTHORIZED);
 
-  try {
-    const { data, error } = await supabase
-      .from('user_settings')
-      .select('*')
-      .eq('user_id', userId)
-      .single();
+  const { data, error } = await supabase
+    .from('user_settings')
+    .select('*')
+    .eq('user_id', userId)
+    .maybeSingle();
 
-    if (error) {
-      return null;
-    }
-
-    return data as UserSettingsRow;
-  } catch {
-    return null;
+  if (error) {
+    console.error('[getUserSettings] Read error:', error.message);
+    throw new Error('Could not read the user settings');
   }
+
+  return data;
 }

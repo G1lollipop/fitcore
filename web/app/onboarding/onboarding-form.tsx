@@ -6,7 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ChoiceRow, Field } from "@/components/ui/field"
+import { LoadFailed } from "@/components/ui/load-failed"
 import { cn } from "@/lib/utils"
+import { isUnanswered, settle } from "@/lib/utils/settle"
 import { tError } from "@/lib/i18n"
 import { useLanguage } from "@/lib/i18n/provider"
 import {
@@ -68,6 +70,9 @@ export default function OnboardingForm({ userName }: { userName: string }) {
   // Reassess mode is driven by the URL — derive it (no state/effect needed).
   const isReassess = searchParams.get("reassess") === "true"
   const [isLoadingSettings, setIsLoadingSettings] = useState(isReassess)
+  const [settingsFailed, setSettingsFailed] = useState(false)
+  // Raised by "Try again", which reads the saved settings once more.
+  const [settingsRead, setSettingsRead] = useState(0)
 
   const [formData, setFormData] = useState<OnboardingFormState>(EMPTY_FORM)
 
@@ -77,8 +82,13 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     if (!isReassess) return
     let cancelled = false
     void (async () => {
-      const settings = await getUserSettings()
+      const settings = await settle(getUserSettings())
       if (cancelled) return
+      if (isUnanswered(settings)) {
+        setSettingsFailed(true)
+        setIsLoadingSettings(false)
+        return
+      }
       if (settings) {
         setFormData({
           gender: settings.gender as OnboardingFormState["gender"],
@@ -93,7 +103,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     return () => {
       cancelled = true
     }
-  }, [isReassess])
+  }, [isReassess, settingsRead])
 
   const updateFormData = <K extends keyof OnboardingFormState>(
     key: K,
@@ -109,18 +119,14 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     if (!data) return
     setIsCalculating(true)
     setError(null)
-    try {
-      const result = await calculateNutritionRecommendation(data)
-      if (result.success && result.recommendation) {
-        setRecommendation(result.recommendation)
-      } else {
-        setError(result.error ? tError(t, result.error) : t.onboarding.calculateFailed)
-      }
-    } catch (error) {
-      console.error("Failed to calculate recommendation:", error)
-      setError(t.onboarding.calculateFailed)
-    } finally {
-      setIsCalculating(false)
+    const result = await settle(calculateNutritionRecommendation(data))
+    setIsCalculating(false)
+    if (isUnanswered(result)) {
+      setError(`${t.onboarding.calculateFailed} ${tError(t, result.error)}`)
+    } else if (result.success && result.recommendation) {
+      setRecommendation(result.recommendation)
+    } else {
+      setError(result.error ? tError(t, result.error) : t.onboarding.calculateFailed)
     }
   }
 
@@ -147,21 +153,19 @@ export default function OnboardingForm({ userName }: { userName: string }) {
 
     setIsLoading(true)
     setError(null)
-    try {
-      const result = await saveOnboardingData(data, recommendation)
-      if (result.success) {
-        // Today and Settings must show the new profile and targets, not cached ones.
-        queryClient.clear()
-        router.push("/")
-      } else {
-        console.error("Failed to save:", result.error)
-        setError(t.onboarding.saveFailed)
-      }
-    } catch (error) {
-      console.error("Submit error:", error)
-      setError(t.onboarding.saveFailed)
-    } finally {
-      setIsLoading(false)
+    const result = await settle(saveOnboardingData(data, recommendation))
+    setIsLoading(false)
+    if (result.success) {
+      // Today and Settings must show the new profile and targets, not cached ones.
+      queryClient.clear()
+      router.push("/")
+    } else {
+      console.error("Failed to save:", result.error)
+      setError(
+        isUnanswered(result)
+          ? `${t.resilience.targetsNotSaved} ${tError(t, result.error)}`
+          : t.onboarding.saveFailed
+      )
     }
   }
 
@@ -169,6 +173,25 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     return (
       <div className="min-h-dvh flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-foreground" />
+      </div>
+    )
+  }
+
+  if (settingsFailed) {
+    return (
+      <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center gap-4 px-5">
+        <LoadFailed
+          message={t.resilience.profileFailed}
+          onRetry={() => {
+            setSettingsFailed(false)
+            setIsLoadingSettings(true)
+            setSettingsRead((n) => n + 1)
+          }}
+          className="border-y border-border py-4"
+        />
+        <Button type="button" variant="link" onClick={() => router.push("/")} className="self-start px-0">
+          {t.resilience.backToToday}
+        </Button>
       </div>
     )
   }

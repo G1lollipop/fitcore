@@ -12,6 +12,7 @@ import {
 } from '../model'
 import {
   addNutrition,
+  ImplausibleWorkoutError,
   isTransientAiFailure,
   QUICK_LOG_SYSTEM_PROMPT,
   QUICK_LOG_TIMEOUTS,
@@ -40,7 +41,7 @@ const run: ParsedSegment = {
 }
 
 describe('addNutrition', () => {
-  it("keeps Gemini's estimate for every food and passes workouts through", () => {
+  it("keeps Gemini's estimate for every food and leaves plausible workouts as they are", () => {
     const result = addNutrition([eggs, rice, run])
     expect(result).toEqual([
       { ...eggs, nutrition_source: 'gemini' },
@@ -95,6 +96,44 @@ describe('addNutrition', () => {
     ]) {
       expect(usableGeminiEstimate({ kind: 'food', food_name: 'feast', ...outside })).toBeNull()
     }
+  })
+})
+
+describe('addNutrition on workouts', () => {
+  const workout = (numbers: Record<string, unknown>) =>
+    ({ kind: 'workout', workout_name: 'Rowing', sets: null, duration_minutes: 20, calories_burned: 180, ...numbers }) as ParsedSegment
+
+  it.each([
+    ['a negative burn', { calories_burned: -180 }],
+    ['a negative duration', { duration_minutes: -20 }],
+    ['negative sets', { sets: -3 }],
+    ['a huge burn', { calories_burned: 50_000, duration_minutes: 1440 }],
+    ['more burned than the time allows', { calories_burned: 5000 }],
+    ['days of training', { duration_minutes: 5000 }],
+    ['hundreds of sets', { sets: 900 }],
+    ['words for a number', { calories_burned: 'about 180' }],
+    ['an empty text', { duration_minutes: '' }],
+    ['a list', { duration_minutes: [20] }],
+    ['no burn', { calories_burned: undefined }],
+    ['no duration', { duration_minutes: null }],
+    ['sets that are not a number', { sets: 'three' }],
+    ['an infinite value', { calories_burned: Infinity }],
+  ])('fails the whole entry for %s', (_what, numbers) => {
+    expect(() => addNutrition([eggs, workout(numbers)])).toThrow(ImplausibleWorkoutError)
+  })
+
+  it.each([
+    ['a stated number of sets', { sets: 3 }, { sets: 3 }],
+    ['no sets', { sets: undefined }, { sets: null }],
+    ['numbers sent as text', { duration_minutes: '20', calories_burned: ' 180 ' }, {}],
+    ['fractions, rounded', { duration_minutes: 19.6, calories_burned: 180.4 }, {}],
+    ['reps with next to no time', { duration_minutes: 1, calories_burned: 90 }, { durationMinutes: 1, caloriesBurned: 90 }],
+    ['a marathon', { duration_minutes: 240, calories_burned: 3000 }, { durationMinutes: 240, caloriesBurned: 3000 }],
+  ])('keeps %s', (_what, numbers, expected) => {
+    const { results } = toQuickLogItems(addNutrition([workout(numbers)]), '2026-11-20T00:00:00.000Z')
+    expect(results).toEqual([
+      expect.objectContaining({ name: 'Rowing', sets: null, durationMinutes: 20, caloriesBurned: 180, ...expected }),
+    ])
   })
 })
 

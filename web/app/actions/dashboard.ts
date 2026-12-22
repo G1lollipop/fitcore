@@ -1,16 +1,17 @@
 'use server';
 
 import { supabase } from '@/lib/supabaseClient';
-import { Database } from '@/lib/database.types';
 import { addDays, getTodayDate, weekdayIndex } from '@/lib/utils/date';
 import { getUserIdOrNull } from '@/lib/auth/require-user';
 import { calculateTodayWorkout } from '@/lib/plans/today-workout';
 import { goalsFromSettings, toUserGoals } from '@/lib/metrics/goals';
+import { sumMacros } from '@/lib/metrics/macros';
 import type {
   CurrentPlan,
   DashboardData,
   DashboardPart,
   DietLogItem,
+  TodayStats,
   TodayWorkoutInfo,
   UserGoals,
   WeeklyTrendData,
@@ -23,8 +24,6 @@ type TodaySettingsJoin = {
   current_plan_start_date: string | null;
   workout_plans: CurrentPlan | null;
 };
-
-type DailyStatsRow = Database['public']['Tables']['daily_stats']['Row'];
 
 type PlanData = { currentPlan: CurrentPlan | null; todayWorkout: TodayWorkoutInfo };
 
@@ -157,10 +156,14 @@ function buildTrend(today: string, byDate: Map<string, TrendTotals>): WeeklyTren
  * Pulls the current week's daily_stats in a single query and shapes it as
  * 7 ordered (monday→sunday) trend cells with intake, burn, and workout
  * minutes per day. Used by the dashboard bento weekly heat-row. `null` when it
- * could not be read.
+ * could not be read. `totals` are today's, added up from the entries: they
+ * replace the cached row for today, which can be out of date.
  */
-async function getWeeklyTrend(userId: string): Promise<WeeklyTrendData | null> {
-  const today = getTodayDate();
+async function getWeeklyTrend(
+  userId: string,
+  today: string,
+  totals: Promise<TodayStats | null>
+): Promise<WeeklyTrendData | null> {
   const monday = addDays(today, -weekdayIndex(today));
 
   const { data, error } = await supabase
@@ -183,8 +186,58 @@ async function getWeeklyTrend(userId: string): Promise<WeeklyTrendData | null> {
       minutes: row.workout_duration ?? 0,
     });
   });
+  const stats = await totals;
+  if (stats) {
+    byDate.set(today, {
+      intake: stats.total_calories,
+      burn: stats.calories_burned,
+      minutes: stats.workout_duration,
+    });
+  }
 
   return buildTrend(today, byDate);
+}
+
+/**
+ * Today's entries and their totals. The totals are added up from the rows, never
+ * read from the `daily_stats` cache: refreshing that cache can fail after a save,
+ * and Today would then disagree with its own list. `null` when a read failed.
+ */
+async function getTodayStats(userId: string, today: string): Promise<TodayStats | null> {
+  const [dietLogsResult, workoutLogsResult] = await Promise.all([
+    supabase
+      .from('food_logs')
+      .select('id, food_name, calories, protein, carbs, fat, logged_at')
+      .eq('user_id', userId)
+      .eq('date', today)
+      .order('logged_at', { ascending: true }),
+    supabase
+      .from('workout_logs')
+      .select('id, workout_name, sets, duration_minutes, calories_burned, plan_id, day_id, session_revision, logged_at')
+      .eq('user_id', userId)
+      .eq('date', today)
+      .order('logged_at', { ascending: true }),
+  ]);
+
+  const error = dietLogsResult.error ?? workoutLogsResult.error;
+  if (error) {
+    console.error('[getTodayStats] Query error:', JSON.stringify(error, null, 2));
+    return null;
+  }
+
+  const dietLogs = (dietLogsResult.data as DietLogItem[] | null) ?? [];
+  const workoutLogs = (workoutLogsResult.data as WorkoutLogItem[] | null) ?? [];
+  const eaten = sumMacros(dietLogs);
+  return {
+    total_calories: eaten.calories,
+    total_protein: eaten.protein,
+    total_carbs: eaten.carbs,
+    total_fat: eaten.fat,
+    calories_burned: workoutLogs.reduce((sum, log) => sum + (log.calories_burned ?? 0), 0),
+    workout_duration: workoutLogs.reduce((sum, log) => sum + (log.duration_minutes ?? 0), 0),
+    diet_logs: dietLogs,
+    workout_logs: workoutLogs,
+  };
 }
 
 /**
@@ -198,45 +251,16 @@ export async function getDashboardData(): Promise<DashboardData | null> {
 
   const today = getTodayDate();
 
-  const [
-    goals,
-    dailyStatsResult,
-    dietLogsResult,
-    workoutLogsResult,
-    weeklyTrend,
-    planData,
-  ] = await Promise.all([
+  const todayStats = getTodayStats(userId, today);
+  const [goals, stats, weeklyTrend, planData] = await Promise.all([
     getUserGoals(userId),
-    supabase
-      .from('daily_stats')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('date', today)
-      .maybeSingle(),
-    supabase
-      .from('food_logs')
-      .select('id, food_name, calories, protein, carbs, fat, logged_at')
-      .eq('user_id', userId)
-      .eq('date', today)
-      .order('logged_at', { ascending: true }),
-    supabase
-      .from('workout_logs')
-      .select('id, workout_name, sets, duration_minutes, calories_burned, plan_id, day_id, logged_at')
-      .eq('user_id', userId)
-      .eq('date', today)
-      .order('logged_at', { ascending: true }),
-    getWeeklyTrend(userId),
+    todayStats,
+    getWeeklyTrend(userId, today, todayStats),
     getPlanData(userId, today),
   ]);
 
-  const dailyStats = dailyStatsResult.data as DailyStatsRow | null;
-  const error = dailyStatsResult.error ?? dietLogsResult.error ?? workoutLogsResult.error;
-  if (error) {
-    console.error('[getDashboardData] Query error:', JSON.stringify(error, null, 2));
-  }
-
   const failed: DashboardPart[] = [];
-  if (error) failed.push('today');
+  if (!stats) failed.push('today');
   if (!goals) failed.push('goals');
   if (!planData) failed.push('plan');
   if (!weeklyTrend) failed.push('week');
@@ -245,16 +269,7 @@ export async function getDashboardData(): Promise<DashboardData | null> {
     date: today,
     goals,
     failed,
-    today: error ? null : {
-      total_calories: dailyStats?.total_calories || 0,
-      total_protein: dailyStats?.total_protein || 0,
-      total_carbs: dailyStats?.total_carbs || 0,
-      total_fat: dailyStats?.total_fat || 0,
-      calories_burned: dailyStats?.calories_burned || 0,
-      workout_duration: dailyStats?.workout_duration || 0,
-      diet_logs: (dietLogsResult.data as DietLogItem[] | null) ?? [],
-      workout_logs: (workoutLogsResult.data as WorkoutLogItem[] | null) ?? [],
-    },
+    today: stats,
     weeklyTrend: weeklyTrend ?? undefined,
     ...(planData ?? NO_PLAN),
   };

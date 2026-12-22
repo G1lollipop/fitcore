@@ -13,12 +13,14 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field } from '@/components/ui/field'
+import { LoadFailed } from '@/components/ui/load-failed'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { calculateNutritionRecommendation } from '@/app/actions/onboarding'
 import { updateDietPlan } from '@/app/actions/settings'
+import { settle } from '@/lib/utils/settle'
 import { useUserSettings, useInvalidateUserSettings } from '@/lib/queries/settings'
 
 interface NutritionTargetsDialogProps {
@@ -76,7 +78,8 @@ export function NutritionTargetsDialog({ open, onOpenChange, onSaved }: Nutritio
   // cache is warm this seeds on the first open render
   // (no skeleton); otherwise it waits for the query to resolve. Reopening
   // reflects the latest saved values.
-  if (open && !seeded && !isLoading) {
+  // `undefined`: the read failed, which is not the same as having no targets.
+  if (open && !seeded && !isLoading && settings !== undefined) {
     setForm(
       settings
         ? {
@@ -92,6 +95,7 @@ export function NutritionTargetsDialog({ open, onOpenChange, onSaved }: Nutritio
   if (!open && seeded) setSeeded(false)
 
   const loading = open && !seeded
+  const loadFailed = loading && !isLoading
 
   const set = useCallback(
     <K extends keyof FormState>(key: K, val: FormState[K]) =>
@@ -106,7 +110,7 @@ export function NutritionTargetsDialog({ open, onOpenChange, onSaved }: Nutritio
     }
     setRecalculating(true)
     try {
-      const res = await calculateNutritionRecommendation(profile)
+      const res = await settle(calculateNutritionRecommendation(profile))
       if (res.success && res.recommendation) {
         const r = res.recommendation
         setForm((prev) => ({
@@ -128,12 +132,14 @@ export function NutritionTargetsDialog({ open, onOpenChange, onSaved }: Nutritio
   const handleSave = useCallback(async () => {
     setSaving(true)
     try {
-      const res = await updateDietPlan({
-        targetCalories: Number(form.calories),
-        targetProtein: Number(form.protein),
-        targetCarbs: Number(form.carbs),
-        targetFat: Number(form.fat),
-      })
+      const res = await settle(
+        updateDietPlan({
+          targetCalories: Number(form.calories),
+          targetProtein: Number(form.protein),
+          targetCarbs: Number(form.carbs),
+          targetFat: Number(form.fat),
+        })
+      )
       if (res.success) {
         invalidateUserSettings()
         toast({ title: t.plans.dietPlan.saved })
@@ -155,7 +161,9 @@ export function NutritionTargetsDialog({ open, onOpenChange, onSaved }: Nutritio
           <DialogDescription>{t.dashboard.targets.subtitle}</DialogDescription>
         </DialogHeader>
 
-        {loading ? (
+        {loadFailed ? (
+          <LoadFailed message={t.common.loadFailed.targets} onRetry={invalidateUserSettings} />
+        ) : loading ? (
           <Skeleton className="h-56 w-full rounded-lg" />
         ) : (
           <>

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DashboardData, DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { NutritionDayData } from '@/app/actions/history'
 import { DASHBOARD_KEY, useDashboardActions, useDashboardData } from '../dashboard'
-import { nutritionKey, nutritionRangeKey, workoutsRangeKey } from '../history'
+import { nutritionKey, nutritionRangeKey, useHistoryActions, workoutsKey, workoutsRangeKey } from '../history'
 import { useLogChanges } from '../log-changes'
 
 const { clock, getDashboardData } = vi.hoisted(() => ({
@@ -45,6 +45,23 @@ function payload(diet_logs: DietLogItem[] = [], workout_logs: WorkoutLogItem[] =
 // The ranges Record has loaded: this week, and an older day picked by date.
 const week = ['2026-10-02', TODAY]
 const older = ['2026-09-15', '2026-09-15']
+
+it('holds a workout once per id, as last added', () => {
+  const client = new QueryClient()
+  client.setQueryData([...workoutsRangeKey, ...week], { [TODAY]: [] })
+  const { result } = renderHook(() => useHistoryActions(), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  })
+  const longer = { ...run, duration_minutes: 45 }
+  act(() => {
+    result.current.addPendingWorkout(TODAY, run)
+    result.current.addPendingWorkout(TODAY, longer)
+  })
+  expect(client.getQueryData([...workoutsRangeKey, ...week])).toEqual({ [TODAY]: [longer] })
+  expect(client.getQueryData(workoutsKey(TODAY))).toEqual([longer])
+})
 
 function setup() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
