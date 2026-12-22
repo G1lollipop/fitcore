@@ -62,7 +62,7 @@ LOCK_CUTOFF=2027-01-15T00:00:00Z bash scripts/lock_deps.sh  # moves to a newer c
 
 The script stages only `requirements-prod.txt` and `requirements-dev.txt` in a clean temporary directory (never mounting `rag/` writable or exposing local `.env` files) and works inside the `Dockerfile`'s own base image. There, uv 0.14.0 resolves both files against PyPI as it stood at `LOCK_CUTOFF` (`--exclude-newer`), resolving the dev file with the prod file as a constraint. The script then checks that `torch`, `sentence-transformers` and `accelerate` are absent from `constraints-prod.txt` and that the dev file carries every production pin, and installs each file into a clean venv with pip 26.3.1, followed by `pip check`. It publishes the files only if all of that passes, and refuses a cutoff in the future, because the result would change until that moment passes. To update dependencies, choose a past cutoff, change `LOCK_CUTOFF`'s default in the script to it, regenerate, and review the diff. If you bump the base image, pip or Python, change the `Dockerfile`, the script and `.github/workflows/rag-ci.yml` together.
 
-For a local Chroma run, Supabase credentials are not needed. For pgvector, configure the Supabase URL and service-role key in the local environment. Keep secrets out of source control.
+For a local Chroma run, Supabase credentials are not needed. For pgvector, configure the Supabase URL and secret key in the local environment. Keep secrets out of source control.
 
 Important settings:
 
@@ -70,7 +70,7 @@ Important settings:
 |---|---|
 | `GOOGLE_AI_STUDIO_API_KEY` | Gemini embeddings and RAG generation |
 | `VECTOR_BACKEND` | `chroma` for local storage or `supabase` for pgvector |
-| `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` | Required for the Supabase vector backend |
+| `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` | Required for the Supabase vector backend. The key is the secret key (`sb_secret_...`). |
 | `EMBEDDING_DIM` | Vector size, default 768. It must match the pgvector schema. |
 | `RERANKER_ENABLED` | Optional CrossEncoder reranking. Enable only where its model dependencies are installed. |
 | `RAG_API_KEY` | Optional request authentication. If enabled, pair it with the same value in the web environment. |

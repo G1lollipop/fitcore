@@ -34,7 +34,7 @@ Quick Log runs entirely on Gemini. One request structures the input and estimate
 
 Requires Node.js and npm. The frontend uses the repository's lockfile:
 
-Copy `.env.local.example` to `.env.local` and configure Supabase, Gemini, and `RAG_SERVICE_URL` before starting. `NEXT_PUBLIC_SUPABASE_ANON_KEY` is the public Supabase Auth key. `SUPABASE_SERVICE_ROLE_KEY` and optional `RAG_API_KEY` are server-only values. If RAG authentication is enabled, the web server and RAG service must use the same `RAG_API_KEY`. Never expose either secret to the browser.
+Copy `.env.local.example` to `.env.local` and configure Supabase, Gemini, and `RAG_SERVICE_URL` before starting. `NEXT_PUBLIC_SUPABASE_ANON_KEY` holds the public Supabase publishable key (`sb_publishable_...`). `SUPABASE_SERVICE_ROLE_KEY`, which holds the secret key (`sb_secret_...`), and optional `RAG_API_KEY` are server-only values. If RAG authentication is enabled, the web server and RAG service must use the same `RAG_API_KEY`. Never expose either secret to the browser.
 
 ```sh
 cd web

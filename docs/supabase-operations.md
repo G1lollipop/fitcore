@@ -1,10 +1,30 @@
 # Supabase operations
 
-Project: `fitcore-db` (`olrgdjojldeuihkebmvc`). Updated October 15, 2026.
+Production project: `fitcore-us-east` (`wlmpxgyrfoijyvasckdy`), region `us-east-1`. Updated December 21, 2026.
+
+## Project move (2026-12-21)
+
+Production moved to `fitcore-us-east` on 2026-12-21, and the owner tested the app there. It replaces `fitcore-db` (`olrgdjojldeuihkebmvc`, region `ap-northeast`).
+
+- **Rollback:** the old project is kept until at least 2026-12-28, with its legacy API keys disabled. Do not re-enable them casually: data written since the move exists only in the new project, so pointing the app back at the old one would hide that data and split new writes between two databases.
+- **Older entries below:** checks and "applied to production" notes dated before 2026-12-21 were made on the old project. Repeat a check on the new project before relying on it there.
+
+## API keys and Auth tokens
+
+The app uses Supabase's new API keys. The environment variable names did not change:
+
+| Variable | Holds |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Publishable key (`sb_publishable_...`), safe in the browser |
+| `SUPABASE_SERVICE_ROLE_KEY` (web and RAG) | Secret key (`sb_secret_...`), server-side only; it bypasses RLS |
+
+The new keys are not JWTs. A direct REST call must send them in the `apikey` header, not as a Bearer token; `supabaseKeyHeaders` in `web/proxy.ts` does this and still accepts legacy JWT keys. The database roles are still named `anon`, `authenticated` and `service_role`.
+
+Auth signs user access tokens with ES256. The app needs no signing secret: it checks users by calling Supabase Auth (`auth.getUser()`).
 
 ## Access model
 
-- Browser clients use Supabase Auth; business operations use authenticated Server Actions and the server-only service-role client.
+- Browser clients use Supabase Auth; business operations use authenticated Server Actions and the server-only client that uses the secret key (the `service_role` database role).
 - Personal tables (`daily_stats`, `chat_messages`, `user_settings`, `food_logs`, `workout_logs`) have owner-only policies for `authenticated`. Their `user_id` types differ: the first three use `text`, the last two use `uuid`. Anonymous access and client `TRUNCATE` privileges are revoked.
 - Training plans, set details, knowledge tables, chat telemetry and Quick Log request storage are backend-only. Explicit `service_role` policies document that boundary; no user-facing policy is added to silence advisor notices.
 - `exec_sql(text)` is not used by application code. Its execution permission is revoked from all API roles, including `service_role`.
@@ -12,13 +32,13 @@ Project: `fitcore-db` (`olrgdjojldeuihkebmvc`). Updated October 15, 2026.
 
 ## Applied migrations
 
-The six October 15 migration versions in `web/supabase/migrations` match the production migration ledger. They restrict the arbitrary-SQL RPC, install atomic Quick Log, harden table access, pin function paths, move pgvector, cover five foreign keys and remove one verified duplicate index. The constraint-backed `daily_stats_user_id_date_key` remains.
+The six October 15 migration versions in `web/supabase/migrations` are recorded in the new project's ledger (`supabase_migrations.schema_migrations`): `20261015134416` through `20261015142008`. They restrict the arbitrary-SQL RPC, install atomic Quick Log, harden table access, pin function paths, move pgvector, cover five foreign keys and remove one verified duplicate index. The constraint-backed `daily_stats_user_id_date_key` remains.
 
 **Applied to production (the "Finish Training" save works there as of 2026-12-02):** `20261113090000_finish_training_session_atomic.sql` adds the `finish_training_session` RPC that the "Finish Training" action now calls, and two nullable `workout_logs` columns, `session_revision` and `session_snapshot_hash`, that the RPC uses to replace a stored session only with a strictly newer revision and to tell an identical retry from a different snapshot at the same revision. (A database that applied an earlier draft of this file should apply it again: it drops the first draft's function, which had no revision check, and replaces the later ones, which let an equal revision overwrite and let a retry re-create a workout deleted in Record.) It also adds the service-role-only table `training_session_closures` and two `workout_logs` triggers (`close_training_session_on_edit`, `close_training_session_on_delete`) that record when a workout saved from a training session is later edited or deleted; the RPC refuses any further save for such a session. The triggers call a `security definer` function, because signed-in users may change their own `workout_logs` rows but have no access to that table; it writes only the row's ID. Closure rows are kept after the workout is gone (that is what blocks a late retry) and hold no user data. Finally, it narrows what signed-in users may write on `workout_logs`: table-wide `INSERT`/`UPDATE` for `authenticated` is replaced by column-level grants on every normal workout field, so clients can no longer set `session_revision` or `session_snapshot_hash` (`SELECT`, `DELETE` and the service role are unchanged). Column grants do not extend themselves: a column added to `workout_logs` later must be added to that grant list if clients should write it, and the verification script fails until it is. Replaying `20261015140641_harden_data_access.sql` would restore the table-wide grants. Without it the action fails closed and the device keeps the session. The verification script below covers it; its training assertions have not yet been run against production. The function assumes `workout_set_logs.id` and `logged_at` have defaults, as the generated types indicate — that table was created manually and has no migration here.
 
-**Applied to production on 2026-12-02 (anonymous sign-ins enabled):** guest ("Try the demo") accounts. `20261202120000_guest_demo_accounts.sql` adds the service-role-only table `guest_ai_usage` and two backend-only functions: `consume_guest_ai_credit(user, guest_limit, daily_limit)` records one AI action for a guest only while that guest is under their own limit and all guests together are under a rolling 24-hour limit (one advisory lock serializes guest charges, so concurrent calls cannot overshoot), and `delete_expired_guest_accounts(older_than, batch)` deletes anonymous `auth.users` rows older than the cut-off (at least one hour; the schedule uses three days) together with their rows in the tables that have no foreign key to `auth.users` (`user_settings`, `daily_stats`, `chat_messages`, `chat_trace`, `chat_message_feedback`), then the plans they created; food/workout logs, sets, Quick Log requests and AI usage cascade. Non-anonymous accounts are never selected. `20261202120100_schedule_guest_cleanup.sql` enables `pg_cron` and schedules that function daily at 09:17 UTC as `delete-expired-guests`. To turn the feature on in another project: apply both files, then enable **Authentication → Sign In / Providers → Allow anonymous sign-ins** in the dashboard. Until both are done the "Try the demo" button reports that the demo is unavailable, and a guest's AI actions are refused (the allowance check fails closed). The limits default to 5 actions per guest and 25 for all guests per 24 hours; override them with the `GUEST_AI_LIMIT` / `GUEST_AI_DAILY_LIMIT` environment variables. Supabase rate-limits anonymous sign-ins per IP address (Authentication → Rate Limits).
+**Applied to production on 2026-12-02 (anonymous sign-ins enabled):** guest ("Try the demo") accounts. `20261202120000_guest_demo_accounts.sql` adds the service-role-only table `guest_ai_usage` and two backend-only functions: `consume_guest_ai_credit(user, guest_limit, daily_limit)` records one AI action for a guest only while that guest is under their own limit and all guests together are under a rolling 24-hour limit (one advisory lock serializes guest charges, so concurrent calls cannot overshoot), and `delete_expired_guest_accounts(older_than, batch)` deletes anonymous `auth.users` rows older than the cut-off (at least one hour; the schedule uses three days) together with their rows in the tables that have no foreign key to `auth.users` (`user_settings`, `daily_stats`, `chat_messages`, `chat_trace`, `chat_message_feedback`), then the plans they created; food/workout logs, sets, Quick Log requests and AI usage cascade. Non-anonymous accounts are never selected. `20261202120100_schedule_guest_cleanup.sql` enables `pg_cron` and schedules that function daily at 09:17 UTC (`17 9 * * *`) as `delete-expired-guests`; the job was recreated on the new project during the move. To turn the feature on in another project: apply both files, then enable **Authentication → Sign In / Providers → Allow anonymous sign-ins** in the dashboard. Until both are done the "Try the demo" button reports that the demo is unavailable, and a guest's AI actions are refused (the allowance check fails closed). The limits default to 5 actions per guest and 25 for all guests per 24 hours; override them with the `GUEST_AI_LIMIT` / `GUEST_AI_DAILY_LIMIT` environment variables. Supabase rate-limits anonymous sign-ins per IP address (Authentication → Rate Limits).
 
-The earlier schema was maintained manually and its five June migration versions are not recorded in the production ledger. **Do not run a blanket `db push` or replay those historical scripts.** In particular, the old plan migration deletes plan rows. Baseline reconciliation requires a separate schema review; an empty/missing historical ledger is not permission to rerun destructive SQL.
+The earlier schema was maintained manually and its five June migration versions were not recorded in the old project's ledger. In the new project's ledger, only the six October versions above have been confirmed. **Do not run a blanket `db push` or replay those historical scripts.** In particular, the old plan migration deletes plan rows. Baseline reconciliation requires a separate schema review; an empty/missing historical ledger is not permission to rerun destructive SQL.
 
 `rag/supabase/migrations` is a separate historical bootstrap directory. Its initial RAG script predates this hardening and must not be reapplied over the hardened database.
 
@@ -44,4 +64,8 @@ The knowledge retrieval RPCs were also executed successfully as `service_role` a
 
 Unused indexes are informational and depend on the observed workload. Keep them until query evidence justifies removal; adding a useful foreign-key index can initially add an unused-index notice.
 
-The production console confirmed this organization is on Free. Leaked-password protection is available on Pro and above and remains disabled; no paid upgrade was made. The minimum password length was increased from 6 to 8 through the Email provider settings. Email confirmation and secure email change remain enabled, and anonymous sign-ins remain disabled. Settings requiring additional application integration, such as CAPTCHA, were not enabled.
+## Auth settings
+
+Anonymous sign-ins are enabled because "Try the demo" depends on them (`web/app/actions/demo.ts`). Do not turn them off while the demo is offered.
+
+The other settings were recorded on the old project; confirm them in the new project's dashboard. The organization was on Free. Leaked-password protection is available on Pro and above and was disabled; no paid upgrade was made. The minimum password length had been increased from 6 to 8 through the Email provider settings. Email confirmation and secure email change were enabled. Settings requiring additional application integration, such as CAPTCHA, were not enabled.
