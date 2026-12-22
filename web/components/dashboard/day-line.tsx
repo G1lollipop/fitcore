@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { animate, useReducedMotion } from 'framer-motion'
 import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { useT } from '@/lib/i18n/provider'
@@ -58,6 +58,7 @@ function useMovingEntries(entries: DayLineEntry[], moves: boolean) {
     .join()
   const headingFor = useRef(key)
   const running = useRef<{ stop: () => void } | null>(null)
+  const [, lookAgain] = useReducer((count: number) => count + 1, 0)
 
   // After every render: coming back into view is not a change of `entries`.
   useLayoutEffect(() => {
@@ -75,6 +76,14 @@ function useMovingEntries(entries: DayLineEntry[], moves: boolean) {
       },
     })
   })
+  // A wider window or a turned phone can show the chart without a render.
+  useEffect(() => {
+    const onResize = () => {
+      if (headingFor.current !== key) lookAgain()
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [key])
   useEffect(() => () => running.current?.stop(), [])
 
   return { boxRef, drawn: still ? entries : drawn }

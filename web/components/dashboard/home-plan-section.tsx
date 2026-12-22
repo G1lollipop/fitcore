@@ -76,6 +76,7 @@ export function HomePlanSection({
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editorOpen, setEditorOpen] = useState(false)
   const [planAsked, setPlanAsked] = useState(false)
+  const [cardShown, setCardShown] = useState(false)
   const [trainingOpen, setTrainingOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmingPlan, setConfirmingPlan] = useState(false)
@@ -170,11 +171,16 @@ export function HomePlanSection({
     )
   }
 
+  // Once shown the card stays: `quiet` can come back (the first log is undone, a
+  // failed week is read after all), and the card holds what the user typed.
+  const showCard = !info && (!quiet || planAsked || cardShown)
+  if (showCard && !cardShown) setCardShown(true)
+
   // ── No active plan → create surface ─────────────────────────────────────
   if (!info) {
     return (
       <div className={className}>
-        {quiet && !planAsked ? (
+        {!showCard ? (
           <button
             type="button"
             onClick={() => setPlanAsked(true)}

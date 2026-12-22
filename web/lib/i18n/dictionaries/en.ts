@@ -154,6 +154,9 @@ export const en = {
             ? 'Soup and a sandwich'
             : 'Salmon with rice',
       tryExample: (example: string) => `Try “${example}”`,
+      /** Phones show an arrow, wider screens a button that says "Log". */
+      send: 'Press the arrow to log it.',
+      sendWide: 'Press Log to save it.',
       plan: 'Set up a training plan',
     },
     weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],

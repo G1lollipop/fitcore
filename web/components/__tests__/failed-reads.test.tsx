@@ -1,10 +1,11 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MotionGlobalConfig } from 'framer-motion'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDashboardData } from '@/app/actions/dashboard'
+import { deleteDietLog } from '@/app/actions/logFood'
 import { DashboardClient } from '@/components/dashboard/dashboard-client'
 import { HistoryCenter } from '@/components/history/history-center'
 import { MealPhotoProvider } from '@/components/log-form/meal-photo-context'
@@ -297,6 +298,14 @@ describe('someone new', () => {
     expect(quickLog).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: '2 eggs' })).not.toBeInTheDocument()
     expect(buildPlan()).not.toBeInTheDocument()
+    // It says how to send it, also while the example is being changed.
+    expect(screen.getByText(text.send)).toBeInTheDocument()
+    expect(screen.queryByText(en.logForm.photo.note.hint)).not.toBeInTheDocument()
+    await user.type(bar(), ' and juice')
+    expect(screen.getByText(text.send)).toBeInTheDocument()
+    await user.clear(bar())
+    await user.type(bar(), 'soup')
+    expect(screen.getByText(en.logForm.photo.note.hint)).toBeInTheDocument()
 
     await user.click(planLink()!)
     expect(buildPlan()).toBeInTheDocument()
@@ -356,6 +365,63 @@ describe('someone new', () => {
       expect(screen.getByRole('button', { name: '2 eggs' })).toBeInTheDocument()
     }
   )
+
+  describe('the plan box, once shown,', () => {
+    const goal = () => screen.getByRole('textbox', { name: en.plans.ai.title })
+
+    it('keeps its text when a failed week is read after all', async () => {
+      const client = query()
+      const initial = await getDashboardData()
+      db.down.add('food_logs')
+      wrap(client, <DashboardClient userId="user-1" userName="Sam" initialDashboardData={initial} />)
+      await waitFor(() => expect(buildPlan()).toBeInTheDocument())
+      const user = userEvent.setup({ delay: null })
+      await user.type(goal(), 'build muscle')
+
+      db.down.clear()
+      await act(async () => void (await client.refetchQueries({ queryKey: ['nutrition', 'range'] })))
+      expect(await screen.findByRole('button', { name: /^Try “/ })).toBeInTheDocument()
+      expect(goal()).toHaveValue('build muscle')
+      expect(planLink()).not.toBeInTheDocument()
+    })
+
+    it('keeps its text when the first log is removed again', async () => {
+      const { user } = await openToday()
+      await screen.findByRole('button', { name: /^Try “/ })
+      quickLog.mockImplementation(async () => {
+        db.tables.food_logs = [food('f9', 'Eggs')]
+        return {
+          success: true,
+          items: [{ kind: 'food', id: 'f9', name: 'Eggs', calories: 600, protein: 40, carbs: 60, fat: 20 }],
+        }
+      })
+      vi.mocked(deleteDietLog).mockImplementation(async () => {
+        db.tables.food_logs = []
+        return { success: true }
+      })
+      await user.type(bar(), 'eggs{Enter}')
+      await waitFor(() => expect(buildPlan()).toBeInTheDocument())
+      await user.type(goal(), 'build muscle')
+
+      await user.click(await screen.findByRole('button', { name: en.dashboard.result.undo }))
+      expect(await screen.findByRole('button', { name: /^Try “/ })).toBeInTheDocument()
+      expect(goal()).toHaveValue('build muscle')
+      expect(planLink()).not.toBeInTheDocument()
+    })
+  })
+
+  it('is not a user who is offline before the week was read', async () => {
+    const initial = await getDashboardData()
+    onlineManager.setOnline(false)
+    try {
+      wrap(query(), <DashboardClient userId="user-1" userName="Sam" initialDashboardData={initial} />)
+      await waitFor(() => expect(buildPlan()).toBeInTheDocument())
+      expect(planLink()).not.toBeInTheDocument()
+      expect(example()).not.toBeInTheDocument()
+    } finally {
+      onlineManager.setOnline(true)
+    }
+  })
 })
 
 describe('the example for someone new', () => {

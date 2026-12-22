@@ -87,8 +87,11 @@ export function HomeLogBar({
   const speechBaseRef = useRef('')
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  /** `failedId`: the text is a failed entry put back here, not edited or sent since. */
-  const [draft, setDraft] = useState<{ text: string; failedId?: string }>({ text: '' })
+  /**
+   * `failedId`: the text is a failed entry put back here, not edited or sent since.
+   * `fromExample`: it began as the example for someone new.
+   */
+  const [draft, setDraft] = useState<{ text: string; failedId?: string; fromExample?: boolean }>({ text: '' })
   const { text } = draft
   const [pendingCount, setPendingCount] = useState(0)
   const [lastFeedback, setFeedback] = useState<Feedback | null>(null)
@@ -319,7 +322,10 @@ export function HomeLogBar({
           ref={inputRef}
           type="text"
           value={text}
-          onChange={(e) => setDraft({ text: e.target.value })}
+          onChange={(e) => {
+            const next = e.target.value
+            setDraft((current) => ({ text: next, fromExample: current.fromExample && !!next.trim() }))
+          }}
           onKeyDown={onKeyDown}
           placeholder={
             speech.listening ? t.logForm.quick.micListening : t.logForm.quick.homeSubtitle
@@ -380,7 +386,15 @@ export function HomeLogBar({
             ? t.logForm.photo.note.inUse
             : partlySent
               ? t.logForm.photo.note.partlyInUse
-              : t.logForm.photo.note.hint}
+              : !draft.fromExample
+                ? t.logForm.photo.note.hint
+                : null}
+          {unsent && !partlySent && draft.fromExample && (
+            <>
+              <span className="md:hidden">{t.dashboard.firstStep.send}</span>
+              <span className="max-md:hidden">{t.dashboard.firstStep.sendWide}</span>
+            </>
+          )}
         </p>
       )}
 
@@ -432,14 +446,15 @@ export function HomeLogBar({
           {t.logForm.quick.homeSubmitting}
         </p>
       ) : frequent.length > 0 ? null : firstLog ? (
-        <div className="max-md:order-first max-md:pb-1 md:mt-1">
+        // Not while there is text, which it would replace. On phones its row goes too:
+        // it is above the bar, so nothing below moves, and a small screen needs the room.
+        <div className={cn('max-md:order-first max-md:pb-1 md:mt-1', text && 'max-md:hidden')}>
           <button
             type="button"
             onClick={() => {
-              setDraft({ text: example })
+              setDraft({ text: example, fromExample: true })
               inputRef.current?.focus()
             }}
-            // Keeps its place, but must not replace what the user is typing.
             className={cn(
               'flex h-10 max-w-full items-center rounded-lg border border-border px-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary',
               text && 'invisible'

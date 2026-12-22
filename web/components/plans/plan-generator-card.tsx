@@ -88,7 +88,7 @@ export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGene
           disabled={isPending}
           aria-label={t.plans.ai.title}
           placeholder={t.plans.ai.placeholder}
-          className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 disabled:opacity-60 md:text-[15px] lg:flex-none"
+          className="h-11 min-w-0 flex-1 max-md:scroll-mb-44 rounded-lg border border-input bg-card px-3 text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 disabled:opacity-60 md:text-[15px] lg:flex-none"
         />
         <Button
           onClick={submit}

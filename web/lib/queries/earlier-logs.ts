@@ -8,7 +8,8 @@ import { readWorkoutRange, recordWeekNutrition } from './history-reads'
 /**
  * Whether anything was logged in the six days before today, from the two weeks
  * Record loads in the background. Like `useFrequentFoods` this only watches them
- * and reads nothing. A week that could not be read is `unread`, never `none`.
+ * and reads nothing. A week that could not be read, or is waiting for a
+ * connection, is `unread`, never `none`.
  */
 export function useEarlierLogs(): 'loading' | 'some' | 'none' | 'unread' {
   const today = getTodayDate()
@@ -24,6 +25,9 @@ export function useEarlierLogs(): 'loading' | 'some' | 'none' | 'unread' {
     Object.entries(food.data ?? {}).some(([date, day]) => date < today && day.dietLogs.length > 0) ||
     Object.entries(workouts.data ?? {}).some(([date, logs]) => date < today && logs.length > 0)
   if (some) return 'some'
-  if (food.isError || workouts.isError) return 'unread'
+  const unread = [food, workouts].some(
+    (week) => week.isError || (!week.data && week.fetchStatus === 'paused')
+  )
+  if (unread) return 'unread'
   return food.data && workouts.data ? 'none' : 'loading'
 }
