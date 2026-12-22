@@ -254,7 +254,7 @@ export const en = {
       back: 'Back',
       exit: 'Exit',
       discardConfirm: 'Discard workout progress?',
-      saveFailed: 'Could not save your workout. Your sets are kept — try again.',
+      saveFailed: 'Could not save your workout. Your sets are still here. Try again.',
       saveConflict:
         'A different version of this workout was already saved. Your changes are still here.',
       inProgress: 'Workout in progress',
