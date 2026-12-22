@@ -97,7 +97,7 @@ function withoutOldDay(data: CachedDashboard, day: string, userId?: string): Das
  * The day an unfinished workout is kept under. It is the browser's day, which
  * can differ from the shown one: days may be unreadable, and the server can
  * pass midnight first. It outlives the page, which may be left before midnight
- * and opened again after it.
+ * and opened again after it, but not a reload.
  */
 const draftDays = new WeakMap<QueryClient, string>()
 
@@ -115,6 +115,9 @@ export function useDashboardData(initialData: DashboardData | null, userId?: str
       const kept = draftDays.get(qc)
       const from = kept ?? shown?.date ?? to
       if (!kept || to > from) draftDays.set(qc, to)
+      // A page that was loaded anew does not know the day it was left on. Only
+      // yesterday's workout is taken up again; older ones stay where they are.
+      if (!kept && userId) moveTrainingDrafts({ userId, from: addDays(to, -1), to })
       if (to <= from) return
       if (userId) moveTrainingDrafts({ userId, from, to })
     },

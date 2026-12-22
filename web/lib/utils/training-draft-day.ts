@@ -71,7 +71,10 @@ export function moveTrainingDraft({
   if (from !== to) moveDraft(at(draft, from), at(draft, to))
 }
 
-/** An unfinished workout, and the plan it is kept under. That plan may be gone. */
+/**
+ * An unfinished workout, and the plan it is kept under. That plan may be gone; one
+ * set aside for another workout of its plan is kept under its own id instead.
+ */
 export interface TrainingDraft {
   planId: string
   session: TrainingSession
@@ -97,16 +100,29 @@ function draftsOn(userId: string, date: string): TrainingDraft[] {
     )
 }
 
-/** Move every unfinished workout to another day, also those of a plan that is gone. */
+/**
+ * Move every unfinished workout to another day, also those of a plan that is gone.
+ * Where that day has another workout of the same plan, the moved one is set aside
+ * beside it, so neither replaces the other.
+ */
 export function moveTrainingDrafts(params: { userId: string; from: string; to: string }): void {
   const { userId, from, to } = params
-  for (const { planId } of draftsOn(userId, from)) moveTrainingDraft({ userId, planId, from, to })
+  if (from === to) return
+  for (const { planId, session } of draftsOn(userId, from)) {
+    const there = loadTrainingSession(at({ userId, planId }, to))
+    const taken = there !== null && there.requestId !== session.requestId
+    moveDraft(
+      at({ userId, planId }, from),
+      at({ userId, planId: taken ? session.requestId : planId }, to)
+    )
+  }
 }
 
 /**
  * The unfinished workout to offer on a day, whatever became of its plan: a plan
  * can be deleted, and an adjusted one has a new id. One with logged sets moves
- * along to the active plan, if there is one. The session itself still names the
+ * along to the active plan, if there is one without a workout of its own; a workout
+ * that was only opened never hides it. The session itself still names the
  * plan it was trained on, which is what it is saved under.
  */
 export function findTrainingDraft({
@@ -123,5 +139,5 @@ export function findTrainingDraft({
   const other = drafts.find((draft) => draft.planId !== planId && hasSets(draft.session))
   if (other) moveDraft(at({ userId, planId: other.planId }, date), at({ userId, planId }, date))
   const own = loadTrainingSession(at({ userId, planId }, date))
-  return own ? { planId, session: own } : (other ?? null)
+  return own && (hasSets(own) || !other) ? { planId, session: own } : (other ?? null)
 }

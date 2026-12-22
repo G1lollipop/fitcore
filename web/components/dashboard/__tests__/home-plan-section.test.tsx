@@ -179,9 +179,7 @@ describe('adjusting the plan with AI', () => {
 
     await adjust('more legs')
 
-    await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: text.aiFailed }))
-    )
+    expect(await screen.findByText(text.aiFailed)).toBeInTheDocument()
     await expectWeekOf('Row')
     expect(button(text.save)).toBeEnabled()
 
@@ -199,9 +197,7 @@ describe('adjusting the plan with AI', () => {
     await expectWeekOf('Squat')
     await adjust('even more legs')
 
-    await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: text.aiFailed }))
-    )
+    expect(await screen.findByText(text.aiFailed)).toBeInTheDocument()
     await expectWeekOf('Squat')
     expect(button(text.applyPlan)).toBeEnabled()
   })

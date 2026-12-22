@@ -306,19 +306,40 @@ describe('reviewing an adjustment', () => {
     expect(mocks.toast).not.toHaveBeenCalled()
   })
 
-  it('takes the message about a failed adjustment away when trying again', async () => {
-    const dismiss = vi.fn()
-    mocks.toast.mockReturnValue({ dismiss })
-    mocks.previewWorkoutPlan
-      .mockResolvedValueOnce({ success: false, error: 'AI_UNAVAILABLE' })
-      .mockResolvedValueOnce(adjusted(swapRow))
+  it.each([
+    ['fails', { success: false, error: 'AI_UNAVAILABLE' }, [text.aiFailed, en.errors.AI_UNAVAILABLE!]],
+    ['changes nothing', null, [review.noChange, review.noChangeDesc]],
+  ])('says so in the sheet when a request %s, first or after a preview', async (_what, answer, words) => {
     const { adjust, user } = open()
+    const status = screen.getByRole('status')
+    const next = () =>
+      mocks.previewWorkoutPlan.mockImplementationOnce(async ({ current }) =>
+        answer ?? { success: true, data: { ...current, id: 'same', frequency_per_week: 2 } }
+      )
+    const said = async () => {
+      for (const word of words) await waitFor(() => expect(status).toHaveTextContent(word))
+      expect(status).not.toHaveTextContent(text.previewGenerated)
+    }
+    next()
     await adjust('swap rows')
-    await waitFor(() => expect(mocks.toast).toHaveBeenCalledTimes(1))
-    expect(dismiss).not.toHaveBeenCalled()
+    await said()
+    expect(screen.getByRole('button', { name: text.save })).toBeInTheDocument()
+
+    mocks.previewWorkoutPlan.mockResolvedValueOnce(adjusted(swapRow))
     await user.click(screen.getByRole('button', { name: text.aiAdjust }))
-    await screen.findByText(text.previewGenerated)
-    expect(dismiss).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(status).toHaveTextContent(text.previewGenerated))
+    expect(status).not.toHaveTextContent(words[0]!)
+
+    next()
+    await adjust('once more')
+    await said()
+    // The preview before it is still there to apply.
+    expect(screen.getByText(review.summary(2))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: text.applyPlan })).toBeEnabled()
+    expect(mocks.toast).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: text.discard }))
+    expect(status).toBeEmptyDOMElement()
   })
 
   it('adjusts again from the preview, with a weight filled in there, and keeps comparing with the saved plan', async () => {
@@ -368,7 +389,7 @@ describe('reviewing an adjustment', () => {
   it('says so when the AI changed nothing, and keeps the request', async () => {
     mocks.previewWorkoutPlan.mockResolvedValue(adjusted(() => {}))
     await open().adjust('bench 65 kg')
-    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith({ title: review.noChange, description: review.noChangeDesc }))
+    expect(await screen.findByText(review.noChange)).toBeInTheDocument()
     expect(screen.getByPlaceholderText(text.aiPlaceholder)).toHaveValue('bench 65 kg')
     expect(screen.getByRole('button', { name: text.save })).toBeInTheDocument()
   })
