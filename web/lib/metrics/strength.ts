@@ -14,7 +14,7 @@ export interface StrengthLine {
   /** {@link exerciseKey} of the name. */
   key: string
   name: string
-  /** `reps`: an exercise never done with a weight, so its most reps in one set stand in. */
+  /** `reps`: an exercise done without a weight, so its most reps in one set stand in. */
   unit: 'kg' | 'reps'
   /** One per day it was trained, oldest first. */
   points: StrengthPoint[]
@@ -22,8 +22,9 @@ export interface StrengthLine {
 
 /**
  * Every exercise in `workouts`, the most recently trained first. A set of zero
- * reps is an attempt, not something that was lifted. Once an exercise has a
- * weight, sets without one are left out: the weight may just not have been entered.
+ * reps is an attempt, not something that was lifted. An exercise has one unit, and
+ * sets without a weight are left out of a line in kilos: the weight may just not
+ * have been entered. One day with a weight does not hide a history of reps.
  */
 export function buildStrength(workouts: StoredWorkout[]): StrengthLine[] {
   const oldestFirst = [...workouts].sort(
@@ -46,11 +47,14 @@ export function buildStrength(workouts: StoredWorkout[]): StrengthLine[] {
     }
   }
   return [...found]
-    .map(([key, { name, kg, reps }]): StrengthLine => ({
-      key,
-      name,
-      unit: kg.size ? 'kg' : 'reps',
-      points: [...(kg.size ? kg : reps)].map(([date, value]) => ({ date, value })),
-    }))
+    .map(([key, { name, kg, reps }]): StrengthLine => {
+      const weighted = kg.size > 1 || (kg.size === 1 && reps.size < 2)
+      return {
+        key,
+        name,
+        unit: weighted ? 'kg' : 'reps',
+        points: [...(weighted ? kg : reps)].map(([date, value]) => ({ date, value })),
+      }
+    })
     .sort((a, b) => b.points.at(-1)!.date.localeCompare(a.points.at(-1)!.date))
 }

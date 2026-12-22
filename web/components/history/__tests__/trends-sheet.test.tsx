@@ -58,7 +58,7 @@ vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
 vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
 
 const progress: Progress = {
-  recap: { start: '2026-12-14', end: '2026-12-20', loggedDays: 5, workouts: 3, gain: { name: 'Squat', unit: 'kg', from: 70, to: 75 } },
+  recap: { start: '2026-12-14', end: '2026-12-20', loggedDays: 5, workouts: 3, gain: { name: 'Squat', unit: 'kg', from: 70, to: 75 }, hasEarlier: true },
   strength: [
     { key: 'squat', name: 'Squat', unit: 'kg', points: [{ date: '2026-12-08', value: 70 }, { date: '2026-12-18', value: 75 }] },
   ],
@@ -187,6 +187,18 @@ describe('Trends', () => {
     const again = within(await screen.findByRole('dialog'))
     expect(await again.findByText(en.common.loadFailed.stale)).toBeInTheDocument()
     expect(again.getByText(/^You logged 5 days/)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['someone new', false, en.progress.recapFirst],
+    ['someone who skipped the week', true, en.progress.recapSkipped],
+  ])('tells %s in normal weight that there is no summary', async (_who, hasEarlier, text) => {
+    server.progress = {
+      recap: { ...progress.recap, loggedDays: 0, workouts: 0, gain: null, hasEarlier },
+      strength: [],
+    }
+    const { sheet } = await openTrends()
+    expect(await sheet.findByText(text)).not.toHaveClass('font-bold')
   })
 
   it('explains the strength lines before there are any', async () => {

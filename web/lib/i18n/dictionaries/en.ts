@@ -159,7 +159,8 @@ export const en = {
       `Logged ${atLeast ? 'at least ' : ''}${days} days in a row.`,
     dayNothing: 'nothing logged',
     recapTitle: (dates: string) => `Last week, ${dates}`,
-    recapEmpty: 'Nothing was logged last week, so there is nothing to sum up yet.',
+    recapFirst: 'Your first weekly summary appears after a full week, Monday to Sunday.',
+    recapSkipped: 'There is no summary for last week. The next one covers this week and appears on Monday.',
     recapLittle: 'You logged 1 day last week. That is too little to sum up yet.',
     recap: (loggedDays: number, workouts: number) =>
       `You logged ${loggedDays} days${
