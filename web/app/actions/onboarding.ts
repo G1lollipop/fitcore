@@ -51,8 +51,8 @@ export async function getNutritionTip(
   if (!parsed.success) {
     return { success: false, error: firstZodError(parsed.error) };
   }
-  const targets = calculateDailyTargets(data, null);
-  // Nobody whose needs cannot be worked out gets advice based on them.
+  // The same check as on the page, which offers a tip only beside a suggestion.
+  const targets = calculateDailyTargets(data, data.goal ?? null);
   if (!targets) return { success: false, error: ActionError.VALIDATION_FAILED };
   const { bmr, maintenance: tdee } = targets;
 

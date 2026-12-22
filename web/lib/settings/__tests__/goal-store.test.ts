@@ -29,10 +29,16 @@ const fetchRow = async (input: RequestInfo | URL, init?: RequestInit) => {
     db.row = values
     return new Response(null, { status: 201 })
   }
+  // Before 14.4 PostgREST applies an `or` filter to the returned columns as well.
+  const returned = searchParams.get('select')?.split(',') ?? []
+  const either = searchParams.get('or')?.matchAll(/[(,](\w+)\./g) ?? []
+  if ([...either].some(([, column]) => !returned.includes(column!))) {
+    return answer({ code: '42703', message: 'column does not exist' }, 400)
+  }
   const stored = db.row?.preferences ?? null
   const matches =
     stored === null
-      ? searchParams.get('or') === '(preferences.is.null,preferences.eq.null)'
+      ? searchParams.get('preferences') === 'is.null'
       : searchParams.get('preferences') === `eq.${JSON.stringify(stored)}`
   if (!db.row || !matches) return answer([])
   Object.assign(db.row, values)

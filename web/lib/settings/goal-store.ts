@@ -118,8 +118,8 @@ export async function writeSettings(
     const write = supabase.from('user_settings').update(built.values).eq('user_id', userId)
     const { data, error } = await (
       preferences === null
-        ? // An empty column and a stored JSON null both read as null.
-          write.or('preferences.is.null,preferences.eq.null')
+        ? // Not `.or()`: before 14.4 PostgREST applies that to the returned columns too.
+          write.is('preferences', null)
         : write.eq('preferences', JSON.stringify(preferences))
     ).select('user_id')
     if (error) {

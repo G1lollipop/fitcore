@@ -69,6 +69,21 @@ it('asks the AI for a tip without telling it the goal', async () => {
   expect(first).toContain('- TDEE: 2759 kcal')
 })
 
+it('gives a tip whenever the page has a suggestion, also when only the goal lifts it to 800', async () => {
+  const small = {
+    ...person,
+    gender: 'female',
+    age: 95,
+    height: 140,
+    weight: 42,
+    activityLevel: 'sedentary',
+  } satisfies OnboardingData
+  expect(calculateDailyTargets(small, 'maintain')).toBeNull()
+  expect(suggest({ ...small, goal: 'gain' }).calories).toBe(870)
+  expect((await getNutritionTip({ ...small, goal: 'gain' })).success).toBe(true)
+  expect(await getNutritionTip({ ...small, goal: 'maintain' })).toEqual(refused('VALIDATION_FAILED'))
+})
+
 it('says so when there is no tip, and does not ask the AI for a guest without credit', async () => {
   mocks.ai.mockRejectedValueOnce(Object.assign(new Error('busy'), { status: 503 }))
   expect(await getNutritionTip(person)).toEqual(refused('AI_UNAVAILABLE'))
