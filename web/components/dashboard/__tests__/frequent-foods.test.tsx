@@ -15,6 +15,7 @@ const { db, mocks } = vi.hoisted(() => ({
   db: { rows: [] as (import('@/app/actions/types').DietLogItem & { date: string })[], historyDown: false },
   mocks: { saveDietLog: vi.fn(), deleteDietLog: vi.fn(), quickLog: vi.fn(), getDashboardData: vi.fn(), getNutritionRange: vi.fn() },
 }))
+vi.mock('@/app/actions/training-history', () => ({ getWorkoutSets: vi.fn() }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: mocks.saveDietLog }))
 vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: mocks.deleteDietLog }))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: mocks.quickLog }))

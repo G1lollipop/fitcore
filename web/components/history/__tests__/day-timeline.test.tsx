@@ -16,6 +16,7 @@ vi.mock('@/app/actions/logWorkout', () => ({
   updateWorkoutLog: vi.fn(),
   createWorkoutLog: vi.fn(),
 }))
+vi.mock('@/app/actions/training-history', () => ({ getWorkoutSets: vi.fn() }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
 vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
 

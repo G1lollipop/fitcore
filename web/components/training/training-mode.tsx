@@ -19,9 +19,16 @@ import {
 } from '@/lib/training/session-state'
 import { finishTrainingSession } from '@/app/actions/training'
 import { ActionError } from '@/lib/errors'
+import {
+  exerciseKey,
+  isBestYet,
+  type ExerciseHistory,
+} from '@/lib/metrics/training-history'
+import { useExerciseHistory } from '@/lib/queries/training-history'
 import { cn } from '@/lib/utils'
 import { getTodayDate } from '@/lib/utils/date'
 import { settle } from '@/lib/utils/settle'
+import { LastTime } from './last-time'
 import { repsLabel, SetLogger } from './set-logger'
 import { RestTimer } from './rest-timer'
 
@@ -44,6 +51,30 @@ function nextOpen(exercises: ExerciseProgress[], from: number): number | null {
     if (!isDone(exercises[idx])) return idx
   }
   return null
+}
+
+/** The sets of one exercise that beat both earlier workouts and what came before in this one. */
+function bestSetNumbers(
+  exercises: ExerciseProgress[],
+  current: number,
+  history: ExerciseHistory | undefined
+): Set<number> {
+  const best = new Set<number>()
+  if (!history?.bests) return best
+  // A plan can list the same exercise twice.
+  const elsewhere = exercises
+    .filter((ex, i) => i !== current && exerciseKey(ex.exercise.name) === history.key)
+    .flatMap((ex) => ex.completedSets)
+  const { completedSets } = exercises[current]
+  completedSets.forEach((set, i) => {
+    const before = [
+      ...history.bests!,
+      ...completedSets.slice(0, i),
+      ...elsewhere.filter((other) => other.loggedAt <= set.loggedAt),
+    ]
+    if (isBestYet(set, before)) best.add(set.setNumber)
+  })
+  return best
 }
 
 /** `unexpected`: signing in again may be what it takes. */
@@ -219,6 +250,12 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     if (kept || !hasSets || confirm(t.resilience.workoutLeave)) onClose()
   }
   const active = exercises[current]
+  const earlier = useExerciseHistory(
+    userId,
+    session.requestId,
+    exercises.map((ex) => ex.exercise.name)
+  )
+  const history = active && earlier.data?.find((h) => h.key === exerciseKey(active.exercise.name))
   const logging = active != null && (!isDone(active) || adding)
   const upNext = nextOpen(exercises, current)
 
@@ -325,7 +362,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
             <>
               <h2
                 className={cn(
-                  'font-display mt-2 mb-3 font-black text-balance wrap-anywhere text-foreground',
+                  'font-display mt-2 font-black text-balance wrap-anywhere text-foreground',
                   active.exercise.name.length > 22
                     ? 'text-[1.75rem] md:text-[2.25rem]'
                     : 'text-[2.4rem] short-phone:text-[2rem] md:text-[3rem]',
@@ -334,6 +371,15 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
               >
                 {active.exercise.name}
               </h2>
+              <div className="mt-1 mb-3">
+                <LastTime
+                  history={history}
+                  today={today}
+                  loading={earlier.isFetching}
+                  failed={earlier.isError}
+                  onRetry={() => void earlier.refetch()}
+                />
+              </div>
               <SetLogger
                 key={current}
                 formId={formId}
@@ -341,7 +387,9 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
                 targetWeight={active.exercise.weight}
                 targetRepsMin={active.exercise.reps_min}
                 targetRepsMax={active.exercise.reps_max}
+                lastTime={history?.lastSets[0]}
                 completedSets={active.completedSets}
+                bestSets={bestSetNumbers(exercises, current, history)}
                 adding={adding}
                 onAdd={() => setAdding(true)}
                 onLogSet={handleLogSet(current)}

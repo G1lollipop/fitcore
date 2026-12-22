@@ -17,6 +17,7 @@ import { ActionError } from '@/lib/errors'
 import { tError } from '@/lib/i18n'
 import { settle } from '@/lib/utils/settle'
 import { useToast } from '@/hooks/use-toast'
+import { WorkoutDetailSheet } from './workout-detail-sheet'
 import type { NutritionDayData } from '@/app/actions/history'
 import type { WorkoutLogItem } from '@/app/actions/types'
 
@@ -52,6 +53,8 @@ export function DayTimeline({
   const [isPending, startTransition] = useTransition()
   const history = useHistoryActions()
   const [editing, setEditing] = useState<DayEntry | null>(null)
+  // A workout opens on its sets first; editing is one tap further.
+  const [viewing, setViewing] = useState<WorkoutLogItem | null>(null)
   const [adding, setAdding] = useState<'diet' | 'workout' | null>(null)
   // Delete takes two taps: the first arms the button (it turns red and says
   // "Delete?"), the second deletes. The edit and delete buttons sit side by
@@ -112,6 +115,14 @@ export function DayTimeline({
 
   const dialogs = (
     <>
+      <WorkoutDetailSheet
+        log={viewing}
+        onClose={() => setViewing(null)}
+        onEdit={(log) => {
+          setViewing(null)
+          setEditing({ kind: 'workout', log })
+        }}
+      />
       <DietLogEditDialog log={editing?.kind === 'food' ? editing.log : null} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={() => handleChanged('food', false)} />
       <WorkoutLogEditDialog log={editing?.kind === 'workout' ? editing.log : null} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={() => handleChanged('workout', false)} />
       <DietLogEditDialog
@@ -165,7 +176,8 @@ export function DayTimeline({
                   entry={entry}
                   marked={markedIds.has(id)}
                   detailed
-                  onEdit={setEditing}
+                  actionLabel={entry.kind === 'workout' ? t.trainingHistory.openAria(name) : undefined}
+                  onEdit={() => (entry.kind === 'workout' ? setViewing(entry.log) : setEditing(entry))}
                   className="border-t-0"
                 />
               </div>
