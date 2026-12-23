@@ -37,6 +37,18 @@ type Completion = OpenAI.Chat.Completions.ChatCompletion
 type Chunk = OpenAI.Chat.Completions.ChatCompletionChunk
 
 /**
+ * Refuses a request whose system text is not one message at the start. Google's
+ * OpenAI-compatible endpoint keeps only the last system message and reports
+ * nothing, so with two the model answers without its real prompt, safety rules
+ * included. No answer is better than that one.
+ */
+function assertOneSystemMessage(messages: CreateParams["messages"]): void {
+  if (messages.some(({ role }, i) => i > 0 && (role === "system" || role === "developer"))) {
+    throw new Error("All system text must be in one system message, the first of the request")
+  }
+}
+
+/**
  * One complete (non-streamed) reply.
  *
  * With a fallback order (more than one model) the next model is tried when the
@@ -49,11 +61,12 @@ type Chunk = OpenAI.Chat.Completions.ChatCompletionChunk
  * A single model (another provider, or a model asked for explicitly) is called
  * exactly as before: no fallback, and the SDK's defaults untouched.
  */
-export function createChatCompletion(
+export async function createChatCompletion(
   models: readonly string[],
   params: Omit<CreateParams, "model" | "stream">,
   options: ChatOptions = {}
 ): Promise<Completion> {
+  assertOneSystemMessage(params.messages)
   const client = options.client ?? openai
   if (models.length === 1) {
     return client.chat.completions.create(
@@ -101,6 +114,7 @@ export async function* streamChatCompletion(
   options: ChatOptions = {}
 ): AsyncGenerator<Chunk, void, undefined> {
   if (models.length === 0) throw new Error("No model configured")
+  assertOneSystemMessage(params.messages)
   const client = options.client ?? openai
   const failover = models.length > 1
   const userSignal = options.signal

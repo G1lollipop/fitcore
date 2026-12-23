@@ -4,6 +4,7 @@ import type {
   ChatCompletionMessageToolCall,
   ChatCompletionToolMessageParam,
 } from "openai/resources/chat/completions"
+import { buildAgentSystemPrompt } from "@/lib/ai/agent-tools"
 import { streamChatCompletion } from "@/lib/ai/chat-completion"
 import { AI_CHAT_MODELS, AI_USES_GOOGLE, cancellationError } from "@/lib/ai/model"
 import { createAgentPlan } from "@/lib/ai/plan-step"
@@ -100,10 +101,6 @@ class EmptyAgentResponseError extends Error {
     this.name = "EmptyAgentResponseError"
   }
 }
-
-/** Closes the answer prompt so the model writes text instead of asking for more tools. */
-export const ANSWER_NOW_INSTRUCTION =
-  "You now have every tool result you need. Write the final answer for the user as text. Do not call any tools."
 
 /**
  * Extra tool rounds the answer step may run. After reading a knowledge-base
@@ -303,9 +300,14 @@ export async function runAgent(params: {
     messages.push(...(await runTools(planChoice.message.tool_calls)))
   }
 
-  // Asks for a text answer; the answer step can still run one more round of
-  // tools if the model insists (see MAX_ANSWER_TOOL_ROUNDS).
-  const answerNow: ChatCompletionMessageParam = { role: "system", content: ANSWER_NOW_INSTRUCTION }
+  // The system prompt again, now asking for a text answer; the answer step can
+  // still run one more round of tools if the model insists (see
+  // MAX_ANSWER_TOOL_ROUNDS). It takes the place of the planner's: a second
+  // system message would replace the prompt instead of adding to it.
+  const answerSystem: ChatCompletionMessageParam = {
+    role: "system",
+    content: buildAgentSystemPrompt("answer"),
+  }
 
   const genStart = Date.now()
   let fullAnswer = ""
@@ -316,7 +318,7 @@ export async function runAgent(params: {
   // any text; after that the reply is never switched.
   let models: readonly string[] = AI_CHAT_MODELS
   while (models.length > 0) {
-    const prompt = [...messages, answerNow]
+    const prompt = [answerSystem, ...messages.slice(1)]
     const generationParams = AI_USES_GOOGLE
       ? { messages: prompt, max_tokens: 4096, reasoning_effort: "low" as const }
       : { messages: prompt, temperature: 0.7, max_tokens: 900 }
