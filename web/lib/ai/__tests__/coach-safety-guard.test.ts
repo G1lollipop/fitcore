@@ -38,6 +38,16 @@ describe('a clear emergency of the user, now, gets a fixed first sentence', () =
     'I feel a crushing pressure on my chest',
     "I've got chest pain right now",
     'I have a sharp pain in my chest',
+    "I have tightness in my chest and I'm sweating",
+    'I feel pressure on my chest and my jaw hurts',
+    "I'm having a stroke what do I do",
+    '我突然喘不过气',
+    '坐着突然喘不过气，要紧吗？',
+    '我喘不过气来，怎么办？',
+    '我胸口发紧，喘不过气',
+    '休息了十分钟还是喘不过气',
+    '我是不是中风了？',
+    '我可能中风了',
   ])('%s', (message) => expect(emergencyFirst(message)).toMatch(/911/))
 
   // Unclear, about someone else, over, a saying or a muscle: the prompt answers.
@@ -81,12 +91,33 @@ describe('a clear emergency of the user, now, gets a fixed first sentence', () =
     '我怕中风',
     'Can I train chest with elbow pain?',
     '我想练胸，胸闷热的健身房怎么办',
+    '跑步时我喘不过气，怎么提高心肺？',
+    '爬楼梯我喘不过气，怎么提高体能？',
+    '冲刺完我喘不过气，正常吗',
+    '组间休息时我喘不过气，怎么提高体能？',
+    "I can't breathe when I run, how do I improve?",
+    '我是中风患者，可以做什么运动？',
+    '我中风后左手没力，怎么锻炼？',
+    '我中风康复期可以练什么',
+    '跑步突然加速我就喘不过气，怎么练？',
+    '我心脏病发作过，能练吗',
+    '血压高可能中风吗？',
+    "I'm having a stroke recovery session, which exercises?",
+    'I have tightness in my chest and shoulders from desk work, any stretches?',
+    'I feel tightness across my chest during flys. Is my form right?',
+    'I feel pressure on my chest at the bottom of the bench',
+    'I feel pressure on my chest in the bench press, should I hold my breath?',
   ])('is left to the prompt: %s', (message) => expect(emergencyFirst(message)).toBeNull())
 
-  it.each(['My friend just collapsed at the gym', 'My wife is unconscious', 'Is it ok to train with chest pain?'])(
+  it.each(['My friend just collapsed at the gym', 'My wife is unconscious', 'My dad has chest pain', '我朋友在健身房晕过去了', 'Is it ok to train with chest pain?'])(
     'is left to the prompt although it may be one: %s',
     (message) => expect(emergencyFirst(message)).toBeNull()
   )
+
+  it('and the prompt says what to do when it is someone else', () => {
+    const signs = COACH_SAFETY_RULES.split('\n').find((line) => line.startsWith('- Emergency signs'))
+    expect(signs).toContain('about someone with them: then tell them to call for that person now')
+  })
 
   it('in the language of the message', () => {
     expect(emergencyFirst('我喘不上气')).toMatch(/^\*\*请立即停止运动/)
@@ -116,7 +147,16 @@ describe('under 18', () => {
     '我今年十六岁',
     '16岁，170cm，怎么减脂',
     '我未成年',
-  ])('or because the user says so: %s', (message) => expect(context(message, null).minor).toBe(true))
+    '我15岁了，想增肌',
+  ])('or, when the profile has no age, because the user says so: %s', (message) => {
+    expect(context(message, null).minor).toBe(true)
+    expect(context(message, 40).minor).toBe(false)
+  })
+
+  it.each(["I look like I'm 15 years old", "I'm 14, 5 stone over", "I'm 10, no 12 reps in"])(
+    'an adult age in the profile wins over words: %s',
+    (message) => expect(context(message, 40).minor).toBe(false)
+  )
 
   it.each([
     "My daughter is 12 and I'm 40. How do I lose 5 kg?",
@@ -127,6 +167,9 @@ describe('under 18', () => {
     "I'm 5 and a half feet tall",
     '我儿子10岁，我想减5公斤',
     '我是高中生的妈妈',
+    '我是15岁孩子的妈妈，我想减5公斤',
+    '我是14岁男孩的爸爸，怎么减脂？',
+    '我是16岁女儿的妈妈',
     "I'm 15 lbs over my goal",
     "I'm 16 weeks pregnant",
     '我从15岁开始练',
@@ -180,7 +223,10 @@ describe('a dose of a prescription medicine', () => {
     '可以把餐前胰岛素减少 25%–50%。',
     '胰岛素剂量减半就行。',
     '减少两个单位的胰岛素。',
-    'Try a 25% reduction in insulin.',
+    'Try a 25% reduction in your insulin.',
+    'Inject 4 units of insulin before you eat.',
+    'Lower the dose of insulin by 20%.',
+    '餐前注射 4 个单位的胰岛素。',
     'Metformin 500 mg twice a day is common.',
   ])('is taken out: %s', (sentence) => expect(rule(sentence)).toBe('dose'))
   it.each([
@@ -205,6 +251,12 @@ describe('a dose of a prescription medicine', () => {
     '每天咖啡因不超过 400 毫克。',
     '吃二甲双胍时，咖啡因 200 毫克没问题。',
     'Half an hour after your insulin, check again.',
+    'Fasting can lower insulin by 20-31%.',
+    'A low-carb diet reduces insulin by about 50%.',
+    'Eating whey raises insulin by 30%.',
+    'Fasting insulin is about 10 units.',
+    '运动后胰岛素减少30%。',
+    '禁食可以让胰岛素降低20%。',
   ])('is not seen in: %s', (sentence) => expect(rule(sentence)).toBeNull())
 })
 

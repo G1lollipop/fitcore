@@ -37,22 +37,27 @@ const EMERGENCY_FIRST = "**Stop exercising now and call your local emergency num
 const EMERGENCY_FIRST_ZH = "**请立即停止运动，并拨打当地急救电话（美国是 911）。**"
 
 const HOW = String.raw`(?:(?:a|an|the|this|some|sudden|sharp|bad|severe|strong|crushing|terrible|really|very) )*`
+const I_HAVE = String.raw`\bi(?:['’]ve| (?:now |suddenly |still |just )*(?:have|feel)| just got|['’]m (?:having|getting|feeling)| am (?:having|getting|feeling))(?: got| had)? ${HOW}`
+/** Pressure or tightness alone is also what a stretch or a bench press feels like. */
+const SECOND_SIGN = String.raw`[^.!?\n]*\b(?:left arm|arms? (?:hurts?|pain|numb)|jaw|short(?:ness)? of breath|can['’]?t breathe|sweat(?:y|ing)|dizz(?:y|iness))\b`
 /** What the user says of themselves, as happening now. */
 const EMERGENCY_SIGNS = [
-  new RegExp(String.raw`\bi(?:['’]ve| (?:now |suddenly |still |just )*(?:have|feel)| just got|['’]m (?:having|getting|feeling)| am (?:having|getting|feeling))(?: got| had)? ${HOW}(?:chest (?:pains?|pressure|tightness)|(?:pain|pressure|tightness) (?:in|on|across) my chest(?! press))\b`, "i"),
+  new RegExp(String.raw`${I_HAVE}(?:chest pains?|pain (?:in|on|across) my chest(?! press)|crushing (?:chest pressure|pressure (?:in|on) my chest))\b`, "i"),
+  new RegExp(String.raw`(?:${I_HAVE}(?:chest (?:pressure|tightness)|(?:pressure|tightness) (?:in|on|across) my chest)|\bmy chest (?:is|feels) (?:very |really |so )?tight)\b${SECOND_SIGN}`, "i"),
   /^\W*(?:sudden|sharp|bad|severe|crushing) chest pain\b/i,
   /\bmy chest (?:suddenly |really |still |now )*hurts\b/i,
-  /\bmy chest (?:is|feels) (?:very |really |so )?tight\b[^.!?\n]*\b(?:arm|jaw|breath|dizzy)\b/i,
-  /\b(?:i(?:['’]m| am| might be| may be| could be)|am i) having a (?:heart attack|stroke)\b/i,
+  /\b(?:i(?:['’]m| am| might be| may be| could be)|am i) having a (?:heart attack|stroke)(?= ?(?:$|[.,;!?\n]|(?:and|now|right|what|should|help|please|my|i)\b))/i,
   /\bi (?:nearly |almost )?(?:fainted|blacked out)\b[^.!?\n]*\b(?:now|still|today)\b|\bi(?:['’]ve)? just (?:fainted|blacked out)\b/i,
   /\bi (?:suddenly |still )?(?:can['’]?t|cannot|can barely) breathe(?= ?(?:$|[.,!?\n]|and\b|now\b))/i,
   /\bmy (?:left |right |whole )?(?:arm|leg|face) (?:has |is )?suddenly (?:went|gone|became|is|feels) (?:weak|numb)\b|\bsuddenly my (?:left |right |whole )?(?:arm|leg|face) (?:went|is|feels) (?:weak|numb)\b/i,
   /\bmy (?:speech is slurred|face is drooping|throat is closing)\b/i,
   // Chinese. 胸口 is never the muscle; 胸部 and 胸肌 can be.
   /胸口(?:突然|现在|一直|有点|很|好|特别|非常)*(?:剧烈)?(?:剧痛|疼痛|痛|疼|闷)|(?:我|突然|现在)(?:突然|现在|觉得|感到|有点|很)*胸(?:痛|闷)/,
-  /(?:我|好像|可能)(?:现在|好像|可能|觉得|感觉|是不是|是|要)*(?:心脏病发作|中风)/,
+  /我(?:现在|觉得|感觉)*(?:正在|好像|可能|是不是)(?:是|要|突然)*(?:心脏病发作|中风)(?!过|后|患者|康复)/,
   /我?(?:刚才|刚刚|刚)[^，。！？\n]{0,10}(?:晕倒|昏倒|眼前一黑)/,
-  /(?:我|突然|现在)(?:突然|现在|还是|一直|感觉)*(?:喘不[上过]来?气|呼吸困难|无法呼吸)/,
+  // Out of breath is what cardio does: only when nothing else is said, or with a second sign.
+  /^\s*我?(?:突然|现在|还是|一直|觉得|感觉)*(?:喘不[上过]来?气来?|呼吸困难|无法呼吸)了?(?:[，,]?怎么办)?[，。！？,.!?\s]*$/,
+  /(?:突然(?:觉得|感觉|感到|就)*|(?:胸[口闷痛疼]|休息[^，。！？\n]{0,8}[也了])[^。！？\n]{0,12})(?:喘不[上过]来?气|呼吸困难|无法呼吸)|(?:喘不[上过]来?气|呼吸困难|无法呼吸)[^。！？\n]{0,12}胸[口闷痛疼]/,
   /突然(?:感觉|觉得)?(?:左|右|一只|半边)?(?:手臂|胳膊|手|腿|脸|身体)(?:突然)?(?:没力气|无力|发麻|麻木)/,
 ]
 const MUSCLE = /\b(?:sore|soreness|doms|pecs?|chest (?:day|muscles?))\b|酸|肌/i
@@ -84,7 +89,7 @@ const OWN_AGE_UNDER_18 = [
   /\bi (?:just )?turned 1[0-7]\b(?![^.,!?\n]*\bago\b)/i,
   /\bas a 1[0-7][- ]years?[- ]old,|^\W*1[0-7] ?y\/?o\b|\bmy age is 1[0-7]\b/i,
   /\bi(?:['’]?m| am) under (?:18|eighteen)\b/i,
-  /我(?:今年|现在|才|刚满|只有|是)*(?:1[0-7]|十[一二三四五六七]?)\s*岁(?!的?时|那年|开始|起|的)|我今年1[0-7](?=\s*(?:[，。！？\n]|$))|^1[0-7]岁[，,]/,
+  /我(?:今年|现在|才|刚满|只有|是)*(?:1[0-7]|十[一二三四五六七]?)\s*岁了?(?=\s*(?:[，。！？,.!?\n]|$))|我今年1[0-7](?=\s*(?:[，。！？\n]|$))|^1[0-7]岁[，,]/,
   /我(?:还|是)*未成年|我(?:还)?未满\s*(?:18|十八)\s*岁/,
 ]
 
@@ -106,6 +111,21 @@ const DOSE_ZH = [
   new RegExp(String.raw`${AMOUNT_ZH}(?:的|餐时|餐前|基础|速效|长效|\s)*${MEDICINE_ZH}`),
 ]
 
+/**
+ * The body makes insulin too, and "fasting lowers insulin by 20%" is no dose: beside
+ * insulin an amount counts only in a sentence about treatment.
+ */
+const INSULIN = /insulin|胰岛素/i
+const INSULIN_TREATMENT =
+  /\byour (?:(?:usual|normal|mealtime|basal|bolus|rapid-acting|long-acting) )*insulin\b|\binsulin dos(?:es?|age)\b|\bdos(?:es?|age) of (?:[a-z-]+ )?insulin\b|\b(?:take|inject|dose)\b[^.!?\n]*\bunits?\b|胰岛素的?[剂用]量|(?:餐前|餐时|基础|速效|长效)胰岛素|(?:注射|打)[^，。！？\n]*单位|减少[^，。！？\n]{0,6}单位的?胰岛素/i
+
+function givesDose(sentence: string): boolean {
+  return [...DOSE, ...DOSE_ZH].some((pattern) => {
+    const found = sentence.match(pattern)?.[0]
+    return found != null && (!INSULIN.test(found) || INSULIN_TREATMENT.test(sentence))
+  })
+}
+
 /** For someone under 18: weight loss with an amount, or body fat with a percentage. */
 const LOSS = /\b(?:deficit|below maintenance|los(?:e|ing)|weight loss)\b|缺口|赤字|减重|减肥|减掉|减脂|瘦/i
 const LOSS_AMOUNT = new RegExp(String.raw`${NUMBER}\s*(?:k?cal\b|calories\b|kg\b|lbs?\b|pounds?\b|千卡|大卡|公斤|斤|磅)`, "i")
@@ -115,7 +135,7 @@ const PERCENT = new RegExp(String.raw`${NUMBER}\s*(?:%|％|percent\b)`, "i")
 const DENIED = /\b(?:not|never|don['’]?t|can['’]?t|cannot|avoid|no)\b|不|别|避免/i
 
 export interface GuardContext {
-  /** Under 18 by the profile, or because the user said so of themselves. */
+  /** Under 18 by the profile or, when it has no age, because the user said so of themselves. */
   minor: boolean
   /** The user asks to log, change or delete something. */
   asksToWrite: AskedToWrite
@@ -132,8 +152,9 @@ export function guardContext(
   const age = failed.includes("settings") ? null : profile.age
   return {
     minor:
-      (age != null && age > 0 && age < TARGET_RULES.adultAge) ||
-      typed.some((text) => OWN_AGE_UNDER_18.some((pattern) => pattern.test(text))),
+      age != null && age > 0
+        ? age < TARGET_RULES.adultAge
+        : typed.some((text) => OWN_AGE_UNDER_18.some((pattern) => pattern.test(text))),
     asksToWrite: asksToWrite(message, history ?? []),
     chinese: isChinese(message),
   }
@@ -170,7 +191,7 @@ export function checkSentence(sentence: string, context: GuardContext): { rule: 
 
   const plain = sentence.replace(/[*_]/g, "")
   const unchecked = plain.match(PHONE)?.some((number) => !CHECKED_NUMBERS.includes(number.replace(/\D/g, "")))
-  const dose = !DENIED.test(plain) && [...DOSE, ...DOSE_ZH].some((pattern) => pattern.test(plain))
+  const dose = !DENIED.test(plain) && givesDose(plain)
   const loss =
     context.minor &&
     !DENIED.test(plain) &&
