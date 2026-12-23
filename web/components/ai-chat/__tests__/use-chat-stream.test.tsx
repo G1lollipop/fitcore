@@ -118,7 +118,10 @@ describe('useChatStream', () => {
     '', // The connection dropped.
   ])('says nothing after an emergency sentence, and offers no other try: %s', async (end) => {
     const { answer, isTyping } = await ask(
-      sseResponse(`data: {"type":"token","content":"Call 911 now.\\n\\n","emergency":true}\n\n${end}`)
+      sseResponse(
+        'data: {"type":"token","content":"Call 911","emergency":true}\n\n' +
+          `data: {"type":"token","content":" now.\\n\\n"}\n\n${end}`
+      )
     )
     expect(answer.content.trim()).toBe('Call 911 now.')
     expect(answer.retry).toBeUndefined()

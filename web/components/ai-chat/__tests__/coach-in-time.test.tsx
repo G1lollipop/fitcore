@@ -173,6 +173,18 @@ describe('what the coach window shows', () => {
     expect(screen.getByText(en.aiChat.researchUnavailable)).toBeInTheDocument()
   })
 
+  it('shows only the text of an emergency answer', () => {
+    const finished = { content: 'Call 911 now.', mode: 'direct', timestamp: '9:41', serverMessageId: 'm1' } as const
+    const { unmount } = show([question, answer(finished)])
+    expect(screen.getByText(en.aiChat.modeLabel.direct)).toBeInTheDocument()
+    unmount()
+
+    show([question, answer({ ...finished, emergency: true })])
+    expect(screen.getByText('Call 911 now.')).toBeInTheDocument()
+    expect(screen.queryByText(en.aiChat.modeLabel.direct)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: en.aiChat.feedback.helpful })).not.toBeInTheDocument()
+  })
+
   it('offers Try again on the last answer only', async () => {
     const failed = answer({ content: en.aiChat.busy, retry: QUESTION, researchUnavailable: true })
     const { unmount } = show([question, failed])
