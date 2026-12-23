@@ -12,6 +12,7 @@ vi.mock('@/lib/ai/model', async (importOriginal) => ({
 
 import { modelsAfter, runAgent } from '@/lib/ai/agent'
 import { ANSWER_NOW_INSTRUCTION, buildAgentSystemPrompt } from '@/lib/ai/agent-tools'
+import { READ_ONLY_REPLY } from '@/lib/ai/coach-guard'
 import { COACH_PLAN_ATTEMPT_MS, COACH_PLAN_MS } from '@/lib/ai/coach-limits'
 import { AttemptTimeoutError, GEMINI_GENERATION_MODELS } from '@/lib/ai/model'
 import { COACH_SAFETY_RULES } from '@/lib/ai/safety-prompt'
@@ -127,7 +128,7 @@ describe('coach answer streaming', () => {
     const { tokens, result } = ask()
 
     expect((await result).answer).toBe('About 120 g a day.')
-    expect(tokens).toEqual(['About ', '120 g ', 'a day.'])
+    expect(tokens).toEqual(['About 120 g a day.'])
     expect(asked).toEqual([
       { model: FIRST, kind: 'plan' },
       { model: FIRST, kind: 'stream' },
@@ -160,9 +161,10 @@ describe('coach answer streaming', () => {
       expect(prompt.map((m) => m.role).filter((role) => role === 'system')).toEqual(['system'])
       const { role, content } = prompt[0]
       expect(role).toBe('system')
-      // Without the instruction Gemini often replies with only another tool call.
       expect(content.split(ANSWER_NOW_INSTRUCTION)).toHaveLength(2)
-      expect(content.replace(`${ANSWER_NOW_INSTRUCTION}\n\n`, '')).toBe(buildAgentSystemPrompt())
+      expect(content).toContain('Reply in the same language the user writes in')
+      // Rules about calling tools can make it answer with one more tool call.
+      expect(content).not.toMatch(/tool|query_knowledge_base|get_user_stats/)
       expect(content.endsWith(COACH_SAFETY_RULES)).toBe(true)
     }
   })
@@ -192,7 +194,9 @@ describe('coach answer streaming', () => {
 
     await expect(result).rejects.toMatchObject({ name: 'EmptyAgentResponseError', message: '' })
     expect(tokens).toEqual([])
+    // The first model gets one more try, the backups with their small quota do not.
     expect(asked.filter((entry) => entry.kind === 'stream').map((entry) => entry.model)).toEqual([
+      FIRST,
       FIRST,
       SECOND,
       THIRD,
@@ -200,14 +204,20 @@ describe('coach answer streaming', () => {
     ])
   })
 
-  it('answers from the next model when the first ends its reply with no text', async () => {
+  it('asks the same model once more at once when its reply has no text', async () => {
+    streams = { [FIRST]: [[], ['About 120 g.']] }
+    expect((await ask().result).answer).toBe('About 120 g.')
+    expect(asked.map((a) => a.model)).toEqual([FIRST, FIRST, FIRST])
+  })
+
+  it('answers from the next model when the first twice ends its reply with no text', async () => {
     streams = { [FIRST]: [], [SECOND]: ['  ', 'About ', '120 g.'] }
     const { tokens, result } = ask()
 
     // Whitespace held back from the empty first reply never leaks into the answer.
     expect((await result).answer).toBe('  About 120 g.')
-    expect(tokens).toEqual(['  About ', '120 g.'])
-    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, SECOND])
+    expect(tokens).toEqual(['  About 120 g.'])
+    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, FIRST, SECOND])
   })
 
   it('skips past a fallback model that already answered empty', async () => {
@@ -229,7 +239,7 @@ describe('coach answer streaming', () => {
 
     expect((await result).answer).toBe('Around 120 g.')
     // Only the second model's text ever reaches the screen.
-    expect(tokens).toEqual(['Around ', '120 g.'])
+    expect(tokens).toEqual(['Around 120 g.'])
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, SECOND])
   })
 
@@ -238,7 +248,7 @@ describe('coach answer streaming', () => {
     const { tokens, result } = ask()
 
     expect((await result).answer).toBe('About 120 g.')
-    expect(tokens).toEqual(['About ', '120 g.'])
+    expect(tokens).toEqual(['About 120 g.'])
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([
       FIRST,
       SECOND,
@@ -266,12 +276,13 @@ describe('coach answer streaming', () => {
   })
 
   it('does not switch models after the answer has started showing', async () => {
-    streams = { [FIRST]: ['About ', '120 g', rateLimited()], [SECOND]: ['A second, different answer.'] }
+    streams = { [FIRST]: ['Eat enough. ', 'About ', '120 g', rateLimited()], [SECOND]: ['A second, different answer.'] }
     const { tokens, result } = ask()
 
     await expect(result).rejects.toMatchObject({ status: 429 })
-    // What was shown stays as it is: nothing from another model is appended.
-    expect(tokens).toEqual(['About ', '120 g'])
+    // What was shown stays as it is: nothing from another model is appended, and
+    // the sentence that never ended is not shown.
+    expect(tokens).toEqual(['Eat enough. '])
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST])
   })
 
@@ -290,25 +301,34 @@ describe('coach answer streaming', () => {
 
     const answer = await result
     expect(answer.answer).toBe('Take 3–5 g a day.')
-    expect(tokens).toEqual(['Take ', '3–5 g a day.'])
+    expect(tokens).toEqual(['Take 3–5 g a day.'])
     expect(answer.toolsUsed).toEqual(['query_knowledge_base'])
     expect(answer.citations).toEqual([{ title: 'ISSN creatine', source: 'issn.txt', snippet: '3–5 g a day' }])
     expect(rag).toHaveBeenCalledWith(expect.objectContaining({ query: 'creatine loading dose', topK: 8 }), expect.anything())
 
-    // The second request carries the whole call (reassembled, signature kept),
-    // and ends with its result.
-    const second = answerPrompts[1]
-    expect(second.at(-2)).toEqual({
-      role: 'assistant',
-      content: null,
-      tool_calls: [{
-        id: 'call-1',
-        type: 'function',
-        function: { name: 'query_knowledge_base', arguments: '{"query":"creatine loading dose","k":8}' },
-        extra_content: { google: { thought_signature: 'sig-1' } },
-      }],
-    })
-    expect(second.at(-1)).toMatchObject({ role: 'tool', tool_call_id: 'call-1' })
+    // The second request shows the model no call it could repeat, only what came back.
+    expect(JSON.stringify(answerPrompts[1])).not.toMatch(/tool_call|"role":"tool"/)
+    const [, question] = answerPrompts[1] as Array<{ role: string; content: string }>
+    expect(answerPrompts[1]).toHaveLength(2)
+    expect(question.role).toBe('user')
+    expect(question.content).toContain('3–5 g a day')
+    expect(question.content.endsWith('The question: How much protein should I eat?')).toBe(true)
+  })
+
+  it('tells the user that nothing was saved when the model claims it was', async () => {
+    streams = { [FIRST]: ["I've noted down ", 'your lunch! Enjoy.'] }
+    const { tokens, result } = ask()
+    expect((await result).answer).toBe(`${READ_ONLY_REPLY} Enjoy.`)
+    expect(tokens.join('')).not.toContain('noted')
+  })
+
+  it('says that it only reads, in both steps, and keeps the question of the user', async () => {
+    streams = { [FIRST]: ['Fine.'] }
+    await ask().result
+    for (const [request] of mocks.create.mock.calls) {
+      expect(request.messages[0].content).toContain('You cannot log, note down, save, change or delete anything')
+      expect(request.messages.at(-1)).toEqual({ role: 'user', content: 'How much protein should I eat?' })
+    }
   })
 
   it('numbers overlapping sources from two searches by their place in the citation list', async () => {
@@ -328,7 +348,7 @@ describe('coach answer streaming', () => {
     // The list the user sees: each source once, in first-seen order.
     expect(answer.citations.map((c) => c.title)).toEqual(['A', 'B', 'C', 'D', 'E'])
     // Labels the model saw: repeats keep their first number, new ones follow on.
-    const toolResults = answerPrompts[1].filter((m) => (m as { role: string }).role === 'tool') as Array<{ content: string }>
+    const toolResults = (answerPrompts[1].at(-1) as { content: string }).content.split('---').map((content) => ({ content }))
     const labels = (text: string) => [...text.matchAll(/\[(\d+)\] "(\w)"/g)].map(([, n, title]) => `${n}${title}`)
     expect(labels(toolResults[0].content)).toEqual(['1A', '2B', '3C'])
     expect(labels(toolResults[1].content)).toEqual(['3C', '4D', '1A', '5E'])
