@@ -130,7 +130,7 @@ export function QuickLogResultPanel({
           onNotAbout={photo.putNoteBack && !busy ? notAboutMeal : undefined}
         />
       ) : (
-        <p className="line-clamp-4 shrink-0 pb-4 text-[1.3rem] leading-[1.45] break-words short-phone:line-clamp-3 short-phone:pb-2.5 short-phone:text-lg md:text-2xl md:leading-[1.45]">
+        <p className="line-clamp-4 shrink-0 pb-4 text-[1.3rem] leading-[1.45] break-words short-phone:line-clamp-3 short-phone:pb-2.5 max-[359px]:pb-1.5! short-phone:text-lg md:text-2xl md:leading-[1.45]">
           “
           {(parts ?? [{ text: sentence, marked: false }]).map((part, i) => {
             const entry = part.item === undefined ? undefined : entries[part.item]
@@ -157,7 +157,7 @@ export function QuickLogResultPanel({
         className={cn(
           '-mx-2 overflow-y-auto overscroll-contain px-2',
           entries.length > 2
-            ? 'max-md:min-h-44 max-md:flex-1 max-md:basis-0'
+            ? 'max-md:min-h-30 max-md:flex-1 max-md:basis-0'
             : 'max-md:max-h-44 short-phone:max-h-41',
           // A small phone also has to fit the offer below.
           entries.length > 2 && (hint ? 'max-md:min-h-28 short-phone:min-h-24' : 'short-phone:min-h-41')
@@ -186,6 +186,7 @@ export function QuickLogResultPanel({
               marked={marked}
               expanded={folds(entry) ? openId === entry.log.id : undefined}
               disabled={busy}
+              brief={!!hint}
               onTap={() => tap(entry)}
               onEdit={() => edit(entry)}
               onChanged={onChanged}
@@ -198,7 +199,13 @@ export function QuickLogResultPanel({
 
       {/* Scrolls on its own, so the total above stays in sight while a part changes. */}
       {meal && photoParts.current && (
-        <div className="overflow-y-auto overscroll-contain max-md:max-h-38 short-phone:max-h-27">
+        <div
+          className={cn(
+            'overflow-y-auto overscroll-contain max-md:max-h-38 short-phone:max-h-27',
+            // Then the panel has the room that is left, and this what is left in it.
+            photoParts.parts.length > 2 && 'max-md:min-h-27 max-md:flex-1 max-md:basis-0'
+          )}
+        >
           <PhotoParts
             parts={photoParts.parts}
             portions={photoParts.portions}
@@ -221,7 +228,7 @@ export function QuickLogResultPanel({
         />
       )}
 
-      <div className="flex shrink-0 gap-2 pt-3">
+      <div className="flex shrink-0 gap-2 pt-3 max-[359px]:pt-2">
         <Button
           variant="outline"
           className="h-11 md:h-11"
@@ -346,6 +353,7 @@ function TypedFood({
   marked,
   expanded,
   disabled,
+  brief,
   onTap,
   onEdit,
   onChanged,
@@ -355,6 +363,8 @@ function TypedFood({
   /** Whether its portions show; `undefined` when they always do. */
   expanded?: boolean
   disabled: boolean
+  /** There is an offer below that needs room. */
+  brief: boolean
   onTap: () => void
   onEdit: () => void
   onChanged: (patchedDate?: string) => void
@@ -382,7 +392,15 @@ function TypedFood({
       />
       {expanded === undefined ? (
         <div className="px-px pb-2.5">
-          <p className="pb-1.5 text-[13px] text-muted-foreground">{t.amounts.howMuch}</p>
+          <p
+            className={cn(
+              'pb-1.5 text-[13px] text-muted-foreground',
+              // A small phone needs the line for the offer to move the entry.
+              brief && 'short-phone:sr-only'
+            )}
+          >
+            {t.amounts.howMuch}
+          </p>
           {picker}
         </div>
       ) : (

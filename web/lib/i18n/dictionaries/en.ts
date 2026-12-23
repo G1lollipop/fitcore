@@ -409,6 +409,7 @@ export const en = {
       start: 'Start',
       startLong: 'Start training',
       startBlocked: 'Finish or discard your open workout first',
+      startBlockedShort: 'Finish the open one first',
       continue: 'Continue',
       again: 'Again',
       againLong: 'Train again',

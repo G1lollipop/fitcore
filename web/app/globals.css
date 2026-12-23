@@ -10,8 +10,13 @@
 /* Small phones (e.g. 375x667), where Today has to drop detail to stay one screen. */
 @custom-variant short-phone (@media (max-width: 767px) and (max-height: 700px));
 
-/* A phone held sideways: the log bar has to be in the little that is in sight. */
-@custom-variant sideways (@media (min-width: 560px) and (max-height: 500px));
+/* A phone held sideways, or a very low window: the log bar has to be in the little that
+   is in sight. */
+@custom-variant sideways {
+  @media (min-width: 560px) and (max-height: 500px), (max-height: 430px) {
+    @slot;
+  }
+}
 
 /* ──────────────────────────────────────────────────────────────────────────
    "Panel" palette
@@ -217,7 +222,17 @@
   }
 
   /* Respect reduced-motion preferences globally */
+  /* Something new under a finger: not tappable for a moment. Nothing moves, so
+     reduced motion keeps it. */
+  .animate-arrive {
+    animation: arrive 500ms;
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .animate-arrive {
+      animation-duration: 500ms !important;
+    }
+
     *,
     *::before,
     *::after {
@@ -281,6 +296,13 @@
 @starting-style {
   .day-part {
     width: 0;
+  }
+}
+
+@keyframes arrive {
+  from,
+  to {
+    pointer-events: none;
   }
 }
 

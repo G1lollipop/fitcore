@@ -92,7 +92,12 @@ export function DayPanel({
                   eaten === 0 && 'max-[359px]:flex-wrap max-[359px]:gap-y-1'
                 )}
               >
-                <p className="min-w-0 text-xl leading-tight font-semibold whitespace-nowrap max-[359px]:text-lg md:text-2xl">
+                <p
+                  className={cn(
+                    'min-w-0 text-xl leading-tight font-semibold whitespace-nowrap max-[359px]:text-lg md:text-2xl',
+                    eaten === 0 && 'max-[374px]:text-base'
+                  )}
+                >
                   <span className="day-number font-bold proportional-nums md:block">
                     {n(amount)}
                   </span>{' '}

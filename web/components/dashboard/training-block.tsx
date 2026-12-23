@@ -120,7 +120,7 @@ export function TrainingBlock({
               <span className="shrink-0 text-muted-foreground">{line.sets}</span>
               <span
                 className={cn(
-                  'w-15 shrink-0 text-right short-phone:w-12',
+                  'min-w-15 shrink-0 text-right whitespace-nowrap short-phone:min-w-12',
                   !quiet && !line.done && 'font-bold'
                 )}
               >

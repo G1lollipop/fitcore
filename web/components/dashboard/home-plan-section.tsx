@@ -237,7 +237,8 @@ export function HomePlanSection({
               <span className="font-display min-w-0 truncate font-bold text-foreground">
                 {info.todayDay?.name || text.trainToday}
               </span>
-              <span className="shrink-0">{text.startBlocked}</span>
+              <span className="shrink-0 max-[359px]:hidden">{text.startBlocked}</span>
+              <span className="shrink-0 min-[360px]:hidden">{text.startBlockedShort}</span>
             </p>
           )}
           {!info &&
@@ -319,7 +320,7 @@ export function HomePlanSection({
                 'max-md:max-h-max max-md:flex-[1_1_0]',
                 info
                   ? startBlocked
-                    ? 'min-h-26'
+                    ? 'min-h-25'
                     : 'min-h-18'
                   : onRetry
                     ? 'min-h-32'

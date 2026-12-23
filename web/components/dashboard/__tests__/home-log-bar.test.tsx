@@ -117,13 +117,16 @@ describe('the answer to an entry', () => {
     expect(input().form!.nextElementSibling).toContainElement(message)
   })
 
-  const sending = () => screen.getAllByRole('status').find((el) => el.textContent === text.homeSubmitting)
+  /** In the bar, for phones. The line for screen readers and wide screens comes on top. */
+  const sending = () =>
+    [...document.querySelectorAll('form [aria-hidden]')].find((el) => el.textContent === text.homeSubmitting)
 
   it('is awaited in sight on phones too, when no list shows the entry', async () => {
     mocks.quickLog.mockReturnValue(new Promise(() => {}))
     const { send } = open({ readToday: false })
     await send('2 eggs')
-    expect(sending()).not.toHaveClass('max-md:sr-only')
+    expect(sending()).toBeVisible()
+    expect(screen.getByRole('status')).toHaveTextContent(text.homeSubmitting)
   })
 
   it.each([1, 3])('is awaited in sight on phones too, beside a result of %i', async (count) => {
@@ -132,7 +135,15 @@ describe('the answer to an entry', () => {
     await send('first')
     await screen.findByRole('region', { name: en.dashboard.result.title })
     await send('second')
-    expect(sending()).not.toHaveClass('max-md:sr-only')
+    expect(sending()).toBeVisible()
+  })
+
+  it('leaves the date line where it is on small phones, so that Start below it does not move', async () => {
+    mocks.quickLog.mockResolvedValue(answer(1))
+    const { send } = open()
+    await send('2 eggs')
+    await screen.findByRole('region', { name: en.dashboard.result.title })
+    expect(screen.getByRole('heading', { level: 1 }).parentElement).not.toHaveClass('short-phone:hidden')
   })
 
   it('is said once on phones when the list shows the entry', async () => {
@@ -140,7 +151,7 @@ describe('the answer to an entry', () => {
     const { send } = open()
     await send('2 eggs')
     expect(await screen.findByText('2 eggs')).toBeVisible()
-    expect(sending()).toHaveClass('max-md:sr-only')
+    expect(sending()).toBeUndefined()
   })
 })
 

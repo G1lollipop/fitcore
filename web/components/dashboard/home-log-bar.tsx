@@ -44,7 +44,7 @@ interface HomeLogBarProps {
   showExamples?: boolean
   /** Nothing was ever logged: one example that fills the bar, instead of the list. */
   firstLog?: boolean
-  /** On phones the page shows an entry that is still being read, so the bar need not. */
+  /** On phones the page shows an entry that is still being read, so the bar need not say it. */
   pendingInList?: boolean
   className?: string
 }
@@ -329,6 +329,7 @@ export function HomeLogBar({
   )
 
   const busy = pendingCount > 0
+  const sendingInBar = busy && !pendingInList && !text && !speech.listening
   // Shares its line with what else is said there, so it takes no room from those.
   const showCameraHint = !text.trim() && !feedback && !busy
   const example = t.dashboard.firstStep.example(nowMinutes)
@@ -383,10 +384,8 @@ export function HomeLogBar({
       ) : busy ? (
         <p
           role="status"
-          className={cn(
-            'flex items-center gap-1.5 px-1 text-[13px] font-medium text-muted-foreground',
-            pendingInList && 'max-md:sr-only'
-          )}
+          // Phones show it in the list, or in the bar itself.
+          className="flex items-center gap-1.5 px-1 text-[13px] font-medium text-muted-foreground max-md:sr-only"
         >
           <Loader2 size={13} className="animate-spin" />
           {t.logForm.quick.homeSubmitting}
@@ -400,7 +399,7 @@ export function HomeLogBar({
           e.preventDefault()
           submitText()
         }}
-        className="flex h-16 items-center gap-0.5 [reading-flow:flex-visual] rounded-[1.375rem] border-[1.5px] border-input bg-card pr-2 pl-4 max-[359px]:pl-3 md:h-18 md:pr-3 md:pl-5 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/60"
+        className="relative flex h-16 items-center gap-0.5 [reading-flow:flex-visual] rounded-[1.375rem] border-[1.5px] border-input bg-card pr-2 pl-4 max-[359px]:pl-3 md:h-18 md:pr-3 md:pl-5 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/60"
       >
         <input
           ref={inputRef}
@@ -420,8 +419,21 @@ export function HomeLogBar({
           aria-label={t.logForm.quick.homeTitle}
           aria-describedby={text.trim() ? noteHintId : undefined}
           enterKeyHint="send"
-          className="h-full min-w-0 flex-1 bg-transparent text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground md:text-lg"
+          className={cn(
+            'h-full min-w-0 flex-1 bg-transparent text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground md:text-lg',
+            sendingInBar && 'max-md:placeholder:text-transparent'
+          )}
         />
+        {/* On phones a line below would lift the bar, and move the camera under the thumb. */}
+        {sendingInBar && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute left-4 flex items-center gap-1.5 text-muted-foreground max-[359px]:left-3 md:hidden"
+          >
+            <Loader2 size={15} className="animate-spin" />
+            {t.logForm.quick.homeSubmitting}
+          </span>
+        )}
         <button
           type="button"
           onClick={() => setManual({})}

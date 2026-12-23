@@ -246,7 +246,8 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
           calorieGoal={goals?.target_calories ?? 0}
           protein={today?.total_protein ?? 0}
           proteinGoal={goals?.target_protein ?? 0}
-          className={cn('shrink-0', showResult && 'short-phone:hidden')}
+          // It keeps its line beside a result, or Start would move just as the answer comes.
+          className={cn('shrink-0', longResult && 'short-phone:hidden')}
         />
 
         {today && problem && (
@@ -308,9 +309,12 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
 
         {showResult && (
           <>
+            {/* On wide screens, and with several entries on a small phone, the result takes the
+                place of Start: a tap already on its way there must not land in it. */}
             <LogHeading
+              key={`title-${lastLog.ids[0]}`}
               title={t.dashboard.result.title}
-              className="mt-1 max-md:order-2 md:mt-6 lg:mt-3"
+              className="animate-arrive mt-1 max-md:order-2 md:mt-6 lg:mt-3"
             >
               {meals}
             </LogHeading>
@@ -332,7 +336,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
                 setLastLog(null)
               }}
               onChanged={handleLogged}
-              className={cn('mt-2 max-md:order-2', longResult && 'max-md:flex-[1000_1_auto]')}
+              className={cn('animate-arrive mt-2 max-md:order-2 max-[359px]:mt-1', longResult && 'max-md:flex-[1000_1_auto]')}
             />
           </>
         )}
