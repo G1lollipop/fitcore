@@ -51,9 +51,19 @@ function parseSSEBlock(block: string): AgentSSEEvent | null {
 }
 
 /**
+ * Ends an answer that has no `done` event: the text that arrived stays, with
+ * `reason` below it. An emergency sentence stands alone: no reason, no new try.
+ */
+function endWith(m: Message, reason: string, retry: string | undefined): Message {
+  if (m.emergency) return { ...m, isStreaming: false }
+  const content = m.content.trim() ? `${m.content}\n\n${reason}` : reason
+  return { ...m, content, retry, isStreaming: false }
+}
+
+/**
  * Apply one SSE event to the message list. Token events append to the
- * current streaming bubble; done events finalise it; error events replace
- * the content and stop streaming, and `question` can then be asked again.
+ * current streaming bubble; done events finalise it; error events say why it
+ * stopped, and `question` can then be asked again.
  */
 function applyEvent(
   event: AgentSSEEvent,
@@ -66,7 +76,7 @@ function applyEvent(
   if (event.type === 'token') {
     setMessages((prev) =>
       prev.map((m) =>
-        m.id === aiMsgId ? { ...m, content: m.content + event.content } : m
+        m.id === aiMsgId ? { ...m, content: m.content + event.content, emergency: m.emergency || event.emergency } : m
       )
     )
     return
@@ -102,26 +112,20 @@ function applyEvent(
     const text =
       event.code === 'ai_unavailable'
         ? t.aiChat.busy
-        : event.code === 'timeout'
-          ? t.aiChat.timeout
-          : event.code === 'demo_limit'
-            ? t.errors.DEMO_LIMIT_REACHED
-            : event.code === 'demo_daily_limit'
-              ? t.errors.DEMO_DAILY_LIMIT
-              : // Never the event's own text, which could be a technical error.
-                t.aiChat.streamError
+        : event.code === 'answer_cut'
+          ? t.aiChat.interrupted
+          : event.code === 'timeout'
+            ? t.aiChat.timeout
+            : event.code === 'demo_limit'
+              ? t.errors.DEMO_LIMIT_REACHED
+              : event.code === 'demo_daily_limit'
+                ? t.errors.DEMO_DAILY_LIMIT
+                : // Never the event's own text, which could be a technical error.
+                  t.aiChat.streamError
     // The demo's allowance is used up: asking again would be refused too.
     const retry =
       event.code === 'demo_limit' || event.code === 'demo_daily_limit' ? undefined : question
-    setMessages((prev) =>
-      prev.map((m) => {
-        if (m.id !== aiMsgId) return m
-        // Text already shown stays: an error after the answer started means it
-        // was cut off, not that the visible part is wrong.
-        const content = m.content.trim() ? `${m.content}\n\n${t.aiChat.interrupted}` : text
-        return { ...m, content, retry, isStreaming: false }
-      })
-    )
+    setMessages((prev) => prev.map((m) => (m.id === aiMsgId ? endWith(m, text, retry) : m)))
   }
 }
 
@@ -139,16 +143,7 @@ function finishEarly(
   setMessages: React.Dispatch<React.SetStateAction<Message[]>>
 ) {
   setMessages((prev) =>
-    prev.map((m) =>
-      m.id === aiMsgId && m.isStreaming
-        ? {
-            ...m,
-            content: m.content.trim() ? `${m.content}\n\n${reason}` : reason,
-            retry: question,
-            isStreaming: false,
-          }
-        : m
-    )
+    prev.map((m) => (m.id === aiMsgId && m.isStreaming ? endWith(m, reason, question) : m))
   )
 }
 

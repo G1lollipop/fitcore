@@ -18,7 +18,8 @@ export type CoachStep = "planning" | "searching" | "writing"
 /** SSE streaming event. */
 export type AgentSSEEvent =
   | { type: "status"; step: CoachStep; researchUnavailable?: boolean }
-  | { type: "token"; content: string }
+  /** `emergency`: the answer began with the fixed emergency sentence, so the page adds nothing to it. */
+  | { type: "token"; content: string; emergency?: boolean }
   | {
       type: "done"
       mode: AgentMode
@@ -34,11 +35,12 @@ export type AgentSSEEvent =
       message: string
       /**
        * `ai_unavailable`: every model was out of quota, unavailable, too slow or wrote nothing.
+       * `answer_cut`: the answer ended in the middle, twice.
        * `timeout`: the whole turn ran out of time.
        * `demo_limit` / `demo_daily_limit`: a guest account's AI allowance, or
        * all guests' allowance for the day, is used up.
        */
-      code?: "ai_unavailable" | "timeout" | "demo_limit" | "demo_daily_limit"
+      code?: "ai_unavailable" | "answer_cut" | "timeout" | "demo_limit" | "demo_daily_limit"
     }
 
 export interface AIChatMeta {

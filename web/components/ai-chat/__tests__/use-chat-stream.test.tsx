@@ -95,16 +95,35 @@ describe('useChatStream', () => {
     expect(answer.content).toBe(en.aiChat.streamError)
   })
 
-  it('keeps text that already streamed when an error event follows it', async () => {
+  it.each([
+    ['answer_cut', en.aiChat.interrupted],
+    ['timeout', en.aiChat.timeout],
+    ['ai_unavailable', en.aiChat.busy],
+    [undefined, en.aiChat.streamError],
+  ])('keeps text that already streamed and says why it ended: %s', async (code, reason) => {
     const { answer } = await ask(
       sseResponse(
         'data: {"type":"token","content":"Most adults need roughly"}\n\n' +
-          'data: {"type":"error","message":"stream failed"}\n\n'
+          `data: ${JSON.stringify({ type: 'error', code, message: 'stream failed' })}\n\n`
       )
     )
     expect(answer.isStreaming).toBe(false)
-    expect(answer.content).toBe(`Most adults need roughly\n\n${en.aiChat.interrupted}`)
-    expect(answer.content).not.toContain('stream failed')
+    expect(answer.content).toBe(`Most adults need roughly\n\n${reason}`)
+  })
+
+  it.each([
+    ...['answer_cut', 'timeout', 'ai_unavailable', 'demo_limit', 'demo_daily_limit', undefined].map(
+      (code) => `data: ${JSON.stringify({ type: 'error', code, message: '' })}\n\n`
+    ),
+    '', // The connection dropped.
+  ])('says nothing after an emergency sentence, and offers no other try: %s', async (end) => {
+    const { answer, isTyping } = await ask(
+      sseResponse(`data: {"type":"token","content":"Call 911 now.\\n\\n","emergency":true}\n\n${end}`)
+    )
+    expect(answer.content.trim()).toBe('Call 911 now.')
+    expect(answer.retry).toBeUndefined()
+    expect(answer.isStreaming).toBe(false)
+    expect(isTyping).toBe(false)
   })
 
   it('keeps the text that arrived when the connection drops', async () => {

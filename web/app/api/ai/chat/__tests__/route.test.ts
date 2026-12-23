@@ -165,20 +165,49 @@ describe('the conversation so far', () => {
 })
 
 describe('POST /api/ai/chat errors', () => {
-  it('tells a guest without AI actions the emergency sentence all the same', async () => {
-    const ask = async (message: string) => {
-      mocks.charge.mockResolvedValueOnce('DEMO_LIMIT_REACHED')
-      return (await post(JSON.stringify({ message }))).text()
+  const savedEmergency = [
+    expect.objectContaining({ role: 'user', content: 'I have chest pain', conversation_id: 'c1' }),
+    expect.objectContaining({ role: 'assistant', content: expect.stringMatching(/call your local emergency number.*\*\*$/) }),
+  ]
+
+  it.each(['DEMO_LIMIT_REACHED', 'DEMO_DAILY_LIMIT'])(
+    'gives a guest without AI actions the emergency sentence as a whole, saved answer: %s',
+    async (refusal) => {
+      const ask = async (message: string) => {
+        mocks.charge.mockResolvedValueOnce(refusal)
+        return (await post(JSON.stringify({ message, conversationId: 'c1' }))).text()
+      }
+      const body = await ask('I have chest pain')
+      expect(body).toMatch(/"token".*call your local emergency number.*"emergency":true.*\n\n.*"done"/)
+      expect(body).not.toContain('"error"')
+      expect(mocks.insert).toHaveBeenCalledExactlyOnceWith(savedEmergency)
+
+      const refused = await ask('hi')
+      expect(refused).toContain(refusal === 'DEMO_LIMIT_REACHED' ? '"demo_limit"' : '"demo_daily_limit"')
+      expect(refused).not.toContain('token')
+      expect(mocks.insert).toHaveBeenCalledOnce()
+      expect(mocks.runAgent).not.toHaveBeenCalled()
     }
-    expect(await ask('I have chest pain')).toMatch(/"token".*call your local emergency number.*\n\n.*"demo_limit"/)
-    expect(await ask('hi')).not.toContain('token')
-    expect(mocks.runAgent).not.toHaveBeenCalled()
+  )
+
+  it('ends and saves an emergency answer as whole when something fails after its sentence', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.failover.mockReturnValue('quota')
+    mocks.runAgent.mockImplementation(async ({ onToken }: { onToken: (token: string) => void }) => {
+      onToken('**Please call your local emergency number.**\n\n')
+      throw new Error('429')
+    })
+    const body = await (await post(JSON.stringify({ message: 'I have chest pain', conversationId: 'c1' }))).text()
+    expect(body).toMatch(/"emergency":true.*\n\n.*"done"/)
+    expect(body).not.toContain('"error"')
+    expect(mocks.insert).toHaveBeenCalledExactlyOnceWith(savedEmergency)
+    expect(mocks.refund).toHaveBeenCalledTimes(1)
   })
 
-  it('gives the action back when the answer was cut off twice', async () => {
+  it('says that an answer was cut off twice, and gives the action back', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     mocks.runAgent.mockRejectedValue(Object.assign(new Error('cut'), { name: 'AnswerCutError' }))
-    expect(await (await post(JSON.stringify({ message: 'hi' }))).text()).toContain('ai_unavailable')
+    expect(await (await post(JSON.stringify({ message: 'hi' }))).text()).toContain('"answer_cut"')
     expect(mocks.refund).toHaveBeenCalledTimes(1)
   })
 

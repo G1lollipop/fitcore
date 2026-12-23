@@ -87,6 +87,17 @@ describe('waiting for the coach', () => {
     expect(log).not.toHaveBeenCalled()
   })
 
+  it('leaves an emergency sentence alone when the user stops', async () => {
+    const server = openStream()
+    fetchMock.mockImplementation(server.respond)
+    const coach = setup()
+    await coach.ask()
+    await server.send({ type: 'token', content: 'Call 911 now.', emergency: true })
+    await coach.stop()
+    expect(coach.answer()).toMatchObject({ content: 'Call 911 now.', isStreaming: false })
+    expect(coach.answer().retry).toBeUndefined()
+  })
+
   it('ends a connection that went silent, and not one that still reports', async () => {
     vi.useFakeTimers()
     vi.spyOn(console, 'error').mockImplementation(() => {})
