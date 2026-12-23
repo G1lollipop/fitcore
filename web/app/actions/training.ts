@@ -5,6 +5,7 @@ import { authedUserId } from '@/lib/auth/require-user'
 import type { Json } from '@/lib/database.types'
 import { ActionError } from '@/lib/errors'
 import { estimateSession } from '@/lib/metrics/workout-calories'
+import { readWeightKg } from '@/lib/stats/read-weight'
 import { supabase } from '@/lib/supabaseClient'
 import { getTodayDate } from '@/lib/utils/date'
 
@@ -57,22 +58,6 @@ function listsWithinLimits(input: unknown): boolean {
     const sets = (exercise as { completedSets?: unknown } | null)?.completedSets
     return !Array.isArray(sets) || sets.length <= MAX_SETS_PER_EXERCISE
   })
-}
-
-/** The user's weight, or `null` when it is not set or cannot be read: a workout is saved either way. */
-async function readWeightKg(userId: string): Promise<number | null> {
-  try {
-    const { data, error } = await supabase
-      .from('user_settings')
-      .select('weight')
-      .eq('user_id', userId)
-      .maybeSingle()
-    if (error) console.warn('[finishTrainingSession] could not read the weight:', error.message)
-    return data?.weight ?? null
-  } catch (error) {
-    console.warn('[finishTrainingSession] could not read the weight:', String(error))
-    return null
-  }
 }
 
 /**

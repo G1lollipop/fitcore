@@ -25,7 +25,7 @@ export function ChatHeader({
 }: ChatHeaderProps) {
   const t = useT()
   return (
-    <div className="flex h-14 shrink-0 items-center pr-2 pl-5">
+    <div className="flex h-14 shrink-0 items-center pr-[max(0.5rem,calc(50%-21.75rem))] pl-[max(1.25rem,calc(50%-21rem))]">
       <p className="font-display shrink-0 text-xl font-bold max-[359px]:sr-only">{t.aiChat.coach}</p>
 
       {conversationId ? (

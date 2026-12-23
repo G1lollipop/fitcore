@@ -88,3 +88,39 @@ it('takes its sets along, and is not moved back or doubled by a late save', asyn
     { date: '2026-07-07', calories_burned: 0, workout_duration: 0 },
   ])
 })
+
+it('is corrected under its own id, and no later save from Training undoes that', async () => {
+  // As `editWorkoutSets` sends it: a revision far above any that a device counts to.
+  const id = '88888888-2222-4333-8444-555555555555'
+  const save = async (revision: number, reps: number[], day = '2026-07-08') => {
+    const sets = reps.map((n, i) => ({ exercise_name: 'Squat', set_number: i + 1, weight_kg: 80, reps: n }))
+    const { rows } = await db.query(
+      `select public.finish_training_session($1, $2, $3, $4, null, 'Leg day', 40, 300, $5::jsonb) as r`,
+      [USER, id, revision, day, JSON.stringify(sets)]
+    )
+    return rows[0].r.status
+  }
+  const stored = async () => ({
+    workouts: await all(
+      `select date::text, logged_at, sets from public.workout_logs where id = '${id}'`
+    ),
+    reps: (
+      await all(`select reps from public.workout_set_logs where workout_log_id = '${id}' order by set_number`)
+    ).map((row) => row.reps),
+  })
+  expect(await save(3, [5, 5])).toBe('saved')
+  const [first] = (await stored()).workouts
+
+  expect(await save(1_000_004, [6, 5, 4])).toBe('saved')
+  const edited = { workouts: [{ ...first, sets: 3 }], reps: [6, 5, 4] }
+  expect(await stored()).toEqual(edited)
+
+  // The same again after a lost answer, another edit made at once, and a phone that goes on.
+  expect(await save(1_000_004, [6, 5, 4])).toBe('unchanged')
+  expect(await save(1_000_004, [9])).toBe('conflict')
+  expect(await save(9, [5, 5, 5])).toBe('stale')
+  expect(await stored()).toEqual(edited)
+  expect(
+    await all(`select calories_burned, workout_duration from public.daily_stats where date = '2026-07-08'`)
+  ).toEqual([{ calories_burned: 300, workout_duration: 40 }])
+})

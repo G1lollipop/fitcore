@@ -63,6 +63,19 @@ export function useWorkoutSets(workoutLogId: string | null) {
   return { ...query, isUnread: isUnread(query) }
 }
 
+/** The sets of a finished workout were edited: "last time", "Best yet" and Trends count them too. */
+export function useSetsChanged() {
+  const qc = useQueryClient()
+  return useCallback(
+    (workoutLogId: string) => {
+      qc.removeQueries({ queryKey: workoutSetsKey(workoutLogId) })
+      void qc.invalidateQueries({ queryKey: ['training-history'] })
+      void qc.invalidateQueries({ queryKey: ['progress'] })
+    },
+    [qc]
+  )
+}
+
 /** Drop a workout's sets after sending new ones, so Record never shows the old ones. */
 export function useForgetWorkoutSets() {
   const qc = useQueryClient()

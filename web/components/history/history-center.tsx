@@ -191,12 +191,12 @@ export function HistoryCenter({
   return (
     // The page scrolls as one, at every width: a day can hold many entries, and a list
     // that scrolls inside a phone's page leaves them only a strip.
-    <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="flex min-w-0 flex-col lg:pr-12">
-        <WeekStrip {...strip} className="shrink-0 pt-1 lg:hidden" />
+    <div className="flex flex-col wide:grid wide:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="flex min-w-0 flex-col wide:pr-12">
+        <WeekStrip {...strip} className="shrink-0 pt-1 wide:hidden" />
 
         {/* Stays under the top bar, so another day is one tap away however long this one is. */}
-        <div className="sticky top-[calc(var(--topbar-h)+env(safe-area-inset-top))] z-20 -mx-4 mt-1 flex h-11 shrink-0 items-center bg-background px-4 sideways:static md:static md:mx-0 md:mt-4 md:px-0 lg:mt-0">
+        <div className="sticky top-[calc(var(--topbar-h)+env(safe-area-inset-top))] z-20 -mx-4 mt-1 flex h-11 shrink-0 items-center bg-background px-4 sideways:static md:static md:mx-0 md:mt-4 md:px-0 wide:mt-0">
           <label className="relative mr-auto flex h-11 min-w-0 cursor-pointer items-center gap-1 rounded-lg text-sm font-semibold text-foreground focus-within:ring-[3px] focus-within:ring-ring/50">
             <span className="truncate">
               {formatDayLabel(selectedStr, t.common.locale)}
@@ -231,7 +231,7 @@ export function HistoryCenter({
           >
             <ChevronRight size={19} />
           </button>
-          {trendsButton('ml-1 flex lg:hidden')}
+          {trendsButton('ml-1 flex wide:hidden')}
         </div>
 
         {loading ? (
@@ -313,7 +313,7 @@ export function HistoryCenter({
         )}
       </div>
 
-      <aside className="on-panel hidden self-start rounded-[2rem] bg-panel px-7 py-5 lg:sticky lg:top-20 lg:block">
+      <aside className="on-panel hidden self-start rounded-[2rem] bg-panel px-7 py-5 wide:sticky wide:top-20 wide:block">
         <div className="flex h-11 items-center justify-between">
           <h2 className="font-display text-xl font-bold">{t.history.last7Days}</h2>
           {trendsButton('flex')}

@@ -1,10 +1,11 @@
 'use client'
 
 import { ArrowRight } from 'lucide-react'
-import type { RefObject } from 'react'
+import { useRef, type RefObject } from 'react'
 import { useT } from '@/lib/i18n/provider'
 import { ChatInput } from './chat-input'
 import { ChatMessage } from './chat-message'
+import { useKeepPlace } from './hooks/use-keep-place'
 import { cn } from '@/lib/utils'
 import type { Message } from './types'
 
@@ -31,12 +32,18 @@ export function ChatBody({
 }: ChatBodyProps) {
   const t = useT()
   const showWaiting = isTyping && !messages.some((m) => m.isStreaming)
+  const listRef = useRef<HTMLDivElement>(null)
+  useKeepPlace(listRef)
   const hasQuestion = messages.some((m) => m.role === 'user')
 
   return (
     <>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth px-5 py-5">
-        <div className="space-y-4">
+      <div
+        ref={listRef}
+        // Lines stay readable where the coach is as wide as the window.
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth px-[max(1.25rem,calc(50%-21rem))] py-5 [overflow-anchor:none]"
+      >
+        <div data-messages className="space-y-4">
           {messages.map((msg, i) => (
             <ChatMessage
               key={msg.id}

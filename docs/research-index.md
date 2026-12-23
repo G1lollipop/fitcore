@@ -14,7 +14,8 @@ This is the ranking of the Python service in [`rag/`](../rag/README.md), with th
 |---|---|
 | `passages.json.gz` | Text of 4,112 passages from 229 works, and the word list for BM25 |
 | `vectors.bin` | One vector of 768 values per passage, as 16-bit integers |
-| `titles.json` | The title the coach shows for each work; `--titles` writes only this file |
+| `titles.json` | The title the coach shows for each work; `--titles` writes only this file and `links.json` |
+| `links.json` | Where each work can be read, from `rag/data/credits.json`; the coach's sources open it |
 | `SOURCES.md` | Title, authors, link and licence of every work, and the works left out |
 
 This repository is public. By default the 21 works (349 passages) whose licence forbids commercial use or changed versions are therefore not shipped. Titles, authors and licences come from the publishers' records in PubMed Central or Crossref, stored in [`credits.json`](../rag/data/credits.json).

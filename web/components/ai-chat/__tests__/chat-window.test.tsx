@@ -42,16 +42,9 @@ afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
 })
 
-it('scrolls both the phone and the desktop layout to a new message', () => {
-  const { container, rerender } = render(<ChatWindow {...props} />)
-  // Both layouts are mounted; below `md` CSS hides the second one.
-  const [phone, desktop] = Array.from(container.children)
-  expect(phone).toHaveClass('md:hidden')
-  expect(desktop).toHaveClass('hidden', 'md:flex')
-
+it('scrolls to a new message', () => {
+  const { rerender } = render(<ChatWindow {...props} />)
   scrolled = []
   rerender(<ChatWindow {...props} messages={[message('1'), message('2')]} />)
-
-  expect(scrolled.filter((el) => phone!.contains(el))).toHaveLength(1)
-  expect(scrolled.filter((el) => desktop!.contains(el))).toHaveLength(1)
+  expect(scrolled).toHaveLength(1)
 })

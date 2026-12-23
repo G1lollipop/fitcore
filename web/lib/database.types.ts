@@ -344,6 +344,24 @@ export type Database = {
           },
         ]
       }
+      training_session_closures: {
+        Row: {
+          closed_at: string
+          reason: string
+          request_id: string
+        }
+        Insert: {
+          closed_at?: string
+          reason: string
+          request_id: string
+        }
+        Update: {
+          closed_at?: string
+          reason?: string
+          request_id?: string
+        }
+        Relationships: []
+      }
       guest_ai_usage: {
         Row: {
           id: number

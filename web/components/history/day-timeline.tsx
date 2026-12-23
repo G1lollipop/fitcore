@@ -14,6 +14,7 @@ import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dia
 import type { EntryDays } from '@/components/log-form/when-fields'
 import type { DayLog } from '@/hooks/use-day-log'
 import { useDeleteEntry } from '@/hooks/use-delete-entry'
+import { WorkoutEditSheet } from '@/components/training/workout-edit-sheet'
 import { DayLogBar } from './day-log-bar'
 import { WorkoutDetailSheet } from './workout-detail-sheet'
 import type { NutritionDayData } from '@/app/actions/history'
@@ -55,6 +56,7 @@ export function DayTimeline({
   const [editing, setEditing] = useState<DayEntry | null>(null)
   // A workout opens on its sets first; editing is one tap further.
   const [viewing, setViewing] = useState<WorkoutLogItem | null>(null)
+  const [correcting, setCorrecting] = useState<WorkoutLogItem | null>(null)
   const [adding, setAdding] = useState<'diet' | 'workout' | null>(null)
 
   // The parent decides what to read again. `patched`: this day's caches already
@@ -114,6 +116,17 @@ export function DayTimeline({
           setViewing(null)
           setEditing({ kind: 'workout', log })
         }}
+        onEditSets={(log) => {
+          setViewing(null)
+          setCorrecting(log)
+        }}
+      />
+      <WorkoutEditSheet
+        log={correcting}
+        onClose={() => setCorrecting(null)}
+        onSaved={(log) => handleChanged('workout', false, log)}
+        onUnconfirmed={() => handleChanged('workout', false)}
+        onEditDetails={(log) => setEditing({ kind: 'workout', log })}
       />
       <DietLogEditDialog log={editing?.kind === 'food' ? editing.log : null} marked={!!editing && markedIds.has(editing.log.id)} dateStr={dateStr} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={(days) => handleChanged('food', false, undefined, days)} onDelete={(log) => deleteEntry({ kind: 'food', log }, dateStr, closeEditor)} />
       <WorkoutLogEditDialog log={editing?.kind === 'workout' ? editing.log : null} dateStr={dateStr} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={(days) => handleChanged('workout', false, undefined, days)} onDelete={(log) => deleteEntry({ kind: 'workout', log }, dateStr, closeEditor)} />

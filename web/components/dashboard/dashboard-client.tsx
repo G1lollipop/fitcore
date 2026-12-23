@@ -308,7 +308,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
           browser can (`reading-flow`), Tab and screen readers follow the order in sight. */}
       <TabPanel
         active={activeNav === 'dashboard'}
-        className="relative flex min-h-(--page-h) flex-col max-lg:[reading-flow:flex-visual] md:min-h-0 lg:min-h-[calc(100dvh-7.5rem)] lg:pl-[calc(26rem+3rem)] xl:pl-[calc(30rem+4rem)]"
+        className="relative flex min-h-(--page-h) flex-col max-wide:[reading-flow:flex-visual] md:min-h-0 wide:min-h-[calc(100dvh-7.5rem)] wide:pl-[calc(26rem+3rem)] wider:pl-[calc(30rem+4rem)]"
       >
         <TodayHeadline
           entryCount={entryCount}
@@ -334,7 +334,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
           compact={showResult}
           goals={goals ?? null}
           onTargetsSaved={handleTargetsSaved}
-          className="max-md:order-4 max-md:mt-3 sideways:order-none! short-phone:mt-2 md:mt-4 lg:absolute lg:inset-y-0 lg:left-0 lg:mt-0 lg:w-[26rem] xl:w-[30rem]"
+          className="max-md:order-4 max-md:mt-3 sideways:order-none! short-phone:mt-2 md:mt-4 wide:absolute wide:inset-y-0 wide:left-0 wide:mt-0 wide:w-[26rem] wider:w-[30rem]"
         >
           <HomeLogBar
             userId={userId}
@@ -368,8 +368,10 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
           todayWorkoutLogs={today?.workout_logs}
           userId={userId}
           onLogged={refreshToday}
+          onEdited={handleEdited}
+          onEditDetails={(log) => edit({ kind: 'workout', log })}
           className={cn(
-            'max-md:order-1 md:mt-8 lg:mt-3',
+            'max-md:order-1 md:mt-8 wide:mt-3',
             // A result is what to look at now. Three of them fill a small phone.
             showResult && 'md:order-1',
             longResult && 'short-phone:hidden'
@@ -381,7 +383,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
             <LogHeading
               key={`title-${lastLog.ids[0]}`}
               title={t.dashboard.result.title}
-              className={cn('mt-1 max-md:order-2 md:mt-6 lg:mt-3', arriving)}
+              className={cn('mt-1 max-md:order-2 md:mt-6 wide:mt-3', arriving)}
             >
               {meals}
             </LogHeading>

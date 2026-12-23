@@ -1,6 +1,6 @@
 'use client'
 
-import { useCoach } from '@/components/ai-chat/coach-context'
+import { coachFitsBeside, useCoach } from '@/components/ai-chat/coach-context'
 import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
 import { AccountMenu } from './account-menu'
@@ -14,8 +14,8 @@ interface TopBarProps {
 
 /**
  * Wordmark and account at every width; from md up also the navigation, which
- * phones get from the tab bar instead. The coach opens beside the page here, so
- * it is a toggle and Today or Record stays the current page.
+ * phones get from the tab bar instead. The coach is a toggle here, and Today or
+ * Record stays the current page: with room for both it opens beside that.
  */
 export function TopBar({ activeNav, onNavChange, userName }: TopBarProps) {
   const t = useT()
@@ -37,8 +37,11 @@ export function TopBar({ activeNav, onNavChange, userName }: TopBarProps) {
                 aria-current={!isCoach && on ? 'page' : undefined}
                 aria-expanded={isCoach ? on : undefined}
                 onClick={() => {
-                  if (!isCoach) onNavChange(id)
-                  else if (coach.isOpen) coach.close()
+                  if (!isCoach) {
+                    // In a smaller window the coach is in the page's place.
+                    if (!coachFitsBeside()) coach.close()
+                    onNavChange(id)
+                  } else if (coach.isOpen) coach.close()
                   else coach.open()
                 }}
                 className={cn(

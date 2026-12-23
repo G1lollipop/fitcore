@@ -1,8 +1,8 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { ChevronDown, Loader2, Trash2, X, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { ChevronDown, Loader2, Trash2, X } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
 import type { ChatConversationSummary } from '@/app/actions/chat'
@@ -27,114 +27,13 @@ interface ChatWindowProps {
   onRetry: (msg: Message) => void
 }
 
-type PanelVariant = 'phone' | 'desktop'
-
-const PANEL_EASE = [0.22, 1, 0.36, 1] as const
-
-const PANEL_CONFIG: Record<
-  PanelVariant,
-  {
-    closeIcon: LucideIcon
-    closeLabel: 'closeChat' | 'close'
-    iconSize: 16 | 18
-    wrapControls: boolean
-    bodyClassName: string
-  }
-> = {
-  phone: {
-    closeIcon: ChevronDown,
-    closeLabel: 'closeChat',
-    iconSize: 18,
-    wrapControls: false,
-    bodyClassName: 'flex min-h-0 flex-1 flex-col',
-  },
-  desktop: {
-    closeIcon: X,
-    closeLabel: 'close',
-    iconSize: 16,
-    wrapControls: true,
-    bodyClassName: 'relative flex min-h-0 flex-1 flex-col',
-  },
-}
-
-export function ChatWindow(props: ChatWindowProps) {
-  // Both layouts are mounted and CSS hides one of them, so each needs its own
-  // scroll target. Scrolling the hidden one does nothing.
-  const mobileBottomRef = useRef<HTMLDivElement>(null)
-  const desktopBottomRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    mobileBottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-    desktopBottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [props.messages, props.isTyping])
-
-  // Escape closes the coach, as it does every other sheet and dialog.
-  const { onClose } = props
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) onClose()
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
-
-  return (
-    <>
-      <PhoneFrame>
-        <CoachPanelContent {...props} variant="phone" bottomRef={mobileBottomRef} />
-      </PhoneFrame>
-      <DesktopFrame>
-        <CoachPanelContent {...props} variant="desktop" bottomRef={desktopBottomRef} />
-      </DesktopFrame>
-    </>
-  )
-}
-
-function PhoneFrame({ children }: { children: ReactNode }) {
-  return (
-    <motion.div
-      key="ai-chat-mobile"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.15 }}
-      // Stops above the tab bar, where Coach is the current tab.
-      className="flex fixed inset-x-0 top-0 bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] z-50 flex-col bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden"
-    >
-      {children}
-    </motion.div>
-  )
-}
-
-function DesktopFrame({ children }: { children: ReactNode }) {
-  const t = useT()
-  return (
-    <motion.aside
-      key="ai-chat-desktop"
-      role="complementary"
-      aria-label={t.aiChat.coach}
-      initial={{ x: '100%', opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      exit={{ x: '100%', opacity: 0 }}
-      transition={{ duration: 0.3, ease: PANEL_EASE }}
-      className={cn(
-        'fixed inset-y-0 right-0 z-50 hidden w-full max-w-[420px] flex-col',
-        'border-l border-border bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)]',
-        'md:flex'
-      )}
-    >
-      {children}
-    </motion.aside>
-  )
-}
-
-interface CoachPanelContentProps extends ChatWindowProps {
-  variant: PanelVariant
-  bottomRef: RefObject<HTMLDivElement | null>
-}
-
-function CoachPanelContent({
-  variant,
+/**
+ * The coach. One panel at every size, so that what is typed, the focus and the place in the
+ * conversation stay when the window changes. From 73rem it stands beside the page, which
+ * makes room for it (`beside-coach` in globals.css). In a smaller window it takes the page's
+ * place between the bars, and all of a window that is too low for them.
+ */
+export function ChatWindow({
   conversationId,
   sessionOptions,
   isLoadingHistory,
@@ -149,28 +48,39 @@ function CoachPanelContent({
   onSend,
   onStop,
   onRetry,
-  bottomRef,
-}: CoachPanelContentProps) {
+}: ChatWindowProps) {
   const t = useT()
-  const config = PANEL_CONFIG[variant]
-  const CloseIcon = config.closeIcon
-  const controls = (
-    <>
-      <IconButton
-        onClick={onClearHistory}
-        ariaLabel={t.aiChat.clearSession}
-        tone="destructive"
-      >
-        <Trash2 size={config.iconSize} />
-      </IconButton>
-      <IconButton onClick={onClose} ariaLabel={t.aiChat[config.closeLabel]}>
-        <CloseIcon size={config.iconSize} />
-      </IconButton>
-    </>
-  )
+  const bottomRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, isTyping])
+
+  // Escape closes the coach, as it does every other sheet and dialog.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) onClose()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
 
   return (
-    <>
+    <motion.aside
+      aria-label={t.aiChat.coach}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.15 }}
+      className={cn(
+        'fixed inset-x-0 z-40 flex flex-col bg-background',
+        'top-0 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]',
+        // Above the tab bar on phones, where Coach is the current tab, and under the top bar from md.
+        'bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] md:bottom-0',
+        'md:top-[calc(4rem+env(safe-area-inset-top))] md:pt-0 md:low-window:top-0 md:low-window:pt-[env(safe-area-inset-top)]',
+        'min-[73rem]:top-0! min-[73rem]:left-auto min-[73rem]:w-(--coach-w) min-[73rem]:border-l min-[73rem]:border-border min-[73rem]:pt-[env(safe-area-inset-top)]! min-[73rem]:pl-0'
+      )}
+    >
       <ChatHeader
         conversationId={conversationId}
         sessionOptions={sessionOptions}
@@ -178,10 +88,18 @@ function CoachPanelContent({
         onSwitchConversation={onSwitchConversation}
         onStartNewChat={onStartNewChat}
         rightControls={
-          config.wrapControls ? <div className="flex items-center">{controls}</div> : controls
+          <>
+            <IconButton onClick={onClearHistory} ariaLabel={t.aiChat.clearSession} tone="destructive">
+              <Trash2 size={18} />
+            </IconButton>
+            <IconButton onClick={onClose} ariaLabel={t.aiChat.closeChat}>
+              <ChevronDown size={18} className="md:hidden" />
+              <X size={18} className="max-md:hidden" />
+            </IconButton>
+          </>
         }
       />
-      <div className={config.bodyClassName}>
+      <div className="flex min-h-0 flex-1 flex-col">
         {isLoadingHistory ? (
           <Spinner />
         ) : (
@@ -197,7 +115,7 @@ function CoachPanelContent({
           />
         )}
       </div>
-    </>
+    </motion.aside>
   )
 }
 

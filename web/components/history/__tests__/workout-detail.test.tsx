@@ -8,6 +8,7 @@ import { UnitsProvider } from '@/components/units/units-context'
 import type { UnitChoice } from '@/lib/units'
 import { en } from '@/lib/i18n/dictionaries/en'
 
+vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), editWorkoutSets: vi.fn() }))
 vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
 vi.mock('@/app/actions/logWorkout', () => ({
   deleteWorkoutLog: vi.fn(),

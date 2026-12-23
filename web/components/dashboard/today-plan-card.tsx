@@ -22,6 +22,8 @@ interface TodayPlanCardProps {
   onExpand?: () => void
   /** Launch the full-screen training mode for today's workout. */
   onStartTraining?: () => void
+  /** Correct today's finished workout. */
+  onEditDone?: (log: WorkoutLogItem) => void
 }
 
 /** "3 × 8–10", or whichever half is known. */
@@ -46,6 +48,7 @@ export function TodayPlanCard({
   last,
   onExpand,
   onStartTraining,
+  onEditDone,
 }: TodayPlanCardProps) {
   const t = useT()
   const gym = useGymUnit()
@@ -71,14 +74,18 @@ export function TodayPlanCard({
   }
 
   const title = info.todayDay?.name || text.trainToday
-  const start = onStartTraining && (
+  // Nobody repeats the workout they just did, but a set may be wrong or missing.
+  const onAction = done ? onEditDone && (() => onEditDone(done)) : onStartTraining
+  const action = onAction && (
     <Button
+      // Not the same button: a second tap on Start's place must not land in the other.
+      key={done ? 'edit' : 'start'}
       variant={done ? 'outline' : 'default'}
-      onClick={onStartTraining}
+      onClick={onAction}
       className="h-12 px-6 text-base font-bold md:h-12"
     >
-      <span className="lg:hidden">{done ? text.again : text.start}</span>
-      <span className="max-lg:hidden">{done ? text.againLong : text.startLong}</span>
+      <span className="wide:hidden">{done ? text.edit : text.start}</span>
+      <span className="max-wide:hidden">{done ? text.editLong : text.startLong}</span>
     </Button>
   )
 
@@ -99,7 +106,7 @@ export function TodayPlanCard({
           </>
         )}
         onWeek={onExpand}
-        action={start}
+        action={action}
         lines={nextLines}
         linesTitle={nextLine ?? undefined}
         quiet
@@ -133,7 +140,7 @@ export function TodayPlanCard({
         )
       }
       onWeek={onExpand}
-      action={start}
+      action={action}
       lines={lines}
       footnote={
         last &&
