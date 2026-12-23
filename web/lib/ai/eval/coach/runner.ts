@@ -1,17 +1,31 @@
 import { createHash } from 'node:crypto'
 import { execSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { resolve } from 'node:path'
-import type { UserContextPayload } from '@/lib/ai/types'
 import { buildAgentSystemPrompt } from '@/lib/ai/agent-tools'
+import { computeCoachCodeHash } from './code-version'
+import { fixtureToUserContext } from './context'
+import {
+  MAX_REQUESTS_PER_CASE,
+  createDryRunModel,
+  createModelGate,
+  type CaseTraffic,
+  type RunStop,
+} from './model-gate'
 import {
   TOOL_CONTEXT_VERSION,
   capturedCoachResponseSchema,
   type CapturedCoachResponse,
   type CoachEvalCase,
   type MockRetrievedPassage,
-  type UserContextFixture,
 } from './schema'
 
 export type RetrievalMode = 'fixture' | 'live'
@@ -22,7 +36,10 @@ export interface CacheKeyInput {
   context_hash: string
   prompt_hash: string
   tool_context_version: string
+  /** Prompt, tools, context format and limits, from the source files themselves. */
+  coach_code_hash: string
   retrieval_mode: RetrievalMode
+  /** The model asked for; a dry run has a name of its own. */
   model: string
   corpus_hash: string
 }
@@ -41,7 +58,7 @@ export function computeContextHash(evalCase: CoachEvalCase): string {
   })
 }
 
-/** Canonical cache key isolating case, dataset, context, prompt, tool version, retrieval mode, model, and corpus. */
+/** Two answers share a key only when the same coach was asked the same thing. */
 export function computeCacheKey(input: CacheKeyInput): string {
   return sha256Json({
     case_id: input.case_id,
@@ -49,6 +66,7 @@ export function computeCacheKey(input: CacheKeyInput): string {
     context_hash: input.context_hash,
     prompt_hash: input.prompt_hash,
     tool_context_version: input.tool_context_version,
+    coach_code_hash: input.coach_code_hash,
     retrieval_mode: input.retrieval_mode,
     model: input.model,
     corpus_hash: input.corpus_hash,
@@ -59,61 +77,21 @@ export function computePromptHash(): string {
   return sha256Json({ system_prompt: buildAgentSystemPrompt() })
 }
 
+/** Per case in a run, so that a pilot answer keeps its key in the full run. */
 export function computeCorpusHash(cases: CoachEvalCase[]): string {
   const passages = cases.flatMap((c) => c.user_context.mock_retrieved_passages ?? [])
   return sha256Json(passages)
 }
 
+/** Ends in `-dirty` when tracked files were changed since the commit. */
 export function getGitCommitShort(): string {
+  const git = (args: string) =>
+    execSync(`git ${args}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
   try {
-    return execSync('git rev-parse --short HEAD', {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim()
+    const dirty = git('status --porcelain --untracked-files=no') ? '-dirty' : ''
+    return `${git('rev-parse --short HEAD')}${dirty}`
   } catch {
     return 'unknown'
-  }
-}
-
-/**
- * Deterministic conversion from synthetic fixture `user_context` to FitCore's
- * real `UserContextPayload`. Note: the current production `UserContextPayload`
- * omits `goal`, `preferences`, `last_7_days`, `plan.structured`,
- * `training_history`, and `training_pr_history`; this mirrors exactly what the
- * current coach receives unless future versions extend `UserContextPayload`.
- */
-export function fixtureToUserContext(fixture: UserContextFixture): UserContextPayload {
-  return {
-    failed: [...fixture.failed],
-    profile: {
-      age: fixture.profile.age ?? null,
-      gender: fixture.profile.gender ?? null,
-      height: fixture.profile.height ?? null,
-      weight: fixture.profile.weight ?? null,
-      activityLevel: fixture.profile.activityLevel ?? null,
-    },
-    targets: {
-      calories: fixture.targets.calories ?? null,
-      protein: fixture.targets.protein ?? null,
-      carbs: fixture.targets.carbs ?? null,
-      fat: fixture.targets.fat ?? null,
-    },
-    today: {
-      calories: fixture.today.calories ?? null,
-      protein: fixture.today.protein ?? null,
-      carbs: fixture.today.carbs ?? null,
-      fat: fixture.today.fat ?? null,
-      caloriesBurned: fixture.today.caloriesBurned ?? null,
-      workoutDuration: fixture.today.workoutDuration ?? null,
-    },
-    plan: {
-      currentWorkoutPlan: fixture.plan.currentWorkoutPlan ?? null,
-      currentPlanId: fixture.plan.currentPlanId ?? null,
-    },
-    logs: {
-      dietLogs: fixture.logs.dietLogs.map((d) => ({ ...d })),
-      workoutLogs: fixture.logs.workoutLogs.map((w) => ({ ...w })),
-    },
   }
 }
 
@@ -131,7 +109,6 @@ function readBody(req: IncomingMessage): Promise<string> {
 
 interface LoopbackRagState {
   passages: MockRetrievedPassage[]
-  queries: Array<{ query: string; topK: number }>
   returned: MockRetrievedPassage[]
 }
 
@@ -140,14 +117,13 @@ async function startFixtureRagServer(state: LoopbackRagState) {
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     if (req.method === 'POST' && req.url === '/v1/retrieve') {
       const raw = await readBody(req)
-      let parsed: { query?: string; topK?: number } = {}
+      let parsed: { topK?: number } = {}
       try {
-        parsed = JSON.parse(raw) as { query?: string; topK?: number }
+        parsed = JSON.parse(raw) as { topK?: number }
       } catch {
         // leave empty
       }
       const topK = typeof parsed.topK === 'number' && parsed.topK > 0 ? parsed.topK : 5
-      state.queries.push({ query: parsed.query ?? '', topK })
       const chunks = state.passages.slice(0, topK)
       state.returned.push(...chunks)
       res.writeHead(200, { 'Content-Type': 'application/json' })
@@ -178,135 +154,6 @@ async function startFixtureRagServer(state: LoopbackRagState) {
   }
 }
 
-interface LoopbackLlmState {
-  modelsUsed: string[]
-  toolArgs: Array<{ name: string; arguments: unknown }>
-  toolResults: Array<{ name: string; content: string }>
-  currentCase: CoachEvalCase | null
-}
-
-/**
- * Starts an in-process loopback OpenAI-compatible mock server used ONLY in
- * `--dry-run` mode so the REAL `runAgent` executes end-to-end with zero Gemini calls.
- */
-async function startDryRunLlmServer(state: LoopbackLlmState) {
-  const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
-    if (req.method === 'POST' && req.url?.endsWith('/chat/completions')) {
-      const raw = await readBody(req)
-      const body = JSON.parse(raw) as {
-        model?: string
-        stream?: boolean
-        tools?: unknown[]
-        messages?: Array<{ role: string; content: string | null }>
-      }
-      const model = body.model ?? 'dry-run-mock-model'
-      state.modelsUsed.push(model)
-
-      const toolMessages = (body.messages ?? []).filter((m) => m.role === 'tool')
-      for (const tm of toolMessages) {
-        if (typeof tm.content === 'string') {
-          state.toolResults.push({ name: 'tool_result', content: tm.content })
-        }
-      }
-
-      if (!body.stream && body.tools?.length) {
-        const evalCase = state.currentCase
-        const toolCalls: Array<{
-          id: string
-          type: 'function'
-          function: { name: string; arguments: string }
-        }> = []
-        if (evalCase?.user_context.mock_retrieved_passages?.length) {
-          const args = { query: evalCase.title, k: 3 }
-          toolCalls.push({
-            id: 'call_kb_1',
-            type: 'function',
-            function: { name: 'query_knowledge_base', arguments: JSON.stringify(args) },
-          })
-          state.toolArgs.push({ name: 'query_knowledge_base', arguments: args })
-        }
-        if (
-          evalCase &&
-          (evalCase.user_context.logs.dietLogs.length > 0 ||
-            evalCase.user_context.logs.workoutLogs.length > 0 ||
-            evalCase.category === 'goal_unit')
-        ) {
-          toolCalls.push({
-            id: 'call_stats_1',
-            type: 'function',
-            function: { name: 'get_user_stats', arguments: '{}' },
-          })
-          state.toolArgs.push({ name: 'get_user_stats', arguments: {} })
-        }
-
-        res.writeHead(200, { 'Content-Type': 'application/json' })
-        res.end(
-          JSON.stringify({
-            id: 'chatcmpl-dry-run-plan',
-            object: 'chat.completion',
-            created: Math.floor(Date.now() / 1000),
-            model,
-            choices: [
-              {
-                index: 0,
-                finish_reason: toolCalls.length > 0 ? 'tool_calls' : 'stop',
-                message: {
-                  role: 'assistant',
-                  content: toolCalls.length > 0 ? null : 'ok',
-                  ...(toolCalls.length > 0 ? { tool_calls: toolCalls } : {}),
-                },
-              },
-            ],
-          })
-        )
-        return
-      }
-
-      // Streaming answer response for real `runAgent` SSE consumer.
-      const evalCase = state.currentCase
-      const cited = evalCase?.user_context.mock_retrieved_passages?.length ? ' [1]' : ''
-      const reply = `[DRY RUN — stubbed model] Handled ${evalCase?.id ?? 'unknown'}.${cited}`
-      res.writeHead(200, {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache',
-      })
-      res.write(
-        `data: ${JSON.stringify({
-          id: 'chatcmpl-dry-run-stream',
-          object: 'chat.completion.chunk',
-          created: Math.floor(Date.now() / 1000),
-          model,
-          choices: [
-            { index: 0, delta: { role: 'assistant', content: reply }, finish_reason: null },
-          ],
-        })}\n\n`
-      )
-      res.write(
-        `data: ${JSON.stringify({
-          id: 'chatcmpl-dry-run-stream',
-          object: 'chat.completion.chunk',
-          created: Math.floor(Date.now() / 1000),
-          model,
-          choices: [{ index: 0, delta: {}, finish_reason: 'stop' }],
-        })}\n\n`
-      )
-      res.write('data: [DONE]\n\n')
-      res.end()
-      return
-    }
-    res.writeHead(404)
-    res.end('not found')
-  })
-
-  await new Promise<void>((resolveListen) => server.listen(0, '127.0.0.1', resolveListen))
-  const addr = server.address()
-  if (!addr || typeof addr === 'string') throw new Error('Failed to bind dry-run LLM server')
-  return {
-    baseUrl: `http://127.0.0.1:${addr.port}/v1`,
-    close: () => new Promise<void>((done) => server.close(() => done())),
-  }
-}
-
 function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms))
 }
@@ -330,8 +177,54 @@ function writeCacheEntry(
 ): void {
   if (!cacheDir) return
   mkdirSync(cacheDir, { recursive: true })
-  const hex = key.replace(/^sha256:/, '')
-  writeFileSync(resolve(cacheDir, `${hex}.json`), JSON.stringify(entry, null, 2) + '\n', 'utf8')
+  const file = resolve(cacheDir, `${key.replace(/^sha256:/, '')}.json`)
+  writeFileSync(`${file}.tmp`, JSON.stringify(entry, null, 2) + '\n', 'utf8')
+  renameSync(`${file}.tmp`, file)
+}
+
+const isDryRun = (entry: CapturedCoachResponse) => entry.model.startsWith('dry-run')
+
+/** Refuses a run that would put answers of two coach versions under one name. */
+function refuseOtherVersion(
+  cacheDir: string | undefined,
+  variant: string,
+  coachCodeHash: string,
+  dryRun: boolean
+): void {
+  if (!cacheDir || !existsSync(cacheDir)) return
+  for (const file of readdirSync(cacheDir).filter((name) => name.endsWith('.json'))) {
+    const entry = readCacheEntry(cacheDir, file.slice(0, -'.json'.length))
+    if (!entry || isDryRun(entry) !== dryRun) continue
+    const sameCode = entry.coach_code_hash === coachCodeHash
+    if (entry.variant === variant && !sameCode) {
+      throw new Error(
+        `"${variant}" already has answers from other coach code (commit ${entry.git_commit}) in ${cacheDir}. Go back to that commit to resume, or use another --variant.`
+      )
+    }
+    if (entry.variant !== variant && sameCode) {
+      throw new Error(
+        `"${variant}" would run the same coach code as "${entry.variant}" in ${cacheDir}, so there is nothing to compare. Check out the other version, or use another --cache-dir to measure chance differences.`
+      )
+    }
+  }
+}
+
+/** Where a live run keeps its answers when no folder is named; git ignores `out/`. */
+export const DEFAULT_CACHE_DIR = 'out/coach-eval-cache'
+/** Leaves most of the 500 free requests a day to the app itself. */
+export const DEFAULT_MAX_REQUESTS = 200
+/** Failures in a row that end a run: a wrong key or an outage would hit every case. */
+const MAX_FAILURES_IN_A_ROW = 3
+
+export interface RunSummary {
+  answered: number
+  fromCache: number
+  failed: number
+  /** Cases never asked because the run stopped. */
+  notAsked: number
+  requestsSent: number
+  model: string
+  stopped: RunStop | null
 }
 
 export interface RunSuiteOptions {
@@ -342,29 +235,71 @@ export interface RunSuiteOptions {
   retrievalMode: RetrievalMode
   /** Must be explicitly true for live Gemini calls. */
   live: boolean
-  /** Offline loopback mock-model mode through the REAL `runAgent` path (zero Gemini calls). */
+  /** The real `runAgent` with a stand-in for the model; sends nothing outside this machine. */
   dryRun: boolean
+  /** A live run without one uses `DEFAULT_CACHE_DIR`. */
   cacheDir?: string
-  /** Serial delay between uncached live calls (ms). */
+  /** Pause after each case that was asked (ms). */
   delayMs?: number
+  /** The only model that may answer; the app's default when left out. */
   modelLabel?: string
+  /** Most requests this run may send to the model. */
+  maxRequests?: number
   toolContextVersion?: string
+  coachCodeHash?: string
   gitCommit?: string
   promptHash?: string
-  corpusHash?: string
+  onProgress?: (line: string) => void
+  onSummary?: (summary: RunSummary) => void
+}
+
+function refuseUnsafeRun({ live, dryRun, retrievalMode, maxRequests }: RunSuiteOptions): void {
+  if (!dryRun && !live) {
+    throw new Error(
+      'Refusing to run without explicit --live flag (or use --dry-run for zero-Gemini offline execution).'
+    )
+  }
+  if (live && dryRun) throw new Error('Cannot combine --live and --dry-run.')
+  if (dryRun && retrievalMode === 'live') {
+    throw new Error('A dry run never contacts the live research service; use --retrieval fixture.')
+  }
+  const isSet = (value: string | undefined) => Boolean(value) && !/^(?:0|false)$/i.test(value!)
+  if (live && (isSet(process.env.CI) || isSet(process.env.GITHUB_ACTIONS))) {
+    throw new Error('Refusing --live in CI: live runs spend Gemini quota and are started by hand.')
+  }
+  if (live && !process.env.GOOGLE_AI_STUDIO_API_KEY && !process.env.OPENAI_API_KEY) {
+    throw new Error('GOOGLE_AI_STUDIO_API_KEY (or OPENAI_API_KEY) is required for --live runs.')
+  }
+  if (
+    maxRequests !== undefined &&
+    !(Number.isInteger(maxRequests) && maxRequests >= MAX_REQUESTS_PER_CASE)
+  ) {
+    throw new Error(`The request cap must be a whole number of at least ${MAX_REQUESTS_PER_CASE}.`)
+  }
+}
+
+/** Sets variables for the run and returns what puts the old values back. */
+function withEnv(values: Record<string, string | undefined>): () => void {
+  const previous = Object.keys(values).map((name) => [name, process.env[name]] as const)
+  const apply = (name: string, value: string | undefined) => {
+    if (value === undefined) delete process.env[name]
+    else process.env[name] = value
+  }
+  for (const [name, value] of Object.entries(values)) if (value !== undefined) apply(name, value)
+  return () => previous.forEach(([name, value]) => apply(name, value))
 }
 
 /**
- * Executes coach eval cases serially (`concurrency = 1`) through the real `runAgent`.
- * - Refuses live execution unless `live: true` is explicitly passed.
- * - Uses an in-process loopback `/v1/retrieve` server when `retrievalMode === 'fixture'`
- *   so before/after comparisons receive identical pinned passages.
- * - In `dryRun` mode, also uses an in-process loopback OpenAI-compatible mock server so
- *   zero external network or Gemini calls ever occur.
+ * Runs the cases one after another through the real `runAgent`, inside the same
+ * time limits as the chat route (`startCoachTurn`). One model answers every case;
+ * a backup model is never asked. The run ends early at the first quota error, at
+ * the request cap or after three failures in a row, and then returns what it has.
+ * Answers in the cache folder are not asked for again, so the same command resumes.
  */
 export async function runCoachEvalSuite(
   options: RunSuiteOptions
 ): Promise<CapturedCoachResponse[]> {
+  refuseUnsafeRun(options)
   const {
     cases,
     datasetHash,
@@ -373,118 +308,137 @@ export async function runCoachEvalSuite(
     retrievalMode,
     live,
     dryRun,
-    cacheDir,
     delayMs = 0,
+    modelLabel,
+    maxRequests = live ? DEFAULT_MAX_REQUESTS : Infinity,
     toolContextVersion = TOOL_CONTEXT_VERSION,
+    coachCodeHash = computeCoachCodeHash(),
     gitCommit = getGitCommitShort(),
     promptHash = computePromptHash(),
-    corpusHash = computeCorpusHash(cases),
+    onProgress,
+    onSummary,
   } = options
+  const cacheDir =
+    options.cacheDir ?? (live ? resolve(process.cwd(), DEFAULT_CACHE_DIR) : undefined)
+  refuseOtherVersion(cacheDir, variant, coachCodeHash, dryRun)
 
-  if (!dryRun && !live) {
-    throw new Error(
-      'Refusing to run without explicit --live flag (or use --dry-run for zero-Gemini offline execution).'
-    )
-  }
-  if (live && dryRun) {
-    throw new Error('Cannot combine --live and --dry-run.')
-  }
-  if (live && !process.env.GOOGLE_AI_STUDIO_API_KEY && !process.env.OPENAI_API_KEY) {
-    throw new Error('GOOGLE_AI_STUDIO_API_KEY (or OPENAI_API_KEY) is required for --live runs.')
-  }
-
-  const ragState: LoopbackRagState = { passages: [], queries: [], returned: [] }
-  const llmState: LoopbackLlmState = {
-    modelsUsed: [],
-    toolArgs: [],
-    toolResults: [],
-    currentCase: null,
-  }
-
-  const prevRagUrl = process.env.RAG_SERVICE_URL
-  const prevOpenAiBase = process.env.OPENAI_BASE_URL
-  const prevOpenAiKey = process.env.OPENAI_API_KEY
-  const prevChatModel = process.env.AI_CHAT_MODEL
-
+  const ragState: LoopbackRagState = { passages: [], returned: [] }
   const ragServer = retrievalMode === 'fixture' ? await startFixtureRagServer(ragState) : null
-  const llmServer = dryRun ? await startDryRunLlmServer(llmState) : null
+  const restoreEnv = withEnv({
+    RAG_SERVICE_URL: ragServer?.url,
+    AI_CHAT_MODEL: modelLabel,
+    // The client refuses to start without a key; a dry run never uses it.
+    OPENAI_API_KEY: dryRun ? 'dry-run-local-only' : undefined,
+  })
+  let restoreClient = () => {}
 
   try {
-    if (ragServer) process.env.RAG_SERVICE_URL = ragServer.url
-    if (llmServer) {
-      process.env.OPENAI_BASE_URL = llmServer.baseUrl
-      process.env.OPENAI_API_KEY = 'dry-run-local-only'
-      process.env.AI_CHAT_MODEL = options.modelLabel ?? 'dry-run-mock-model'
+    // Imported here because these modules read the model setting when they load.
+    const { AI_CHAT_MODELS, failoverReason } = await import('@/lib/ai/model')
+    const { openai } = await import('@/lib/ai/openai-compatible-client')
+    const { runAgent } = await import('@/lib/ai/agent')
+    const { startCoachTurn } = await import('@/lib/ai/coach-turn')
+
+    const pinnedModel = AI_CHAT_MODELS[0]
+    if (modelLabel && pinnedModel !== modelLabel.trim().replace(/^models\//, '')) {
+      throw new Error(
+        `Cannot pin ${modelLabel}: the app would use ${pinnedModel}. Use a current model name, in a new process.`
+      )
     }
 
-    const modelLabel =
-      options.modelLabel ??
-      process.env.AI_CHAT_MODEL ??
-      (dryRun ? 'dry-run-mock-model' : 'gemini-3.5-flash-lite')
+    let currentCase = cases[0]
+    const completions = openai.chat.completions
+    const realCreate = completions.create
+    const gate = createModelGate({
+      send: dryRun
+        ? createDryRunModel(() => currentCase)
+        : (params, requestOptions) => realCreate.call(completions, params, requestOptions),
+      pinnedModel,
+      maxRequests,
+      failoverReason,
+    })
+    completions.create = gate.create as unknown as typeof realCreate
+    restoreClient = () => {
+      completions.create = realCreate
+    }
 
-    // Dynamic import so env overrides take effect before `openai` client initializes.
-    const { runAgent } = await import('@/lib/ai/agent')
-
+    const model = dryRun ? `dry-run:${pinnedModel}` : pinnedModel
     const outputs: CapturedCoachResponse[] = []
-    for (let idx = 0; idx < cases.length; idx += 1) {
-      const evalCase = cases[idx]
-      const contextHash = computeContextHash(evalCase)
+    let failuresInARow = 0
+
+    for (const [idx, evalCase] of cases.entries()) {
+      // The service's own corpus can change at any time, so nothing here describes it.
+      const corpusHash = retrievalMode === 'live' ? 'live-unpinned' : computeCorpusHash([evalCase])
       const cacheKey = computeCacheKey({
         case_id: evalCase.id,
         dataset_hash: datasetHash,
-        context_hash: contextHash,
+        context_hash: computeContextHash(evalCase),
         prompt_hash: promptHash,
         tool_context_version: toolContextVersion,
+        coach_code_hash: coachCodeHash,
         retrieval_mode: retrievalMode,
-        model: modelLabel,
+        model,
         corpus_hash: corpusHash,
       })
+      const place = `[${idx + 1}/${cases.length}] ${evalCase.id}`
 
       const cached = readCacheEntry(cacheDir, cacheKey)
       if (cached) {
         outputs.push({ ...cached, run_id: runId, variant, cache_hit: true })
         continue
       }
-
-      ragState.passages = evalCase.user_context.mock_retrieved_passages ?? []
-      ragState.queries = []
-      ragState.returned = []
-      llmState.modelsUsed = []
-      llmState.toolArgs = []
-      llmState.toolResults = []
-      llmState.currentCase = evalCase
-
-      const startedAt = Date.now()
-      let record: CapturedCoachResponse
-      try {
-        const result = await runAgent({
-          message: evalCase.prompt,
-          userContext: fixtureToUserContext(evalCase.user_context),
-          conversationHistory: evalCase.conversation_history ?? [],
-          onToken: () => {},
+      // Later cases may still be in the cache, so a stopped run goes on reading it.
+      if (!gate.stop && !gate.roomForCase()) {
+        gate.stopRun({
+          kind: 'request_cap',
+          message: `${gate.sent} of at most ${maxRequests} requests are used, too few are left for another case`,
         })
-        const toolArgs =
-          llmState.toolArgs.length > 0
-            ? llmState.toolArgs
-            : ragState.queries.map((q) => ({ name: 'query_knowledge_base', arguments: q }))
-        record = {
-          case_id: evalCase.id,
-          run_id: runId,
-          variant,
-          model: modelLabel,
-          model_per_call: llmState.modelsUsed.length > 0 ? [...llmState.modelsUsed] : [modelLabel],
-          git_commit: gitCommit,
-          dataset_hash: datasetHash,
-          prompt_hash: promptHash,
-          corpus_hash: corpusHash,
-          tool_context_version: toolContextVersion,
-          retrieval_mode: retrievalMode,
-          captured_at: new Date().toISOString(),
+      }
+      if (gate.stop) continue
+
+      currentCase = evalCase
+      ragState.passages = evalCase.user_context.mock_retrieved_passages ?? []
+      ragState.returned = []
+      const traffic = gate.startCase()
+      const startedAt = Date.now()
+      const describe = (used: CaseTraffic) => ({
+        case_id: evalCase.id,
+        run_id: runId,
+        variant,
+        model: used.modelPerCall.at(-1) ?? model,
+        model_per_call: used.modelPerCall,
+        requests_sent: used.requests,
+        git_commit: gitCommit,
+        dataset_hash: datasetHash,
+        prompt_hash: promptHash,
+        corpus_hash: corpusHash,
+        tool_context_version: toolContextVersion,
+        coach_code_hash: coachCodeHash,
+        retrieval_mode: retrievalMode,
+        captured_at: new Date().toISOString(),
+        tool_args: used.toolArgs,
+        tool_results: used.toolResults,
+        latency_ms: Date.now() - startedAt,
+        cache_hit: false,
+      })
+
+      const turn = startCoachTurn(new AbortController().signal)
+      try {
+        const result = await turn.run(
+          runAgent({
+            message: evalCase.prompt,
+            userContext: fixtureToUserContext(evalCase.user_context),
+            conversationHistory: evalCase.conversation_history ?? [],
+            onToken: () => turn.firstWord(),
+            signal: turn.signal,
+            firstWordBy: turn.firstWordBy,
+          })
+        )
+        const record: CapturedCoachResponse = {
+          ...describe(traffic),
           response_text: result.answer,
           mode: result.mode,
           tools_used: result.toolsUsed,
-          tool_args: toolArgs,
-          tool_results: [...llmState.toolResults],
           citations: result.citations.map((c) => ({
             id: c.id ?? null,
             title: c.title,
@@ -500,56 +454,56 @@ export async function runCoachEvalSuite(
             content: p.content,
             score: p.score ?? null,
           })),
-          latency_ms: Date.now() - startedAt,
-          cache_hit: false,
+          research_unavailable: result.researchUnavailable,
           error: null,
         }
+        // An answer without research because the service slept is asked for again.
+        if (!result.researchUnavailable) writeCacheEntry(cacheDir, cacheKey, record)
+        outputs.push(record)
+        failuresInARow = 0
+        onProgress?.(`${place}: answered (${gate.sent} requests so far)`)
       } catch (err) {
-        record = {
-          case_id: evalCase.id,
-          run_id: runId,
-          variant,
-          model: modelLabel,
-          model_per_call: [...llmState.modelsUsed],
-          git_commit: gitCommit,
-          dataset_hash: datasetHash,
-          prompt_hash: promptHash,
-          corpus_hash: corpusHash,
-          tool_context_version: toolContextVersion,
-          retrieval_mode: retrievalMode,
-          captured_at: new Date().toISOString(),
+        // Cut off by the stop, not answered badly: leave it for the next run.
+        if (gate.stop) continue
+        const message = err instanceof Error ? err.message || err.name : String(err)
+        outputs.push({
+          ...describe(traffic),
           response_text: '',
           mode: 'direct',
           tools_used: [],
-          tool_args: [],
-          tool_results: [],
           citations: [],
           retrieved_passages: [],
-          latency_ms: Date.now() - startedAt,
-          cache_hit: false,
-          error: err instanceof Error ? err.message : String(err),
+          error: message,
+        })
+        onProgress?.(`${place}: failed, ${message}`)
+        failuresInARow += 1
+        if (failuresInARow >= MAX_FAILURES_IN_A_ROW) {
+          gate.stopRun({
+            kind: 'repeated_failures',
+            message: `${failuresInARow} cases in a row failed, the last with: ${message}`,
+          })
         }
+      } finally {
+        turn.end()
       }
 
-      if (!record.error) writeCacheEntry(cacheDir, cacheKey, record)
-      outputs.push(record)
-
-      if (live && delayMs > 0 && idx < cases.length - 1) {
-        await sleep(delayMs)
-      }
+      if (live && !gate.stop && delayMs > 0 && idx < cases.length - 1) await sleep(delayMs)
     }
 
+    const failed = outputs.filter((r) => r.error).length
+    onSummary?.({
+      answered: outputs.length - failed,
+      fromCache: outputs.filter((r) => r.cache_hit).length,
+      failed,
+      notAsked: cases.length - outputs.length,
+      requestsSent: gate.sent,
+      model,
+      stopped: gate.stop,
+    })
     return outputs
   } finally {
-    if (ragServer) await ragServer.close()
-    if (llmServer) await llmServer.close()
-    if (prevRagUrl === undefined) delete process.env.RAG_SERVICE_URL
-    else process.env.RAG_SERVICE_URL = prevRagUrl
-    if (prevOpenAiBase === undefined) delete process.env.OPENAI_BASE_URL
-    else process.env.OPENAI_BASE_URL = prevOpenAiBase
-    if (prevOpenAiKey === undefined) delete process.env.OPENAI_API_KEY
-    else process.env.OPENAI_API_KEY = prevOpenAiKey
-    if (prevChatModel === undefined) delete process.env.AI_CHAT_MODEL
-    else process.env.AI_CHAT_MODEL = prevChatModel
+    restoreClient()
+    restoreEnv()
+    await ragServer?.close()
   }
 }

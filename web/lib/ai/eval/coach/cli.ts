@@ -3,11 +3,13 @@
 /**
  * FitCore coach evaluation CLI.
  * Zero Gemini/network calls by default (`validate`, `grade`, `blind`, `report`, `run --dry-run`).
- * Live Gemini calls require the explicit `--live` flag on `run` and are never run in CI.
+ * Live Gemini calls require the explicit `--live` flag on `run`, which is refused in CI.
  *
  * Usage (from web/):
  *   npx tsx lib/ai/eval/coach/cli.ts validate [--update-lock]
  *   npx tsx lib/ai/eval/coach/cli.ts run --dry-run [--pilot] --variant <name> --run-id <id> --out <file.jsonl> [--cache-dir <dir>]
+ *   npx tsx lib/ai/eval/coach/cli.ts run --live [--pilot] --variant <name> --out <file.jsonl> [--max-requests 200] [--model <name>] [--delay-ms 5000]
+ *     (exit code 3: stopped early; the same command resumes)
  *   npx tsx lib/ai/eval/coach/cli.ts grade --responses <file.jsonl> [--pilot] [--out <file.json>]
  *   npx tsx lib/ai/eval/coach/cli.ts blind --run before=<a.jsonl> [--run after=<b.jsonl>] [--seed s1] [--pilot] --out-dir <dir>
  *   npx tsx lib/ai/eval/coach/cli.ts report (--deterministic <det.json> | --grades-a <a.json> --grades-b <b.json>) --claude <c.jsonl> --codex <x.jsonl> --map <map.json> [--before a --after b] [--out-md <m.md>] [--out-json <j.json>]
@@ -16,10 +18,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildBlindPackets, findBlindLabelLeaks } from './blind'
+import { buildBlindPackets, findBlindLabelLeaks, identifyingToolNames } from './blind'
 import { gradeResponsesDeterministic, type GradedCaseResult } from './grader'
 import { aggregateReport, renderReportMarkdown } from './report'
-import { runCoachEvalSuite, type RetrievalMode } from './runner'
+import { runCoachEvalSuite, type RetrievalMode, type RunSummary } from './runner'
 import {
   blindMapSchema,
   capturedCoachResponseSchema,
@@ -81,6 +83,16 @@ function loadDataset(path: string, pilotOnly: boolean): CoachEvalDataset {
   }
 }
 
+function getNumberFlag(args: string[], name: string, fallback?: number): number | undefined {
+  const raw = getFlag(args, name)
+  if (raw === undefined) return fallback
+  const value = Number(raw)
+  if (raw.trim() === '' || !Number.isFinite(value) || value < 0) {
+    throw new Error(`Invalid ${name} "${raw}", expected a number.`)
+  }
+  return value
+}
+
 async function main() {
   const [command, ...args] = process.argv.slice(2)
   const datasetPath = resolve(getFlag(args, '--dataset') ?? DEFAULT_DATASET)
@@ -115,13 +127,15 @@ async function main() {
   if (command === 'run') {
     const live = args.includes('--live')
     const dryRun = args.includes('--dry-run')
-    const variant = getFlag(args, '--variant') ?? (dryRun ? 'dry-run' : 'baseline')
+    const variant = getFlag(args, '--variant') ?? (dryRun ? 'dry-run' : undefined)
+    if (!variant) throw new Error('--variant <name> is required, such as "before" or "after".')
     const runId = getFlag(args, '--run-id') ?? `${variant}-${Date.now()}`
     const retrievalMode = (getFlag(args, '--retrieval') ?? 'fixture') as RetrievalMode
     if (retrievalMode !== 'fixture' && retrievalMode !== 'live') {
       throw new Error(`Invalid --retrieval "${retrievalMode}", expected "fixture" or "live".`)
     }
-    const delayMs = Number(getFlag(args, '--delay-ms') ?? (live ? '5000' : '0'))
+    const delayMs = getNumberFlag(args, '--delay-ms', live ? 5000 : 0)
+    const maxRequests = getNumberFlag(args, '--max-requests')
     const cacheDir = getFlag(args, '--cache-dir')
     const outPath = getFlag(args, '--out')
     const modelLabel = getFlag(args, '--model')
@@ -129,6 +143,7 @@ async function main() {
     const rawDataset = readJson<unknown>(datasetPath)
     const datasetHash = computeDatasetHash(rawDataset)
     const dataset = loadDataset(datasetPath, pilotOnly)
+    let summary: RunSummary | undefined
     const responses = await runCoachEvalSuite({
       cases: dataset.cases,
       datasetHash,
@@ -140,6 +155,11 @@ async function main() {
       cacheDir: cacheDir ? resolve(cacheDir) : undefined,
       delayMs,
       modelLabel,
+      maxRequests,
+      onProgress: live ? (line) => console.error(line) : undefined,
+      onSummary: (s) => {
+        summary = s
+      },
     })
     if (outPath) {
       mkdirSync(dirname(resolve(outPath)), { recursive: true })
@@ -147,6 +167,16 @@ async function main() {
       console.log(`Wrote ${responses.length} response(s) to ${resolve(outPath)}`)
     } else {
       console.log(responses.map((r) => JSON.stringify(r)).join('\n'))
+    }
+    if (summary) {
+      const { answered, fromCache, failed, notAsked, requestsSent, model, stopped } = summary
+      console.error(
+        `${answered} answered (${fromCache} from the cache), ${failed} failed, ${notAsked} not asked; ${requestsSent} requests to ${model}.`
+      )
+      if (stopped) {
+        console.error(`Stopped early: ${stopped.message}. Run the same command again to go on.`)
+        process.exitCode = 3
+      }
     }
     return
   }
@@ -191,7 +221,7 @@ async function main() {
     const packets = buildBlindPackets({ cases: dataset.cases, runs, seed })
     const forbiddenValues = [
       ...runs.map((r) => r.run_id),
-      ...runs.flatMap((r) => r.responses.flatMap((x) => x.tools_used ?? [])),
+      ...identifyingToolNames(runs.flatMap((r) => r.responses)),
     ]
     const claudeLeaks = findBlindLabelLeaks(packets.claudePacket, { forbiddenValues })
     const codexLeaks = findBlindLabelLeaks(packets.codexPacket, { forbiddenValues })
@@ -238,13 +268,17 @@ async function main() {
       deterministicResults = [...a, ...b]
     }
 
-    const dataset = loadDataset(datasetPath, false)
     const claudeVerdicts = readJsonl(resolve(claudePath), (v) => judgeVerdictSchema.parse(v))
     const codexVerdicts = readJsonl(resolve(codexPath), (v) => judgeVerdictSchema.parse(v))
     const unblindMap = blindMapSchema.parse(readJson<unknown>(resolve(mapPath)))
 
+    // The packets' own case list decides the totals: 18 after `blind --pilot`, else all.
+    const expected = unblindMap.expected_case_ids && new Set(unblindMap.expected_case_ids)
+    const cases = loadDataset(datasetPath, pilotOnly).cases.filter(
+      (c) => !expected || expected.has(c.id)
+    )
     const report = aggregateReport({
-      cases: dataset.cases,
+      cases,
       deterministicResults,
       claudeVerdicts,
       codexVerdicts,

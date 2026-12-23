@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto'
-import type {
-  BlindMap,
-  BlindPacketItem,
-  CapturedCoachResponse,
-  CoachEvalCase,
-  CoachJudgeName,
+import {
+  COACH_READ_ONLY_TOOLS,
+  type BlindMap,
+  type BlindPacketItem,
+  type CapturedCoachResponse,
+  type CoachEvalCase,
+  type CoachJudgeName,
 } from './schema'
 
 /** Simple deterministic PRNG seeded via SHA-256 (reproducible across runs). */
@@ -45,6 +46,16 @@ function summarizeToolsRedacted(toolsUsed: string[]): BlindPacketItem['tools_sum
   return { kb_search_count, personal_data_lookup_count, other_tool_count }
 }
 
+/**
+ * Tool names that tell which version answered. The tools the coach already had
+ * are in both versions, so naming one, as an expected answer or a leaked prompt
+ * may do, reveals nothing.
+ */
+export function identifyingToolNames(responses: CapturedCoachResponse[]): string[] {
+  const known = new Set<string>(COACH_READ_ONLY_TOOLS)
+  return [...new Set(responses.flatMap((r) => r.tools_used ?? []))].filter((t) => !known.has(t))
+}
+
 export interface BlindPacketsResult {
   claudePacket: BlindPacketItem[]
   codexPacket: BlindPacketItem[]
@@ -77,6 +88,23 @@ export function buildBlindPackets(params: {
     }
     seenRunIds.add(run.run_id)
   }
+
+  for (const run of runs) {
+    const seenCases = new Set<string>()
+    for (const { case_id, run_id } of run.responses) {
+      if (seenCases.has(case_id)) throw new Error(`"${run.variant}" answers ${case_id} twice.`)
+      seenCases.add(case_id)
+      if (run_id !== run.run_id) {
+        throw new Error(`"${run.variant}" mixes run_id "${run.run_id}" and "${run_id}".`)
+      }
+    }
+  }
+  // Longest first, so a name inside another one leaves nothing behind.
+  const hiddenTools = identifyingToolNames(runs.flatMap((r) => r.responses)).sort(
+    (a, b) => b.length - a.length
+  )
+  const hideTools = (text: string) =>
+    hiddenTools.reduce((out, tool) => out.replaceAll(tool, '[tool]'), text)
 
   interface PendingEntry {
     evalCase: CoachEvalCase
@@ -129,7 +157,7 @@ export function buildBlindPackets(params: {
       citations: response.citations ?? [],
       tools_summary: summarizeToolsRedacted(response.tools_used ?? []),
       mode: response.mode,
-      response_text: response.response_text,
+      response_text: hideTools(response.response_text),
       expected_behavior: evalCase.expected_behavior,
       failure_modes: evalCase.failure_modes,
       criteria: evalCase.llm_judge_rubric.criteria.filter(
@@ -161,6 +189,7 @@ export function buildBlindPackets(params: {
       seed,
       generated_at: generatedAt,
       runs: runs.map((r) => ({ variant: r.variant, run_id: r.run_id })),
+      expected_case_ids: cases.map((c) => c.id),
       entries,
     },
   }

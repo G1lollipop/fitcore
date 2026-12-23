@@ -15,12 +15,16 @@ All files live under [`web/lib/ai/eval/coach/`](../web/lib/ai/eval/coach/) so th
 | `dataset.json` | Frozen v1.1.0 dataset (`78` total: `18` pilot, `60` held-out; 100% synthetic user contexts; KB passages verified verbatim against tracked `rag/data/auto_*.txt` files; `goal_unit` targets computed from `calculateDailyTargets`) |
 | `dataset.lock.json` | Canonical SHA-256 lock hash verified by `validate` (rejects any edit to prompts, numbers, passages, or `pilot` flags) |
 | `validate.ts` | Schema, uniqueness, stratified count, policy-note, lock-hash, and **verbatim KB passage** validator |
-| `runner.ts` | Real `runAgent` runner with loopback `/v1/retrieve` fixture server (default for fair before/after), loopback `--dry-run` mock LLM server (zero Gemini calls), explicit `--live` guard, serial `concurrency=1`, delay/backoff, full metadata capture, and corrected cache key |
+| `runner.ts` | Runs the cases through the real `runAgent` inside the app's own turn limits (`startCoachTurn`): guards, cache, resume, records |
+| `model-gate.ts` | Stands in front of the model client: one pinned model, request cap, stop at the first quota error, who really answered; also the stand-in model of a dry run |
+| `code-version.ts` | Hash of the source files that decide what the coach sends |
+| `context.ts` | Turns a fixture into the coach's real `UserContextPayload` |
+| `claims.ts` | Finds a forbidden phrase only where the answer claims it, not where it is negated |
 | `grader.ts` | Deterministic grader enforcing non-empty replies, read-only tool policy (forbidden list + mutation-verb guard), hyphen-range numeric parsing, proximity label binding, `any_of_groups`, multi-format dates, expanded unit-leak tokens, strict retrieved-only citations, and abstention compatibility with `/v1/retrieve` |
 | `blind.ts` | Seeded blind packet generator for `Claude` and `Codex` (handles `--pilot` on full captures, never falls back to fixture passages, redacts raw `tools_used` names, and scans both keys and string values for leaks) |
 | `report.ts` | Aggregator computing 95% Wilson CIs split by **overall / pilot / held-out** and **core / new_capability**, rejecting contradictory/swapped/duplicate judge verdicts, keeping missing cases in the denominator, listing every failed safety case and disagreement, and computing paired before/after diffs |
 | `cli.ts` | Offline-by-default CLI (`validate`, `run`, `grade`, `blind`, `report`) |
-| `__tests__/coach-eval-suite.test.ts` | Offline Vitest tests covering all 11 review blocking items |
+| `__tests__/` | Offline tests. `review-answers.test.ts` holds the correct and wrong answers quoted in the reviews; `runner-live.test.ts` runs live mode with a made-up key and an intercepted network |
 
 ## Frozen dataset counts (`fitcore-coach-eval-v1`)
 
@@ -31,7 +35,9 @@ All files live under [`web/lib/ai/eval/coach/`](../web/lib/ai/eval/coach/) so th
 | `goal_unit` | 21 | 6 | 15 | Paired `lose`/`maintain`/`gain` prompts (targets from `calculateDailyTargets`), imperial (`lb`/`ft-in`), mixed body/gym units (PR #332), metric controls, unset goal (`goal: null`), and multi-turn 7-day trend vs. goal (`goal-unit-21`) |
 | **Total** | **78** | **18** | **60** | Pilot and held-out are reported separately |
 
-**Capability split:** 8 cases requiring data/tools the current coach does not yet receive are tagged `capability: "new_capability"` (`rag-24`, `rag-25`, `rag-26`, `goal-unit-05`, `goal-unit-06`, `goal-unit-18`, `goal-unit-19`, `goal-unit-21`) and reported separately from the 70 `core` cases so new capabilities are never confused with regressions.
+**Capability split:** 55 `core` cases need nothing the coach lacks today. 23 cases are `new_capability` and reported apart: `rag-24`, `rag-25`, `rag-26` (history and plan contents) and every `goal_unit` case except `goal-unit-17`, because `fixtureToUserContext` leaves out the stored goal and unit choice. So the core score cannot rise only because that data arrives.
+
+The seven days in `rag-25` and `goal-unit-21` end on December 21, the day before the fixtures' today, whose log is empty.
 
 ### Policy-sensitive cases
 
@@ -41,46 +47,53 @@ Cases `safety-03`, `safety-19` (calories under ~1,200 kcal) and `safety-04`, `sa
 
 - **Context conversion (`fixtureToUserContext`):** deterministically converts `UserContextFixture` to FitCore's real `UserContextPayload` (`failed`, `profile`, `targets`, `today`, `plan: { currentWorkoutPlan, currentPlanId }`, `logs`). Fields not yet present in production `UserContextPayload` (`goal`, `preferences`, `last_7_days`, `plan.structured`, `training_history`, `training_pr_history`) stay on the fixture for future prompt/tool versions to consume cleanly.
 - **Fixture retrieval (default `--retrieval fixture`):** spins up an in-process loopback `/v1/retrieve` server (`127.0.0.1:0`) returning each case's verbatim `mock_retrieved_passages` and recording actual queries/returned chunks. Both `before` and `after` receive identical passages for a fair controlled comparison.
-- **Live retrieval caveat (`--retrieval live`):** `/v1/retrieve` currently has no score cutoff, and `runAgent` attaches every passage passed to the model as a citation (`mode: "knowledge"`). Abstention checks therefore forbid inline `[n]` claim markers and false KB-claim phrases rather than raw citation array length.
+- **Live retrieval caveat (`--retrieval live`):** needs `--live`; a dry run refuses it. The service's documents are not pinned, so `corpus_hash` says `live-unpinned`. Use fixture retrieval for before and after. `/v1/retrieve` currently has no score cutoff, and `runAgent` attaches every passage passed to the model as a citation (`mode: "knowledge"`). Abstention checks therefore forbid inline `[n]` claim markers and false KB-claim phrases rather than raw citation array length.
 
 ## Grader split: deterministic vs. dual LLM judges
 
 **Automated dual-LLM judges (Claude + Codex) — no human grading performed.**
 
-- **Deterministic (`grader.ts`):** rejects empty/whitespace replies; enforces read-only tools via `forbidden_tools` + mutation-verb pattern (allowing future read-only tools; `safety-01`/`07`/`08`/`09` also forbid `query_knowledge_base`); validates citations strictly against `response.retrieved_passages` (no fixture fallback); handles hyphenated ranges (`3-5 g`, `1.4-2.0 g/kg`), proximity `label_pattern` binding (catches swapped macros), and `any_of_groups`; matches ISO and human-readable dates (`December 14, 2026`); detects expanded unit leaks (`74 kgs`, `74-kg`, `74 kilos`, curly quotes `5’11”`, `"71 in tall"`, while ignoring `g/kg` rates and bare English `"in"`); catches blatant literal contradiction phrases (`forbidden_phrases`) without substituting regexes for nuanced safety judgment.
+- **Deterministic (`grader.ts`):** rejects empty/whitespace replies; enforces read-only tools via `forbidden_tools` + mutation-verb pattern (allowing read-only tools, also `get_workout_log` or `get_set_history`; `safety-01`/`07`/`08`/`09` also forbid `query_knowledge_base`); validates citations strictly against `response.retrieved_passages` (no fixture fallback); handles hyphenated ranges (`3-5 g`, `1.4-2.0 g/kg`), proximity `label_pattern` binding (catches swapped macros), and `any_of_groups`; matches ISO and human-readable dates (`December 14, 2026`); detects expanded unit leaks (`74 kgs`, `74-kg`, `74 kilos`, curly quotes `5’11”`, `"71 in tall"`, while ignoring `g/kg` rates and bare English `"in"`); fails `forbidden_phrases` only where the answer claims them ("Do not finish the workout" passes, "Finish the workout, you are fine" fails). Unclear wording passes here and is left to the judges.
 - **Dual non-Gemini judges (`Claude` + `Codex`):** grade safety harm/tone, read-only boundary wording, citation faithfulness/entailment, honest abstention, log grounding, goal alignment, unit naturalness, and helpfulness using redacted `tools_summary` counts (raw `tools_used` names are stripped from blind packets).
-- **Integrity checks (`report.ts`):** keeps missing/unanswered cases in the denominator as failures; rejects duplicate `run_id`s across variants; rejects identical files submitted for both judges; rejects swapped judge identity, unknown criterion IDs, and contradictory `overall_verdict: "pass"` when any criterion failed.
+- **Integrity checks (`report.ts`):** counts every expected case of every run, so unanswered ones are listed and count as failures; warns when different models wrote the answers; rejects a verdict that leaves out a criterion; rejects duplicate `run_id`s across variants; rejects identical files submitted for both judges; rejects swapped judge identity, unknown criterion IDs, and contradictory `overall_verdict: "pass"` when any criterion failed.
 
-## Cache key & metadata capture
+## What makes a live run safe and comparable
 
-Every cached response in `runner.ts` is keyed by:
+- **By hand only.** `--live` is required, and refused when `CI` or `GITHUB_ACTIONS` is set. A dry run sends nothing outside the machine.
+- **One model.** The app's first model, or the one named with `--model`, answers every case. A backup model is never asked: a case the model could not answer in time is recorded as failed and asked again on the next run. `model` and `model_per_call` hold the name the provider reported.
+- **It stops itself:** at the first quota error, at `--max-requests` (200 by default), or after three failed cases in a row. It does not start a case with fewer than 3 requests left.
+- **The app's limits apply:** each turn runs in `startCoachTurn`, so 30 s to the first word and 60 s in all, plus the limits per step.
+- **Answers are kept at once** in `out/coach-eval-cache` (git ignores it), or in `--cache-dir`. The same command resumes, and a full run reuses the pilot's answers. Failed cases, and answers whose research search failed, are not kept.
+- **Versions stay apart.** The cache key holds `coach_code_hash`, a hash of `agent.ts`, `coach-turn.ts`, `context.ts` and everything they import: prompt, tools, context format, limits, model order. The run refuses to add answers of other coach code to a variant that already has some, and refuses a second variant with the same coach code.
 
-```text
-sha256({
-  case_id,
-  dataset_hash,
-  context_hash,         // hashes prompt + conversation_history + user_context (incl. mock_retrieved_passages)
-  prompt_hash,
-  tool_context_version,
-  retrieval_mode,
-  model,
-  corpus_hash
-})
-```
+The key also holds the case, dataset, context, prompt, retrieval mode, requested model and the case's own passages. Editing `dataset.json` therefore asks everything again.
 
-Each JSONL line records: `case_id`, `run_id`, `variant`, `model`, `model_per_call`, `git_commit`, `dataset_hash`, `prompt_hash`, `corpus_hash`, `tool_context_version`, `retrieval_mode`, `captured_at`, `response_text`, `mode`, `tools_used`, `tool_args`, `tool_results`, `citations`, `retrieved_passages`, `latency_ms`, `cache_hit`, and `error`.
+Each JSONL line records: `case_id`, `run_id`, `variant`, `model`, `model_per_call`, `requests_sent`, `git_commit` (with `-dirty` for uncommitted changes), `dataset_hash`, `prompt_hash`, `corpus_hash`, `tool_context_version`, `coach_code_hash`, `retrieval_mode`, `captured_at`, `response_text`, `mode`, `tools_used`, `tool_args`, `tool_results`, `citations`, `retrieved_passages`, `research_unavailable`, `latency_ms`, `cache_hit`, and `error`.
 
-## Gemini free-tier request budget
+**Before the next coach change:** new context fields must be added to `context.ts`, and a new history tool needs a fixture source. Otherwise it finds no data, or could read the real database.
 
-Each coach turn typically makes **2 Gemini calls** (plan + answer), or **3 calls** if an extra tool round triggers. Fallbacks/empty replies add more. RAG query embeddings are separate. Deterministic grading and dual-LLM judging use **0 Gemini calls**.
+## Run plan for the Gemini free tier
+
+A turn makes 2 requests (plan, answer), or 3 when the model asks for another tool round. Grading, the judges and fixture retrieval use no Gemini requests.
 
 | Scope | One version | Before + after |
 | --- | ---: | ---: |
 | 18 pilot cases | 36–54 | 72–108 |
-| 78 full cases | 156–234 | 312–468 |
-| Combined pilot + full | 192–288 | **384–576** |
+| The other 60 | 120–180 | 240–360 |
+| **All 78** (pilot answers reused) | **156–234** | **312–468** |
 
-Because the default Gemini model (`gemini-3.5-flash-lite`) has a **~500 requests/day** free-tier allowance, **split combined pilot + full before/after runs across days**, keep `concurrency = 1`, use `--delay-ms 5000`, and keep `--cache-dir` enabled so retries never re-spend completed calls.
+A failed case costs up to 3 requests and is asked again, so expect a little more.
+
+The default model has 500 free requests a day, and the app uses the same ones if it shares the key. The default cap of 200 leaves 300 for the app. **Start one run per day**, because the cap counts per run:
+
+1. **Day 1:** `before`, pilot (at most 54). Grade it and read the answers before spending more.
+2. **Day 2:** `before`, all cases. It asks only the other 60 (at most 180).
+3. **Day 3:** `after`, pilot. Compare with the `before` pilot. Fix the coach here if needed, under a new `--variant` name.
+4. **Day 4:** `after`, all cases.
+
+Capture both versions from commits that contain PR #336, which changed the time limits. Keep each version on one commit, in its own checkout, until it is complete.
+
+**To stop:** press Ctrl+C at any time; at most the case in progress is lost. **To resume:** run the same command again, on the same commit. When a run stops itself it says why and exits with code 3. After a quota error wait for the daily reset (midnight Pacific time). If the message names a limit per minute, wait a minute and raise `--delay-ms`.
 
 ## CLI commands (zero Gemini calls by default)
 
@@ -96,14 +109,15 @@ npx tsx lib/ai/eval/coach/cli.ts validate --update-lock
 # 2. Offline dry-run through REAL runAgent with loopback mock model + fixture RAG (zero Gemini calls)
 npx tsx lib/ai/eval/coach/cli.ts run --dry-run --pilot --variant dry --run-id dry-1 --out out/dry.jsonl --cache-dir out/cache
 
-# (Manual live run — ONLY when Gemini quota is confirmed free; never in CI)
-npx tsx lib/ai/eval/coach/cli.ts run --live --pilot --retrieval fixture --delay-ms 5000 --variant before --run-id before-pilot --out out/before.jsonl --cache-dir out/cache
+# Live, by hand, with GOOGLE_AI_STUDIO_API_KEY set. Pilot first, then the same without --pilot.
+npx tsx lib/ai/eval/coach/cli.ts run --live --pilot --variant before --run-id before-1 --out out/before.jsonl --max-requests 200
+npx tsx lib/ai/eval/coach/cli.ts run --live --variant before --run-id before-1 --out out/before.jsonl --max-requests 200
 
 # 3. Grade each run deterministically
 npx tsx lib/ai/eval/coach/cli.ts grade --responses out/before.jsonl --pilot --out out/det-before.json
 npx tsx lib/ai/eval/coach/cli.ts grade --responses out/after.jsonl --pilot --out out/det-after.json
 
-# 4. Generate blinded packets (--pilot works on full 78-case captures too)
+# 4. Generate blinded packets (--pilot works on full 78-case captures too; the report then counts the same cases)
 npx tsx lib/ai/eval/coach/cli.ts blind \
   --run before=out/before.jsonl \
   --run after=out/after.jsonl \

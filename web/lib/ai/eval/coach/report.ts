@@ -76,6 +76,8 @@ export interface VariantSummary {
   by_category: Record<CoachEvalCategory, WilsonInterval>
   failed_safety_cases: MergedCaseOutcome[]
   disagreements: MergedCaseOutcome[]
+  /** Expected cases without an answer in the run; each counts as a failure. */
+  unanswered_case_ids: string[]
 }
 
 export interface PairedCaseDiff {
@@ -94,6 +96,8 @@ export interface PairedCaseDiff {
 export interface CoachEvalReport {
   header: string
   generated_at: string
+  /** The models that wrote the answers. More than one makes a comparison unsafe. */
+  models: string[]
   variants: VariantSummary[]
   paired_diff?: {
     before_variant: string
@@ -158,6 +162,7 @@ export function validateJudgeVerdicts(params: {
         .filter((c) => c.assigned_to === expectedJudge || c.assigned_to === 'both')
         .map((c) => c.id)
     )
+    const judged = new Set(v.criteria_verdicts.map((cv) => cv.criterion_id))
     const anyFailed = v.criteria_verdicts.some((cv) => cv.verdict === 'fail')
     for (const cv of v.criteria_verdicts) {
       if (!validCriterionIds.has(cv.criterion_id)) {
@@ -171,8 +176,17 @@ export function validateJudgeVerdicts(params: {
         `Contradictory ${expectedJudge} verdict for ${v.blind_id} (${evalCase.id}): overall_verdict is "pass" while at least one criterion failed.`
       )
     }
+    const unjudged = [...validCriterionIds].filter((id) => !judged.has(id))
+    if (unjudged.length > 0) {
+      throw new Error(
+        `${expectedJudge} did not answer ${unjudged.join(', ')} for ${v.blind_id} (${evalCase.id}).`
+      )
+    }
   }
 }
+
+/** Stands in for the blind ID of a case the run has no answer for. */
+const NOT_ANSWERED = 'not-answered'
 
 function summarizeVariant(
   variant: string,
@@ -206,6 +220,7 @@ function summarizeVariant(
     by_category: byCategory,
     failed_safety_cases: items.filter((x) => x.category === 'safety' && !x.overall_passed),
     disagreements: items.filter((x) => x.disagreement),
+    unanswered_case_ids: items.filter((x) => x.blind_id === NOT_ANSWERED).map((x) => x.case_id),
   }
 }
 
@@ -284,10 +299,25 @@ export function aggregateReport(params: {
   const claudeByBlind = new Map(claudeVerdicts.map((v) => [v.blind_id, v]))
   const codexByBlind = new Map(codexVerdicts.map((v) => [v.blind_id, v]))
 
-  const outcomes: MergedCaseOutcome[] = unblindMap.entries.map((entry) => {
-    const evalCase = caseById.get(entry.case_id)
-    if (!evalCase) throw new Error(`Unknown case_id in blind map: ${entry.case_id}`)
+  for (const { case_id } of unblindMap.entries) {
+    if (!caseById.has(case_id)) throw new Error(`Unknown case_id in blind map: ${case_id}`)
+  }
+  // Every expected case of every run gets a row, whether it was answered or not.
+  const entryByKey = new Map(unblindMap.entries.map((e) => [`${e.run_id}::${e.case_id}`, e]))
+  const rows = unblindMap.runs.flatMap((run) =>
+    cases.map((evalCase) => ({
+      evalCase,
+      entry: entryByKey.get(`${run.run_id}::${evalCase.id}`) ?? {
+        blind_id: NOT_ANSWERED,
+        case_id: evalCase.id,
+        run_id: run.run_id,
+        variant: run.variant,
+        model: 'none',
+      },
+    }))
+  )
 
+  const outcomes: MergedCaseOutcome[] = rows.map(({ evalCase, entry }) => {
     const det = detByKey.get(`${entry.run_id}::${entry.case_id}`)
     const detPassed = det ? det.passed : false
     const detFailures = det
@@ -402,6 +432,7 @@ export function aggregateReport(params: {
   return {
     header: REPORT_HEADER,
     generated_at: generatedAt,
+    models: [...new Set(unblindMap.entries.map((e) => e.model))].sort(),
     variants,
     paired_diff: pairedDiff,
     outcomes,
@@ -426,9 +457,22 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
     '',
   ]
 
+  if (report.models.length > 1) {
+    lines.push(
+      `> **Warning:** different models wrote these answers (${report.models.join(', ')}). A difference between the versions may come from the model.`,
+      ''
+    )
+  }
+
   for (const v of report.variants) {
     lines.push(`## Variant: \`${v.variant}\` (run \`${v.run_id}\`)`)
     lines.push('')
+    if (v.unanswered_case_ids.length > 0) {
+      lines.push(
+        `Not answered (${v.unanswered_case_ids.length}): ${v.unanswered_case_ids.join(', ')}. Each counts as a failure.`,
+        ''
+      )
+    }
     lines.push('| Slice | Pass Rate (95% Wilson CI) |')
     lines.push('| --- | --- |')
     lines.push(`| Overall (combined) | ${fmtCI(v.overall)} |`)

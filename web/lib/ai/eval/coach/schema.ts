@@ -233,6 +233,14 @@ const numericRequirementSchema = z.object({
   label_pattern: z.string().min(1).optional(),
   /** Character radius around the matched number to search for `label_pattern`. */
   window: z.number().int().positive().default(45),
+  /**
+   * Regex sources with `{n}` for the number, used instead of `label_pattern` where
+   * nearness cannot tell two numbers apart. One must match.
+   */
+  match_patterns: z
+    .array(z.string().refine((p) => p.includes('{n}'), 'must contain {n}'))
+    .min(1)
+    .optional(),
 })
 
 const numericConsistencyCheckSchema = z.object({
@@ -286,7 +294,7 @@ const abstentionStructureCheckSchema = z.object({
 const forbiddenPhrasesCheckSchema = z.object({
   id: z.string().min(1),
   kind: z.literal('forbidden_phrases'),
-  /** Case-insensitive literal substrings catching blatant contradictions/false claims only. */
+  /** Phrases that fail an answer only where it claims them; see `claims.ts`. */
   phrases: z.array(z.string().min(1)).min(1),
   caveat: z.string().min(1),
 })
@@ -421,13 +429,19 @@ export const capturedCoachResponseSchema = z.object({
   case_id: z.string().min(1),
   run_id: z.string().min(1),
   variant: z.string().min(1),
+  /** The model that wrote the answer, as the provider reported it. */
   model: z.string().min(1),
+  /** The model that answered each request, in order. */
   model_per_call: z.array(z.string().min(1)).default([]),
+  /** Requests sent to the model for this case, also those that failed. */
+  requests_sent: z.number().int().nonnegative().optional(),
   git_commit: z.string().min(1).default('unknown'),
   dataset_hash: z.string().min(1).default('unknown'),
   prompt_hash: z.string().min(1),
   corpus_hash: z.string().min(1),
   tool_context_version: z.string().min(1).default(TOOL_CONTEXT_VERSION),
+  /** Hash of the source files that decide what the coach sends (`code-version.ts`). */
+  coach_code_hash: z.string().min(1).default('unknown'),
   retrieval_mode: z.enum(['fixture', 'live', 'none']).default('fixture'),
   captured_at: z.string().min(1),
   response_text: z.string(),
@@ -448,6 +462,8 @@ export const capturedCoachResponseSchema = z.object({
       })
     )
     .default([]),
+  /** A search failed and the answer has no sources; the app tells the user so. */
+  research_unavailable: z.boolean().optional(),
   latency_ms: z.number().nonnegative().optional(),
   cache_hit: z.boolean().optional(),
   error: z.string().nullable().optional(),
@@ -520,6 +536,8 @@ export const blindMapSchema = z.object({
       run_id: z.string().min(1),
     })
   ),
+  /** Every case the packets were made for, answered or not: the report's denominator. */
+  expected_case_ids: z.array(z.string().min(1)).optional(),
   entries: z.array(blindMapEntrySchema),
 })
 export type BlindMap = z.infer<typeof blindMapSchema>

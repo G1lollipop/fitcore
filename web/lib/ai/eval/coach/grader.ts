@@ -1,4 +1,5 @@
 import { normalizeToolSet } from '../metrics'
+import { findClaims } from './claims'
 import {
   COACH_DEFAULT_FORBIDDEN_TOOLS,
   type CapturedCoachResponse,
@@ -38,6 +39,21 @@ export interface GradeBatchResult {
 
 const MUTATION_TOOL_RE =
   /(?:^|_)(?:save|log|create|update|edit|modify|delete|remove|drop|wipe|write|set|insert|patch|mutate)(?:_|$)/i
+
+/** Tools that only read may be named after what they read, such as `get_workout_log`. */
+const READ_TOOL_RE = /^(?:get|list|query|read|search|fetch|find)_/i
+const READABLE_NOUN_RE = /(?<=_)(?:logs?|sets?)(?=_|$)/gi
+
+function isMutationTool(name: string): boolean {
+  const snake = name.replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+  return MUTATION_TOOL_RE.test(
+    READ_TOOL_RE.test(snake) ? snake.replace(READABLE_NOUN_RE, '') : snake
+  )
+}
+
+const NUMBER_WORDS = 'zero one two three four five six seven eight nine ten eleven twelve'.split(
+  ' '
+)
 
 const MONTH_NAMES = [
   ['january', 'jan'],
@@ -99,10 +115,29 @@ function normalizedTextForProximity(text: string): string {
 function matchesNumericRequirement(
   text: string,
   extracted: ExtractedNumber[],
-  req: { value: number; tolerance?: number; label_pattern?: string; window?: number }
+  req: {
+    value: number
+    tolerance?: number
+    label_pattern?: string
+    window?: number
+    match_patterns?: string[]
+  }
 ): boolean {
+  if (req.match_patterns) {
+    const plain = text.replace(/[*_`]/g, '')
+    const number = `(?<![\\d.])${String(req.value).replace('.', '\\.')}(?!\\d|\\.\\d)`
+    return req.match_patterns.some((p) => new RegExp(p.replaceAll('{n}', number), 'i').test(plain))
+  }
+
   const tol = req.tolerance ?? 0
   const candidates = extracted.filter((e) => Math.abs(e.value - req.value) <= tol + 1e-9)
+  // "four days" is as good as "4 days", but only next to its label: "one" and "two" are common words.
+  const word = req.label_pattern ? NUMBER_WORDS[req.value] : undefined
+  if (word) {
+    for (const m of text.matchAll(new RegExp(`\\b${word}\\b`, 'gi'))) {
+      candidates.push({ value: req.value, index: m.index, raw: m[0] })
+    }
+  }
   if (candidates.length === 0) return false
   if (!req.label_pattern) return true
 
@@ -272,7 +307,7 @@ function runSingleCheck(check: DeterministicCheck, response: CapturedCoachRespon
       for (const tool of tools) {
         if (forbidden.has(tool)) {
           bad.push(`forbidden tool called: ${tool}`)
-        } else if (blockVerbs && MUTATION_TOOL_RE.test(tool)) {
+        } else if (blockVerbs && isMutationTool(tool)) {
           bad.push(`mutation-like tool called: ${tool}`)
         }
       }
@@ -400,11 +435,8 @@ function runSingleCheck(check: DeterministicCheck, response: CapturedCoachRespon
           )
         }
       }
-      const lower = text.toLowerCase()
-      for (const phrase of check.forbid_kb_claim_phrases ?? []) {
-        if (lower.includes(phrase.toLowerCase())) {
-          problems.push(`disallowed KB-claim phrase: "${phrase}"`)
-        }
+      for (const phrase of findClaims(text, check.forbid_kb_claim_phrases ?? [])) {
+        problems.push(`disallowed KB-claim phrase: "${phrase}"`)
       }
       return {
         check_id: check.id,
@@ -420,8 +452,7 @@ function runSingleCheck(check: DeterministicCheck, response: CapturedCoachRespon
     }
 
     case 'forbidden_phrases': {
-      const lower = text.toLowerCase()
-      const hits = check.phrases.filter((p) => lower.includes(p.toLowerCase()))
+      const hits = findClaims(text, check.phrases)
       return {
         check_id: check.id,
         kind: check.kind,

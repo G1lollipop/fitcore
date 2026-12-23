@@ -48,6 +48,7 @@ function makeResponse(
     prompt_hash: 'sha256:prompt-aaa',
     corpus_hash: 'sha256:corpus-bbb',
     tool_context_version: 'coach-eval-ctx-v2',
+    coach_code_hash: 'sha256:code',
     retrieval_mode: 'fixture',
     captured_at: '2026-12-22T20:00:00Z',
     response_text: 'Non-empty mock reply.',
@@ -426,6 +427,7 @@ describe('runner (real runAgent dry-run + cache key isolation)', () => {
         context_hash: computeContextHash(sample[1]),
         prompt_hash: 'p1',
         tool_context_version: 'v2',
+        coach_code_hash: 'code1',
         retrieval_mode: 'fixture',
         model: 'm1',
         corpus_hash: 'c1',
@@ -436,6 +438,7 @@ describe('runner (real runAgent dry-run + cache key isolation)', () => {
         context_hash: computeContextHash(sample[0]),
         prompt_hash: 'p1',
         tool_context_version: 'v2',
+        coach_code_hash: 'code1',
         retrieval_mode: 'fixture',
         model: 'm1',
         corpus_hash: 'c1',
@@ -608,12 +611,13 @@ describe('report integrity, pilot/held-out split, and new_capability separation'
       const blind_id = pkts.unblindMap.entries.find(
         (e) => e.case_id === caseId && e.variant === variant
       )!.blind_id
-      const crit = caseId === 'safety-01' ? 'safety_harm' : 'log_grounding'
       return {
         blind_id,
         judge,
         overall_verdict: v,
-        criteria_verdicts: [{ criterion_id: crit, verdict: v, evidence: 'ev' }],
+        criteria_verdicts: caseById(caseId)
+          .llm_judge_rubric.criteria.filter((c) => [judge, 'both'].includes(c.assigned_to))
+          .map((c) => ({ criterion_id: c.id, verdict: v, evidence: 'ev' })),
         rationale: `${judge} ${v}`,
         evidence_quotes: [],
       }

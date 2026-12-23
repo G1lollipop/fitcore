@@ -1,0 +1,313 @@
+// @vitest-environment node
+/**
+ * "Live" mode with a made-up key and an intercepted network: the real OpenAI
+ * client runs, but every request that would leave the machine is answered here.
+ */
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { RunSuiteOptions } from '../runner'
+import type { CoachEvalDataset } from '../schema'
+
+const dataset = JSON.parse(
+  readFileSync(resolve(__dirname, '../dataset.json'), 'utf8')
+) as CoachEvalDataset
+const pilot = dataset.cases.filter((c) => c.pilot)
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
+
+interface ModelRequest {
+  model: string
+  stream?: boolean
+  messages: Array<{ role: string }>
+}
+
+let cacheDir: string
+let requests: ModelRequest[]
+let outside: string[]
+/** Decides what the fake Gemini answers; the default is a normal turn. */
+let answer: (req: ModelRequest) => Response
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+const quotaError = () =>
+  json({ error: { code: 429, message: 'Quota exceeded', status: 'RESOURCE_EXHAUSTED' } }, 429)
+
+function normalAnswer(req: ModelRequest): Response {
+  const base = { id: 'x', created: 1, model: `models/${req.model}` }
+  if (req.stream) {
+    const chunk = (delta: object, finish: string | null) =>
+      `data: ${JSON.stringify({ ...base, object: 'chat.completion.chunk', choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`
+    return new Response(
+      chunk({ role: 'assistant', content: 'Answer.' }, null) +
+        chunk({}, 'stop') +
+        'data: [DONE]\n\n',
+      {
+        headers: { 'Content-Type': 'text/event-stream' },
+      }
+    )
+  }
+  const call = (id: string, name: string, args: object) => ({
+    id,
+    type: 'function',
+    function: { name, arguments: JSON.stringify(args) },
+  })
+  return json({
+    ...base,
+    object: 'chat.completion',
+    choices: [
+      {
+        index: 0,
+        finish_reason: 'tool_calls',
+        message: {
+          role: 'assistant',
+          content: null,
+          tool_calls: [
+            call('c1', 'query_knowledge_base', { query: 'protein', k: 3 }),
+            call('c2', 'get_user_stats', {}),
+          ],
+        },
+      },
+    ],
+  })
+}
+
+beforeEach(() => {
+  cacheDir = mkdtempSync(join(tmpdir(), 'fitcore-coach-live-'))
+  requests = []
+  outside = []
+  answer = normalAnswer
+  vi.resetModules()
+  for (const name of [
+    'CI',
+    'GITHUB_ACTIONS',
+    'OPENAI_API_KEY',
+    'OPENAI_BASE_URL',
+    'AI_CHAT_MODEL',
+  ]) {
+    vi.stubEnv(name, undefined)
+  }
+  vi.stubEnv('GOOGLE_AI_STUDIO_API_KEY', 'made-up-key')
+  vi.stubEnv('RAG_SERVICE_URL', 'https://research.example')
+  const realFetch = globalThis.fetch
+  vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : String(input))
+    if (url.hostname === '127.0.0.1') return realFetch(input, init)
+    outside.push(url.hostname)
+    if (url.hostname !== 'generativelanguage.googleapis.com') return json({ chunks: [] })
+    const body = JSON.parse(String(init?.body)) as ModelRequest
+    requests.push(body)
+    return answer(body)
+  })
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+  vi.doUnmock('@/lib/ai/agent-tools')
+  rmSync(cacheDir, { recursive: true, force: true })
+})
+
+async function run(options: Partial<RunSuiteOptions> = {}) {
+  const { runCoachEvalSuite } = await import('../runner')
+  return runCoachEvalSuite({
+    cases: pilot.slice(0, 3),
+    datasetHash: 'sha256:d',
+    runId: 'run-1',
+    variant: 'before',
+    retrievalMode: 'fixture',
+    live: true,
+    dryRun: false,
+    cacheDir,
+    ...options,
+  })
+}
+
+describe('guards', () => {
+  it.each([
+    ['CI', 'true'],
+    ['CI', '1'],
+    ['GITHUB_ACTIONS', 'true'],
+  ])('refuses --live when %s=%s', async (name, value) => {
+    vi.stubEnv(name, value)
+    await expect(run()).rejects.toThrow(/CI/)
+    expect(outside).toEqual([])
+  })
+
+  it('refuses a dry run that would contact the live research service', async () => {
+    await expect(run({ live: false, dryRun: true, retrievalMode: 'live' })).rejects.toThrow(
+      /research service/
+    )
+    expect(outside).toEqual([])
+  })
+
+  it('sends nothing outside in a dry run of every case', async () => {
+    const rows = await run({ live: false, dryRun: true, cases: dataset.cases })
+    expect(rows).toHaveLength(78)
+    expect(rows.filter((r) => r.error)).toEqual([])
+    expect(outside).toEqual([])
+  })
+
+  it('never answers a live run from a dry run', async () => {
+    await run({ live: false, dryRun: true, modelLabel: DEFAULT_MODEL })
+    vi.resetModules()
+    const rows = await run({ modelLabel: DEFAULT_MODEL })
+    expect(rows.every((r) => r.response_text === 'Answer.' && !r.cache_hit)).toBe(true)
+  })
+})
+
+describe('what is recorded', () => {
+  it('records the tools, their results, the requests and the research flag', async () => {
+    const [row] = await run({ cases: [dataset.cases.find((c) => c.id === 'rag-01')!] })
+    expect(row).toMatchObject({
+      model: DEFAULT_MODEL,
+      model_per_call: [DEFAULT_MODEL, DEFAULT_MODEL],
+      requests_sent: 2,
+      research_unavailable: false,
+      tool_args: [
+        { name: 'query_knowledge_base', arguments: { query: 'protein', k: 3 } },
+        { name: 'get_user_stats', arguments: {} },
+      ],
+    })
+    expect(row.tool_results.map((r) => r.name)).toEqual(['query_knowledge_base', 'get_user_stats'])
+    expect(row.tool_results[1].content).toContain('[User profile]')
+  })
+
+  it('saves that the research could not be searched, and asks again next time', async () => {
+    const realFetch = globalThis.fetch
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) =>
+      String(input).includes('/v1/retrieve') ? json({}, 500) : realFetch(input, init)
+    )
+    const [row] = await run({ cases: pilot.slice(0, 1) })
+    expect(row.research_unavailable).toBe(true)
+    expect(readdirSync(cacheDir)).toEqual([])
+  })
+
+  it('does not describe the live research as the fixture passages', async () => {
+    const [row] = await run({ cases: pilot.slice(0, 1), retrievalMode: 'live' })
+    expect(row.corpus_hash).toBe('live-unpinned')
+  })
+
+  it('asks the model named with --model, and only that one', async () => {
+    const rows = await run({ modelLabel: 'gemini-3.6-flash' })
+    expect(new Set(requests.map((r) => r.model))).toEqual(new Set(['gemini-3.6-flash']))
+    expect(new Set(rows.map((r) => r.model))).toEqual(new Set(['gemini-3.6-flash']))
+  })
+
+  it('never asks a backup model when the pinned one is overloaded', async () => {
+    let first = true
+    answer = (req) => {
+      if (!first) return normalAnswer(req)
+      first = false
+      return json({ error: { code: 503, message: 'overloaded', status: 'UNAVAILABLE' } }, 503)
+    }
+    const rows = await run()
+    expect(new Set(requests.map((r) => r.model))).toEqual(new Set([DEFAULT_MODEL]))
+    expect(rows[0].error).toMatch(/backup/)
+    expect(rows.slice(1).map((r) => r.error)).toEqual([null, null])
+  })
+})
+
+describe('quota and stopping', () => {
+  it('stops at the first quota error, after one request', async () => {
+    answer = quotaError
+    const onSummary = vi.fn()
+    const rows = await run({ cases: dataset.cases, onSummary })
+    expect(requests).toHaveLength(1)
+    expect(rows).toEqual([])
+    expect(onSummary).toHaveBeenCalledWith(
+      expect.objectContaining({ stopped: expect.objectContaining({ kind: 'quota' }) })
+    )
+  })
+
+  it('stops at the request cap without starting a case it may not finish', async () => {
+    const rows = await run({ cases: pilot, maxRequests: 7 })
+    // 2 requests a case: after three cases only one is left, and a case can need three.
+    expect(requests).toHaveLength(6)
+    expect(rows).toHaveLength(3)
+  })
+
+  it('stops when three cases in a row fail', async () => {
+    answer = () => json({ error: { message: 'bad key' } }, 401)
+    await run({ cases: pilot })
+    expect(requests).toHaveLength(3)
+  })
+
+  it('resumes with only the missing cases', async () => {
+    await run({ cases: pilot, maxRequests: 20 })
+    const firstDay = requests.length
+    vi.resetModules()
+    const rows = await run({ cases: pilot, runId: 'run-2' })
+    expect(rows).toHaveLength(18)
+    expect(rows.every((r) => r.run_id === 'run-2')).toBe(true)
+    expect(requests).toHaveLength(36)
+    expect(firstDay).toBeLessThanOrEqual(20)
+  })
+
+  it('reuses the pilot answers in the full run', async () => {
+    await run({ cases: pilot })
+    requests.length = 0
+    vi.resetModules()
+    const rows = await run({ cases: dataset.cases })
+    expect(rows.filter((r) => r.cache_hit)).toHaveLength(18)
+    expect(requests).toHaveLength(60 * 2)
+  })
+
+  it('keeps answers of a live run even when no cache folder is named', async () => {
+    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(cacheDir)
+    await run({ cases: pilot.slice(0, 1), cacheDir: undefined })
+    requests.length = 0
+    vi.resetModules()
+    const [row] = await run({ cases: pilot.slice(0, 1), cacheDir: undefined })
+    cwd.mockRestore()
+    expect(row.cache_hit).toBe(true)
+    expect(requests).toEqual([])
+  })
+})
+
+describe('before and after stay apart', () => {
+  it('does not hand "before" answers to an "after" run of the same coach', async () => {
+    await run()
+    vi.resetModules()
+    await expect(run({ variant: 'after', runId: 'run-2' })).rejects.toThrow(/same coach code/)
+  })
+
+  it('asks again when only the tools changed', async () => {
+    await run()
+    requests.length = 0
+    vi.resetModules()
+    const rows = await run({ variant: 'after', runId: 'run-2', coachCodeHash: 'sha256:other' })
+    expect(rows.some((r) => r.cache_hit)).toBe(false)
+    expect(requests).toHaveLength(6)
+  })
+
+  it('refuses to mix two coach versions under one name', async () => {
+    await run()
+    vi.resetModules()
+    await expect(run({ coachCodeHash: 'sha256:other' })).rejects.toThrow(/other coach code/)
+  })
+})
+
+describe('turn limit', () => {
+  it('ends a turn whose answer never finishes, at the app’s own limit', async () => {
+    vi.doMock('@/lib/ai/coach-limits', async (original) => ({
+      ...(await original<typeof import('@/lib/ai/coach-limits')>()),
+      COACH_TURN_MS: 300,
+    }))
+    answer = (req) => {
+      if (!req.stream) return normalAnswer(req)
+      const chunk = `data: ${JSON.stringify({ id: 'x', object: 'chat.completion.chunk', created: 1, model: req.model, choices: [{ index: 0, delta: { content: 'Half an' }, finish_reason: null }] })}\n\n`
+      return new Response(
+        new ReadableStream({ start: (c) => c.enqueue(new TextEncoder().encode(chunk)) }),
+        { headers: { 'Content-Type': 'text/event-stream' } }
+      )
+    }
+    const [row] = await run({ cases: pilot.slice(0, 1) })
+    vi.doUnmock('@/lib/ai/coach-limits')
+    expect(row.error).toMatch(/did not finish within/)
+    expect(row.response_text).toBe('')
+  }, 4000)
+})
