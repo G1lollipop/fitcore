@@ -16,7 +16,7 @@ import { useMealPhoto, type NoteSource } from './meal-photo-context';
 import type { DietLogItem } from '@/app/actions/types';
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events';
 import { ActionError } from '@/lib/errors';
-import { formatClock, getTodayDate, toLocalDateStr } from '@/lib/utils/date';
+import { formatClock, formatDayLabel, getTodayDate, toLocalDateStr } from '@/lib/utils/date';
 import { pageIsFree } from '@/lib/utils/page-free';
 import { withoutNote } from '@/lib/utils/photo-note';
 import { isUnanswered, settle } from '@/lib/utils/settle';
@@ -94,8 +94,6 @@ type Review = {
   reviewOpenedAt: number;
   saving?: boolean;
   error?: string;
-  /** A save got no answer, so the meal may be stored already. */
-  unanswered?: boolean;
 };
 
 /** A photo on its way to the AI. Retry sends the same one again. */
@@ -108,7 +106,26 @@ type Photo = {
   note: string;
   source?: NoteSource;
   compressed?: Blob;
+  /** A save got no answer, so the meal may be stored already. */
+  unanswered?: boolean;
 };
+
+const dayOf = (instant: string) => toLocalDateStr(new Date(instant));
+
+/** Stores the meal on the day of its photo, also when that is over by now. */
+async function store(row: DietLogItem, photo: Photo) {
+  const day = dayOf(photo.takenAt);
+  const when: [string, string] | [] =
+    day === getTodayDate() ? [] : [day, formatClock(photo.takenAt)];
+  const result = await settle(saveDietLog(row, ...when));
+  // Refused after a lost answer: the first try was stored, and something was changed since.
+  if (photo.unanswered && !result.success && result.error === ActionError.DB_INSERT_FAILED) {
+    const updated = await settle(updateDietLog(row.id, row));
+    if (updated.success) return { success: true, data: row };
+  }
+  if (isUnanswered(result)) photo.unanswered = true;
+  return result;
+}
 
 async function compressImage(
   file: File,
@@ -268,15 +285,25 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
       if (photo.note) photo.source?.onUsed();
       setNoteInUse(photo, null);
       setInProgress(photo, null);
-      if (page.current.onSaved?.(log, result, free)) return;
+      const day = dayOf(log.logged_at);
+      // Today does not have it, so there is no page of it to open either.
+      const past = day !== getTodayDate();
+      if (page.current.onSaved?.(log, past ? undefined : result, free)) return;
+      if (past) drop(photo);
       sayQuietly(
         t.logForm.photo.logged,
-        t.logForm.photo.loggedDesc(log.food_name, log.calories),
+        t.logForm.photo.loggedDesc(
+          log.food_name,
+          log.calories,
+          past ? formatDayLabel(day, t.common.locale) : undefined
+        ),
         log.food_name,
-        result && page.current.onOpen && (() => page.current.onOpen?.(log.id))
+        result && !past && page.current.onOpen
+          ? () => page.current.onOpen?.(log.id)
+          : undefined
       );
     },
-    [mayOpen, setInProgress, setNoteInUse, sayQuietly, t]
+    [drop, mayOpen, setInProgress, setNoteInUse, sayQuietly, t]
   );
 
   /** Save a confident result, then hand it over to be checked. */
@@ -301,9 +328,7 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
         });
       };
 
-      const result = await settle(
-        saveDietLog(toDietLogItem(parsed, new Date().toISOString()))
-      );
+      const result = await store(toDietLogItem(parsed, photo.takenAt), photo);
       if (!result.success || !result.data) {
         fail(tError(t, result.error));
         return;
@@ -450,7 +475,7 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
     closeReview(review);
     drop(review.photo);
     // A save whose answer was lost may have stored it.
-    if (review.unanswered) void settle(deleteDietLog(review.log.id));
+    if (review.photo.unanswered) void settle(deleteDietLog(review.log.id));
   };
 
   /** Meals being saved. The button is disabled only once the page is drawn again. */
@@ -460,18 +485,9 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
     if (savesUnderway.current.has(review.log.id)) return;
     savesUnderway.current.add(review.log.id);
     const next = review.log;
-    // It may have waited past midnight.
-    const day = toLocalDateStr(new Date(photo.takenAt));
-    const when: [string, string] | [] =
-      day === getTodayDate() ? [] : [day, formatClock(photo.takenAt)];
     changeReview(next.id, { saving: true, error: undefined });
 
-    let result = await settle(saveDietLog(next, ...when));
-    // Refused after a lost answer: the first try was stored, and the meal was changed since.
-    if (review.unanswered && !result.success && result.error === ActionError.DB_INSERT_FAILED) {
-      const updated = await settle(updateDietLog(next.id, next));
-      if (updated.success) result = { success: true, data: next };
-    }
+    const result = await store(next, photo);
     savesUnderway.current.delete(next.id);
     if (!result.success) {
       trackLoggingEvent('FitCore Logging Failed', {
@@ -487,7 +503,6 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
           result.error === ActionError.DB_INSERT_FAILED
             ? tError(t, result.error)
             : `${t.logForm.photo.saveFailed}. ${tError(t, result.error)}`,
-        unanswered: review.unanswered || isUnanswered(result),
       });
       return;
     }

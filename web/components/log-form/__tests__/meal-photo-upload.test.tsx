@@ -11,13 +11,14 @@ import { PhotoRows } from '@/components/dashboard/photo-rows'
 import { MealPhotoProvider } from '../meal-photo-context'
 import { MealPhotoUpload } from '../meal-photo-upload'
 
-const { parseFoodFromPhoto, saveDietLog } = vi.hoisted(() => ({
+const { parseFoodFromPhoto, saveDietLog, updateDietLog } = vi.hoisted(() => ({
   parseFoodFromPhoto: vi.fn(),
   saveDietLog: vi.fn(),
+  updateDietLog: vi.fn(),
 }))
 vi.mock('@/app/actions/parseFoodFromPhoto', () => ({ parseFoodFromPhoto }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
+vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog }))
 vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn(), restoreDietLog: vi.fn() }))
 vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), restoreWorkoutLog: vi.fn() }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
@@ -135,6 +136,44 @@ describe('logging a meal photo', () => {
     const [item, ...when] = saveDietLog.mock.calls[0]!
     expect(when).toEqual(['2026-12-23', '23:30'])
     expect(item.logged_at).toMatch(/^2026-12-24T05:30:/)
+    // Today does not show it, so the message says where it is.
+    expect(await screen.findByText(/Mystery stew.*Wed, Dec 23/)).toBeInTheDocument()
+  })
+
+  describe('a sure photo whose save is tried again after midnight', () => {
+    const start = async (first: () => Promise<unknown>) => {
+      parseFoodFromPhoto.mockResolvedValue(read('Chicken bowl', 0.9))
+      saveDietLog.mockImplementationOnce(first)
+      vi.setSystemTime(new Date('2026-12-23T23:30:20-06:00'))
+      const { user, pick } = open()
+      await pick()
+      const retry = await screen.findByRole('button', { name: text.retry })
+      vi.setSystemTime(new Date('2026-12-24T00:30:00-06:00'))
+      return () => user.click(retry)
+    }
+
+    it('is stored on the day of the photo, and the message says so', async () => {
+      const retry = await start(async () => ({ success: false, error: 'DB_INSERT_FAILED' }))
+      await retry()
+      await waitFor(() => expect(saveDietLog).toHaveBeenCalledTimes(2))
+      const [item, ...when] = saveDietLog.mock.calls[1]!
+      expect(when).toEqual(['2026-12-23', '23:30'])
+      expect(item.logged_at).toMatch(/^2026-12-24T05:30:/)
+      expect(await screen.findByText(/Chicken bowl.*Wed, Dec 23/)).toBeInTheDocument()
+      expect(updateDietLog).not.toHaveBeenCalled()
+    })
+
+    it('counts as stored when only the first answer was lost', async () => {
+      const retry = await start(async () => {
+        throw new TypeError('Failed to fetch')
+      })
+      // It is there with the seconds of the photo, so the server refuses another time.
+      saveDietLog.mockResolvedValueOnce({ success: false, error: 'DB_INSERT_FAILED' })
+      updateDietLog.mockResolvedValueOnce({ success: true })
+      await retry()
+      expect(await screen.findByText(/Chicken bowl.*Wed, Dec 23/)).toBeInTheDocument()
+      expect(screen.queryByText(text.saveFailed)).not.toBeInTheDocument()
+    })
   })
 
   it('keeps the exact time of the photo on the same day, without choosing a day', async () => {

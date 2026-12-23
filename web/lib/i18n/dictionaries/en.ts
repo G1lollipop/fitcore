@@ -781,7 +781,9 @@ export const en = {
       notSaved: 'Not saved yet',
       /** Before another page of the app, or signing out. */
       leave: 'A meal on Today is not saved yet. Leave without it?',
-      loggedDesc: (name: string, kcal: number) => `${name} · ${kcal} kcal`,
+      /** With the day if it is not today. */
+      loggedDesc: (name: string, kcal: number, day?: string) =>
+        [name, `${kcal} kcal`, day].filter(Boolean).join(' · '),
       saveFailed: 'Save failed',
       processFailed: 'Could not open the photo',
       /** The text in the log bar goes with the photo. */
