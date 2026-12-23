@@ -49,9 +49,15 @@ async function saveTrace(
 
 const MESSAGE_REQUIRED = "message is required"
 const MESSAGE_TOO_LONG = `message is longer than ${COACH_MESSAGE_MAX_LENGTH} characters`
+/**
+ * `createConversationId` makes `fitcore-<user id>-<time>`. Loose about the user id,
+ * because accounts from before Supabase Auth had other ids. It is stored with every
+ * message, so its length has a limit. Empty means a new conversation.
+ */
+const CONVERSATION_ID = /^(?:fitcore-[\w.@:|+-]{1,150}-\d{10,16})?$/
 const requestSchema = z.object({
   message: z.string({ error: MESSAGE_REQUIRED }).trim().min(1, MESSAGE_REQUIRED).max(COACH_MESSAGE_MAX_LENGTH, MESSAGE_TOO_LONG),
-  conversationId: z.string().trim().optional(),
+  conversationId: z.string().trim().regex(CONVERSATION_ID).optional(),
 })
 
 /**
@@ -161,6 +167,26 @@ export async function POST(request: Request) {
   const encodeEvent = (event: AgentSSEEvent): Uint8Array =>
     encoder.encode(`data: ${JSON.stringify(event)}\n\n`)
 
+  // Once this sentence is shown it is a whole answer, whatever fails after it: it ends
+  // with `done`, never with an error that draws attention from the call.
+  const emergency = emergencyFirst(message)
+  const tokenEvent = (content: string): AgentSSEEvent => ({
+    type: "token",
+    content,
+    ...(emergency ? { emergency: true } : {}),
+  })
+  const emergencyDone = (savedAs: string | null): AgentSSEEvent => ({
+    type: "done",
+    mode: "direct",
+    citations: [],
+    toolsUsed: [],
+    meta: {
+      conversationId: effectiveConversationId,
+      persisted: Boolean(savedAs),
+      assistantMessageId: savedAs ?? undefined,
+    },
+  })
+
   // A guest past the demo's AI allowance gets one error event, sent as a
   // normal stream so the coach shows it as its reply.
   const refusal = await chargeGuestAiCredit(userId, user.isGuest)
@@ -170,16 +196,17 @@ export async function POST(request: Request) {
       code: refusal === ActionError.DEMO_LIMIT_REACHED ? "demo_limit" : "demo_daily_limit",
       message: "",
     }
-    // The one sentence that matters is not part of the allowance.
-    const emergency = emergencyFirst(message)
-    const tokens = emergency ? [encodeEvent({ type: "token", content: `${emergency}\n\n` })] : []
-    return new Response(new Blob([...tokens, encodeEvent(event)] as BlobPart[]), {
+    // The one sentence that matters is not part of the allowance. It is not saved:
+    // nothing limits how often a guest without actions can ask.
+    const events = emergency ? [tokenEvent(emergency), emergencyDone(null)] : [event]
+    return new Response(new Blob(events.map(encodeEvent) as BlobPart[]), {
       headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },
     })
   }
 
   const turn = startCoachTurn(request.signal)
   let closed = false
+  let shown = ""
 
   const stream = new ReadableStream({
     async start(controller) {
@@ -204,7 +231,10 @@ export async function POST(request: Request) {
           readWorkouts: (signal) => readWorkouts(userId, signal),
           onStep: (step, { researchUnavailable }) => send({ type: "status", step, researchUnavailable }),
           onFirstText: turn.firstWord,
-          onToken: (token) => send({ type: "token", content: token }),
+          onToken: (token) => {
+            shown += token
+            send(tokenEvent(token))
+          },
           // Stopping, leaving or running out of time cancels the model calls
           // instead of letting them run on (or fail over) unseen.
           signal: turn.signal,
@@ -255,19 +285,21 @@ export async function POST(request: Request) {
         console.error("[/api/ai/chat] agent error:", error)
         const outOfTime = error instanceof CoachTurnTimeoutError
         // Every reply ended without text, or in the middle: also not the user's doing.
-        const empty = error instanceof Error && ["EmptyAgentResponseError", "AnswerCutError"].includes(error.name)
-        const unavailable = !outOfTime && (empty || failoverReason(error) !== null)
+        const cut = error instanceof Error && error.name === "AnswerCutError"
+        const empty = error instanceof Error && error.name === "EmptyAgentResponseError"
+        const unavailable = !outOfTime && !cut && (empty || failoverReason(error) !== null)
+        const code = outOfTime ? "timeout" : cut ? "answer_cut" : unavailable ? "ai_unavailable" : undefined
         // Tell the user first: giving the action back is one more database call.
-        send({
-          type: "error",
-          // No model could answer right now (quota, overload, too slow, no text), or the
-          // turn took too long: the client says so in plain words. It also words
-          // everything else (t.aiChat.streamError); the details, often
-          // technical, are only in the log above.
-          ...(outOfTime ? { code: "timeout" as const } : unavailable ? { code: "ai_unavailable" as const } : {}),
-          message: "",
-        })
-        if (outOfTime || unavailable) await refundGuestAiCredit(userId, user.isGuest)
+        // No model could answer right now (quota, overload, too slow, no text), the
+        // answer was cut off, or the turn took too long: the client says so in plain
+        // words. It also words everything else (t.aiChat.streamError); the details,
+        // often technical, are only in the log above.
+        send(
+          emergency && shown
+            ? emergencyDone(await saveTurn(userId, effectiveConversationId, message, shown.trimEnd()))
+            : { type: "error", ...(code ? { code } : {}), message: "" }
+        )
+        if (code) await refundGuestAiCredit(userId, user.isGuest)
         close()
       }
     },

@@ -87,6 +87,17 @@ describe('waiting for the coach', () => {
     expect(log).not.toHaveBeenCalled()
   })
 
+  it('leaves an emergency sentence alone when the user stops', async () => {
+    const server = openStream()
+    fetchMock.mockImplementation(server.respond)
+    const coach = setup()
+    await coach.ask()
+    await server.send({ type: 'token', content: 'Call 911 now.', emergency: true })
+    await coach.stop()
+    expect(coach.answer()).toMatchObject({ content: 'Call 911 now.', isStreaming: false })
+    expect(coach.answer().retry).toBeUndefined()
+  })
+
   it('ends a connection that went silent, and not one that still reports', async () => {
     vi.useFakeTimers()
     vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -160,6 +171,18 @@ describe('what the coach window shows', () => {
   it('says itself that research was not available', () => {
     show([question, answer({ content: 'Eat more protein.', researchUnavailable: true })])
     expect(screen.getByText(en.aiChat.researchUnavailable)).toBeInTheDocument()
+  })
+
+  it('shows only the text of an emergency answer', () => {
+    const finished = { content: 'Call 911 now.', mode: 'direct', timestamp: '9:41', serverMessageId: 'm1' } as const
+    const { unmount } = show([question, answer(finished)])
+    expect(screen.getByText(en.aiChat.modeLabel.direct)).toBeInTheDocument()
+    unmount()
+
+    show([question, answer({ ...finished, emergency: true })])
+    expect(screen.getByText('Call 911 now.')).toBeInTheDocument()
+    expect(screen.queryByText(en.aiChat.modeLabel.direct)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: en.aiChat.feedback.helpful })).not.toBeInTheDocument()
   })
 
   it('offers Try again on the last answer only', async () => {

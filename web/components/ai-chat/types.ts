@@ -9,6 +9,8 @@ export interface Message {
   citations?: Citation[]
   toolsUsed?: string[]
   isStreaming?: boolean
+  /** Begins with the emergency sentence: nothing may follow it that draws attention away from the call. */
+  emergency?: boolean
   /** What the coach is doing, as the server last said. */
   step?: CoachStep
   /** A search failed and the answer has no sources. */
