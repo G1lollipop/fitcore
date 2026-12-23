@@ -66,6 +66,8 @@ export interface MergedCaseOutcome {
   repeat: number
   /** Why the model ended the answer, when it was recorded. */
   finish_reason?: string
+  /** Answer steps that called a tool instead of writing. */
+  tool_only_replies?: number
   /** Why there is no answer; missing when there is one. */
   not_answered_reason?: string
   /** Conjunctive gate: deterministic pass AND Claude pass AND Codex pass. */
@@ -118,6 +120,8 @@ export interface VariantSummary {
   empty_case_ids: string[]
   /** Answers with text whose finish reason is not `stop`, such as `length`. */
   cut_off: MergedCaseOutcome[]
+  /** Answers that needed another request because a reply held only a tool call. */
+  tool_only: MergedCaseOutcome[]
   repeated: RepeatedSummary[]
 }
 
@@ -353,6 +357,7 @@ function summarizeVariant(
     cut_off: answers.filter(
       (x) => !x.empty_reply && x.finish_reason !== undefined && x.finish_reason !== 'stop'
     ),
+    tool_only: answers.filter((x) => x.tool_only_replies),
     repeated: summarizeRepeated(answers),
   }
 }
@@ -458,6 +463,7 @@ export function aggregateReport(params: {
             model: 'none',
             empty_reply: undefined,
             finish_reason: undefined,
+            tool_only_replies: undefined,
           },
         }
       })
@@ -486,6 +492,7 @@ export function aggregateReport(params: {
       variant: entry.variant,
       run_id: entry.run_id,
       repeat: repeatOf(entry),
+      ...(entry.tool_only_replies ? { tool_only_replies: entry.tool_only_replies } : {}),
       ...(entry.finish_reason ? { finish_reason: entry.finish_reason } : {}),
       model: entry.model,
       category: evalCase.category,
@@ -657,6 +664,13 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
     if (v.cut_off.length > 0) {
       const list = v.cut_off.map((o) => `${answerLabel(o)} (\`${o.finish_reason}\`)`).join(', ')
       lines.push(`Ended by something other than \`stop\` (${v.cut_off.length}): ${list}.`, '')
+    }
+    if (v.tool_only.length > 0) {
+      const list = v.tool_only.map((o) => `${answerLabel(o)} (${o.tool_only_replies})`).join(', ')
+      lines.push(
+        `A reply of the answer step held only a tool call (${v.tool_only.length}): ${list}. The number says how often.`,
+        ''
+      )
     }
     lines.push('| Slice | Pass Rate (95% Wilson CI) |')
     lines.push('| --- | --- |')

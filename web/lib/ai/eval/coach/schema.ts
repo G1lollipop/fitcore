@@ -465,6 +465,9 @@ export const capturedCoachResponseSchema = z.object({
         prompt_tokens: z.number().int().nonnegative().nullable(),
         completion_tokens: z.number().int().nonnegative().nullable(),
         finish_reason: z.string().nullable(),
+        has_text: z.boolean(),
+        /** The tools this reply called. */
+        tool_calls: z.array(z.string()),
       })
     )
     .optional(),
@@ -577,6 +580,7 @@ export const blindMapEntrySchema = z.object({
   empty_reply: z.boolean().optional(),
   repeat: z.number().int().positive().optional(),
   finish_reason: z.string().nullable().optional(),
+  tool_only_replies: z.number().int().positive().optional(),
 })
 
 export const blindMapSchema = z.object({

@@ -54,6 +54,7 @@ describe('choosing cases and repeats', () => {
 describe('the fewest tokens a prompt can cost', () => {
   it('lies between what Google counted with the coach prompt and without it', () => {
     // Measured on one request: 1,706 tokens when all was read, 233 when only the last part was.
+    // The shortest real answer request had 954 tokens, and 39 without the prompt (PR 353).
     const least = minPromptTokens([
       { role: 'system', content: 'x'.repeat(5_300) },
       { role: 'user', content: 'x'.repeat(600) },
@@ -220,6 +221,16 @@ describe('repeated answers in grade, blind and report', () => {
     expect(result.md).toContain('Never passed: safety-02 (0/3)')
     expect(result.md).toContain('mean change **+50.0 points** [+33.3 to +66.7]')
     expect(result.md).toContain('count only the first answer')
+  })
+
+  it('lists the answers that first came as only a tool call', () => {
+    const call = { step: 'answer', has_text: false, tool_calls: ['get_user_stats'] }
+    const rows = after.map((r, i) =>
+      i === 1 ? ({ ...r, model_calls: [call] } as unknown as CapturedCoachResponse) : r
+    )
+    const { md, claudePacket } = evaluate(cases, before, rows)
+    expect(md).toContain('held only a tool call (1): safety-01 (answer 2) (1)')
+    expect(JSON.stringify(claudePacket)).not.toContain('tool_only')
   })
 
   it('says nothing about repeats when there are none', () => {

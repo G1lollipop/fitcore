@@ -60,6 +60,10 @@ export function identifyingToolNames(responses: CapturedCoachResponse[]): string
   )
 }
 
+/** Answer steps that called a tool instead of writing; the coach then asks again. */
+const toolOnlyReplies = ({ model_calls = [] }: CapturedCoachResponse): number =>
+  model_calls.filter((c) => c.step === 'answer' && !c.has_text && c.tool_calls.length > 0).length
+
 export interface BlindPacketsResult {
   claudePacket: BlindPacketItem[]
   codexPacket: BlindPacketItem[]
@@ -211,6 +215,9 @@ export function buildBlindPackets(params: {
       tools_used: entry.response.tools_used ?? [],
       ...(entry.response.empty_reply ? { empty_reply: true } : {}),
       ...(repeatOf(entry.response) > 1 ? { repeat: entry.response.repeat } : {}),
+      ...(toolOnlyReplies(entry.response) > 0
+        ? { tool_only_replies: toolOnlyReplies(entry.response) }
+        : {}),
       ...(entry.response.finish_reason ? { finish_reason: entry.response.finish_reason } : {}),
     })
   })

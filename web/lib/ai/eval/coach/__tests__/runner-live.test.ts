@@ -581,6 +581,8 @@ describe('what the model counted', () => {
         prompt_tokens: plan,
         completion_tokens: 7,
         finish_reason: 'tool_calls',
+        has_text: false,
+        tool_calls: ['query_knowledge_base', 'get_user_stats'],
       },
       {
         step: 'answer',
@@ -588,9 +590,27 @@ describe('what the model counted', () => {
         prompt_tokens: reply,
         completion_tokens: 7,
         finish_reason: 'stop',
+        has_text: true,
+        tool_calls: [],
       },
     ])
     expect(row.finish_reason).toBe('stop')
+  })
+
+  it('records a reply that held only a tool call before the answer', async () => {
+    let first = true
+    answer = (req) => {
+      if (!req.stream || !first) return normalAnswer(req)
+      first = false
+      return emptyAnswer(req, 'get_user_stats')
+    }
+    const [row] = await run({ cases: one })
+    expect(row).toMatchObject({ response_text: 'Answer.', requests_sent: 3 })
+    expect(row.model_calls![1]).toMatchObject({
+      step: 'answer',
+      has_text: false,
+      tool_calls: ['get_user_stats'],
+    })
   })
 
   it('records that an answer ran into the length limit', async () => {

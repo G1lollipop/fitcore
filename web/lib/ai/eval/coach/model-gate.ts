@@ -55,10 +55,10 @@ export interface RequestOutcome {
 
 /**
  * More characters than one token holds on average in any prompt of the coach:
- * its English is near 4, and Chinese or numbers are below that. A request of
- * `n` characters therefore costs at least `n / 5` tokens when all of it is read.
+ * its English is near 4.5, and Chinese or numbers are below that. A request of
+ * `n` characters therefore costs at least `n / 6` tokens when all of it is read.
  */
-const MAX_CHARS_PER_TOKEN = 5
+const MAX_CHARS_PER_TOKEN = 6
 
 /** The fewest prompt tokens the provider can count when it reads every message. */
 export function minPromptTokens(messages: Params['messages']): number {
@@ -294,7 +294,12 @@ export function createModelGate(options: {
     }
     if (outcome.result === 'pending') outcome.result = 'complete'
     if (completion.model) current.modelPerCall.push(bareName(completion.model))
-    outcome.finishReason = completion.choices[0]?.finish_reason ?? null
+    const choice = completion.choices[0]
+    outcome.finishReason = choice?.finish_reason ?? null
+    outcome.hasText = /\S/.test(choice?.message?.content ?? '')
+    for (const call of choice?.message?.tool_calls ?? []) {
+      if (call.type === 'function') outcome.toolCalls.push(call.function.name)
+    }
     noteUsage(outcome, completion.usage)
     refuseMissingPrompt(params.messages, outcome)
     return completion

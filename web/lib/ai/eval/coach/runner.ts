@@ -484,6 +484,8 @@ export async function runCoachEvalSuite(
               prompt_tokens: call.promptTokens,
               completion_tokens: call.completionTokens,
               finish_reason: call.finishReason,
+              has_text: call.hasText,
+              tool_calls: call.toolCalls,
             })),
           ],
           finish_reason: traffic.last?.finishReason ?? null,
