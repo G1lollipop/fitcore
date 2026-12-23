@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { isComposing } from '@/lib/utils/composing'
 import { ActionError } from '@/lib/errors'
 import { newId } from '@/lib/utils/new-id'
 import { isUnanswered, settle } from '@/lib/utils/settle'
@@ -105,7 +106,7 @@ export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGene
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') submit()
+            if (e.key === 'Enter' && !isComposing(e)) submit()
           }}
           disabled={isPending}
           aria-label={t.plans.ai.title}

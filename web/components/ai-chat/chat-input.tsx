@@ -5,6 +5,7 @@ import { ArrowUp, Square } from 'lucide-react'
 import { COACH_MESSAGE_MAX_LENGTH } from '@/lib/ai/coach-limits'
 import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
+import { isComposing } from '@/lib/utils/composing'
 
 interface ChatInputProps {
   input: string
@@ -23,7 +24,7 @@ export function ChatInput({ input, setInput, onSend, onStop, isTyping, placehold
   const tooLong = length > COACH_MESSAGE_MAX_LENGTH
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !isComposing(e)) {
       e.preventDefault()
       if (!tooLong) onSend(input)
     }
