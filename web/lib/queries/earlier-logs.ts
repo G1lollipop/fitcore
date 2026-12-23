@@ -1,7 +1,9 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { addDays, getTodayDate } from '@/lib/utils/date'
+import type { CurrentPlan } from '@/app/actions/types'
+import { isNameUnique } from '@/lib/plans/today-workout'
+import { addDays, getTodayDate, weekdayIndex } from '@/lib/utils/date'
 import { workoutsRangeKey } from './history'
 import { readWorkoutRange, recordWeekNutrition } from './history-reads'
 
@@ -15,13 +17,20 @@ function useRecordWorkouts(today: string) {
   })
 }
 
-/** The last time a workout of this name was done in the six days before today, if that is known. */
-export function useLastWorkout(name: string | undefined) {
+/**
+ * The last time today's workout of the plan was done in the six days before today, if
+ * that is known. Only when it is certain: the same plan, and a name that no other
+ * workout of the plan has.
+ */
+export function useLastWorkout(plan: CurrentPlan | null, name: string | undefined) {
   const today = getTodayDate()
   const { data } = useRecordWorkouts(today)
+  if (!plan || !name || !isNameUnique(plan.structure, weekdayIndex(today))) return null
   const days = Object.entries(data ?? {}).filter(([date]) => date < today)
   for (const [date, logs] of days.sort(([a], [b]) => b.localeCompare(a))) {
-    const log = logs.findLast((entry) => entry.workout_name === name)
+    const log = logs.findLast(
+      (entry) => entry.plan_id === plan.id && entry.workout_name === name
+    )
     if (log) return { date, log }
   }
   return null

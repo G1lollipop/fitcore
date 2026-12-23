@@ -139,7 +139,10 @@ export function HomePlanSection({
           (log) => log.plan_id === info.plan?.id && log.workout_name === info.todayDay?.name
         )
       : undefined
-  const lastWorkout = useLastWorkout(info?.todayDay?.name)
+  const lastWorkout = useLastWorkout(
+    currentPlan?.id === info?.plan?.id ? currentPlan : null,
+    info?.todayDay?.name
+  )
 
   // Detect an in-progress training session in localStorage (minimized workout).
   // Re-check whenever the training modal closes (user minimized) or plan data changes.

@@ -108,6 +108,33 @@ describe('training on Today', () => {
     expect(show(push, { client }).getByText('Last time Mon, May 11: 7 sets in 38 min')).toBeInTheDocument()
   })
 
+  // The same name alone says nothing about what was trained.
+  const squats: PlanDay = {
+    ...push, exercises: [{ name: 'Squat', sets: 9, reps_min: 5, reps_max: 5, weight: 100 }],
+  }
+  const heavier: PlanDay = { ...push, exercises: push.exercises.map((ex) => ({ ...ex, weight: 90 })) }
+  it.each([
+    ['another plan', { plan_id: 'plan-0' }, undefined],
+    ['a line typed by hand', { plan_id: null }, undefined],
+    ['a line without a plan field', { plan_id: undefined }, undefined],
+    ['maybe another day of the plan with this name', {}, [squats, rest, rest, push, rest, pull, rest]],
+    ['maybe a heavier day with this name', {}, [heavier, rest, rest, push, rest, pull, rest]],
+  ])('says nothing about last time when that was %s', (_, change, week) => {
+    const client = new QueryClient()
+    client.setQueryData([...workoutsRangeKey, '2026-05-08', '2026-05-14'], { '2026-05-11': [logged(change)] })
+    expect(show(push, { client, week }).queryByText(/Last time/)).not.toBeInTheDocument()
+  })
+
+  it('knows the workout when the plan has it twice a week', () => {
+    const client = new QueryClient()
+    client.setQueryData([...workoutsRangeKey, '2026-05-08', '2026-05-14'], {
+      '2026-05-11': [logged()],
+      '2026-05-13': [logged({ id: 'typed', plan_id: null, sets: 1 })],
+    })
+    const twice = [{ ...push }, rest, rest, push, rest, pull, rest]
+    expect(show(push, { client, week: twice }).getByText('Last time Mon, May 11: 7 sets in 41 min')).toBeInTheDocument()
+  })
+
   it('shows the result once it is done, and what is next', () => {
     const block = show(push, { logs: [logged()] })
     expect(block.getByText('7 sets in 41 min')).toBeInTheDocument()
