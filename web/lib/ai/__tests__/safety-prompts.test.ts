@@ -46,6 +46,20 @@ describe('safety sections in the prompts', () => {
     expect(system.content).toMatch(rule)
   })
 
+  it('the coach names only the helplines that were checked', () => {
+    const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
+    expect(prompt).toMatch(/helplines[^\n]*never one from memory[^\n]*other countries/i)
+    // A new number or site needs the same check: see the list in safety-prompt.ts.
+    const numbers = prompt.match(/\b(?:911|988|\d{3}-\d{3}-\d{4}|\w+\.(?:com|org))\b/g)
+    expect([...new Set(numbers)].sort()).toEqual(['866-662-1235', '911', '988', 'findahelpline.com'])
+  })
+
+  it('the coach is told to credit a source only with its own numbers, and never to offer to log', () => {
+    const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
+    expect(prompt).toMatch(/credit a source only with numbers that stand in its passage/i)
+    expect(prompt).toMatch(/cannot log[^\n]*never offer to[^\n]*Quick Log on Today/i)
+  })
+
   it('the coach is told of its real tools and no other', async () => {
     const { AGENT_TOOLS } = await import('@/lib/ai/agent-tools')
     const real = AGENT_TOOLS!.flatMap((tool) => ('function' in tool ? tool.function.name : []))

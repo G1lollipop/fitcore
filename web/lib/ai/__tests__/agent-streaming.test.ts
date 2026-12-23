@@ -10,7 +10,7 @@ vi.mock('@/lib/ai/model', async (importOriginal) => ({
   AI_USES_GOOGLE: true,
 }))
 
-import { ANSWER_NOW_INSTRUCTION, modelsAfter, runAgent } from '@/lib/ai/agent'
+import { ANSWER_NOW_INSTRUCTION, EMPTY_REPLY_INSTRUCTION, modelsAfter, runAgent } from '@/lib/ai/agent'
 import { COACH_PLAN_ATTEMPT_MS, COACH_PLAN_MS } from '@/lib/ai/coach-limits'
 import { AttemptTimeoutError, GEMINI_GENERATION_MODELS } from '@/lib/ai/model'
 import { userContext } from './coach-fixtures'
@@ -168,13 +168,16 @@ describe('coach answer streaming', () => {
   it.each([
     { label: 'no answer chunks', chunks: [] as Step[] },
     { label: 'whitespace only', chunks: ['  ', '\n\t'] },
+    { label: 'zero-width characters only', chunks: ['\u200B', ' \u2060\uFEFF'] },
   ])('rejects when every model gives a clean $label response, without emitting blank tokens', async ({ chunks }) => {
     streams = { [FIRST]: chunks, [SECOND]: chunks, [THIRD]: chunks, [FOURTH]: chunks }
     const { tokens, result } = ask()
 
     await expect(result).rejects.toMatchObject({ name: 'EmptyAgentResponseError', message: '' })
     expect(tokens).toEqual([])
+    // As many requests as with one more round of tools, never more.
     expect(asked.filter((entry) => entry.kind === 'stream').map((entry) => entry.model)).toEqual([
+      FIRST,
       FIRST,
       SECOND,
       THIRD,
@@ -182,14 +185,31 @@ describe('coach answer streaming', () => {
     ])
   })
 
-  it('answers from the next model when the first ends its reply with no text', async () => {
+  it('asks the first model once more after an empty reply, and tells it so', async () => {
+    streams = { [FIRST]: [[], ['About 120 g.']] }
+    const { tokens, result } = ask()
+
+    expect((await result).answer).toBe('About 120 g.')
+    expect(tokens).toEqual(['About 120 g.'])
+    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, FIRST])
+    expect(generationRequests[1]?.lastMessage).toEqual({ role: 'system', content: EMPTY_REPLY_INSTRUCTION })
+  })
+
+  it('does not ask again when the extra round went to a tool', async () => {
+    const search = { toolCall: { name: 'query_knowledge_base', arguments: '{"query":"creatine"}' } }
+    streams = { [FIRST]: [[search], []], [SECOND]: ['Done.'] }
+    expect((await ask().result).answer).toBe('Done.')
+    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, FIRST, SECOND])
+  })
+
+  it('answers from the next model when the first twice ends its reply with no text', async () => {
     streams = { [FIRST]: [], [SECOND]: ['  ', 'About ', '120 g.'] }
     const { tokens, result } = ask()
 
     // Whitespace held back from the empty first reply never leaks into the answer.
     expect((await result).answer).toBe('  About 120 g.')
     expect(tokens).toEqual(['  About ', '120 g.'])
-    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, SECOND])
+    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, FIRST, SECOND])
   })
 
   it('skips past a fallback model that already answered empty', async () => {

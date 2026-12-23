@@ -175,6 +175,14 @@ describe('the answer of get_user_stats', () => {
     expect(stats).not.toContain('kg')
   })
 
+  it('starts the plan with today, on any day of the week', () => {
+    const sunday = userContext({ plan: plan(), now: { date: '2026-12-27', time: '09:00' } })
+    const days = formatUserStats(sunday).match(/^- (\w+day)(?=:| ")/gm)
+    expect(days).toEqual(
+      ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((name) => `- ${name}`)
+    )
+  })
+
   it('tells a rest day, and a plan whose days are not known', () => {
     const wednesday = userContext({ plan: plan(), now: { date: '2026-12-23', time: '09:00' } })
     expect(formatUserStats(wednesday)).toContain('Planned for today (Wednesday): rest day')
@@ -299,7 +307,7 @@ describe('size limits', () => {
       workout(
         '2026-12-01',
         'Long',
-        times(200, () => ['Row', 50, 5])
+        times(200, (n) => ['Row', 50, n + 1])
       )
     )
     const some = formatTrainingHistory(history, 'press', userContext())
@@ -307,8 +315,12 @@ describe('size limits', () => {
     expect(some).toContain('6 more similar exercises not shown')
     expect(some.match(/Latest 6 sessions:/g)).toHaveLength(4)
     expect(some.match(/^- /gm)).toHaveLength(4 * 6)
+    // The latest sessions, not the oldest.
+    expect(some.match(/2026-12-\d\d(?=: )/g)!.slice(0, 6)).toEqual(
+      times(6, (i) => `2026-12-${20 - i}`)
+    )
     const row = formatTrainingHistory(history, 'row', userContext())
-    expect(row).toContain(`50kg × ${times(12, () => 5).join(', ')}, and 188 more sets not shown`)
+    expect(row).toContain(`50kg × ${times(12, (n) => 189 + n).join(', ')} (the last 12 of 200 sets)`)
   })
 
   it('caps the overview and the names it offers', () => {

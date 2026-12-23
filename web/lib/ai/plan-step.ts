@@ -68,7 +68,7 @@ function parsePlanChoice(planChoice: {
 
 export async function planAgentStep(params: {
   message: string
-  conversationHistory?: CoachChatMessage[]
+  conversationHistory?: CoachChatMessage[] | null
   userBrief?: string
   model?: string
   signal?: AbortSignal
@@ -93,7 +93,7 @@ export async function planAgentStep(params: {
 /** Full planner response — used by runAgent to avoid a second LLM call. */
 export async function createAgentPlan(params: {
   message: string
-  conversationHistory?: CoachChatMessage[]
+  conversationHistory?: CoachChatMessage[] | null
   userBrief?: string
   model?: string
   /** Cancels the call (the user closed the chat); no other model is tried. */

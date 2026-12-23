@@ -452,7 +452,7 @@ export function formatTrainingHistory(
           .slice(0, HISTORY_SESSIONS)
           .map(
             ({ date, sets }) =>
-              `- ${dayName(date)}: ${describeSets(sets.slice(0, SESSION_SETS), unit)}${more(sets.length, SESSION_SETS, 'set')}`
+              `- ${dayName(date)}: ${describeSets(sets.slice(-SESSION_SETS), unit)}${sets.length > SESSION_SETS ? ` (the last ${SESSION_SETS} of ${sets.length} sets)` : ''}`
           )
       )
     }

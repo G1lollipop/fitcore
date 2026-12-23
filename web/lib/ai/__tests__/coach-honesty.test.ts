@@ -6,6 +6,7 @@ vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completi
 vi.mock('@/lib/ai/rag-client', () => ({ chatWithRagRetrieve: mocks.rag }))
 
 import { runAgent } from '@/lib/ai/agent'
+import { HISTORY_UNREAD } from '@/lib/ai/agent-tools'
 import { HISTORY_WAIT_MS, MAX_TOOL_CALLS, RESEARCH_MAX_CHARS } from '@/lib/ai/coach-limits'
 import type { StoredWorkout } from '@/lib/ai/training-history'
 import type { UserContextPart } from '@/lib/ai/types'
@@ -246,10 +247,40 @@ it('runs only the first tool calls of a round, and answers every one', async () 
   expect(toolResults().filter((text) => text.startsWith('Not run'))).toHaveLength(30 - MAX_TOOL_CALLS)
 })
 
-it('names the real tools when the model calls one that does not exist', async () => {
-  planTools = ['get_training_log']
+describe('a tool that does not exist', () => {
+  beforeEach(() => {
+    history.mockResolvedValue([workout('2026-12-14', 'Push', [['Bench Press', 70, 8]])])
+  })
+
+  it.each([
+    ['get_exercise_logs', '{"exercise":"bench press"}', 'get_training_history', '70kg × 8'],
+    ['fetch_personal_records', '{}', 'get_training_history', '"Bench Press"'],
+    ['get_nutrition_today', '{}', 'get_user_stats', 'Calories: 0 / 2080 kcal'],
+  ])('%s gets the data it stands for', async (name, args, real, data) => {
+    planTools = [name]
+    toolArguments = args
+    const result = await ask()
+    expect(toolResults()[0]).toContain(`There is no such tool. This is the answer of ${real} instead:`)
+    expect(toolResults()[0]).toContain(data)
+    expect(result).toMatchObject({ answer: 'Answer.', mode: 'personal', toolsUsed: [name] })
+    expect(mocks.create).toHaveBeenCalledTimes(2)
+  })
+
+  it('never searches: that query was not written under the search rules', async () => {
+    planTools = ['search_web']
+    const result = await ask()
+    expect(mocks.rag).not.toHaveBeenCalled()
+    expect(history).not.toHaveBeenCalled()
+    expect(toolResults()).toEqual([expect.stringMatching(/^There is no such tool, so nothing was looked up/)])
+    expect(result.mode).toBe('direct')
+  })
+})
+
+it('is told when the earlier messages could not be read, and only then', async () => {
   await ask()
-  expect(toolResults()[0]).toContain('query_knowledge_base, get_user_stats, get_training_history')
+  await runAgent({ message: 'And for me?', userContext: context(), readWorkouts: history, conversationHistory: null, onToken: () => {} })
+  const told = mocks.create.mock.calls.map(([params]) => params.messages[0].content.includes(HISTORY_UNREAD))
+  expect(told).toEqual([false, false, true, true])
 })
 
 it('knows the user in every request, also without a tool call', async () => {

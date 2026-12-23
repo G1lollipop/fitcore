@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   runAgent: vi.fn(),
   buildUserContext: vi.fn(),
   readWorkouts: vi.fn(),
+  messages: vi.fn(),
+  limit: vi.fn(),
 }))
 vi.mock('@/lib/auth/require-user', () => ({ getUserOrNull: mocks.user }))
 vi.mock('@/lib/auth/guest-ai-credit', () => ({
@@ -17,11 +19,15 @@ vi.mock('@/lib/auth/guest-ai-credit', () => ({
   refundGuestAiCredit: mocks.refund,
 }))
 vi.mock('@/lib/supabaseClient', () => {
-  // No stored history: every read answers an empty list.
+  // `messages` answers the read of the conversation so far; saving answers nothing.
   const query: Record<string, unknown> = {
-    then: (resolve: (value: unknown) => void) => resolve({ data: [], error: null }),
+    then: (resolve: (value: unknown) => void) => resolve(mocks.messages() ?? { data: [], error: null }),
   }
   for (const method of ['select', 'eq', 'order', 'limit']) query[method] = () => query
+  query.abortSignal = (signal: AbortSignal) => {
+    mocks.limit(signal)
+    return query
+  }
   query.insert = (rows: unknown) => {
     mocks.insert(rows)
     return query
@@ -33,7 +39,7 @@ vi.mock('@/lib/ai/model', () => ({ failoverReason: mocks.failover }))
 vi.mock('@/lib/ai/training-history', () => ({ readWorkouts: mocks.readWorkouts }))
 vi.mock('@/lib/ai/user-context', () => ({ buildUserContext: mocks.buildUserContext }))
 
-import { COACH_FIRST_WORD_MS, COACH_MESSAGE_MAX_LENGTH, COACH_TURN_MS } from '@/lib/ai/coach-limits'
+import { COACH_FIRST_WORD_MS, COACH_MESSAGE_MAX_LENGTH, COACH_TURN_MS, CONTEXT_WAIT_MS } from '@/lib/ai/coach-limits'
 import { POST } from '../route'
 
 const post = (body: string, signal?: AbortSignal) =>
@@ -123,6 +129,39 @@ it('reads only the data of the signed-in user, whatever the request says', async
   mocks.runAgent.mock.calls[0]![0].readWorkouts(signal)
   expect(mocks.buildUserContext.mock.calls).toEqual([['user-1']])
   expect(mocks.readWorkouts.mock.calls).toEqual([['user-1', signal]])
+})
+
+describe('the conversation so far', () => {
+  const send = async (conversationId?: string) => {
+    mocks.runAgent.mockRejectedValue(new Error('stop here'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await (await post(JSON.stringify({ message: 'And for me?', conversationId }))).text()
+    return mocks.runAgent.mock.calls[0]![0].conversationHistory
+  }
+
+  it('is given to the coach in order, read under a time limit', async () => {
+    const limit = new AbortController().signal
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit)
+    const newestFirst = [
+      { role: 'assistant', content: 'About 120 g.' },
+      { role: 'user', content: 'How much protein?' },
+    ]
+    mocks.messages.mockReturnValue({ data: [...newestFirst], error: null })
+    expect(await send('c1')).toEqual([...newestFirst].reverse())
+    expect(timeout).toHaveBeenCalledWith(CONTEXT_WAIT_MS)
+    expect(mocks.limit).toHaveBeenCalledWith(limit)
+    timeout.mockRestore()
+  })
+
+  it('is unknown, not empty, when it could not be read', async () => {
+    mocks.messages.mockReturnValue({ data: null, error: { message: 'aborted' } })
+    expect(await send('c1')).toBeNull()
+  })
+
+  it('is not read when the conversation starts here', async () => {
+    expect(await send()).toEqual([])
+    expect(mocks.messages).not.toHaveBeenCalled()
+  })
 })
 
 describe('POST /api/ai/chat errors', () => {
@@ -224,6 +263,15 @@ describe('POST /api/ai/chat time limits', () => {
     expect(events(await (await post(ask)).text())).toEqual([
       { type: 'error', code: 'ai_unavailable', message: '' },
     ])
+    expect(mocks.refund).toHaveBeenCalledOnce()
+  })
+
+  it('never shows or saves an empty answer, and gives the action back', async () => {
+    mocks.runAgent.mockRejectedValue(Object.assign(new Error(''), { name: 'EmptyAgentResponseError' }))
+    expect(events(await (await post(ask)).text())).toEqual([
+      { type: 'error', code: 'ai_unavailable', message: '' },
+    ])
+    expect(mocks.insert).not.toHaveBeenCalled()
     expect(mocks.refund).toHaveBeenCalledOnce()
   })
 

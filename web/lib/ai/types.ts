@@ -33,7 +33,7 @@ export type AgentSSEEvent =
       /** Always empty: the client words the error itself, and details stay in the server log. */
       message: string
       /**
-       * `ai_unavailable`: every model was out of quota, unavailable or too slow.
+       * `ai_unavailable`: every model was out of quota, unavailable, too slow or wrote nothing.
        * `timeout`: the whole turn ran out of time.
        * `demo_limit` / `demo_daily_limit`: a guest account's AI allowance, or
        * all guests' allowance for the day, is used up.
