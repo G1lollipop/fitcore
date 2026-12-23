@@ -123,6 +123,34 @@ describe('logging a meal photo', () => {
     expect(saveDietLog.mock.calls[0]![0]).toMatchObject({ food_name: 'Mystery stew', calories: 520 })
   })
 
+  it('stores a meal that waited at the time and on the day of its photo', async () => {
+    parseFoodFromPhoto.mockResolvedValue(read('Mystery stew', 0.4))
+    vi.setSystemTime(new Date('2026-12-23T23:30:20-06:00'))
+    const { user, pick } = open()
+    await pick()
+    await foodName()
+    vi.setSystemTime(new Date('2026-12-24T00:30:00-06:00'))
+    await user.click(save())
+    await waitFor(() => expect(saveDietLog).toHaveBeenCalledTimes(1))
+    const [item, ...when] = saveDietLog.mock.calls[0]!
+    expect(when).toEqual(['2026-12-23', '23:30'])
+    expect(item.logged_at).toMatch(/^2026-12-24T05:30:/)
+  })
+
+  it('keeps the exact time of the photo on the same day, without choosing a day', async () => {
+    parseFoodFromPhoto.mockResolvedValue(read('Mystery stew', 0.4))
+    vi.setSystemTime(new Date('2026-12-23T12:00:20-06:00'))
+    const { user, pick } = open()
+    await pick()
+    await foodName()
+    vi.setSystemTime(new Date('2026-12-23T15:00:00-06:00'))
+    await user.click(save())
+    await waitFor(() => expect(saveDietLog).toHaveBeenCalledTimes(1))
+    const [item, ...when] = saveDietLog.mock.calls[0]!
+    expect(when).toEqual([])
+    expect(item.logged_at).toMatch(/^2026-12-23T18:00:/)
+  })
+
   it('reviews two unsure photos one after the other', async () => {
     parseFoodFromPhoto
       .mockResolvedValueOnce(read('Stew', 0.4))
