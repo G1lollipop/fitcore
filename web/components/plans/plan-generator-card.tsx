@@ -1,7 +1,7 @@
 'use client'
 
 import { Loader2 } from 'lucide-react'
-import { useRef, useState, useTransition } from 'react'
+import { useLayoutEffect, useRef, useState, useTransition, type SyntheticEvent } from 'react'
 import { generateWorkoutPlan } from '@/app/actions/generatePlan'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
@@ -12,6 +12,7 @@ import { isComposing } from '@/lib/utils/composing'
 import { ActionError } from '@/lib/errors'
 import { newId } from '@/lib/utils/new-id'
 import { isUnanswered, settle } from '@/lib/utils/settle'
+import { PlanStarts } from './plan-starts'
 import { isRequestTooLong, RequestTooLong } from './plan-sheet-parts'
 
 interface PlanGeneratorCardProps {
@@ -21,7 +22,14 @@ interface PlanGeneratorCardProps {
   onManual: () => void
   /** Start in the text field, when the user asked for this card. */
   autoFocus?: boolean
+  /** The goal it opens with, when the user picked one: then Generate has the focus. */
+  initialGoal?: string
+  /** Offer goals to start from, as long as nothing else is written. */
+  starts?: boolean
 }
+
+/** So long after picking a goal, a tap is still the end of a double tap. */
+const HOLD_MS = 500
 
 /**
  * AI-first plan builder shown in the home plan section when there is no active
@@ -29,10 +37,17 @@ interface PlanGeneratorCardProps {
  * structured plan (`generateWorkoutPlan`), which also makes it the current
  * plan. The manual editor (`PlanEditor`) is a secondary text link.
  */
-export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGeneratorCardProps) {
+export function PlanGeneratorCard({
+  onGenerated,
+  onManual,
+  autoFocus,
+  initialGoal = '',
+  starts = true,
+}: PlanGeneratorCardProps) {
   const t = useT()
   const { toast } = useToast()
-  const [goal, setGoal] = useState('')
+  const [goal, setGoal] = useState(initialGoal)
+  const generateRef = useRef<HTMLButtonElement>(null)
   const [isPending, startTransition] = useTransition()
   // One id per goal, kept until a plan is made: trying again then finds a plan
   // that was stored after all, instead of asking the AI for a second one. Another
@@ -40,9 +55,35 @@ export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGene
   const idsRef = useRef(new Map<string, string>())
   const tooLong = isRequestTooLong(goal)
 
+  // Picking a goal brings Generate under the finger and gives it the focus. Only a press
+  // of its own may ask the AI: not the second tap, nor the repeats of a held Enter.
+  const heldUntil = useRef(0)
+  const opening = useRef(false)
+  const hold = () => {
+    heldUntil.current = Date.now() + HOLD_MS
+  }
+  const isHeld = () => {
+    if (Date.now() >= heldUntil.current) {
+      opening.current = false
+      return false
+    }
+    // A third tap counts from this one.
+    hold()
+    return true
+  }
+  useLayoutEffect(() => {
+    if (!initialGoal) return
+    opening.current = true
+    hold()
+  }, [initialGoal])
+  const ignore = (e: SyntheticEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
   const submit = () => {
     const goalText = goal.trim()
-    if (!goalText || tooLong || isPending) return
+    if (!goalText || tooLong || isPending || isHeld()) return
     startTransition(async () => {
       const ids = idsRef.current
       const id = ids.get(goalText) ?? newId()
@@ -70,7 +111,15 @@ export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGene
   }
 
   return (
-    <section>
+    <section
+      onKeyDownCapture={(e) => {
+        if (e.key === 'Enter' && e.repeat) ignore(e)
+      }}
+      onClickCapture={(e) => {
+        // The card has just taken the place of the goals: nothing in it was aimed at yet.
+        if (opening.current && (e.target as Element).closest('button') && isHeld()) ignore(e)
+      }}
+    >
       <div className="flex items-center justify-between gap-3">
         <h2
           className={cn(
@@ -95,14 +144,19 @@ export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGene
         </button>
       </div>
 
-      <p className="text-sm text-muted-foreground short-phone:hidden md:text-[15px]">
+      <p
+        className={cn(
+          'text-sm text-muted-foreground short-phone:hidden md:text-[15px]',
+          starts && 'low-phone:hidden'
+        )}
+      >
         {t.plans.ai.subtitle}
       </p>
 
       <div className="mt-2 flex gap-2 md:mt-3">
         <input
           type="text"
-          autoFocus={autoFocus}
+          autoFocus={autoFocus && !initialGoal}
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
           onKeyDown={(e) => {
@@ -116,6 +170,8 @@ export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGene
           className="h-11 min-w-0 flex-1 max-md:scroll-mb-44 rounded-lg border border-input bg-card px-3 text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 disabled:opacity-60 md:text-[15px]"
         />
         <Button
+          ref={generateRef}
+          autoFocus={!!initialGoal}
           onClick={submit}
           disabled={isPending || tooLong || !goal.trim()}
           className="h-11 px-4 font-bold md:h-11"
@@ -124,6 +180,19 @@ export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGene
           {isPending ? t.plans.ai.generating : t.plans.ai.generate}
         </Button>
       </div>
+      {/* Not beside the user's own words: a goal would take their place. */}
+      {starts && (!goal.trim() || t.plans.ai.startGoals.includes(goal)) && (
+        <PlanStarts
+          picked={goal}
+          disabled={isPending}
+          onPick={(picked) => {
+            setGoal(picked)
+            hold()
+            // Once the button can take it.
+            setTimeout(() => generateRef.current?.focus())
+          }}
+        />
+      )}
     </section>
   )
 }

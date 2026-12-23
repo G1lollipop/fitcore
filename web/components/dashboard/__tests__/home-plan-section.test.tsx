@@ -9,11 +9,12 @@ import { useDashboardData } from '@/lib/queries/dashboard'
 import { getTodayDate } from '@/lib/utils/date'
 import { HomePlanSection } from '../home-plan-section'
 
-const { deletePlan, previewWorkoutPlan, confirmWorkoutPlan, updatePlanStructure, getDashboardData, toast } = vi.hoisted(() => ({
+const { deletePlan, previewWorkoutPlan, confirmWorkoutPlan, generateWorkoutPlan, updatePlanStructure, getDashboardData, toast } = vi.hoisted(() => ({
   deletePlan: vi.fn(),
   updatePlanStructure: vi.fn(),
   previewWorkoutPlan: vi.fn(),
   confirmWorkoutPlan: vi.fn(),
+  generateWorkoutPlan: vi.fn(),
   getDashboardData: vi.fn(),
   toast: vi.fn(),
 }))
@@ -23,7 +24,7 @@ vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn(), getWorkout
 vi.mock('@/app/actions/generatePlan', () => ({
   previewWorkoutPlan,
   confirmWorkoutPlan,
-  generateWorkoutPlan: vi.fn(),
+  generateWorkoutPlan,
 }))
 vi.mock('@/app/actions/plans', () => ({
   deletePlan,
@@ -456,5 +457,31 @@ describe('editing the plan by hand', () => {
     await waitFor(() => expect(updatePlanStructure).toHaveBeenCalledTimes(1))
     const saved = updatePlanStructure.mock.calls[0]![1] as PlanStructure
     expect(saved.days[0]!.exercises.map((e) => e.name)).toEqual(['Curl', 'Dip', 'Row'])
+  })
+})
+
+describe('a new user without a plan', () => {
+  it('starts from a goal: it is written into the plan request, and stays when the first food is logged', async () => {
+    const user = userEvent.setup({ delay: null })
+    const section = (quiet: boolean) => (
+      <QueryClientProvider client={new QueryClient()}>
+        <HomePlanSection info={null} quiet={quiet} roomy={quiet} userId="user-1" />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(section(true))
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: en.dashboard.firstStep.plan })).toBeInTheDocument()
+
+    const goal = en.plans.ai.startGoals[1]!
+    await user.click(screen.getByRole('button', { name: goal }))
+    expect(screen.getByRole('textbox')).toHaveValue(goal)
+    // It comes up under the finger, so a double tap must not send it to the AI.
+    const generate = screen.getByRole('button', { name: en.plans.ai.generate })
+    expect(generate).toBeEnabled()
+    await user.click(generate)
+    expect(generateWorkoutPlan).not.toHaveBeenCalled()
+
+    rerender(section(false))
+    expect(screen.getByRole('textbox')).toHaveValue(goal)
   })
 })

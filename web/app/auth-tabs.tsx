@@ -15,19 +15,19 @@ export function AuthTabs({ active }: { active: 'sign-in' | 'sign-up' }) {
       href={href}
       aria-current={active === tab ? 'page' : undefined}
       className={cn(
-        'flex h-full items-center border-b-[3px] text-[15px] font-semibold transition-colors',
+        'flex h-11 items-center rounded-2xl px-4 text-[15px] font-semibold transition-colors max-[359px]:px-3',
         active === tab
-          ? 'border-foreground text-foreground'
-          : 'border-transparent text-muted-foreground hover:text-foreground'
+          ? 'bg-secondary text-foreground'
+          : 'text-muted-foreground hover:text-foreground'
       )}
     >
       {label}
     </Link>
   )
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between border-b border-border md:h-16">
+    <header className="flex h-14 shrink-0 items-center justify-between md:h-16">
       <span className="font-display text-xl font-bold">FitCore</span>
-      <nav className="-mb-px flex h-full gap-6">
+      <nav className="-mr-2 flex gap-1 md:mr-0">
         {link('sign-in', '/sign-in', t.auth.signIn)}
         {link('sign-up', '/sign-up', t.auth.signUp)}
       </nav>
