@@ -35,7 +35,7 @@ import { ToastAction } from '@/components/ui/toast'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
-import { getTodayDate } from '@/lib/utils/date'
+import { getTodayDate, toLocalDateStr } from '@/lib/utils/date'
 import { pageIsFree } from '@/lib/utils/page-free'
 
 /**
@@ -172,7 +172,8 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
   const onToday = activeNav === 'dashboard'
   const handlePhotoSaved = useCallback(
     (log: DietLogItem, photo?: PhotoResult, inSight = true) => {
-      const date = getTodayDate()
+      // An unsure meal can be saved after midnight, for the day of its photo.
+      const date = toLocalDateStr(new Date(log.logged_at))
       if (shownDate === date) applyDietLog(log)
       addPendingFood(date, log)
       handleLogged(date)

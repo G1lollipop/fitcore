@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { fitParts, mealName, mealTotal, readMealParts, type MealPart, type Portion } from '../meal-parts'
+import { NUTRITION_FIELDS } from '@/lib/validation/nutrition-check'
+import {
+  caloriesOf, fitParts, mealName, mealTotal, PORTIONS, readMealParts, type MealPart, type Portion,
+} from '../meal-parts'
 
 const chicken: MealPart = { name: 'Chicken', calories: 285, protein: 43, carbs: 1, fat: 11 }
 const rice: MealPart = { name: 'Rice', calories: 235, protein: 5, carbs: 51, fat: 1 }
@@ -153,6 +156,49 @@ describe('a total typed by hand', () => {
   it('keeps the shares', () => {
     const total = { calories: 760, protein: 23, carbs: 21, fat: 22 }
     expect(fitParts(foods, [1, 1, 1], 1, total)!.map((part) => part.calories)).toEqual([180, 360, 220])
+  })
+  it('gives whole numbers that add up at every amount afterwards, also when typed again', () => {
+    // The same "random" meals every time.
+    let seed = 7
+    const upTo = (max: number) => {
+      seed = (seed * 48271) % 2147483647
+      return seed % (max + 1)
+    }
+    const any = (): Portion => PORTIONS[upTo(PORTIONS.length - 1)]!
+    const wrong: unknown[] = []
+    let fits = 0
+    for (let n = 0; n < 1500; n++) {
+      let parts: MealPart[] = Array.from({ length: 2 + upTo(10) }, (_, i) => ({
+        name: `Food ${i}`, calories: upTo(500), protein: upTo(40), carbs: upTo(60), fat: upTo(30),
+      }))
+      const check = (portions: Portion[], whole: Portion) => {
+        const sum = mealTotal(parts, portions, whole)
+        const shown = parts.map((part, i) => caloriesOf(part, whole * portions[i]!))
+        const right =
+          NUTRITION_FIELDS.every((field) => Number.isInteger(sum[field]) && sum[field] >= 0) &&
+          shown.every((calories) => Number.isInteger(calories) && calories >= 0) &&
+          shown.reduce((a, b) => a + b, 0) === sum.calories
+        if (!right) wrong.push({ n, portions, whole, sum, shown })
+      }
+      for (let typed = 0; typed < 3; typed++) {
+        const portions = parts.map((): Portion => (upTo(5) === 0 ? 0 : any()))
+        const whole = any()
+        const total = { calories: upTo(2500), protein: upTo(150), carbs: upTo(250), fat: upTo(120) }
+        const fitted = fitParts(parts, portions, whole, total)
+        if (!fitted) continue
+        fits++
+        parts = fitted
+        expect(mealTotal(parts, portions, whole)).toEqual(total)
+        check(portions, whole)
+        for (const later of PORTIONS) {
+          check(parts.map(() => 1), later)
+          check(portions, later)
+          check(parts.map((): Portion => (upTo(5) === 0 ? 0 : any())), later)
+        }
+      }
+    }
+    expect(wrong.slice(0, 2)).toEqual([])
+    expect(fits).toBeGreaterThan(3000)
   })
   it('is only known as a whole when no food had any', () => {
     const none = foods.map((food) => ({ ...food, calories: 0, protein: 0, carbs: 0, fat: 0 }))

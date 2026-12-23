@@ -16,6 +16,7 @@ import { useMealPhoto, type NoteSource } from './meal-photo-context';
 import type { DietLogItem } from '@/app/actions/types';
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events';
 import { ActionError } from '@/lib/errors';
+import { formatClock, getTodayDate, toLocalDateStr } from '@/lib/utils/date';
 import { pageIsFree } from '@/lib/utils/page-free';
 import { withoutNote } from '@/lib/utils/photo-note';
 import { isUnanswered, settle } from '@/lib/utils/settle';
@@ -102,6 +103,8 @@ type Photo = {
   file: File;
   /** Object URL. Revoked when the photo is dropped; a stored meal keeps it. */
   previewUrl: string;
+  /** When it was picked: its meal belongs to that time, also if it is saved much later. */
+  takenAt: string;
   note: string;
   source?: NoteSource;
   compressed?: Blob;
@@ -395,7 +398,7 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
       const review: Review = {
         open,
         parsed,
-        log: toDietLogItem(parsed, parsed.logged_at),
+        log: toDietLogItem(parsed, sent.takenAt),
         photo: sent,
         startedAt,
         reviewOpenedAt: performance.now(),
@@ -416,6 +419,7 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
       void processPhoto({
         file,
         previewUrl: URL.createObjectURL(file),
+        takenAt: new Date().toISOString(),
         note: source?.note ?? '',
         source,
       });
@@ -455,10 +459,14 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
     const { parsed, photo, startedAt } = review;
     if (savesUnderway.current.has(review.log.id)) return;
     savesUnderway.current.add(review.log.id);
-    const next: DietLogItem = { ...review.log, logged_at: new Date().toISOString() };
+    const next = review.log;
+    // It may have waited past midnight.
+    const day = toLocalDateStr(new Date(photo.takenAt));
+    const when: [string, string] | [] =
+      day === getTodayDate() ? [] : [day, formatClock(photo.takenAt)];
     changeReview(next.id, { saving: true, error: undefined });
 
-    let result = await settle(saveDietLog(next));
+    let result = await settle(saveDietLog(next, ...when));
     // Refused after a lost answer: the first try was stored, and the meal was changed since.
     if (review.unanswered && !result.success && result.error === ActionError.DB_INSERT_FAILED) {
       const updated = await settle(updateDietLog(next.id, next));

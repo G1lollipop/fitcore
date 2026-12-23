@@ -90,25 +90,31 @@ export function scalePart(part: Nutrition, amount: number): Nutrition {
   }
 }
 
+/** A food's calories, as its row shows them. */
+export const caloriesOf = (part: Nutrition, amount: number) => Math.round(part.calories * amount)
+
 /**
  * The meal's total. `whole` is how much of the meal was eaten, on top of the portion of
  * each part. Calories are the sum of the parts as shown, so the list always adds up;
- * the macros are not shown for each part, and are rounded once.
+ * the macros are not shown for each part, and are rounded once. Always whole numbers, as
+ * the database only takes those: after `fitParts` a part can have a fraction.
  */
 export function mealTotal(
   parts: readonly MealPart[],
   portions: readonly Portion[],
   whole: Portion = 1
 ): Nutrition {
+  // An entry of its own that is not changed is exactly what is stored.
+  const [only] = parts
+  if (only && parts.length === 1 && whole === 1 && (portions[0] ?? 1) === 1) return scalePart(only, 1)
   const total: Nutrition = { calories: 0, protein: 0, carbs: 0, fat: 0 }
   parts.forEach((part, i) => {
     const amount = whole * (portions[i] ?? 1)
-    total.calories += scalePart(part, amount).calories
+    total.calories += caloriesOf(part, amount)
     total.protein += part.protein * amount
     total.carbs += part.carbs * amount
     total.fat += part.fat * amount
   })
-  if (whole === 1 && portions.every((portion) => portion === 1)) return total
   const { calories, protein, carbs, fat } = total
   return { calories, protein: Math.round(protein), carbs: Math.round(carbs), fat: Math.round(fat) }
 }

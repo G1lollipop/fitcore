@@ -214,11 +214,16 @@ beforeEach(() => {
   db.foods = []
   mocks.toast.mockReturnValue({ dismiss: vi.fn() })
   mocks.getDashboardData.mockImplementation(async () => dashboard())
+  // The columns are integers: the database refuses a fraction.
+  const refused = (item: DietLogItem) =>
+    ![item.calories, item.protein, item.carbs, item.fat].every(Number.isInteger)
   mocks.saveDietLog.mockImplementation(async (item: DietLogItem) => {
+    if (refused(item)) return { success: false, error: 'DB_INSERT_FAILED' }
     db.foods = [...db.foods, item]
     return { success: true, data: item }
   })
   mocks.updateDietLog.mockReset().mockImplementation(async (id: string, next: DietLogItem) => {
+    if (refused(next)) return { success: false, error: 'DB_UPDATE_FAILED' }
     if (!db.foods.some((food) => food.id === id)) return { success: false, error: 'ORIGINAL_RECORD_GONE' }
     db.foods = db.foods.map((food) => (food.id === id ? { ...food, ...next } : food))
     return { success: true }
@@ -541,6 +546,29 @@ describe('a meal photo on Today', () => {
     expect(amount(1, 'Chicken and rice')).toHaveAttribute('aria-pressed', 'true')
     await user.click(amount(0.5, 'Chicken and rice'))
     await waitFor(() => expect(db.foods[0]!.calories).toBe(130))
+  })
+
+  it.each([
+    ['stored', 0.9],
+    ['not stored yet', 0.5],
+  ])('can go back to all of it after the calories were typed in at Most or Double: %s', async (_, confidence) => {
+    const user = await logPhoto({ confidence })
+    await findPanel()
+    for (const [portion, typed] of [[0.75, '901'], [2, '1333']] as const) {
+      await user.click(amount(portion, 'Chicken and rice'))
+      await editNumbers(user)
+      const calories = await screen.findByLabelText(en.logForm.edit.calories)
+      await user.clear(calories)
+      await user.type(calories, typed)
+      const store = confidence < 0.75 ? en.amounts.useNumbers : en.logForm.edit.save
+      await user.click(screen.getByRole('button', { name: store }))
+      await waitFor(() => expect(total()).toMatch(`${Number(typed).toLocaleString('en-US')} kcal`))
+      await user.click(amount(1, 'Chicken and rice'))
+      await waitFor(() => expect(total()).not.toMatch(Number(typed).toLocaleString('en-US')))
+    }
+    if (confidence < 0.75) await done(user)
+    await waitFor(() => expect(db.foods).toMatchObject([{ calories: 667 }]))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('keeps its foods when the calories are typed in, each with its share, and Undo too', async () => {
@@ -987,6 +1015,25 @@ describe('a meal photo on Today', () => {
       await stored()
       await waitFor(() => expect(panel()).toBeNull())
       expect(db.foods).toHaveLength(1)
+    })
+
+    it('does not count for the new day when it waited past midnight', async () => {
+      try {
+        vi.setSystemTime('2026-12-23T23:30:00-06:00')
+        const user = await logPhoto({ confidence: 0.5 })
+        await findPanel()
+        vi.setSystemTime('2026-12-24T00:30:00-06:00')
+        mocks.getDashboardData.mockClear().mockResolvedValue(dashboard())
+        act(() => void window.dispatchEvent(new Event('focus')))
+        await waitFor(() => expect(mocks.getDashboardData).toHaveBeenCalled())
+        await save(user)
+        await waitFor(() => expect(db.foods).toHaveLength(1))
+        await waitFor(() => expect(panel()).toBeNull())
+        expect(mocks.saveDietLog).toHaveBeenCalledWith(expect.anything(), '2026-12-23', '23:30')
+        expect(eaten()).toBe('0 eaten')
+      } finally {
+        vi.useRealTimers()
+      }
     })
 
     it('asks before it is thrown away', async () => {
