@@ -1404,12 +1404,17 @@ describe('telling the AI what it really is', () => {
     await waitFor(() => expect(db.foods[0]!.calories).toBe(143 + 68))
   })
 
-  it('keeps the chosen amount when only the food was wrong', async () => {
+  it.each([
+    'soup with half an egg',
+    '是番茄汤，我们都吃了',
+    '旁边还有薯条，吃了一些',
+    'There was also bread, I ate half',
+  ])('keeps the chosen amount when more than an amount was said: %s', async (words) => {
     const user = await logPhoto()
     await findPanel()
     await user.click(amount(0.5, 'Chicken and rice'))
     answer()
-    await say(user, 'soup with half an egg')
+    await say(user, words)
     await waitFor(() => expect(db.foods[0]!.calories).toBe(135))
   })
 
