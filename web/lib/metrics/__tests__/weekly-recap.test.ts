@@ -80,6 +80,14 @@ describe('the sentence', () => {
     expect(gain(pullUps)).toEqual({ name: 'Pull-ups', unit: 'reps', from: 5, to: 10 })
   })
 
+  it('does not take 60 kg typed as the 132.5 lb it reads for a gain, which would hide a real one', () => {
+    const retyped = lift('Press', 'kg', ['2026-12-08', 60], ['2026-12-15', 60.1])
+    const pullUps = lift('Pull-ups', 'reps', ['2026-12-08', 8], ['2026-12-15', 9])
+    expect(gain(retyped)).toBeNull()
+    expect(gain([...retyped, ...pullUps])?.name).toBe('Pull-ups')
+    expect(gain(lift('Press', 'kg', ['2026-12-08', 60], ['2026-12-15', 60.25]))?.to).toBe(60.25)
+  })
+
   describe('says the same about a week from Monday to Sunday', () => {
     const MONDAY = '2026-12-21'
     const SUNDAY = '2026-12-27'

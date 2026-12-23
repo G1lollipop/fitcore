@@ -358,6 +358,7 @@ export const en = {
     weightPlaceholder: 'e.g. 145',
     feet: 'Height, feet',
     inches: 'Height, inches',
+    feetProblems: { feet: 'Use whole feet', inches: 'Keep inches under 12' },
     imperialErrors: {
       HEIGHT_INVALID: `Height must be between ${IMPERIAL_LIMITS.height.min} and ${IMPERIAL_LIMITS.height.max}`,
       WEIGHT_INVALID: `Weight must be between ${IMPERIAL_LIMITS.weight.min} and ${IMPERIAL_LIMITS.weight.max} lb`,

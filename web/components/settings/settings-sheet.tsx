@@ -463,15 +463,13 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                       label={t.units.body}
                       options={BODY_UNITS.map((value) => ({ value, label: t.units.bodyOptions[value] }))}
                       value={units.body}
-                      onChange={(bodyUnits) => bodyUnits !== units.body && void switchTo({ bodyUnits })}
+                      onChange={(bodyUnits) => void switchTo({ bodyUnits })}
                     />
                     <ChoiceRow
                       label={t.units.gym}
                       options={GYM_UNITS.map((value) => ({ value, label: value }))}
                       value={gymUnitOf(units)}
-                      onChange={(gymUnit) =>
-                        gymUnit !== gymUnitOf(units) && void switchTo({ gymUnit })
-                      }
+                      onChange={(gymUnit) => void switchTo({ gymUnit })}
                     />
                   </div>
                 </section>

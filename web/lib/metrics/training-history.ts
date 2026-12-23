@@ -1,4 +1,4 @@
-import { liftedIn, type GymUnit } from '@/lib/units'
+import { isHeavier, liftedIn, type GymUnit } from '@/lib/units'
 
 /** One set as it was lifted. `null`: not entered (no weight usually means bodyweight). */
 export interface SetValues {
@@ -100,7 +100,7 @@ export function buildExerciseHistory(
  * than ever, or more reps than ever at a weight used before, unless a heavier set
  * already had as many. Bodyweight sets compare only with each other, because a
  * missing weight may also be one that was not entered. With nothing to compare
- * to there is no best.
+ * to there is no best. A weight that only differs by its rounding to lb is the same.
  */
 export function isBestYet(set: SetValues, before: SetValues[]): boolean {
   if (!set.reps) return false
@@ -113,10 +113,12 @@ export function isBestYet(set: SetValues, before: SetValues[]): boolean {
   if (comparable.length === 0) return false
 
   const load = weight ?? 0
-  if (comparable.some((other) => (other.weight ?? 0) >= load && other.reps >= reps)) return false
+  if (comparable.some((other) => !isHeavier(load, other.weight ?? 0) && other.reps >= reps)) return false
   return (
-    comparable.every((other) => (other.weight ?? 0) < load) ||
-    comparable.some((other) => (other.weight ?? 0) === load)
+    comparable.every((other) => isHeavier(load, other.weight ?? 0)) ||
+    comparable.some(
+      ({ weight: other }) => !isHeavier(load, other ?? 0) && !isHeavier(other ?? 0, load)
+    )
   )
 }
 

@@ -142,6 +142,15 @@ describe('SetLogger in pounds', () => {
     expect(onLogSet).toHaveBeenCalledWith(2, 60, 8)
   })
 
+  it('names the plan only when last time was another weight', () => {
+    inLb({ lastTime: { weightKg: 60, reps: 8 } })
+    expect(screen.getByText('Set 1 of 3, aim for 8')).toBeInTheDocument()
+    cleanup()
+    const { field } = inLb({ lastTime: { weightKg: 70, reps: 8 } })
+    expect(field()).toHaveValue(154.5)
+    expect(screen.getByText('Set 1 of 3, aim for 8 at 130lb')).toBeInTheDocument()
+  })
+
   it('stores a typed 135 lb in kilos and lists it as 135 lb', () => {
     const { onLogSet, field, submit } = inLb()
     fireEvent.change(field(), { target: { value: '135' } })

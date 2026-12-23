@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '@/lib/i18n/dictionaries/en'
+import type { UnitChange } from '@/lib/metrics/daily-targets'
 import { SettingsSheet } from '../settings-sheet'
 
 const mocks = vi.hoisted(() => ({ push: vi.fn(), update: vi.fn(), toast: vi.fn(), read: vi.fn(), refresh: vi.fn(), units: vi.fn() }))
@@ -342,16 +343,86 @@ describe('The units', () => {
     expect(field(text.weight)).toHaveValue(80)
   })
 
-  it('store a second switch made while the first is still being saved', async () => {
-    let answer = (_: { success: boolean }) => {}
-    mocks.units.mockReturnValueOnce(new Promise((done) => (answer = done)))
+  /** A database that answers each save only when told to. */
+  const slowSaves = () => {
+    const stored: UnitChange = {}
+    const answers: (() => void)[] = []
+    mocks.units.mockImplementation(
+      (change: UnitChange) =>
+        new Promise((done) =>
+          answers.push(() => {
+            Object.assign(stored, change)
+            done({ success: true })
+          })
+        )
+    )
+    const answerNext = async () => {
+      await waitFor(() => expect(answers).not.toHaveLength(0))
+      await act(async () => answers.shift()!())
+    }
+    return { stored, answerNext }
+  }
+
+  it('show every tap at once and store them in order, so that the last one wins', async () => {
+    const { stored, answerNext } = slowSaves()
+    const { tap } = await open()
+    const { imperial, metric } = units.bodyOptions
+    for (const name of [imperial, metric, imperial]) {
+      await tap(name)
+      expect(pressed(name)).toBe('true')
+    }
+    expect(mocks.units).toHaveBeenCalledTimes(1)
+    for (let i = 0; i < 3; i++) {
+      await answerNext()
+      expect(pressed(imperial)).toBe('true')
+    }
+    expect(stored).toEqual({ bodyUnits: 'imperial' })
+    expect(mocks.units).toHaveBeenCalledTimes(3)
+  })
+
+  it('show body and gym at once when both are switched quickly', async () => {
+    const { stored, answerNext } = slowSaves()
     const { tap } = await open()
     await tap(units.bodyOptions.imperial)
     await tap('kg')
-    expect(mocks.units).toHaveBeenCalledTimes(1)
-    answer({ success: true })
-    await waitFor(() => expect(mocks.units).toHaveBeenLastCalledWith({ gymUnit: 'kg' }))
-    await waitFor(() => expect(pressed('kg')).toBe('true'))
-    expect(pressed(units.bodyOptions.imperial)).toBe('true')
+    expect([pressed(units.bodyOptions.imperial), pressed('kg')]).toEqual(['true', 'true'])
+    await answerNext()
+    await answerNext()
+    expect([pressed(units.bodyOptions.imperial), pressed('kg')]).toEqual(['true', 'true'])
+    expect(stored).toEqual({ bodyUnits: 'imperial', gymUnit: 'kg' })
+  })
+
+  it('go back to what is stored when one of two is not, and read it again', async () => {
+    const { tap } = await open()
+    mocks.units.mockResolvedValueOnce({ success: false, error: 'SAVE_FAILED' })
+    let reread = (_: unknown) => {}
+    mocks.read.mockReturnValueOnce(new Promise((done) => (reread = done)))
+    await tap(units.bodyOptions.imperial)
+    await tap('kg')
+    await waitFor(() => expect(pressed(units.bodyOptions.metric)).toBe('true'))
+    expect(pressed('kg')).toBe('true')
+    expect(mocks.toast).toHaveBeenCalledTimes(1)
+    // The failed one was stored all the same: what the server has wins.
+    expect(mocks.read).toHaveBeenCalledTimes(2)
+    await act(async () => reread({ weight: 80, preferences: { bodyUnits: 'imperial', gymUnit: 'kg' } }))
+    await waitFor(() => expect(pressed(units.bodyOptions.imperial)).toBe('true'))
+  })
+
+  it('take half inches as they are typed, and refuse twelve', async () => {
+    const { tap } = await open()
+    await tap(units.bodyOptions.imperial)
+    const user = userEvent.setup({ delay: null })
+    const typeInches = async (keys: string) => {
+      await user.clear(field(units.inches))
+      await user.type(field(units.inches), keys)
+    }
+    await typeInches('15')
+    expect(screen.getByRole('alert')).toHaveTextContent(units.feetProblems.inches)
+    expect(field(units.inches)).toBeInvalid()
+    await typeInches('1.5')
+    expect(field(units.inches)).toHaveValue('1.5')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await tap(text.save)
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ height: 156, weight: 80 }))
   })
 })

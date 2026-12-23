@@ -204,7 +204,11 @@ export function SetLogger({
   const reps = repsLabel(targetRepsMin, targetRepsMax)
   // The plan's own weight is still worth seeing when last time's takes its place.
   const planWeight =
-    !last && planned !== null && LIFTED.show(firstWeight!, gym) !== LIFTED.show(planned, gym)
+    !last &&
+    planned !== null &&
+    // The same kilos can read 132.5 lb as lifted and 130 lb as planned.
+    firstWeight !== targetWeight &&
+    LIFTED.show(firstWeight!, gym) !== LIFTED.show(planned, gym)
       ? t.trainingHistory.planWeight(LIFTED.show(planned, gym), gym)
       : null
 

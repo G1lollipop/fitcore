@@ -129,7 +129,7 @@ function ChoiceList<T extends string>({
             type="button"
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
-            className="flex min-h-14 w-full items-center justify-between gap-3 border-t border-border py-2 text-left transition-colors hover:bg-secondary/60"
+            className="flex min-h-14 w-full items-center justify-between gap-3 border-t border-border py-2 short-phone:py-1.5 text-left transition-colors hover:bg-secondary/60"
           >
             <span>
               <span className={cn("block text-base", selected && "font-extrabold")}>{option.label}</span>
@@ -508,7 +508,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                 }
               />
             </div>
-            <div className="mt-6 short-phone:mt-4">
+            <div className="mt-6 short-phone:mt-3">
               <p aria-hidden className="pb-1.5 text-sm text-muted-foreground">
                 {text.activityTitle}
               </p>
@@ -601,7 +601,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
         )}
 
         {error && (
-          <p role="alert" className="mt-4 text-[15px] font-medium text-destructive">
+          <p role="alert" className="mt-4 short-phone:mt-2 text-[15px] font-medium text-destructive">
             {error}
           </p>
         )}

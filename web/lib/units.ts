@@ -35,6 +35,15 @@ const decimals = (value: number, digits: number) => Number(value.toFixed(digits)
  */
 const kgFromLb = (lb: number) => decimals(lb * KG_PER_LB, 2)
 
+/**
+ * Half of the 0.5 lb a lifted weight is shown to: typing 60 kg in as the 132.5 lb
+ * it reads gives 60.1 kg. Well below the smallest plates, 0.25 kg.
+ */
+const SAME_LOAD_KG = 0.12
+
+/** Whether `kg` is more than `other`, and not just the same weight typed in lb. */
+export const isHeavier = (kg: number, other: number) => kg - other > SAME_LOAD_KG
+
 /** The pounds a weight was typed in (at most two decimals), or `null` if it was not. */
 function typedLb(kg: number): number | null {
   const lb = kg / KG_PER_LB
@@ -100,6 +109,7 @@ export const HEIGHT: Kind<BodyUnits> = {
   },
   read: (text, unit) => {
     if (unit === 'metric') return toNumber(text)
+    if (feetProblem(text)) return null
     const [feet, inches] = splitFeet(text)
     const whole = toNumber(feet)
     // To a whole cm, which always reads as the same inches again.
@@ -112,6 +122,16 @@ export const HEIGHT: Kind<BodyUnits> = {
 export function splitFeet(text: string): [feet: string, inches: string] {
   const [feet = '', inches = ''] = text.split("'")
   return [feet, inches]
+}
+
+/**
+ * What makes typed feet and inches unusable. 5.11 ft would be 5 ft 1 in, and
+ * 5 ft 15 in is more likely a slip than 6 ft 3 in, so neither is guessed at.
+ */
+export function feetProblem(text: string): 'feet' | 'inches' | null {
+  const [feet, inches] = splitFeet(text)
+  if (feet.includes('.')) return 'feet'
+  return Number(inches) >= 12 ? 'inches' : null
 }
 
 export const joinFeet = (feet: string, inches: string) =>
@@ -180,11 +200,12 @@ export function imperialLimits({ height, weight }: { height: Limits; weight: Lim
 }
 
 const US_TIME_ZONE =
-  /^(US\/.+|Navajo|America\/(New_York|Detroit|Chicago|Menominee|Denver|Boise|Shiprock|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak|Atka|Louisville|Indianapolis|Fort_Wayne|Knox_IN|(Kentucky|Indiana|North_Dakota)\/.+)|Pacific\/Honolulu)$/
+  /^(US\/(?!Samoa$).+|(EST5EDT|CST6CDT|MST7MDT|PST8PDT)|Navajo|America\/(New_York|Detroit|Chicago|Menominee|Denver|Boise|Shiprock|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak|Atka|Louisville|Indianapolis|Fort_Wayne|Knox_IN|(Kentucky|Indiana|North_Dakota)\/.+)|Pacific\/Honolulu)$/
 
 /**
  * What a new user starts with. The time zone says where the device is; its
- * language does not, since `en-US` is set on devices all over the world.
+ * language does not, since `en-US` is set on devices all over the world. The 50
+ * states and Washington, D.C.; the territories start in metric.
  */
 export function deviceBodyUnits(
   timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone

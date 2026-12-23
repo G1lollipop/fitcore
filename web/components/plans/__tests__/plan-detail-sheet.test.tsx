@@ -20,6 +20,7 @@ vi.mock('@/hooks/use-toast', () => ({
   useToast: () => ({ toast: mocks.toast, toasts: [], dismiss: vi.fn() }),
 }))
 
+import { UnitsProvider } from '@/components/units/units-context'
 import { PlanDetailSheet, type DetailPlan } from '../plan-detail-sheet'
 
 function createDataTransfer() {
@@ -404,4 +405,23 @@ describe('reviewing an adjustment', () => {
     await user.keyboard('{Enter}')
     expect(mocks.previewWorkoutPlan).not.toHaveBeenCalled()
   })
+})
+
+it('shows and takes planned weights in the gym unit, and saves the untouched ones as stored', async () => {
+  const user = userEvent.setup({ delay: null })
+  render(
+    <UnitsProvider choice={{ body: 'imperial', gym: null }}>
+      <PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} />
+    </UnitsProvider>
+  )
+  await user.click(screen.getByRole('button', { name: en.plans.detail.editDayAria('Upper') }))
+  const [bench, row] = screen.getAllByLabelText('lb')
+  expect(bench).toHaveValue(130)
+  await user.clear(row!)
+  await user.type(row!, '100')
+  await user.click(screen.getByRole('button', { name: en.plans.detail.save }))
+  await waitFor(() => expect(mocks.updatePlanStructure).toHaveBeenCalledTimes(1))
+  const [benchSaved, rowSaved] = mocks.updatePlanStructure.mock.calls[0]![1].days[0].exercises
+  expect(benchSaved.weight).toBe(60)
+  expect(rowSaved.weight).toBeCloseTo(45.359237, 9)
 })

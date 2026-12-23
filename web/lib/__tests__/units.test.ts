@@ -145,6 +145,15 @@ describe('a field', () => {
     expect(HEIGHT.read("'11", 'imperial')).toBeNull()
     expect(HEIGHT.read('', 'imperial')).toBeNull()
   })
+
+  it('takes parts of an inch, and refuses 12 inches and parts of a foot', () => {
+    expect(["5'1.5", "5'2.5", "5'0.5", "5'11.9", "5'1."].map((text) => HEIGHT.read(text, 'imperial'))).toEqual([
+      156, 159, 154, 183, 155,
+    ])
+    expect(["5'12", "5'15", "5.11'", "5.5'6"].map((text) => HEIGHT.read(text, 'imperial'))).toEqual([
+      null, null, null, null,
+    ])
+  })
 })
 
 describe('the units chosen', () => {
@@ -172,6 +181,14 @@ describe('the units chosen', () => {
     ['America/New_York', 'imperial'],
     ['America/Indiana/Knox', 'imperial'],
     ['Pacific/Honolulu', 'imperial'],
+    ['EST5EDT', 'imperial'],
+    ['CST6CDT', 'imperial'],
+    ['MST7MDT', 'imperial'],
+    ['PST8PDT', 'imperial'],
+    ['US/Eastern', 'imperial'],
+    ['US/Samoa', 'metric'],
+    ['America/Puerto_Rico', 'metric'],
+    ['Pacific/Guam', 'metric'],
     ['America/Toronto', 'metric'],
     ['America/Mexico_City', 'metric'],
     ['Europe/London', 'metric'],
@@ -208,9 +225,20 @@ describe('history', () => {
     workout_set_logs: [{ exercise_name: 'Squat', set_number: 1, weight_kg, reps: 5 }],
   })
 
-  it('compares what is stored: 60 and 60.1 kg both read 132.5 lb', () => {
+  it('takes a shown weight typed in again for the same one, at every weight', () => {
+    const typedAgain = (kg: number) => LIFTED.read(LIFTED.show(kg, 'lb'), 'lb')!
+    expect(typedAgain(60)).toBe(60.1)
+    const best = (from: number, to: number, reps = 8) =>
+      isBestYet({ weightKg: to, reps }, [{ weightKg: from, reps: 8 }])
+    const kilos = range(1, 500, 0.25)
+    expect(wrong(kilos, (kg) => !best(kg, typedAgain(kg)) && !best(typedAgain(kg), kg))).toEqual([])
+    // One rep more at that weight counts, and so does the smallest real step.
+    expect(wrong(kilos, (kg) => best(kg, typedAgain(kg), 9) && best(typedAgain(kg), kg, 9))).toEqual([])
+    expect(wrong(kilos, (kg) => best(kg, kg + 0.25))).toEqual([])
+  })
+
+  it('draws what is stored: 60 and 60.1 kg both read 132.5 lb', () => {
     expect([60, 60.1].map((kg) => liftedIn(kg, 'lb'))).toEqual([132.5, 132.5])
-    expect(isBestYet({ weightKg: 60.1, reps: 5 }, [{ weightKg: 60, reps: 5 }])).toBe(true)
     const [line] = buildStrength([workout('2026-12-01', 60), workout('2026-12-08', 60.1)])
     expect(line!.points.map(({ value }) => value)).toEqual([60, 60.1])
   })

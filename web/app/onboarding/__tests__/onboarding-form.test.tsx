@@ -348,6 +348,39 @@ describe('units', () => {
     expect(savedWith()).toEqual({ custom: false, bodyUnits: 'imperial' })
   })
 
+  it.each([
+    ['1.5', 156],
+    ['2.5', 159],
+    ['0.5', 154],
+    ['1,5', 156],
+  ])('store 5 ft %s in, typed key by key, as %i cm', async (inches, height) => {
+    deviceIn('America/Chicago')
+    const user = open()
+    await toBody(user)
+    await user.type(field(units.feet), '5')
+    await user.type(field(units.inches), inches)
+    await user.type(field(units.weightLabel), '172')
+    await user.click(option(text.activities.light.label))
+    await user.click(button(text.next))
+    await user.click(button(text.startJourney))
+    expect(mocks.save.mock.calls[0]![0]).toMatchObject({ height })
+  })
+
+  it.each([
+    ['5', '12', units.feetProblems.inches],
+    ['5.11', '', units.feetProblems.feet],
+  ])('refuse %s ft %s in and say why', async (feet, inches, message) => {
+    deviceIn('America/Chicago')
+    const user = open()
+    await toBody(user)
+    await user.type(field(units.feet), feet)
+    if (inches) await user.type(field(units.inches), inches)
+    await user.type(field(units.weightLabel), '172')
+    await user.click(option(text.activities.light.label))
+    expect(screen.getByRole('alert')).toHaveTextContent(message)
+    expect(button(text.next)).toBeDisabled()
+  })
+
   it('stay metric for US English outside the US', async () => {
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US')
     const user = open()

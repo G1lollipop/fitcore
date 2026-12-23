@@ -3,7 +3,7 @@
 import type { Dictionary } from '@/lib/i18n'
 import { buildStrength, shownAmount, STRENGTH_DAYS, type StrengthLine } from '@/lib/metrics/strength'
 import type { StoredWorkout } from '@/lib/metrics/training-history'
-import type { GymUnit } from '@/lib/units'
+import { isHeavier, type GymUnit } from '@/lib/units'
 import { addDays, weekdayIndex } from '@/lib/utils/date'
 
 export interface StrengthGain {
@@ -34,14 +34,15 @@ export function lastWeekOf(today: string): { start: string; end: string } {
 /**
  * The exercise that improved most that week: its best against the best of every
  * earlier day in `lines`, so a return from a light day is not called progress.
- * A weight goes before reps. A week without a gain has none; a drop is never named.
+ * A weight goes before reps, and one that only differs by its rounding to lb is no gain. A week without a gain has none; a drop is never named.
  */
 function biggestGain(lines: StrengthLine[], start: string): StrengthGain | null {
   const gains = lines.flatMap(({ name, unit, points }) => {
     const best = (some: typeof points) => Math.max(0, ...some.map((point) => point.value))
     const from = best(points.filter((point) => point.date < start))
     const to = best(points.filter((point) => point.date >= start))
-    return from > 0 && to > from ? [{ name, unit, from, to }] : []
+    const more = unit === 'kg' ? isHeavier(to, from) : to > from
+    return from > 0 && more ? [{ name, unit, from, to }] : []
   })
   gains.sort(
     (a, b) => Number(a.unit === 'reps') - Number(b.unit === 'reps') || b.to / b.from - a.to / a.from
