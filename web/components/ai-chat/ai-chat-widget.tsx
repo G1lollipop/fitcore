@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react'
 import { ChatWindow } from './chat-window'
 import { useChatStream } from './hooks/use-chat-stream'
 import { useConversations } from './hooks/use-conversations'
-import { useWakeResearch } from './hooks/use-wake-research'
 import { useCoach } from './coach-context'
 
 interface AIChatWidgetProps {
@@ -30,7 +29,6 @@ export function AIChatWidget({ userId }: AIChatWidgetProps) {
   // coach (and queue a prompt).
   const { isOpen, close, consumePrompt } = useCoach()
   const [input, setInput] = useState('')
-  useWakeResearch(isOpen)
 
   const conv = useConversations(userId, isOpen)
   const { isTyping, sendMessage, stop, retry } = useChatStream({

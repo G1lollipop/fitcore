@@ -1,7 +1,13 @@
 import { RESEARCH_WAIT_MS } from "@/lib/ai/coach-limits"
+import { EMBEDDING_DIM, loadResearchIndex, searchIndex } from "@/lib/ai/research-index"
+import { adaptiveK } from "@/lib/ai/retrieval-k"
 import type { Citation } from "@/lib/ai/types"
 
 const DEFAULT_RAG_SERVICE_URL = "http://127.0.0.1:8000"
+/** Must be the model the index was built with. */
+const EMBEDDING_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent"
+/** Length of the text shown to the user. */
+const SNIPPET_CHARS = 180
 
 function getRagServiceUrl(): string {
   return process.env.RAG_SERVICE_URL || DEFAULT_RAG_SERVICE_URL
@@ -36,8 +42,58 @@ export interface RagPassage {
   citation: Citation
 }
 
+/** Only the search query leaves the app, to Google's embedding model. */
+async function embedQuery(query: string, signal: AbortSignal): Promise<number[]> {
+  const response = await fetch(EMBEDDING_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GOOGLE_AI_STUDIO_API_KEY ?? "" },
+    body: JSON.stringify({
+      content: { parts: [{ text: query }] },
+      taskType: "RETRIEVAL_QUERY",
+      outputDimensionality: EMBEDDING_DIM,
+    }),
+    signal,
+    cache: "no-store",
+  })
+  if (!response.ok) throw new Error(`Query embedding error (${response.status}): ${await response.text()}`)
+  const data = (await response.json()) as { embedding?: { values?: number[] } }
+  return data.embedding?.values ?? []
+}
+
+/** Searches the index shipped with the app. */
+async function searchBuiltIn(query: string, topK: number, signal: AbortSignal): Promise<RagRetrieveChunk[]> {
+  const [index, vector] = await Promise.all([loadResearchIndex(), embedQuery(query, signal)])
+  const k = topK >= 1 && topK <= 20 ? topK : adaptiveK(query)
+  return searchIndex(index, query, vector, k).map(({ id, source, text, score }) => ({
+    id,
+    title: source,
+    source,
+    snippet: text.trim().split(/\s+/).join(" ").slice(0, SNIPPET_CHARS),
+    content: text,
+    score,
+  }))
+}
+
+/** Asks the Python service in `rag/`. */
+async function searchService(query: string, topK: number, signal: AbortSignal): Promise<RagRetrieveChunk[]> {
+  const response = await fetch(`${getRagServiceUrl()}/v1/retrieve`, {
+    method: "POST",
+    headers: buildRagHeaders(),
+    body: JSON.stringify({ query, topK }),
+    signal,
+    cache: "no-store",
+  })
+  if (!response.ok) {
+    const errorText = await response.text()
+    throw new Error(`RAG retrieve error (${response.status}): ${errorText}`)
+  }
+  const data = (await response.json()) as { chunks?: RagRetrieveChunk[] }
+  return data.chunks ?? []
+}
+
 /**
- * Pure retrieval: vector recall + reranking only, no LLM call — for use by Agent tools.
+ * Pure retrieval: nearest vectors and word search, no LLM call — for use by Agent tools.
+ * Searches the index in the app, or the RAG service with `RESEARCH_BACKEND=service`.
  * Sends the search query and nothing else about the user. Passages with no text are left out.
  * Fails after `RESEARCH_WAIT_MS`, or as soon as `signal` is aborted.
  */
@@ -53,23 +109,13 @@ export async function chatWithRagRetrieve(
   if (signal?.aborted) cancel()
   signal?.addEventListener("abort", cancel, { once: true })
   const timeoutId = setTimeout(
-    () => controller.abort(new Error(`No answer from the RAG service within ${RESEARCH_WAIT_MS} ms`)),
+    () => controller.abort(new Error(`No answer from the research search within ${RESEARCH_WAIT_MS} ms`)),
     RESEARCH_WAIT_MS
   )
   try {
-    const response = await fetch(`${getRagServiceUrl()}/v1/retrieve`, {
-      method: "POST",
-      headers: buildRagHeaders(),
-      body: JSON.stringify({ query: payload.query, topK: payload.topK ?? 0 }),
-      signal: controller.signal,
-      cache: "no-store",
-    })
-    if (!response.ok) {
-      const errorText = await response.text()
-      throw new Error(`RAG retrieve error (${response.status}): ${errorText}`)
-    }
-    const data = (await response.json()) as { chunks?: RagRetrieveChunk[] }
-    return (data.chunks ?? [])
+    const search = process.env.RESEARCH_BACKEND === "service" ? searchService : searchBuiltIn
+    const chunks = await search(payload.query, payload.topK ?? 0, controller.signal)
+    return chunks
       .map((c) => ({
         text: c.content?.trim() || c.snippet?.trim() || "",
         citation: {
@@ -84,25 +130,5 @@ export async function chatWithRagRetrieve(
   } finally {
     clearTimeout(timeoutId)
     signal?.removeEventListener("abort", cancel)
-  }
-}
-
-/** Long enough for the request to reach the host, which starts the service whether or not we wait. */
-const WAKE_WAIT_MS = 5_000
-
-/**
- * Wakes the RAG service, whose free host puts it to sleep when idle, so that it
- * is ready by the time a question needs it. Asks the public health check, which
- * calls no model, and sends no key. Never fails: a sleeping service does not
- * answer in time, and that is expected.
- */
-export async function wakeRagService(): Promise<void> {
-  try {
-    await fetch(`${getRagServiceUrl()}/v1/health`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(WAKE_WAIT_MS),
-    })
-  } catch {
-    // Still starting, or not reachable: the next search finds out.
   }
 }

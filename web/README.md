@@ -18,13 +18,13 @@ flowchart LR
     Actions --> Photo["Meal photo action · Gemini vision"]
     Chat --> Context["Personal context · Supabase"]
     Chat --> Agent["Read-only coach agent"]
-    Agent --> Retrieve["RAG service · /v1/retrieve"]
+    Agent --> Retrieve["Research index · research-index/"]
     Retrieve --> KB[("Chroma or Supabase pgvector")]
 ```
 
 The sign-in form connects to Supabase Auth in the browser. Business data reads and writes go through server actions, which resolve the signed-in user on the server. The meal-photo action parses food photos. It is separate from Quick Log, which accepts natural-language food and workout entries.
 
-The coach can read personal context and retrieve evidence. It cannot write logs or plans. The standalone Knowledge tab has been retired. The current frontend calls only the RAG service's `/v1/retrieve` endpoint. The service's `/v1/chat` and `/v1/chat/stream` endpoints are not used by the current frontend.
+The coach can read personal context and retrieve evidence. It cannot write logs or plans. The standalone Knowledge tab has been retired. Research is searched [inside the app](../docs/research-index.md); with `RESEARCH_BACKEND=service` the frontend calls the RAG service's `/v1/retrieve` endpoint instead. The service's `/v1/chat` and `/v1/chat/stream` endpoints are not used by the current frontend.
 
 ## Nutrition pipeline
 
@@ -32,7 +32,7 @@ Quick Log runs entirely on Gemini. One request structures the input and estimate
 
 ## Local development
 
-Requires Node.js 24 (see [`.nvmrc`](../.nvmrc)) and npm. Copy `.env.local.example` to `.env.local` and configure Supabase, Gemini, and `RAG_SERVICE_URL` before starting. `NEXT_PUBLIC_SUPABASE_ANON_KEY` holds the public Supabase publishable key (`sb_publishable_...`). `SUPABASE_SERVICE_ROLE_KEY`, which holds the secret key (`sb_secret_...`), and optional `RAG_API_KEY` are server-only values. If RAG authentication is enabled, the web server and RAG service must use the same `RAG_API_KEY`. Never expose either secret to the browser.
+Requires Node.js 24 (see [`.nvmrc`](../.nvmrc)) and npm. Copy `.env.local.example` to `.env.local` and configure Supabase and Gemini before starting. `NEXT_PUBLIC_SUPABASE_ANON_KEY` holds the public Supabase publishable key (`sb_publishable_...`). `SUPABASE_SERVICE_ROLE_KEY`, which holds the secret key (`sb_secret_...`), and optional `RAG_API_KEY` are server-only values. If RAG authentication is enabled, the web server and RAG service must use the same `RAG_API_KEY`. Never expose either secret to the browser.
 
 ```sh
 cd web
@@ -57,7 +57,7 @@ npm run eval:quicklog -- --subset
 Quick Log needs only Gemini credentials. The former `NUTRITION_*` and `QUICK_LOG_QWEN_BUDGET_MS` settings are ignored. The standalone walkthrough always uses fixed v1 examples.
 
 - The frontend deploys from the `web/` root directory on Vercel. The RAG service deploys independently from `rag/`. See the [development guide](../DEVELOPMENT.md).
-- The web RAG client has a fixed **30-second** request timeout. If `RAG_API_KEY` is enabled, configure the same value on the Next.js server and RAG server.
+- A research search is given up after **8 seconds**. If `RAG_API_KEY` is enabled, configure the same value on the Next.js server and RAG server.
 - Supabase migrations are incremental operational changes. An empty database is not a supported way to replay the migration history into a production-equivalent project. Do not replay migration history against a deployed database. Follow [Supabase operations](../docs/supabase-operations.md).
 
 ## Guides
