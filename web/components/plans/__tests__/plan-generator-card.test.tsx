@@ -51,6 +51,8 @@ describe('PlanGeneratorCard', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive', title })))
     await user.click(submit())
     await waitFor(() => expect(goal()).toHaveValue(''))
+    // The field opens again a moment after it is emptied.
+    await waitFor(() => expect(goal()).toBeEnabled())
     await user.type(goal(), 'get fast')
     await user.click(submit())
     await waitFor(() => expect(generate).toHaveBeenCalledTimes(3))
@@ -77,6 +79,28 @@ describe('PlanGeneratorCard', () => {
     expect(second.id).not.toBe(first.id)
     expect(second.replaces).toEqual([first.id])
     expect(third).toEqual({ goalText: 'get strong', id: first.id, replaces: [second.id] })
+  })
+
+  it('writes a goal that is tapped into the request, and asks the AI only on Generate', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<PlanGeneratorCard onGenerated={onGenerated} onManual={vi.fn()} />)
+    const [first, second] = text.startGoals
+    await user.click(screen.getByRole('button', { name: first }))
+    expect(goal()).toHaveValue(first)
+    await waitFor(() => expect(submit()).toHaveFocus())
+    await user.click(screen.getByRole('button', { name: second }))
+    expect(goal()).toHaveValue(second)
+    expect(generate).not.toHaveBeenCalled()
+    await user.type(goal(), ', dumbbells')
+    await user.click(submit())
+    expect(generate).toHaveBeenCalledWith(expect.objectContaining({ goalText: `${second}, dumbbells` }))
+  })
+
+  it('opens with the goal picked before it, ready to generate', () => {
+    render(<PlanGeneratorCard autoFocus initialGoal="Run far" onGenerated={onGenerated} onManual={vi.fn()} />)
+    expect(goal()).toHaveValue('Run far')
+    expect(submit()).toHaveFocus()
+    expect(generate).not.toHaveBeenCalled()
   })
 
   it('says how much too long a goal is instead of sending it', async () => {

@@ -458,3 +458,25 @@ describe('editing the plan by hand', () => {
     expect(saved.days[0]!.exercises.map((e) => e.name)).toEqual(['Curl', 'Dip', 'Row'])
   })
 })
+
+describe('a new user without a plan', () => {
+  it('starts from a goal: it is written into the plan request, and stays when the first food is logged', async () => {
+    const user = userEvent.setup({ delay: null })
+    const section = (quiet: boolean) => (
+      <QueryClientProvider client={new QueryClient()}>
+        <HomePlanSection info={null} quiet={quiet} roomy={quiet} userId="user-1" />
+      </QueryClientProvider>
+    )
+    const { rerender } = render(section(true))
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: en.dashboard.firstStep.plan })).toBeInTheDocument()
+
+    const goal = en.plans.ai.startGoals[1]!
+    await user.click(screen.getByRole('button', { name: goal }))
+    expect(screen.getByRole('textbox')).toHaveValue(goal)
+    expect(screen.getByRole('button', { name: en.plans.ai.generate })).toBeEnabled()
+
+    rerender(section(false))
+    expect(screen.getByRole('textbox')).toHaveValue(goal)
+  })
+})

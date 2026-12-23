@@ -277,7 +277,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-md">
-        <SheetHeader className="border-b border-border px-5 py-4">
+        <SheetHeader className="px-5 pt-4 pb-2">
           <SheetTitle className="font-display text-2xl leading-tight font-bold">
             {t.settings.title}
           </SheetTitle>
@@ -292,10 +292,10 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
           </SheetBody>
         ) : (
           <>
-            <SheetBody className="px-5 pt-5 pb-6">
+            <SheetBody className="px-5 pt-4 pb-6">
               {/* ── Profile ── */}
               <section className="space-y-4">
-                <h3 className="text-lg font-bold">{t.settings.profileTitle}</h3>
+                <h3 className="font-display text-xl leading-tight font-bold">{t.settings.profileTitle}</h3>
                 {loadFailed ? (
                   <LoadFailed
                     message={t.resilience.profileFailed}
@@ -422,9 +422,9 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                               aria-pressed={useNew === isNew}
                               onClick={() => setUseNew(isNew)}
                               className={cn(
-                                'rounded-lg border bg-card px-3 py-2.5 text-left text-sm transition-colors',
+                                'rounded-2xl border bg-card px-3.5 py-3 text-left text-sm transition-colors',
                                 useNew === isNew
-                                  ? 'border-primary bg-secondary ring-1 ring-primary'
+                                  ? 'on-panel border-primary bg-panel ring-1 ring-primary'
                                   : 'border-input text-muted-foreground hover:text-foreground'
                               )}
                             >
@@ -453,9 +453,9 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
 
               {/* ── Units: saved on their own, as soon as they are switched ── */}
               {!loadFailed && (
-                <section className="mt-7 space-y-3">
+                <section className="mt-8 space-y-3">
                   <div>
-                    <h3 className="text-lg font-bold">{t.units.title}</h3>
+                    <h3 className="font-display text-xl leading-tight font-bold">{t.units.title}</h3>
                     <p className="text-sm text-muted-foreground">{t.units.hint}</p>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
@@ -476,22 +476,22 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
               )}
 
               {/* ── Everything else, one line each ── */}
-              <div className="mt-7 border-b border-border">
+              <div className="mt-8 rounded-3xl bg-secondary px-1.5 py-1.5">
                 <button
                   type="button"
                   onClick={handleReassess}
                   disabled={saving}
-                  className="flex h-14 w-full items-center justify-between border-t border-border text-left text-base font-bold transition-colors hover:bg-secondary/60 disabled:opacity-50"
+                  className="flex h-13 w-full items-center justify-between rounded-2xl px-3 text-left text-base font-bold transition-colors hover:bg-accent disabled:opacity-50"
                 >
                   {t.settings.reassessGoals}
                   <ChevronRight size={18} className="text-muted-foreground" aria-hidden />
                 </button>
-                <div className="flex h-14 items-center justify-between border-t border-border">
+                <div className="flex h-13 items-center justify-between px-3">
                   <h3 className="text-base font-bold">{t.settings.appearanceTitle}</h3>
                   <ThemeToggle />
                 </div>
                 {demo?.isGuest && (
-                  <p className="border-t border-border py-3 text-sm text-muted-foreground">
+                  <p className="px-3 py-3 text-sm text-muted-foreground">
                     You&apos;re using the demo. AI actions left:{' '}
                     <strong className="text-foreground">
                       {demo.aiLeft} of {demo.aiLimit}
@@ -513,11 +513,10 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                       e.preventDefault()
                     }
                   }}
-                  className="border-t border-border"
                 >
                   <button
                     type="submit"
-                    className="flex h-14 w-full items-center text-base font-bold text-destructive transition-colors hover:bg-secondary/60"
+                    className="flex h-13 w-full items-center rounded-2xl px-3 text-base font-bold text-destructive transition-colors hover:bg-accent"
                   >
                     {isGuest ? 'End demo' : t.settings.signOut}
                   </button>

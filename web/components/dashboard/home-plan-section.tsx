@@ -15,6 +15,7 @@ import type { CurrentPlan, TodayWorkoutInfo, WorkoutLogItem } from '@/app/action
 import { TodayPlanCard } from '@/components/dashboard/today-plan-card'
 import { TrainingBlock } from '@/components/dashboard/training-block'
 import { PlanGeneratorCard } from '@/components/plans/plan-generator-card'
+import { PlanStarts } from '@/components/plans/plan-starts'
 import { PlanEditor } from '@/components/plans/plan-editor'
 import { PlanDetailSheet } from '@/components/plans/plan-detail-sheet'
 import { TrainingMode } from '@/components/training/training-mode'
@@ -45,8 +46,10 @@ interface HomePlanSectionProps {
    */
   onRetry?: () => void
   retrying?: boolean
-  /** Before the first log: creating a plan is only a button, so the log bar leads. */
+  /** Before the first log: a plan is a button and a few goals, so the log bar leads. */
   quiet?: boolean
+  /** Nothing is logged today: a phone then has room for goals to start a plan from. */
+  roomy?: boolean
   /** The whole active plan from the same payload, for the expanded sheet. */
   currentPlan?: CurrentPlan | null
   /** Today's logged workouts, to tell whether today's plan day is done. */
@@ -67,13 +70,14 @@ interface HomePlanSectionProps {
  *   ({@link PlanDetailSheet}: view, edit, "let AI adjust", delete).
  * - **Plan not read** → says so, with a way to try again.
  * - **No active plan** → AI builds one, or the user does. Before the first log it is
- *   one button that opens this, so that the log bar leads.
+ *   one button and a few goals that open this, so that the log bar leads.
  */
 export function HomePlanSection({
   info,
   onRetry,
   retrying,
   quiet = false,
+  roomy = false,
   currentPlan = null,
   todayWorkoutLogs,
   userId,
@@ -84,7 +88,8 @@ export function HomePlanSection({
   const { toast } = useToast()
   const [sheetOpen, setSheetOpen] = useState(false)
   const [editorOpen, setEditorOpen] = useState(false)
-  const [planAsked, setPlanAsked] = useState(false)
+  // The goal picked to start a plan from; empty for the button beside them.
+  const [planAsked, setPlanAsked] = useState<string | null>(null)
   const [cardShown, setCardShown] = useState(false)
   const [trainingOpen, setTrainingOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -215,7 +220,7 @@ export function HomePlanSection({
 
   // Once shown the card stays: `quiet` can come back (the first log is undone, a
   // failed week is read after all), and the card holds what the user typed.
-  const showCard = !info && !onRetry && (!quiet || planAsked || cardShown)
+  const showCard = !info && !onRetry && (!quiet || planAsked !== null || cardShown)
   if (showCard && !cardShown) setCardShown(true)
 
   const text = t.dashboard.todayPlan
@@ -285,26 +290,34 @@ export function HomePlanSection({
     // ── No active plan → create one ───────────────────────────────────────
     if (showCard) return generator
     return (
-      <TrainingBlock
-        title={text.section}
-        summary={() => text.noPlan}
-        action={
-          <Button
-            variant="secondary"
-            onClick={() => setPlanAsked(true)}
-            className="h-11 px-4 font-bold md:h-11"
-          >
-            {t.dashboard.firstStep.plan}
-          </Button>
-        }
-      />
+      <>
+        <TrainingBlock
+          title={text.section}
+          summary={() => text.noPlan}
+          action={
+            <Button
+              variant="secondary"
+              onClick={() => setPlanAsked('')}
+              className="h-11 px-4 font-bold md:h-11"
+            >
+              {t.dashboard.firstStep.plan}
+            </Button>
+          }
+        />
+        <PlanStarts
+          onPick={setPlanAsked}
+          className={cn(!roomy && 'max-md:hidden')}
+        />
+      </>
     )
   }
   const generator = (
     <PlanGeneratorCard
       onGenerated={refreshPlan}
       onManual={() => setEditorOpen(true)}
-      autoFocus={planAsked}
+      autoFocus={planAsked !== null}
+      initialGoal={planAsked ?? undefined}
+      starts={activeSession ? 'never' : roomy ? 'always' : 'wide'}
     />
   )
 

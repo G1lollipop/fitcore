@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { ActionError } from '@/lib/errors'
 import { newId } from '@/lib/utils/new-id'
 import { isUnanswered, settle } from '@/lib/utils/settle'
+import { PlanStarts } from './plan-starts'
 import { isRequestTooLong, RequestTooLong } from './plan-sheet-parts'
 
 interface PlanGeneratorCardProps {
@@ -20,6 +21,10 @@ interface PlanGeneratorCardProps {
   onManual: () => void
   /** Start in the text field, when the user asked for this card. */
   autoFocus?: boolean
+  /** The goal it opens with, when the user picked one: then Generate has the focus. */
+  initialGoal?: string
+  /** Offer goals to start from: always, or only where there is width for them. */
+  starts?: 'always' | 'wide' | 'never'
 }
 
 /**
@@ -28,10 +33,17 @@ interface PlanGeneratorCardProps {
  * structured plan (`generateWorkoutPlan`), which also makes it the current
  * plan. The manual editor (`PlanEditor`) is a secondary text link.
  */
-export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGeneratorCardProps) {
+export function PlanGeneratorCard({
+  onGenerated,
+  onManual,
+  autoFocus,
+  initialGoal = '',
+  starts = 'wide',
+}: PlanGeneratorCardProps) {
   const t = useT()
   const { toast } = useToast()
-  const [goal, setGoal] = useState('')
+  const [goal, setGoal] = useState(initialGoal)
+  const generateRef = useRef<HTMLButtonElement>(null)
   const [isPending, startTransition] = useTransition()
   // One id per goal, kept until a plan is made: trying again then finds a plan
   // that was stored after all, instead of asking the AI for a second one. Another
@@ -94,14 +106,19 @@ export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGene
         </button>
       </div>
 
-      <p className="text-sm text-muted-foreground short-phone:hidden md:text-[15px]">
+      <p
+        className={cn(
+          'text-sm text-muted-foreground short-phone:hidden md:text-[15px]',
+          starts === 'always' && 'low-phone:hidden'
+        )}
+      >
         {t.plans.ai.subtitle}
       </p>
 
       <div className="mt-2 flex gap-2 md:mt-3">
         <input
           type="text"
-          autoFocus={autoFocus}
+          autoFocus={autoFocus && !initialGoal}
           value={goal}
           onChange={(e) => setGoal(e.target.value)}
           onKeyDown={(e) => {
@@ -115,6 +132,8 @@ export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGene
           className="h-11 min-w-0 flex-1 max-md:scroll-mb-44 rounded-lg border border-input bg-card px-3 text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 disabled:opacity-60 md:text-[15px]"
         />
         <Button
+          ref={generateRef}
+          autoFocus={!!initialGoal}
           onClick={submit}
           disabled={isPending || tooLong || !goal.trim()}
           className="h-11 px-4 font-bold md:h-11"
@@ -123,6 +142,17 @@ export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGene
           {isPending ? t.plans.ai.generating : t.plans.ai.generate}
         </Button>
       </div>
+      {starts !== 'never' && (
+        <PlanStarts
+          disabled={isPending}
+          onPick={(picked) => {
+            setGoal(picked)
+            // Once the button can take it.
+            setTimeout(() => generateRef.current?.focus())
+          }}
+          className={cn(starts === 'wide' && 'max-md:hidden')}
+        />
+      )}
     </section>
   )
 }

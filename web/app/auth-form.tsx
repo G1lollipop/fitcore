@@ -112,27 +112,32 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   }
 
   return (
-    <div>
-      <div className="mb-6 short-phone:mb-4">
-        <h1 className="font-display text-[2.05rem] leading-[1.05] font-bold text-balance text-foreground md:text-[2.75rem]">
-          {isSignUp ? t.auth.signUpTitle : t.auth.signInTitle}
-        </h1>
-        <p className="mt-2 text-base text-muted-foreground">
-          {isSignUp ? t.auth.signUpSubtitle : t.auth.signInSubtitle}
-        </p>
+    // The demo is the quickest way in, on the panel; the account ways follow it, on wide
+    // screens beside it.
+    <div className="grid gap-7 short-phone:gap-4 lg:grid-cols-2 lg:items-center lg:gap-16">
+      <div className="on-panel -mx-1 rounded-[2rem] bg-panel p-5 short-phone:p-4 md:mx-0 md:p-8">
+        <div className="mb-6 short-phone:mb-4 lg:mb-10">
+          <h1 className="font-display text-[2.05rem] leading-[1.05] font-bold text-balance text-foreground md:text-[2.75rem]">
+            {isSignUp ? t.auth.signUpTitle : t.auth.signInTitle}
+          </h1>
+          <p className="mt-2 text-base text-muted-foreground">
+            {isSignUp ? t.auth.signUpSubtitle : t.auth.signInSubtitle}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleDemo}
+          disabled={loading || demoLoading}
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-base font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50"
+        >
+          {demoLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {demoLoading ? t.auth.startingDemo : t.auth.tryDemo}
+        </button>
+        <p className="mt-2 text-sm text-muted-foreground">{t.auth.tryDemoHint}</p>
       </div>
 
-      <button
-        type="button"
-        onClick={handleDemo}
-        disabled={loading || demoLoading}
-        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-base font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50"
-      >
-        {demoLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-        {demoLoading ? t.auth.startingDemo : t.auth.tryDemo}
-      </button>
-      <p className="mt-2 mb-6 short-phone:mb-4 text-sm text-muted-foreground">{t.auth.tryDemoHint}</p>
-
+      <div>
       <button
         type="button"
         onClick={handleGoogle}
@@ -195,6 +200,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
           {loading ? t.auth.processing : isSignUp ? t.auth.submitSignUp : t.auth.submitSignIn}
         </button>
       </form>
+      </div>
     </div>
   )
 }
