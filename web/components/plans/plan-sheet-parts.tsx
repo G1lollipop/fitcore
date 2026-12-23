@@ -24,7 +24,7 @@ interface ExerciseFieldsProps {
 }
 
 /**
- * The exercises of one day as ruled rows: the name gets a full line, the numbers
+ * The exercises of one day: the name gets a full line, the numbers
  * the line under it. Rows are reordered by dragging, or on touch screens, where
  * browsers send no drag events, with Move up / Move down in the same column.
  */
@@ -94,8 +94,8 @@ export function ExerciseFields({
             key={exIdx}
             {...drag.itemProps(dragKey, exIdx, (from, to) => onMove(dayIdx, from, to))}
             className={cn(
-              'border-t border-border py-3 transition-colors',
-              drag.overKey === dragKey && 'border-foreground bg-secondary'
+              'rounded-2xl py-3 transition-colors',
+              drag.overKey === dragKey && 'bg-accent'
             )}
           >
             <div className="flex items-center">
@@ -150,7 +150,7 @@ export function ExerciseFields({
       <button
         type="button"
         onClick={() => onAdd(dayIdx)}
-        className="flex h-11 w-full items-center gap-1.5 border-t border-border text-sm font-bold text-foreground underline-offset-4 hover:underline"
+        className="flex h-11 w-full items-center gap-1.5 text-sm font-bold text-foreground underline-offset-4 hover:underline"
       >
         <Plus size={16} aria-hidden />
         {text.addExercise}

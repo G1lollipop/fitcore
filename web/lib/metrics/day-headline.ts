@@ -66,7 +66,7 @@ export function dayHeadline(input: DayHeadlineInput): string {
 
   const proteinLeft = Math.round(proteinGoal - protein)
   const proteinPart =
-    proteinGoal <= 0 ? null : proteinLeft > 0 ? `${n(proteinLeft)} g of protein to go.` : 'Protein is covered.'
+    proteinGoal <= 0 ? null : proteinLeft > 0 ? `${n(proteinLeft)}\u00a0g of protein to go.` : 'Protein is covered.'
 
   if (calorieGoal <= 0) return join(`${n(calories)} calories so far.`, proteinPart)
 
@@ -89,7 +89,7 @@ export function pastDayHeadline(
 
   const short = Math.round(proteinGoal - protein)
   const proteinPart =
-    proteinGoal <= 0 ? null : short > 0 ? `${n(short)} g short on protein.` : 'Protein goal met.'
+    proteinGoal <= 0 ? null : short > 0 ? `${n(short)}\u00a0g short on protein.` : 'Protein goal met.'
   if (calorieGoal <= 0) return join(`${n(calories)} calories.`, proteinPart)
 
   const left = Math.round(calorieGoal - calories)

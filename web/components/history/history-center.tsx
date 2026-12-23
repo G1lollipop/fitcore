@@ -24,6 +24,8 @@ import { DayTimeline } from './day-timeline'
 import { TrendsSheet } from './trends-sheet'
 import { WeekList, WeekStrip } from './week-strip'
 
+const kcal = (value: number) => Math.round(value).toLocaleString('en-US')
+
 interface HistoryCenterProps {
   userId?: string
   /** An entry was added, edited or deleted here. */
@@ -187,13 +189,14 @@ export function HistoryCenter({
   )
 
   return (
-    // Phone: the page is exactly one screen and the entries scroll inside it.
-    // From md up the page scrolls normally.
-    <div className="flex h-(--page-h) flex-col md:h-auto lg:grid lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="flex min-h-0 flex-col max-lg:flex-1 lg:pr-12">
+    // The page scrolls as one, at every width: a day can hold many entries, and a list
+    // that scrolls inside a phone's page leaves them only a strip.
+    <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="flex min-w-0 flex-col lg:pr-12">
         <WeekStrip {...strip} className="shrink-0 pt-1 lg:hidden" />
 
-        <div className="mt-1 flex h-11 shrink-0 items-center md:mt-4 lg:mt-0">
+        {/* Stays under the top bar, so another day is one tap away however long this one is. */}
+        <div className="sticky top-[calc(var(--topbar-h)+env(safe-area-inset-top))] z-20 -mx-4 mt-1 flex h-11 shrink-0 items-center bg-background px-4 sideways:static md:static md:mx-0 md:mt-4 md:px-0 lg:mt-0">
           <label className="relative mr-auto flex h-11 min-w-0 cursor-pointer items-center gap-1 rounded-lg text-sm font-semibold text-foreground focus-within:ring-[3px] focus-within:ring-ring/50">
             <span className="truncate">
               {formatDayLabel(selectedStr, t.common.locale)}
@@ -238,7 +241,7 @@ export function HistoryCenter({
             <Skeleton className="h-11 w-full" />
           </div>
         ) : failed ? (
-          <div className="mt-2 border-t border-border py-4">
+          <div className="mt-2 py-4">
             <h1 className="text-lg font-bold">{t.history.loadFailed}</h1>
             <Button
               type="button"
@@ -255,6 +258,13 @@ export function HistoryCenter({
               {headline}
             </h1>
 
+            {/* On phones the entries come before the chart, and this line stands for it. */}
+            {foods.length > 0 && (
+              <p className="mt-1 text-sm text-muted-foreground md:hidden">
+                {t.history.eatenOf(kcal(totals.calories), goals?.calories ? kcal(goals.calories) : null)}
+              </p>
+            )}
+
             {problem && (
               <LoadFailed
                 message={problem}
@@ -265,7 +275,7 @@ export function HistoryCenter({
             )}
 
             {foods.length > 0 && (
-              <div className="mt-4 shrink-0 short-phone:mt-2 md:mt-8">
+              <div className="shrink-0 max-md:order-1 max-md:mt-6 md:mt-8">
                 <DayLine
                   entries={foods.map(({ id, logged_at, calories }) => ({
                     id,
@@ -297,15 +307,15 @@ export function HistoryCenter({
               markedIds={markedIds}
               onChecked={onChecked}
               onChange={onDayChanged}
-              className="mt-2 md:mt-4"
+              className="mt-1 md:mt-4"
             />
           </>
         )}
       </div>
 
-      <aside className="hidden lg:block lg:border-l lg:border-border lg:pl-8">
+      <aside className="on-panel hidden self-start rounded-[2rem] bg-panel px-7 py-5 lg:sticky lg:top-20 lg:block">
         <div className="flex h-11 items-center justify-between">
-          <h2 className="text-lg font-bold">{t.history.last7Days}</h2>
+          <h2 className="font-display text-xl font-bold">{t.history.last7Days}</h2>
           {trendsButton('flex')}
         </div>
         {weekNotice}

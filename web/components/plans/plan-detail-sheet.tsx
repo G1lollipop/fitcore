@@ -257,7 +257,7 @@ export function PlanDetailSheet({
   return (
     <Sheet open={plan != null || localPreview != null} onOpenChange={(next) => !busy && (next || mayDropChanges()) && onOpenChange(next)}>
       <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-lg">
-        <SheetHeader className="border-b border-border px-5 py-4">
+        <SheetHeader className="px-5 pt-4 pb-2">
           <SheetTitle className="font-display text-2xl leading-tight font-bold wrap-anywhere">
             {isPreview ? localPreview.name || t.plans.detail.reviewTitle : plan?.name || t.plans.detail.title}
           </SheetTitle>
@@ -341,20 +341,31 @@ export function PlanDetailSheet({
             </div>
           )}
 
-          <ol className="border-b border-border">
+          <ol className="-mx-2 space-y-1">
             {days.map((day, dayIdx) => {
               const open = openDay === dayIdx
               const isToday = dayIdx === todayIdx
               const names = day.exercises.map((e) => e.name.trim()).filter(Boolean)
               return (
-                <li key={dayIdx} className="border-t border-border">
+                <li
+                  key={dayIdx}
+                  className={cn(
+                    'rounded-3xl',
+                    isToday && 'on-panel bg-panel',
+                    // Its fields stand together, apart from the other days.
+                    open && !isToday && 'bg-secondary'
+                  )}
+                >
                   <button
                     type="button"
                     onClick={() => setOpenDay(open ? null : dayIdx)}
                     aria-expanded={open}
                     aria-current={isToday ? 'date' : undefined}
                     aria-label={t.plans.detail.editDayAria(day.name || weekdays[dayIdx]!)}
-                    className="flex min-h-14 w-full items-center gap-3 py-2 text-left transition-colors hover:bg-secondary/60"
+                    className={cn(
+                      'flex w-full items-center gap-3 rounded-3xl px-3 text-left transition-colors hover:bg-secondary/60',
+                      day.rest && !open ? 'min-h-11 py-1' : 'min-h-16 py-2.5'
+                    )}
                   >
                     <span className={cn('w-12 shrink-0 text-sm', isToday ? 'font-bold' : 'text-muted-foreground')}>
                       {isToday ? t.nav.dashboard : weekdays[dayIdx]}
@@ -365,7 +376,7 @@ export function PlanDetailSheet({
                         <span className="text-[15px] text-muted-foreground">{t.plans.detail.rest}</span>
                       ) : (
                         <>
-                          <span className="block truncate text-base font-bold">
+                          <span className="font-display block truncate text-lg leading-snug font-bold">
                             {day.name.trim() || t.plans.detail.unnamedDay}
                           </span>
                           <span className="block truncate text-sm text-muted-foreground">
@@ -382,13 +393,13 @@ export function PlanDetailSheet({
                   </button>
 
                   {!open && changes?.[dayIdx] && (
-                    <div className="pb-3">
+                    <div className="px-3 pb-3">
                       <PlanChangeList day={weekdays[dayIdx]!} changes={changes[dayIdx]} />
                     </div>
                   )}
 
                   {open && (
-                    <div className="pb-2">
+                    <div className="px-3 pb-2">
                       <div className="flex items-center gap-4 pb-3">
                         {!day.rest && (
                           <Input

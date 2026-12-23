@@ -20,9 +20,9 @@ describe('dayHeadline', () => {
   )
 
   it('compares calories with the time of day', () => {
-    expect(dayHeadline(base)).toBe('On pace. 64 g of protein to go.')
-    expect(dayHeadline({ ...base, nowMinutes: 8 * 60 })).toBe('Ahead of pace. 64 g of protein to go.')
-    expect(dayHeadline({ ...base, nowMinutes: 20 * 60 })).toBe('Plenty of room left. 64 g of protein to go.')
+    expect(dayHeadline(base)).toBe('On pace. 64\u00a0g of protein to go.')
+    expect(dayHeadline({ ...base, nowMinutes: 8 * 60 })).toBe('Ahead of pace. 64\u00a0g of protein to go.')
+    expect(dayHeadline({ ...base, nowMinutes: 20 * 60 })).toBe('Plenty of room left. 64\u00a0g of protein to go.')
   })
 
   it('switches to calories once protein is covered or has no target', () => {
@@ -31,7 +31,7 @@ describe('dayHeadline', () => {
   })
 
   it('states a full or exceeded day plainly', () => {
-    expect(dayHeadline({ ...base, calories: 2600 })).toBe('Calories are about full. 64 g of protein to go.')
+    expect(dayHeadline({ ...base, calories: 2600 })).toBe('Calories are about full. 64\u00a0g of protein to go.')
     expect(dayHeadline({ ...base, calories: 2860, protein: 170 })).toBe(
       '180 calories over today. Protein is covered.'
     )
@@ -55,9 +55,9 @@ describe('dayVerdict', () => {
 describe('pastDayHeadline', () => {
   const day = { meals: 3, workouts: 0, calories: 2000, calorieGoal: 2500, protein: 120, proteinGoal: 150 }
   it.each([
-    [{}, '500 calories under goal. 30 g short on protein.'],
+    [{}, '500 calories under goal. 30\u00a0g short on protein.'],
     [{ calories: 2450, protein: 150 }, 'Calories on goal. Protein goal met.'],
-    [{ calories: 2740 }, '240 calories over goal. 30 g short on protein.'],
+    [{ calories: 2740 }, '240 calories over goal. 30\u00a0g short on protein.'],
     [{ proteinGoal: 0 }, '500 calories under goal.'],
     [{ meals: 0, calories: 0 }, 'Nothing logged this day.'],
     [{ meals: 0, calories: 0, workouts: 1 }, 'Trained, but no meals logged.'],

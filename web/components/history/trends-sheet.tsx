@@ -75,18 +75,20 @@ function Trends({
   const shortDate = (date: string) =>
     formatCalendarDate(date, 'en-US', { month: 'short', day: 'numeric' })
   const { recap, strength } = progress.data ?? {}
+  // From a read of its own: it stays when the charts cannot be shown.
+  const strengthLines = strength && <StrengthLines lines={strength} />
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 md:space-y-8">
       {recap ? (
-        <section>
+        <section className="on-panel rounded-3xl bg-panel px-4 py-3.5 md:px-6 md:py-5">
           <h3 className="text-sm text-muted-foreground">
             {t.progress.recapTitle(`${shortDate(recap.start)} to ${shortDate(recap.end)}`)}
           </h3>
           <p
             className={cn(
               'mt-0.5 leading-snug wrap-anywhere',
-              recap.loggedDays ? 'text-[17px] font-bold' : 'text-[15px]'
+              recap.loggedDays ? 'text-[17px] font-bold md:text-xl' : 'text-[15px]'
             )}
           >
             {recapText(t, recap, gym)}
@@ -106,9 +108,10 @@ function Trends({
         <Skeleton className="h-16 w-full" />
       )}
 
-      <div>
+      <div className="md:flex md:items-center md:gap-4 md:*:first:w-80">
         <ChoiceRow
           label={t.progress.range}
+          hideLabel
           options={[
             { value: '7', label: t.progress.days(7) },
             { value: '30', label: t.progress.days(30) },
@@ -116,11 +119,14 @@ function Trends({
           value={range}
           onChange={onRange}
         />
-        <p className="mt-2 text-sm text-muted-foreground">{t.progress.averageRule}</p>
+        <p className="mt-2 text-sm text-muted-foreground md:mt-0">{t.progress.averageRule}</p>
       </div>
 
       {failure ? (
-        <LoadFailed message={failure} onRetry={() => readAgain(reads)} />
+        <>
+          <LoadFailed message={failure} onRetry={() => readAgain(reads)} />
+          {strengthLines}
+        </>
       ) : loaded ? (
         <>
           {notice && (
@@ -138,22 +144,21 @@ function Trends({
               Number(range)
             )}
             goals={goals ?? NO_GOALS}
+            strength={strengthLines}
           />
         </>
       ) : (
         <div className="space-y-4">
           <Skeleton className="h-12 w-3/5" />
-          <Skeleton className="h-40 w-full" />
-          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-28 w-full" />
+          <Skeleton className="h-28 w-full" />
         </div>
       )}
-
-      {strength && <StrengthLines lines={strength} />}
     </div>
   )
 }
 
-/** Record's trends: last week in a sentence, the daily charts and the strength lines. */
+/** Record's trends: last week in a sentence, then food and training side by side. */
 export function TrendsSheet({
   open,
   onOpenChange,
@@ -163,11 +168,11 @@ export function TrendsSheet({
   const [range, setRange] = useState<Range>('7')
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" aria-describedby={undefined} className="h-[85dvh] rounded-t-2xl p-0">
-        <SheetHeader className="border-b border-border px-5 py-4">
-          <SheetTitle className="font-display text-xl font-bold">{t.history.trends}</SheetTitle>
+      <SheetContent side="bottom" aria-describedby={undefined} className="h-[85dvh] rounded-t-[1.75rem] p-0">
+        <SheetHeader className="px-5 pt-4 pb-3 md:px-8 md:pt-6">
+          <SheetTitle className="font-display text-2xl leading-tight font-bold">{t.history.trends}</SheetTitle>
         </SheetHeader>
-        <SheetBody className="px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        <SheetBody className="px-5 pt-1 md:px-8 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <Trends {...trends} range={range} onRange={setRange} />
         </SheetBody>
       </SheetContent>

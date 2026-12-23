@@ -245,6 +245,7 @@ export const en = {
     time: 'Time',
     at: 'At',
     timeOf: (day: string) => `Time on ${day}`,
+    addTo: (day: string) => `Add to ${day}`,
     logTo: (day: string) => `Log to ${day}`,
     goesTo: (day: string, time: string) => `Goes to ${day} at ${time}.`,
     logging: (day: string) => `Logging to ${day}…`,
@@ -273,6 +274,8 @@ export const en = {
     title: 'Record',
     last7Days: 'Last 7 days',
     pickDay: 'Pick a day',
+    eatenOf: (eaten: string, goal: string | null) =>
+      goal ? `${eaten} of ${goal} kcal` : `${eaten} kcal`,
     trends: 'Trends',
     caloriesTrend: 'Calories',
     trainingMinutes: 'Training minutes',
@@ -557,6 +560,14 @@ export const en = {
       snack: 'Snack',
       dinner: 'Dinner',
       lateNight: 'Late night',
+    },
+    /** Under the time of a food: the time decides its meal. */
+    countsAs: {
+      breakfast: 'Counts as breakfast',
+      lunch: 'Counts as lunch',
+      snack: 'Counts as a snack',
+      dinner: 'Counts as dinner',
+      lateNight: 'Counts as late night',
     },
     empty: {
       title: 'No meals logged yet',

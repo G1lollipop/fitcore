@@ -25,25 +25,30 @@ export function Field({
   )
 }
 
-/** Two or three short options side by side; the chosen one has the strong border and a tint. */
+/** Two or three short options in one soft track; the chosen one is raised, outlined and bold. */
 export function ChoiceRow<T extends string>({
   label,
   options,
   value,
   onChange,
+  hideLabel = false,
 }: {
   label: string
   options: readonly { value: T; label: string }[]
   /** `null` while nothing has been chosen. */
   value: T | null
   onChange: (value: T) => void
+  /** For options that say it themselves. Screen readers still get the label. */
+  hideLabel?: boolean
 }) {
   return (
     <div role="group" aria-label={label} className="space-y-1.5">
-      <p aria-hidden className="text-sm leading-tight text-muted-foreground">
-        {label}
-      </p>
-      <div className="flex gap-2">
+      {!hideLabel && (
+        <p aria-hidden className="text-sm leading-tight text-muted-foreground">
+          {label}
+        </p>
+      )}
+      <div className="flex gap-1 rounded-2xl bg-secondary p-1">
         {options.map((option) => (
           <button
             key={option.value}
@@ -51,10 +56,10 @@ export function ChoiceRow<T extends string>({
             aria-pressed={value === option.value}
             onClick={() => onChange(option.value)}
             className={cn(
-              'h-11 flex-1 rounded-lg border bg-card text-[15px] transition-colors',
+              'h-11 min-w-0 flex-1 rounded-xl text-[15px] transition-colors',
               value === option.value
-                ? 'border-primary bg-secondary font-bold text-foreground ring-1 ring-primary'
-                : 'border-input text-muted-foreground hover:text-foreground'
+                ? 'bg-card font-bold text-foreground ring-1 ring-input'
+                : 'text-muted-foreground hover:text-foreground'
             )}
           >
             {option.label}
