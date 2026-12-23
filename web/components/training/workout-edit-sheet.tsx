@@ -167,6 +167,11 @@ function EditForm({
   const [error, setError] = useState<string | null>(null)
   // What was sent last without a confirmation, and how often that was something new.
   const sent = useRef({ content: '', times: 0 })
+  // Something that was sent may be stored, so what is stored is not known: the values from
+  // before are then a change like any other.
+  const [unconfirmed, setUnconfirmed] = useState(false)
+  // Another edit was stored first, so the page behind this shows old numbers.
+  const refused = useRef(false)
 
   const content = JSON.stringify(
     exercises.map(({ name, sets }) => ({
@@ -178,12 +183,12 @@ function EditForm({
     }))
   )
   const [before] = useState(content)
-  const changed = content !== before
+  const changed = unconfirmed || content !== before
 
   /** `false`: the user stays. */
   const leave = () => {
     if (saving || (changed && !confirm(t.editWorkout.discard))) return false
-    if (sent.current.times > 0) {
+    if (unconfirmed || refused.current) {
       setsChanged(log.id)
       onUnconfirmed()
     }
@@ -228,16 +233,20 @@ function EditForm({
     const result = await settle(
       editWorkoutSets({
         workoutLogId: log.id,
-        revision:
-          stored.revision === null ? null : stored.revision + REVISION_STEP + sent.current.times,
+        revision: (stored.revision ?? 0) + REVISION_STEP + sent.current.times,
         exercises: edited,
       })
     )
     setSaving(false)
     if (!result.success) {
-      return setError(
-        result.error === ActionError.SAVE_CONFLICT ? t.editWorkout.conflict : tError(t, result.error)
-      )
+      if (result.error === ActionError.SAVE_CONFLICT) {
+        // Nothing was stored. The next try gets no newer revision, or it would win.
+        refused.current = true
+        sent.current = { content: '', times: sent.current.times - 1 }
+        return setError(t.editWorkout.conflict)
+      }
+      setUnconfirmed(true)
+      return setError(tError(t, result.error))
     }
     setsChanged(log.id)
     onSaved({ ...log, ...result.data })
