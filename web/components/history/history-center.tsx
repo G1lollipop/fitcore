@@ -309,7 +309,7 @@ export function HistoryCenter({
           {trendsButton('flex')}
         </div>
         {weekNotice}
-        <WeekList {...strip} className="mt-2 border-b border-border" />
+        <WeekList {...strip} className="mt-2" />
       </aside>
 
       <TrendsSheet

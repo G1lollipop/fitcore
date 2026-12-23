@@ -31,7 +31,7 @@ export function CoachAskBar({ className }: CoachAskBarProps) {
           key={question}
           type="button"
           onClick={() => coach.open(question)}
-          className="block min-h-11 w-full border-t border-border py-2.5 text-left text-[15px] text-muted-foreground transition-colors hover:text-foreground"
+          className="block min-h-11 w-full py-2.5 text-left text-[15px] text-muted-foreground transition-colors hover:text-foreground"
         >
           {question}
         </button>

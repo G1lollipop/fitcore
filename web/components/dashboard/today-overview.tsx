@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight } from 'lucide-react'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
@@ -89,7 +89,7 @@ export function TodayOverview({
         : undefined,
   })
   const pending = day?.dietLogs.filter((log) => log.pending) ?? []
-  const entries = mergeEntries([...pending, ...dietLogs], workoutLogs).filter(
+  const entries = mergeEntries([...dietLogs, ...pending], workoutLogs).filter(
     ({ log }) => !resultIds.has(log.id)
   )
   // Entries that do not settle in here: the page opened with them, or they already
@@ -98,6 +98,7 @@ export function TodayOverview({
     () => new Set(entries.map(({ log }) => log.id))
   )
   if ([...resultIds].some((id) => !known.has(id))) setKnown(new Set([...known, ...resultIds]))
+  const listRef = useNewestInSight(entries)
   const kcal = dietLogs.reduce((sum, log) => sum + log.calories, 0)
 
   return (
@@ -150,6 +151,7 @@ export function TodayOverview({
       {/* On phones the list takes the space that is left and scrolls inside it,
           so the page itself stays one screen. */}
       <div
+        ref={listRef}
         className={cn(
           // The padding is room for the rows' tint.
           'relative -mx-2 px-2 max-md:flex-1 max-md:basis-0 max-md:overflow-y-auto max-md:overscroll-contain',
@@ -157,7 +159,7 @@ export function TodayOverview({
         )}
       >
         {entries.length === 0 && resultIds.size === 0 ? (
-          <p className="border-t border-border py-3 text-[15px] text-muted-foreground">
+          <p className="py-3 text-[17px] text-muted-foreground">
             {text.empty}
           </p>
         ) : (
@@ -174,4 +176,32 @@ export function TodayOverview({
       </div>
     </section>
   )
+}
+
+/**
+ * Keeps the newest entry in sight: the list opens at its end, and goes to an entry
+ * that was added. It stays where the user scrolled it for anything else.
+ */
+function useNewestInSight(entries: DayEntry[]) {
+  const listRef = useRef<HTMLDivElement>(null)
+  const seen = useRef<ReadonlySet<string> | null>(null)
+  useLayoutEffect(() => {
+    const list = listRef.current
+    const before = seen.current
+    seen.current = new Set(entries.map(({ log }) => log.id))
+    if (!list) return
+    if (!before) {
+      list.scrollTop = list.scrollHeight
+      return
+    }
+    // Only the list moves, never the page.
+    const added = entries.findLastIndex(({ log }) => !before.has(log.id))
+    const row = list.children[added]
+    if (!(row instanceof HTMLElement)) return
+    const edges = list.getBoundingClientRect()
+    const { top, bottom } = row.getBoundingClientRect()
+    if (bottom > edges.bottom) list.scrollTop += bottom - edges.bottom
+    else if (top < edges.top) list.scrollTop -= edges.top - top
+  })
+  return listRef
 }

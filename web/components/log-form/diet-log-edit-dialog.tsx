@@ -340,7 +340,7 @@ export function DietLogEditDialog({
                     {fields.food_name}
                   </p>
                   <p className="mt-1 text-3xl leading-tight font-bold">
-                    <span className={cn(marked && 'rounded-xs bg-mark px-1 text-mark-foreground')}>
+                    <span className={cn(marked && 'rounded-full bg-mark px-2.5 text-mark-foreground')}>
                       {Math.round(fields.calories).toLocaleString('en-US')}
                       {marked && <span className="sr-only"> ({t.dashboard.overview.estimated})</span>}
                     </span>

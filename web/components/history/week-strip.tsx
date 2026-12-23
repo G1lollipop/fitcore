@@ -80,7 +80,7 @@ export function WeekList({ week, unread, goal, selected, onSelect, className }: 
               aria-label={dayLabel(day, unread)}
               aria-current={active ? 'date' : undefined}
               className={cn(
-                'flex h-11 w-full items-center gap-3 border-t border-border text-left text-[15px] transition-colors hover:bg-secondary/60',
+                'flex h-11 w-full items-center gap-3 rounded-lg text-left text-[15px] transition-colors hover:bg-secondary/60',
                 active ? 'font-bold text-foreground' : 'text-muted-foreground'
               )}
             >

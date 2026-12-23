@@ -62,7 +62,7 @@ export function MealTimeline({
           const totals = sumMacros(groups[slot])
           return (
             <section key={slot}>
-              <header className="flex items-baseline justify-between gap-3 pb-1.5">
+              <header className="flex items-baseline justify-between gap-3 pb-0.5">
                 <h4 className="text-base font-bold text-foreground">{t.nutrition.meals[slot]}</h4>
                 <p className="text-[13px] text-muted-foreground">
                   {t.nutrition.macroLine(
@@ -73,7 +73,7 @@ export function MealTimeline({
                   · {Math.round(totals.calories).toLocaleString('en-US')} {t.common.kcal}
                 </p>
               </header>
-              <ul className="border-b border-border">
+              <ul>
                 {groups[slot].map((log) => (
                   <MealRow
                     key={log.id}
@@ -109,13 +109,13 @@ interface MealRowProps {
 function MealRow({ log, onEdit, onDelete }: MealRowProps) {
   const t = useT()
   return (
-    <li className="flex items-center gap-1 border-t border-border">
+    <li className="flex items-center gap-1">
       <div className="min-w-0 flex-1">
         <EntryRow
           entry={{ kind: 'food', log }}
           detailed
           onEdit={() => onEdit(log)}
-          className="border-t-0"
+          className="mr-0 w-[calc(100%+0.5rem)] pr-1"
         />
       </div>
       {onDelete && !log.pending && (

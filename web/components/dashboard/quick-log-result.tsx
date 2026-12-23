@@ -140,7 +140,7 @@ export function QuickLogResultPanel({
               <mark
                 key={i}
                 onClick={() => tap(entry)}
-                className="cursor-pointer rounded-xs bg-mark box-decoration-clone px-1 py-0.5 text-mark-foreground"
+                className="cursor-pointer rounded-md bg-mark box-decoration-clone px-1 py-0.5 text-mark-foreground"
               >
                 {part.text}
               </mark>
@@ -164,7 +164,7 @@ export function QuickLogResultPanel({
         )}
       >
         {!photo && foods > 1 && (
-          <p className="border-t border-border pt-2 pb-1 text-[13px] text-muted-foreground">
+          <p className="pt-2 pb-1 text-[13px] text-muted-foreground">
             {t.dashboard.photoResult.partHint(foods)}
           </p>
         )}
@@ -221,7 +221,7 @@ export function QuickLogResultPanel({
         />
       )}
 
-      <div className="flex shrink-0 gap-2 border-t border-border pt-3">
+      <div className="flex shrink-0 gap-2 pt-3">
         <Button
           variant="outline"
           className="h-11 md:h-11"
@@ -301,7 +301,7 @@ function PastDayOffer({
   const text = useT().dashboard.pastDay
   if (choose) {
     return (
-      <div className="shrink-0 border-t border-border py-2">
+      <div className="shrink-0 py-2">
         <p className="pb-1.5 text-[13px] text-muted-foreground">
           {moving ? text.moving : text.askWhich(day)}
         </p>
@@ -326,7 +326,7 @@ function PastDayOffer({
     )
   }
   return (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border py-2">
+    <div className="flex shrink-0 items-center justify-between gap-3 py-2">
       <p className="text-[13px] text-muted-foreground">{text.ask(day)}</p>
       <Button
         variant="outline"

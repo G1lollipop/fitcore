@@ -248,7 +248,7 @@ export function PhotoParts({ parts, portions, setPortion, marked, disabled }: Ph
 
   return (
     <div>
-      <p className="border-t border-border pt-2 pb-1 text-[13px] text-muted-foreground">
+      <p className="pt-2 pb-1 text-[13px] text-muted-foreground">
         {text.partHint(parts.length)}
       </p>
       <ul aria-label={text.parts}>
@@ -257,7 +257,7 @@ export function PhotoParts({ parts, portions, setPortion, marked, disabled }: Ph
           const removed = portion === 0
           const expanded = open === i && !removed
           return (
-            <li key={i} className="border-t border-border first:border-t-0">
+            <li key={i}>
               <button
                 type="button"
                 disabled={disabled}
@@ -267,11 +267,11 @@ export function PhotoParts({ parts, portions, setPortion, marked, disabled }: Ph
                   if (removed) setPortion(i, 1)
                   setOpen(expanded || removed ? null : i)
                 }}
-                className="flex min-h-11 w-full items-center gap-2 text-left transition-colors hover:bg-secondary/60"
+                className="flex min-h-11 w-full items-center gap-2 rounded-lg text-left transition-colors hover:bg-secondary/60"
               >
                 <bdi
                   className={cn(
-                    'min-w-0 flex-1 truncate text-[15px]',
+                    'min-w-0 flex-1 truncate text-base',
                     removed && 'text-muted-foreground line-through'
                   )}
                 >
@@ -291,7 +291,7 @@ export function PhotoParts({ parts, portions, setPortion, marked, disabled }: Ph
                     <span className="shrink-0 text-[15px]">
                       <span
                         className={cn(
-                          marked && 'rounded-xs bg-mark px-1 py-0.5 text-mark-foreground'
+                          marked && 'rounded-full bg-mark px-2.5 py-1 text-mark-foreground'
                         )}
                       >
                         {scalePart(part, portion).calories.toLocaleString('en-US')}

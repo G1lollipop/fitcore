@@ -388,8 +388,6 @@ export const en = {
       restCopy: 'Recovery day — stretch, hydrate, sleep well.',
       exercisesN: (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`,
       viewWeek: 'View week',
-      next: 'Next',
-      today: 'Today',
       done: 'Done',
       start: 'Start',
       startLong: 'Start training',

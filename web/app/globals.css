@@ -248,19 +248,12 @@
 @keyframes settle {
   from {
     background-color: var(--accent);
-    box-shadow: -0.5rem 0 var(--accent), 0.5rem 0 var(--accent);
     translate: 0 -0.375rem;
   }
 }
 
 .animate-settle {
   animation: settle 500ms ease-out;
-}
-
-/* A row's text starts at the page margin; its tint reaches past it on both sides. */
-@utility row-tint-* {
-  background-color: --value(--color-*);
-  box-shadow: -0.5rem 0 --value(--color-*), 0.5rem 0 --value(--color-*);
 }
 
 /* ──────────────────────────────────────────────────────────────────────────

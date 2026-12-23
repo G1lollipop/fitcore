@@ -105,6 +105,33 @@ describe('TodayOverview', () => {
     expect(row()).toHaveTextContent(/AI estimate, not checked yet/)
   })
 
+  describe('the order of the day', () => {
+    const at = (id: string, food_name: string, logged_at: string) => ({ ...baseProps.dietLogs[0]!, id, food_name, logged_at })
+    const breakfast = at('b', 'Oats', '2026-07-08T13:00:00.000Z')
+    const dinner = at('d', 'Salmon', '2026-07-09T00:00:00.000Z')
+    const run = {
+      id: 'w', workout_name: 'Easy run', sets: null, duration_minutes: 30, calories_burned: 280,
+      logged_at: '2026-07-08T20:00:00.000Z',
+    }
+    const names = () => screen.getAllByRole('button', { name: /^Edit/ }).map((row) => /^Edit (.*?):/.exec(row.textContent!)![1])
+
+    it('lists food and workouts from morning to evening, as Record does', () => {
+      renderWithQuery(<TodayOverview {...baseProps} dietLogs={[dinner, breakfast]} workoutLogs={[run]} />)
+      expect(names()).toEqual(['Oats', 'Easy run', 'Salmon'])
+    })
+
+    it('opens with the newest entry in sight', () => {
+      // jsdom has no layout: say that the rows need more room than there is.
+      const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(640)
+      try {
+        renderWithQuery(<TodayOverview {...baseProps} dietLogs={[breakfast, dinner]} />)
+        expect(screen.getByRole('button', { name: /^Edit Salmon/ }).parentElement!.scrollTop).toBe(640)
+      } finally {
+        height.mockRestore()
+      }
+    })
+  })
+
   it("starts the day's meals from the page's rows instead of reading them again", () => {
     vi.mocked(getNutritionByDate).mockClear()
     renderWithQuery(<TodayOverview {...baseProps} userId="user-1" date="2026-07-08" />)

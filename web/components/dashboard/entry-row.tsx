@@ -14,12 +14,15 @@ export type DayEntry =
 
 const kcal = (value: number) => Math.round(value).toLocaleString('en-US')
 
-/** Food and workouts in one list, newest first. */
+/**
+ * Food and workouts in one list, in the order of the day: Today, Record and the
+ * "Today's meals" sheet all read from morning to evening.
+ */
 export function mergeEntries(foods: DietLogItem[], workouts: WorkoutLogItem[]): DayEntry[] {
   return [
     ...foods.map((log): DayEntry => ({ kind: 'food', log })),
     ...workouts.map((log): DayEntry => ({ kind: 'workout', log })),
-  ].sort((a, b) => Date.parse(b.log.logged_at) - Date.parse(a.log.logged_at))
+  ].sort((a, b) => Date.parse(a.log.logged_at) - Date.parse(b.log.logged_at))
 }
 
 interface EntryRowProps {
@@ -38,7 +41,10 @@ interface EntryRowProps {
   onEdit: (entry: DayEntry) => void
 }
 
-/** One logged line: time, name, calories. The whole row is one button. */
+/**
+ * One logged line: time, name, calories. The whole row is one button. An unchecked
+ * estimate is marked on its number: yellow, a "~" and, for screen readers, words.
+ */
 export function EntryRow({
   entry,
   marked = false,
@@ -55,16 +61,16 @@ export function EntryRow({
   const { log } = entry
   const name = entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name
   const time = (
-    <time className="w-16 shrink-0 text-[13px] text-muted-foreground">
+    <time className="w-16 shrink-0 text-sm text-muted-foreground max-[359px]:w-15 max-[359px]:text-[13px]">
       {clockLabel(minutesOfDay(log.logged_at))}
     </time>
   )
 
   if (log.pending) {
     return (
-      <div className={cn('flex min-h-11 items-center gap-2 border-t border-border', className)}>
+      <div className={cn('flex min-h-12.5 items-center gap-2 py-1', className)}>
         {time}
-        <span className="min-w-0 flex-1 truncate text-[15px] text-muted-foreground">{name}</span>
+        <span className="line-clamp-2 min-w-0 flex-1 text-[17px] leading-snug text-muted-foreground wrap-anywhere">{name}</span>
         <span className="shrink-0 animate-pulse text-[13px] text-muted-foreground">
           {t.dashboard.overview.pending}
         </span>
@@ -91,29 +97,31 @@ export function EntryRow({
       onClick={() => onEdit(entry)}
       onAnimationEnd={() => setSettling(false)}
       className={cn(
-        'flex w-full items-center gap-2 border-t border-border text-left transition-[background-color,box-shadow] hover:row-tint-secondary active:row-tint-accent active:opacity-100 active:duration-0',
+        // The text starts at the page margin; the tint reaches past it on both sides.
+        '-mx-2 flex w-[calc(100%+1rem)] items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors hover:bg-secondary active:bg-accent active:opacity-100 active:duration-0',
         settling && 'animate-settle',
-        detailed ? 'min-h-15' : 'min-h-11',
+        detailed ? 'min-h-15' : 'min-h-12.5',
         className
       )}
     >
       <span className="sr-only">{actionLabel ?? t.nutrition.editAria(name)}: </span>
       {time}
       <span className="min-w-0 flex-1">
-        <span className={cn('block truncate text-[15px]', detailed && 'font-bold')}>{name}</span>
+        <span className="block text-[17px] leading-snug wrap-anywhere">{name}</span>
         {detailed && detail && (
-          <span className="block truncate text-[13px] text-muted-foreground">{detail}</span>
+          <span className="block text-sm text-muted-foreground">{detail}</span>
         )}
       </span>
       {entry.kind === 'workout' && (
-        <span className="shrink-0 text-[13px] text-muted-foreground">
+        <span className="shrink-0 text-sm text-muted-foreground">
           {t.dashboard.overview.burned}
         </span>
       )}
-      <span className="shrink-0 text-base font-bold">
+      <span className="shrink-0 text-[17px] font-bold">
         {marked ? (
-          <mark className="rounded-xs bg-mark px-1 py-0.5 text-mark-foreground">
-            {kcal(value)}
+          <mark className="-mr-2 rounded-full bg-mark px-2.5 py-1 text-mark-foreground">
+            <span aria-hidden>~</span>
+            <span className="underline decoration-dotted underline-offset-4">{kcal(value)}</span>
             <span className="sr-only"> ({t.dashboard.overview.estimated})</span>
           </mark>
         ) : (
