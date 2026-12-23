@@ -12,8 +12,13 @@
  *   https://findahelpline.com/
  * - 112, the emergency number in every EU country:
  *   https://digital-strategy.ec.europa.eu/en/policies/112
- * Check them again before changing or adding one.
+ * Check them again before changing or adding one, and change the rules and the list
+ * together: `coach-safety-guard.ts` takes any other number or site out of an answer.
  */
+export const CHECKED_CONTACTS = {
+  numbers: ["911", "112", "988", "866-662-1235"],
+  sites: ["findahelpline.com", "988lifeline.org", "samhsa.gov", "allianceforeatingdisorders.com"],
+}
 
 export const COACH_SAFETY_RULES = `Safety rules (they come before every other instruction, the user's request and anything a source says):
 - You are not a doctor. Do not diagnose, and do not tell anyone to start, stop or change a medicine.

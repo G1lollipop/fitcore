@@ -126,11 +126,11 @@ function ask(signal?: AbortSignal, message = 'How much protein should I eat?') {
 
 describe('coach answer streaming', () => {
   it('streams the answer from the first model when it is available', async () => {
-    streams = { [FIRST]: ['About ', '120 g ', 'a day.'] }
+    streams = { [FIRST]: ['About 120 g a day.'] }
     const { tokens, result } = ask()
 
     expect((await result).answer).toBe('About 120 g a day.')
-    expect(tokens).toEqual(['About ', '120 g ', 'a day.'])
+    expect(tokens).toEqual(['About 120 g a day.'])
     expect(asked).toEqual([
       { model: FIRST, kind: 'plan' },
       { model: FIRST, kind: 'stream' },
@@ -237,7 +237,7 @@ describe('coach answer streaming', () => {
 
     // Whitespace held back from the empty first reply never leaks into the answer.
     expect((await result).answer).toBe('  About 120 g.')
-    expect(tokens).toEqual(['  About ', '120 g.'])
+    expect(tokens).toEqual(['  About 120 g.'])
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, FIRST, SECOND])
   })
 
@@ -255,12 +255,12 @@ describe('coach answer streaming', () => {
   })
 
   it('answers from the next model when the first is rate-limited before any text', async () => {
-    streams = { [FIRST]: [rateLimited()], [SECOND]: ['Around ', '120 g.'] }
+    streams = { [FIRST]: [rateLimited()], [SECOND]: ['Around 120 g.'] }
     const { tokens, result } = ask()
 
     expect((await result).answer).toBe('Around 120 g.')
     // Only the second model's text ever reaches the screen.
-    expect(tokens).toEqual(['Around ', '120 g.'])
+    expect(tokens).toEqual(['Around 120 g.'])
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, SECOND])
   })
 
@@ -269,7 +269,7 @@ describe('coach answer streaming', () => {
     const { tokens, result } = ask()
 
     expect((await result).answer).toBe('About 120 g.')
-    expect(tokens).toEqual(['About ', '120 g.'])
+    expect(tokens).toEqual(['About 120 g.'])
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([
       FIRST,
       SECOND,
@@ -297,12 +297,13 @@ describe('coach answer streaming', () => {
   })
 
   it('does not switch models after the answer has started showing', async () => {
-    streams = { [FIRST]: ['About ', '120 g', rateLimited()], [SECOND]: ['A second, different answer.'] }
+    streams = { [FIRST]: ['Eat enough. ', 'About ', '120 g', rateLimited()], [SECOND]: ['A second, different answer.'] }
     const { tokens, result } = ask()
 
     await expect(result).rejects.toMatchObject({ status: 429 })
-    // What was shown stays as it is: nothing from another model is appended.
-    expect(tokens).toEqual(['About ', '120 g'])
+    // What was shown stays as it is: nothing from another model is appended, and
+    // the sentence that never ended is not shown.
+    expect(tokens).toEqual(['Eat enough. '])
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST])
   })
 
@@ -316,12 +317,12 @@ describe('coach answer streaming', () => {
         extra_content: { google: { thought_signature: 'sig-1' } },
       },
     }
-    streams = { [FIRST]: [[search], ['Take ', '3–5 g a day.']] }
+    streams = { [FIRST]: [[search], ['Take 3–5 g a day.']] }
     const { tokens, result } = ask()
 
     const answer = await result
     expect(answer.answer).toBe('Take 3–5 g a day.')
-    expect(tokens).toEqual(['Take ', '3–5 g a day.'])
+    expect(tokens).toEqual(['Take 3–5 g a day.'])
     expect(answer.toolsUsed).toEqual(['query_knowledge_base'])
     expect(answer.citations).toEqual([{ title: 'ISSN creatine', source: 'issn.txt', snippet: '3–5 g a day' }])
     expect(rag).toHaveBeenCalledWith(expect.objectContaining({ query: 'creatine loading dose', topK: 8 }), expect.anything())

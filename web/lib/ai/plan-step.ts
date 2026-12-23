@@ -95,6 +95,7 @@ export async function createAgentPlan(params: {
   message: string
   conversationHistory?: CoachChatMessage[] | null
   userBrief?: string
+  notes?: readonly string[]
   model?: string
   /** Cancels the call (the user closed the chat); no other model is tried. */
   signal?: AbortSignal
@@ -105,6 +106,7 @@ export async function createAgentPlan(params: {
     message: params.message,
     conversationHistory: params.conversationHistory,
     userBrief: params.userBrief,
+    notes: params.notes,
   })
 
   const planResponse = await createChatCompletion(modelsFor(params.model), {

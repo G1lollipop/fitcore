@@ -64,6 +64,8 @@ beforeEach(() => {
 it('asks the AI for a tip without telling it the goal', async () => {
   expect(await getNutritionTip(person)).toEqual({ success: true, tip: 'Eat well.' })
   await getNutritionTip({ ...person, goal: 'gain' })
+  // One message, which holds the rules too: a system message beside it could be lost.
+  for (const [, request] of mocks.ai.mock.calls) expect(request.messages).toHaveLength(1)
   const [first, second] = mocks.ai.mock.calls.map(([, request]) => request.messages[0].content)
   expect(first).toBe(second)
   expect(first).toContain('- TDEE: 2759 kcal')

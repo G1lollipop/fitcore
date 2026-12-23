@@ -57,7 +57,7 @@ beforeEach(() => {
       })()
     }
     return (async function* () {
-      yield { model: params.model, choices: [{ index: 0, delta: { content: 'Answer.' } }] }
+      yield { model: params.model, choices: [{ index: 0, delta: { content: 'Answer.' }, finish_reason: 'stop' }] }
     })()
   })
 })

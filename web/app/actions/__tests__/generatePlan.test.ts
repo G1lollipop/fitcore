@@ -81,7 +81,12 @@ const aiPlan = (exercise = 'Deadlift') => ({
   name: 'Strong', goal: 'strength',
   days: [{ day: 'Monday', name: 'Pull', rest_day: false, exercises: [{ name: exercise, sets: 3, reps_min: 5, reps_max: 5, weight: 500 }] }],
 })
-const sent = () => (h.ask.mock.calls[0]![1] as { messages: { content: string }[] }).messages.map((m) => m.content)
+const sent = () => {
+  const { messages } = h.ask.mock.calls[0]![1] as { messages: { role: string; content: string }[] }
+  // Google reads only the last system message, so there may be just the one.
+  expect(messages.map((m) => m.role)).toEqual(['system', 'user'])
+  return messages.map((m) => m.content)
+}
 const current = (): unknown => h.settings[0]!.current_plan_id
 
 beforeEach(() => {

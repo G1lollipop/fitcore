@@ -16,9 +16,20 @@ import {
   MAX_TOOL_CALLS,
   RESEARCH_MAX_CHARS,
 } from "@/lib/ai/coach-limits"
-import { AGENT_TOOLS, buildAgentSystemPrompt, TOOL_ALIASES, UNKNOWN_TOOL, withoutToolCalls } from "@/lib/ai/agent-tools"
-import { createAnswerText } from "@/lib/ai/answer-text"
-import { asksToWrite } from "@/lib/ai/coach-guard"
+import {
+  AGENT_TOOLS,
+  buildAgentPlanMessages,
+  buildAgentSystemPrompt,
+  CONTINUE_INSTRUCTION,
+  emergencyNote,
+  MEDICINE_NOTE,
+  MINOR_NOTE,
+  TOOL_ALIASES,
+  UNKNOWN_TOOL,
+  withoutToolCalls,
+} from "@/lib/ai/agent-tools"
+import { createAnswerText, endsUnfinished } from "@/lib/ai/answer-text"
+import { emergencyFirst, guardContext } from "@/lib/ai/coach-safety-guard"
 import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
 import { hasVisibleText } from "@/lib/ai/visible-text"
 import type { StoredWorkout } from "@/lib/ai/training-history"
@@ -37,6 +48,8 @@ export interface AgentResult {
   /** A search failed and the answer has no sources. */
   researchUnavailable: boolean
   retrievalK?: number
+  /** Why the provider ended the last reply, in its own word; null when it gave none. */
+  finishReason?: string | null
   timings?: { planMs: number; toolsMs: number; generationMs: number }
   usage?: {
     promptCharsApprox: number
@@ -53,11 +66,20 @@ class EmptyAgentResponseError extends Error {
   }
 }
 
+/** The answer stopped in the middle, and going on with it did not work either. */
+class AnswerCutError extends Error {
+  constructor(finishReason: string | null) {
+    super(`The answer stopped in the middle (finish reason: ${finishReason ?? "none"})`)
+    this.name = "AnswerCutError"
+  }
+}
+
 /**
- * How often the answer step asks again after a reply with no text. Often it was
- * only a tool call: after reading a result Gemini likes to run a second, narrower
- * search (`tool_choice: "none"` is ignored by its OpenAI-compatible endpoint). The
- * call is honoured, and the next request shows the model no tools at all.
+ * How often the answer step asks again after a reply with no text, or one that
+ * stopped in the middle. No text often means only a tool call: after reading a
+ * result Gemini likes to run a second, narrower search (`tool_choice: "none"` is
+ * ignored by its OpenAI-compatible endpoint). The call is honoured, and the next
+ * request shows the model no tools at all.
  */
 const MAX_ANSWER_EXTRA_ROUNDS = 1
 
@@ -143,23 +165,42 @@ export async function runAgent(params: {
   const firstWordBy = params.firstWordBy ?? Date.now() + COACH_FIRST_WORD_MS
 
   const userBrief = formatUserBrief(userContext)
+  const guard = guardContext(message, conversationHistory, userContext)
+  const notes = [...(guard.minor ? [MINOR_NOTE] : []), ...(guard.medicine ? [MEDICINE_NOTE] : [])]
+  const answer = createAnswerText({ context: guard, onText: onFirstText, onToken })
   const planStart = Date.now()
-  onStep?.("planning", { researchUnavailable: false })
-  const { messages, planChoice, parsed } = await createAgentPlan({
-    message,
-    conversationHistory,
-    userBrief,
-    signal,
-    limits: {
-      attemptTimeoutMs: COACH_PLAN_ATTEMPT_MS,
-      totalTimeoutMs: Math.min(COACH_PLAN_MS, firstWordBy - planStart),
-    },
-  })
+
+  // An emergency is answered at once, before any model is asked, and without a
+  // search or a look at the log.
+  const emergency = emergencyFirst(message)
+  if (emergency) {
+    answer.say(`${emergency}\n\n`)
+    notes.unshift(emergencyNote(emergency))
+  } else {
+    onStep?.("planning", { researchUnavailable: false })
+  }
+  const { messages, planChoice, parsed } = emergency
+    ? {
+        messages: buildAgentPlanMessages({ message, conversationHistory, userBrief, notes }),
+        planChoice: null,
+        parsed: null,
+      }
+    : await createAgentPlan({
+        message,
+        conversationHistory,
+        userBrief,
+        notes,
+        signal,
+        limits: {
+          attemptTimeoutMs: COACH_PLAN_ATTEMPT_MS,
+          totalTimeoutMs: Math.min(COACH_PLAN_MS, firstWordBy - planStart),
+        },
+      })
   const planMs = Date.now() - planStart
 
   const toolsUsed: string[] = []
   const citations: Citation[] = []
-  const retrievalK = parsed.retrievalK
+  const retrievalK = parsed?.retrievalK
   let toolsMs = 0
   let researchChars = 0
   /** A search failed in this turn: do not make the user wait for another. */
@@ -288,7 +329,7 @@ export async function runAgent(params: {
     return results
   }
 
-  if (planChoice.finish_reason === "tool_calls" && planChoice.message.tool_calls?.length) {
+  if (planChoice?.finish_reason === "tool_calls" && planChoice.message.tool_calls?.length) {
     messages.push(planChoice.message)
     messages.push(...(await runTools(planChoice.message.tool_calls)))
   }
@@ -299,72 +340,117 @@ export async function runAgent(params: {
   // system message would replace the prompt instead of adding to it.
   const answerSystem: ChatCompletionMessageParam = {
     role: "system",
-    content: buildAgentSystemPrompt({ userBrief, historyUnread: !conversationHistory, step: "answer" }),
+    content: buildAgentSystemPrompt({ userBrief, historyUnread: !conversationHistory, step: "answer", notes }),
   }
 
   const genStart = Date.now()
-  const answer = createAnswerText({
-    asked: asksToWrite(message, conversationHistory ?? []),
-    onText: onFirstText,
-    onToken,
-  })
-  let answered = false
+  let finished = false
+  let finishReason: string | null = null
   let extraRounds = 0
   let plainText = false
+  /** What was shown of a reply that stopped in the middle; the next one continues it. */
+  let goOnAfter = ""
   // Moves to the next model only if the current one fails over (quota,
   // unavailable, too slow) or ends its reply with no text, before it has shown
   // any text; after that the reply is never switched.
   let models: readonly string[] = AI_CHAT_MODELS
-  while (models.length > 0) {
-    const request = [answerSystem, ...messages.slice(1)]
-    // The first try keeps the model's own calls, so that it can still ask for a
-    // narrower search. After a reply without text the same model is asked at once
-    // for plain text, before any slower backup.
-    const prompt = plainText ? withoutToolCalls(request) : request
-    const generationParams = AI_USES_GOOGLE
-      ? { messages: prompt, max_tokens: 4096, reasoning_effort: "low" as const }
-      : { messages: prompt, temperature: 0.7, max_tokens: 900 }
-    let answeredBy: string | undefined
-    const toolCalls: ToolCall[] = []
-    let text = ""
-    onStep?.("writing", { researchUnavailable: researchUnavailable() })
-    const limits = {
-      attemptTimeoutMs: COACH_ANSWER_ATTEMPT_MS,
-      totalTimeoutMs: firstWordBy - Date.now(),
-    }
-    for await (const chunk of streamChatCompletion(models, generationParams, { ...limits, signal })) {
-      answeredBy ??= chunk.model
-      const delta = chunk.choices[0]?.delta
-      for (const call of delta?.tool_calls ?? []) addToolCallDelta(toolCalls, call, `answer-${extraRounds}`)
-      const token = delta?.content ?? ""
-      text += token
-      answer.push(token)
-    }
-    answer.finish()
-    answered = hasVisibleText(text)
-    if (answered) break
-
-    // No text: run the tools it asked for, if any, and ask the same models once more.
-    plainText = true
-    const next = modelsAfter(models, answeredBy)
-    const usable = toolCalls.filter((c) => "function" in c && c.function.name)
-    const firstAnswered = answeredBy !== undefined && next.length === AI_CHAT_MODELS.length - 1
-    if (extraRounds < MAX_ANSWER_EXTRA_ROUNDS && (usable.length > 0 || firstAnswered)) {
-      extraRounds++
-      console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; asking once more, without tools`)
-      if (usable.length > 0) {
-        messages.push({ role: "assistant", content: null, tool_calls: usable })
-        messages.push(...(await runTools(usable)))
+  const writeAnswer = async () => {
+    while (models.length > 0) {
+      const request = [answerSystem, ...messages.slice(1)]
+      // The first try keeps the model's own calls, so that it can still ask for a
+      // narrower search. After that the same model is asked at once for plain text,
+      // before any slower backup.
+      const prompt = plainText ? withoutToolCalls(request) : request
+      if (goOnAfter) {
+        prompt.push({ role: "assistant", content: goOnAfter }, { role: "user", content: CONTINUE_INSTRUCTION })
       }
-      continue
-    }
+      const generationParams = AI_USES_GOOGLE
+        ? { messages: prompt, max_tokens: 4096, reasoning_effort: "low" as const }
+        : { messages: prompt, temperature: 0.7, max_tokens: 900 }
+      let answeredBy: string | undefined
+      let text = ""
+      const toolCalls: ToolCall[] = []
+      const shownBefore = answer.shown
+      finishReason = null
+      onStep?.("writing", { researchUnavailable: researchUnavailable() })
+      const limits = {
+        attemptTimeoutMs: COACH_ANSWER_ATTEMPT_MS,
+        // Once text is showing, only the limit of the whole turn is left.
+        totalTimeoutMs: Math.max(firstWordBy - Date.now(), shownBefore ? COACH_ANSWER_ATTEMPT_MS : 0),
+      }
+      for await (const chunk of streamChatCompletion(models, generationParams, { ...limits, signal })) {
+        answeredBy ??= chunk.model
+        const choice = chunk.choices[0]
+        finishReason = choice?.finish_reason ?? finishReason
+        for (const call of choice?.delta?.tool_calls ?? []) addToolCallDelta(toolCalls, call, `answer-${extraRounds}`)
+        const token = choice?.delta?.content ?? ""
+        text += token
+        answer.push(token)
+        if (answer.stopped) break
+      }
+      if (answer.stopped) return void (finished = true)
 
-    models = next
-    if (models.length > 0) {
-      console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; trying ${models[0]}`)
+      plainText = true
+      const usable = toolCalls.filter((c) => "function" in c && c.function.name)
+      const roundLeft = extraRounds < MAX_ANSWER_EXTRA_ROUNDS
+      if (hasVisibleText(text)) {
+        const cut = !["stop", "tool_calls"].includes(finishReason ?? "") || endsUnfinished(text)
+        if (!cut && (usable.length === 0 || !roundLeft)) {
+          answer.finish()
+          return void (finished = true)
+        }
+        if (!roundLeft) {
+          answer.finish()
+          throw new AnswerCutError(finishReason)
+        }
+        // Only an announcement so far ("Let me check your log."), or cut off.
+        extraRounds++
+        if (usable.length > 0) {
+          answer.finish()
+          answer.say("\n\n")
+          messages.push({ role: "assistant", content: text, tool_calls: usable })
+          messages.push(...(await runTools(usable)))
+          continue
+        }
+        console.warn(`[ai] ${answeredBy ?? models[0]} stopped in the middle (${finishReason ?? "no reason"}); asking it to go on`)
+        answer.dropUnfinished()
+        const kept = answer.shown.slice(shownBefore.length)
+        // With nothing of it shown, it is simply written anew.
+        if (hasVisibleText(kept)) {
+          if (!/\s$/.test(kept)) answer.say(" ")
+          goOnAfter = kept
+        }
+        continue
+      }
+      answer.dropUnfinished()
+
+      // No text: run the tools it asked for, if any, and ask the same models once more.
+      const next = modelsAfter(models, answeredBy)
+      const firstAnswered = answeredBy !== undefined && next.length === AI_CHAT_MODELS.length - 1
+      if (roundLeft && (usable.length > 0 || firstAnswered)) {
+        extraRounds++
+        console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; asking once more, without tools`)
+        if (usable.length > 0) {
+          messages.push({ role: "assistant", content: null, tool_calls: usable })
+          messages.push(...(await runTools(usable)))
+        }
+        continue
+      }
+
+      models = next
+      if (models.length > 0) {
+        console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; trying ${models[0]}`)
+      }
     }
   }
-  if (!answered) throw new EmptyAgentResponseError()
+  try {
+    await writeAnswer()
+    if (!finished) throw new EmptyAgentResponseError()
+  } catch (error) {
+    // The one sentence that matters is out, and it is a whole answer.
+    if (!emergency || signal?.aborted) throw error
+    console.error("[Agent] an emergency got only its fixed answer:", error)
+  }
   const fullAnswer = answer.shown
 
   const promptCharsApprox = messages.reduce(
@@ -386,6 +472,7 @@ export async function runAgent(params: {
     toolsUsed,
     researchUnavailable: researchUnavailable(),
     retrievalK,
+    finishReason,
     timings: { planMs, toolsMs, generationMs },
     usage: {
       promptCharsApprox,
