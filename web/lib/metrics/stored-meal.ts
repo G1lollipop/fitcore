@@ -1,4 +1,5 @@
 import { mealTotal, type MealPart, type Portion } from '@/lib/metrics/meal-parts'
+import { cutText } from '@/lib/utils/cut-text'
 import { NUTRITION_FIELDS, type Nutrition } from '@/lib/validation/nutrition-check'
 
 /**
@@ -21,11 +22,11 @@ export function asStoredMeal(
   whole: Portion
 ): StoredMeal {
   return {
-    name: name.slice(0, 200),
+    name: cutText(name, 200),
     portion: whole || 1,
     foods: parts.map(({ name, amount, calories, protein, carbs, fat }, i) => ({
-      name: name.slice(0, 100),
-      ...(amount && { amount: amount.slice(0, 24) }),
+      name: cutText(name, 100),
+      ...(amount && { amount: cutText(amount, 24) }),
       calories,
       protein,
       carbs,

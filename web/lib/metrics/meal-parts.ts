@@ -1,3 +1,4 @@
+import { cutText } from '@/lib/utils/cut-text'
 import { checkNutrition, NUTRITION_FIELDS, type Nutrition } from '@/lib/validation/nutrition-check'
 
 /**
@@ -15,6 +16,8 @@ export const PORTIONS = [0.25, 0.5, 0.75, 1, 1.5, 2] as const
 /** `0`: the part was removed. */
 export type Portion = 0 | (typeof PORTIONS)[number]
 
+/** The largest number a stored meal can hold, for each food. */
+export const MAX_STORED_NUMBER = 100_000
 /** More foods than this are not a list anyone checks. */
 const MAX_PARTS = 12
 /** More than this is not an answer about one meal. */
@@ -40,7 +43,7 @@ export function readMealParts(raw: unknown, name: string, total: Nutrition): Mea
     const { values, problems } = checkNutrition(item)
     if (problems.some((problem) => problem !== 'mismatch')) return whole
     const amount = readAmount(item.amount)
-    parts.push({ name: item.name.trim().slice(0, 100), ...values, ...(amount && { amount }) })
+    parts.push({ name: cutText(item.name.trim(), 100), ...values, ...(amount && { amount }) })
   }
 
   for (const field of NUTRITION_FIELDS) {
@@ -106,7 +109,8 @@ export function mealTotal(
 ): Nutrition {
   // An entry of its own that is not changed is exactly what is stored.
   const [only] = parts
-  if (only && parts.length === 1 && whole === 1 && (portions[0] ?? 1) === 1) return scalePart(only, 1)
+  if (only && parts.length === 1 && whole === 1 && (portions[0] ?? 1) === 1)
+    return scalePart(only, 1)
   const total: Nutrition = { calories: 0, protein: 0, carbs: 0, fat: 0 }
   parts.forEach((part, i) => {
     const amount = whole * (portions[i] ?? 1)
@@ -123,7 +127,7 @@ export function mealTotal(
  * The parts for a total that was typed by hand: each keeps its share, and with the same
  * amounts they add up to it exactly. A food that is left out is not in the total and keeps
  * its own numbers. `null` when that cannot be, for example when nothing
- * had any calories: then only the meal as a whole is known.
+ * had any calories, or a food would be too large to store: then only the meal as a whole is known.
  */
 export function fitParts(
   parts: readonly MealPart[],
@@ -146,6 +150,7 @@ export function fitParts(
       fitted[i]![field] = share / amounts[i]!
     })
     if (fitted[largest]![field] < 0) return null
+    if (eaten.some((i) => fitted[i]![field] > MAX_STORED_NUMBER)) return null
   }
   const sum = mealTotal(fitted, portions, whole)
   return NUTRITION_FIELDS.every((field) => sum[field] === total[field]) ? fitted : null
@@ -198,5 +203,5 @@ export function mealName(
     .sort((a, b) => b.calories - a.calories)
     .map((part) => part.name)
   const more = left.length - 2
-  return (left.slice(0, 2).join(', ') + (more > 0 ? ` and ${more} more` : '')).slice(0, 200)
+  return cutText(left.slice(0, 2).join(', ') + (more > 0 ? ` and ${more} more` : ''), 200)
 }

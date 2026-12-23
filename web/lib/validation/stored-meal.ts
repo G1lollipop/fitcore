@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { PORTIONS } from '@/lib/metrics/meal-parts'
+import { MAX_STORED_NUMBER, PORTIONS } from '@/lib/metrics/meal-parts'
 
 const portion = z.union(PORTIONS.map((value) => z.literal(value)))
-const amount = z.number().min(0).max(100_000)
+const amount = z.number().min(0).max(MAX_STORED_NUMBER)
 
 /** The same rules as `food_logs_meal_check` in the database. */
 export const storedMealSchema = z.strictObject({

@@ -7,6 +7,7 @@ import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-cr
 import { failoverReason } from '@/lib/ai/model';
 import { ActionError } from '@/lib/errors';
 import { readMealParts, type MealPart } from '@/lib/metrics/meal-parts';
+import { cutText } from '@/lib/utils/cut-text';
 import { checkNutrition, type NutritionProblem } from '@/lib/validation/nutrition-check';
 import type { DietLogItem } from './types';
 
@@ -78,7 +79,7 @@ const MAX_BYTES = 8 * 1024 * 1024; // 8 MB upper bound — client should compres
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
 
 const readText = (value: FormDataEntryValue | null, max: number) =>
-  typeof value === 'string' ? value.trim().slice(0, max) : '';
+  typeof value === 'string' ? cutText(value.trim(), max) : '';
 
 /**
  * `formData` has the `photo`, and maybe the user's `caption`. To correct an earlier answer
@@ -164,7 +165,7 @@ export async function parseFoodFromPhoto(
     return { success: false, error: ActionError.PHOTO_READ_FAILED };
   }
 
-  const name = typeof parsed.food_name === 'string' ? parsed.food_name.trim().slice(0, 200) : '';
+  const name = typeof parsed.food_name === 'string' ? cutText(parsed.food_name.trim(), 200) : '';
   const notes = typeof parsed.notes === 'string' ? parsed.notes.trim() : '';
   // Anything but a number from 0 to 1 says nothing about how sure the model is.
   const confidence =

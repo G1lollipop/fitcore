@@ -3,6 +3,7 @@ import { NUTRITION_FIELDS } from '@/lib/validation/nutrition-check'
 import {
   caloriesOf, fitParts, mealName, mealTotal, PORTIONS, readMealParts, type MealPart, type Portion,
 } from '../meal-parts'
+import { asStoredMeal } from '../stored-meal'
 
 const chicken: MealPart = { name: 'Chicken', calories: 285, protein: 43, carbs: 1, fat: 11 }
 const rice: MealPart = { name: 'Rice', calories: 235, protein: 5, carbs: 51, fat: 1 }
@@ -206,8 +207,22 @@ describe('a total typed by hand', () => {
     expect(fitted.map((part) => part.calories)).toEqual([200, 285, 235])
     expect(fitted.slice(1)).toEqual([chicken, rice])
   })
+  it('is only known as a whole when a food would be too large to store', () => {
+    const fit = (calories: number) => fitParts([chicken, rice], [0.25, 0], 0.25, { ...chicken, calories })
+    expect(fit(6250)![0]!.calories).toBe(100_000)
+    expect(fit(6251)).toBeNull()
+  })
   it('is only known as a whole when no food had any', () => {
     const none = foods.map((food) => ({ ...food, calories: 0, protein: 0, carbs: 0, fat: 0 }))
     expect(fitParts(none, [0, 0, 0], 1, foods[0]!)).toBeNull()
   })
+})
+
+it('never cuts an emoji in half, which the database refuses', () => {
+  const long = (length: number) => 'a'.repeat(length - 1) + '😀'
+  const cut = (length: number) => 'a'.repeat(length - 1)
+  const { name, foods } = asStoredMeal(long(200), [{ ...rice, name: long(100), amount: long(24) }], [1], 1)
+  expect([name, foods[0]!.name, foods[0]!.amount]).toEqual([cut(200), cut(100), cut(24)])
+  expect(read([chicken, { ...rice, name: long(100) }])[1]!.name).toBe(cut(100))
+  expect(mealName('Rice', [rice, { ...chicken, name: long(200) }], [0, 1])).toBe(cut(200))
 })
