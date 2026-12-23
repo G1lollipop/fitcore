@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { NutritionDayData } from '@/app/actions/history'
 import { TrendCharts } from '@/components/history/trend-charts'
@@ -53,6 +53,25 @@ describe('TrendCharts', () => {
     expect(screen.getByText(/^Average 1,944 a day over 9 days.*Logged 10 days in a row\.$/)).toBeInTheDocument()
     expect(screen.getAllByText('2,300')).toHaveLength(1)
     expect(screen.queryByText('1,900')).not.toBeInTheDocument()
+  })
+
+  it('puts training right after calories, before the macros, with the strength lines under it', () => {
+    render(<TrendCharts week={buildWeek(TODAY, {}, {}, 7)} goals={goals} strength={<h3>Lines</h3>} />)
+    expect(screen.getAllByRole('heading').map((title) => title.textContent)).toEqual([
+      'Calories', 'Training minutes', 'Lines', 'Protein', 'Carbs', 'Fat',
+    ])
+  })
+
+  it('sums up the training of thirty days and names each day of it', () => {
+    const workout = (date: string, duration_minutes: number) => ({
+      [date]: [{ id: date, workout_name: 'Push', sets: 9, duration_minutes, calories_burned: 200, logged_at: '' }],
+    })
+    const workouts = { ...workout(addDays(TODAY, -20), 60), ...workout(addDays(TODAY, -2), 45) }
+    render(<TrendCharts week={buildWeek(TODAY, {}, workouts, 30)} goals={goals} />)
+    expect(screen.getByText('2 workouts, 105 min, 400 kcal burned')).toBeInTheDocument()
+    const days = within(screen.getByRole('list', { name: 'Training minutes' })).getAllByRole('listitem')
+    expect(days).toHaveLength(30)
+    expect(days[9]).toHaveTextContent('December 1: 60 min')
   })
 
   it('says when nothing was logged at all', () => {

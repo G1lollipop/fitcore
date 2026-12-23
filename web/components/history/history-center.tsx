@@ -189,7 +189,7 @@ export function HistoryCenter({
   return (
     // Phone: the page is exactly one screen and the entries scroll inside it.
     // From md up the page scrolls normally.
-    <div className="flex h-(--page-h) flex-col md:h-auto lg:grid lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="flex h-(--page-h) flex-col md:h-auto lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex min-h-0 flex-col max-lg:flex-1 lg:pr-12">
         <WeekStrip {...strip} className="shrink-0 pt-1 lg:hidden" />
 
@@ -238,7 +238,7 @@ export function HistoryCenter({
             <Skeleton className="h-11 w-full" />
           </div>
         ) : failed ? (
-          <div className="mt-2 border-t border-border py-4">
+          <div className="mt-2 py-4">
             <h1 className="text-lg font-bold">{t.history.loadFailed}</h1>
             <Button
               type="button"
@@ -303,9 +303,9 @@ export function HistoryCenter({
         )}
       </div>
 
-      <aside className="hidden lg:block lg:border-l lg:border-border lg:pl-8">
+      <aside className="on-panel hidden self-start rounded-[2rem] bg-panel px-7 py-5 lg:sticky lg:top-20 lg:block">
         <div className="flex h-11 items-center justify-between">
-          <h2 className="text-lg font-bold">{t.history.last7Days}</h2>
+          <h2 className="font-display text-xl font-bold">{t.history.last7Days}</h2>
           {trendsButton('flex')}
         </div>
         {weekNotice}
