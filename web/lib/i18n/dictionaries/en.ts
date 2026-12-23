@@ -777,6 +777,8 @@ export const en = {
       dismiss: 'Remove this photo',
       retry: 'Retry',
       logged: 'Logged',
+      /** Read, but the user is busy with something else. */
+      notSaved: 'Not saved yet',
       loggedDesc: (name: string, kcal: number) => `${name} · ${kcal} kcal`,
       saveFailed: 'Save failed',
       processFailed: 'Could not open the photo',
@@ -790,6 +792,9 @@ export const en = {
       },
       /** Why numbers have to be checked before they are saved. */
       check: {
+        /** Opens the meal page. */
+        open: 'Check',
+        openAria: (name: string) => `Check ${name}`,
         reason: (problems: readonly string[]) =>
           problems.includes('mismatch')
             ? 'The calories do not match the protein, carbs and fat. Check them before saving.'

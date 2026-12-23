@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mealName, mealTotal, readMealParts, type MealPart, type Portion } from '../meal-parts'
+import { fitParts, mealName, mealTotal, readMealParts, type MealPart, type Portion } from '../meal-parts'
 
 const chicken: MealPart = { name: 'Chicken', calories: 285, protein: 43, carbs: 1, fat: 11 }
 const rice: MealPart = { name: 'Rice', calories: 235, protein: 5, carbs: 51, fat: 1 }
@@ -91,9 +91,46 @@ describe('correcting a meal by its parts', () => {
     ['Full English breakfast', breakfast, 'Black pudding', 'Full English breakfast'],
     ['Eggs, bacon and toast', breakfast, 'Fried egg', 'Sausage, Bacon and 2 more'],
     ['Ramen with pork, egg and green onions', ramen, 'Soft boiled eggs', 'Ramen noodles, Chashu pork slices'],
+    // A word for the kind of meal, or where it is from, is not the food.
+    ['Full English breakfast', [part('Eggs', 180), part('English muffin', 130)], 'English muffin', 'Full English breakfast'],
+    ['Full English breakfast', [part('Eggs', 180), part('Breakfast sausage', 220)], 'Breakfast sausage', 'Full English breakfast'],
+    ['Sunday roast', [part('Roast beef', 400), part('Roast potatoes', 200)], 'Roast potatoes', 'Sunday roast'],
+    ['Korean dinner plate', [part('Rice', 200), part('Korean fried chicken', 400)], 'Korean fried chicken', 'Korean dinner plate'],
+    // Unless the food has no other name.
+    ['Roast with potatoes', [part('Roast', 400), part('Potatoes', 200)], 'Roast', 'Potatoes'],
+    ['English breakfast with sausages', [part('Eggs', 180), part('Breakfast sausage', 220)], 'Breakfast sausage', 'Eggs'],
     // How it was made does not make it the same food.
     ['Grilled salmon plate', [part('Grilled salmon', 300), part('Grilled tomatoes', 30)], 'Grilled tomatoes', 'Grilled salmon plate'],
   ])('still names "%s" rightly with a food left out', (original, foods, gone, name) => {
     expect(without(original, foods, gone)).toBe(name)
+  })
+})
+
+describe('a total typed by hand', () => {
+  const foods: MealPart[] = [
+    { name: 'Egg', calories: 90, protein: 7, carbs: 1, fat: 7 },
+    { name: 'Bacon', calories: 180, protein: 12, carbs: 0, fat: 14 },
+    { name: 'Toast', calories: 110, protein: 4, carbs: 20, fat: 1 },
+  ]
+  it.each<[string, Portion[], Portion]>([
+    ['all of it', [1, 1, 1], 1],
+    ['half', [1, 1, 1], 0.5],
+    ['a food left out and others changed', [0, 0.75, 2], 0.25],
+  ])('is shared out among the foods exactly: %s', (_, portions, whole) => {
+    for (const calories of [1, 37, 333, 900, 1201.5]) {
+      const total = { calories, protein: 31, carbs: 47, fat: 13 }
+      const fitted = fitParts(foods, portions, whole, total)
+      // Or not at all. Never something near it.
+      if (fitted) expect(mealTotal(fitted, portions, whole)).toEqual(total)
+      if (calories >= 37 && Number.isInteger(calories)) expect(fitted).not.toBeNull()
+    }
+  })
+  it('keeps the shares', () => {
+    const total = { calories: 760, protein: 23, carbs: 21, fat: 22 }
+    expect(fitParts(foods, [1, 1, 1], 1, total)!.map((part) => part.calories)).toEqual([180, 360, 220])
+  })
+  it('is only known as a whole when no food had any', () => {
+    const none = foods.map((food) => ({ ...food, calories: 0, protein: 0, carbs: 0, fat: 0 }))
+    expect(fitParts(none, [0, 0, 0], 1, foods[0]!)).toBeNull()
   })
 })

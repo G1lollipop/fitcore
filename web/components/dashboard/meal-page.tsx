@@ -27,6 +27,7 @@ import { useT } from '@/lib/i18n/provider'
 import { clockLabel } from '@/lib/metrics/day-line'
 import { scalePart, type Portion } from '@/lib/metrics/meal-parts'
 import { cn } from '@/lib/utils'
+import { holdTaps } from '@/lib/utils/hold-taps'
 import { addDays, formatDayLabel, minutesOfDay } from '@/lib/utils/date'
 import { pastDayHint } from '@/lib/utils/past-day'
 
@@ -59,12 +60,14 @@ interface MealFrameProps {
 function MealFrame({ id, open, onClose, onEscape, action, footer, children }: MealFrameProps) {
   const text = useT().dashboard.mealPage
   const shown = useMealTurn(id, open)
+  useEffect(() => (shown ? holdTaps : undefined), [shown])
   return (
     <Dialog open={shown} onOpenChange={(next) => !next && onClose()}>
       <DialogPortal>
         <DialogOverlay />
         <DialogBox
           aria-describedby={undefined}
+          data-meal-page
           // It opens on its own, maybe while the user is typing the next entry: those
           // keys must not press anything here.
           onOpenAutoFocus={(e) => {
@@ -80,8 +83,6 @@ function MealFrame({ id, open, onClose, onEscape, action, footer, children }: Me
           onEscapeKeyDown={(e) => {
             if (!onEscape) return
             e.preventDefault()
-            // An input method uses the key to drop a word, not to close the box.
-            if (e.isComposing || e.keyCode === 229) return
             onEscape()
           }}
           className={cn(
@@ -289,6 +290,32 @@ function useOpenRow<T>() {
   }
 }
 
+/**
+ * The browser's Back asks first, like Close, instead of leaving with a meal that is not
+ * saved. It needs an entry in the history to go back from. That one stays when the page
+ * closes, and the next page uses it again.
+ */
+function useBackAsks(active: boolean, ask: () => void) {
+  const latest = useRef(ask)
+  useEffect(() => {
+    latest.current = ask
+  })
+  useEffect(() => {
+    if (!active) return
+    const stay = () => {
+      const { state } = window.history
+      if (!state?.mealPage) window.history.pushState({ ...state, mealPage: true }, '')
+    }
+    const onBack = () => {
+      stay()
+      latest.current()
+    }
+    stay()
+    window.addEventListener('popstate', onBack)
+    return () => window.removeEventListener('popstate', onBack)
+  }, [active])
+}
+
 /** What every page about stored entries needs. */
 interface StoredProps {
   /** The day the entries are on. */
@@ -381,9 +408,25 @@ export function PhotoMealPage({
   const entries: DayEntry[] = log ? [{ kind: 'food', log }] : []
   const { undoing, takeBack } = useTakeBack(entries, stored?.onChanged ?? NOTHING)
   const [failed, setFailed] = useState<string>()
+  // A failure is about what was done while the page was open, not the next time it is.
+  const [wasOpen, setWasOpen] = useState(open)
+  /** Undo stays for as long as the page does, also once the numbers were corrected by hand. */
+  const [undoable, setUndoable] = useState(marked)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    setFailed(undefined)
+    setUndoable(marked)
+  }
+  const inSight = useRef(open)
+  useEffect(() => {
+    inSight.current = open
+  }, [open])
   const meal = useMealParts(photo, log, stored?.onChanged ?? NOTHING, {
     onDraft: draft?.onChange,
-    onFailed: setFailed,
+    onFailed: (title, description) => {
+      if (inSight.current) setFailed(`${title}. ${description}`)
+      else toast({ variant: 'destructive', title, description })
+    },
   })
   const row = useOpenRow<number>()
   /** Where the box for a correction is open: at a food's row, or for the meal. */
@@ -394,6 +437,7 @@ export function PhotoMealPage({
   /** The photo's note, until the user says it was about something else. */
   const [note, setNote] = useState(photo.caption)
   useCloseWhenGone(open, !log, onClose)
+  useBackAsks(!!draft && open, () => setAsking(true))
   if (!log) return null
 
   const { parts, whole, portions } = meal
@@ -456,7 +500,7 @@ export function PhotoMealPage({
       onEscape={telling === null ? undefined : () => setTelling(null)}
       action={
         stored &&
-        marked && (
+        (marked || undoable) && (
           <Button
             variant="ghost"
             className="h-11 px-3 text-[15px] md:h-11"

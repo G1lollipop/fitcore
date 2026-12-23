@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
@@ -196,5 +196,24 @@ describe('adding by hand after a failure', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('Enter while an input method is writing (Chinese, Japanese, Korean)', () => {
+  it.each([
+    ['says it is composing', { isComposing: true }],
+    // Safari ends the composition before it reports the key.
+    ['only sends key code 229', { keyCode: 229 }],
+  ])('chooses the word and sends nothing when the browser %s', async (_, key) => {
+    mocks.quickLog.mockResolvedValue(answer(1))
+    const { input } = open()
+    fireEvent.change(input(), { target: { value: '两个鸡蛋' } })
+    // Not prevented either: the input method needs the key.
+    expect(fireEvent.keyDown(input(), { key: 'Enter', ...key })).toBe(true)
+    expect(mocks.quickLog).not.toHaveBeenCalled()
+    expect(input()).toHaveValue('两个鸡蛋')
+    fireEvent.keyDown(input(), { key: 'Enter', keyCode: 13 })
+    await waitFor(() => expect(mocks.quickLog).toHaveBeenCalledTimes(1))
+    expect(mocks.quickLog.mock.calls[0]![0]).toBe('两个鸡蛋')
   })
 })

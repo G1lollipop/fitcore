@@ -21,6 +21,7 @@ import {
   summarizeQuickLogItems,
   trackQuickLogSignedOut,
 } from '@/lib/utils/quick-log-submit'
+import { isComposing } from '@/lib/utils/composing'
 
 /**
  * Floating "⌘K" command bar.
@@ -162,7 +163,7 @@ export function QuickLogBar() {
   }, [speech, text])
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !isComposing(e)) {
       e.preventDefault()
       handleSubmit()
     }
