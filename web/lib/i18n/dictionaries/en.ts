@@ -1,4 +1,5 @@
 import { PROFILE_LIMITS, TARGET_RULES, type DailyTargets } from '@/lib/metrics/daily-targets'
+import type { WorkoutSummary } from '@/lib/training/workout-summary'
 import { imperialLimits, type GymUnit } from '@/lib/units'
 
 const IMPERIAL_LIMITS = imperialLimits(PROFILE_LIMITS)
@@ -487,6 +488,24 @@ export const en = {
       saveConflict:
         'A different version of this workout was already saved. Your changes are still here.',
       inProgress: 'Workout in progress',
+      finishEarly: (left: number) => `${left} ${left === 1 ? 'set' : 'sets'} left. Finish anyway?`,
+      finishEarlyDesc: (done: number) =>
+        done === 1 ? 'Only the set you logged is saved.' : `Only the ${done} sets you logged are saved.`,
+      keepTraining: 'Keep training',
+      finishAnyway: 'Finish anyway',
+      savedTitle: (name: string) => `${name} saved`,
+      /** "13 sets in 52 min.", with what was left out and what was a best. */
+      summary: ({ done, left, minutes, best }: WorkoutSummary) =>
+        [
+          `${done} ${done === 1 ? 'set' : 'sets'}`,
+          minutes !== null && ` in ${minutes} min`,
+          left > 0 && `, ${left} skipped`,
+          '.',
+          best.length > 0 &&
+            ` Best yet: ${best.length > 2 ? `${best.length} exercises` : best.join(' and ')}.`,
+        ]
+          .filter(Boolean)
+          .join(''),
     },
   },
 

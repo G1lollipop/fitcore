@@ -18,12 +18,22 @@ import {
   type TrainingSession,
 } from '@/lib/training/session-state'
 import { finishTrainingSession } from '@/app/actions/training'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { ActionError } from '@/lib/errors'
 import {
   exerciseKey,
   isBestYet,
   type ExerciseHistory,
 } from '@/lib/metrics/training-history'
+import type { WorkoutSummary } from '@/lib/training/workout-summary'
 import { useExerciseHistory, useForgetWorkoutSets } from '@/lib/queries/training-history'
 import { primeRestSound } from '@/lib/training/rest-cue'
 import { useRest } from '@/lib/training/use-rest'
@@ -40,12 +50,19 @@ interface TrainingModeProps {
   userId: string
   day: PlanDay
   onClose: () => void
-  onFinish: () => void
+  onFinish: (summary: WorkoutSummary) => void
 }
 
 /** Planned sets; an exercise saved without a count still gets one. */
 const targetSets = (ex: ExerciseProgress) => Math.max(1, ex.exercise.sets ?? 1)
 const isDone = (ex: ExerciseProgress) => ex.completedSets.length >= targetSets(ex)
+
+const count = (exercises: ExerciseProgress[], sets: (ex: ExerciseProgress) => number) =>
+  exercises.reduce((sum, ex) => sum + sets(ex), 0)
+/** Extra sets of one exercise do not make up for another's. */
+const countLeft = (exercises: ExerciseProgress[]) =>
+  count(exercises, (ex) => Math.max(0, targetSets(ex) - ex.completedSets.length))
+const countDone = (exercises: ExerciseProgress[]) => count(exercises, (ex) => ex.completedSets.length)
 
 /** The next exercise with sets left, looking forward from `from` and then around. */
 function nextOpen(exercises: ExerciseProgress[], from: number): number | null {
@@ -80,6 +97,17 @@ function bestSetNumbers(
   return best
 }
 
+/** The names of the exercises with such a set, each once. */
+function bestExercises(exercises: ExerciseProgress[], histories: ExerciseHistory[] = []): string[] {
+  const names = new Map<string, string>()
+  exercises.forEach(({ exercise: { name } }, i) => {
+    const key = exerciseKey(name)
+    const history = histories.find((h) => h.key === key)
+    if (!names.has(key) && bestSetNumbers(exercises, i, history).size > 0) names.set(key, name)
+  })
+  return [...names.values()]
+}
+
 /** `unexpected`: signing in again may be what it takes. */
 type SaveProblem = 'failed' | 'conflict' | 'unexpected'
 
@@ -103,6 +131,10 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
   useWakeLock()
   const [elapsed, setElapsed] = useState(0)
   const [saving, setSaving] = useState(false)
+  // Finishing with sets left is asked about once for the same sets: trying a
+  // failed save again goes straight on.
+  const [asking, setAsking] = useState(false)
+  const agreedRevision = useRef<number | null>(null)
   const [saveError, setSaveError] = useState<SaveProblem | null>(null)
   // Whether the browser keeps a copy of the session as it changes.
   const [kept, setKept] = useState(true)
@@ -149,6 +181,16 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     [],
   )
 
+  const { exercises } = session
+  const setsLeft = countLeft(exercises)
+  const setsDone = countDone(exercises)
+  const earlier = useExerciseHistory(
+    userId,
+    session.requestId,
+    exercises.map((ex) => ex.exercise.name)
+  )
+  const histories = earlier.data
+
   const forgetWorkoutSets = useForgetWorkoutSets()
   const handleFinish = useCallback(async () => {
     setSaving(true)
@@ -157,6 +199,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     // The snapshot the server has confirmed it stores, once that is also
     // everything logged on this screen.
     let confirmed: TrainingSession | null = null
+    let minutes: number | null = null
     let problem: SaveProblem = 'failed'
     try {
       // Sets can still be logged or removed while a save is in flight, so a
@@ -199,6 +242,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
         // Saved, and nothing has changed since it was sent: done.
         if (sessionRef.current.revision === snapshot.revision) {
           confirmed = snapshot
+          minutes = res.durationMinutes ?? null
           break
         }
       }
@@ -223,8 +267,18 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     // the session and is still showing sets this save did not cover.
     if (!cleared && !mountedRef.current) return
     stopRest()
-    onFinish()
-  }, [userId, planId, dayId, today, kept, forgetWorkoutSets, stopRest, onFinish])
+    onFinish({
+      done: countDone(confirmed.exercises),
+      left: countLeft(confirmed.exercises),
+      minutes,
+      best: bestExercises(confirmed.exercises, histories),
+    })
+  }, [userId, planId, dayId, today, kept, forgetWorkoutSets, stopRest, onFinish, histories])
+
+  const askToFinish = () => {
+    if (setsLeft > 0 && agreedRevision.current !== session.revision) setAsking(true)
+    else void handleFinish()
+  }
 
   const handleDiscard = useCallback(() => {
     if (!confirm(t.training.mode.discardConfirm)) return
@@ -247,19 +301,13 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     if (scrollRef.current) scrollRef.current.scrollTop = 0
   }
 
-  const { exercises } = session
-  const hasSets = exercises.some((ex) => ex.completedSets.length > 0)
+  const hasSets = setsDone > 0
   // Without a stored copy, leaving the screen is the same as discarding.
   const handleMinimize = () => {
     if (kept || !hasSets || confirm(t.resilience.workoutLeave)) onClose()
   }
   const active = exercises[current]
-  const earlier = useExerciseHistory(
-    userId,
-    session.requestId,
-    exercises.map((ex) => ex.exercise.name)
-  )
-  const history = active && earlier.data?.find((h) => h.key === exerciseKey(active.exercise.name))
+  const history = active && histories?.find((h) => h.key === exerciseKey(active.exercise.name))
   const logging = active != null && (!isDone(active) || adding)
   const upNext = nextOpen(exercises, current)
   // What the rest is for: the set on the screen, or the next exercise's.
@@ -271,7 +319,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
   const finishButton = (className: string) => (
     <button
       type="button"
-      onClick={handleFinish}
+      onClick={askToFinish}
       disabled={saving || !hasSets}
       title={hasSets ? undefined : t.resilience.needSet}
       className={className}
@@ -462,19 +510,44 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
           {finishIsMain && !hasSets && (
             <p className="mb-2 text-sm text-muted-foreground">{t.resilience.needSet}</p>
           )}
+          {/* The keys keep these apart. As one element, "Next" would turn into the
+              submit button during its own tap, and log a set nobody did. */}
           {logging ? (
-            <button type="submit" form={formId} className={mainButton}>
+            <button key="log" type="submit" form={formId} className={mainButton}>
               Log set {active.completedSets.length + 1}
             </button>
           ) : finishIsMain ? (
             finishButton(mainButton)
           ) : (
-            <button type="button" onClick={() => goTo(upNext!)} className={mainButton}>
+            <button key="next" type="button" onClick={() => goTo(upNext!)} className={mainButton}>
               Next: {exercises[upNext!].exercise.name}
             </button>
           )}
         </div>
       </div>
+
+      <Dialog open={asking} onOpenChange={setAsking}>
+        <DialogContent className="sm:max-w-md" showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>{t.training.mode.finishEarly(setsLeft)}</DialogTitle>
+            <DialogDescription>{t.training.mode.finishEarlyDesc(setsDone)}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAsking(false)}>
+              {t.training.mode.keepTraining}
+            </Button>
+            <Button
+              onClick={() => {
+                agreedRevision.current = session.revision
+                setAsking(false)
+                void handleFinish()
+              }}
+            >
+              {t.training.mode.finishAnyway}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </motion.div>
   )
 }
