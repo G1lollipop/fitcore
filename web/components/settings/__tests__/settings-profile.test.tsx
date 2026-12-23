@@ -9,14 +9,14 @@ import { meanToSave } from '@/lib/utils/unsaved-meals'
 import { signOut } from '@/app/actions/auth'
 import { SettingsSheet } from '../settings-sheet'
 
-const mocks = vi.hoisted(() => ({ push: vi.fn(), update: vi.fn(), toast: vi.fn(), read: vi.fn(), refresh: vi.fn(), units: vi.fn() }))
+const mocks = vi.hoisted(() => ({ push: vi.fn(), update: vi.fn(), toast: vi.fn(), read: vi.fn(), refresh: vi.fn(), units: vi.fn(), demo: vi.fn() }))
 vi.mock('@/lib/queries/log-changes', () => ({ useLogChanges: () => ({ handleTargetsSaved: mocks.refresh }) }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }))
 vi.mock('@/app/actions/onboarding', () => ({
   getUserSettings: mocks.read,
 }))
 vi.mock('@/app/actions/settings', () => ({ updateUserSettings: mocks.update, updateUnits: mocks.units }))
-vi.mock('@/app/actions/demo', () => ({ getDemoStatus: async () => ({ isGuest: false }) }))
+vi.mock('@/app/actions/demo', () => ({ getDemoStatus: mocks.demo }))
 vi.mock('@/app/actions/auth', () => ({ signOut: vi.fn() }))
 vi.mock('@/components/layout/theme-toggle', () => ({ ThemeToggle: () => null }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
@@ -43,6 +43,7 @@ async function open() {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  mocks.demo.mockReset().mockResolvedValue({ isGuest: false })
   mocks.update.mockReset().mockResolvedValue({ success: true })
   mocks.units.mockReset().mockResolvedValue({ success: true })
   mocks.read.mockReset().mockResolvedValue({
@@ -450,4 +451,14 @@ describe('The units', () => {
     await tap(text.save)
     expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ height: 156, weight: 80 }))
   })
+})
+
+it.each([
+  ['the own allowance', { left: 3, limit: 5 }, "You're using the demo. AI actions left: 3 of 5. This guest"],
+  ['a shared one that is gone', 'used-up', "You're using the demo. Its AI allowance for today is used up. This guest"],
+  ['nothing it could not read', null, "You're using the demo. This guest"],
+])('tells a demo guest %s', async (_, ai, start) => {
+  mocks.demo.mockResolvedValue({ isGuest: true, ai })
+  await open()
+  expect((await screen.findByText(/using the demo/)).textContent).toContain(start)
 })

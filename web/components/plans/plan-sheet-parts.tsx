@@ -78,7 +78,7 @@ export function ExerciseFields({
         onClick={() => onMove(dayIdx, exIdx, exIdx + by)}
         disabled={!exercises[exIdx + by]}
         aria-label={by === 1 ? text.moveDown(name) : text.moveUp(name)}
-        className="-ml-2 hidden h-11 w-9 shrink-0 items-center justify-center text-muted-foreground disabled:invisible pointer-coarse:flex"
+        className="-ml-4 hidden size-11 shrink-0 items-center justify-center text-muted-foreground disabled:invisible pointer-coarse:flex"
       >
         <Icon size={20} aria-hidden />
       </button>

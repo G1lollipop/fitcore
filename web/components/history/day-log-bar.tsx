@@ -99,7 +99,7 @@ export function DayLogBar({ dayLog, date, entries, onUndone, children }: DayLogB
             e.preventDefault()
             dayLog.submit()
           }}
-          className="flex h-12 items-center gap-1 rounded-xl border-[1.5px] border-input bg-card pr-1 pl-3 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/60"
+          className="flex h-14 items-center gap-1 rounded-xl border-[1.5px] md:h-12 border-input bg-card pr-1 pl-3 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/60"
         >
           <input
             ref={inputRef}
@@ -114,7 +114,7 @@ export function DayLogBar({ dayLog, date, entries, onUndone, children }: DayLogB
           <button
             type="submit"
             disabled={!hasText || problem !== null}
-            className="h-9 shrink-0 rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:bg-secondary disabled:text-muted-foreground"
+            className="h-11 shrink-0 rounded-lg bg-primary px-4 md:h-9 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:bg-secondary disabled:text-muted-foreground"
           >
             {t.logForm.quick.submit}
           </button>

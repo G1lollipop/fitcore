@@ -81,7 +81,8 @@ export function StrengthLines({ lines }: { lines: StrengthLine[] }) {
             const amount = (value: number) => t.progress.amount(...shownAmount(value, unit, gym))
             const [first] = shownAmount(points[0]!.value, unit, gym)
             const [last] = shownAmount(points.at(-1)!.value, unit, gym)
-            const now = amount(points.at(-1)!.value)
+            // The unit stays on the line of its number.
+            const now = amount(points.at(-1)!.value).replace(' ', '\u00a0')
             return (
               <li key={key} className="flex items-center gap-4 py-2.5">
                 <div className="min-w-0 flex-1">
