@@ -97,20 +97,36 @@ export function mealTotal(
   return { calories, protein: Math.round(protein), carbs: Math.round(carbs), fat: Math.round(fat) }
 }
 
-/** Words that say how a food was made, or nothing at all, and not which food it is. */
-const COMMON_WORDS = new Set(
+/** Words that say how a food was made, where it is from or which meal it is, not which food. */
+const DESCRIBING_WORDS = new Set(
   (
-    'and with of the a an in on or side dish small large other assorted mixed fresh plain ' +
-    'grilled fried boiled soft hard baked roasted steamed scrambled cooked raw sliced chopped ' +
-    'hot cold green red white black brown yellow'
+    'and with of the a an in on or for side dish small large full half other assorted mixed ' +
+    'fresh plain homemade traditional classic style spicy sweet crispy creamy ' +
+    'plate platter bowl set slice piece strip portion ' +
+    'grilled fried boiled soft hard baked roast roasted steamed scrambled poached smoked ' +
+    'toasted cooked raw sliced chopped shredded ' +
+    'hot cold green red white black brown yellow ' +
+    'meal breakfast brunch lunch dinner supper snack sunday ' +
+    'english british irish scottish american french italian greek spanish german turkish ' +
+    'mexican korean japanese chinese thai vietnamese indian mediterranean asian'
   ).split(' ')
 )
 
-/** The words that name a food, without their plural. */
-const foodWords = (name: string) =>
-  (name.toLowerCase().match(/\p{L}+/gu) ?? [])
-    .map((word) => (word.length > 3 ? word.replace(/(?<=o|sh|ch|ss|x)es$|(?<!s)s$/, '') : word))
-    .filter((word) => !COMMON_WORDS.has(word))
+/** The words of a name, without their plural. */
+const wordsOf = (name: string) =>
+  (name.toLowerCase().match(/\p{L}+/gu) ?? []).map((word) =>
+    word.length > 3 ? word.replace(/(?<=o|sh|ch|ss|x)es$|(?<!s)s$/, '') : word
+  )
+
+/** Whether the meal's name says this food. "Breakfast sausage" is not in "English breakfast". */
+function isNamed(meal: string, food: string): boolean {
+  const named = new Set(wordsOf(meal))
+  const words = wordsOf(food)
+  const telling = words.filter((word) => !DESCRIBING_WORDS.has(word))
+  if (telling.length > 0) return telling.some((word) => named.has(word))
+  // Nothing else to go by, as with a "Roast".
+  return words.length > 0 && words.every((word) => named.has(word))
+}
 
 /**
  * A meal keeps its name when a food is left out, unless the name says that food. Then
@@ -121,9 +137,8 @@ export function mealName(
   parts: readonly MealPart[],
   portions: readonly Portion[]
 ): string {
-  const named = new Set(foodWords(original))
   const gone = parts.filter((_, i) => portions[i] === 0)
-  if (!gone.some((part) => foodWords(part.name).some((word) => named.has(word)))) return original
+  if (!gone.some((part) => isNamed(original, part.name))) return original
   const left = parts
     .filter((_, i) => portions[i] !== 0)
     .sort((a, b) => b.calories - a.calories)

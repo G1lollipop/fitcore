@@ -383,8 +383,12 @@ export function MealPhotoUpload({ onSaved, onToday = true }: Props) {
     if (review.unanswered) void settle(deleteDietLog(review.log.id));
   };
 
+  /** Meals being saved. The button is disabled only once the page is drawn again. */
+  const savesUnderway = useRef(new Set<string>());
   const onSave = async (review: Review) => {
     const { parsed, photo, startedAt } = review;
+    if (savesUnderway.current.has(review.log.id)) return;
+    savesUnderway.current.add(review.log.id);
     const next: DietLogItem = { ...review.log, logged_at: new Date().toISOString() };
     changeReview(next.id, { saving: true, error: undefined });
 
@@ -394,6 +398,7 @@ export function MealPhotoUpload({ onSaved, onToday = true }: Props) {
       const updated = await settle(updateDietLog(next.id, next));
       if (updated.success) result = { success: true, data: next };
     }
+    savesUnderway.current.delete(next.id);
     if (!result.success) {
       trackLoggingEvent('FitCore Logging Failed', {
         source: 'photo',

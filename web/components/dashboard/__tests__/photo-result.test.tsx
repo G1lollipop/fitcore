@@ -795,6 +795,35 @@ describe('a meal photo on Today', () => {
     )
   })
 
+  it('does not show an old failure when the page is opened again', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    mocks.updateDietLog.mockResolvedValueOnce({ success: false, error: 'DB_UPDATE_FAILED' })
+    await user.click(amount(0.5, 'Chicken and rice'))
+    await waitFor(() => expect(inPanel().getByRole('alert')).toHaveTextContent(text.saveFailed))
+    await user.click(inPanel().getByRole('button', { name: pageText.close }))
+    await user.click(screen.getByRole('button', { name: /^Edit Chicken and rice/ }))
+    await findPanel()
+    expect(inPanel().queryByRole('alert')).toBeNull()
+    expect(mocks.toast).not.toHaveBeenCalled()
+  })
+
+  it('says it in a message when a change fails after the page was closed', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    mocks.updateDietLog.mockResolvedValue({ success: false, error: 'DB_UPDATE_FAILED' })
+    const release = hold(mocks.updateDietLog)
+    await user.click(amount(0.5, 'Chicken and rice'))
+    await user.click(inPanel().getByRole('button', { name: pageText.close }))
+    await release()
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: 'destructive', title: text.saveFailed })
+      )
+    )
+    expect(eaten()).toBe('520 eaten')
+  })
+
   describe('that the AI is not sure about', () => {
     const save = (user: ReturnType<typeof userEvent.setup>) => done(user)
 
@@ -814,6 +843,19 @@ describe('a meal photo on Today', () => {
       expect(mocks.toast).toHaveBeenLastCalledWith(
         expect.objectContaining({ title: en.logForm.photo.logged })
       )
+    })
+
+    it('is saved once by two taps that come before the page is drawn again', async () => {
+      await logPhoto({ confidence: 0.5 })
+      await findPanel()
+      const save = mainButton()!
+      act(() => {
+        fireEvent.click(save)
+        fireEvent.click(save)
+      })
+      await waitFor(() => expect(panel()).toBeNull())
+      expect(mocks.saveDietLog).toHaveBeenCalledTimes(1)
+      expect(mocks.toast).toHaveBeenCalledTimes(1)
     })
 
     it('asks before it is thrown away', async () => {

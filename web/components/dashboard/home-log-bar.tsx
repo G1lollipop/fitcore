@@ -27,6 +27,7 @@ import {
   summarizeQuickLogItems,
   trackQuickLogSignedOut,
 } from '@/lib/utils/quick-log-submit'
+import { isComposing } from '@/lib/utils/composing'
 
 interface HomeLogBarProps {
   userId?: string
@@ -306,7 +307,7 @@ export function HomeLogBar({
     })
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !isComposing(e)) {
       e.preventDefault()
       submitText()
     }
