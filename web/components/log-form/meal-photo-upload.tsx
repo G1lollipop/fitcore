@@ -35,6 +35,8 @@ function toDietLogItem(parsed: ParsedMealPhoto, loggedAt: string): DietLogItem {
 export type PhotoResult = {
   /** Object URL of the photo. Whoever receives the result revokes it. */
   previewUrl: string;
+  /** What was sent to the AI, to have it read again. */
+  sent?: Blob;
   caption: string;
   /** Puts the note back in the log bar, unless something else is there by now. */
   putNoteBack?: NoteSource['putBack'];
@@ -262,6 +264,7 @@ export function MealPhotoUpload({ onSaved, onToday = true }: Props) {
       });
       finish(saved, photo, {
         previewUrl: photo.previewUrl,
+        sent: photo.compressed,
         caption: photo.note,
         putNoteBack: photo.source?.putBack,
         foodName: saved.food_name,
@@ -452,6 +455,7 @@ export function MealPhotoUpload({ onSaved, onToday = true }: Props) {
             open
             photo={{
               previewUrl: photo.previewUrl,
+              sent: photo.compressed,
               caption: photo.note,
               foodName: parsed.food_name,
               parts: parsed.parts,
@@ -463,10 +467,14 @@ export function MealPhotoUpload({ onSaved, onToday = true }: Props) {
             onClose={() => discard(review)}
             onDone={() => void onSave(review)}
             onEditNumbers={() => setTyping(log.id)}
+            // Still a draft, however sure the AI is now: the user is looking at it.
+            onReread={(next) => changeReview(log.id, { parsed: { ...next, id: parsed.id } })}
             draft={{
               reason: parsed.problems.length
                 ? t.logForm.photo.check.reason(parsed.problems)
-                : t.dashboard.mealPage.unsure,
+                : parsed.confidence < HIGH_CONFIDENCE_THRESHOLD
+                  ? t.dashboard.mealPage.unsure
+                  : t.dashboard.mealPage.notStored,
               saving,
               error,
               onChange: (row) => changeReview(log.id, { log: row, error: undefined }),

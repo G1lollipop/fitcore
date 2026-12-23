@@ -143,7 +143,7 @@ const amount = (n: number, of: string) =>
 /** Of the rice, whose row is open. */
 const portion = (n: number) => amount(n, 'Rice')
 const editNumbers = (user: ReturnType<typeof userEvent.setup>) =>
-  user.click(inPanel().getByRole('button', { name: en.amounts.editNumbers }))
+  user.click(inPanel().getByRole('button', { name: pageText.byHand }))
 const done = (user: ReturnType<typeof userEvent.setup>) => user.click(mainButton()!)
 /** In today's list, behind the page. */
 const marks = () =>
@@ -864,5 +864,159 @@ describe('a meal photo on Today', () => {
       expect(db.foods).toMatchObject([{ id: 'photo-1', calories: 261 }])
       expect(eaten()).toBe('261 eaten')
     })
+  })
+})
+
+describe('telling the AI what it really is', () => {
+  const tell = pageText.tell
+  const soup: Partial<ParsedMealPhoto> = {
+    id: 'photo-2',
+    food_name: 'Tomato soup with bread',
+    calories: 270,
+    protein: 7,
+    carbs: 41,
+    fat: 8,
+    parts: [
+      { name: 'Tomato soup', amount: '1 bowl', calories: 180, protein: 4, carbs: 24, fat: 7 },
+      { name: 'Bread', amount: '1 slice', calories: 90, protein: 3, carbs: 17, fat: 1 },
+    ],
+  }
+  const button = (name: string) => inPanel().getByRole('button', { name })
+  const answer = (data: Partial<ParsedMealPhoto> = soup) =>
+    mocks.parseFoodFromPhoto.mockResolvedValue({ success: true, data: { ...parsed, ...data } })
+  const say = async (user: ReturnType<typeof userEvent.setup>, words = 'tomato soup with bread') => {
+    await user.click(button(tell.open))
+    await user.type(inPanel().getByLabelText(tell.whatIsIt), `${words}{Enter}`)
+  }
+  const sent = () => {
+    const fd = mocks.parseFoodFromPhoto.mock.lastCall![0] as FormData
+    return ['caption', 'correction', 'about'].map((name) => fd.get(name))
+  }
+
+  it('replaces foods and numbers under the same entry', async () => {
+    const user = await logPhoto({}, 'my lunch')
+    await findPanel()
+    const { id, logged_at } = db.foods[0]!
+    answer()
+    await say(user)
+    await waitFor(() => expect(db.foods[0]!.food_name).toBe('Tomato soup with bread'))
+    expect(db.foods).toHaveLength(1)
+    expect(db.foods[0]).toMatchObject({ id, logged_at, calories: 270, protein: 7, carbs: 41, fat: 8 })
+    expect(mocks.saveDietLog).toHaveBeenCalledTimes(1)
+    expect(sent()).toEqual(['my lunch', 'tomato soup with bread', null])
+    expect(row('Tomato soup')).toHaveTextContent('1 bowl')
+    expect(inPanel().queryByRole('button', { name: /^Chicken/ })).toBeNull()
+    expect(eaten()).toBe('270 eaten')
+    await waitFor(() => expect(inPanel().queryByLabelText(tell.whatIsIt)).toBeNull())
+
+    // The amounts count from the new numbers.
+    await user.click(amount(0.5, 'Tomato soup with bread'))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(135))
+  })
+
+  it('is an estimate again after the meal was checked', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    await done(user)
+    await user.click(screen.getByRole('button', { name: /^Edit Chicken and rice/ }))
+    expect(total()).toBe('520 kcal')
+    answer()
+    await say(user)
+    await waitFor(() => expect(total()).toBe(`270 kcal ${pageText.estimate}`))
+  })
+
+  it('keeps what was left out, and says which food is meant', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    await user.click(button(text.removeAria('Rice')))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(285))
+    answer({
+      food_name: 'Turkey and rice',
+      parts: [{ ...parsed.parts[0]!, name: 'Turkey' }, parsed.parts[1]!],
+    })
+    await user.click(row('Chicken'))
+    await user.click(button(tell.notThis('Chicken')))
+    await user.type(inPanel().getByLabelText(tell.whatIsPart('Chicken')), 'turkey')
+    await user.click(button(tell.send))
+    await waitFor(() => expect(db.foods[0]!.food_name).toBe('Turkey'))
+    expect(sent()).toEqual([null, 'turkey', 'Chicken'])
+    expect(db.foods[0]!.calories).toBe(285)
+    expect(button(text.putBackAria('Rice'))).toBeInTheDocument()
+  })
+
+  it.each([
+    ['fails', { success: false, error: 'AI_UNAVAILABLE' }, en.errors.AI_UNAVAILABLE!],
+    [
+      'gives numbers nobody can believe',
+      { success: true, data: { ...parsed, ...soup, problems: ['mismatch'] } },
+      tell.unusable,
+    ],
+  ])('leaves the meal as it was when the AI %s, and offers to try again', async (_, result, reason) => {
+    const user = await logPhoto()
+    await findPanel()
+    const before = db.foods
+    mocks.parseFoodFromPhoto.mockResolvedValue(result)
+    await say(user)
+    expect(await inPanel().findByRole('alert')).toHaveTextContent(`${reason} ${tell.unchanged}`)
+    expect(db.foods).toEqual(before)
+    expect(mocks.updateDietLog).not.toHaveBeenCalled()
+    expect(total()).toBe(`520 kcal ${pageText.estimate}`)
+    answer()
+    await user.click(button(en.common.tryAgain))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(270))
+    expect(db.foods).toHaveLength(1)
+  })
+
+  it('brings the old meal back when the new one is not stored, and does not ask the AI twice', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    answer()
+    mocks.updateDietLog.mockResolvedValueOnce({ success: false, error: 'DB_UPDATE_FAILED' })
+    await say(user)
+    await waitFor(() => expect(inPanel().getByRole('alert')).toHaveTextContent(text.saveFailed))
+    expect(total()).toBe(`520 kcal ${pageText.estimate}`)
+    expect(row('Chicken')).toHaveTextContent('285')
+    await user.click(button(en.common.tryAgain))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(270))
+    expect(mocks.parseFoodFromPhoto).toHaveBeenCalledTimes(2)
+    expect(inPanel().queryByRole('alert')).toBeNull()
+  })
+
+  it('drops an answer that comes after the page was closed', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    answer()
+    const release = hold(mocks.parseFoodFromPhoto)
+    await say(user)
+    expect(mainButton()).toBeDisabled()
+    await user.click(button(pageText.close))
+    expect(panel()).toBeNull()
+    await release()
+    expect(mocks.updateDietLog).not.toHaveBeenCalled()
+    expect(eaten()).toBe('520 eaten')
+  })
+
+  it('closes only the box with Escape', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    await user.click(button(tell.open))
+    await user.keyboard('{Escape}')
+    expect(inPanel().queryByLabelText(tell.whatIsIt)).toBeNull()
+    await user.keyboard('{Escape}')
+    expect(panel()).toBeNull()
+  })
+
+  it('stores nothing for a meal that is not saved yet', async () => {
+    const user = await logPhoto({ confidence: 0.5 })
+    await findPanel()
+    answer()
+    await say(user)
+    await waitFor(() => expect(row('Tomato soup')).toBeInTheDocument())
+    expect(inPanel().getByText(pageText.notStored)).toBeInTheDocument()
+    expect(db.foods).toEqual([])
+    await done(user)
+    await waitFor(() => expect(db.foods).toHaveLength(1))
+    expect(db.foods[0]).toMatchObject({ id: 'photo-1', food_name: 'Tomato soup with bread', calories: 270 })
+    expect(mocks.updateDietLog).not.toHaveBeenCalled()
   })
 })

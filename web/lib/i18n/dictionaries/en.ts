@@ -227,6 +227,13 @@ export const en = {
     change: 'Change how much you had',
     editNumbers: 'Edit name or numbers',
     edit: 'Edit',
+    /** In Edit food, after only the name was changed. */
+    renamed: {
+      ask: 'Update the calories too?',
+      update: 'Ask the AI',
+      asking: 'Asking the AI…',
+      updated: 'New AI estimate. Check it, then save.',
+    },
     cameraHint: 'The camera reads meals and nutrition labels.',
   },
 
@@ -504,9 +511,25 @@ export const en = {
       close: 'Close',
       estimate: 'estimate',
       unsure: 'We are not sure about this one. Check it before saving.',
+      /** A corrected meal that is not saved yet. */
+      notStored: 'Not saved yet.',
       note: (note: string) => `You wrote “${note}”.`,
       inMeal: 'In this meal',
       wrong: 'Something wrong?',
+      /** Beside "Tell the AI". */
+      byHand: 'Edit by hand',
+      tell: {
+        open: 'Tell the AI',
+        notThis: (food: string) => `Not ${food}? Tell the AI`,
+        whatIsIt: 'What is it really?',
+        whatIsPart: (food: string) => `What is “${food}” really?`,
+        placeholder: 'e.g. tomato soup with bread',
+        placeholderPart: 'e.g. turkey',
+        send: 'Send',
+        asking: 'Reading it again…',
+        unusable: 'The new numbers do not add up.',
+        unchanged: 'Your meal is unchanged.',
+      },
       /** Beside the button that opens the day and time. */
       today: (time: string) => `Today, ${time}`,
       changeTime: 'Change',

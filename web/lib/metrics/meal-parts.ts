@@ -2,10 +2,12 @@ import { checkNutrition, NUTRITION_FIELDS, type Nutrition } from '@/lib/validati
 
 /**
  * The separate foods in one photographed meal. The meal is stored as one entry;
- * its parts only live in the result panel, to correct that entry's total.
+ * its parts only live on the meal page, to correct that entry's total.
  */
 export interface MealPart extends Nutrition {
   name: string
+  /** As people say it: "1 bowl", "2 slices". Only shown, never calculated with or stored. */
+  amount?: string
 }
 
 /** How much was eaten, against what is written down. */
@@ -37,7 +39,8 @@ export function readMealParts(raw: unknown, name: string, total: Nutrition): Mea
     if (!isRecord(item) || typeof item.name !== 'string' || !item.name.trim()) return whole
     const { values, problems } = checkNutrition(item)
     if (problems.some((problem) => problem !== 'mismatch')) return whole
-    parts.push({ name: item.name.trim().slice(0, 100), ...values })
+    const amount = readAmount(item.amount)
+    parts.push({ name: item.name.trim().slice(0, 100), ...values, ...(amount && { amount }) })
   }
 
   for (const field of NUTRITION_FIELDS) {
@@ -49,6 +52,12 @@ export function readMealParts(raw: unknown, name: string, total: Nutrition): Mea
     if (largest[field] < 0) return whole
   }
   return groupSmallest(parts)
+}
+
+/** A few words on one line. Anything longer is not an amount, and is left out. */
+function readAmount(raw: unknown): string {
+  const amount = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : ''
+  return amount.length <= 24 ? amount : ''
 }
 
 /** Keeps the largest foods, in their order, and adds up the rest as one. */
