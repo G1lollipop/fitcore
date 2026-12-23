@@ -18,6 +18,7 @@ import { useToast } from '@/hooks/use-toast'
 import { pendingSave } from '@/lib/utils/pending-saves'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
+import { estimateFood } from '@/app/actions/estimateFood'
 import { updateDietLog } from '@/app/actions/updateDietLog'
 import { saveDietLog } from '@/app/actions/saveDietLog'
 import type { DietLogItem } from '@/app/actions/types'
@@ -73,6 +74,8 @@ interface DietLogEditDialogProps {
 
 type EditFields = Pick<DietLogItem, 'food_name' | 'calories' | 'protein' | 'carbs' | 'fat'>
 
+const NUMBERS = ['calories', 'protein', 'carbs', 'fat'] as const
+
 const EMPTY_FIELDS: EditFields = { food_name: '', calories: 0, protein: 0, carbs: 0, fat: 0 }
 
 /**
@@ -116,6 +119,11 @@ export function DietLogEditDialog({
   const [byHand, setByHand] = useState(isCreate)
   const when = useEntryWhen()
   const [saving, setSaving] = useState(false)
+  /** The name the numbers belong to: the entry's own, or the one the AI was last asked about. */
+  const [numbersOf, setNumbersOf] = useState<EditFields>(EMPTY_FIELDS)
+  const [estimate, setEstimate] = useState<'asking' | 'updated' | { error: string } | null>(null)
+  /** Changes with every opening, and with every name typed: an answer to an older one is dropped. */
+  const estimateFor = useRef(0)
   const editStartedAtRef = useRef<number | null>(null)
   // One id for everything this opening of the form sends, so trying again after
   // a lost answer cannot store the entry twice. Made on the first save.
@@ -124,6 +132,7 @@ export function DietLogEditDialog({
   useEffect(() => {
     editStartedAtRef.current = isOpen ? performance.now() : null
     draftRef.current = { id: null, unanswered: false }
+    estimateFor.current++
   }, [isOpen, log?.id])
 
   // Sync form state on the closed→open transition — React's "adjust state
@@ -146,6 +155,8 @@ export function DietLogEditDialog({
             }
       setFields(start)
       setOpened(start)
+      setNumbersOf(start)
+      setEstimate(null)
       setPortion(1)
       setByHand(isCreate || startByHand || !!onDraft)
       when.start(isCreate ? undefined : log?.logged_at, dateStr)
@@ -155,6 +166,35 @@ export function DietLogEditDialog({
 
   const setField = <K extends keyof EditFields>(key: K, value: EditFields[K]) => {
     setFields((prev) => (prev ? { ...prev, [key]: value } : prev))
+    estimateFor.current++
+    setEstimate(null)
+  }
+
+  // Another food with the numbers of the old one is most likely not what was meant.
+  const renamed =
+    !isCreate &&
+    !!fields?.food_name.trim() &&
+    fields.food_name.trim().toLowerCase() !== numbersOf.food_name.trim().toLowerCase() &&
+    NUMBERS.every((field) => fields[field] === numbersOf[field])
+
+  /** Fills the form only. Save stores it, and Cancel leaves the entry as it was. */
+  const updateNumbers = async () => {
+    if (!fields || estimate === 'asking') return
+    const asked = ++estimateFor.current
+    const food_name = fields.food_name.trim()
+    setEstimate('asking')
+    const result = await settle(estimateFood(food_name))
+    if (estimateFor.current !== asked) return
+    if (!result.success) {
+      setEstimate({
+        error:
+          result.error === ActionError.AI_UNAVAILABLE ? t.amounts.aiBusy : tError(t, result.error),
+      })
+      return
+    }
+    setNumbersOf({ food_name, ...result.data })
+    setFields((prev) => prev && { ...prev, ...result.data })
+    setEstimate('updated')
   }
 
   const choosePortion = (next: Portion) => {
@@ -163,12 +203,16 @@ export function DietLogEditDialog({
   }
 
   const handleClose = () => {
+    estimateFor.current++
     if (draftRef.current.unanswered) onUnconfirmed?.(isCreate ? undefined : when.days)
     onClose()
   }
 
   const handleSave = async () => {
     if (!fields || when.problem) return
+    estimateFor.current++
+    // Its answer is dropped, so if the save fails it can be asked for again.
+    if (estimate === 'asking') setEstimate(null)
     if (isCreate) {
       if (!fields.food_name.trim()) return
       setSaving(true)
@@ -319,6 +363,35 @@ export function DietLogEditDialog({
                     autoFocus
                   />
                 </Field>
+                {(renamed || estimate) && (
+                  <div className="-my-1 text-[15px]" aria-live="polite">
+                    {estimate === 'updated' ? (
+                      <p className="py-2 text-muted-foreground">{t.amounts.renamed.updated}</p>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-x-2">
+                        <span className="text-muted-foreground">{t.amounts.renamed.ask}</span>
+                        <button
+                          type="button"
+                          onClick={() => void updateNumbers()}
+                          disabled={saving}
+                          aria-disabled={estimate === 'asking'}
+                          className="h-11 font-semibold underline underline-offset-4 aria-disabled:opacity-50"
+                        >
+                          {estimate === 'asking'
+                            ? t.amounts.renamed.asking
+                            : estimate
+                              ? t.common.tryAgain
+                              : t.amounts.renamed.update}
+                        </button>
+                      </div>
+                    )}
+                    {estimate && typeof estimate === 'object' && (
+                      <p role="alert" className="pb-1 text-sm font-medium text-destructive">
+                        {estimate.error}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <div className="grid grid-cols-3 gap-3">
                   <Field label={t.logForm.edit.calories} className="col-span-3">

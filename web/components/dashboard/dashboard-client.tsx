@@ -496,6 +496,17 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
               onClose={onClose}
               onDone={onDone}
               onEditNumbers={() => entry && edit(entry, true)}
+              onReread={({ food_name: foodName, parts, fromLabel, notes }) => {
+                // New numbers, which nobody has checked.
+                mark([id])
+                setMealPages((prev) =>
+                  prev.map((one) =>
+                    one.ids[0] === id
+                      ? { ...one, photo: { ...meal.photo!, foodName, parts, fromLabel, notes } }
+                      : one
+                  )
+                )
+              }}
               stored={{ ...stored, onEditTime: () => entry && edit(entry) }}
             />
           )

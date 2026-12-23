@@ -227,6 +227,15 @@ export const en = {
     change: 'Change how much you had',
     editNumbers: 'Edit name or numbers',
     edit: 'Edit',
+    /** In Edit food, after only the name was changed. */
+    renamed: {
+      ask: 'Update the calories too?',
+      update: 'Ask the AI',
+      asking: 'Asking the AI…',
+      updated: 'New AI estimate. Check it, then save.',
+    },
+    /** For an entry that is stored already: only its new numbers are missing. */
+    aiBusy: 'AI is busy right now. Try again in a moment.',
     cameraHint: 'The camera reads meals and nutrition labels.',
   },
 
@@ -504,9 +513,29 @@ export const en = {
       close: 'Close',
       estimate: 'estimate',
       unsure: 'We are not sure about this one. Check it before saving.',
+      /** A corrected meal that is not saved yet. */
+      notStored: 'Not saved yet.',
       note: (note: string) => `You wrote “${note}”.`,
       inMeal: 'In this meal',
       wrong: 'Something wrong?',
+      /** Beside "Tell the AI". */
+      byHand: 'Edit by hand',
+      tell: {
+        open: 'Tell the AI',
+        notThis: (food: string) => `Not ${food}? Tell the AI`,
+        whatIsIt: 'What is it really?',
+        whatIsPart: (food: string) => `What is “${food}” really?`,
+        placeholder: 'e.g. tomato soup with bread',
+        placeholderPart: 'e.g. turkey',
+        send: 'Send',
+        /** The main button, while there are words that were not sent. */
+        sendWords: 'Send to the AI',
+        asking: 'Reading it again…',
+        /** The answer is there and is being stored: too late to cancel. */
+        saving: 'Saving…',
+        unusable: 'The new numbers do not add up.',
+        unchanged: 'Your meal is unchanged.',
+      },
       /** Beside the button that opens the day and time. */
       today: (time: string) => `Today, ${time}`,
       changeTime: 'Change',
@@ -756,7 +785,11 @@ export const en = {
       logged: 'Logged',
       /** Read, but the user is busy with something else. */
       notSaved: 'Not saved yet',
-      loggedDesc: (name: string, kcal: number) => `${name} · ${kcal} kcal`,
+      /** Before another page of the app, or signing out. */
+      leave: 'A meal on Today is not saved yet. Leave without it?',
+      /** With the day if it is not today. */
+      loggedDesc: (name: string, kcal: number, day?: string) =>
+        [name, `${kcal} kcal`, day].filter(Boolean).join(' · '),
       saveFailed: 'Save failed',
       processFailed: 'Could not open the photo',
       /** The text in the log bar goes with the photo. */
