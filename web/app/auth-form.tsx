@@ -28,6 +28,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [info, setInfo] = useState<string | null>(null)
 
   const [demoLoading, setDemoLoading] = useState(false)
+  const [demoError, setDemoError] = useState<string | null>(null)
 
   // Whoever used this tab before is signed out; the next account must not start
   // from their cached data.
@@ -38,6 +39,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
   const handleDemo = async () => {
     setError(null)
+    setDemoError(null)
     setInfo(null)
     setDemoLoading(true)
     try {
@@ -48,16 +50,17 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         router.refresh()
         return
       }
-      setError(tError(t, res.error))
+      setDemoError(tError(t, res.error))
       setDemoLoading(false)
     } catch {
-      setError(t.auth.genericError)
+      setDemoError(t.auth.genericError)
       setDemoLoading(false)
     }
   }
 
   const handleGoogle = async () => {
     setError(null)
+    setDemoError(null)
     setLoading(true)
     const supabase = createAuthBrowserClient()
     const { error } = await supabase.auth.signInWithOAuth({
@@ -74,6 +77,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    setDemoError(null)
     setInfo(null)
     setLoading(true)
     const supabase = createAuthBrowserClient()
@@ -114,9 +118,9 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   return (
     // The demo is the quickest way in, on the panel; the account ways follow it, on wide
     // screens beside it.
-    <div className="grid gap-7 short-phone:gap-4 lg:grid-cols-2 lg:items-center lg:gap-16">
-      <div className="on-panel -mx-1 rounded-[2rem] bg-panel p-5 short-phone:p-4 md:mx-0 md:p-8">
-        <div className="mb-6 short-phone:mb-4 lg:mb-10">
+    <div className="grid gap-7 short-phone:gap-3 lg:grid-cols-2 lg:items-center lg:gap-16">
+      <div className="on-panel -mx-1 rounded-[2rem] bg-panel p-5 short-phone:p-3.5 md:mx-0 md:p-8">
+        <div className="mb-6 short-phone:mb-3 lg:mb-10">
           <h1 className="font-display text-[2.05rem] leading-[1.05] font-bold text-balance text-foreground md:text-[2.75rem]">
             {isSignUp ? t.auth.signUpTitle : t.auth.signInTitle}
           </h1>
@@ -135,71 +139,84 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
           {demoLoading ? t.auth.startingDemo : t.auth.tryDemo}
         </button>
         <p className="mt-2 text-sm text-muted-foreground">{t.auth.tryDemoHint}</p>
+        {demoError && (
+          <p role="alert" className="mt-2 text-sm font-medium text-destructive">
+            {demoError}
+          </p>
+        )}
       </div>
 
       <div>
-      <button
-        type="button"
-        onClick={handleGoogle}
-        disabled={loading || demoLoading}
-        className="flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-input bg-card px-4 text-[15px] font-semibold text-foreground transition-colors hover:bg-secondary disabled:opacity-50"
-      >
-        <GoogleIcon />
-        {t.auth.continueWithGoogle}
-      </button>
-
-      <div className="my-5 short-phone:my-3 flex items-center gap-3">
-        <span className="h-px flex-1 bg-border" />
-        <span className="text-sm text-muted-foreground">{t.auth.or}</span>
-        <span className="h-px flex-1 bg-border" />
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4 short-phone:space-y-3">
-        <div>
-          <label htmlFor="email" className="mb-1.5 block text-sm text-muted-foreground">
-            {t.auth.emailLabel}
-          </label>
-          <input
-            id="email"
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder={t.auth.emailPlaceholder}
-            className="h-12 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="password" className="mb-1.5 block text-sm text-muted-foreground">
-            {t.auth.passwordLabel}
-          </label>
-          <input
-            id="password"
-            type="password"
-            required
-            minLength={6}
-            autoComplete={isSignUp ? 'new-password' : 'current-password'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={t.auth.passwordPlaceholder}
-            className="h-12 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
-          />
-        </div>
-
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {info && <p role="status" className="text-sm font-medium text-foreground">{info}</p>}
-
         <button
-          type="submit"
+          type="button"
+          onClick={handleGoogle}
           disabled={loading || demoLoading}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-input text-[15px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background disabled:opacity-50"
+          className="flex h-12 w-full items-center justify-center gap-3 rounded-lg border border-input bg-card px-4 text-[15px] font-semibold text-foreground transition-colors hover:bg-secondary disabled:opacity-50"
         >
-          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-          {loading ? t.auth.processing : isSignUp ? t.auth.submitSignUp : t.auth.submitSignIn}
+          <GoogleIcon />
+          {t.auth.continueWithGoogle}
         </button>
-      </form>
+
+        <div className="my-5 short-phone:my-2 flex items-center gap-3">
+          <span className="h-px flex-1 bg-border" />
+          <span className="text-sm text-muted-foreground">{t.auth.or}</span>
+          <span className="h-px flex-1 bg-border" />
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4 short-phone:space-y-3">
+          <div>
+            <label htmlFor="email" className="mb-1.5 block text-sm text-muted-foreground">
+              {t.auth.emailLabel}
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={t.auth.emailPlaceholder}
+              className="h-12 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="password" className="mb-1.5 block text-sm text-muted-foreground">
+              {t.auth.passwordLabel}
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              minLength={6}
+              autoComplete={isSignUp ? 'new-password' : 'current-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={t.auth.passwordPlaceholder}
+              className="h-12 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
+            />
+          </div>
+
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          {info && (
+            <p role="status" className="text-sm font-medium text-foreground">
+              {info}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading || demoLoading}
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-input text-[15px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background disabled:opacity-50"
+          >
+            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {loading ? t.auth.processing : isSignUp ? t.auth.submitSignUp : t.auth.submitSignIn}
+          </button>
+        </form>
       </div>
     </div>
   )

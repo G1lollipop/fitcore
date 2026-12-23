@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
 import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
 
@@ -10,10 +10,13 @@ import { cn } from '@/lib/utils'
  */
 export function PlanStarts({
   onPick,
+  picked,
   disabled,
   className,
 }: {
   onPick: (goal: string) => void
+  /** What the plan request holds now, where the goals stand beside it. */
+  picked?: string
   disabled?: boolean
   className?: string
 }) {
@@ -22,7 +25,11 @@ export function PlanStarts({
     <div
       role="group"
       aria-label={text.starts}
-      className={cn('mt-3 low-phone:mt-2 low-phone:max-[359px]:mt-1 md:mt-5', className)}
+      className={cn(
+        // The lowest phone windows, such as with the keyboard open, have no room for them.
+        'mt-3 low-phone:mt-2 low-phone:max-[359px]:mt-1 md:mt-5 max-md:[@media(max-height:629px)]:hidden',
+        className
+      )}
     >
       <p aria-hidden className="text-sm text-muted-foreground low-phone:hidden md:text-[15px]">
         {text.starts}
@@ -37,14 +44,22 @@ export function PlanStarts({
             type="button"
             onClick={() => onPick(goal)}
             disabled={disabled}
-            className="flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-2 text-left text-[15px] leading-snug font-medium transition-colors low-phone:shrink-0 hover:bg-accent disabled:opacity-50 md:min-h-12"
+            aria-pressed={picked === undefined ? undefined : picked === goal}
+            className={cn(
+              'flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-2 text-left text-[15px] leading-snug font-medium transition-colors low-phone:shrink-0 hover:bg-accent disabled:opacity-50 md:min-h-12',
+              picked === goal && 'on-panel bg-panel hover:bg-panel'
+            )}
           >
             {goal}
-            <ArrowRight
-              size={16}
-              aria-hidden
-              className="shrink-0 text-muted-foreground low-phone:hidden"
-            />
+            {picked === goal ? (
+              <Check size={16} aria-hidden className="shrink-0 low-phone:hidden" />
+            ) : (
+              <ArrowRight
+                size={16}
+                aria-hidden
+                className="shrink-0 text-muted-foreground low-phone:hidden"
+              />
+            )}
           </button>
         ))}
       </div>

@@ -48,7 +48,7 @@ interface HomePlanSectionProps {
   retrying?: boolean
   /** Before the first log: a plan is a button and a few goals, so the log bar leads. */
   quiet?: boolean
-  /** Nothing is logged today: a phone then has room for goals to start a plan from. */
+  /** Nothing is logged today: the page then has room for goals to start a plan from. */
   roomy?: boolean
   /** The whole active plan from the same payload, for the expanded sheet. */
   currentPlan?: CurrentPlan | null
@@ -304,10 +304,7 @@ export function HomePlanSection({
             </Button>
           }
         />
-        <PlanStarts
-          onPick={setPlanAsked}
-          className={cn(!roomy && 'max-md:hidden')}
-        />
+        {roomy && <PlanStarts onPick={setPlanAsked} />}
       </>
     )
   }
@@ -317,7 +314,7 @@ export function HomePlanSection({
       onManual={() => setEditorOpen(true)}
       autoFocus={planAsked !== null}
       initialGoal={planAsked ?? undefined}
-      starts={activeSession ? 'never' : roomy ? 'always' : 'wide'}
+      starts={roomy && !activeSession}
     />
   )
 

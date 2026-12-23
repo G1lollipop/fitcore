@@ -277,7 +277,8 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-md">
-        <SheetHeader className="px-5 pt-4 pb-2">
+        {/* Fields scroll away under a short fade; at the top it lies on empty ground. */}
+        <SheetHeader className="relative z-10 px-5 pt-4 pb-2 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-background after:to-transparent">
           <SheetTitle className="font-display text-2xl leading-tight font-bold">
             {t.settings.title}
           </SheetTitle>
