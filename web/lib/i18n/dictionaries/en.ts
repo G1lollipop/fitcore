@@ -207,6 +207,9 @@ export const en = {
     noChange: 'AI changed nothing',
     noChangeDesc: 'Name the day or the exercise, such as "move legs to Saturday" or "bench 60 kg".',
     notDone: 'Not done',
+    /** After a new plan, which has no preview: every weight it starts with. */
+    taken: (weights: string[]) => `Weights you named: ${weights.join('; ')}.`,
+    takenAt: (names: string, weight: string) => `${names} at ${weight}`,
     names: (names: string[], more: number) =>
       more > 0
         ? `${names.join(', ')} and ${more} more`
@@ -217,6 +220,8 @@ export const en = {
       careful: (names: string) =>
         `${names}: no heavier weight, because of pain, a health condition or an age under 18.`,
       notSaid: (names: string) => `${names}: no weight set. Name it, such as "bench 60 kg".`,
+      notNow: (amounts: string) =>
+        `${amounts}: not used as a weight. Only what you lift now counts, such as "I squat 60 kg".`,
       unclear: (names: string) =>
         `${names}: left as it was, because the amount was not clear. Write it like "bench 60 kg" or "squat 10% less".`,
       unused: (amounts: string) => `${amounts}: not used. Say which exercise it is for.`,

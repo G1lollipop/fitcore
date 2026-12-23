@@ -14,7 +14,7 @@ import type { NoPlan } from '@/lib/plans/types'
 import { newId } from '@/lib/utils/new-id'
 import { isUnanswered, settle } from '@/lib/utils/settle'
 import { PlanStarts } from './plan-starts'
-import { NoPlanMessage, useNotDoneLines } from './plan-notes'
+import { NoPlanMessage, useNotDoneLines, useTakenLine } from './plan-notes'
 import { isRequestTooLong, RequestTooLong } from './plan-sheet-parts'
 
 interface PlanGeneratorCardProps {
@@ -33,7 +33,7 @@ interface PlanGeneratorCardProps {
 /** So long after picking a goal, a tap is still the end of a double tap. */
 const HOLD_MS = 500
 
-/** Long enough to read what a new plan leaves out. */
+/** Long enough to read which weights a new plan starts with and what it leaves out. */
 const NOT_DONE_MS = 15_000
 
 /**
@@ -57,6 +57,7 @@ export function PlanGeneratorCard({
   // The last request asked for no plan; said until the words change.
   const [noPlan, setNoPlan] = useState<Exclude<NoPlan, { kind: 'undo' }> | null>(null)
   const notDoneLines = useNotDoneLines()
+  const takenLine = useTakenLine()
   // One id per goal, kept until a plan is made: trying again then finds a plan
   // that was stored after all, instead of asking the AI for a second one. Another
   // goal is another plan, so that a slow first answer cannot overwrite it.
@@ -116,14 +117,16 @@ export function PlanGeneratorCard({
       ids.clear()
       setGoal('')
       const left = notDoneLines(res.notes)
+      const taken = takenLine(res.notes)
       toast({
         title: t.plans.ai.generated,
         description: [
-          t.plans.ai.generatedDesc(res.data.name, res.data.frequency_per_week),
+          `${t.plans.ai.generatedDesc(res.data.name, res.data.frequency_per_week)}${left.length || taken ? '.' : ''}`,
+          ...(taken ? [taken] : []),
           ...(left.length ? [`${t.planAdjust.notDone}: ${left.join('; ')}`] : []),
-        ].join('. '),
+        ].join(' '),
         // There is no preview to read it in.
-        ...(left.length > 0 && { duration: NOT_DONE_MS, className: 'whole' }),
+        ...((left.length > 0 || taken) && { duration: NOT_DONE_MS, className: 'whole' }),
       })
       onGenerated()
     })

@@ -24,9 +24,10 @@ import {
   type AdjustContext,
 } from '@/lib/plans/adjust-plan';
 import { createWeigher, type Weigher } from '@/lib/plans/said-weights';
-import { readCurrentPlanId, readOwnPlan } from '@/lib/plans/store-plan';
+import { readCurrentPlanId, readOwnPlan, type StoredPlan } from '@/lib/plans/store-plan';
 import {
   normalizePlanStructure,
+  plannedWeights,
   type NoPlan,
   type NotDone,
   type PlanDay,
@@ -299,7 +300,7 @@ export async function generateWorkoutPlan(
     storedForGoal(),
     readCurrentPlanId(a.userId),
   ]);
-  if (earlier) return activate(earlier);
+  if (earlier) return activateStored(earlier);
 
   const preview = await previewWorkoutPlan({ goalText });
   if (!preview.success || preview.noPlan) return preview;
@@ -308,7 +309,7 @@ export async function generateWorkoutPlan(
     storedForGoal(),
     readCurrentPlanId(a.userId),
   ]);
-  if (meanwhile) return activate(meanwhile);
+  if (meanwhile) return activateStored(meanwhile);
   // Another plan became current while this one was made, such as that of a later
   // request with a changed goal: a slow answer must not take its place.
   if (
@@ -447,7 +448,7 @@ export async function previewWorkoutPlan(input: PreviewPlanInput): Promise<Previ
     ? {
         success: true,
         data: toPreview(reply, days, request),
-        notes: { notDone: left, weights: weigher.notes },
+        notes: { notDone: left, weights: weigher.notes, taken: plannedWeights(days) },
       }
     : failure(ActionError.AI_PARSE_EMPTY);
 }
@@ -460,6 +461,13 @@ type GenerateResult =
   | { success: true; data: { id: string; name: string; frequency_per_week: number }; notes?: PlanNotes; noPlan?: undefined }
   | { success: true; noPlan: NoPlan; data?: undefined }
   | Failure;
+
+/** A plan whose first answer was lost: what it left out is gone, but not its weights. */
+async function activateStored(plan: StoredPlan): Promise<GenerateResult> {
+  const res = await activate(plan);
+  const { days } = normalizePlanStructure(plan.structure);
+  return res.success ? { ...res, notes: { notDone: [], weights: [], taken: plannedWeights(days) } } : res;
+}
 
 /** Make a stored plan the current one, so "today's workout" reflects it. */
 async function activate(plan: {

@@ -208,7 +208,8 @@ describe('generating a plan', () => {
   it('uses the stored plan when the answer was lost, without asking the AI again', async () => {
     const first = await generateWorkoutPlan({ goalText: 'pull', id: ID })
     const again = await generateWorkoutPlan({ goalText: 'pull', id: ID })
-    expect(again).toEqual({ success: true, data: first.success && first.data })
+    // What it left out is gone with the first answer; the weights are read from the plan.
+    expect(again).toEqual({ success: true, data: first.success && first.data, notes: { notDone: [], weights: [], taken: [] } })
     expect(h.ask).toHaveBeenCalledTimes(1)
     expect(h.plans).toHaveLength(2)
   })

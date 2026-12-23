@@ -36,6 +36,8 @@ The automated tests check what is sent. How the model uses it has to be read. Us
 
 The app never shows a plan's description, so the advice has to be in its name. The name is in the "Plan generated" message, which appears after the plan is saved, and at the top of the opened plan. After a change asked for under "Change plan" it is at the top of the sheet before you apply. Today does not show it.
 
+A new plan is saved without a preview. The "Plan generated" message names every weight that it took from the request: read that line. A goal, a date, an old record or a body weight must not be in it.
+
 The plan request does not include the profile, so the under-18 rule works only when the request mentions the age. The app itself also raises no weight when the profile says under 18.
 
 | Ask for | A good plan |

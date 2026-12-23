@@ -9,7 +9,7 @@
 import { saysUnder18 } from '@/lib/ai/coach-safety-guard'
 import { PLAN_ADVICE } from '@/lib/ai/safety-prompt'
 import { changedLoad, isHeavier, namedLoad, plannedIn, type GymUnit, type NamedUnit } from '@/lib/units'
-import { onlyUnit, saidAmounts, type AmountContext, type SaidAmount } from './said-amounts'
+import { onlyUnit, saidAmounts, withDigits, type AmountContext, type SaidAmount } from './said-amounts'
 
 /** Why a weight was left as it was. */
 export type WeightLeft =
@@ -19,6 +19,8 @@ export type WeightLeft =
   | 'careful'
   /** The amount is not in the user's words, or not as a weight to train with. */
   | 'notSaid'
+  /** For a new plan, an amount that is not plainly what the user lifts now. */
+  | 'notNow'
   /** The words say something else than the reply, or can be read in two ways. */
   | 'unclear'
   /** An amount from the user's words that the reply used for no exercise. */
@@ -36,15 +38,28 @@ export interface WeightNote {
 
 const PAIN =
   /\b(?:pain(?:s|ful)?|hurt(?:s|ing)?|ach(?:e|es|ing|y)|sore(?:ness)?|discomfort|uncomfortable|numb(?:ness)?|tingling|injur(?:y|ed|ies)|sprain(?:ed)?|strain(?:ed)?|torn|tore|tweaked|twinge|tend[io]nitis|(?:slipped|bulging|herniated) dis[ck]s?|herniated|sciatica|swollen|inflamed|fractured?|broken|surgery|rehab|pulled (?:my|a|the) (?:\w+ )?(?:muscles?|hamstrings?|groin|back|calf|calves|quads?|shoulder|neck|pec|chest|lats?|biceps?|triceps?|glutes?|hip|something)|(?:bad|bum|dodgy) (?:knee|back|shoulder|hip|wrist|elbow|neck|ankle)s?)\b|疼|痛|酸|受伤|伤了|旧伤|扭伤|扭到|扭了|拉伤|拉到|闪了|劳损|突出|骨折|手术|发炎|炎|肿|不舒服|不适|发麻/i
+/** A part of the body and, in the same breath, what is wrong with it: "knee problems", "腰不好". */
+const PART = String.raw`\b(?:knees?|back(?! (?:squats?|to|extensions?|day|rows?|down|up|on|off)\b)|shoulders?|hips?|wrists?|elbows?|neck|ankles?|hamstrings?|groin|quads?|calf|calves|spine|spinal|dis[ck]s?|achilles|rotator cuff|foot|feet|heels?|shins?|ribs?|tendons?|ligaments?|meniscus|acl|mcl|joints?|pecs?|glutes?|biceps|triceps|arms?|legs?(?! day))\b`
+const WRONG = String.raw`\b(?:(?<!\bno )(?:problems?|issues?|trouble)|bad|bum|dodgy|wrecked|messed|threw|thrown|blew|blown|popped|impingement|impinged|tears?|ruptured?|locks? up|locked up|gives? out|gave out|giving out)\b`
+const PART_ZH = '膝盖?|腰|背|肩膀?|髋|胯|手腕|腕|手肘|肘|颈椎?|脖子|脚踝|脚腕|踝|韧带|半月板|跟腱|肌腱|腿|手臂|胳膊|脊柱|脊椎|椎间盘|关节|肌肉'
+const WRONG_ZH = '伤|不好|不太好|不行|不太行|(?<!没有?)问题|毛病|撕裂|断|难受|僵|动不了|使不上劲'
+const BAD_PART = new RegExp(
+  [
+    `(?:${PART})(?:\\s+(?!day\\b)[\\w'’]+){0,3}\\s+(?:${WRONG})`,
+    `(?:${WRONG})(?:\\s+[\\w'’]+){0,3}\\s+(?:${PART})`,
+    `(?:${PART_ZH})(?:(?!效果|练|动作|没)[\\p{Script=Han}]){0,4}(?:${WRONG_ZH})`,
+  ].join('|'),
+  'iu'
+)
 /** Conditions for which the plan's safety rules ask for light work. They last longer than one sentence. */
 const CONDITION =
-  /\b(?:pregnan\w*|trimester|postpartum|gave birth|breast-?feeding|heart (?:condition|disease|attack|problems?)|high blood pressure|hypertension|dizz(?:y|iness)|faint(?:ed|ing)?|chest (?:pains?|pressure|tightness)|eating disorder|anorexi\w*|bulimi\w*)\b|怀孕|孕妇|孕期|产后|哺乳|心脏病|高血压|头晕|晕倒|厌食|暴食/i
+  /\b(?:pregnan\w*|trimester|postpartum|gave birth|(?:had|having) (?:a|our|my) (?:\w+ )?baby|breast-?feeding|heart (?:condition|disease|attack|problems?)|high blood pressure|hypertension|dizz(?:y|iness)|faint(?:ed|ing)?|chest (?:pains?|pressure|tightness)|eating disorder|anorexi\w*|bulimi\w*)\b|怀孕|孕妇|孕期|产后|生完孩子|刚生完|哺乳|心脏病|高血压|头晕|晕倒|厌食|暴食/i
 /**
  * An age under 18, also where the coach has to be sure whose it is. Here a wrong
  * guess only keeps a weight as it is.
  */
 const YOUNG =
-  /\b(?:i['’]?m|i am|age[d:]?|turn(?:ed|ing)?) *(?:(?:only|just|still|now|is) )*(?:[5-9]|1[0-7])\b(?!\s*(?:[-–.,x×*%/]\s*\d|%|['’]|(?:kgs?|kilos?|lbs?|pounds?|st|stone|percent|cm|ft|foot|feet|km|k|miles?|sets?|reps?|days?|weeks?|months?|mins?|minutes?|hours?|years? (?:in|into|of|post|after|since)|workouts?|sessions?|into|in)\b|公斤|斤|磅))|\b(?:[5-9]|1[0-7])[ -]*(?:years?|yrs?|y)[ -]*(?:olds?|\/?o)\b|\b(?:teen(?:ager|aged?)?|high ?school(?:er)?|under[ -]?(?:18|eighteen|age))\b|(?<!\d)(?:[5-9]|1[0-7]|十[一二三四五六七]?)\s*岁|未成年|初中|高中|未满\s*(?:18|十八)/i
+  /\b(?:i['’]?m|i am|age[d:]?|turn(?:ed|ing)?) *(?:(?:only|just|still|now|is) )*(?:[5-9]|1[0-7])\b(?!\s*(?:[-–.,x×*%/]\s*\d|%|['’]|(?:kgs?|kilos?|lbs?|pounds?|st|stone|percent|cm|ft|foot|feet|km|k|miles?|sets?|reps?|days?|weeks?|months?|mins?|minutes?|hours?|years? (?:in|into|of|post|after|since)|workouts?|sessions?|into|in)\b|公斤|斤|磅))|\b(?:[5-9]|1[0-7])[ -]*(?:years?|yrs?|y)[ -]*(?:olds?|\/?o)\b|\b(?:teen(?:ager|aged?)?|high ?school(?:er)?|under[ -]?(?:18|eighteen|age))\b|(?<!\d)(?:[5-9]|1[0-7]|十[一二三四五六七]?)\s*岁|未成年|初中|高中|高[一二三]的?(?:学生|生)|上高[一二三]|未满\s*(?:18|十八)/i
 
 /** Other wordings of the advice: a model may translate it, or say "see a doctor". */
 const ADVICE = /\b(?:check|talk|speak) (?:with|to)\b.{0,20}\b(?:doctor|physio\w*|gp|midwife)\b|\bsee (?:a|an|your)\b.{0,12}\b(?:doctor|physio\w*|gp)\b|medical help|crisis line|医生|就医|理疗师|物理治疗|康复师/i
@@ -75,8 +90,8 @@ export function mustNotRaise({ text, earlier = [], goal, about = [], minor }: We
   const review = [text, ...earlier]
   return (
     !!minor ||
-    review.some((said) => PAIN.test(said)) ||
-    [...review, goal ?? ''].some((said) => CONDITION.test(said) || YOUNG.test(said) || saysUnder18(said)) ||
+    review.some((said) => PAIN.test(said) || BAD_PART.test(said)) ||
+    [...review, goal ?? ''].some((said) => CONDITION.test(said) || YOUNG.test(said) || YOUNG.test(withDigits(said)) || saysUnder18(said)) ||
     about.some((said) => holdsAdvice(said ?? ''))
   )
 }
@@ -86,6 +101,11 @@ const MAX_KG = 1000
 
 const UNIT_LABEL = { kg: ' kg', lb: ' lb', jin: ' 斤', percent: '%' }
 const label = ({ value, unit }: SaidAmount) => `${value}${unit ? UNIT_LABEL[unit] : ''}`
+/** "90 to 80 kg", from either end. */
+function rangeLabel(amount: SaidAmount, all: SaidAmount[]): string {
+  const last = all.find((one) => one.rangeFrom === amount) ?? amount
+  return last.rangeFrom?.notNow ? `${last.rangeFrom.value} to ${label(last)}` : label(amount)
+}
 
 /**
  * The weight of an exercise after what the reply says about it. `was` is its weight
@@ -149,7 +169,7 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
     return plannedIn(kg, words.gym) === plannedIn(base, words.gym) ? 'tooSmall' : kg
   }
 
-  const work = (raw: Record<string, unknown>, was: number | null, before: number | null): number | WeightLeft => {
+  const work = (raw: Record<string, unknown>, was: number | null, before: number | null): number | WeightLeft | null => {
     const value = raw.value === null || raw.value === '' ? NaN : Number(raw.value)
     if (!Number.isFinite(value) || value === 0) return 'notSaid'
     if (raw.op !== 'set' && raw.op !== 'add' && raw.op !== 'percent') return 'notSaid'
@@ -160,6 +180,11 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
         // "To 60%" may come back as what is taken off, or added.
         (amount.unit === 'percent' && amount.kind === 'to' && raw.op === 'percent' && Math.abs(amount.value - 100) === size)
     )
+    const later = meant.find((amount) => amount.notNow)
+    if (later && !meant.some((amount) => amount.tied)) {
+      note(rangeLabel(later, said), 'notNow')
+      return null
+    }
     if (meant.some((amount) => amount.refused) && meant.every((amount) => amount.refused)) return 'unclear'
     const open = meant.filter((amount) => amount.tied && !amount.refused)
     // The unit the reply names first, then what it has not used yet.
@@ -183,6 +208,8 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
     weigh(exercise: string, change: unknown, was: number | null, before: number | null = null): number | null {
       if (!change || typeof change !== 'object') return was
       const result = work(change as Record<string, unknown>, was, before)
+      // Named by its amount already.
+      if (result === null) return was
       if (typeof result === 'number') {
         if (careful && (!was || isHeavier(result, was))) {
           note(exercise, 'careful')
@@ -197,6 +224,10 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
     finish(reasons: string[] = []) {
       for (const amount of said) {
         const { tied, refused, unit, kind, rangeFrom } = amount
+        if (amount.notNow) {
+          note(rangeLabel(amount, said), 'notNow')
+          continue
+        }
         const other = rangeFrom ?? said.find((one) => one.rangeFrom === amount)
         if (!tied || refused || used.has(amount) || (other && used.has(other))) continue
         // The reply gives a reason of its own for it.

@@ -1,9 +1,11 @@
 'use client'
 
 import { useCoach } from '@/components/ai-chat/coach-context'
+import { useGymUnit } from '@/components/units/units-context'
 import { useT } from '@/lib/i18n/provider'
 import type { WeightLeft } from '@/lib/plans/said-weights'
 import type { NoPlan, PlanNotes as Notes } from '@/lib/plans/types'
+import { plannedIn } from '@/lib/units'
 import { cn } from '@/lib/utils'
 
 /** "Squat, Row and 4 more". */
@@ -19,10 +21,31 @@ export function useNotDoneLines(): (notes: Notes | undefined) => string[] {
     return [
       ...notes.notDone.map(({ what, why }) => [what, why].filter(Boolean).join(': ')),
       ...[...byReason].map(([why, all]) => {
-        const more = all.length - NAMED
-        return text.weightLeft[why](text.names(all.slice(0, more > 1 ? NAMED : undefined), more > 1 ? more : 0))
+        return text.weightLeft[why](shortened(text, all))
       }),
     ]
+  }
+}
+
+function shortened(text: ReturnType<typeof useT>['planAdjust'], all: string[]): string {
+  const more = all.length - NAMED
+  return text.names(all.slice(0, more > 1 ? NAMED : undefined), more > 1 ? more : 0)
+}
+
+/**
+ * The weights that a new plan starts with, in one line, or nothing. Many exercises of
+ * the same weight are shortened; every weight is there.
+ */
+export function useTakenLine(): (notes: Notes | undefined) => string | null {
+  const text = useT().planAdjust
+  const gym = useGymUnit()
+  return (notes) => {
+    const byWeight = new Map<string, string[]>()
+    for (const { exercise, weight } of notes?.taken ?? []) {
+      const shown = `${plannedIn(weight, gym)} ${gym}`
+      byWeight.set(shown, [...(byWeight.get(shown) ?? []), exercise])
+    }
+    return byWeight.size ? text.taken([...byWeight].map(([weight, names]) => text.takenAt(shortened(text, names), weight))) : null
   }
 }
 

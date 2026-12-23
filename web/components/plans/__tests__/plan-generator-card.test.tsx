@@ -101,6 +101,22 @@ describe('PlanGeneratorCard', () => {
     )
   })
 
+  it.each<[string, { exercise: string; weight: number }[], string]>([
+    ['each one', [{ exercise: 'Back Squat', weight: 100 }, { exercise: 'Bench Press', weight: 60 }], 'Weights you named: Back Squat at 100 kg; Bench Press at 60 kg.'],
+    ['the same weight once', [{ exercise: 'Row', weight: 40 }, { exercise: 'Curl', weight: 20 }, { exercise: 'Press', weight: 40 }], 'Weights you named: Row and Press at 40 kg; Curl at 20 kg.'],
+    ['many, with the weight still there', ['A', 'B', 'C', 'D', 'E'].map((exercise) => ({ exercise, weight: 20 })), 'Weights you named: A, B, C and 2 more at 20 kg.'],
+  ])('names the weights it took from the request: %s', async (_what, taken, line) => {
+    generate.mockResolvedValueOnce({
+      success: true, data: { id: 'p1', name: 'Strong', frequency_per_week: 3 }, notes: { notDone: [], weights: [], taken },
+    })
+    await ask()
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: text.generated, className: 'whole', description: expect.stringContaining(line) })
+      )
+    )
+  })
+
   it('uses another id for another goal, and says which request it replaces', async () => {
     generate.mockImplementationOnce(lost).mockImplementationOnce(lost)
     const user = await ask()

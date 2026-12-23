@@ -3,10 +3,11 @@
  * one say about it: to or by, up or down, and whether it is a weight to train with at
  * all. That last one needs evidence. A number counts only when it is tied to an
  * exercise, a lift or a change of load; a body weight, an age or a count is not, and
- * neither is anything unclear. Pure.
+ * neither is anything unclear. A new plan asks for more: see `stated-weights.ts`. Pure.
  */
 
 import type { NamedUnit } from '@/lib/units'
+import { statedNow } from './stated-weights'
 
 type Unit = NamedUnit | 'percent' | null
 
@@ -65,7 +66,7 @@ function englishNumber(text: string): number {
 }
 
 /** The sentence with every number as digits. */
-function withDigits(text: string): string {
+export function withDigits(text: string): string {
   return text
     // So that "20，5组" is not read as 20.5.
     .replace(/[，、]/g, '; ')
@@ -103,6 +104,14 @@ const CLAUSE_END = new RegExp(CLAUSE)
 const COUNTED_AFTER =
   /^[\s-]*(?:(?:more|extra|additional|fewer|less)\s+)?(?:(?:sets?|reps?|rounds?|exercises?|workouts?|sessions?|days?|weeks?|wks?|months?|mins?|minutes?|hours?|hrs?|times?|secs?|seconds?|years?|yrs?|yo|arms?|legs?|hands?|degrees?|per set|rm|cm|km|k|miles?|k?cal|calories|g|am|pm|st|nd|rd|th|s)\b|\/|°|组|次|天|日|周|分|小时|岁|个|下|遍|月|号|点|秒|度|x\s*(?:a|per)\b)/
 const COUNTED_BEFORE = /(?:\b(?:sets(?: of)?|set of|reps?|weeks?|days?|rpe|rir|age|aged)|组|周|星期|每组)\s*$|\d\s*(?:kgs?|kilos?|lbs?|pounds?)?\s+for\s+$/
+/** "Squat for 12", "深蹲做到12": reps, unless it is more than anyone does. */
+const REPS_BEFORE = /(?:(?<!\bgo )\bfor|做到?)\s*$/
+/** "Squat 12, 10, 8 reps". */
+const REPS_LIST = /^(?:\s*(?:[,;/]|and|or)\s*\d+)+\s*(?:reps?\b|次)/
+/** "Rest 90 on squat". */
+const REST = /(?<!\bthe )\brest(?:ing)?\b|休息/
+/** "Add 20 push-ups". */
+const REPS_OF = /^\s*(?:more\s+)?(?:(?:push|pull|chin|sit)[ -]?ups?|dips|crunches|burpees|俯卧撑|引体|卷腹)/
 /** The clause is about the reps or sets themselves: "raise bench reps to 10". */
 const ABOUT_COUNT = /(?<!\d\s?|\d-)\b(?:reps?|repetitions|sets)\b|次数|组数/
 const WEIGHT_MARK = /(?:\b(?:at|with)|@|用|重量)\s*$/
@@ -120,17 +129,17 @@ const RECORD = /\b(?:1 ?rm|max(?! out)|prs?|pb|personal best)\b|极限|最大重
 /** What the user can or wants to lift one day. In a new plan nothing says that it is for now. */
 const ONE_DAY = /\b(?:can|could|able to|want to|like to|goal|target|reach|hit|one day)\b|目标|达到|想要?(?:推|蹲|拉|卧推|深蹲|硬拉)|能(?:推|蹲|拉|卧推|深蹲|硬拉)/
 
-const LIFTS = String.raw`\b(?:bench(?:es|ing)?|squats?|squatting|dead ?lifts?|dedlifts?|rdls?|ohp|press(?:es)?|(?<!in a )rows?|curls?|pull[ -]?downs?|push[ -]?downs?|pull[ -]?ups?|chin[ -]?ups?|push[ -]?ups?|dips?|lunges?|fly|flys|flies|flyes|raises|extensions?|crunch(?:es)?|shrugs?|thrusts?|snatch(?:es)?|cleans?|jerks?|kickbacks?|good ?mornings?|step[ -]?ups?|swings?|carry|carries|planks?|skull ?crushers?|face ?pulls?|pull ?overs?)\b|卧推|深蹲|硬拉|推举|推肩|肩推|推胸|划船|弯举|下拉|飞鸟|臂屈伸|提踵|腿举|平举|面拉|箭步蹲|弓步|引体|臀推|耸肩|卷腹|下压|前蹲|腿屈伸`
+const LIFTS = String.raw`\b(?:bench(?:es|ing)?|squats?|squatting|dead ?lift(?:s|ing)?|dedlifts?|rdls?|ohp|press(?:es|ing)?|(?<!in a )rows?|curls?|pull[ -]?downs?|push[ -]?downs?|pull[ -]?ups?|chin[ -]?ups?|push[ -]?ups?|dips?|lunges?|fly|flys|flies|flyes|raises|extensions?|crunch(?:es)?|shrugs?|thrusts?|snatch(?:es)?|cleans?|jerks?|kickbacks?|good ?mornings?|step[ -]?ups?|swings?|carry|carries|planks?|skull ?crushers?|face ?pulls?|pull ?overs?)\b|卧推|深蹲|硬拉|推举|推肩|肩推|推胸|划船|弯举|下拉|飞鸟|臂屈伸|提踵|腿举|平举|面拉|箭步蹲|弓步|引体|臀推|耸肩|卷腹|下压|前蹲|腿屈伸`
 const ALL_LIFTS = String.raw`\b(?:everything|(?:all|each|every)(?: (?:the|my|other))? (?:lifts?|exercises?|weights?|sets?))\b|全部|所有|每个动作`
 /** Enough only where a plan is there to be changed. */
 const IN_A_PLAN = String.raw`\b(?:all|each|every|the weights?|(?<!my |body )weights|working weight|(?<!my |body ?)weight(?= (?:to|by|up|down)\b)|legs?|chest|shoulders?|arms?|triceps?|biceps?|calf|calves)\b|(?<!体)重量|都|每个|统一`
 
 /** What may stand between an exercise and its amount. Any other word breaks the tie. */
-const GAP = String.raw`\s|[\d.:x×*%@()+=~–—-]|\b(?:to|at|by|of|with|is|be|are|should|must|now|up|down|from|between|or|on|about|around|only|just|roughly|go|going|use|using|start|starting|stay|keep|set|sets|rep|reps|make|it|the|my|a|an|per|each|both|all|side|hand|arm|leg|dumbbells?|barbells?|kettlebells?|cable|machine|working|weights?|for|this|next|week|today|not|heavier|lighter|higher|lower|more|less|another|extra|additional|add|added|plus|minus|increase|increased|raise|raised|reduce|reduced|decrease|drop|cut|kgs?|kilos?|lbs?|pounds?)\b|[加到减为是先每都改成换变的重轻量增提高降至再多少掉了点大约把从给个公斤千克磅动作组次做用按在上下和不要]`
+const GAP = String.raw`\s|[\d.:x×*%@()+=~–—-]|\b(?:to|at|by|of|with|is|be|are|should|must|now|currently|usually|normally|up|down|from|between|or|on|about|around|only|just|roughly|go|going|use|using|start|starting|stay|keep|set|sets|rep|reps|make|it|the|my|a|an|per|each|both|all|side|hand|arm|leg|dumbbells?|barbells?|kettlebells?|cable|machine|working|weights?|for|this|next|week|today|not|heavier|lighter|higher|lower|more|less|another|extra|additional|add|added|plus|minus|increase|increased|raise|raised|reduce|reduced|decrease|drop|cut|kgs?|kilos?|lbs?|pounds?)\b|现在|目前|当前|平时|通常|大概|[加到减为是先每都改成换变的重轻量增提高升降低调整设定至再多少掉了点大约把从给个公斤千克磅动作组次做用按在上下和不要]`
 const GAP_AFTER = String.raw`\s|\b(?:to|on|onto|off|from|for|in|of|at|with|more|less|extra|additional|heavier|lighter|the|my|all|each|every|both|dumbbells?|barbells?|kettlebells?|cable|machine|incline|decline|hammer|goblet|sumo|bulgarian|split|seated|standing|lateral|preacher|overhead|back|front|romanian|leg|lat|calf|hip|shoulder)\b|[的到给在做上每个]`
 
 const NOT = new RegExp(
-  String.raw`(?:\bnot|n['’]t|\b(?:dont|cant|wont|never|instead of|rather than)|不是|不要|不用|不想|别|不)(?:\s|\b(?:to|at|by|do|go|going|over|above|use|using|add|set|make|it|be|more|than|with|up|the|my)\b|[加到用超过做]|${LIFTS})*$`
+  String.raw`(?:\bnot|n['’]t|\b(?:dont|cant|wont|never|instead of|rather than|stop|quit)|不是|不要|不用|不想|别|不)(?:\s|\b(?:to|at|by|do|go|going|over|above|use|using|add|adding|raising|increasing|put|putting|set|make|it|be|more|than|with|up|the|my)\b|[加到用超过做再]|${LIFTS})*$`
 )
 /** "90 is too heavy": how it is now, not how it should be. */
 const AS_IT_IS = /^\s*(?:(?:is|was|feels?|felt)\b|(?:way |far |much )?too\b|太)/
@@ -138,14 +147,14 @@ const AS_IT_IS = /^\s*(?:(?:is|was|feels?|felt)\b|(?:way |far |much )?too\b|太)
 const RATHER = /^(?:\s|[,;]|\b(?:but|rather|instead|to|at|use|make|it|just|only)\b|而是|但是|[是要用到就])*$/
 
 const ABOUT = String.raw`(?:\s|\b(?:about|around|only|just|exactly|roughly|like|an?|some|on)\b|[~了上约])*$`
-const TO = new RegExp(String.raw`(?:\b(?:to|at|is|be|make (?:it|that))|[@=到至成为])` + ABOUT)
+const TO = new RegExp(String.raw`(?:\b(?:to|at|is|be|make (?:it|that))|[@=到至成为设])` + ABOUT)
 const WITH = new RegExp(String.raw`(?:\b(?:with|use|using)|[用是])` + ABOUT)
 const BY = new RegExp(String.raw`\bby` + ABOUT)
-const UP_VERB = /\b(?:increas(?:e|ed|ing)|rais(?:e|ed|ing)|bump(?:ed|ing)?)\b|(?<!\b(?:push|pull|step|chin|sit|warm)[ -]?)\bup\b|增加|提高|加重/
+const UP_VERB = /\b(?:increas(?:e|ed|ing)|rais(?:e|ed|ing)|bump(?:ed|ing)?)\b|(?<!\b(?:push|pull|step|chin|sit|warm)[ -]?)\bup\b|增加|提高|提升|上调|调高|加重/
 const UP_RIGHT_BEFORE = new RegExp(String.raw`(?:\b(?:add|adding|added|another|extra|additional|more|plus|put|heavier(?: by)?|higher(?: by)?)|\+|[加多涨升])` + ABOUT)
 const UP_AFTER = /^\s*(?:(?:more|heavier|extra|additional|higher|up)\b|重一?点)/
 const DOWN_VERB =
-  /\b(?:reduc(?:e|ed|ing)|decreas(?:e|ed|ing)|lower(?! (?:body|back))|drop(?:ped|ping)?(?! sets?)|minus|cut(?:ting)?|lighten|subtract|remove|deload(?:ing)?|take off)\b|(?<!\b(?:pull|push)[ -]?)\bdown\b|减|降|下调|去掉/
+  /\b(?:reduc(?:e|ed|ing)|decreas(?:e|ed|ing)|lower(?! (?:body|back))|drop(?:ped|ping)?(?! sets?)|minus|cut(?:ting)?|lighten|subtract|remove|deload(?:ing)?|take off)\b|(?<!\b(?:pull|push)[ -]?)\bdown\b|减|降|下调|调低|去掉/
 const DOWN_RIGHT_BEFORE = new RegExp(String.raw`(?:\b(?:less|lighter(?: by)?)|(?:^|\s)-|[少轻])` + ABOUT)
 const DOWN_AFTER = /^\s*(?:less|lighter|off|lower(?! body)|down|away)\b|^\s*轻/
 const TAKE = /\btak(?:e|ing)\b/
@@ -154,11 +163,14 @@ const TAKEN = /^[^.;,]*?\b(?:off|from|away)\b/
 /** A load change without an exercise: "add 5 kg", "5 kg lighter", "take 5 off". */
 const PLEASE = String.raw`^(?:\s|\b(?:please|also|now|ok|okay|just|can|could|you|i|want|let['’]?s|lets|to|this|week)\b|[请再也先给我想]|这周|本周)*`
 const LOAD_CHANGE = new RegExp(
-  PLEASE + String.raw`(?:\b(?:add|increase|raise|reduce|decrease|lower|deload|take|take off|minus|go (?:up|to)|use|start (?:with|at)|start)\b|[加用]|增加|提高|降低)`
+  PLEASE + String.raw`(?:\b(?:add|increase|raise|reduce|decrease|lower|deload|take|take off|minus|go (?:up|to)|use|start (?:with|at)|start)\b|[加用]|增加|提高|提升|上调|调[高低到]|降低|减少)`
 )
 /** "Make that 95", "no, 95", "95 instead": about the amount given before. */
 const CORRECTION =
   /^(?:\s|\b(?:no|nope|sorry|wait|actually|ok|okay|oh|rather|instead|better|please|well|just|only|i|mean|meant|make|do|say|that|it|to|let['’]?s)\b|[不那就要用做]|还是|改成|改为|改到|算了)*$/
+/** "Squat is too light, make it 110": the exercise is in the part before. */
+const TOO_LIGHT = /\btoo (?:light|easy|heavy|hard)\b|太[轻重]/
+const MAKE_IT = /^\s*(?:(?:so|please)\s+)*(?:make (?:it|that)|go to|use|改[成为到]|调到|换成)\s*$/
 const NOTHING_MORE = /^(?:\s|\b(?:instead|please|then|rather|for|now)\b|吧|[。])*$/
 
 export interface SaidAmount {
@@ -172,6 +184,11 @@ export interface SaidAmount {
   tied: boolean
   /** Said to be the wrong one, or the one until now: "not 90", "from 60 to 65". */
   refused: boolean
+  /**
+   * In a new plan: it stands beside an exercise, but nothing says that the user lifts
+   * it now, such as a goal, a date, an old record or a range. Then it is not tied.
+   */
+  notNow: boolean
   /** The amount given before that this one corrects. */
   corrects: SaidAmount | null
   /** The other end of "60-65 kg", when this is the second one. */
@@ -209,7 +226,7 @@ export function saidAmounts(text: string, { changes, exercises = [], earlier = [
   const TIED_AFTER = new RegExp(`^(?:${GAP_AFTER})*(?:${targets})`)
   const prior = changes ? lastAmount(earlier, exercises) : null
 
-  type Found = SaidAmount & { end: number; other: boolean }
+  type Found = SaidAmount & { from: number; end: number; other: boolean; beside: boolean }
   const found: Found[] = []
   // A comma is a decimal sign only right before a unit: "3, 5" can be two numbers.
   for (const match of said.matchAll(/\d+(?:\.\d+|,\d{1,2}(?=\s*(?:kg|kilo|lb|公斤|千克|斤|磅)))?/g)) {
@@ -224,11 +241,17 @@ export function saidAmounts(text: string, { changes, exercises = [], earlier = [
     const before = said.slice(0, from).split(CLAUSE_END).at(-1)!
     const after = said.slice(end).split(CLAUSE_END)[0]!
     const clause = before + match[0] + unitText + after
+    // What was said right before this clause.
+    const earlierPart = said.slice(0, from - before.length).split(CLAUSE_END).filter((part) => part.trim()).at(-1) ?? ''
 
     const counted =
       unit === null &&
       (COUNTED_AFTER.test(rest) ||
         COUNTED_BEFORE.test(before) ||
+        (REPS_BEFORE.test(before) && value <= 30) ||
+        REPS_LIST.test(rest) ||
+        REST.test(clause) ||
+        REPS_OF.test(rest) ||
         (ABOUT_COUNT.test(clause) && !WEIGHT_MARK.test(before)) ||
         (TIMES_AFTER.test(rest) && value <= 20) ||
         (TIMES_BEFORE.test(said.slice(0, from)) && value <= 30))
@@ -239,7 +262,7 @@ export function saidAmounts(text: string, { changes, exercises = [], earlier = [
     const last = found.at(-1)
     const gap = last ? said.slice(last.end, from) : ''
     const isOld = /(?:\bfrom|从)\s*$/.test(before) && /^\s*(?:to\b|[加减升降]?[到至]|提高到|改[成为到])/.test(after)
-    const range = !!last && !last.refused && RANGE.test(gap)
+    const range = !!last && (!last.refused || !changes) && RANGE.test(gap)
     const instead = !!last?.refused && RATHER.test(gap)
 
     const moreBeforeUnit = /^[\s-]*(?:more|extra|additional)\b/.test(rest)
@@ -274,6 +297,7 @@ export function saidAmounts(text: string, { changes, exercises = [], earlier = [
         tied = true
       } else {
         tied =
+          (MAKE_IT.test(before) && TOO_LIGHT.test(earlierPart) && new RegExp(targets).test(earlierPart)) ||
           (unit !== null && LOAD_CHANGE.test(before)) ||
           (kind === 'by' && LOAD_CHANGE.test(before)) ||
           (kind === 'by' && says && /^\s*$/.test(before) && (unit !== null || prior !== null))
@@ -295,11 +319,25 @@ export function saidAmounts(text: string, { changes, exercises = [], earlier = [
     }
 
     found.push({
-      value, unit, kind, up: direction, tied, corrects, end,
+      value, unit, kind, up: direction, tied, corrects, from, end, notNow: false,
+      // Worth a word when nothing comes of it. "I'm 80 kg" is not.
+      beside:
+        !counted && unit !== 'percent' && (TIED_BEFORE.test(before) || !(BODY.test(clause) || BODY_AFTER.test(after))) &&
+        (unit !== null ? new RegExp(targets).test(clause) : value > 20 && value < 1000 && (tied || TIED_BEFORE.test(before))),
       refused: NOT.test(before) || isOld || AS_IT_IS.test(after),
       rangeFrom: range ? last! : null,
       other: counted || notToTrain || (range && last!.other && unit === null),
     })
+  }
+  if (!changes) {
+    const beside = found.filter((amount) => amount.beside)
+    const stated = statedNow(said, targets, CLAUSE, beside.map(({ from }) => from))
+    for (const amount of beside) {
+      const inRange = [amount.rangeFrom, ...found.filter((one) => one.rangeFrom === amount)].some((one) => one && !(one as Found).other)
+      if (amount.tied && !amount.other && !amount.refused && !inRange && amount.kind !== 'by' && stated.has(amount.from)) continue
+      Object.assign(amount, { tied: false, notNow: true, other: false })
+    }
+    for (const amount of found) if (!amount.beside && amount.unit !== 'percent') amount.tied = false
   }
   return found.filter((amount) => !amount.other)
 }

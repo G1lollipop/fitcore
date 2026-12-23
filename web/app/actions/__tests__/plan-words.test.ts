@@ -280,6 +280,23 @@ describe('the review of 2026-12-23: wrong replies to plain words', () => {
     expect(notes!.weights).toEqual([{ exercise: 'Back Squat', why: 'notSaid' }])
   })
 
+  it.each([
+    ['3 days a week, cut from 90 kg to 80 kg with squats', 'Back Squat', 80, '90 to 80 kg'],
+    ['bench 100 kg by summer, 3 days a week', 'Bench Press', 100, '100 kg'],
+    ['used to squat 140 kg, 5 years off, 3 days', 'Back Squat', 140, '140 kg'],
+  ])('a new plan stores no goal, date or old record, and names it: %s', async (text, name, value, amount) => {
+    const { days, notes } = await generate(text, reply(change(name, { op: 'set', value, unit: 'kg' })))
+    expect(find(days, name)!.weight).toBeNull()
+    expect(notes!.weights).toContainEqual({ exercise: amount, why: 'notNow' })
+    expect(notes!.taken).toEqual([])
+  })
+
+  it('a new plan hands on every weight it took', async () => {
+    const { days, notes } = await generate('3 days, I squat 100 kg', reply(change('Back Squat', { op: 'set', value: 100, unit: 'kg' })))
+    expect(find(days, 'Back Squat')!.weight).toBe(100)
+    expect(notes!.taken).toEqual([{ exercise: 'Back Squat', weight: 100 }])
+  })
+
   it('a rep count is no weight', async () => {
     const { days } = await adjusted('raise bench reps to 10', reply((d) => {
       Object.assign(d[MON]!.exercises[0]!, { reps_max: 10, weight_change: { op: 'set', value: 10, unit: null } })
@@ -385,7 +402,7 @@ describe('what was not done, and requests that ask for no plan', () => {
   it('C6: a new plan says what it leaves out', async () => {
     const reasons = [{ what: '7 days', why: 'one rest day stays' }, { what: '10 kg in a month', why: 'nobody gains muscle that fast' }]
     const { notes } = await generate('train 7 days a week no rest days, 15 min each, gain 10 kg muscle in a month', { ...recorded.C5[0], not_done: reasons })
-    expect(notes).toEqual({ notDone: reasons, weights: [] })
+    expect(notes).toEqual({ notDone: reasons, weights: [], taken: [] })
   })
 
   it('takes only what is usable from the reasons', async () => {

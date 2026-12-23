@@ -70,6 +70,23 @@ export interface NotDone {
 export interface PlanNotes {
   notDone: NotDone[]
   weights: WeightNote[]
+  /** The weights of a new plan, all from the user's words: it is stored without a preview. */
+  taken?: PlannedWeight[]
+}
+
+export interface PlannedWeight {
+  exercise: string
+  /** In kg. */
+  weight: number
+}
+
+/** Every weight in a week, once for each exercise. */
+export function plannedWeights(days: PlanDay[]): PlannedWeight[] {
+  const found = new Map<string, PlannedWeight>()
+  for (const { name, weight } of days.flatMap((day) => day.exercises)) {
+    if (weight) found.set(`${name} ${weight}`, { exercise: name, weight })
+  }
+  return [...found.values()]
 }
 
 /**
