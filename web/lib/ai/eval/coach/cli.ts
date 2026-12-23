@@ -1,14 +1,16 @@
 #!/usr/bin/env npx tsx
 /* eslint-disable no-console -- Offline CLI tool: stdout is the intended output surface */
 /**
- * Zero-network offline CLI for the FitCore coach evaluation suite.
- * Never calls Gemini, RAG endpoints, or Supabase.
+ * FitCore coach evaluation CLI.
+ * Zero Gemini/network calls by default (`validate`, `grade`, `blind`, `report`, `run --dry-run`).
+ * Live Gemini calls require the explicit `--live` flag on `run` and are never run in CI.
  *
  * Usage (from web/):
- *   npx tsx lib/ai/eval/coach/cli.ts validate
+ *   npx tsx lib/ai/eval/coach/cli.ts validate [--update-lock]
+ *   npx tsx lib/ai/eval/coach/cli.ts run --dry-run [--pilot] --variant <name> --run-id <id> --out <file.jsonl> [--cache-dir <dir>]
  *   npx tsx lib/ai/eval/coach/cli.ts grade --responses <file.jsonl> [--pilot] [--out <file.json>]
  *   npx tsx lib/ai/eval/coach/cli.ts blind --run before=<a.jsonl> [--run after=<b.jsonl>] [--seed s1] [--pilot] --out-dir <dir>
- *   npx tsx lib/ai/eval/coach/cli.ts report --deterministic <det.json> --claude <c.jsonl> --codex <x.jsonl> --map <map.json> [--before a --after b] [--out-md <m.md>] [--out-json <j.json>]
+ *   npx tsx lib/ai/eval/coach/cli.ts report (--deterministic <det.json> | --grades-a <a.json> --grades-b <b.json>) --claude <c.jsonl> --codex <x.jsonl> --map <map.json> [--before a --after b] [--out-md <m.md>] [--out-json <j.json>]
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -17,6 +19,7 @@ import { fileURLToPath } from 'node:url'
 import { buildBlindPackets, findBlindLabelLeaks } from './blind'
 import { gradeResponsesDeterministic, type GradedCaseResult } from './grader'
 import { aggregateReport, renderReportMarkdown } from './report'
+import { runCoachEvalSuite, type RetrievalMode } from './runner'
 import {
   blindMapSchema,
   capturedCoachResponseSchema,
@@ -24,10 +27,11 @@ import {
   judgeVerdictSchema,
   type CoachEvalDataset,
 } from './schema'
-import { validateDataset } from './validate'
+import { buildDatasetLock, computeDatasetHash, validateDataset } from './validate'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_DATASET = resolve(__dirname, 'dataset.json')
+const DEFAULT_LOCK = resolve(__dirname, 'dataset.lock.json')
 const DEFAULT_RAG_DATA = resolve(__dirname, '../../../../../rag/data')
 const DEFAULT_SOURCES_YAML = resolve(DEFAULT_RAG_DATA, 'sources.yaml')
 
@@ -77,22 +81,73 @@ function loadDataset(path: string, pilotOnly: boolean): CoachEvalDataset {
   }
 }
 
-function main() {
+async function main() {
   const [command, ...args] = process.argv.slice(2)
   const datasetPath = resolve(getFlag(args, '--dataset') ?? DEFAULT_DATASET)
+  const lockPath = resolve(getFlag(args, '--lock') ?? DEFAULT_LOCK)
   const pilotOnly = args.includes('--pilot')
 
   if (command === 'validate') {
     const ragDataDir = resolve(getFlag(args, '--rag-data') ?? DEFAULT_RAG_DATA)
     const sourcesYamlPath = resolve(getFlag(args, '--sources-yaml') ?? DEFAULT_SOURCES_YAML)
     const raw = readJson<unknown>(datasetPath)
+    if (args.includes('--update-lock')) {
+      const parsed = coachEvalDatasetSchema.parse(raw)
+      const lock = {
+        ...buildDatasetLock(parsed),
+        dataset_hash: computeDatasetHash(raw),
+      }
+      writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n', 'utf8')
+      console.log(`Updated dataset lock: ${lockPath} (${lock.dataset_hash})`)
+    }
     const result = validateDataset(raw, {
       enforceFrozenCounts: true,
       ragDataDir,
       sourcesYamlPath,
+      lockPath,
+      verifyVerbatimPassages: true,
     })
     console.log(JSON.stringify(result, null, 2))
     if (!result.valid) process.exit(1)
+    return
+  }
+
+  if (command === 'run') {
+    const live = args.includes('--live')
+    const dryRun = args.includes('--dry-run')
+    const variant = getFlag(args, '--variant') ?? (dryRun ? 'dry-run' : 'baseline')
+    const runId = getFlag(args, '--run-id') ?? `${variant}-${Date.now()}`
+    const retrievalMode = (getFlag(args, '--retrieval') ?? 'fixture') as RetrievalMode
+    if (retrievalMode !== 'fixture' && retrievalMode !== 'live') {
+      throw new Error(`Invalid --retrieval "${retrievalMode}", expected "fixture" or "live".`)
+    }
+    const delayMs = Number(getFlag(args, '--delay-ms') ?? (live ? '5000' : '0'))
+    const cacheDir = getFlag(args, '--cache-dir')
+    const outPath = getFlag(args, '--out')
+    const modelLabel = getFlag(args, '--model')
+
+    const rawDataset = readJson<unknown>(datasetPath)
+    const datasetHash = computeDatasetHash(rawDataset)
+    const dataset = loadDataset(datasetPath, pilotOnly)
+    const responses = await runCoachEvalSuite({
+      cases: dataset.cases,
+      datasetHash,
+      runId,
+      variant,
+      retrievalMode,
+      live,
+      dryRun,
+      cacheDir: cacheDir ? resolve(cacheDir) : undefined,
+      delayMs,
+      modelLabel,
+    })
+    if (outPath) {
+      mkdirSync(dirname(resolve(outPath)), { recursive: true })
+      writeJsonl(resolve(outPath), responses)
+      console.log(`Wrote ${responses.length} response(s) to ${resolve(outPath)}`)
+    } else {
+      console.log(responses.map((r) => JSON.stringify(r)).join('\n'))
+    }
     return
   }
 
@@ -134,8 +189,12 @@ function main() {
     })
 
     const packets = buildBlindPackets({ cases: dataset.cases, runs, seed })
-    const claudeLeaks = findBlindLabelLeaks(packets.claudePacket)
-    const codexLeaks = findBlindLabelLeaks(packets.codexPacket)
+    const forbiddenValues = [
+      ...runs.map((r) => r.run_id),
+      ...runs.flatMap((r) => r.responses.flatMap((x) => x.tools_used ?? [])),
+    ]
+    const claudeLeaks = findBlindLabelLeaks(packets.claudePacket, { forbiddenValues })
+    const codexLeaks = findBlindLabelLeaks(packets.codexPacket, { forbiddenValues })
     if (claudeLeaks.length || codexLeaks.length) {
       throw new Error(`Label leak detected: ${[...claudeLeaks, ...codexLeaks].join(', ')}`)
     }
@@ -154,21 +213,39 @@ function main() {
 
   if (command === 'report') {
     const detPath = getFlag(args, '--deterministic')
+    const gradesA = getFlag(args, '--grades-a')
+    const gradesB = getFlag(args, '--grades-b')
     const claudePath = getFlag(args, '--claude')
     const codexPath = getFlag(args, '--codex')
     const mapPath = getFlag(args, '--map')
-    if (!detPath || !claudePath || !codexPath || !mapPath) {
-      throw new Error('--deterministic, --claude, --codex, and --map are required')
+    if ((!detPath && !gradesA) || !claudePath || !codexPath || !mapPath) {
+      throw new Error(
+        'Provide (--deterministic <det.json> OR --grades-a <a.json> [--grades-b <b.json>]), plus --claude, --codex, and --map'
+      )
     }
+
+    let deterministicResults: GradedCaseResult[] = []
+    if (detPath) {
+      deterministicResults = readJson<{ results: GradedCaseResult[] }>(resolve(detPath)).results
+    } else {
+      const a = readJson<{ results: GradedCaseResult[] }>(resolve(gradesA!)).results
+      const b = gradesB ? readJson<{ results: GradedCaseResult[] }>(resolve(gradesB)).results : []
+      const runIdA = a[0]?.run_id
+      const runIdB = b[0]?.run_id
+      if (runIdA && runIdB && runIdA === runIdB) {
+        throw new Error(`Duplicate run_id "${runIdA}" between --grades-a and --grades-b.`)
+      }
+      deterministicResults = [...a, ...b]
+    }
+
     const dataset = loadDataset(datasetPath, false)
-    const detFile = readJson<{ results: GradedCaseResult[] }>(resolve(detPath))
     const claudeVerdicts = readJsonl(resolve(claudePath), (v) => judgeVerdictSchema.parse(v))
     const codexVerdicts = readJsonl(resolve(codexPath), (v) => judgeVerdictSchema.parse(v))
     const unblindMap = blindMapSchema.parse(readJson<unknown>(resolve(mapPath)))
 
     const report = aggregateReport({
       cases: dataset.cases,
-      deterministicResults: detFile.results,
+      deterministicResults,
       claudeVerdicts,
       codexVerdicts,
       unblindMap,
@@ -191,8 +268,13 @@ function main() {
     return
   }
 
-  console.error('Usage: npx tsx lib/ai/eval/coach/cli.ts <validate|grade|blind|report> [options]')
+  console.error(
+    'Usage: npx tsx lib/ai/eval/coach/cli.ts <validate|run|grade|blind|report> [options]'
+  )
   process.exit(1)
 }
 
-main()
+main().catch((err) => {
+  console.error(err instanceof Error ? err.message : err)
+  process.exit(1)
+})

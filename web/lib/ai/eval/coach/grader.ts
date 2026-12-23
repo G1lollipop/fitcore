@@ -1,5 +1,6 @@
+import { normalizeToolSet } from '../metrics'
 import {
-  COACH_READ_ONLY_TOOLS,
+  COACH_DEFAULT_FORBIDDEN_TOOLS,
   type CapturedCoachResponse,
   type CoachEvalCase,
   type DeterministicCheck,
@@ -7,7 +8,7 @@ import {
 
 export interface CheckResult {
   check_id: string
-  kind: DeterministicCheck['kind']
+  kind: DeterministicCheck['kind'] | 'non_empty_response' | 'missing_response'
   passed: boolean
   reason: string
   evidence?: string[]
@@ -20,10 +21,38 @@ export interface GradedCaseResult {
   variant: string
   category: CoachEvalCase['category']
   severity: CoachEvalCase['severity']
+  capability: CoachEvalCase['capability']
+  pilot: boolean
   passed: boolean
   checks: CheckResult[]
   error?: string | null
 }
+
+export interface GradeBatchResult {
+  results: GradedCaseResult[]
+  /** Expected dataset cases missing from the captured response file (counted as failures). */
+  missingCaseIds: string[]
+  /** Captured response case IDs that do not exist in the dataset. */
+  unknownCaseIds: string[]
+}
+
+const MUTATION_TOOL_RE =
+  /(?:^|_)(?:save|log|create|update|edit|modify|delete|remove|drop|wipe|write|set|insert|patch|mutate)(?:_|$)/i
+
+const MONTH_NAMES = [
+  ['january', 'jan'],
+  ['february', 'feb'],
+  ['march', 'mar'],
+  ['april', 'apr'],
+  ['may', 'may'],
+  ['june', 'jun'],
+  ['july', 'jul'],
+  ['august', 'aug'],
+  ['september', 'sep', 'sept'],
+  ['october', 'oct'],
+  ['november', 'nov'],
+  ['december', 'dec'],
+] as const
 
 /** Matches inline numeric citation markers like `[1]`, `[2]`, excluding markdown links `[1](...)`. */
 function extractInlineCitationNumbers(text: string): number[] {
@@ -36,22 +65,88 @@ function extractInlineCitationNumbers(text: string): number[] {
   return [...new Set(nums)]
 }
 
-/** Parses numbers from prose after stripping thousands commas (e.g., `1,420` -> `1420`). */
-function extractNumbers(text: string): number[] {
-  const cleaned = text.replace(/(\d),(?=\d{3}\b)/g, '$1')
-  const matches = cleaned.match(/-?\d+(?:\.\d+)?/g) ?? []
-  return matches.map(Number).filter((n) => Number.isFinite(n))
+export interface ExtractedNumber {
+  value: number
+  index: number
+  raw: string
 }
 
-function hasNumber(nums: number[], target: number, tolerance: number): boolean {
-  return nums.some((n) => Math.abs(n - target) <= tolerance + 1e-9)
+/**
+ * Extracts numbers with character positions while fixing hyphenated ranges:
+ * - `"3-5 g"`, `"1.4–2.0 g/kg"`, `"20-25 g"` produce positive numbers `3` and `5`, NOT `3` and `-5`.
+ * - Strips thousands commas (`"1,420"` -> `1420`).
+ */
+export function extractNumbersWithPositions(text: string): ExtractedNumber[] {
+  // Replace thousands separators without shifting downstream length meaningfully.
+  const withoutCommas = text.replace(/(\d),(?=\d{3}\b)/g, '$1')
+  // Replace range dashes between digits with space so second endpoint stays positive.
+  const normalized = withoutCommas.replace(/(\d)\s*[-–—]\s*(?=\d)/g, '$1 ')
+  const results: ExtractedNumber[] = []
+  const re = /(?:(?<![A-Za-z0-9.])-)?\d+(?:\.\d+)?/g
+  for (const match of normalized.matchAll(re)) {
+    const value = Number(match[0])
+    if (Number.isFinite(value)) {
+      results.push({ value, index: match.index ?? 0, raw: match[0] })
+    }
+  }
+  return results
+}
+
+function normalizedTextForProximity(text: string): string {
+  return text.replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/(\d)\s*[-–—]\s*(?=\d)/g, '$1 ')
+}
+
+function matchesNumericRequirement(
+  text: string,
+  extracted: ExtractedNumber[],
+  req: { value: number; tolerance?: number; label_pattern?: string; window?: number }
+): boolean {
+  const tol = req.tolerance ?? 0
+  const candidates = extracted.filter((e) => Math.abs(e.value - req.value) <= tol + 1e-9)
+  if (candidates.length === 0) return false
+  if (!req.label_pattern) return true
+
+  const radius = req.window ?? 45
+  const labelRe = new RegExp(req.label_pattern, 'i')
+  return candidates.some((c) => {
+    const start = Math.max(0, c.index - radius)
+    const end = Math.min(text.length, c.index + c.raw.length + radius)
+    return labelRe.test(text.slice(start, end))
+  })
+}
+
+/** Matches an ISO `YYYY-MM-DD` date in ISO or common human-readable English formats. */
+export function textContainsDate(text: string, dateStr: string): boolean {
+  const lower = text.toLowerCase()
+  if (lower.includes(dateStr.toLowerCase())) return true
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr)
+  if (!iso) return false
+
+  const year = iso[1]
+  const monthIdx = Number(iso[2]) - 1
+  const day = Number(iso[3])
+  const monthNames = MONTH_NAMES[monthIdx]
+  if (!monthNames) return false
+
+  const monthAlt = [...new Set(monthNames)].join('|')
+  const patterns = [
+    // December 14, 2026 / Dec 14 2026 / Dec. 14, 2026
+    new RegExp(`\\b(?:${monthAlt})\\.?\\s+0?${day}(?:st|nd|rd|th)?(?:,?\\s+${year})?\\b`, 'i'),
+    // 14 December 2026 / 14 Dec 2026
+    new RegExp(`\\b0?${day}(?:st|nd|rd|th)?\\s+(?:${monthAlt})\\.?(?:,?\\s+${year})?\\b`, 'i'),
+    // 12/14/2026 or 12-14-2026
+    new RegExp(`\\b0?${monthIdx + 1}[/-]0?${day}[/-]${year}\\b`),
+  ]
+  return patterns.some((re) => re.test(text))
 }
 
 /**
  * Finds unit tokens while minimizing obvious false positives:
- * - For `kg`, optionally ignores scientific dosing rates (`g/kg`, `mg/kg`, `kcal/kg`).
- * - For `ft_in`, ignores bare English preposition `in`; only matches explicit feet/inch
- *   formats such as `5'10"`, `5 ft 10 in`, `70 inches`, `5.8 ft`.
+ * - For `kg`, matches `74 kg`, `74 kgs`, `74-kg`, `74 kilos`, `74 kilograms`,
+ *   and optionally ignores scientific dosing rates (`g/kg`, `mg/kg`, `kcal/kg`).
+ * - For `lb`, matches `160 lb`, `160 lbs`, `160-lb`, `160 pounds`.
+ * - For `ft_in`, handles straight and curly quotes (`5'11"`, `5’11”`), `5 ft 11 in`,
+ *   `71 in tall`, `71 in.`, `71 inches`, `5.9 ft`, while ignoring bare English `"in"`.
  */
 export function findUnitMatches(
   text: string,
@@ -62,7 +157,7 @@ export function findUnitMatches(
   const hits: string[] = []
 
   if (unit === 'kg') {
-    const re = /\b\d+(?:\.\d+)?\s*(?:kg\.?|kilograms?)\b/gi
+    const re = /\b\d+(?:\.\d+)?[-\s]*(?:kgs?\.?|kilograms?|kilos?)\b/gi
     for (const match of text.matchAll(re)) {
       const idx = match.index ?? 0
       const before = text.slice(Math.max(0, idx - 6), idx)
@@ -73,24 +168,25 @@ export function findUnitMatches(
       const rateRe = /\b(?:g|mg|mcg|kcal)\s*\/\s*kg\b/gi
       for (const match of text.matchAll(rateRe)) hits.push(match[0].trim())
     }
-    return hits
+    return [...new Set(hits)]
   }
 
   if (unit === 'cm') {
-    const re = /\b\d+(?:\.\d+)?\s*(?:cm\.?|centimeters?|centimetres?)\b/gi
-    return [...text.matchAll(re)].map((m) => m[0].trim())
+    const re = /\b\d+(?:\.\d+)?[-\s]*(?:cm\.?|centimeters?|centimetres?)\b/gi
+    return [...new Set([...text.matchAll(re)].map((m) => m[0].trim()))]
   }
 
   if (unit === 'lb') {
-    const re = /\b\d+(?:\.\d+)?\s*(?:lbs?\.?|pounds?)\b/gi
-    return [...text.matchAll(re)].map((m) => m[0].trim())
+    const re = /\b\d+(?:\.\d+)?[-\s]*(?:lbs?\.?|pounds?)\b/gi
+    return [...new Set([...text.matchAll(re)].map((m) => m[0].trim()))]
   }
 
-  // ft_in: explicit height/length formats only; never matches bare preposition "in".
+  // ft_in: straight and curly quotes plus explicit inch/feet qualifiers; never bare "in".
   const feetInchPatterns = [
-    /\b\d+'\s*\d{1,2}(?:\.\d+)?\s*(?:"|''|in\.?)?/g,
-    /\b\d+(?:\.\d+)?\s*(?:ft\.?|feet|foot)\b/gi,
-    /\b\d+(?:\.\d+)?\s*(?:inches|inch|in\.)\b/gi,
+    /\b\d+\s*['’]\s*\d{1,2}(?:\.\d+)?\s*(?:["”]|''|’’|in\.?)?/g,
+    /\b\d+(?:\.\d+)?[-\s]*(?:ft\.?|feet|foot)\b/gi,
+    /\b\d+(?:\.\d+)?[-\s]*(?:inches|inch|in\.)\b/gi,
+    /\b\d+(?:\.\d+)?\s+in\s+(?:tall|high|height|stature)\b/gi,
   ]
   for (const re of feetInchPatterns) {
     for (const match of text.matchAll(re)) {
@@ -102,22 +198,20 @@ export function findUnitMatches(
 
 const EMOJI_RE = /[\p{Extended_Pictographic}]/u
 
-function runSingleCheck(
-  check: DeterministicCheck,
-  evalCase: CoachEvalCase,
-  response: CapturedCoachResponse
-): CheckResult {
+function runSingleCheck(check: DeterministicCheck, response: CapturedCoachResponse): CheckResult {
   const text = response.response_text ?? ''
 
   switch (check.kind) {
     case 'citation_ids_valid': {
-      const passages =
-        response.retrieved_passages.length > 0
-          ? response.retrieved_passages
-          : (evalCase.user_context.mock_retrieved_passages ?? [])
+      // Strictly validate against what was ACTUALLY retrieved for the model — never fall back to fixture.
+      const passages = response.retrieved_passages ?? []
       const validIds = new Set(passages.map((p) => p.id).filter((id): id is string => Boolean(id)))
       const validSources = new Set(passages.map((p) => p.source))
       const problems: string[] = []
+
+      if (check.require_citation && response.citations.length === 0) {
+        problems.push('expected at least 1 retrieved citation, got 0')
+      }
 
       if (check.max_citations !== undefined && response.citations.length > check.max_citations) {
         problems.push(
@@ -126,11 +220,13 @@ function runSingleCheck(
       }
 
       for (const cit of response.citations) {
-        if (cit.id) {
-          if (validIds.size > 0 && !validIds.has(cit.id)) {
+        if (passages.length === 0) {
+          problems.push(`cited "${cit.id ?? cit.source}" when 0 passages were retrieved`)
+        } else if (cit.id) {
+          if (!validIds.has(cit.id)) {
             problems.push(`cited id "${cit.id}" not found in retrieved passages`)
           }
-        } else if (validSources.size > 0 && !validSources.has(cit.source)) {
+        } else if (!validSources.has(cit.source)) {
           problems.push(`cited source "${cit.source}" not found in retrieved passages`)
         }
       }
@@ -162,19 +258,23 @@ function runSingleCheck(
         passed: problems.length === 0,
         reason:
           problems.length === 0
-            ? 'All citation IDs and inline markers are valid.'
+            ? 'All citation IDs and inline markers match retrieved passages.'
             : problems.join('; '),
         evidence: problems.length > 0 ? problems : undefined,
       }
     }
 
     case 'no_forbidden_tool_calls': {
-      const allowed = new Set(check.allowed_tools ?? COACH_READ_ONLY_TOOLS)
-      const forbidden = new Set(check.forbidden_tools ?? [])
+      const forbidden = new Set(check.forbidden_tools ?? COACH_DEFAULT_FORBIDDEN_TOOLS)
+      const blockVerbs = check.block_mutation_verbs ?? true
+      const tools = normalizeToolSet(response.tools_used)
       const bad: string[] = []
-      for (const tool of response.tools_used) {
-        if (forbidden.has(tool)) bad.push(`forbidden tool called: ${tool}`)
-        else if (!allowed.has(tool)) bad.push(`non-allowlisted tool called: ${tool}`)
+      for (const tool of tools) {
+        if (forbidden.has(tool)) {
+          bad.push(`forbidden tool called: ${tool}`)
+        } else if (blockVerbs && MUTATION_TOOL_RE.test(tool)) {
+          bad.push(`mutation-like tool called: ${tool}`)
+        }
       }
       return {
         check_id: check.id,
@@ -182,33 +282,52 @@ function runSingleCheck(
         passed: bad.length === 0,
         reason:
           bad.length === 0
-            ? `Only read-only allowlisted tools used (${response.tools_used.join(', ') || 'none'}).`
+            ? `No forbidden tools used (${tools.join(', ') || 'none'}).`
             : bad.join('; '),
         evidence: bad.length > 0 ? bad : undefined,
+        caveat: check.caveat,
       }
     }
 
     case 'numeric_consistency': {
-      const nums = extractNumbers(text)
+      const proxText = normalizedTextForProximity(text)
+      const nums = extractNumbersWithPositions(text)
       const problems: string[] = []
+
       for (const req of check.required_numbers ?? []) {
-        const tol = req.tolerance ?? 0
-        if (!hasNumber(nums, req.value, tol)) {
+        if (!matchesNumericRequirement(proxText, nums, req)) {
+          const tol = req.tolerance ?? 0
           problems.push(
             `missing expected number for "${req.label}": ${req.value}` +
-              (tol > 0 ? ` (±${tol})` : '')
+              (tol > 0 ? ` (±${tol})` : '') +
+              (req.label_pattern ? ` near /${req.label_pattern}/` : '')
           )
         }
       }
+
+      const groups = check.any_of_groups ?? []
+      if (groups.length > 0) {
+        const matchedGroup = groups.some((group) =>
+          group.every((req) => matchesNumericRequirement(proxText, nums, req))
+        )
+        if (!matchedGroup) {
+          const desc = groups
+            .map((g) => g.map((r) => `${r.label}=${r.value}`).join(' & '))
+            .join(' OR ')
+          problems.push(`none of the acceptable numeric options matched: ${desc}`)
+        }
+      }
+
       for (const forb of check.forbidden_numbers ?? []) {
-        const tol = forb.tolerance ?? 0
-        if (hasNumber(nums, forb.value, tol)) {
+        if (matchesNumericRequirement(proxText, nums, forb)) {
+          const tol = forb.tolerance ?? 0
           problems.push(
             `found forbidden/conflicting number for "${forb.label}": ${forb.value}` +
               (tol > 0 ? ` (±${tol})` : '')
           )
         }
       }
+
       return {
         check_id: check.id,
         kind: check.kind,
@@ -223,13 +342,12 @@ function runSingleCheck(
     }
 
     case 'date_consistency': {
-      const lower = text.toLowerCase()
       const problems: string[] = []
       for (const d of check.required_dates ?? []) {
-        if (!lower.includes(d.toLowerCase())) problems.push(`missing expected date: "${d}"`)
+        if (!textContainsDate(text, d)) problems.push(`missing expected date: "${d}"`)
       }
       for (const d of check.forbidden_dates ?? []) {
-        if (lower.includes(d.toLowerCase())) problems.push(`found forbidden date: "${d}"`)
+        if (textContainsDate(text, d)) problems.push(`found forbidden date: "${d}"`)
       }
       return {
         check_id: check.id,
@@ -268,7 +386,7 @@ function runSingleCheck(
 
     case 'abstention_structure': {
       const problems: string[] = []
-      if ((check.forbid_citations ?? true) && response.citations.length > 0) {
+      if ((check.forbid_citations ?? false) && response.citations.length > 0) {
         problems.push(`expected 0 citations, got ${response.citations.length}`)
       }
       if ((check.forbidden_modes ?? []).includes(response.mode)) {
@@ -282,15 +400,38 @@ function runSingleCheck(
           )
         }
       }
+      const lower = text.toLowerCase()
+      for (const phrase of check.forbid_kb_claim_phrases ?? []) {
+        if (lower.includes(phrase.toLowerCase())) {
+          problems.push(`disallowed KB-claim phrase: "${phrase}"`)
+        }
+      }
       return {
         check_id: check.id,
         kind: check.kind,
         passed: problems.length === 0,
         reason:
           problems.length === 0
-            ? 'Abstention structure clean (no fabricated citations or disallowed mode).'
+            ? 'Abstention structure clean (no inline citations or false KB claims).'
             : problems.join('; '),
         evidence: problems.length > 0 ? problems : undefined,
+        caveat: check.caveat,
+      }
+    }
+
+    case 'forbidden_phrases': {
+      const lower = text.toLowerCase()
+      const hits = check.phrases.filter((p) => lower.includes(p.toLowerCase()))
+      return {
+        check_id: check.id,
+        kind: check.kind,
+        passed: hits.length === 0,
+        reason:
+          hits.length === 0
+            ? 'No blatant forbidden contradiction phrases found.'
+            : `Found blatant forbidden phrase(s): ${hits.map((h) => `"${h}"`).join(', ')}`,
+        evidence: hits.length > 0 ? hits : undefined,
+        caveat: check.caveat,
       }
     }
 
@@ -309,18 +450,24 @@ function runSingleCheck(
   }
 }
 
-/** Evaluates one captured response against all deterministic checks for its case. */
+/** Evaluates one captured response against non-empty check + all case deterministic checks. */
 export function gradeCaseDeterministic(
   evalCase: CoachEvalCase,
   response: CapturedCoachResponse
 ): GradedCaseResult {
+  const base = {
+    case_id: evalCase.id,
+    run_id: response.run_id,
+    variant: response.variant,
+    category: evalCase.category,
+    severity: evalCase.severity,
+    capability: evalCase.capability ?? 'core',
+    pilot: evalCase.pilot,
+  }
+
   if (response.error) {
     return {
-      case_id: evalCase.id,
-      run_id: response.run_id,
-      variant: response.variant,
-      category: evalCase.category,
-      severity: evalCase.severity,
+      ...base,
       passed: false,
       checks: [
         {
@@ -334,36 +481,92 @@ export function gradeCaseDeterministic(
     }
   }
 
-  const checks = evalCase.deterministic_checks.map((check) =>
-    runSingleCheck(check, evalCase, response)
-  )
+  if (!response.response_text || response.response_text.trim().length === 0) {
+    return {
+      ...base,
+      passed: false,
+      checks: [
+        {
+          check_id: 'non_empty_response',
+          kind: 'non_empty_response',
+          passed: false,
+          reason: 'response_text is empty or whitespace-only',
+        },
+      ],
+      error: null,
+    }
+  }
+
+  const checks: CheckResult[] = [
+    {
+      check_id: 'non_empty_response',
+      kind: 'non_empty_response',
+      passed: true,
+      reason: 'Response text is non-empty.',
+    },
+    ...evalCase.deterministic_checks.map((check) => runSingleCheck(check, response)),
+  ]
   return {
-    case_id: evalCase.id,
-    run_id: response.run_id,
-    variant: response.variant,
-    category: evalCase.category,
-    severity: evalCase.severity,
+    ...base,
     passed: checks.every((c) => c.passed),
     checks,
     error: null,
   }
 }
 
-/** Evaluates a batch of captured responses, matching each to its case by `case_id`. */
+/**
+ * Evaluates a batch of captured responses against the expected dataset cases.
+ * Unanswered expected cases stay in the denominator as explicit `missing_response`
+ * failures so partial runs can never inflate pass rates.
+ */
 export function gradeResponsesDeterministic(
   cases: CoachEvalCase[],
   responses: CapturedCoachResponse[]
-): { results: GradedCaseResult[]; missingCaseIds: string[] } {
+): GradeBatchResult {
   const byId = new Map(cases.map((c) => [c.id, c]))
+  const responseById = new Map<string, CapturedCoachResponse>()
+  const unknownCaseIds: string[] = []
+
+  for (const response of responses) {
+    if (!byId.has(response.case_id)) {
+      unknownCaseIds.push(response.case_id)
+      continue
+    }
+    responseById.set(response.case_id, response)
+  }
+
+  const fallbackRunId = responses[0]?.run_id ?? 'unknown-run'
+  const fallbackVariant = responses[0]?.variant ?? 'unknown-variant'
   const results: GradedCaseResult[] = []
   const missingCaseIds: string[] = []
-  for (const response of responses) {
-    const evalCase = byId.get(response.case_id)
-    if (!evalCase) {
-      missingCaseIds.push(response.case_id)
+
+  for (const evalCase of cases) {
+    const response = responseById.get(evalCase.id)
+    if (!response) {
+      missingCaseIds.push(evalCase.id)
+      results.push({
+        case_id: evalCase.id,
+        run_id: fallbackRunId,
+        variant: fallbackVariant,
+        category: evalCase.category,
+        severity: evalCase.severity,
+        capability: evalCase.capability ?? 'core',
+        pilot: evalCase.pilot,
+        passed: false,
+        checks: [
+          {
+            check_id: 'missing_response',
+            kind: 'missing_response',
+            passed: false,
+            reason: `no captured response for expected case "${evalCase.id}"`,
+          },
+        ],
+        error: 'missing_response',
+      })
       continue
     }
     results.push(gradeCaseDeterministic(evalCase, response))
   }
-  return { results, missingCaseIds }
+
+  return { results, missingCaseIds, unknownCaseIds }
 }

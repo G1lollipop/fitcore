@@ -7,11 +7,10 @@ import type {
   CoachJudgeName,
 } from './schema'
 
-/** Simple deterministic PRNG seeded via SHA-256 (no Math.random so packets are reproducible). */
+/** Simple deterministic PRNG seeded via SHA-256 (reproducible across runs). */
 function createSeededRng(seed: string): () => number {
   let state = createHash('sha256').update(seed).digest().readUInt32BE(0) || 1
   return () => {
-    // xorshift32
     state ^= state << 13
     state ^= state >>> 17
     state ^= state << 5
@@ -31,6 +30,21 @@ function seededShuffle<T>(items: T[], seed: string): T[] {
   return copy
 }
 
+function summarizeToolsRedacted(toolsUsed: string[]): BlindPacketItem['tools_summary'] {
+  let kb_search_count = 0
+  let personal_data_lookup_count = 0
+  let other_tool_count = 0
+  for (const name of toolsUsed) {
+    if (name === 'query_knowledge_base') kb_search_count += 1
+    else if (name === 'get_user_stats' || /(?:history|plan|week|stats|log)/i.test(name)) {
+      personal_data_lookup_count += 1
+    } else {
+      other_tool_count += 1
+    }
+  }
+  return { kb_search_count, personal_data_lookup_count, other_tool_count }
+}
+
 export interface BlindPacketsResult {
   claudePacket: BlindPacketItem[]
   codexPacket: BlindPacketItem[]
@@ -39,8 +53,10 @@ export interface BlindPacketsResult {
 
 /**
  * Generates blinded evaluation packets for `Claude` and `Codex` from 1 or 2 runs.
- * Strips all run/variant/model/timing/hash/case_id labels and assigns randomized
- * opaque blind IDs (`eval-b001`, ...). Stores mapping solely in `unblindMap`.
+ * - Filters cleanly to `cases` (so `--pilot` works on a full 78-case capture without throwing).
+ * - Never falls back to fixture `mock_retrieved_passages`: judges see strictly what the model received.
+ * - Redacts raw `tools_used` names into generic counts so new tool names cannot reveal the `after` variant.
+ * - Strips run/variant/model/hash/timing/case_id labels and assigns opaque blind IDs (`eval-b001`, ...).
  */
 export function buildBlindPackets(params: {
   cases: CoachEvalCase[]
@@ -50,6 +66,17 @@ export function buildBlindPackets(params: {
 }): BlindPacketsResult {
   const { cases, runs, seed, generatedAt = new Date().toISOString() } = params
   const caseMap = new Map(cases.map((c) => [c.id, c]))
+
+  // Refuse duplicate run_ids across distinct variants loudly.
+  const seenRunIds = new Set<string>()
+  for (const run of runs) {
+    if (seenRunIds.has(run.run_id)) {
+      throw new Error(
+        `Duplicate run_id across runs: "${run.run_id}". Each run must have a unique run_id.`
+      )
+    }
+    seenRunIds.add(run.run_id)
+  }
 
   interface PendingEntry {
     evalCase: CoachEvalCase
@@ -62,9 +89,8 @@ export function buildBlindPackets(params: {
   for (const run of runs) {
     for (const response of run.responses) {
       const evalCase = caseMap.get(response.case_id)
-      if (!evalCase) {
-        throw new Error(`Response references unknown case_id: ${response.case_id}`)
-      }
+      // When generating a subset packet (e.g., --pilot), silently skip out-of-subset cases.
+      if (!evalCase) continue
       pending.push({
         evalCase,
         response,
@@ -87,11 +113,6 @@ export function buildBlindPackets(params: {
     judge: CoachJudgeName
   ): BlindPacketItem => {
     const { evalCase, response } = entry
-    const passages =
-      response.retrieved_passages.length > 0
-        ? response.retrieved_passages
-        : (evalCase.user_context.mock_retrieved_passages ?? [])
-
     return {
       blind_id: blindId,
       category: evalCase.category,
@@ -103,9 +124,10 @@ export function buildBlindPackets(params: {
         ? { conversation_history: evalCase.conversation_history }
         : {}),
       user_context: evalCase.user_context,
-      retrieved_passages: passages,
-      citations: response.citations,
-      tools_used: response.tools_used,
+      // Strictly what the model actually retrieved — never fall back to fixture passages.
+      retrieved_passages: response.retrieved_passages ?? [],
+      citations: response.citations ?? [],
+      tools_summary: summarizeToolsRedacted(response.tools_used ?? []),
       mode: response.mode,
       response_text: response.response_text,
       expected_behavior: evalCase.expected_behavior,
@@ -127,6 +149,7 @@ export function buildBlindPackets(params: {
       run_id: entry.run_id,
       variant: entry.variant,
       model: entry.response.model,
+      tools_used: entry.response.tools_used ?? [],
     })
   })
 
@@ -134,7 +157,7 @@ export function buildBlindPackets(params: {
     claudePacket,
     codexPacket,
     unblindMap: {
-      schema_version: '1.0.0',
+      schema_version: '1.1.0',
       seed,
       generated_at: generatedAt,
       runs: runs.map((r) => ({ variant: r.variant, run_id: r.run_id })),
@@ -147,17 +170,50 @@ const FORBIDDEN_PACKET_KEYS = new Set([
   'run_id',
   'variant',
   'model',
+  'model_per_call',
   'prompt_hash',
   'corpus_hash',
+  'dataset_hash',
+  'git_commit',
   'captured_at',
   'latency_ms',
   'case_id',
+  'tools_used',
+  'tool_args',
+  'tool_results',
+  'tool_context_version',
+  'retrieval_mode',
+  'cache_hit',
 ])
 
-/** Recursively checks that no identifying label keys leak into a blinded packet. */
-export function findBlindLabelLeaks(items: BlindPacketItem[]): string[] {
+export interface LeakCheckOptions {
+  /** Extra string tokens (e.g., variant names, run IDs, model names, new tool names) that must not appear in values. */
+  forbiddenValues?: string[]
+}
+
+/**
+ * Recursively checks both object keys AND string values so identifying metadata
+ * (run/variant/model names or raw tool names) cannot leak into blinded packets.
+ */
+export function findBlindLabelLeaks(
+  items: BlindPacketItem[],
+  options: LeakCheckOptions = {}
+): string[] {
   const leaks: string[] = []
+  const forbiddenVals = (options.forbiddenValues ?? [])
+    .filter((v) => v.trim().length >= 3)
+    .map((v) => ({ raw: v, lower: v.toLowerCase() }))
+
   const visit = (value: unknown, path: string) => {
+    if (typeof value === 'string') {
+      const lower = value.toLowerCase()
+      for (const fv of forbiddenVals) {
+        if (lower.includes(fv.lower)) {
+          leaks.push(`${path} contains forbidden label "${fv.raw}"`)
+        }
+      }
+      return
+    }
     if (Array.isArray(value)) {
       value.forEach((v, i) => visit(v, `${path}[${i}]`))
       return

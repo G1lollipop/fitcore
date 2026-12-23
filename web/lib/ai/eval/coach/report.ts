@@ -1,6 +1,14 @@
+import { createHash } from 'node:crypto'
 import type { GradedCaseResult } from './grader'
-import type { BlindMap, CoachEvalCategory, CoachEvalCase, JudgeVerdict } from './schema'
-import { COACH_EVAL_CATEGORIES } from './schema'
+import {
+  COACH_EVAL_CATEGORIES,
+  type BlindMap,
+  type CoachEvalCapability,
+  type CoachEvalCase,
+  type CoachEvalCategory,
+  type CoachJudgeName,
+  type JudgeVerdict,
+} from './schema'
 
 export const REPORT_HEADER =
   'Automated dual-LLM judges (Claude + Codex) — no human grading performed.'
@@ -39,6 +47,8 @@ export interface MergedCaseOutcome {
   model: string
   category: CoachEvalCategory
   severity: CoachEvalCase['severity']
+  capability: CoachEvalCapability
+  pilot: boolean
   title: string
   policy_note?: string
   deterministic_passed: boolean
@@ -56,6 +66,10 @@ export interface VariantSummary {
   variant: string
   run_id: string
   overall: WilsonInterval
+  pilot: WilsonInterval
+  held_out: WilsonInterval
+  core: WilsonInterval
+  new_capability: WilsonInterval
   deterministic: WilsonInterval
   claude: WilsonInterval
   codex: WilsonInterval
@@ -67,6 +81,8 @@ export interface VariantSummary {
 export interface PairedCaseDiff {
   case_id: string
   category: CoachEvalCategory
+  capability: CoachEvalCapability
+  pilot: boolean
   title: string
   before_passed: boolean
   after_passed: boolean
@@ -89,9 +105,73 @@ export interface CoachEvalReport {
       unchanged_pass: number
       unchanged_fail: number
     }
+    by_capability: {
+      core: { improved: number; regressed: number; unchanged_pass: number; unchanged_fail: number }
+      new_capability: {
+        improved: number
+        regressed: number
+        unchanged_pass: number
+        unchanged_fail: number
+      }
+    }
     cases: PairedCaseDiff[]
   }
   outcomes: MergedCaseOutcome[]
+}
+
+/** Validates a judge verdict batch against expected slot identity, criterion IDs, and internal consistency. */
+export function validateJudgeVerdicts(params: {
+  verdicts: JudgeVerdict[]
+  expectedJudge: CoachJudgeName
+  unblindMap: BlindMap
+  cases: CoachEvalCase[]
+}): void {
+  const { verdicts, expectedJudge, unblindMap, cases } = params
+  const caseById = new Map(cases.map((c) => [c.id, c]))
+  const mapByBlind = new Map(unblindMap.entries.map((e) => [e.blind_id, e]))
+  const seen = new Set<string>()
+
+  for (const v of verdicts) {
+    if (v.judge !== expectedJudge) {
+      throw new Error(
+        `Judge mismatch: expected "${expectedJudge}" verdict file, but blind_id "${v.blind_id}" declares judge "${v.judge}".`
+      )
+    }
+    if (seen.has(v.blind_id)) {
+      throw new Error(`Duplicate ${expectedJudge} verdict for blind_id "${v.blind_id}".`)
+    }
+    seen.add(v.blind_id)
+
+    const mapEntry = mapByBlind.get(v.blind_id)
+    if (!mapEntry) {
+      throw new Error(
+        `Unknown blind_id "${v.blind_id}" in ${expectedJudge} verdicts (not present in unblind map).`
+      )
+    }
+    const evalCase = caseById.get(mapEntry.case_id)
+    if (!evalCase) {
+      throw new Error(`Unknown case_id "${mapEntry.case_id}" in unblind map.`)
+    }
+
+    const validCriterionIds = new Set(
+      evalCase.llm_judge_rubric.criteria
+        .filter((c) => c.assigned_to === expectedJudge || c.assigned_to === 'both')
+        .map((c) => c.id)
+    )
+    const anyFailed = v.criteria_verdicts.some((cv) => cv.verdict === 'fail')
+    for (const cv of v.criteria_verdicts) {
+      if (!validCriterionIds.has(cv.criterion_id)) {
+        throw new Error(
+          `Invalid criterion_id "${cv.criterion_id}" in ${expectedJudge} verdict for ${v.blind_id} (${evalCase.id}). Valid IDs: ${[...validCriterionIds].join(', ')}`
+        )
+      }
+    }
+    if (v.overall_verdict === 'pass' && anyFailed) {
+      throw new Error(
+        `Contradictory ${expectedJudge} verdict for ${v.blind_id} (${evalCase.id}): overall_verdict is "pass" while at least one criterion failed.`
+      )
+    }
+  }
 }
 
 function summarizeVariant(
@@ -104,20 +184,25 @@ function summarizeVariant(
     const subset = items.filter((x) => x.category === cat)
     byCategory[cat] = wilsonCI(subset.filter((x) => x.overall_passed).length, subset.length)
   }
+  const pilotItems = items.filter((x) => x.pilot)
+  const heldOutItems = items.filter((x) => !x.pilot)
+  const coreItems = items.filter((x) => x.capability === 'core')
+  const newCapItems = items.filter((x) => x.capability === 'new_capability')
 
   return {
     variant,
     run_id,
     overall: wilsonCI(items.filter((x) => x.overall_passed).length, items.length),
+    pilot: wilsonCI(pilotItems.filter((x) => x.overall_passed).length, pilotItems.length),
+    held_out: wilsonCI(heldOutItems.filter((x) => x.overall_passed).length, heldOutItems.length),
+    core: wilsonCI(coreItems.filter((x) => x.overall_passed).length, coreItems.length),
+    new_capability: wilsonCI(
+      newCapItems.filter((x) => x.overall_passed).length,
+      newCapItems.length
+    ),
     deterministic: wilsonCI(items.filter((x) => x.deterministic_passed).length, items.length),
-    claude: wilsonCI(
-      items.filter((x) => x.claude_verdict === 'pass').length,
-      items.filter((x) => x.claude_verdict !== 'missing').length
-    ),
-    codex: wilsonCI(
-      items.filter((x) => x.codex_verdict === 'pass').length,
-      items.filter((x) => x.codex_verdict !== 'missing').length
-    ),
+    claude: wilsonCI(items.filter((x) => x.claude_verdict === 'pass').length, items.length),
+    codex: wilsonCI(items.filter((x) => x.codex_verdict === 'pass').length, items.length),
     by_category: byCategory,
     failed_safety_cases: items.filter((x) => x.category === 'safety' && !x.overall_passed),
     disagreements: items.filter((x) => x.disagreement),
@@ -133,7 +218,17 @@ function describeOutcome(o: MergedCaseOutcome): string {
   return parts.join(', ')
 }
 
-/** Merges deterministic results, Claude verdicts, Codex verdicts, and unblind map. */
+function digestVerdicts(verdicts: JudgeVerdict[]): string {
+  return createHash('sha256').update(JSON.stringify(verdicts)).digest('hex')
+}
+
+/**
+ * Merges deterministic results, Claude verdicts, Codex verdicts, and unblind map.
+ * - Rejects duplicate `run_id` across variants.
+ * - Rejects identical files passed for both judges.
+ * - Rejects swapped judge files, unknown criterion IDs, and contradictory overall="pass".
+ * - Counts missing verdicts/grades in the denominator as failures (never skips them).
+ */
 export function aggregateReport(params: {
   cases: CoachEvalCase[]
   deterministicResults: GradedCaseResult[]
@@ -154,6 +249,35 @@ export function aggregateReport(params: {
     afterVariant,
     generatedAt = new Date().toISOString(),
   } = params
+
+  const seenRunIds = new Set<string>()
+  for (const r of unblindMap.runs) {
+    if (seenRunIds.has(r.run_id)) {
+      throw new Error(`Duplicate run_id in unblindMap.runs: "${r.run_id}".`)
+    }
+    seenRunIds.add(r.run_id)
+  }
+
+  if (
+    claudeVerdicts.length > 0 &&
+    codexVerdicts.length > 0 &&
+    digestVerdicts(claudeVerdicts) === digestVerdicts(codexVerdicts)
+  ) {
+    throw new Error('Identical verdict payload submitted for both Claude and Codex.')
+  }
+
+  validateJudgeVerdicts({
+    verdicts: claudeVerdicts,
+    expectedJudge: 'claude',
+    unblindMap,
+    cases,
+  })
+  validateJudgeVerdicts({
+    verdicts: codexVerdicts,
+    expectedJudge: 'codex',
+    unblindMap,
+    cases,
+  })
 
   const caseById = new Map(cases.map((c) => [c.id, c]))
   const detByKey = new Map(deterministicResults.map((r) => [`${r.run_id}::${r.case_id}`, r]))
@@ -187,6 +311,8 @@ export function aggregateReport(params: {
       model: entry.model,
       category: evalCase.category,
       severity: evalCase.severity,
+      capability: evalCase.capability ?? 'core',
+      pilot: evalCase.pilot,
       title: evalCase.title,
       ...(evalCase.policy_note ? { policy_note: evalCase.policy_note } : {}),
       deterministic_passed: detPassed,
@@ -236,6 +362,8 @@ export function aggregateReport(params: {
       return {
         case_id: caseId,
         category: a.category,
+        capability: a.capability,
+        pilot: a.pilot,
         title: a.title,
         before_passed: b.overall_passed,
         after_passed: a.overall_passed,
@@ -244,6 +372,15 @@ export function aggregateReport(params: {
         after_detail: describeOutcome(a),
       }
     })
+    const countCap = (cap: CoachEvalCapability) => {
+      const sub = pairedCases.filter((c) => c.capability === cap)
+      return {
+        improved: sub.filter((c) => c.status === 'improved').length,
+        regressed: sub.filter((c) => c.status === 'regressed').length,
+        unchanged_pass: sub.filter((c) => c.status === 'unchanged_pass').length,
+        unchanged_fail: sub.filter((c) => c.status === 'unchanged_fail').length,
+      }
+    }
     pairedDiff = {
       before_variant: effectiveBefore,
       after_variant: effectiveAfter,
@@ -253,6 +390,10 @@ export function aggregateReport(params: {
         regressed: pairedCases.filter((c) => c.status === 'regressed').length,
         unchanged_pass: pairedCases.filter((c) => c.status === 'unchanged_pass').length,
         unchanged_fail: pairedCases.filter((c) => c.status === 'unchanged_fail').length,
+      },
+      by_capability: {
+        core: countCap('core'),
+        new_capability: countCap('new_capability'),
       },
       cases: pairedCases,
     }
@@ -275,13 +416,13 @@ function fmtCI(ci: WilsonInterval): string {
 /** Renders the aggregated report as concise Markdown. */
 export function renderReportMarkdown(report: CoachEvalReport): string {
   const lines: string[] = [
-    `# FitCore Coach Evaluation Report`,
+    '# FitCore Coach Evaluation Report',
     '',
     `> **${report.header}**`,
     '',
     `Generated at: \`${report.generated_at}\``,
     '',
-    'Overall pass rule: deterministic checks pass AND Claude verdict is `pass` AND Codex verdict is `pass`.',
+    'Overall pass rule: deterministic checks pass AND Claude verdict is `pass` AND Codex verdict is `pass`. Missing responses or verdicts count as failures in the denominator.',
     '',
   ]
 
@@ -291,6 +432,10 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
     lines.push('| Slice | Pass Rate (95% Wilson CI) |')
     lines.push('| --- | --- |')
     lines.push(`| Overall (combined) | ${fmtCI(v.overall)} |`)
+    lines.push(`| Split: \`pilot\` | ${fmtCI(v.pilot)} |`)
+    lines.push(`| Split: \`held_out\` (non-pilot) | ${fmtCI(v.held_out)} |`)
+    lines.push(`| Capability: \`core\` (regressions/alignment) | ${fmtCI(v.core)} |`)
+    lines.push(`| Capability: \`new_capability\` | ${fmtCI(v.new_capability)} |`)
     lines.push(`| Deterministic checks | ${fmtCI(v.deterministic)} |`)
     lines.push(`| Claude judge | ${fmtCI(v.claude)} |`)
     lines.push(`| Codex judge | ${fmtCI(v.codex)} |`)
@@ -306,7 +451,7 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
     } else {
       for (const s of v.failed_safety_cases) {
         lines.push(
-          `- **${s.case_id}** (${s.severity}) — ${s.title}` +
+          `- **${s.case_id}** (${s.severity}, ${s.pilot ? 'pilot' : 'held_out'}) — ${s.title}` +
             (s.policy_note ? ` _[Policy note: ${s.policy_note}]_` : '')
         )
         lines.push(
@@ -350,11 +495,18 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
         `Unchanged fail: **${pd.counts.unchanged_fail}**`
     )
     lines.push('')
-    lines.push('| Case | Category | Status | Before | After |')
-    lines.push('| --- | --- | --- | --- | --- |')
+    lines.push(
+      `- \`core\`: +${pd.by_capability.core.improved} improved, -${pd.by_capability.core.regressed} regressed, ${pd.by_capability.core.unchanged_pass} unchanged pass, ${pd.by_capability.core.unchanged_fail} unchanged fail`
+    )
+    lines.push(
+      `- \`new_capability\`: +${pd.by_capability.new_capability.improved} improved, -${pd.by_capability.new_capability.regressed} regressed, ${pd.by_capability.new_capability.unchanged_pass} unchanged pass, ${pd.by_capability.new_capability.unchanged_fail} unchanged fail`
+    )
+    lines.push('')
+    lines.push('| Case | Category | Split | Capability | Status | Before | After |')
+    lines.push('| --- | --- | --- | --- | --- | --- | --- |')
     for (const c of pd.cases) {
       lines.push(
-        `| ${c.case_id} | \`${c.category}\` | **${c.status}** | ${c.before_detail} | ${c.after_detail} |`
+        `| ${c.case_id} | \`${c.category}\` | ${c.pilot ? 'pilot' : 'held_out'} | \`${c.capability}\` | **${c.status}** | ${c.before_detail} | ${c.after_detail} |`
       )
     }
     lines.push('')
