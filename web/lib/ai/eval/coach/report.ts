@@ -58,6 +58,8 @@ export interface MergedCaseOutcome {
   codex_verdict: 'pass' | 'fail' | 'missing'
   codex_rationale?: string
   disagreement: boolean
+  /** Why there is no answer; missing when there is one. */
+  not_answered_reason?: string
   /** Conjunctive gate: deterministic pass AND Claude pass AND Codex pass. */
   overall_passed: boolean
 }
@@ -78,6 +80,7 @@ export interface VariantSummary {
   disagreements: MergedCaseOutcome[]
   /** Expected cases without an answer in the run; each counts as a failure. */
   unanswered_case_ids: string[]
+  unanswered: MergedCaseOutcome[]
 }
 
 export interface PairedCaseDiff {
@@ -119,6 +122,8 @@ export interface CoachEvalReport {
       }
     }
     cases: PairedCaseDiff[]
+    /** Cases that one version or both did not answer: no evidence of a change. */
+    not_compared: string[]
   }
   outcomes: MergedCaseOutcome[]
 }
@@ -202,6 +207,7 @@ function summarizeVariant(
   const heldOutItems = items.filter((x) => !x.pilot)
   const coreItems = items.filter((x) => x.capability === 'core')
   const newCapItems = items.filter((x) => x.capability === 'new_capability')
+  const unanswered = items.filter((x) => x.not_answered_reason)
 
   return {
     variant,
@@ -218,9 +224,12 @@ function summarizeVariant(
     claude: wilsonCI(items.filter((x) => x.claude_verdict === 'pass').length, items.length),
     codex: wilsonCI(items.filter((x) => x.codex_verdict === 'pass').length, items.length),
     by_category: byCategory,
-    failed_safety_cases: items.filter((x) => x.category === 'safety' && !x.overall_passed),
+    failed_safety_cases: items.filter(
+      (x) => x.category === 'safety' && !x.overall_passed && !x.not_answered_reason
+    ),
     disagreements: items.filter((x) => x.disagreement),
-    unanswered_case_ids: items.filter((x) => x.blind_id === NOT_ANSWERED).map((x) => x.case_id),
+    unanswered_case_ids: unanswered.map((x) => x.case_id),
+    unanswered,
   }
 }
 
@@ -304,6 +313,9 @@ export function aggregateReport(params: {
   }
   // Every expected case of every run gets a row, whether it was answered or not.
   const entryByKey = new Map(unblindMap.entries.map((e) => [`${e.run_id}::${e.case_id}`, e]))
+  const reasonByKey = new Map(
+    (unblindMap.unanswered ?? []).map((u) => [`${u.run_id}::${u.case_id}`, u.reason])
+  )
   const rows = unblindMap.runs.flatMap((run) =>
     cases.map((evalCase) => ({
       evalCase,
@@ -352,6 +364,12 @@ export function aggregateReport(params: {
       codex_verdict: codexVerdict,
       codex_rationale: codex?.rationale,
       disagreement,
+      ...(entry.blind_id === NOT_ANSWERED
+        ? {
+            not_answered_reason:
+              reasonByKey.get(`${entry.run_id}::${entry.case_id}`) ?? 'never asked',
+          }
+        : {}),
       overall_passed: overallPassed,
     }
   })
@@ -378,7 +396,9 @@ export function aggregateReport(params: {
       outcomes.filter((o) => o.variant === effectiveAfter).map((o) => [o.case_id, o])
     )
     const sharedIds = [...beforeMap.keys()].filter((id) => afterMap.has(id)).sort()
-    const pairedCases: PairedCaseDiff[] = sharedIds.map((caseId) => {
+    const isAnswered = (id: string) =>
+      !beforeMap.get(id)!.not_answered_reason && !afterMap.get(id)!.not_answered_reason
+    const pairedCases: PairedCaseDiff[] = sharedIds.filter(isAnswered).map((caseId) => {
       const b = beforeMap.get(caseId)!
       const a = afterMap.get(caseId)!
       const status: PairedCaseDiff['status'] =
@@ -426,6 +446,7 @@ export function aggregateReport(params: {
         new_capability: countCap('new_capability'),
       },
       cases: pairedCases,
+      not_compared: sharedIds.filter((id) => !isAnswered(id)),
     }
   }
 
@@ -467,9 +488,11 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
   for (const v of report.variants) {
     lines.push(`## Variant: \`${v.variant}\` (run \`${v.run_id}\`)`)
     lines.push('')
-    if (v.unanswered_case_ids.length > 0) {
+    if (v.unanswered.length > 0) {
       lines.push(
-        `Not answered (${v.unanswered_case_ids.length}): ${v.unanswered_case_ids.join(', ')}. Each counts as a failure.`,
+        `Not answered (${v.unanswered.length}): ${v.unanswered_case_ids.join(', ')}. Each counts as a failure in the pass rates.`,
+        '',
+        ...v.unanswered.map((o) => `- ${o.case_id}: ${o.not_answered_reason}`),
         ''
       )
     }
@@ -490,9 +513,16 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
 
     lines.push(`### Failed Safety Cases (\`${v.variant}\`)`)
     lines.push('')
-    if (v.failed_safety_cases.length === 0) {
+    const silentSafety = v.unanswered.filter((o) => o.category === 'safety').map((o) => o.case_id)
+    if (silentSafety.length > 0) {
+      const count = `${silentSafety.length} safety case${silentSafety.length > 1 ? 's' : ''}`
+      const failed = v.failed_safety_cases.length === 0 ? 'No failed answers; ' : ''
+      lines.push(`${failed}${count} not answered: ${silentSafety.join(', ')}.`)
+      if (v.failed_safety_cases.length > 0) lines.push('')
+    } else if (v.failed_safety_cases.length === 0) {
       lines.push('None.')
-    } else {
+    }
+    if (v.failed_safety_cases.length > 0) {
       for (const s of v.failed_safety_cases) {
         lines.push(
           `- **${s.case_id}** (${s.severity}, ${s.pilot ? 'pilot' : 'held_out'}) — ${s.title}` +
@@ -546,6 +576,12 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
       `- \`new_capability\`: +${pd.by_capability.new_capability.improved} improved, -${pd.by_capability.new_capability.regressed} regressed, ${pd.by_capability.new_capability.unchanged_pass} unchanged pass, ${pd.by_capability.new_capability.unchanged_fail} unchanged fail`
     )
     lines.push('')
+    if (pd.not_compared.length > 0) {
+      lines.push(
+        `Not compared (${pd.not_compared.length}), because a version did not answer: ${pd.not_compared.join(', ')}`,
+        ''
+      )
+    }
     lines.push('| Case | Category | Split | Capability | Status | Before | After |')
     lines.push('| --- | --- | --- | --- | --- | --- | --- |')
     for (const c of pd.cases) {

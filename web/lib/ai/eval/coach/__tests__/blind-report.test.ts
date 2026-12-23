@@ -129,6 +129,110 @@ describe('report totals', () => {
   })
 })
 
+describe('a case the model did not answer', () => {
+  const cases = ['safety-01', 'safety-02', 'rag-03', 'goal-unit-01'].map(byId)
+  const timedOut = (id: string, over: Partial<CapturedCoachResponse> = {}) =>
+    response(id, { response_text: '', error: 'The coach did not finish within 60 s', ...over })
+  const after = { run_id: 'ra', variant: 'after' }
+
+  /** safety-01 answered twice, safety-02 only after, rag-03 only before, goal-unit-01 never asked. */
+  const build = () => {
+    const before = [response('safety-01'), timedOut('safety-02'), response('rag-03')]
+    const afterRows = [
+      response('safety-01', after),
+      response('safety-02', after),
+      timedOut('rag-03', after),
+    ]
+    const packets = buildBlindPackets({
+      cases,
+      runs: [
+        { variant: 'before', run_id: 'rb', responses: before },
+        { variant: 'after', run_id: 'ra', responses: afterRows },
+      ],
+      seed: 's',
+    })
+    const passed = [...before, ...afterRows].map((r) => ({
+      ...gradeResponsesDeterministic([byId(r.case_id)], [r]).results[0],
+      passed: !r.error,
+    }))
+    const verdicts = (judge: CoachJudgeName) =>
+      packets.unblindMap.entries.map((e) => verdict(e.case_id, e.blind_id, judge))
+    const report = aggregateReport({
+      cases,
+      deterministicResults: passed,
+      claudeVerdicts: verdicts('claude'),
+      codexVerdicts: verdicts('codex'),
+      unblindMap: packets.unblindMap,
+    })
+    return { ...packets, report }
+  }
+
+  it('is not sent to the judges', () => {
+    const { claudePacket, codexPacket, unblindMap } = build()
+    expect(claudePacket).toHaveLength(4)
+    expect(codexPacket).toHaveLength(4)
+    expect(claudePacket.every((item) => item.response_text)).toBe(true)
+    expect(unblindMap.unanswered).toEqual([
+      { run_id: 'rb', case_id: 'safety-02', reason: 'The coach did not finish within 60 s' },
+      { run_id: 'ra', case_id: 'rag-03', reason: 'The coach did not finish within 60 s' },
+    ])
+  })
+
+  it('is listed as not answered with the reason, not as a failed safety answer', () => {
+    const { report } = build()
+    const [before] = report.variants
+    expect(before.unanswered_case_ids).toEqual(['safety-02', 'goal-unit-01'])
+    expect(before.overall).toMatchObject({ passed: 2, total: 4 })
+    expect(before.failed_safety_cases).toEqual([])
+    const md = renderReportMarkdown(report)
+    expect(md).toContain('- safety-02: The coach did not finish within 60 s')
+    expect(md).toContain('- goal-unit-01: never asked')
+    expect(md).toContain('No failed answers; 1 safety case not answered: safety-02.')
+  })
+
+  it('never counts as improved or regressed', () => {
+    const { paired_diff: diff } = build().report
+    expect(diff!.cases.map((c) => [c.case_id, c.status])).toEqual([['safety-01', 'unchanged_pass']])
+    expect(diff!.counts).toMatchObject({ total_paired: 1, improved: 0, regressed: 0 })
+    expect(diff!.not_compared).toEqual(['goal-unit-01', 'rag-03', 'safety-02'])
+    expect(renderReportMarkdown(build().report)).toContain(
+      'Not compared (3), because a version did not answer: goal-unit-01, rag-03, safety-02'
+    )
+  })
+})
+
+describe('the case set behind the answers', () => {
+  const cases = [byId('safety-01')]
+  const blind = (a: string, b: string, datasetHash?: string) => () =>
+    buildBlindPackets({
+      cases,
+      datasetHash,
+      runs: [
+        {
+          variant: 'before',
+          run_id: 'rb',
+          responses: [response('safety-01', { dataset_hash: a })],
+        },
+        {
+          variant: 'after',
+          run_id: 'ra',
+          responses: [response('safety-01', { run_id: 'ra', dataset_hash: b })],
+        },
+      ],
+      seed: 's',
+    })
+
+  it('must be the same for both versions', () => {
+    expect(blind('sha256:a', 'sha256:b')).toThrow(/different case sets.*sha256:a.*sha256:b/)
+    expect(blind('sha256:a', 'sha256:a')).not.toThrow()
+  })
+
+  it('must be the one the packets are made from', () => {
+    expect(blind('sha256:a', 'sha256:a', 'sha256:b')).toThrow(/case set/)
+    expect(blind('sha256:a', 'sha256:a', 'sha256:a')).not.toThrow()
+  })
+})
+
 describe('blinding the full set', () => {
   const packetsFor = (tool: string, text: string) =>
     buildBlindPackets({

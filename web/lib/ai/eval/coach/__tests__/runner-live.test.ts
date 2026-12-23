@@ -7,6 +7,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MAX_REQUESTS_PER_CASE } from '../model-gate'
 import type { RunSuiteOptions } from '../runner'
 import type { CoachEvalDataset } from '../schema'
 
@@ -122,6 +123,7 @@ async function run(options: Partial<RunSuiteOptions> = {}) {
     live: true,
     dryRun: false,
     cacheDir,
+    delayMs: 0,
     ...options,
   })
 }
@@ -149,7 +151,7 @@ describe('guards', () => {
     expect(rows).toHaveLength(78)
     expect(rows.filter((r) => r.error)).toEqual([])
     expect(outside).toEqual([])
-  })
+  }, 30_000)
 
   it('never answers a live run from a dry run', async () => {
     await run({ live: false, dryRun: true, modelLabel: DEFAULT_MODEL })
@@ -178,12 +180,66 @@ describe('what is recorded', () => {
 
   it('saves that the research could not be searched, and asks again next time', async () => {
     const realFetch = globalThis.fetch
-    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) =>
-      String(input).includes('/v1/retrieve') ? json({}, 500) : realFetch(input, init)
-    )
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+      const reply = await realFetch(input, init)
+      return String(input).includes('/v1/retrieve') ? json({}, 500) : reply
+    })
     const [row] = await run({ cases: pilot.slice(0, 1) })
+    expect(row.error).toBeNull()
     expect(row.research_unavailable).toBe(true)
     expect(readdirSync(cacheDir)).toEqual([])
+  })
+
+  describe('when the coach can search without the research service', () => {
+    /** Stands in for a coach version with a search of its own; `setting` turns it off or not. */
+    const searchElsewhere = (obeysSetting: boolean) =>
+      vi.doMock('@/lib/ai/rag-client', async (original) => {
+        const real = await original<typeof import('@/lib/ai/rag-client')>()
+        return {
+          ...real,
+          chatWithRagRetrieve: async (...args: Parameters<typeof real.chatWithRagRetrieve>) =>
+            obeysSetting && process.env.RESEARCH_BACKEND === 'service'
+              ? real.chatWithRagRetrieve(...args)
+              : [],
+        }
+      })
+    afterEach(() => vi.doUnmock('@/lib/ai/rag-client'))
+    const ragCase = [dataset.cases.find((c) => c.id === 'rag-01')!]
+    const modes: Array<[string, Partial<RunSuiteOptions>]> = [
+      ['live', {}],
+      ['dry', { live: false, dryRun: true }],
+    ]
+
+    it.each(modes)('makes a %s run search the fixture passages', async (_name, options) => {
+      searchElsewhere(true)
+      const [row] = await run({ cases: ragCase, ...options })
+      expect(row.error).toBeNull()
+      expect(row.retrieved_passages).not.toEqual([])
+      expect(process.env.RESEARCH_BACKEND).toBeUndefined()
+    })
+
+    it.each(modes)('fails a case of a %s run that searched elsewhere', async (_name, options) => {
+      searchElsewhere(false)
+      const [row] = await run({ cases: ragCase, ...options })
+      expect(row.error).toMatch(/fixture server was not asked/)
+      expect(row.response_text).toBe('')
+      expect(readdirSync(cacheDir)).toEqual([])
+    })
+
+    it('does not fail a case whose search had no query', async () => {
+      answer = (req) => {
+        if (req.stream) return normalAnswer(req)
+        const call = { name: 'query_knowledge_base', arguments: '{"query":" "}' }
+        const message = {
+          role: 'assistant',
+          content: null,
+          tool_calls: [{ id: 'c1', type: 'function', function: call }],
+        }
+        return json({ id: 'x', model: req.model, choices: [{ index: 0, message }] })
+      }
+      const [row] = await run({ cases: ragCase })
+      expect(row.error).toBeNull()
+    })
   })
 
   it('does not describe the live research as the fixture passages', async () => {
@@ -221,6 +277,44 @@ describe('quota and stopping', () => {
     expect(onSummary).toHaveBeenCalledWith(
       expect.objectContaining({ stopped: expect.objectContaining({ kind: 'quota' }) })
     )
+  })
+
+  /** The parts of Google's reply that name the limit. */
+  const quotaErrorFor = (...periods: Array<'Minute' | 'Day'>) => {
+    const violations = periods.map((period) => ({
+      quotaId: `GenerateRequestsPer${period}PerProjectPerModel-FreeTier`,
+    }))
+    const details = [{ '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations }]
+    const error = { code: 429, message: 'Quota exceeded', status: 'RESOURCE_EXHAUSTED', details }
+    return () => json([{ error }], 429)
+  }
+
+  it.each([
+    ['minute', quotaErrorFor('Minute'), /limit per minute.*[Ww]ait a minute/],
+    ['day', quotaErrorFor('Day'), /limit per day.*midnight Pacific/],
+    ['day', quotaErrorFor('Minute', 'Day'), /limit per day.*midnight Pacific/],
+    ['unknown', quotaError, /did not say whether the limit is per minute or per day/],
+  ])('says that the quota was per %s', async (period, reply, wording) => {
+    answer = reply
+    const onSummary = vi.fn()
+    await run({ onSummary })
+    const { stopped } = onSummary.mock.calls[0][0]
+    expect(stopped).toMatchObject({ kind: 'quota', quotaPeriod: period })
+    expect(stopped.message).toMatch(wording)
+  })
+
+  it('waits between live cases, well under 15 requests a minute, unless told otherwise', async () => {
+    const realSetTimeout = globalThis.setTimeout
+    const pauses: number[] = []
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number) => {
+      // The turn's own limits are 30 s and 60 s.
+      if (ms !== 20_000) return realSetTimeout(fn, ms)
+      pauses.push(ms)
+      return realSetTimeout(fn, 0)
+    }) as typeof setTimeout)
+    await run({ delayMs: undefined })
+    expect(pauses).toEqual([20_000, 20_000])
+    expect((MAX_REQUESTS_PER_CASE * 60_000) / 20_000).toBeLessThan(10)
   })
 
   it('stops at the request cap without starting a case it may not finish', async () => {

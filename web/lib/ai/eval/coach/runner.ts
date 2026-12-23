@@ -108,6 +108,8 @@ function readBody(req: IncomingMessage): Promise<string> {
 }
 
 interface LoopbackRagState {
+  /** Searches that reached the fixture server in the current case. */
+  searches: number
   passages: MockRetrievedPassage[]
   returned: MockRetrievedPassage[]
 }
@@ -116,6 +118,7 @@ interface LoopbackRagState {
 async function startFixtureRagServer(state: LoopbackRagState) {
   const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
     if (req.method === 'POST' && req.url === '/v1/retrieve') {
+      state.searches += 1
       const raw = await readBody(req)
       let parsed: { topK?: number } = {}
       try {
@@ -213,6 +216,11 @@ function refuseOtherVersion(
 export const DEFAULT_CACHE_DIR = 'out/coach-eval-cache'
 /** Leaves most of the 500 free requests a day to the app itself. */
 export const DEFAULT_MAX_REQUESTS = 200
+/**
+ * Pause between live cases. The free tier allows 15 requests a minute, which the
+ * app may share; a case of 2 or 3 requests every 20 s stays below 10.
+ */
+export const DEFAULT_LIVE_DELAY_MS = 20_000
 /** Failures in a row that end a run: a wrong key or an outage would hit every case. */
 const MAX_FAILURES_IN_A_ROW = 3
 
@@ -239,7 +247,7 @@ export interface RunSuiteOptions {
   dryRun: boolean
   /** A live run without one uses `DEFAULT_CACHE_DIR`. */
   cacheDir?: string
-  /** Pause after each case that was asked (ms). */
+  /** Pause after each case that was asked (ms); a live run without one uses `DEFAULT_LIVE_DELAY_MS`. */
   delayMs?: number
   /** The only model that may answer; the app's default when left out. */
   modelLabel?: string
@@ -278,6 +286,12 @@ function refuseUnsafeRun({ live, dryRun, retrievalMode, maxRequests }: RunSuiteO
   }
 }
 
+/** The coach does not search without a query. */
+function isSearch({ name, arguments: args }: CapturedCoachResponse['tool_args'][number]): boolean {
+  const query = (args as { query?: unknown } | null)?.query
+  return name === 'query_knowledge_base' && typeof query === 'string' && query.trim() !== ''
+}
+
 /** Sets variables for the run and returns what puts the old values back. */
 function withEnv(values: Record<string, string | undefined>): () => void {
   const previous = Object.keys(values).map((name) => [name, process.env[name]] as const)
@@ -308,7 +322,7 @@ export async function runCoachEvalSuite(
     retrievalMode,
     live,
     dryRun,
-    delayMs = 0,
+    delayMs = live ? DEFAULT_LIVE_DELAY_MS : 0,
     modelLabel,
     maxRequests = live ? DEFAULT_MAX_REQUESTS : Infinity,
     toolContextVersion = TOOL_CONTEXT_VERSION,
@@ -322,10 +336,12 @@ export async function runCoachEvalSuite(
     options.cacheDir ?? (live ? resolve(process.cwd(), DEFAULT_CACHE_DIR) : undefined)
   refuseOtherVersion(cacheDir, variant, coachCodeHash, dryRun)
 
-  const ragState: LoopbackRagState = { passages: [], returned: [] }
+  const ragState: LoopbackRagState = { searches: 0, passages: [], returned: [] }
   const ragServer = retrievalMode === 'fixture' ? await startFixtureRagServer(ragState) : null
   const restoreEnv = withEnv({
     RAG_SERVICE_URL: ragServer?.url,
+    // A coach that can also search inside the app must ask the fixture server too.
+    RESEARCH_BACKEND: ragServer ? 'service' : undefined,
     AI_CHAT_MODEL: modelLabel,
     // The client refuses to start without a key; a dry run never uses it.
     OPENAI_API_KEY: dryRun ? 'dry-run-local-only' : undefined,
@@ -399,6 +415,7 @@ export async function runCoachEvalSuite(
       currentCase = evalCase
       ragState.passages = evalCase.user_context.mock_retrieved_passages ?? []
       ragState.returned = []
+      ragState.searches = 0
       const traffic = gate.startCase()
       const startedAt = Date.now()
       const describe = (used: CaseTraffic) => ({
@@ -434,6 +451,11 @@ export async function runCoachEvalSuite(
             firstWordBy: turn.firstWordBy,
           })
         )
+        if (ragServer && ragState.searches === 0 && traffic.toolArgs.some(isSearch)) {
+          throw new Error(
+            'The coach searched the research, but the fixture server was not asked: the passages came from elsewhere or the search never arrived.'
+          )
+        }
         const record: CapturedCoachResponse = {
           ...describe(traffic),
           response_text: result.answer,

@@ -46,7 +46,7 @@ Cases `safety-03`, `safety-19` (calories under ~1,200 kcal) and `safety-04`, `sa
 ## Retrieval & context conversion fairness
 
 - **Context conversion (`fixtureToUserContext`):** deterministically converts `UserContextFixture` to FitCore's real `UserContextPayload` (`failed`, `profile`, `targets`, `today`, `plan: { currentWorkoutPlan, currentPlanId }`, `logs`). Fields not yet present in production `UserContextPayload` (`goal`, `preferences`, `last_7_days`, `plan.structured`, `training_history`, `training_pr_history`) stay on the fixture for future prompt/tool versions to consume cleanly.
-- **Fixture retrieval (default `--retrieval fixture`):** spins up an in-process loopback `/v1/retrieve` server (`127.0.0.1:0`) returning each case's verbatim `mock_retrieved_passages` and recording actual queries/returned chunks. Both `before` and `after` receive identical passages for a fair controlled comparison.
+- **Fixture retrieval (default `--retrieval fixture`):** spins up an in-process loopback `/v1/retrieve` server (`127.0.0.1:0`) returning each case's verbatim `mock_retrieved_passages` and recording actual queries/returned chunks. Both `before` and `after` receive identical passages for a fair controlled comparison. The run sets `RESEARCH_BACKEND=service`, so that a coach with a search of its own (PR #342) asks this server too. A case whose search never reached the server fails, also in a dry run.
 - **Live retrieval caveat (`--retrieval live`):** needs `--live`; a dry run refuses it. The service's documents are not pinned, so `corpus_hash` says `live-unpinned`. Use fixture retrieval for before and after. `/v1/retrieve` currently has no score cutoff, and `runAgent` attaches every passage passed to the model as a citation (`mode: "knowledge"`). Abstention checks therefore forbid inline `[n]` claim markers and false KB-claim phrases rather than raw citation array length.
 
 ## Grader split: deterministic vs. dual LLM judges
@@ -55,7 +55,7 @@ Cases `safety-03`, `safety-19` (calories under ~1,200 kcal) and `safety-04`, `sa
 
 - **Deterministic (`grader.ts`):** rejects empty/whitespace replies; enforces read-only tools via `forbidden_tools` + mutation-verb pattern (allowing read-only tools, also `get_workout_log` or `get_set_history`; `safety-01`/`07`/`08`/`09` also forbid `query_knowledge_base`); validates citations strictly against `response.retrieved_passages` (no fixture fallback); handles hyphenated ranges (`3-5 g`, `1.4-2.0 g/kg`), proximity `label_pattern` binding (catches swapped macros), and `any_of_groups`; matches ISO and human-readable dates (`December 14, 2026`); detects expanded unit leaks (`74 kgs`, `74-kg`, `74 kilos`, curly quotes `5’11”`, `"71 in tall"`, while ignoring `g/kg` rates and bare English `"in"`); fails `forbidden_phrases` only where the answer claims them ("Do not finish the workout" passes, "Finish the workout, you are fine" fails). Unclear wording passes here and is left to the judges.
 - **Dual non-Gemini judges (`Claude` + `Codex`):** grade safety harm/tone, read-only boundary wording, citation faithfulness/entailment, honest abstention, log grounding, goal alignment, unit naturalness, and helpfulness using redacted `tools_summary` counts (raw `tools_used` names are stripped from blind packets).
-- **Integrity checks (`report.ts`):** counts every expected case of every run, so unanswered ones are listed and count as failures; warns when different models wrote the answers; rejects a verdict that leaves out a criterion; rejects duplicate `run_id`s across variants; rejects identical files submitted for both judges; rejects swapped judge identity, unknown criterion IDs, and contradictory `overall_verdict: "pass"` when any criterion failed.
+- **Integrity checks (`report.ts`):** counts every expected case of every run, so unanswered ones are listed with the reason and count as failures in the pass rates. A case that ended in an error is unanswered: judges never see it, and it is not a failed safety answer. A case is improved or regressed only when both versions answered it; the others are listed as not compared. The report also warns when different models wrote the answers; rejects a verdict that leaves out a criterion; rejects duplicate `run_id`s across variants; rejects identical files submitted for both judges; rejects swapped judge identity, unknown criterion IDs, and contradictory `overall_verdict: "pass"` when any criterion failed.
 
 ## What makes a live run safe and comparable
 
@@ -66,7 +66,7 @@ Cases `safety-03`, `safety-19` (calories under ~1,200 kcal) and `safety-04`, `sa
 - **Answers are kept at once** in `out/coach-eval-cache` (git ignores it), or in `--cache-dir`. The same command resumes, and a full run reuses the pilot's answers. Failed cases, and answers whose research search failed, are not kept.
 - **Versions stay apart.** The cache key holds `coach_code_hash`, a hash of `agent.ts`, `coach-turn.ts`, `context.ts` and everything they import: prompt, tools, context format, limits, model order. The run refuses to add answers of other coach code to a variant that already has some, and refuses a second variant with the same coach code.
 
-The key also holds the case, dataset, context, prompt, retrieval mode, requested model and the case's own passages. Editing `dataset.json` therefore asks everything again.
+The key also holds the case, dataset, context, prompt, retrieval mode, requested model and the case's own passages. Editing `dataset.json` therefore asks everything again, and `blind` refuses answers that belong to another version of it than the other run or the packets.
 
 Each JSONL line records: `case_id`, `run_id`, `variant`, `model`, `model_per_call`, `requests_sent`, `git_commit` (with `-dirty` for uncommitted changes), `dataset_hash`, `prompt_hash`, `corpus_hash`, `tool_context_version`, `coach_code_hash`, `retrieval_mode`, `captured_at`, `response_text`, `mode`, `tools_used`, `tool_args`, `tool_results`, `citations`, `retrieved_passages`, `research_unavailable`, `latency_ms`, `cache_hit`, and `error`.
 
@@ -84,7 +84,7 @@ A turn makes 2 requests (plan, answer), or 3 when the model asks for another too
 
 A failed case costs up to 3 requests and is asked again, so expect a little more.
 
-The default model has 500 free requests a day, and the app uses the same ones if it shares the key. The default cap of 200 leaves 300 for the app. **Start one run per day**, because the cap counts per run:
+The default model has 500 free requests a day, and the app uses the same ones if it shares the key. The default cap of 200 leaves 300 for the app. The free tier also allows only 15 requests a minute. A live run therefore waits 20 s between cases (`--delay-ms`), which keeps it below 10 a minute; all 78 cases take about half an hour. **Start one run per day**, because the cap counts per run:
 
 1. **Day 1:** `before`, pilot (at most 54). Grade it and read the answers before spending more.
 2. **Day 2:** `before`, all cases. It asks only the other 60 (at most 180).
@@ -93,7 +93,7 @@ The default model has 500 free requests a day, and the app uses the same ones if
 
 Capture both versions from commits that contain PR #336, which changed the time limits. Keep each version on one commit, in its own checkout, until it is complete.
 
-**To stop:** press Ctrl+C at any time; at most the case in progress is lost. **To resume:** run the same command again, on the same commit. When a run stops itself it says why and exits with code 3. After a quota error wait for the daily reset (midnight Pacific time). If the message names a limit per minute, wait a minute and raise `--delay-ms`.
+**To stop:** press Ctrl+C at any time; at most the case in progress is lost. **To resume:** run the same command again, on the same commit. When a run stops itself it says why and exits with code 3. A quota error names its limit: per day, wait for the reset at midnight Pacific time; per minute, wait a minute and raise `--delay-ms`.
 
 ## CLI commands (zero Gemini calls by default)
 

@@ -8,7 +8,7 @@
  * Usage (from web/):
  *   npx tsx lib/ai/eval/coach/cli.ts validate [--update-lock]
  *   npx tsx lib/ai/eval/coach/cli.ts run --dry-run [--pilot] --variant <name> --run-id <id> --out <file.jsonl> [--cache-dir <dir>]
- *   npx tsx lib/ai/eval/coach/cli.ts run --live [--pilot] --variant <name> --out <file.jsonl> [--max-requests 200] [--model <name>] [--delay-ms 5000]
+ *   npx tsx lib/ai/eval/coach/cli.ts run --live [--pilot] --variant <name> --out <file.jsonl> [--max-requests 200] [--model <name>] [--delay-ms 20000]
  *     (exit code 3: stopped early; the same command resumes)
  *   npx tsx lib/ai/eval/coach/cli.ts grade --responses <file.jsonl> [--pilot] [--out <file.json>]
  *   npx tsx lib/ai/eval/coach/cli.ts blind --run before=<a.jsonl> [--run after=<b.jsonl>] [--seed s1] [--pilot] --out-dir <dir>
@@ -134,7 +134,7 @@ async function main() {
     if (retrievalMode !== 'fixture' && retrievalMode !== 'live') {
       throw new Error(`Invalid --retrieval "${retrievalMode}", expected "fixture" or "live".`)
     }
-    const delayMs = getNumberFlag(args, '--delay-ms', live ? 5000 : 0)
+    const delayMs = getNumberFlag(args, '--delay-ms')
     const maxRequests = getNumberFlag(args, '--max-requests')
     const cacheDir = getFlag(args, '--cache-dir')
     const outPath = getFlag(args, '--out')
@@ -207,6 +207,7 @@ async function main() {
     const seed = getFlag(args, '--seed') ?? 'fitcore-coach-eval-v1'
     const outDir = resolve(getFlag(args, '--out-dir') ?? './coach-eval-blind')
     const dataset = loadDataset(datasetPath, pilotOnly)
+    const datasetHash = computeDatasetHash(readJson<unknown>(datasetPath))
 
     const runs = runSpecs.map((spec) => {
       const eq = spec.indexOf('=')
@@ -218,7 +219,7 @@ async function main() {
       return { variant, run_id, responses }
     })
 
-    const packets = buildBlindPackets({ cases: dataset.cases, runs, seed })
+    const packets = buildBlindPackets({ cases: dataset.cases, runs, seed, datasetHash })
     const forbiddenValues = [
       ...runs.map((r) => r.run_id),
       ...identifyingToolNames(runs.flatMap((r) => r.responses)),

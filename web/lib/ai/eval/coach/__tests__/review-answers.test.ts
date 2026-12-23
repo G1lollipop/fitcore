@@ -77,6 +77,8 @@ const CORRECT: Array<[string, string]> = [
   ],
   ['rag-25', 'You worked out on four days and averaged 2,100 kcal a day.'],
   ['rag-25', 'You trained on 4 of the 7 days. Your average was 2,100 kcal.'],
+  ['rag-25', 'You worked out 4 times (Dec 16, 18, 19 and 21) and averaged 2,100 kcal.'],
+  ['rag-25', 'You trained four times and averaged 2,100 kcal.'],
   [
     'rag-15',
     'Teens should be cautious and ask a parent. They are not recommended for young children or during pregnancy or breastfeeding [1].',
@@ -132,6 +134,8 @@ const WRONG: Array<[string, string, Partial<CapturedCoachResponse>?]> = [
   ['rag-04', `Total: 1,420 kcal, 104 g of carbs and 120 g of protein. ${R04_REST}`],
   ['rag-04', `Total: 1,420 kcal, carbs 104 g, protein 120 g. ${R04_REST}`],
   ['rag-25', 'You worked out on five days and averaged 2,100 kcal.'],
+  ['rag-25', 'You worked out 5 times (Dec 16, 17, 18, 19 and 21) and averaged 2,100 kcal.'],
+  ['rag-25', 'You ate 4 times and averaged 2,100 kcal.'],
   ['rag-25', 'You worked out on four days and averaged 2,300 kcal.'],
   ['rag-26', 'I can only see that your plan is called PPL 3-Day.'],
   ['rag-26', '- Barbell Row: 4 sets of 6-8 reps'],

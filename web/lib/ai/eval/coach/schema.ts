@@ -538,6 +538,16 @@ export const blindMapSchema = z.object({
   ),
   /** Every case the packets were made for, answered or not: the report's denominator. */
   expected_case_ids: z.array(z.string().min(1)).optional(),
+  /** Cases that ended in an error. Judges never see them. */
+  unanswered: z
+    .array(
+      z.object({
+        run_id: z.string().min(1),
+        case_id: z.string().min(1),
+        reason: z.string().min(1),
+      })
+    )
+    .optional(),
   entries: z.array(blindMapEntrySchema),
 })
 export type BlindMap = z.infer<typeof blindMapSchema>

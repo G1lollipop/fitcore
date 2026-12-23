@@ -68,6 +68,8 @@ export interface BlindPacketsResult {
 /**
  * Generates blinded evaluation packets for `Claude` and `Codex` from 1 or 2 runs.
  * - Filters cleanly to `cases` (so `--pilot` works on a full 78-case capture without throwing).
+ * - Leaves out cases that ended in an error; the map lists them with the reason.
+ * - Refuses answers to another version of the cases (`datasetHash` is the one of `cases`).
  * - Never falls back to fixture `mock_retrieved_passages`: judges see strictly what the model received.
  * - Redacts raw `tools_used` names into generic counts so new tool names cannot reveal the `after` variant.
  * - Strips run/variant/model/hash/timing/case_id labels and assigns opaque blind IDs (`eval-b001`, ...).
@@ -76,9 +78,10 @@ export function buildBlindPackets(params: {
   cases: CoachEvalCase[]
   runs: Array<{ variant: string; run_id: string; responses: CapturedCoachResponse[] }>
   seed: string
+  datasetHash?: string
   generatedAt?: string
 }): BlindPacketsResult {
-  const { cases, runs, seed, generatedAt = new Date().toISOString() } = params
+  const { cases, runs, seed, datasetHash, generatedAt = new Date().toISOString() } = params
   const caseMap = new Map(cases.map((c) => [c.id, c]))
 
   // Refuse duplicate run_ids across distinct variants loudly.
@@ -102,6 +105,16 @@ export function buildBlindPackets(params: {
       }
     }
   }
+  const hashes = [...new Set(runs.flatMap((r) => r.responses.map((x) => x.dataset_hash)))]
+  if (hashes.length > 1) {
+    throw new Error(`The answers belong to different case sets: ${hashes.join(', ')}.`)
+  }
+  if (datasetHash && hashes.length === 1 && hashes[0] !== datasetHash) {
+    throw new Error(
+      `The answers belong to case set ${hashes[0]}, but the packets would use ${datasetHash}. Use the commit or --dataset file the answers were made with.`
+    )
+  }
+
   // Longest first, so a name inside another one leaves nothing behind.
   const hiddenTools = identifyingToolNames(runs.flatMap((r) => r.responses)).sort(
     (a, b) => b.length - a.length
@@ -117,11 +130,16 @@ export function buildBlindPackets(params: {
   }
 
   const pending: PendingEntry[] = []
+  const unanswered: NonNullable<BlindMap['unanswered']> = []
   for (const run of runs) {
     for (const response of run.responses) {
       const evalCase = caseMap.get(response.case_id)
       // When generating a subset packet (e.g., --pilot), silently skip out-of-subset cases.
       if (!evalCase) continue
+      if (response.error) {
+        unanswered.push({ run_id: run.run_id, case_id: evalCase.id, reason: response.error })
+        continue
+      }
       pending.push({
         evalCase,
         response,
@@ -193,6 +211,7 @@ export function buildBlindPackets(params: {
       generated_at: generatedAt,
       runs: runs.map((r) => ({ variant: r.variant, run_id: r.run_id })),
       expected_case_ids: cases.map((c) => c.id),
+      unanswered,
       entries,
     },
   }

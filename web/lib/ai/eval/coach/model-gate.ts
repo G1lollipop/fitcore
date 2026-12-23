@@ -13,6 +13,23 @@ export const MAX_REQUESTS_PER_CASE = 3
 export interface RunStop {
   kind: 'quota' | 'request_cap' | 'repeated_failures'
   message: string
+  /** Which limit a quota error named. */
+  quotaPeriod?: QuotaPeriod
+}
+
+export type QuotaPeriod = 'minute' | 'day' | 'unknown'
+
+/** When both limits are reached, waiting a minute does not help, so the day counts. */
+function quotaPeriodOf(errorText: string): QuotaPeriod {
+  if (/per\s*day/i.test(errorText)) return 'day'
+  return /per\s*minute/i.test(errorText) ? 'minute' : 'unknown'
+}
+
+const QUOTA_ADVICE: Record<QuotaPeriod, string> = {
+  minute: 'reached its limit per minute. Wait a minute, and use a longer --delay-ms',
+  day: 'reached its limit per day. Wait until midnight Pacific time',
+  unknown:
+    'is out of quota or rate limited; the provider did not say whether the limit is per minute or per day',
 }
 
 /** Worded so that the app's fallback rules never take it for a reason to try another model. */
@@ -88,9 +105,11 @@ export function createModelGate(options: {
     lastFailure = failoverReason(error)
     if (lastFailure !== 'quota') return error
     const detail = error instanceof Error ? error.message : String(error)
+    const quotaPeriod = quotaPeriodOf(detail)
     return halt({
       kind: 'quota',
-      message: `${pinnedModel} is out of quota or rate limited: ${detail}`,
+      quotaPeriod,
+      message: `${pinnedModel} ${QUOTA_ADVICE[quotaPeriod]}. The error was: ${detail}`,
     })
   }
 

@@ -142,7 +142,11 @@ function matchesNumericRequirement(
   if (!req.label_pattern) return true
 
   const radius = req.window ?? 45
-  const labelRe = new RegExp(req.label_pattern, 'i')
+  // "worked out 4 times" says the same as "4 workouts".
+  const labelRe = new RegExp(
+    req.label_pattern.replace(/\bworkout\b/, 'workout|worked out|trained'),
+    'i'
+  )
   return candidates.some((c) => {
     const start = Math.max(0, c.index - radius)
     const end = Math.min(text.length, c.index + c.raw.length + radius)
