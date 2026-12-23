@@ -173,7 +173,7 @@ describe('what is recorded', () => {
       ],
     })
     expect(row.tool_results.map((r) => r.name)).toEqual(['query_knowledge_base', 'get_user_stats'])
-    expect(row.tool_results[1].content).toContain('[User profile]')
+    expect(row.tool_results[1].content).toContain('kcal')
   })
 
   it('saves that the research could not be searched, and asks again next time', async () => {
