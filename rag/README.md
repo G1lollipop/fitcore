@@ -1,6 +1,6 @@
 # FitCore RAG service
 
-The RAG service is a FastAPI retrieval backend for the read-only coach. The current web app calls only `POST /v1/retrieve`. The former standalone Knowledge page is retired. `/v1/chat` and `/v1/chat/stream` remain service endpoints for other integrations and evaluation, not current frontend routes.
+The RAG service is a FastAPI retrieval backend for the read-only coach. The web app now searches a [prebuilt index of the same knowledge base](../docs/research-index.md) and calls this service's `POST /v1/retrieve` only with `RESEARCH_BACKEND=service`. The corpus, ingestion and retrieval evaluation still live here. The former standalone Knowledge page is retired. `/v1/chat` and `/v1/chat/stream` remain service endpoints for other integrations and evaluation, not current frontend routes.
 
 ## Retrieval and corpus
 
@@ -19,7 +19,7 @@ Reranker training helpers live under `training/`. They include a hard-negative m
 | POST | `/v1/chat` | Retrieval plus generated answer for service clients. |
 | POST | `/v1/chat/stream` | Streaming RAG answer for service clients. |
 
-The web client has a fixed **30-second** timeout for RAG requests. If API-key authentication is enabled, set the optional `RAG_API_KEY` to the same value in the web and RAG environments. Never publish the key.
+The web client gives up on a search after **8 seconds**. If API-key authentication is enabled, set the optional `RAG_API_KEY` to the same value in the web and RAG environments. Never publish the key.
 
 ## Local development
 

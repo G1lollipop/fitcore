@@ -51,8 +51,8 @@ flowchart LR
     Actions --> DB[("Supabase Postgres")]
     Chat --> Gemini
     Chat -->|"your log, read-only"| DB
-    Chat --> RAG["FastAPI retrieval"]
-    RAG --> KB[("pgvector · knowledge base")]
+    Chat --> RAG["Vector + BM25 search in the app"]
+    RAG --> KB[("Prebuilt index · knowledge base")]
 ```
 
 - **One request per sentence.** Gemini splits the text and estimates each food. The server [checks every estimate](./web/lib/ai/quick-log-parser.ts) and refuses the whole entry if one is unusable.

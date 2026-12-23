@@ -13,7 +13,6 @@ vi.mock('@/app/actions/chat', () => ({
   getChatHistory: mocks.history,
   clearChatHistory: vi.fn(),
 }))
-vi.mock('../hooks/use-wake-research', () => ({ useWakeResearch: () => {} }))
 // The conversation as text; the real window has its own tests.
 vi.mock('../chat-window', () => ({
   ChatWindow: (props: {

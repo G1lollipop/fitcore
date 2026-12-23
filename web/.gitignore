@@ -72,6 +72,7 @@ docs/
 # `scripts/`, so exceptions can take effect).
 scripts/*
 !scripts/quick-log-latency.mjs
+!scripts/build-research-index.mjs
 
 # CSV files (local data files)
 *.csv

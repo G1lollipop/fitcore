@@ -17,6 +17,7 @@ sources:
   # fetches, with ids corresponding to data/auto_<id>.txt. The BMC HTML mirror can be
   # extracted normally by fetch_sources.py's browser UA (PMC/Springer mirrors block crawlers).
   - id: issn_protein
+    pmcid: PMC5477153
     title: "ISSN Position Stand: Protein and Exercise (Jäger et al., 2017)"
     url: https://jissn.biomedcentral.com/articles/10.1186/s12970-017-0177-8
     type: html
@@ -25,6 +26,7 @@ sources:
     fetch: true
 
   - id: issn_creatine
+    pmcid: PMC5469049
     title: "ISSN Position Stand: Safety and Efficacy of Creatine Supplementation (Kreider et al., 2017)"
     url: https://jissn.biomedcentral.com/articles/10.1186/s12970-017-0173-z
     type: html
@@ -33,6 +35,7 @@ sources:
     fetch: true
 
   - id: issn_nutrient_timing
+    pmcid: PMC5596471
     title: "ISSN Position Stand: Nutrient Timing (Kerksick et al., 2017)"
     url: https://jissn.biomedcentral.com/articles/10.1186/s12970-017-0189-4
     type: html
@@ -41,6 +44,7 @@ sources:
     fetch: true
 
   - id: issn_caffeine
+    pmcid: PMC7777221
     title: "ISSN Position Stand: Caffeine and Exercise Performance (Guest et al., 2021)"
     url: https://jissn.biomedcentral.com/articles/10.1186/s12970-020-00383-4
     type: html
@@ -49,6 +53,7 @@ sources:
     fetch: true
 
   - id: issn_diets
+    pmcid: PMC5470183
     title: "ISSN Position Stand: Diets and Body Composition (Aragon et al., 2017)"
     url: https://jissn.biomedcentral.com/articles/10.1186/s12970-017-0174-y
     type: html
@@ -90,6 +95,7 @@ sources:
   # real coverage for training-volume / frequency / periodization / concurrent
   # / warm-up questions. All verified CC-BY (no NonCommercial/NoDerivs).
   - id: rt_hypertrophy_umbrella
+    pmcid: PMC9302196
     title: "Resistance Training Variables for Optimization of Muscle Hypertrophy: An Umbrella Review"
     # Frontiers original full text (the PMC mirror blocks crawlers; trafilatura can't extract the body).
     url: https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2022.949021/full
@@ -99,6 +105,7 @@ sources:
     fetch: true
 
   - id: periodized_rt_minireview
+    pmcid: PMC6351492
     title: "Periodized Resistance Training for Enhancing Skeletal Muscle Hypertrophy and Strength: A Mini-Review"
     url: https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2019.00013/full
     type: html
@@ -107,6 +114,7 @@ sources:
     fetch: true
 
   - id: concurrent_training_review
+    pmcid: PMC8891239
     title: "Compatibility of Concurrent Aerobic and Strength Training for Skeletal Muscle Size and Function: An Updated Systematic Review and Meta-Analysis (Schumann et al., 2021)"
     # The MDPI original blocks crawlers; use a real direct-link PDF from an institutional repository (Sports Medicine, CC BY 4.0).
     url: https://researchonline.jcu.edu.au/71546/1/Schumann2021_Article_CompatibilityOfConcurrentAerob.pdf
@@ -116,6 +124,7 @@ sources:
     fetch: true
 
   - id: warmup_resistance_training
+    doi: 10.2174/011875399x429130251023035524
     title: "Warm-up and Re-warm-up Insights into Resistance Training"
     url: https://opensportssciencesjournal.com/VOLUME/18/ELOCATOR/e1875399X429130/FULLTEXT/
     type: html
@@ -128,6 +137,7 @@ sources:
   # retrieval eval has in-scope coverage for buffering agents and HMB. All are
   # open-access ISSN position stands under CC BY 4.0.
   - id: issn_beta_alanine
+    pmcid: PMC4501114
     title: "ISSN Position Stand: Beta-Alanine"
     # BMC publisher full-text HTML (the Springer mirror blocks crawlers; trafilatura extracts 0 characters).
     url: https://jissn.biomedcentral.com/articles/10.1186/s12970-015-0090-y
@@ -137,6 +147,7 @@ sources:
     fetch: true
 
   - id: issn_sodium_bicarbonate
+    pmcid: PMC8427947
     title: "ISSN Position Stand: Sodium Bicarbonate and Exercise Performance"
     url: https://jissn.biomedcentral.com/articles/10.1186/s12970-021-00458-w
     type: html
@@ -145,6 +156,7 @@ sources:
     fetch: true
 
   - id: issn_hmb
+    pmcid: PMC11740297
     title: "ISSN Position Stand: beta-Hydroxy-beta-Methylbutyrate (HMB)"
     # The Taylor & Francis original blocks crawlers; use the CC BY full-text PDF from the Lindenwood institutional repository.
     url: https://digitalcommons.lindenwood.edu/cgi/viewcontent.cgi?article=1713&context=faculty-research-papers
@@ -157,6 +169,7 @@ sources:
   # Broaden beyond nutrition+supplements into recovery, gut health, and
   # sex-specific nutrition so retrieval eval covers more of what users ask.
   - id: issn_probiotics
+    pmcid: PMC6925426
     title: "ISSN Position Stand: Probiotics"
     url: https://jissn.biomedcentral.com/articles/10.1186/s12970-019-0329-0
     type: html
@@ -165,14 +178,16 @@ sources:
     fetch: true
 
   - id: issn_meal_frequency
+    pmcid: PMC3070624
     title: "ISSN Position Stand: Meal Frequency"
     url: https://jissn.biomedcentral.com/articles/10.1186/1550-2783-8-4
     type: html
-    license: CC BY 4.0
+    license: CC BY 2.0
     tags: [meal frequency, eating frequency, metabolism, body composition, nutrition]
     fetch: true
 
   - id: rest_interval_hypertrophy
+    pmcid: PMC11349676
     title: "Give It a Rest: Inter-Set Rest Interval Duration and Muscle Hypertrophy (Frontiers, 2024)"
     url: https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2024.1429789/full
     type: html
@@ -186,6 +201,7 @@ sources:
   # and written to data/<curated_file>. fetch: false makes the script skip them (to avoid
   # a guaranteed failure); ingest_seed_kb.py still ingests them normally via auto_*.txt.
   - id: issn_energy_drinks
+    pmcid: PMC9987737
     title: "ISSN Position Stand: Energy Drinks and Energy Shots (Jagim et al., 2023)"
     url: https://pmc.ncbi.nlm.nih.gov/articles/PMC9987737/
     type: html
@@ -195,6 +211,7 @@ sources:
     curated_file: auto_issn_energy_drinks.txt
 
   - id: hydration_beverages
+    pmcid: PMC10781183
     title: "Compositional Aspects of Beverages Designed to Promote Hydration Before/During/After Exercise (Nutrients, 2024)"
     url: https://www.mdpi.com/2072-6643/16/1/17
     type: html

@@ -16,7 +16,8 @@ Production server-side AI modules for FitCore's web app live directly in this di
 | `safety-prompt.ts` | Safety sections of the coach, plan and onboarding prompts. Hand checks: [`docs/coach-safety-checks.md`](../../../docs/coach-safety-checks.md). |
 | `coach-limits.ts` | Longest coach question and most research text per answer. Browser-safe. |
 | `plan-step.ts` | Coach Step 1 planning-only LLM call (tool selection without execution). |
-| `rag-client.ts` | Server-side HTTP client calling the FastAPI RAG service's `/v1/retrieve` endpoint (`RAG_SERVICE_URL`, optional `RAG_API_KEY` header, 30 s timeout). Sends only the query and the number of passages. |
+| `rag-client.ts` | Research search for the coach, 8 s timeout. Embeds the query with Gemini and searches the shipped index; `RESEARCH_BACKEND=service` calls the FastAPI RAG service's `/v1/retrieve` instead (`RAG_SERVICE_URL`, optional `RAG_API_KEY` header). Sends only the query. |
+| `research-index.ts`, `retrieval-k.ts` | Loads `web/research-index/` once per server instance and ranks passages by vectors and BM25 ([details](../../../docs/research-index.md)). |
 | `user-context.ts` | Server-side Supabase reader of the user's settings, active plan and last seven days for the coach, naming the parts that failed. Server-only. |
 | `training-history.ts` | Server-side read of the user's own workouts with their sets, run only when the model asks for training history. Server-only. |
 | `coach-context.ts` | Pure wording of that data for the model: the short block in every request, and the results of the two personal tools. Converts to the user's units and puts typed names in quotation marks. |
