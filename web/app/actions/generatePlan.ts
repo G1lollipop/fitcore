@@ -10,7 +10,7 @@ import { authedUserId } from '@/lib/auth/require-user';
 import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import { ActionError } from '@/lib/errors';
 import { supabase } from '@/lib/supabaseClient';
-import { unitsFromPreferences } from '@/lib/metrics/daily-targets';
+import { TARGET_RULES, unitsFromPreferences } from '@/lib/metrics/daily-targets';
 import { gymUnitOf, type GymUnit } from '@/lib/units';
 import { getTodayDate } from '@/lib/utils/date';
 import { createCustomPlan, setCurrentPlan } from '@/app/actions/plans';
@@ -81,9 +81,9 @@ For "question" and "log" return "days": [] and leave the rest out.
 
 "weight_change": only where the user's message itself names an amount of weight for that exercise; otherwise leave it out. Never suggest a weight yourself.
 - {"op": "set" | "add" | "percent", "value": number, "unit": "kg" | "lb" | "jin" | null}
-- "value" is the number exactly as the user wrote it, negative to go down. Never convert, add up or round it: the app does. "add 2.5 kg" is op "add" with value 2.5; "10% less" is op "percent" with value -10.
+- "value" is the number exactly as the user wrote it, negative to go down. Never convert, add up or round it: the app does. "add 2.5 kg" is op "add" with value 2.5; "10% less" is op "percent" with value -10; "to 60%" is op "percent" with value 60, because the app reads from the message whether it means to or by.
 - "unit": only if the user wrote one (公斤 is "kg", 磅 is "lb", 斤 is "jin"), otherwise null.
-- A body weight, a record, a goal to reach one day or the heaviest dumbbell at hand is not an amount to train with.
+- A body weight, an age, a number of reps, a record, a goal to reach one day or the heaviest dumbbell at hand is not an amount to train with.
 
 "not_done": every part of the message that you did not follow or could not do, with the reason, each in under 15 words and in the language of the message. A week has 7 days, for example, and keeps a rest day; many sets do not fit into 15 minutes; nobody gains 10 kg of muscle in a month. Never leave something out without saying so here, and name nothing here that you did.
 
@@ -171,18 +171,35 @@ function notDone(reply: GeneratedPlan): NotDone[] {
     .slice(0, NOT_DONE.count);
 }
 
-/** The unit the user trains in, for an amount without one; `null` when it could not be read. */
-async function readGymUnit(userId: string): Promise<GymUnit | null> {
+/**
+ * The unit the user trains in, for an amount without one, and whether the profile
+ * says that they are under 18; `null` when it could not be read.
+ */
+async function readLifter(userId: string): Promise<{ gym: GymUnit; minor: boolean } | null> {
   const { data, error } = await supabase
     .from('user_settings')
-    .select('preferences')
+    .select('preferences, age')
     .eq('user_id', userId)
     .maybeSingle();
   if (error) {
-    console.error('[readGymUnit] Query error:', error.message);
+    console.error('[readLifter] Query error:', error.message);
     return null;
   }
-  return gymUnitOf(unitsFromPreferences(data?.preferences));
+  const age = data?.age ?? 0;
+  return {
+    gym: gymUnitOf(unitsFromPreferences(data?.preferences)),
+    minor: age > 0 && age < TARGET_RULES.adultAge,
+  };
+}
+
+/** Every exercise that is named in these weeks, which the AI may have written. */
+function exerciseNames(...weeks: (unknown[] | null)[]): string[] {
+  return weeks.flatMap((days) =>
+    (days ?? []).flatMap((day) => {
+      const listed = (day as { exercises?: unknown } | null)?.exercises;
+      return Array.isArray(listed) ? listed.map((ex: { name?: unknown } | null) => asText(ex?.name)).filter(Boolean) : [];
+    })
+  );
 }
 
 const asText = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
@@ -333,15 +350,15 @@ async function previewAdjustment(
 ): Promise<PreviewResult> {
   if (!current?.planId || !Array.isArray(current.days)) return failure(ActionError.MISSING_PARAMS);
 
-  const [stored, gym] = await Promise.all([
+  const [stored, lifter] = await Promise.all([
     readOwnPlan(user.userId, current.planId),
-    readGymUnit(user.userId),
+    readLifter(user.userId),
   ]);
   // Without the plan there is nothing to adjust: never make up a new one instead.
   if (!stored.ok) return failure(ActionError.PLAN_READ_FAILED);
   if (!stored.plan) return failure(ActionError.PLAN_NOT_FOUND);
   // "Bench 155" is either 155 kg or 155 lb: never guessed.
-  if (!gym) return failure(ActionError.SETTINGS_READ_FAILED);
+  if (!lifter) return failure(ActionError.SETTINGS_READ_FAILED);
 
   const plan: AdjustContext = {
     name: current.name || stored.plan.name,
@@ -368,15 +385,19 @@ async function previewAdjustment(
     text: instruction,
     earlier,
     goal: plan.aiPrompt,
-    planName: plan.name,
-    gym,
+    // The stored plan too, so that the advice in it holds whatever the page sends.
+    about: [plan.name, plan.description, stored.plan.name, stored.plan.description, asText(reply.name)],
+    exercises: exerciseNames(plan.days, before, reply.days),
+    ...lifter,
   });
   const days = reconcileWeek(plan.days, reply.days, { weigher, before });
+  const left = notDone(reply);
+  weigher.finish(left.flatMap(({ what, why }) => [what, why]));
   return days
     ? {
         success: true,
         data: toPreview(reply, days, plan.aiPrompt ?? null, plan),
-        notes: { notDone: notDone(reply), weights: weigher.notes },
+        notes: { notDone: left, weights: weigher.notes },
       }
     : failure(ActionError.AI_PARSE_EMPTY);
 }
@@ -402,8 +423,8 @@ export async function previewWorkoutPlan(input: PreviewPlanInput): Promise<Previ
 
   if (instruction) return previewAdjustment(a, instruction, input);
 
-  const gym = await readGymUnit(a.userId);
-  if (!gym) return failure(ActionError.SETTINGS_READ_FAILED);
+  const lifter = await readLifter(a.userId);
+  if (!lifter) return failure(ActionError.SETTINGS_READ_FAILED);
   const answer = await askForPlan(a, SYSTEM_PROMPT, `${todayLine(getTodayDate())}\nUser goal: ${request}`);
   if (!answer.success) return answer;
   const { reply } = answer;
@@ -411,13 +432,22 @@ export async function previewWorkoutPlan(input: PreviewPlanInput): Promise<Previ
   if (asksForNoPlan(reply)) {
     return { success: true, noPlan: reply.noPlan.kind === 'undo' ? { kind: 'question' } : reply.noPlan };
   }
-  const weigher = createWeigher({ text: request, planName: asText(reply.name), gym });
+  const weigher = createWeigher({
+    text: request,
+    about: [asText(reply.name), asText(reply.description)],
+    exercises: exerciseNames(reply.days),
+    // It is stored without a preview, so only the clearest amounts count.
+    changes: false,
+    ...lifter,
+  });
   const days = newWeek(reply, weigher);
+  const left = notDone(reply);
+  weigher.finish(left.flatMap(({ what, why }) => [what, why]));
   return days
     ? {
         success: true,
         data: toPreview(reply, days, request),
-        notes: { notDone: notDone(reply), weights: weigher.notes },
+        notes: { notDone: left, weights: weigher.notes },
       }
     : failure(ActionError.AI_PARSE_EMPTY);
 }

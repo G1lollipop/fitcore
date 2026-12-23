@@ -107,13 +107,19 @@ export function HomePlanSection({
   // later read of the plan finds, and may be on an earlier day's workout.
   const [opened, setOpened] = useState<{ planId: string; day: PlanDay } | null>(null)
   const sessionDate = useRef(getTodayDate())
+  const isTodays = (name: string, exercises?: string[]) =>
+    isTodaysWorkout(
+      { name, exercises },
+      { name: info?.todayDay?.name ?? '', exercises: info?.exercises.map((ex) => ex.exerciseName) ?? [] },
+      currentPlan?.structure
+    )
   // Start would open the unfinished workout, so it is not offered for another
   // plan day, nor for the same one when the workout is from an earlier date.
   const startBlocked =
     activeSession !== null &&
     // Also when the day was renamed while the workout was going on.
     ((draft?.planId === info?.plan?.id
-      ? !isTodaysWorkout(activeSession.dayName, info?.todayDay?.name ?? '', currentPlan?.structure)
+      ? !isTodays(activeSession.dayName, activeSession.exercises.map((ex) => ex.exercise.name))
       : activeSession.dayName !== info?.todayDay?.name) ||
       toLocalDateStr(activeSession.startedAt) < getTodayDate())
   const openTraining = () => {
@@ -153,7 +159,7 @@ export function HomePlanSection({
       ? todayWorkoutLogs?.findLast(
           (log) =>
             log.plan_id === info.plan?.id &&
-            isTodaysWorkout(log.workout_name, info.todayDay?.name ?? '', currentPlan?.structure)
+            isTodays(log.workout_name, log.exercises)
         )
       : undefined
   const lastWorkout = useLastWorkout(

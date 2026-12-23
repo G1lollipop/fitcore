@@ -228,7 +228,7 @@ async function getTodayStats(userId: string, today: string): Promise<TodayStats 
       .order('logged_at', { ascending: true }),
     supabase
       .from('workout_logs')
-      .select('id, workout_name, sets, duration_minutes, calories_burned, plan_id, day_id, session_revision, logged_at')
+      .select('id, workout_name, sets, duration_minutes, calories_burned, plan_id, day_id, session_revision, logged_at, workout_set_logs(exercise_name)')
       .eq('user_id', userId)
       .eq('date', today)
       .order('logged_at', { ascending: true }),
@@ -241,7 +241,10 @@ async function getTodayStats(userId: string, today: string): Promise<TodayStats 
   }
 
   const dietLogs = (dietLogsResult.data as DietLogItem[] | null) ?? [];
-  const workoutLogs = (workoutLogsResult.data as WorkoutLogItem[] | null) ?? [];
+  const workoutLogs = (workoutLogsResult.data ?? []).map(({ workout_set_logs: sets, ...log }): WorkoutLogItem => ({
+    ...(log as WorkoutLogItem),
+    ...(sets?.length && { exercises: [...new Set(sets.map((set) => set.exercise_name))] }),
+  }));
   const eaten = sumMacros(dietLogs);
   return {
     total_calories: eaten.calories,

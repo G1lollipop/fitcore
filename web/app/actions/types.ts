@@ -23,6 +23,8 @@ export type WorkoutLogItem = {
   day_id?: string | null;
   /** Set only on a workout saved from a training session in the app. */
   session_revision?: number | null;
+  /** Today's only: the exercises of its sets, which tell a renamed plan day from another one. */
+  exercises?: string[];
   /** Client-only: row is an optimistic placeholder while AI parsing runs. */
   pending?: boolean;
 };

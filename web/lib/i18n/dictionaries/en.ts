@@ -215,8 +215,11 @@ export const en = {
     weightLeft: {
       noWeight: (names: string) => `${names}: no weight to count from yet. Tap the day to enter one.`,
       careful: (names: string) =>
-        `${names}: not made heavier, because of the pain or condition you mentioned.`,
+        `${names}: no heavier weight, because of pain, a health condition or an age under 18.`,
       notSaid: (names: string) => `${names}: no weight set. Name it, such as "bench 60 kg".`,
+      unclear: (names: string) =>
+        `${names}: left as it was, because the amount was not clear. Write it like "bench 60 kg" or "squat 10% less".`,
+      unused: (amounts: string) => `${amounts}: not used. Say which exercise it is for.`,
       limit: (names: string) => `${names}: that weight is not possible.`,
       tooSmall: (names: string) => `${names}: too small a change to load.`,
     },

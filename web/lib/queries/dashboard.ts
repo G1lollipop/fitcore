@@ -291,7 +291,11 @@ export function useDashboardActions() {
           ...today,
           calories_burned: today.calories_burned + item.calories_burned - (old?.calories_burned ?? 0),
           workout_duration: today.workout_duration + item.duration_minutes - (old?.duration_minutes ?? 0),
-          workout_logs: [...today.workout_logs.filter((log) => log !== old), item],
+          // A saved row does not name its exercises.
+          workout_logs: [
+            ...today.workout_logs.filter((log) => log !== old),
+            { ...(old?.exercises && { exercises: old.exercises }), ...item },
+          ],
         }
       })
     },

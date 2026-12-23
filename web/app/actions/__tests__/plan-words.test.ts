@@ -59,6 +59,7 @@ import { splitQuickLog } from '@/lib/ai/quick-log-parser'
 import { ActionError } from '@/lib/errors'
 import { planChanges } from '@/lib/plans/plan-changes'
 import type { PlanDay, PlanExercise } from '@/lib/plans/types'
+import { plannedIn } from '@/lib/units'
 import { changePlan } from '../plans'
 import { generateWorkoutPlan, previewWorkoutPlan } from '../generatePlan'
 import recorded from './fixtures/plan-replies.json'
@@ -188,9 +189,10 @@ describe('weights in words', () => {
       weight('Bench Press', { op: 'set', value: 155, unit: 'lb' })(d)
       weight('Back Squat', { op: 'set', value: 205, unit: null })(d)
     }))
-    expect(find(days, 'Bench Press')!.weight).toBeCloseTo(155 * LB, 6)
+    // 70 kg reads 155 lb already.
+    expect(plannedIn(find(days, 'Bench Press')!.weight!, 'lb')).toBe(155)
     expect(find(days, 'Back Squat')!.weight).toBeCloseTo(205 * LB, 6)
-    only(days, MON, THU)
+    only(days, THU)
   })
 
   it('A14: lat pulldown 3x8 at 125, from someone who trains in pounds', async () => {
@@ -259,6 +261,81 @@ describe('weights in words', () => {
     })
     await expect(previewWorkoutPlan({ goalText: 'bench 100' })).resolves.toEqual({ success: false, error: ActionError.SETTINGS_READ_FAILED })
     expect(h.ask).not.toHaveBeenCalled()
+  })
+})
+
+describe('the review of 2026-12-23: wrong replies to plain words', () => {
+  const change = (name: string, weight_change: object) => (days: ReplyDay[]) => {
+    for (const e of days.flatMap((d) => d.exercises)) if (e.name === name) e.weight_change = weight_change
+  }
+  const everything = (weight_change: object) => (days: ReplyDay[]) => {
+    for (const e of days.flatMap((d) => d.exercises)) e.weight_change = weight_change
+  }
+
+  it.each([
+    ['beginner, 3 days, my weight is 80 kg', 80], ["I'm 80 kg, beginner", 80], ['我80公斤，新手', 80], ["I'm 62, 3 days", 62],
+  ])('a new plan stores no body weight or age as a weight: %s', async (text, value) => {
+    const { days, notes } = await generate(text, reply(change('Back Squat', { op: 'set', value, unit: 'kg' })))
+    expect(find(days, 'Back Squat')!.weight).toBeNull()
+    expect(notes!.weights).toEqual([{ exercise: 'Back Squat', why: 'notSaid' }])
+  })
+
+  it('a rep count is no weight', async () => {
+    const { days } = await adjusted('raise bench reps to 10', reply((d) => {
+      Object.assign(d[MON]!.exercises[0]!, { reps_max: 10, weight_change: { op: 'set', value: 10, unit: null } })
+    }))
+    expect(find(days, 'Bench Press')).toMatchObject({ reps_max: 10, weight: 70 })
+  })
+
+  it.each([-60, 60, -40])('"to 60%" is 60% of the weight, answered with %s', async (value) => {
+    const { days } = await adjusted('this week everything to 60%', reply(everything({ op: 'percent', value, unit: null })))
+    expect(find(days, 'Romanian Deadlift')!.weight).toBe(47.5) // 48 kg, as it can be loaded
+    expect(find(days, 'Overhead Press')!.weight).toBe(25)
+  })
+
+  it('pain holds after Apply, by the name or the description of the stored plan', async () => {
+    const press = reply(change('Overhead Press', { op: 'add', value: 5, unit: 'kg' }))
+    const held = async () => {
+      const { days, notes } = await adjusted('add 5 kg to overhead press', press)
+      expect(find(days, 'Overhead Press')!.weight).toBe(40)
+      expect(notes!.weights).toEqual([{ exercise: 'Overhead Press', why: 'careful' }])
+    }
+    h.plans[0]!.name = 'Check with a physio first: Easy week'
+    await held()
+    Object.assign(h.plans[0]!, { name: 'Easy week', description: 'Check with a physio first.' })
+    await held()
+  })
+
+  it('an age under 18 in the profile holds it too', async () => {
+    h.settings[0]!.age = 16
+    const { days, notes } = await adjusted('squat 100 kg', reply(change('Back Squat', { op: 'set', value: 100, unit: 'kg' })))
+    expect(days).toEqual(BASE)
+    expect(notes!.weights).toEqual([{ exercise: 'Back Squat', why: 'careful' }])
+  })
+
+  it('a step that shows the same pounds is too small', async () => {
+    inPounds()
+    const heavy = week((w) => (w[THU]!.exercises[1]!.weight = 110))
+    const { days, notes } = await adjusted('add 1 kg to romanian deadlift', reply(change('Romanian Deadlift', { op: 'add', value: 1, unit: 'kg' }), heavy), heavy)
+    expect(days).toEqual(heavy)
+    expect(notes!.weights).toEqual([{ exercise: 'Romanian Deadlift', why: 'tooSmall' }])
+  })
+
+  it('an amount the reply forgot is named, in a change and in a new plan', async () => {
+    const { days, notes } = await adjusted('add 5 kg to bench and call the day Push A', reply((d) => { d[MON]!.name = 'Push A' }))
+    expect(days[MON]!.name).toBe('Push A')
+    expect(notes!.weights).toEqual([{ exercise: '5 kg', why: 'unused' }])
+    const made = await generate('3 days, bench 60 kg', recorded.C5[0])
+    expect(made.notes!.weights).toEqual([{ exercise: '60 kg', why: 'unused' }])
+  })
+
+  it.each([
+    ['take 5 kg off squat', 'Back Squat', { op: 'add', value: 5, unit: 'kg' }],
+    ['bench not 90 but 80', 'Bench Press', { op: 'set', value: 90, unit: null }],
+  ])('a reply that says the opposite is refused: %s', async (text, name, weight_change) => {
+    const { days, notes } = await adjusted(text, reply(change(name, weight_change)))
+    expect(days).toEqual(BASE)
+    expect(notes!.weights).toContainEqual({ exercise: name, why: 'unclear' })
   })
 })
 

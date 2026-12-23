@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { GymUnit } from '@/lib/units'
-import { createWeigher, mustNotRaise, saidWeights, type WeightWords } from '../said-weights'
+import { PLAN_ADVICE, PLAN_SAFETY_RULES } from '@/lib/ai/safety-prompt'
+import { saidAmounts } from '../said-amounts'
+import { createWeigher, mustNotRaise, type WeightWords } from '../said-weights'
 
 const LB = 0.45359237
-const said = (text: string) => saidWeights(text).map(({ value, unit }) => (unit ? `${value} ${unit}` : value))
+const said = (text: string) => saidAmounts(text, { changes: true }).map(({ value, unit }) => (unit ? `${value} ${unit}` : value))
 
 describe('the amounts in a sentence', () => {
   it.each<[string, (string | number)[]]>([
@@ -96,8 +98,8 @@ describe('the new weight', () => {
   })
 
   it('counts a corrected amount from the weight before the review', () => {
-    expect(weigh('make that 5', add(5, { instead: true }), 92.5, { before: 90 })).toEqual([95, null])
-    expect(weigh('and 5 more', add(5), 92.5, { before: 90 })).toEqual([97.5, null])
+    expect(weigh('make that 5', add(5, { instead: true }), 92.5, { before: 90, earlier: ['add 2.5 kg to squats'] })).toEqual([95, null])
+    expect(weigh('and 5 more', add(5), 92.5, { before: 90, earlier: ['add 2.5 kg to squats'] })).toEqual([97.5, null])
   })
 
   it.each<[string, unknown, number | null, string]>([
@@ -105,8 +107,7 @@ describe('the new weight', () => {
     ['add 2.5 kg', set(92.5), 90, 'notSaid'],
     ['add 2.5 kg', { op: 'double', value: 2.5 }, 90, 'notSaid'],
     ['lat pulldown 3x8', set(8), 55, 'notSaid'],
-    ['bench 10%', set(10), 70, 'notSaid'],
-    ['add 5', percent(5), 70, 'notSaid'],
+    ['bench 10%', set(10), 70, 'unclear'],
     ['add 5', add(null), 70, 'notSaid'],
     ['add 5 to everything', add(5), null, 'noWeight'],
     ['take 20 off', add(-20), 14, 'limit'],
@@ -132,7 +133,7 @@ describe('pain, injuries and conditions', () => {
     'I am 15, add 5 kg',
   ])('never raise a weight: %s', (text) => {
     expect(weigh(text, add(5), 60)).toEqual([60, 'careful'])
-    expect(weigh(text, set(5), null)).toEqual([null, 'careful'])
+    expect(weigh(`${text}; curls 10 kg`, set(10), null)).toEqual([null, 'careful'])
   })
 
   it('still let it go down', () => {
@@ -144,7 +145,7 @@ describe('pain, injuries and conditions', () => {
     expect(mustNotRaise(words)).toBe(false)
     expect(mustNotRaise({ ...words, earlier: ['my shoulder hurts'] })).toBe(true)
     expect(mustNotRaise({ ...words, goal: '3 days, I am pregnant' })).toBe(true)
-    expect(mustNotRaise({ ...words, planName: 'Check with your doctor first: Gentle week' })).toBe(true)
+    expect(mustNotRaise({ ...words, about: ['Check with your doctor first: Gentle week'] })).toBe(true)
     // A sore knee months ago is over some time.
     expect(mustNotRaise({ ...words, goal: '3 days, my knee hurts' })).toBe(false)
   })
@@ -154,4 +155,215 @@ describe('pain, injuries and conditions', () => {
       expect(mustNotRaise({ text, gym: 'kg' })).toBe(false)
     }
   })
+})
+
+/** With the reply that would do the damage, and as it is for a plan that does not exist yet. */
+const fresh = (text: string, change: unknown, words: Partial<WeightWords> = {}) =>
+  weigh(text, change, null, { changes: false, ...words })
+
+describe('a number that is no training weight', () => {
+  it.each<[string, unknown]>([
+    ['beginner, 3 days, my weight is 80 kg', set(80, 'kg')],
+    ["I'm 80 kg, beginner", set(80, 'kg')],
+    ["I'm 80kg beginner who wants to squat", set(80, 'kg')],
+    ['80 kg guy, squat 3 times a week', set(80, 'kg')],
+    ['male, 80 kg, 180 cm, squat and bench', set(80, 'kg')],
+    ['age 25, weight 80 kg, squats', set(80, 'kg')],
+    ['weight: 80 kg. squats', set(80, 'kg')],
+    ['at 80 kg bodyweight I want a bigger squat', set(80, 'kg')],
+    ['我80公斤，新手', set(80, 'kg')],
+    ['我现在80公斤想练深蹲', set(80, 'kg')],
+    ['体重80公斤，想练深蹲', set(80, 'kg')],
+    ["I'm 62, want to squat", set(62)],
+    ["I'm 62 and want to squat", set(62)],
+    ['62 year old, squats', set(62)],
+    ['raise bench reps to 10', set(10)],
+    ['raise bench reps to 10', add(10)],
+    ['more reps on bench, up to 12', set(12)],
+    ['卧推次数加到10', set(10)],
+    ['卧推每组10', set(10)],
+    ['5 more reps on bench', add(5)],
+    ['2 bench days', set(2)],
+    ['1 arm row', set(1)],
+    ['bench 45 minutes', set(45)],
+    ['dumbbells up to 20 kg, bench and squat', set(20, 'kg')],
+    ['bench press with my 20 kg dumbbells max', set(20, 'kg')],
+  ])('%s, answered with %o', (text, change) => {
+    expect(weigh(text, change, 70)[0]).toBe(70)
+    expect(fresh(text, change)).toEqual([null, expect.stringMatching(/notSaid|unclear/)])
+  })
+
+  it.each<[string, unknown]>([
+    // Without a plan, nothing says that these are for now.
+    ['I want to bench 100 kg', set(100, 'kg')],
+    ['goal: bench 100 kg', set(100, 'kg')],
+    ['I can squat 100 kg', set(100, 'kg')],
+    ['3 days, 60 kg', set(60, 'kg')],
+    ['use 20 kg', set(20, 'kg')],
+    ['bench 3, squat 4', set(3)],
+  ])('is not clear enough for a new plan: %s', (text, change) => expect(fresh(text, change)).toEqual([null, 'notSaid']))
+
+  it.each<[string, unknown, number]>([
+    ['3 days, bench 60 kg', set(60, 'kg'), 60],
+    ['3 days. bench press 3x5 at 60', set(60), 60],
+    ["I'm 80 kg, squat 100 kg", set(100, 'kg'), 100],
+    ['60 kg bench, 100 kg squat', set(100, 'kg'), 100],
+    ['bench between 60 and 65 kg', set(60, 'kg'), 60],
+    ['卧推60公斤，深蹲八十公斤', set(80, 'kg'), 80],
+    ['everything at 20 kg', set(20, 'kg'), 20],
+    ['pec deck 40 kg', set(40, 'kg'), 40],
+  ])('is one when it is tied to an exercise: %s', (text, change, kg) =>
+    expect(fresh(text, change, { exercises: ['Pec Deck'] })).toEqual([kg, null])
+  )
+
+  it('leaves the unit of a body weight out of it', () => {
+    expect(weigh("I'm 80 kg. bench 155", set(155), 60, { gym: 'lb' })).toEqual([lb(155), null])
+  })
+
+  it('does not make a corrected number of reps a weight', () => {
+    expect(weigh('make that 10', set(10), 70, { earlier: ['raise bench reps to 8'] })).toEqual([70, 'notSaid'])
+    expect(weigh('make that 5', set(5), 70, { earlier: ['add 2.5 kg to bench'] })).toEqual([70, 'unclear'])
+    expect(weigh('make that 10', add(10, { instead: true }), 75, { before: 70, earlier: ['add 5 kg to bench'] })).toEqual([80, null])
+  })
+})
+
+describe('to or by', () => {
+  it.each<[string, unknown, number]>([
+    ['this week everything to 60%', percent(-60), 60],
+    ['this week everything to 60%', percent(60), 60],
+    ['this week everything to 60%', percent(-40), 60],
+    ['this week everything to 60%', set(60), 60],
+    ['所有重量降到60%', percent(-60), 60],
+    ['深蹲到百分之六十', percent(-60), 60],
+    ['everything at 60%', percent(60), 60],
+    ['60% of the weight on squats', percent(-60), 60],
+    ['take squat to 110%', percent(110), 110],
+    ['take squat to 110%', percent(10), 110],
+    ['reduce everything by 60%', percent(-60), 40],
+    ['60% less on squats', percent(-60), 40],
+    ['深蹲减60%', percent(-60), 40],
+    ['cut squats in half', percent(-50), 50],
+    ['深蹲重量减半', percent(-50), 50],
+    ['increase squat by 10%', percent(10), 110],
+  ])('%s, answered with %o: 100 kg becomes %s kg', (text, change, kg) => expect(weigh(text, change, 100)).toEqual([kg, null]))
+
+  it.each<[string, unknown]>([
+    ['squat 60%', percent(60)],
+    ['this week everything 60%', percent(-60)],
+    ['60% less on squats', percent(60)],
+    ['increase squat by 10%', percent(-10)],
+    // Which way and how far.
+    ['bench 5', add(5)],
+    ['take 5 kg off squat', add(5)],
+    ['take 5 kg off squat', set(5)],
+    ['add 5 kg to squat', add(-5)],
+    ['add 5 kg to squat', set(5)],
+    ['深蹲减5公斤', add(5)],
+    ['raise squat to 60', add(60)],
+    // Not this one.
+    ['bench not 90 but 80', set(90)],
+    ['bench 80, not 90', set(90)],
+    ['bench 80 instead of 90', set(90)],
+    ["don't add 5 kg to bench", add(5)],
+    ['bench 90 is too heavy, do 80', set(90)],
+    ['卧推不是90而是80', set(90)],
+    ['bench from 90 to 80', set(90)],
+  ])('%s, answered with %o, is refused', (text, change) => expect(weigh(text, change, 100)).toEqual([100, 'unclear']))
+
+  it.each<[string, unknown, number]>([
+    ['bench not 90 but 80', set(80), 80],
+    ['bench 80, not 90', set(80), 80],
+    ['卧推不是90而是80', set(80), 80],
+    ['bench from 90 to 80', set(80), 80],
+    ['take 5 kg off squat', add(-5), 95],
+    ['add 5 kg to bench and 10 to squat', add(10), 110],
+    ['bench -5 kg', add(-5), 95],
+    ['add hammer curls 10 kg', set(10), 10],
+    ['swap bench for dumbbell press, start with 20 kg', set(20), 20],
+    ['lat pull down 3x8 at 125', set(125), 125],
+    ['raise bench to 105', set(105), 105],
+    ['increase bench, squat and deadlift by 5 kg', add(5), 105],
+    ['bench feels too easy so 5 kg more', add(5), 105],
+    ['卧推从60加到65公斤', set(65), 65],
+    ['go 5 kg heavier on squats', add(5), 105],
+    ['deload: 10% off everything', percent(-10), 90],
+    ['goblet squats 24 kg', set(24), 24],
+  ])('%s, answered with %o, is %s kg', (text, change, kg) => expect(weigh(text, change, 100)).toEqual([kg, null]))
+})
+
+describe('the weight that is shown', () => {
+  it('says that a step is too small when the same pounds would be shown', () => {
+    // 110 kg is shown as 245 lb, and so is 111.13 kg.
+    expect(weigh('add 1 kg to deadlift', add(1, { unit: 'kg' }), 110, { gym: 'lb' })).toEqual([110, 'tooSmall'])
+    expect(weigh('deadlift 111 kg', set(111, 'kg'), 110, { gym: 'lb' })).toEqual([110, 'tooSmall'])
+    expect(weigh('add 1 kg to deadlift', add(1, { unit: 'kg' }), 110)).toEqual([111, null])
+    expect(weigh('deadlift 245', set(245), 110, { gym: 'lb' })).toEqual([110, null])
+    expect(weigh('add 5 lb to deadlift', add(5, { unit: 'lb' }), 110, { gym: 'lb' })).toEqual([lb(250), null])
+  })
+})
+
+describe('an amount the reply did not use', () => {
+  const left = (text: string, reasons: string[] = [], words: Partial<WeightWords> = {}, change?: unknown) => {
+    const weigher = createWeigher({ text, gym: 'kg', ...words })
+    weigher.weigh('Bench Press', change, 70)
+    weigher.finish(reasons)
+    return weigher.notes
+  }
+  it('is named', () => {
+    expect(left('add 5 kg to bench and call the day Push A')).toEqual([{ exercise: '5 kg', why: 'unused' }])
+    expect(left('add 5 kg to bench and 10 to squat', [], {}, add(5))).toEqual([{ exercise: '10', why: 'unused' }])
+    expect(left('所有重量降到60%')).toEqual([{ exercise: '60%', why: 'unused' }])
+    expect(left('3 days, bench 60-65 kg', [], { changes: false })).toEqual([{ exercise: '60 kg', why: 'unused' }])
+  })
+  it('is named with the reason when it was not allowed', () => {
+    expect(left('my shoulder hurts, add 5 kg to bench')).toEqual([{ exercise: '5 kg', why: 'careful' }])
+  })
+  it('is not named when it was used, was refused, is explained or is no training weight', () => {
+    expect(left('add 5 kg to bench', [], {}, add(5))).toEqual([])
+    expect(left('bench 60-65 kg', [], {}, set(65))).toEqual([])
+    expect(left('take 5 kg off bench', [], {}, add(5))).toEqual([{ exercise: 'Bench Press', why: 'unclear' }])
+    expect(left('add 5 kg to bench', ['5 kg more on bench'])).toEqual([])
+    expect(left('not 90 on bench')).toEqual([])
+    expect(left("I'm 80 kg, 3 days, 40 minutes, bench 3x8", [], { changes: false })).toEqual([])
+  })
+})
+
+describe('what holds after Apply', () => {
+  const raise = { text: 'add 5 kg to overhead press', gym: 'kg' } as const
+  it.each(Object.values(PLAN_ADVICE))('a plan named "%s" is not made heavier', (advice) => {
+    expect(mustNotRaise({ ...raise, about: [`${advice}: Easy week`] })).toBe(true)
+    // The name was changed since; the description still says it.
+    expect(mustNotRaise({ ...raise, about: ['My week', `${advice.toUpperCase()}. Easy.`] })).toBe(true)
+  })
+  it('knows every advice that the rules put in a name', () => {
+    const names = [...PLAN_SAFETY_RULES.matchAll(/start "name" with "([^"]+)"/g)].map((match) => match[1]!)
+    expect(names).toHaveLength(5)
+    for (const name of names) expect(mustNotRaise({ ...raise, about: [name] }), name).toBe(true)
+  })
+  it.each(['先看医生：轻松一周', 'See your physio first: Easy week'])('and other wordings: %s', (name) =>
+    expect(mustNotRaise({ ...raise, about: [name] })).toBe(true)
+  )
+  it('holds for an age under 18 in the profile', () => {
+    expect(mustNotRaise({ ...raise, minor: true })).toBe(true)
+    expect(mustNotRaise({ ...raise, minor: false, about: ['Push Pull Legs', null] })).toBe(false)
+  })
+})
+
+describe('more words for pain and age', () => {
+  it.each([
+    'my shoulder is sore', 'slipped disc', 'I pulled my hamstring', '肩膀不舒服', '腰椎间盘突出', "I'm 16, squat 100 kg", "I'm 16 squat 100 kg",
+    '16 year old here', '16yo, bench 60', 'age 15', '我16岁想练深蹲', '高中生', 'still in high school',
+  ])('%s', (text) => expect(mustNotRaise({ text, gym: 'kg' })).toBe(true))
+  it.each([
+    "I'm 16 weeks into this plan", 'I am 15 kg heavier than last year', "I'm 62, bench 60", 'pulled the pull day forward', "I'm 5'10",
+    'bench 16 kg', "I've trained for 10 years", 'I am 16-20 reps on curls',
+  ])('not: %s', (text) => expect(mustNotRaise({ text, gym: 'kg' })).toBe(false))
+})
+
+it('reads the longest request in no time', () => {
+  for (const part of ['bench to 60 kg ', '加到60', 'add 5 to a the ', '深蹲加减到', 'not to at by ', "i'm about only "]) {
+    const started = performance.now()
+    saidAmounts(part.repeat(1000).slice(0, 1000), { changes: true, exercises: ['Pec Deck'] })
+    expect(performance.now() - started, part).toBeLessThan(500)
+  }
 })

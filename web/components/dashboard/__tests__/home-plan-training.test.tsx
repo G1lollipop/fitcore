@@ -117,7 +117,7 @@ it('keeps an unfinished workout within reach when an adjusted plan becomes the a
 describe('when the plan is changed with AI around a workout of today', () => {
   const plan = (days: PlanDay[]) => ({ id: 'plan-1', name: 'My plan', description: null, structure: { days } })
   const legs = { ...push, name: 'Legs' }
-  const log = { id: 'log-1', workout_name: 'Push', sets: 4, duration_minutes: 30, calories_burned: 200, plan_id: 'plan-1', day_id: null, session_revision: 4, logged_at: new Date().toISOString() } as unknown as WorkoutLogItem
+  const log = { id: 'log-1', workout_name: 'Push', sets: 4, duration_minutes: 30, calories_burned: 200, plan_id: 'plan-1', day_id: null, session_revision: 4, logged_at: new Date().toISOString(), exercises: info!.exercises.map((ex) => ex.exerciseName) } as unknown as WorkoutLogItem
   const page = (client: QueryClient, today: PlanDay, days: PlanDay[], logs: WorkoutLogItem[] = []) => (
     <QueryClientProvider client={client}>
       <HomePlanSection
@@ -136,6 +136,16 @@ describe('when the plan is changed with AI around a workout of today', () => {
   ])('it stays Done when %s', (_what, today, days) => {
     render(page(new QueryClient(), today, days, [log]))
     expect(screen.getByText(/4 sets in 30 min/)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['another one', { ...log, exercises: ['Sun Salutation', 'Tree Pose'] }],
+    ['one whose exercises are not known', { ...log, exercises: undefined }],
+  ])('a workout that took the place of the finished one can be started: %s', (_what, done) => {
+    const yoga = { ...push, name: 'Yoga' }
+    render(page(new QueryClient(), yoga, [yoga, legs], [done as WorkoutLogItem]))
+    expect(screen.queryByText(/4 sets in 30 min/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: new RegExp(en.dashboard.todayPlan.startLong) })).toBeInTheDocument()
   })
 
   it('another workout that comes to today can be started', () => {
