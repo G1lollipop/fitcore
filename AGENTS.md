@@ -27,7 +27,7 @@ The AI coach is the **supporting** surface, not the protagonist. It answers ques
 
 This is a phone app. **Every main page must fit entirely inside one phone viewport without vertical scrolling.** Detailed or secondary content lives behind taps, not in the initial scroll.
 
-- **Record is the one exception**: a day can hold many entries, so on phones Record scrolls as one page, with no list that scrolls inside it (the owner found that too small to use). The week, the day's chart and the ways to add stay at the top.
+- **Record is the one exception**: a day can hold many entries, so on phones Record scrolls as one page, with no list that scrolls inside it (the owner found that too small to use). The week, the day and its arrows (which stay in sight), the headline, one line of calories and the ways to add come first, then the entries, then the chart and the macros. On an earlier day the log bar is one button until it is needed.
 - **Keep pages short.** The home tab in particular should read as a single screen — avoid layouts that force the user to scroll down to reach important content. Put primary actions in the thumb zone.
 - Prefer compact, glanceable cards over long stacked lists. Desktop-only secondary content (e.g. weekly trend) is gated with `hidden md:block`; don't add long content to the mobile flow.
 - **Card content rule:** a card on a main page shows only the highest-priority summary. If a card naturally contains a long list (e.g. a training day's exercises, a meal timeline, a chart), the card itself can be **internally scrollable** (`max-h-* overflow-y-auto`), or — preferably — the card is tappable and opens a **full-screen sheet/detail** with the full content. Don't push long card bodies into the main page scroll.

@@ -174,13 +174,14 @@ export function DayTimeline({
               key={id}
               data-entry={id}
               // Scrolled to after logging: clear of the top bar and the tab bar.
-              className="flex scroll-mt-16 scroll-mb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+0.5rem)] items-center gap-1"
+              className="flex scroll-mt-28 scroll-mb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+0.5rem)] items-center gap-2"
             >
               <div className="min-w-0 flex-1">
                 <EntryRow
                   entry={entry}
                   marked={markedIds.has(id)}
                   detailed
+                  timeBelow
                   actionLabel={entry.kind === 'workout' ? t.trainingHistory.openAria(name) : undefined}
                   onEdit={() => (entry.kind === 'workout' ? setViewing(entry.log) : setEditing(entry))}
                   // Up to the delete button, not under it.

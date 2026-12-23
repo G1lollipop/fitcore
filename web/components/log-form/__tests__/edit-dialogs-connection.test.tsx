@@ -226,6 +226,7 @@ describe('how much of a saved food was eaten', () => {
     const user = open()
     await user.click(portion(2))
     fireEvent.change(screen.getByLabelText(en.entryTime.time), { target: { value: '09:30' } })
+    expect(screen.getByText(en.nutrition.countsAs.breakfast)).toBeInTheDocument()
     await user.click(save())
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1))
     expect(update.mock.calls[0]![1]).toMatchObject({ calories: 410 })
