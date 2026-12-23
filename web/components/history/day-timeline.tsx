@@ -144,7 +144,7 @@ export function DayTimeline({
   )
 
   return (
-    <section className={cn('flex min-h-0 flex-col max-md:flex-1', className)}>
+    <section className={cn('flex flex-col', className)}>
       {userId && dayLog ? (
         <DayLogBar
           dayLog={dayLog}
@@ -162,9 +162,7 @@ export function DayTimeline({
         </div>
       ) : null}
 
-      {/* On phones the list takes the space that is left and scrolls inside it.
-          `relative` keeps the rows' screen-reader text inside the scroller too. */}
-      <ul ref={listRef} className="relative max-md:-mx-2 max-md:min-h-0 max-md:px-2 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain">
+      <ul ref={listRef}>
         {entries.length === 0 && (
           <li className="py-3 text-[17px] text-muted-foreground">{t.history.empty}</li>
         )}
@@ -172,12 +170,18 @@ export function DayTimeline({
           const { id, pending } = entry.log
           const name = entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name
           return (
-            <li key={id} data-entry={id} className="flex items-center gap-1">
+            <li
+              key={id}
+              data-entry={id}
+              // Scrolled to after logging: clear of the top bar, the day's row and the tab bar.
+              className="flex scroll-mt-[calc(var(--topbar-h)+env(safe-area-inset-top)+4rem)] scroll-mb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+0.5rem)] items-center gap-2"
+            >
               <div className="min-w-0 flex-1">
                 <EntryRow
                   entry={entry}
                   marked={markedIds.has(id)}
                   detailed
+                  timeBelow
                   actionLabel={entry.kind === 'workout' ? t.trainingHistory.openAria(name) : undefined}
                   onEdit={() => (entry.kind === 'workout' ? setViewing(entry.log) : setEditing(entry))}
                   // Up to the delete button, not under it.

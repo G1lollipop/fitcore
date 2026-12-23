@@ -1,5 +1,6 @@
 'use client'
 
+import { Dumbbell } from 'lucide-react'
 import type { WeekDay } from '@/lib/metrics/week'
 import { cn } from '@/lib/utils'
 import { formatCalendarDate } from '@/lib/utils/date'
@@ -28,6 +29,11 @@ const scaleOf = (week: WeekDay[], goal: number) => Math.max(goal, ...week.map((d
 
 const barColor = (active: boolean) => (active ? 'bg-chart-1' : 'bg-chart-2')
 
+/** A day with a workout, whatever was eaten on it. The button's label says it in words. */
+const Trained = ({ className }: { className?: string }) => (
+  <Dumbbell data-testid="trained" size={15} aria-hidden className={cn('shrink-0', className)} />
+)
+
 /** The last seven days side by side; tap one to open it. */
 export function WeekStrip({ week, unread, goal, selected, onSelect, className }: WeekStripProps) {
   const top = scaleOf(week, goal)
@@ -43,20 +49,25 @@ export function WeekStrip({ week, unread, goal, selected, onSelect, className }:
               aria-label={dayLabel(day, unread)}
               aria-current={active ? 'date' : undefined}
               className={cn(
-                'flex w-full flex-col items-center border-b-[3px] pb-1 text-xs transition-colors',
+                'flex w-full flex-col items-center rounded-2xl py-1 text-xs transition-colors',
                 active
-                  ? 'border-foreground font-bold text-foreground'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
+                  ? 'bg-secondary font-bold text-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <span className="flex h-7 w-6 items-end border-b border-border short-phone:h-5 md:h-10 md:w-8">
+              <span className="flex h-7 w-6 items-end short-phone:h-5 md:h-10 md:w-8">
                 <span
                   className={cn('w-full rounded-t-[5px]', barColor(active))}
                   style={{ height: `${(day.calories / top) * 100}%`, minHeight: day.calories > 0 ? 2 : 0 }}
                 />
               </span>
               <span className="mt-1">{formatCalendarDate(day.date, 'en-US', { weekday: 'short' })}</span>
-              <span className="text-[13px] leading-tight">{Number(day.date.slice(-2))}</span>
+              <span className="relative text-[13px] leading-tight">
+                {Number(day.date.slice(-2))}
+                {day.workouts > 0 && (
+                  <Trained className="absolute top-1/2 left-full ml-0.5 size-3 -translate-y-1/2 md:size-4" />
+                )}
+              </span>
             </button>
           </li>
         )
@@ -80,8 +91,8 @@ export function WeekList({ week, unread, goal, selected, onSelect, className }: 
               aria-label={dayLabel(day, unread)}
               aria-current={active ? 'date' : undefined}
               className={cn(
-                'flex h-11 w-full items-center gap-3 rounded-lg text-left text-[15px] transition-colors hover:bg-secondary/60',
-                active ? 'font-bold text-foreground' : 'text-muted-foreground'
+                '-mx-3 flex h-12 w-[calc(100%+1.5rem)] items-center gap-3 rounded-2xl px-3 text-left text-[15px] transition-colors hover:bg-secondary/60',
+                active ? 'bg-secondary font-bold text-foreground' : 'text-muted-foreground'
               )}
             >
               <span className="w-14 shrink-0">
@@ -89,10 +100,11 @@ export function WeekList({ week, unread, goal, selected, onSelect, className }: 
               </span>
               <span className="h-3 min-w-0 flex-1">
                 <span
-                  className={cn('block h-full rounded-sm', barColor(active))}
+                  className={cn('block h-full rounded-full', barColor(active))}
                   style={{ width: `${(day.calories / top) * 100}%`, minWidth: day.calories > 0 ? 2 : 0 }}
                 />
               </span>
+              <span className="w-4 shrink-0">{day.workouts > 0 && <Trained />}</span>
               <span className="w-12 shrink-0 text-right">{day.logged ? n(day.calories) : unread ? '' : '–'}</span>
             </button>
           </li>

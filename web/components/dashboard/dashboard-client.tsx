@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import { AppShell } from '@/components/layout/app-shell'
 import { TodayOverview } from '@/components/dashboard/today-overview'
@@ -58,6 +58,9 @@ const MealPhotoUpload = dynamic(
   () => import('@/components/log-form/meal-photo-upload').then((m) => m.MealPhotoUpload),
   { ssr: false }
 )
+
+/** As long as `animate-arrive` in app/globals.css. */
+const ARRIVE_MS = 500
 
 /** What a photo or one typed line became, for a page of its own. */
 interface MealResult {
@@ -224,6 +227,18 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
   )
   // Several results need the room of the day's list, which is one tap away.
   const longResult = showResult && resultEntries.length > 2
+  // On wide screens, and with several entries on a small phone, a result takes the place
+  // of Start: a tap already on its way there must not land in it. Only as it comes, not
+  // again when the page is shown after Record.
+  const resultId = showResult ? lastLog.ids[0] : undefined
+  const [arrivedId, setArrivedId] = useState<string>()
+  useEffect(() => {
+    if (!resultId) return
+    const timer = setTimeout(() => setArrivedId(resultId), ARRIVE_MS)
+    return () => clearTimeout(timer)
+  }, [resultId])
+  const arriving =
+    resultId !== arrivedId && cn('md:animate-arrive', longResult && 'short-phone:animate-arrive')
   const entryCount = (today?.diet_logs.length ?? 0) + (today?.workout_logs.length ?? 0)
 
   // Someone new: no plan and nothing logged, now or in the week before. The log
@@ -262,6 +277,11 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
       onDietChanged={handleEdited}
     />
   )
+  // Record scrolls as one long page; the next tab starts at its top.
+  useLayoutEffect(() => {
+    if (window.scrollY > 0) window.scrollTo(0, 0)
+  }, [activeNav])
+
   const emptyDay = emptyDayLine(useNowMinutes())
 
   return (
@@ -357,12 +377,10 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
 
         {showResult && (
           <>
-            {/* On wide screens, and with several entries on a small phone, the result takes the
-                place of Start: a tap already on its way there must not land in it. */}
             <LogHeading
               key={`title-${lastLog.ids[0]}`}
               title={t.dashboard.result.title}
-              className="animate-arrive mt-1 max-md:order-2 md:mt-6 lg:mt-3"
+              className={cn('mt-1 max-md:order-2 md:mt-6 lg:mt-3', arriving)}
             >
               {meals}
             </LogHeading>
@@ -383,7 +401,11 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
                 setLastLog(null)
               }}
               onChanged={handleLogged}
-              className={cn('animate-arrive mt-2 max-md:order-2 max-[359px]:mt-1', longResult && 'max-md:flex-[1000_1_auto]')}
+              className={cn(
+                'mt-2 max-md:order-2 max-[359px]:mt-1',
+                arriving,
+                longResult && 'max-md:flex-[1000_1_auto]'
+              )}
             />
           </>
         )}

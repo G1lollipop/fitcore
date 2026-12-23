@@ -208,6 +208,37 @@ it('logs a sentence to the day on screen at the time shown, marks it, and undoes
   expect(container.querySelector('mark')).not.toBeInTheDocument()
 })
 
+it('keeps the log bar behind one button on a day with entries, until it is needed', async () => {
+  db.tables.food_logs!.push({ ...db.tables.food_logs![0]!, id: uuid(3), date: yesterday, food_name: 'Soup', logged_at: noon(yesterday) })
+  const { user } = await openYesterday()
+  const add = () => screen.queryByRole('button', { name: text.addTo(label(yesterday)) })
+  await user.click(add()!)
+  expect(bar()).toHaveFocus()
+  expect(add()).not.toBeInTheDocument()
+
+  // Another day starts closed, and this one stays open for what was typed.
+  await user.type(bar(), 'a burrito')
+  await user.click(screen.getByRole('button', { name: en.nutrition.nextDay }))
+  await user.click(screen.getByRole('button', { name: en.nutrition.prevDay }))
+  expect(add()).not.toBeInTheDocument()
+  expect(bar()).toHaveValue('a burrito')
+
+  // Clearing the text does not take the bar away from under the finger.
+  await user.clear(bar())
+  expect(bar()).toHaveFocus()
+  expect(add()).not.toBeInTheDocument()
+
+  // A failure is never behind the button either.
+  db.down = true
+  await user.type(bar(), 'a burrito{Enter}')
+  await screen.findByRole('alert')
+  await user.clear(bar())
+  await user.click(screen.getByRole('button', { name: en.nutrition.nextDay }))
+  await user.click(screen.getByRole('button', { name: en.nutrition.prevDay }))
+  expect(screen.getByRole('alert')).toBeInTheDocument()
+  expect(add()).not.toBeInTheDocument()
+})
+
 it('stores nothing twice when the answer is lost, also with another time', async () => {
   const { user } = await openYesterday()
   db.commits.push('lost')

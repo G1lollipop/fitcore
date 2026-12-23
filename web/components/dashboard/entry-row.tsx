@@ -8,9 +8,7 @@ import { clockLabel } from '@/lib/metrics/day-line'
 import { cn } from '@/lib/utils'
 import { minutesOfDay } from '@/lib/utils/date'
 
-export type DayEntry =
-  | { kind: 'food'; log: DietLogItem }
-  | { kind: 'workout'; log: WorkoutLogItem }
+export type DayEntry = { kind: 'food'; log: DietLogItem } | { kind: 'workout'; log: WorkoutLogItem }
 
 const kcal = (value: number) => Math.round(value).toLocaleString('en-US')
 
@@ -31,6 +29,8 @@ interface EntryRowProps {
   marked?: boolean
   /** Adds the macros or the duration under the name. */
   detailed?: boolean
+  /** On phones the time goes under the name, which then has the width of the row. */
+  timeBelow?: boolean
   /** Just logged: it settles into its place once. Read when the row first appears. */
   settle?: boolean
   className?: string
@@ -49,6 +49,7 @@ export function EntryRow({
   entry,
   marked = false,
   detailed = false,
+  timeBelow = false,
   settle = false,
   className,
   actionLabel,
@@ -61,7 +62,12 @@ export function EntryRow({
   const { log } = entry
   const name = entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name
   const time = (
-    <time className="w-16 shrink-0 text-sm text-muted-foreground max-[359px]:w-15 max-[359px]:text-[13px]">
+    <time
+      className={cn(
+        'w-16 shrink-0 text-sm text-muted-foreground max-[359px]:w-15 max-[359px]:text-[13px]',
+        timeBelow && 'max-md:row-start-2 max-md:w-auto max-md:whitespace-nowrap md:row-span-2'
+      )}
+    >
       {clockLabel(minutesOfDay(log.logged_at))}
     </time>
   )
@@ -70,7 +76,9 @@ export function EntryRow({
     return (
       <div className={cn('flex min-h-12.5 items-center gap-2 py-1', className)}>
         {time}
-        <span className="line-clamp-2 min-w-0 flex-1 text-[17px] leading-snug text-muted-foreground wrap-anywhere">{name}</span>
+        <span className="line-clamp-2 min-w-0 flex-1 text-[17px] leading-snug text-muted-foreground wrap-anywhere">
+          {name}
+        </span>
         <span className="shrink-0 animate-pulse text-[13px] text-muted-foreground">
           {t.dashboard.overview.pending}
         </span>
@@ -105,13 +113,27 @@ export function EntryRow({
       )}
     >
       <span className="sr-only">{actionLabel ?? t.nutrition.editAria(name)}: </span>
-      {time}
-      <span className="min-w-0 flex-1">
-        <span className="block text-[17px] leading-snug wrap-anywhere">{name}</span>
-        {detailed && detail && (
-          <span className="block text-sm text-muted-foreground">{detail}</span>
-        )}
-      </span>
+      {timeBelow ? (
+        <span className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 max-[359px]:gap-x-2 md:items-center md:gap-x-2">
+          {time}
+          <span className="text-[17px] leading-snug wrap-anywhere max-md:col-span-2 max-md:row-start-1">
+            {name}
+          </span>
+          {detailed && detail && (
+            <span className="text-sm text-muted-foreground md:col-start-2">{detail}</span>
+          )}
+        </span>
+      ) : (
+        <>
+          {time}
+          <span className="min-w-0 flex-1">
+            <span className="block text-[17px] leading-snug wrap-anywhere">{name}</span>
+            {detailed && detail && (
+              <span className="block text-sm text-muted-foreground">{detail}</span>
+            )}
+          </span>
+        </>
+      )}
       {entry.kind === 'workout' && (
         <span className="shrink-0 text-sm text-muted-foreground">
           {t.dashboard.overview.burned}

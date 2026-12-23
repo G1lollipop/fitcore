@@ -25,6 +25,7 @@ import type { DietLogItem } from '@/app/actions/types'
 import { ActionError } from '@/lib/errors'
 import { formatDayLabel, getTodayDate } from '@/lib/utils/date'
 import { scalePart, type Portion } from '@/lib/metrics/meal-parts'
+import { mealSlotOf } from '@/lib/utils/meal-slot'
 import { newId } from '@/lib/utils/new-id'
 import { isUnanswered, settle, type Unanswered } from '@/lib/utils/settle'
 import { PortionPicker } from './portion-picker'
@@ -465,7 +466,16 @@ export function DietLogEditDialog({
                 </button>
               </>
             )}
-            {!onDraft && <WhenFields when={when} withDay={!isCreate} disabled={saving} />}
+            {!onDraft && (
+              <div>
+                <WhenFields when={when} withDay={!isCreate} disabled={saving} />
+                {!when.problem && (
+                  <p className="pt-1 text-[13px] text-muted-foreground">
+                    {t.nutrition.countsAs[mealSlotOf(when.loggedAt)]}
+                  </p>
+                )}
+              </div>
+            )}
             {!isCreate && onDelete && log && (
               <Button
                 type="button"

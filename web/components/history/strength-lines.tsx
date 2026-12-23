@@ -38,18 +38,19 @@ function Line({ points }: { points: StrengthPoint[] }) {
   return (
     <div aria-hidden className="w-[45%] shrink-0">
       <div className="relative mx-1 h-10">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full overflow-visible">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="size-full overflow-visible text-chart-1">
           <polyline
             points={placed.map(({ x, y }) => `${x},${y}`).join(' ')}
             fill="none"
             stroke="currentColor"
-            strokeWidth={2}
+            strokeWidth={2.5}
+            strokeLinecap="round"
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
           />
         </svg>
         <span
-          className="absolute size-2 -translate-1/2 rounded-full bg-chart-1"
+          className="absolute size-2.5 -translate-1/2 rounded-full bg-chart-1"
           style={{ left: `${last.x}%`, top: `${last.y}%` }}
         />
       </div>
@@ -70,19 +71,19 @@ export function StrengthLines({ lines }: { lines: StrengthLine[] }) {
 
   return (
     <section>
-      <h3 className="text-lg font-bold">{t.progress.strength}</h3>
+      <h3 className="font-display text-xl leading-tight font-bold md:text-2xl">{t.progress.strength}</h3>
       <p className="text-sm text-muted-foreground">
         {lines.length ? t.progress.strengthRule(STRENGTH_DAYS / 7) : t.progress.strengthEmpty}
       </p>
       {lines.length > 0 && (
-        <ul className="mt-3 border-b border-border md:grid md:grid-cols-2 md:gap-x-8">
+        <ul className="mt-2">
           {shown.map(({ key, name, unit, points }) => {
             const amount = (value: number) => t.progress.amount(...shownAmount(value, unit, gym))
             const [first] = shownAmount(points[0]!.value, unit, gym)
             const [last] = shownAmount(points.at(-1)!.value, unit, gym)
             const now = amount(points.at(-1)!.value)
             return (
-              <li key={key} className="flex items-center gap-4 border-t border-border py-3">
+              <li key={key} className="flex items-center gap-4 py-2.5">
                 <div className="min-w-0 flex-1">
                   <h4 className="text-[15px] leading-snug font-bold wrap-anywhere">{name}</h4>
                   <p aria-hidden className="text-[15px]">

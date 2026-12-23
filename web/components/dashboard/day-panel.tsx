@@ -95,7 +95,7 @@ export function DayPanel({
                 <p
                   className={cn(
                     'min-w-0 text-xl leading-tight font-semibold whitespace-nowrap max-[359px]:text-lg md:text-2xl',
-                    eaten === 0 && 'max-[374px]:text-base'
+                    eaten === 0 && (goal >= 10_000 ? 'max-[389px]:text-base' : 'max-[374px]:text-base')
                   )}
                 >
                   <span className="day-number font-bold proportional-nums md:block">

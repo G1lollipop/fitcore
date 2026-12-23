@@ -13,7 +13,7 @@
 /* A phone held sideways, or a very low window: the log bar has to be in the little that
    is in sight. */
 @custom-variant sideways {
-  @media (min-width: 560px) and (max-height: 500px), (max-height: 430px) {
+  @media (min-width: 560px) and (max-height: 500px), (max-height: 474px) {
     @slot;
   }
 }
@@ -26,7 +26,8 @@
 
      • `--primary` is for the one main action of a view. Today has two, one for each
        half of the product: Start and the camera.
-     • `--panel` is the ground of the day's total and the log bar on Today.
+     • `--panel` is the ground of what matters now: the day's total and the log bar on
+       Today, the week beside Record, last week's sentence, today in the plan.
      • `--mark` (yellow) means exactly one thing: the AI estimated this value and
        nobody has checked it yet. It is only ever a fill behind dark text, never a
        text colour, and never the only signal.
@@ -222,14 +223,9 @@
   }
 
   /* Respect reduced-motion preferences globally */
-  /* Something new under a finger: not tappable for a moment. Nothing moves, so
-     reduced motion keeps it. */
-  .animate-arrive {
-    animation: arrive 500ms;
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .animate-arrive {
+    /* Nothing moves in it, and it has to last. */
+    [class*='animate-arrive'] {
       animation-duration: 500ms !important;
     }
 
@@ -297,6 +293,11 @@
   .day-part {
     width: 0;
   }
+}
+
+/* Something new under a finger: not tappable for a moment. */
+@utility animate-arrive {
+  animation: arrive 500ms;
 }
 
 @keyframes arrive {
