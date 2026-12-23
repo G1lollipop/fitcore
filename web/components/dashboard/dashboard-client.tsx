@@ -11,6 +11,7 @@ import { HomeLogBar } from '@/components/dashboard/home-log-bar'
 import { TodayHeadline } from '@/components/dashboard/today-headline'
 import { QuickLogResultPanel } from '@/components/dashboard/quick-log-result'
 import { useDeleteEntry } from '@/hooks/use-delete-entry'
+import { useMoveEntries } from '@/hooks/use-move-entries'
 import type { DayEntry } from '@/components/dashboard/entry-row'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'
@@ -97,6 +98,7 @@ export function DashboardClient({
   const [markedIds, setMarkedIds] = useState<ReadonlySet<string>>(new Set())
   const [editing, setEditing] = useState<DayEntry | null>(null)
   const { deleteEntry, confirmDialog } = useDeleteEntry(userId)
+  const { moveToDayBefore, moving } = useMoveEntries()
   // The mark stays on a deleted entry's id, so that Undo brings it back unchecked.
   const deleteEditing = () => {
     if (editing && dashboardData) deleteEntry(editing, dashboardData.date, () => setEditing(null))
@@ -168,6 +170,8 @@ export function DashboardClient({
     () => new Set(resultEntries.map((entry) => entry.log.id)),
     [resultEntries]
   )
+  // Several results need the room of the day's list, which is one tap away.
+  const longResult = showResult && resultEntries.length > 2
   const entryCount = (today?.diet_logs.length ?? 0) + (today?.workout_logs.length ?? 0)
 
   // Someone new: no plan and nothing logged, now or in the week before. The log
@@ -268,6 +272,9 @@ export function DashboardClient({
               sentence={lastLog.sentence}
               photo={lastLog.photo}
               entries={resultEntries}
+              date={dashboardData?.date ?? getTodayDate()}
+              onMove={moveToDayBefore}
+              moving={moving}
               markedIds={markedIds}
               onEdit={setEditing}
               onDone={() => {
@@ -277,7 +284,10 @@ export function DashboardClient({
                 setLastLog(null)
               }}
               onChanged={handleLogged}
-              className="max-md:order-1 max-md:mt-4 short-phone:mt-2 md:mt-6"
+              className={cn(
+                'max-md:order-1 max-md:mt-4 short-phone:mt-2 md:mt-6',
+                longResult && 'max-md:flex-1'
+              )}
             />
           )}
 
@@ -299,7 +309,8 @@ export function DashboardClient({
               onEdit={setEditing}
               onDietChanged={handleEdited}
               className={cn(
-                'max-md:order-1 max-md:flex-1 md:mt-8',
+                'max-md:order-1 md:mt-8',
+                longResult ? 'max-md:[&>:last-child]:hidden' : 'max-md:flex-1',
                 !showResult && 'max-md:mt-5 short-phone:mt-3',
                 // The portions need the room; the rest of the day is one tap away.
                 showResult && 'short-phone:[&>:last-child]:hidden'

@@ -14,8 +14,8 @@ export interface DayChange {
   kind: 'food' | 'workout' | 'both'
   /** Record's caches already hold the result, exactly as the server stored it. */
   patched: boolean
-  /** An edited entry as it is now stored. */
-  edited?: DietLogItem | WorkoutLogItem
+  /** An edited entry as it is now stored, or several that were moved together. */
+  edited?: DietLogItem | WorkoutLogItem | (DietLogItem | WorkoutLogItem)[]
   /** The day an edited entry is on now, when that is not `date`. */
   movedTo?: string
   /** Other days it may have been on meanwhile, from saves that were not confirmed. */
@@ -100,7 +100,7 @@ export function useLogChanges() {
   const handleDayChanged = useCallback(
     ({ date, kind, patched, edited, movedTo = date, tried = [] }: DayChange) => {
       const days = [...new Set([date, movedTo, ...tried])]
-      if (edited) showEdited(edited, days, movedTo)
+      for (const log of [edited ?? []].flat()) showEdited(log, days, movedTo)
       const today = getTodayDate()
       if (!patched) {
         for (const day of days) if (day !== today) invalidateRecordDay(day, kind)

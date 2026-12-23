@@ -379,3 +379,27 @@ describe('the line under the log bar', () => {
     expect(screen.getByText(en.logForm.photo.note.hint)).toBeInTheDocument()
   })
 })
+
+it('says how many results are below the edge of the list, until they are in sight', async () => {
+  // jsdom has no layout: the list ends at 100, and the workout's row below it.
+  let scrolled = false
+  const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const bottom = this.textContent?.includes('Easy run') && this.closest('[data-result]') && !scrolled ? 160 : 100
+    return { bottom } as DOMRect
+  })
+  const scrollIntoView = Element.prototype.scrollIntoView
+  Element.prototype.scrollIntoView = function () {
+    scrolled = true
+    this.parentElement!.dispatchEvent(new Event('scroll'))
+  }
+  try {
+    const user = await log()
+    await user.click(screen.getByRole('button', { name: en.dashboard.result.moreAria(1) }))
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: en.dashboard.result.moreAria(1) })).not.toBeInTheDocument()
+    )
+  } finally {
+    rect.mockRestore()
+    Element.prototype.scrollIntoView = scrollIntoView
+  }
+})
