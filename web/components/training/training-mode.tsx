@@ -510,14 +510,16 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
           {finishIsMain && !hasSets && (
             <p className="mb-2 text-sm text-muted-foreground">{t.resilience.needSet}</p>
           )}
+          {/* The keys keep these apart. As one element, "Next" would turn into the
+              submit button during its own tap, and log a set nobody did. */}
           {logging ? (
-            <button type="submit" form={formId} className={mainButton}>
+            <button key="log" type="submit" form={formId} className={mainButton}>
               Log set {active.completedSets.length + 1}
             </button>
           ) : finishIsMain ? (
             finishButton(mainButton)
           ) : (
-            <button type="button" onClick={() => goTo(upNext!)} className={mainButton}>
+            <button key="next" type="button" onClick={() => goTo(upNext!)} className={mainButton}>
               Next: {exercises[upNext!].exercise.name}
             </button>
           )}

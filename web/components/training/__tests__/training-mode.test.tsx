@@ -688,6 +688,18 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
     expect(screen.getAllByText('Finish Training')).toHaveLength(1)
   })
 
+  it('does not turn the Next button into the one that logs a set', () => {
+    // A browser submits a form after the click handler has run, so a button that
+    // became the submit button by then would log a set. jsdom under `act` does not
+    // show that; that they are two elements is what prevents it.
+    const { container } = render(<TrainingMode {...baseProps} />)
+    for (let i = 0; i < 3; i++) logFirstExerciseSet(container, '60', '8')
+    const next = screen.getByRole('button', { name: 'Next: Squat' })
+    fireEvent.click(next)
+    expect(screen.getByRole('button', { name: 'Log set 1' })).not.toBe(next)
+    expect(next).not.toBeInTheDocument()
+  })
+
   it('jumps to another exercise and back without losing sets', () => {
     const { container } = render(<TrainingMode {...baseProps} />)
     logFirstExerciseSet(container, '70', '10')
