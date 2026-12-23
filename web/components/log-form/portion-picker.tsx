@@ -32,7 +32,7 @@ export function PortionPicker({ name, value, onChange, asWas, disabled }: Portio
           className={cn(
             'h-11 min-w-11 flex-1 rounded-lg border bg-card text-[15px] transition-colors md:max-w-16',
             value === portion
-              ? 'border-foreground font-bold text-foreground ring-1 ring-foreground'
+              ? 'border-primary bg-secondary font-bold text-foreground ring-1 ring-primary'
               : 'border-input text-muted-foreground hover:text-foreground'
           )}
         >

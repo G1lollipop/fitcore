@@ -69,3 +69,37 @@ export function calculateTodayWorkout(
 
   return { todayDay: day, dayIndex: idx + 1, isRestDay, exercises }
 }
+
+/**
+ * Whether the name of today's workout stands for this workout alone. A finished one is
+ * stored under its plan and name, so it cannot be told from another day of the plan
+ * that has the same name and other exercises, sets, reps or weights.
+ */
+export function isNameUnique(structure: unknown, todayIndex: number): boolean {
+  const { days } = normalizePlanStructure(structure)
+  const today = days[todayIndex]
+  if (!today) return false
+  const content = (day: PlanDay) =>
+    JSON.stringify(
+      day.exercises.map((ex) => [ex.name, ex.sets, ex.reps_min, ex.reps_max, ex.weight].map((v) => v ?? null))
+    )
+  return days.every(
+    (day) => day.rest_day || day.name !== today.name || content(day) === content(today)
+  )
+}
+
+export interface NextWorkout {
+  day: PlanDay
+  /** 1 is tomorrow, 7 the same weekday next week. */
+  inDays: number
+}
+
+/** The first day after today with a workout; the plan starts over each Monday. */
+export function findNextWorkout(structure: unknown, todayIndex: number): NextWorkout | null {
+  const { days } = normalizePlanStructure(structure)
+  for (let inDays = 1; inDays <= 7; inDays++) {
+    const day = days[(todayIndex + inDays) % 7]!
+    if (!day.rest_day) return { day, inDays }
+  }
+  return null
+}

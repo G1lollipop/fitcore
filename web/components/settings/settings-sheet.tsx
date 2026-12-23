@@ -278,7 +278,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-md">
         <SheetHeader className="border-b border-border px-5 py-4">
-          <SheetTitle className="font-display text-2xl leading-tight font-extrabold">
+          <SheetTitle className="font-display text-2xl leading-tight font-bold">
             {t.settings.title}
           </SheetTitle>
           <SheetDescription className="text-sm">{t.settings.subtitle}</SheetDescription>
@@ -295,7 +295,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
             <SheetBody className="px-5 pt-5 pb-6">
               {/* ── Profile ── */}
               <section className="space-y-4">
-                <h3 className="text-lg font-extrabold">{t.settings.profileTitle}</h3>
+                <h3 className="text-lg font-bold">{t.settings.profileTitle}</h3>
                 {loadFailed ? (
                   <LoadFailed
                     message={t.resilience.profileFailed}
@@ -424,7 +424,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                               className={cn(
                                 'rounded-lg border bg-card px-3 py-2.5 text-left text-sm transition-colors',
                                 useNew === isNew
-                                  ? 'border-foreground ring-1 ring-foreground'
+                                  ? 'border-primary bg-secondary ring-1 ring-primary'
                                   : 'border-input text-muted-foreground hover:text-foreground'
                               )}
                             >
@@ -432,7 +432,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                                 {label}
                                 {note && ` (${note.toLowerCase()})`}
                               </span>
-                              <span className="block text-xl font-extrabold text-foreground">
+                              <span className="block text-xl font-bold text-foreground">
                                 {targets.calories.toLocaleString('en-US')} {t.common.kcal}
                               </span>
                               {(['protein', 'carbs', 'fat'] as const).map((key) => (
@@ -455,7 +455,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
               {!loadFailed && (
                 <section className="mt-7 space-y-3">
                   <div>
-                    <h3 className="text-lg font-extrabold">{t.units.title}</h3>
+                    <h3 className="text-lg font-bold">{t.units.title}</h3>
                     <p className="text-sm text-muted-foreground">{t.units.hint}</p>
                   </div>
                   <div className="grid grid-cols-2 gap-3">

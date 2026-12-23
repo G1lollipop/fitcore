@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Camera, Check, CornerDownLeft, Loader2, Mic, PencilLine, RotateCcw } from 'lucide-react'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
+import { ActionError } from '@/lib/errors'
 import { useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
 import { useNowMinutes } from '@/hooks/use-now-minutes'
@@ -18,11 +19,7 @@ import type { QuickLogContextValue } from '@/hooks/use-quick-log'
 import type { QuickLogResult } from '@/app/actions/quickLog'
 import type { DietLogItem } from '@/app/actions/types'
 import { cn } from '@/lib/utils'
-import {
-  takeFailedRequest,
-  takeRequestId,
-  useCanRetry,
-} from '@/lib/utils/quick-log-request-id'
+import { takeFailedRequest, takeRequestId, useCanRetry } from '@/lib/utils/quick-log-request-id'
 import {
   runSafely,
   sendQuickLog,
@@ -47,6 +44,8 @@ interface HomeLogBarProps {
   showExamples?: boolean
   /** Nothing was ever logged: one example that fills the bar, instead of the list. */
   firstLog?: boolean
+  /** On phones the page shows an entry that is still being read, so the bar need not say it. */
+  pendingInList?: boolean
   className?: string
 }
 
@@ -54,7 +53,12 @@ type Feedback =
   | { kind: 'success'; text: string }
   /** Neutral: nothing went wrong and nothing was saved (e.g. "Nothing to log"). */
   | { kind: 'info'; text: string }
-  | { kind: 'error'; text: string; retry?: { text: string; requestId: string } }
+  | {
+      kind: 'error'
+      text: string
+      /** `byHand`: surely not saved, so adding it by hand cannot store it twice. */
+      retry?: { text: string; requestId: string; byHand: boolean }
+    }
 
 /**
  * Always-visible natural-language logging bar for the home tab — the product's
@@ -74,6 +78,7 @@ export function HomeLogBar({
   onSaved,
   showExamples = true,
   firstLog = false,
+  pendingInList = false,
   className,
 }: HomeLogBarProps) {
   const t = useT()
@@ -92,11 +97,16 @@ export function HomeLogBar({
    * `failedId`: the text is a failed entry put back here, not edited or sent since.
    * `fromExample`: it began as the example for someone new.
    */
-  const [draft, setDraft] = useState<{ text: string; failedId?: string; fromExample?: boolean }>({ text: '' })
+  const [draft, setDraft] = useState<{ text: string; failedId?: string; fromExample?: boolean }>({
+    text: '',
+  })
   const { text } = draft
   const [pendingCount, setPendingCount] = useState(0)
   const [lastFeedback, setFeedback] = useState<Feedback | null>(null)
-  const [manualOpen, setManualOpen] = useState(false)
+  /** The form for adding by hand, while it is open; `failed` is the entry it is for. */
+  const [manual, setManual] = useState<{ failed?: { text: string; requestId: string } } | null>(
+    null
+  )
 
   // The ⌘K bar can retry a failed entry too. Then hide our Retry (it returns if
   // that attempt fails as well) and empty the input, where Enter would log the
@@ -114,7 +124,8 @@ export function HomeLogBar({
     []
   )
 
-  const showFeedback = useCallback((fb: Feedback) => {
+  /** `after`: what to go back to once this has been read. */
+  const showFeedback = useCallback((fb: Feedback, after: Feedback | null = null) => {
     setFeedback(fb)
     if (feedbackTimer.current) clearTimeout(feedbackTimer.current)
     // Keep an actionable retry visible until the user retries or submits
@@ -123,7 +134,7 @@ export function HomeLogBar({
       feedbackTimer.current = null
       return
     }
-    feedbackTimer.current = setTimeout(() => setFeedback(null), 5000)
+    feedbackTimer.current = setTimeout(() => setFeedback(after), 5000)
   }, [])
 
   /** Put a failed entry back in the input — unless the user has typed something new since. */
@@ -185,10 +196,14 @@ export function HomeLogBar({
             showFeedback({
               kind: 'error',
               text:
-                outcome.kind === 'refused'
-                  ? tError(t, outcome.error)
-                  : t.logForm.quick.tryLater,
-              retry: { text: trimmed, requestId },
+                outcome.kind === 'refused' ? tError(t, outcome.error) : t.logForm.quick.tryLater,
+              retry: {
+                text: trimmed,
+                requestId,
+                // Without an answer, or when the database gave none, it may be saved.
+                byHand:
+                  outcome.kind === 'refused' && outcome.error !== ActionError.DB_INSERT_FAILED,
+              },
             })
             return
           }
@@ -221,9 +236,7 @@ export function HomeLogBar({
             const summary = summarizeQuickLogItems(outcome.items, t)
             if (summary) feedbackText = `${t.logForm.quick.logged} · ${summary}`
           })
-          runSafely('feedback update', () =>
-            showFeedback({ kind: 'success', text: feedbackText })
-          )
+          runSafely('feedback update', () => showFeedback({ kind: 'success', text: feedbackText }))
         } finally {
           setPendingCount((c) => Math.max(0, c - 1))
         }
@@ -256,7 +269,9 @@ export function HomeLogBar({
 
   // Words already sent with a photo being read go neither with another photo
   // nor through Enter: they would be logged a second time.
-  const unsent = [...notesInUse].reduce((rest, note) => withoutNote(rest, note) ?? rest, text).trim()
+  const unsent = [...notesInUse]
+    .reduce((rest, note) => withoutNote(rest, note) ?? rest, text)
+    .trim()
   const partlySent = unsent !== text.trim()
   const submitText = () => {
     if (!unsent) return
@@ -299,27 +314,92 @@ export function HomeLogBar({
       const today = getTodayDate()
       history.addPendingFood(today, created)
       onLogged?.(today)
-      showFeedback({ kind: 'success', text: t.logForm.create.foodAdded })
+      const added: Feedback = { kind: 'success', text: t.logForm.create.foodAdded }
+      const failed = manual?.failed
+      if (failed) {
+        // The failed entry is in the log now, so its words go and it cannot be retried.
+        setDraft((current) => (current.failedId === failed.requestId ? { text: '' } : current))
+        showFeedback(added)
+      } else {
+        // Another food: a failed entry still waits for its Retry.
+        showFeedback(added, feedback?.kind === 'error' && feedback.retry ? feedback : null)
+      }
     },
-    [applyDietLog, history, onLogged, showFeedback, t]
+    [applyDietLog, history, onLogged, showFeedback, t, manual, feedback]
   )
 
   const busy = pendingCount > 0
+  const sendingInBar = busy && !pendingInList && !text && !speech.listening
   // Shares its line with what else is said there, so it takes no room from those.
   const showCameraHint = !text.trim() && !feedback && !busy
   const example = t.dashboard.firstStep.example(nowMinutes)
 
   const iconButton =
-    'inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary active:bg-accent active:opacity-100 active:duration-0 max-[359px]:w-9'
+    'inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary active:bg-accent active:opacity-100 active:duration-0'
+
+  const feedbackButton =
+    'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-foreground hover:bg-secondary'
+
+  // What became of the last entry.
+  const message = feedback ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-x-1 px-1 text-[13px] font-medium">
+          <p
+            role={feedback.kind === 'error' ? 'alert' : 'status'}
+            className={cn(
+              'flex min-w-0 items-center gap-1 leading-snug',
+              feedback.kind === 'error'
+                ? 'text-destructive'
+                : feedback.kind === 'info'
+                  ? 'text-muted-foreground'
+                  : 'text-foreground'
+            )}
+          >
+            {feedback.kind === 'success' ? <Check size={14} className="shrink-0" /> : null}
+            <span className="line-clamp-2 wrap-anywhere">{feedback.text}</span>
+          </p>
+          {feedback.kind === 'error' && feedback.retry ? (
+            <span className="-ml-2 flex">
+              <button
+                type="button"
+                onClick={() => submit(feedback.retry!.text, feedback.retry!.requestId)}
+                className={feedbackButton}
+              >
+                <RotateCcw size={14} aria-hidden />
+                {t.logForm.quick.retry}
+              </button>
+              {/* Needs no AI, so it is a way on when that failed or is used up. */}
+              {feedback.retry.byHand && (
+                <button
+                  type="button"
+                  onClick={() => setManual({ failed: feedback.retry })}
+                  className={feedbackButton}
+                >
+                  <PencilLine size={14} aria-hidden />
+                  {t.logForm.quick.manual}
+                </button>
+              )}
+            </span>
+          ) : null}
+        </div>
+      ) : busy ? (
+        <p
+          role="status"
+          // Phones show it in the list, or in the bar itself.
+          className="flex items-center gap-1.5 px-1 text-[13px] font-medium text-muted-foreground max-md:sr-only"
+        >
+          <Loader2 size={13} className="animate-spin" />
+          {t.logForm.quick.homeSubmitting}
+        </p>
+      ) : null
 
   return (
-    <section className={cn('flex flex-col gap-1', className)}>
+    <section className={cn('flex min-w-0 flex-col gap-1 [reading-flow:flex-visual]', className)}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
           submitText()
         }}
-        className="flex h-14 items-center gap-0.5 rounded-2xl border-2 border-foreground bg-card pr-1.5 pl-3.5 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/25"
+        className="relative flex h-16 items-center gap-0.5 [reading-flow:flex-visual] rounded-[1.375rem] border-[1.5px] border-input bg-card pr-2 pl-4 max-[359px]:pl-3 md:h-18 md:pr-3 md:pl-5 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/60"
       >
         <input
           ref={inputRef}
@@ -327,7 +407,10 @@ export function HomeLogBar({
           value={text}
           onChange={(e) => {
             const next = e.target.value
-            setDraft((current) => ({ text: next, fromExample: current.fromExample && !!next.trim() }))
+            setDraft((current) => ({
+              text: next,
+              fromExample: current.fromExample && !!next.trim(),
+            }))
           }}
           onKeyDown={onKeyDown}
           placeholder={
@@ -336,14 +419,28 @@ export function HomeLogBar({
           aria-label={t.logForm.quick.homeTitle}
           aria-describedby={text.trim() ? noteHintId : undefined}
           enterKeyHint="send"
-          className="h-full min-w-0 flex-1 bg-transparent text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground md:text-[17px]"
+          className={cn(
+            'h-full min-w-0 flex-1 bg-transparent text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground md:text-lg',
+            sendingInBar && 'max-md:placeholder:text-transparent'
+          )}
         />
+        {/* On phones a line below would lift the bar, and move the camera under the thumb. */}
+        {sendingInBar && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute left-4 flex items-center gap-1.5 text-muted-foreground max-[359px]:left-3 md:hidden"
+          >
+            <Loader2 size={15} className="animate-spin" />
+            {t.logForm.quick.homeSubmitting}
+          </span>
+        )}
         <button
           type="button"
-          onClick={() => setManualOpen(true)}
+          onClick={() => setManual({})}
           aria-label={t.logForm.quick.manual}
           title={t.logForm.quick.manual}
-          className={iconButton}
+          // The words need its room on a phone; it is back when they are sent.
+          className={cn(iconButton, text.trim() && 'max-md:hidden')}
         >
           <PencilLine size={20} />
         </button>
@@ -353,7 +450,12 @@ export function HomeLogBar({
           aria-label={unsent ? t.logForm.photo.note.cameraWithNote : t.logForm.photo.note.camera}
           title={unsent ? t.logForm.photo.note.cameraWithNote : t.logForm.photo.note.camera}
           aria-describedby={showCameraHint ? cameraHintId : undefined}
-          className={iconButton}
+          // The one strong control on Today, until there are words to send.
+          className={cn(
+            iconButton,
+            !text.trim() &&
+              'order-last bg-primary text-primary-foreground hover:bg-primary/85 active:bg-primary/65'
+          )}
         >
           <Camera size={21} />
         </button>
@@ -376,7 +478,7 @@ export function HomeLogBar({
             type="submit"
             disabled={!unsent}
             aria-label={t.logForm.quick.submit}
-            className="ml-0.5 inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50 md:px-4"
+            className="ml-0.5 inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/85 disabled:opacity-50 md:px-4"
           >
             <CornerDownLeft size={18} className="md:hidden" />
             <span className="max-md:hidden">{t.logForm.quick.submit}</span>
@@ -384,8 +486,21 @@ export function HomeLogBar({
         )}
       </form>
 
+      {/* Right under the bar: any lower, a small window would not show it. */}
+      {message}
+
       {text.trim() && (
-        <p id={noteHintId} role="status" className="px-1 text-[13px] text-muted-foreground">
+        <p
+          id={noteHintId}
+          role="status"
+          className={cn(
+            'px-1 text-[13px] text-muted-foreground',
+            // Phones show it where the one-tap foods were, so nothing moves while typing.
+            feedback?.kind === 'error'
+              ? 'max-md:sr-only'
+              : 'max-md:order-first max-md:flex max-md:min-h-12.5 max-md:items-end max-md:pb-1.5'
+          )}
+        >
           {!unsent
             ? t.logForm.photo.note.inUse
             : partlySent
@@ -405,7 +520,11 @@ export function HomeLogBar({
       {showCameraHint && (
         <p
           id={cameraHintId}
-          className="px-1 text-[13px] text-muted-foreground short-phone:-mt-0.5 short-phone:-mb-1.5 short-phone:leading-4"
+          // On phones only while the day is empty: after that the list needs the line.
+          className={cn(
+            'px-1 text-[13px] text-muted-foreground',
+            !showExamples && 'max-md:sr-only'
+          )}
         >
           {t.amounts.cameraHint}
         </p>
@@ -417,51 +536,15 @@ export function HomeLogBar({
           userId={userId}
           foods={frequent}
           onLogged={onLogged}
-          className="max-md:order-first max-md:pb-1 md:mt-1"
+          // Words that are being typed come first.
+          className={cn('max-md:order-first max-md:pb-1.5 md:mt-3', text.trim() && 'max-md:hidden')}
         />
       )}
 
-      {/* Below the bar's own box so a message never resizes the input. */}
-      {feedback ? (
-        <p
-          role={feedback.kind === 'error' ? 'alert' : 'status'}
-          className={cn(
-            'flex min-w-0 items-center gap-1 px-1 text-[13px] font-medium',
-            feedback.kind === 'error'
-              ? 'text-destructive'
-              : feedback.kind === 'info'
-                ? 'text-muted-foreground'
-                : 'text-foreground'
-          )}
-        >
-          {feedback.kind === 'success' ? <Check size={14} className="shrink-0" /> : null}
-          {/* Truncates on its own so a long error cannot push Retry out. */}
-          <span className="truncate" title={feedback.text}>
-            {feedback.text}
-          </span>
-          {feedback.kind === 'error' && feedback.retry ? (
-            <button
-              type="button"
-              onClick={() => submit(feedback.retry!.text, feedback.retry!.requestId)}
-              className="-my-1 ml-1 inline-flex h-10 shrink-0 items-center gap-1 rounded-lg px-2 font-bold text-foreground hover:bg-secondary"
-            >
-              <RotateCcw size={13} />
-              {t.logForm.quick.retry}
-            </button>
-          ) : null}
-        </p>
-      ) : busy ? (
-        <p
-          role="status"
-          className="flex items-center gap-1.5 px-1 text-[13px] font-medium text-muted-foreground"
-        >
-          <Loader2 size={13} className="animate-spin" />
-          {t.logForm.quick.homeSubmitting}
-        </p>
-      ) : frequent.length > 0 ? null : firstLog ? (
+      {message || frequent.length > 0 ? null : firstLog ? (
         // Not while there is text, which it would replace. On phones its row goes too:
         // it is above the bar, so nothing below moves, and a small screen needs the room.
-        <div className={cn('max-md:order-first max-md:pb-1 md:mt-1', text && 'max-md:hidden')}>
+        <div className={cn('max-md:order-first max-md:pb-1.5 md:mt-3', text && 'max-md:hidden')}>
           <button
             type="button"
             onClick={() => {
@@ -469,7 +552,7 @@ export function HomeLogBar({
               inputRef.current?.focus()
             }}
             className={cn(
-              'flex h-10 max-w-full items-center rounded-lg border border-border px-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary',
+              'flex h-11 max-w-full items-center rounded-lg bg-secondary px-3.5 text-[15px] text-foreground transition-colors hover:bg-card',
               text && 'invisible'
             )}
           >
@@ -478,15 +561,15 @@ export function HomeLogBar({
         </div>
       ) : frequentLoading ? (
         // Holds the row until it is known what goes in it, so nothing moves under a finger.
-        <div className="h-10 max-md:order-first max-md:h-11" aria-hidden />
+        <div className="h-11 max-md:order-first max-md:mb-1.5" aria-hidden />
       ) : showExamples ? (
-        <div className="flex items-center overflow-x-auto max-md:order-first [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex items-center gap-1.5 overflow-x-auto max-md:order-first max-md:pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {['2 eggs', 'chicken breast', 'protein shake', 'rice bowl'].map((food) => (
             <button
               key={food}
               type="button"
               onClick={() => submit(food)}
-              className="h-10 shrink-0 px-2 first:pl-0 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground"
+              className="h-11 shrink-0 rounded-lg bg-secondary px-3.5 text-[15px] text-foreground transition-colors hover:bg-card"
             >
               {food}
             </button>
@@ -496,9 +579,10 @@ export function HomeLogBar({
 
       <DietLogEditDialog
         mode="create"
-        open={manualOpen}
+        open={manual !== null}
+        startName={manual?.failed?.text ?? ''}
         dateStr={getTodayDate()}
-        onClose={() => setManualOpen(false)}
+        onClose={() => setManual(null)}
         onSuccess={handleManualCreated}
       />
     </section>

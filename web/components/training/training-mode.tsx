@@ -16,6 +16,8 @@ import {
   clearTrainingSessionIfSaved,
   type ExerciseProgress,
   type TrainingSession,
+  countDone,
+  targetSets,
 } from '@/lib/training/session-state'
 import { finishTrainingSession } from '@/app/actions/training'
 import { Button } from '@/components/ui/button'
@@ -53,16 +55,11 @@ interface TrainingModeProps {
   onFinish: (summary: WorkoutSummary) => void
 }
 
-/** Planned sets; an exercise saved without a count still gets one. */
-const targetSets = (ex: ExerciseProgress) => Math.max(1, ex.exercise.sets ?? 1)
 const isDone = (ex: ExerciseProgress) => ex.completedSets.length >= targetSets(ex)
 
-const count = (exercises: ExerciseProgress[], sets: (ex: ExerciseProgress) => number) =>
-  exercises.reduce((sum, ex) => sum + sets(ex), 0)
 /** Extra sets of one exercise do not make up for another's. */
 const countLeft = (exercises: ExerciseProgress[]) =>
-  count(exercises, (ex) => Math.max(0, targetSets(ex) - ex.completedSets.length))
-const countDone = (exercises: ExerciseProgress[]) => count(exercises, (ex) => ex.completedSets.length)
+  exercises.reduce((sum, ex) => sum + Math.max(0, targetSets(ex) - ex.completedSets.length), 0)
 
 /** The next exercise with sets left, looking forward from `from` and then around. */
 function nextOpen(exercises: ExerciseProgress[], from: number): number | null {
@@ -398,7 +395,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
           </button>
           {!finishIsMain &&
             finishButton(
-              'h-11 rounded-lg border border-foreground px-3.5 text-sm font-bold whitespace-nowrap text-foreground transition-colors hover:bg-secondary disabled:opacity-60 max-[359px]:px-2.5'
+              'h-11 rounded-lg border border-input px-3.5 text-sm font-bold whitespace-nowrap text-foreground transition-colors hover:bg-secondary disabled:opacity-60 max-[359px]:px-2.5'
             )}
         </div>
       </div>
@@ -418,7 +415,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
             <>
               <h2
                 className={cn(
-                  'font-display mt-2 font-black text-balance wrap-anywhere text-foreground',
+                  'font-display mt-2 font-bold text-balance wrap-anywhere text-foreground',
                   active.exercise.name.length > 22
                     ? 'text-[1.75rem] md:text-[2.25rem]'
                     : 'text-[2.4rem] short-phone:text-[2rem] md:text-[3rem]',

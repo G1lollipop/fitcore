@@ -238,7 +238,7 @@ describe('an app left open overnight', () => {
     at(MORNING)
     await returnToPage()
 
-    await waitFor(() => expect(heading()).toHaveTextContent(en.common.loadFailed.today))
+    await waitFor(() => expect(screen.getByRole('heading', { name: en.common.loadFailed.today })).toBeInTheDocument())
     expect(screen.queryByText('Rice bowl')).not.toBeInTheDocument()
     expect(screen.queryByText('Push')).not.toBeInTheDocument()
     expect(screen.getByText(en.common.loadFailed.plan)).toBeInTheDocument()
@@ -480,7 +480,8 @@ describe('a workout in progress at midnight', () => {
     at(MORNING)
     await returnToPage()
     await waitFor(() => expect(eaten()).toHaveTextContent('300'))
-    expect(screen.getByText('Push', { selector: '.font-display' })).toBeInTheDocument()
+    // The workout that is going on, and today's.
+    expect(screen.getAllByText('Push', { selector: '.font-display' })).toHaveLength(2)
     expect(start()).not.toBeInTheDocument()
     expect(screen.getByText(en.dashboard.todayPlan.startBlocked)).toBeInTheDocument()
     expect(resume()).toBeInTheDocument()

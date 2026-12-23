@@ -26,7 +26,7 @@ const dayLabel = (day: WeekDay, unread?: boolean) => {
 /** Shared scale: the goal, or the highest day if that is more. */
 const scaleOf = (week: WeekDay[], goal: number) => Math.max(goal, ...week.map((d) => d.calories), 1)
 
-const barColor = (active: boolean) => (active ? 'bg-foreground' : 'bg-chart-4')
+const barColor = (active: boolean) => (active ? 'bg-chart-1' : 'bg-chart-2')
 
 /** The last seven days side by side; tap one to open it. */
 export function WeekStrip({ week, unread, goal, selected, onSelect, className }: WeekStripProps) {
@@ -51,7 +51,7 @@ export function WeekStrip({ week, unread, goal, selected, onSelect, className }:
             >
               <span className="flex h-7 w-6 items-end border-b border-border short-phone:h-5 md:h-10 md:w-8">
                 <span
-                  className={cn('w-full', barColor(active))}
+                  className={cn('w-full rounded-t-[5px]', barColor(active))}
                   style={{ height: `${(day.calories / top) * 100}%`, minHeight: day.calories > 0 ? 2 : 0 }}
                 />
               </span>
@@ -80,7 +80,7 @@ export function WeekList({ week, unread, goal, selected, onSelect, className }: 
               aria-label={dayLabel(day, unread)}
               aria-current={active ? 'date' : undefined}
               className={cn(
-                'flex h-11 w-full items-center gap-3 border-t border-border text-left text-[15px] transition-colors hover:bg-secondary/60',
+                'flex h-11 w-full items-center gap-3 rounded-lg text-left text-[15px] transition-colors hover:bg-secondary/60',
                 active ? 'font-bold text-foreground' : 'text-muted-foreground'
               )}
             >
@@ -89,7 +89,7 @@ export function WeekList({ week, unread, goal, selected, onSelect, className }: 
               </span>
               <span className="h-3 min-w-0 flex-1">
                 <span
-                  className={cn('block h-full', barColor(active))}
+                  className={cn('block h-full rounded-sm', barColor(active))}
                   style={{ width: `${(day.calories / top) * 100}%`, minWidth: day.calories > 0 ? 2 : 0 }}
                 />
               </span>

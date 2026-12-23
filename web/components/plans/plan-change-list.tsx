@@ -49,7 +49,7 @@ export function PlanChangeList({ day, changes }: { day: string; changes: DayChan
     ...(changes.reordered ? [[text.reordered, '', '']] : []),
   ]
   return (
-    <ul aria-label={text.changesOn(day)} className="ml-[3.75rem] space-y-1 border-l-2 border-foreground pb-1 pl-3 text-sm">
+    <ul aria-label={text.changesOn(day)} className="ml-[3.75rem] space-y-1 border-l-2 border-chart-1 pb-1 pl-3 text-sm">
       {lines.map(([what, name, detail], i) => (
         <li key={i} className="wrap-anywhere">
           <span className="text-muted-foreground">{what}</span>

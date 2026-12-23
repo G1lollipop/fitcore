@@ -6,6 +6,8 @@ import { en } from '@/lib/i18n/dictionaries/en'
 import { createTrainingSession, logSet, saveTrainingSession } from '@/lib/training/session-state'
 import { HomePlanSection } from '../home-plan-section'
 
+vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn(async () => []) }))
+vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn(), getWorkoutHistory: vi.fn() }))
 vi.mock('@/app/actions/generatePlan', () => ({
   previewWorkoutPlan: vi.fn(),
   confirmWorkoutPlan: vi.fn(),

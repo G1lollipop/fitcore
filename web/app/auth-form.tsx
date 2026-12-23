@@ -114,7 +114,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   return (
     <div>
       <div className="mb-6 short-phone:mb-4">
-        <h1 className="font-display text-[2.05rem] leading-[1.05] font-black text-balance text-foreground md:text-[2.75rem]">
+        <h1 className="font-display text-[2.05rem] leading-[1.05] font-bold text-balance text-foreground md:text-[2.75rem]">
           {isSignUp ? t.auth.signUpTitle : t.auth.signInTitle}
         </h1>
         <p className="mt-2 text-base text-muted-foreground">
@@ -189,7 +189,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         <button
           type="submit"
           disabled={loading || demoLoading}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border-2 border-foreground text-[15px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background disabled:opacity-50"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-input text-[15px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background disabled:opacity-50"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
           {loading ? t.auth.processing : isSignUp ? t.auth.submitSignUp : t.auth.submitSignIn}

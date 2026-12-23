@@ -15,8 +15,8 @@ export const viewport: Viewport = {
   // env(safe-area-inset-*). Zoom is deliberately not restricted.
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F3F5F7' },
-    { media: '(prefers-color-scheme: dark)', color: '#121417' },
+    { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
+    { media: '(prefers-color-scheme: dark)', color: '#1D1513' },
   ],
 }
 

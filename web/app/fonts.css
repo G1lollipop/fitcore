@@ -1,62 +1,50 @@
 /*
- * Schibsted Grotesk, self-hosted so that builds need no network.
+ * Figtree, self-hosted so that builds need no network.
  *
  * The rules and files are the ones Google Fonts serves for the variable font (weights 400 to
- * 900) with display: swap, taken from its CSS on 2026-12-21. Each subset keeps Google's
+ * 900) with display: swap, taken from its CSS on 2026-12-22. Each subset keeps Google's
  * unicode-range, so a page downloads only the subsets its text uses; app/layout.tsx preloads
  * the Latin file. The fallback face is Arial, size-adjusted with next/font's formula, which
  * keeps text from shifting while the web font loads.
  *
+ * Digits are tabular everywhere (`tabular-nums` on <body> in globals.css), so columns line up
+ * and changing values do not jump. In this font that changes only the digits, not the commas
+ * and colons between them.
+ *
  * A file's name ends with the first 8 hex digits of its SHA-256 and next.config.mjs caches
  * the files for a year, so a changed file needs a new name. License: SIL Open Font License 1.1
- * (public/fonts/SchibstedGrotesk-OFL.txt).
+ * (public/fonts/Figtree-OFL.txt).
  */
 
 /* latin-ext */
 @font-face {
-  font-family: 'Schibsted Grotesk';
+  font-family: 'Figtree';
   font-style: normal;
   font-weight: 400 900;
   font-display: swap;
-  src: url('/fonts/schibsted-grotesk-latin-ext.ee9eeb23.woff2') format('woff2');
+  src: url('/fonts/figtree-latin-ext.bf7828e2.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 /* latin */
 @font-face {
-  font-family: 'Schibsted Grotesk';
+  font-family: 'Figtree';
   font-style: normal;
   font-weight: 400 900;
   font-display: swap;
-  src: url('/fonts/schibsted-grotesk-latin.4c8b93f4.woff2') format('woff2');
+  src: url('/fonts/figtree-latin.4ba7d3d0.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/*
- * Digits, always tabular so columns line up and changing values do not jump. This is not a
- * Google file: it is the Latin file above cut down with fonttools to 0-9, with the glyphs of
- * its `tnum` feature as the default ones. Do not use `tabular-nums` instead: in this font it
- * also widens commas, periods and colons to a full digit ("1 ,280").
- * Declared last, so it wins over the Latin face for these characters.
- */
 @font-face {
-  font-family: 'Schibsted Grotesk';
-  font-style: normal;
-  font-weight: 400 900;
-  font-display: swap;
-  src: url('/fonts/schibsted-grotesk-digits.15a12e37.woff2') format('woff2');
-  unicode-range: U+0030-0039;
-}
-
-@font-face {
-  font-family: 'Schibsted Grotesk Fallback';
+  font-family: 'Figtree Fallback';
   src: local('Arial');
-  ascent-override: 93.46%;
-  descent-override: 24.67%;
+  ascent-override: 94.32%;
+  descent-override: 24.82%;
   line-gap-override: 0%;
-  size-adjust: 104.49%;
+  size-adjust: 100.72%;
 }
 
 :root {
-  --font-schibsted-grotesk: 'Schibsted Grotesk', 'Schibsted Grotesk Fallback';
+  --font-figtree: 'Figtree', 'Figtree Fallback';
 }

@@ -123,7 +123,7 @@ beforeEach(() => {
 describe('Quick Log result on Today', () => {
   it("highlights the matched words in the user's sentence and lists each entry", async () => {
     await log()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(en.dashboard.result.title)
+    expect(screen.getByRole('heading', { level: 2, name: en.dashboard.result.title })).toBeInTheDocument()
     expect(highlighted()).toEqual(['eggs on toast', 'easy run'])
     const rows = within(panel()!).getAllByRole('button', { name: /AI estimate/ })
     expect(rows.map((row) => row.textContent)).toEqual([

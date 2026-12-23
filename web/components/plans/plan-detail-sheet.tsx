@@ -257,7 +257,7 @@ export function PlanDetailSheet({
     <Sheet open={plan != null || localPreview != null} onOpenChange={(next) => !busy && (next || mayDropChanges()) && onOpenChange(next)}>
       <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-lg">
         <SheetHeader className="border-b border-border px-5 py-4">
-          <SheetTitle className="font-display text-2xl leading-tight font-extrabold wrap-anywhere">
+          <SheetTitle className="font-display text-2xl leading-tight font-bold wrap-anywhere">
             {isPreview ? localPreview.name || t.plans.detail.reviewTitle : plan?.name || t.plans.detail.title}
           </SheetTitle>
           <SheetDescription className="text-sm">
@@ -297,7 +297,7 @@ export function PlanDetailSheet({
               {t.plans.detail.aiAdjustTrigger}
             </button>
           ) : (
-            <div className="my-4 rounded-2xl border-2 border-foreground bg-card p-3">
+            <div className="my-4 rounded-2xl border-[1.5px] border-input bg-card p-3">
               <label className="block text-sm font-bold" htmlFor="plan-ai-instruction">
                 {t.plans.detail.aiTitle}
               </label>

@@ -132,7 +132,7 @@ function ChoiceList<T extends string>({
             className="flex min-h-14 w-full items-center justify-between gap-3 border-t border-border py-2 short-phone:py-1.5 text-left transition-colors hover:bg-secondary/60"
           >
             <span>
-              <span className={cn("block text-base", selected && "font-extrabold")}>{option.label}</span>
+              <span className={cn("block text-base", selected && "font-bold")}>{option.label}</span>
               <span className="block text-sm text-muted-foreground">{option.description}</span>
             </span>
             {selected && <Check size={20} strokeWidth={3} className="shrink-0" aria-hidden />}
@@ -164,7 +164,7 @@ function NumberField({
         value={value}
         onChange={(e) => onType(cleanNumber(e.target.value, decimals))}
         placeholder={placeholder}
-        className="h-14 text-2xl font-extrabold placeholder:text-base placeholder:font-normal md:h-14 md:text-2xl"
+        className="h-14 text-2xl font-bold placeholder:text-base placeholder:font-normal md:h-14 md:text-2xl"
       />
     </Field>
   )
@@ -393,7 +393,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     // short column in the middle of the page.
     <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col px-5 pt-[env(safe-area-inset-top)] pb-[calc(1rem+env(safe-area-inset-bottom))] md:justify-center md:py-10">
       <div className="flex h-14 items-center justify-between">
-        <p className="font-display text-xl font-black">FitCore</p>
+        <p className="font-display text-xl font-bold">FitCore</p>
         <div className="flex items-center gap-4 text-sm text-muted-foreground">
           <p>{text.progress(currentStep, TOTAL_STEPS)}</p>
           {isReassess && (
@@ -410,12 +410,12 @@ export default function OnboardingForm({ userName }: { userName: string }) {
       </div>
       <div aria-hidden className="grid grid-cols-4 gap-1.5">
         {Array.from({ length: TOTAL_STEPS }, (_, i) => (
-          <span key={i} className={cn("h-1", i < currentStep ? "bg-foreground" : "bg-border")} />
+          <span key={i} className={cn("h-1.5 rounded-full", i < currentStep ? "bg-chart-1" : "bg-secondary")} />
         ))}
       </div>
 
       <div className="flex-1 py-6 short-phone:py-3 md:flex-none md:py-8">
-        <h1 className="font-display text-[2rem] leading-[1.08] font-extrabold text-balance wrap-anywhere md:text-[2.5rem]">
+        <h1 className="font-display text-[2rem] leading-[1.08] font-bold text-balance wrap-anywhere md:text-[2.5rem]">
           {heading.title}
         </h1>
         {heading.subtitle && (
@@ -487,7 +487,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                 <FeetInches
                   value={formData.height}
                   onChange={(height) => updateFormData("height", height)}
-                  className="h-14 text-2xl font-extrabold md:h-14 md:text-2xl"
+                  className="h-14 text-2xl font-bold md:h-14 md:text-2xl"
                 />
               ) : (
                 <NumberField
@@ -541,7 +541,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
             ) : suggested ? (
               <>
                 <p className="flex items-baseline gap-2">
-                  <span className="font-display text-[3.9rem] leading-none font-black">
+                  <span className="font-display text-[3.9rem] leading-none font-bold">
                     {suggested.calories.toLocaleString("en-US")}
                   </span>
                   <span className="text-lg font-semibold text-muted-foreground">
@@ -558,7 +558,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                   {(["protein", "carbs", "fat"] as const).map((key) => (
                     <div key={key}>
                       <dt className="text-sm text-muted-foreground">{text[key]}</dt>
-                      <dd className="text-xl font-extrabold">{suggested[key]} g</dd>
+                      <dd className="text-xl font-bold">{suggested[key]} g</dd>
                       {currentTargets && (
                         <dd className="text-sm text-muted-foreground">
                           {t.goals.offer.now(`${currentTargets[key]} g`)}

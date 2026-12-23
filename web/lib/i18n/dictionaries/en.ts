@@ -383,17 +383,34 @@ export const en = {
     },
     weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     todayPlan: {
+      section: 'Training',
+      noPlan: 'No plan yet',
       trainToday: "Today's workout",
       restTitle: 'Rest day',
-      restCopy: 'Recovery day — stretch, hydrate, sleep well.',
       exercisesN: (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`,
+      setsN: (n: number) => `${n} ${n === 1 ? 'set' : 'sets'}`,
+      /** Where only the first ones fit. */
+      shownOf: (shown: number, all: number) => `${shown} of ${all} exercises`,
+      setsOf: (done: number, all: number) => `${done} of ${all} sets`,
+      /** The same for one exercise, in a column of its own. */
+      setsDone: (done: number, all: number) => `${done} of ${all}`,
       viewWeek: 'View week',
-      next: 'Next',
-      today: 'Today',
       done: 'Done',
+      /** "13 sets in 52 min", or whichever is known. */
+      result: (sets: number | null, minutes: number) =>
+        [sets && `${sets} ${sets === 1 ? 'set' : 'sets'}`, minutes > 0 && `${minutes} min`]
+          .filter(Boolean)
+          .join(' in '),
+      next: (name: string, when: string) => `Next: ${name}, ${when}`,
+      when: (inDays: number, weekday: string) =>
+        inDays === 1 ? 'tomorrow' : inDays === 7 ? `next ${weekday}` : weekday,
+      nothingNext: 'No workouts in this plan',
+      lastTime: (...parts: string[]) => `Last time ${parts.join(': ')}`,
       start: 'Start',
       startLong: 'Start training',
       startBlocked: 'Finish or discard your open workout first',
+      startBlockedShort: 'Finish the open one first',
+      continue: 'Continue',
       again: 'Again',
       againLong: 'Train again',
     },
@@ -407,11 +424,23 @@ export const en = {
       title: 'Nutrition targets',
       subtitle: 'Your daily calorie and macro goals',
     },
+    /** The day's total, with the log bar under it. */
+    panel: {
+      title: 'Your day',
+      left: 'kcal left',
+      over: 'kcal over',
+      forToday: 'kcal for today',
+      eaten: 'kcal eaten',
+      goal: (kcal: string) => `Goal ${kcal}`,
+      ofGrams: (goal: string) => `of ${goal} g`,
+    },
     overview: {
       todaysMeals: "Today's meals",
-      noMeals: 'No meals yet',
+      /** The short name of the same, beside the date. */
+      meals: 'Meals',
+      logged: 'Logged today',
+      earlier: (n: number) => `${n} earlier`,
       items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`,
-      empty: 'What you log shows up here.',
       pending: 'Working it out…',
       left: (kcal: string) => `${kcal} left`,
       over: (kcal: string) => `${kcal} over`,
@@ -481,7 +510,8 @@ export const en = {
       title: 'No meals logged yet',
       description: 'Write one line in the log bar on Today.',
     },
-    macroLine: (p: number, c: number, f: number) => `P ${p}g · C ${c}g · F ${f}g`,
+    // No-break spaces, so that a narrow line never parts a letter from its number.
+    macroLine: (p: number, c: number, f: number) => `P\u00a0${p}g · C\u00a0${c}g · F\u00a0${f}g`,
     tryLater: 'Please try again later',
     deleteAria: (name: string) => `Delete ${name}`,
     editAria: (name: string) => `Edit ${name}`,

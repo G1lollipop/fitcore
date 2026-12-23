@@ -26,7 +26,7 @@ export function AuthTabs({ active }: { active: 'sign-in' | 'sign-up' }) {
   )
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-border md:h-16">
-      <span className="font-display text-xl font-black">FitCore</span>
+      <span className="font-display text-xl font-bold">FitCore</span>
       <nav className="-mb-px flex h-full gap-6">
         {link('sign-in', '/sign-in', t.auth.signIn)}
         {link('sign-up', '/sign-up', t.auth.signUp)}

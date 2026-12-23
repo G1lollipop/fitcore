@@ -17,6 +17,7 @@ const { finishTrainingSession } = vi.hoisted(() => ({
 }))
 
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
+vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn(), getWorkoutHistory: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 vi.mock('@/app/actions/training', () => ({ finishTrainingSession }))
 vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn(async () => []) }))
@@ -96,7 +97,7 @@ it('keeps an unfinished workout within reach when an adjusted plan becomes the a
   expect(await screen.findByText('Workout in progress')).toBeInTheDocument()
 
   rerender(page({ ...info!, plan: { id: 'plan-2', name: 'My plan, adjusted' } }))
-  await user.click(await screen.findByText('Workout in progress'))
+  await user.click(await screen.findByRole('button', { name: /Workout in progress/ }))
   await screen.findByRole('button', { name: 'Finish Training' })
   finishTraining()
 
@@ -113,7 +114,7 @@ it('keeps an unfinished workout within reach when an adjusted plan becomes the a
 
 describe('a minimized workout whose plan is deleted', () => {
   const sessions = () => Object.keys(localStorage).filter((key) => key.includes('session'))
-  const running = () => screen.findByText(en.training.mode.inProgress)
+  const running = () => screen.findByRole('button', { name: /^Continue: Workout in progress/ })
   const show = (shown: TodayWorkoutInfo, onRetry?: () => void) => {
     const client = new QueryClient()
     const page = (now: TodayWorkoutInfo, retry?: () => void) => (

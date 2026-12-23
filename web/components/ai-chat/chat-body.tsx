@@ -57,7 +57,7 @@ export function ChatBody({
         {!isTyping && !hasQuestion && (
           <div className={messages.length > 0 ? 'mt-6' : undefined}>
             {messages.length === 0 && (
-              <h2 className="font-display mb-5 text-[1.9rem] leading-[1.08] font-extrabold text-balance">
+              <h2 className="font-display mb-5 text-[1.9rem] leading-[1.08] font-bold text-balance">
                 {t.aiChat.welcome}
               </h2>
             )}

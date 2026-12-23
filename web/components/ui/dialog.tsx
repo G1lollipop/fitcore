@@ -46,6 +46,29 @@ function DialogOverlay({
   )
 }
 
+/**
+ * The dialog's box. Closing gives focus back to what had it when the dialog opened:
+ * Radix does so for a DialogTrigger only, and most dialogs here open from state.
+ */
+function DialogBox({
+  onCloseAutoFocus,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+  // Read while rendering: a field with autoFocus has the focus right after.
+  const [openedFrom] = React.useState(() => document.activeElement)
+  return (
+    <DialogPrimitive.Content
+      onCloseAutoFocus={(event) => {
+        onCloseAutoFocus?.(event)
+        if (event.defaultPrevented || !(openedFrom instanceof HTMLElement) || !openedFrom.isConnected) return
+        event.preventDefault()
+        openedFrom.focus({ preventScroll: true })
+      }}
+      {...props}
+    />
+  )
+}
+
 function DialogContent({
   className,
   children,
@@ -57,7 +80,7 @@ function DialogContent({
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
-      <DialogPrimitive.Content
+      <DialogBox
         data-slot="dialog-content"
         className={cn(
           'bg-popover text-popover-foreground border border-border data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-2xl p-5 duration-200 sm:p-6 sm:max-w-lg',
@@ -69,13 +92,13 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="focus-visible:ring-ring text-muted-foreground hover:bg-secondary hover:text-foreground absolute flex size-10 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2 disabled:pointer-events-none top-2 right-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="focus-visible:ring-ring text-muted-foreground hover:bg-secondary hover:text-foreground absolute flex size-11 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2 disabled:pointer-events-none top-1.5 right-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
             <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
         )}
-      </DialogPrimitive.Content>
+      </DialogBox>
     </DialogPortal>
   )
 }
@@ -112,7 +135,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('font-display text-2xl leading-tight font-extrabold', className)}
+      className={cn('font-display text-2xl leading-tight font-bold', className)}
       {...props}
     />
   )

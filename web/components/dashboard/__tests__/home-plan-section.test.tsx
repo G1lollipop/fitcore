@@ -18,6 +18,8 @@ const { deletePlan, previewWorkoutPlan, confirmWorkoutPlan, updatePlanStructure,
   toast: vi.fn(),
 }))
 
+vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn(async () => []) }))
+vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn(), getWorkoutHistory: vi.fn() }))
 vi.mock('@/app/actions/generatePlan', () => ({
   previewWorkoutPlan,
   confirmWorkoutPlan,
