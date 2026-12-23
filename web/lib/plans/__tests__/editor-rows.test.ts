@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { measured } from '@/lib/units'
+import { measured, PLANNED, textOf, typeInto, type GymUnit } from '@/lib/units'
 import {
   blankExerciseRow,
   rowEdits,
   rowsToStructure,
   starterWeekRows,
   structureToRows,
+  type ExerciseRow,
 } from '../editor-rows'
 
 describe('editor-rows', () => {
@@ -92,5 +93,25 @@ describe('editor-rows', () => {
     // A day that had none gets a blank row to start with.
     const training = rowEdits.toggleRest(start, 1)
     expect(training[1]).toMatchObject({ rest: false, exercises: [blankExerciseRow()] })
+  })
+})
+
+describe('a planned weight', () => {
+  const save = (weight: ExerciseRow['weight']) => {
+    const rows = starterWeekRows()
+    rows[0]!.exercises = [{ ...blankExerciseRow(), name: 'Squat', weight }]
+    return rowsToStructure(rows, 'null').days[0]!.exercises[0]!.weight
+  }
+
+  it('is saved exactly as stored when it was only looked at in pounds', () => {
+    const stored = measured<GymUnit>(60)
+    expect(textOf(PLANNED, stored, 'lb')).toBe('130')
+    expect(save(stored)).toBe(60)
+    expect(save(typeInto(PLANNED, stored, '130', 'lb'))).toBe(60)
+  })
+
+  it('reads 137.5 lb again after it was typed and stored', () => {
+    const kg = save(typeInto(PLANNED, measured<GymUnit>(60), '137.5', 'lb'))
+    expect(textOf(PLANNED, measured<GymUnit>(kg), 'lb')).toBe('137.5')
   })
 })

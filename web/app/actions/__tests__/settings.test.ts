@@ -25,7 +25,7 @@ vi.mock('@/lib/supabaseClient', () => ({
 }))
 
 import { calculateDailyTargets } from '@/lib/metrics/daily-targets'
-import { updateDietPlan, updateUserSettings, type UpdateSettingsInput } from '../settings'
+import { updateDietPlan, updateUnits, updateUserSettings, type UpdateSettingsInput } from '../settings'
 
 const targets = { calories: 2200, protein: 140.4, carbs: 250, fat: 70 }
 
@@ -253,5 +253,25 @@ describe('updateUserSettings', () => {
       }
       expect(mocks.update).not.toHaveBeenCalled()
     })
+  })
+})
+
+describe('updateUnits', () => {
+  it('writes the choice beside the rest and never a weight or height', async () => {
+    mocks.read.mockResolvedValue({
+      data: { height: 180, weight: 80.37, preferences: { goal: 'lose', customTargets: true } },
+      error: null,
+    })
+    expect(await updateUnits({ bodyUnits: 'imperial' })).toEqual({ success: true })
+    expect(mocks.update.mock.calls).toEqual([
+      [{ preferences: { goal: 'lose', customTargets: true, bodyUnits: 'imperial' } }, 'user-1'],
+    ])
+  })
+
+  it('refuses units it does not know', async () => {
+    for (const input of [{ bodyUnits: 'stone' }, { gymUnit: 'metric' }, null]) {
+      expect(await updateUnits(input as never)).toEqual({ success: false, error: 'VALIDATION_FAILED' })
+    }
+    expect(mocks.update).not.toHaveBeenCalled()
   })
 })

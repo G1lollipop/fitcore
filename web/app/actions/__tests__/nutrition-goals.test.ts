@@ -247,6 +247,15 @@ describe('shared default nutrition goals behavior', () => {
     warnSpy.mockRestore()
   })
 
+  it('sends the units along with the page, metric when none were chosen', async () => {
+    mocks.tables.user_settings = [{ user_id: 'user-1', preferences: { goal: 'lose' } }]
+    expect((await getDashboardData())?.units).toEqual({ body: 'metric', gym: null })
+    mocks.tables.user_settings = [
+      { user_id: 'user-1', preferences: { bodyUnits: 'imperial', gymUnit: 'kg' } },
+    ]
+    expect((await getDashboardData())?.units).toEqual({ body: 'imperial', gym: 'kg' })
+  })
+
   it('returns no day for signed-out or invalid date nutrition requests', async () => {
     mocks.userId.mockResolvedValue(null)
     expect(await getNutritionByDate('2026-07-07')).toBeNull()

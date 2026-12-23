@@ -6,13 +6,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { SettingsSheet } from '../settings-sheet'
 
-const mocks = vi.hoisted(() => ({ push: vi.fn(), update: vi.fn(), toast: vi.fn(), read: vi.fn(), refresh: vi.fn() }))
+const mocks = vi.hoisted(() => ({ push: vi.fn(), update: vi.fn(), toast: vi.fn(), read: vi.fn(), refresh: vi.fn(), units: vi.fn() }))
 vi.mock('@/lib/queries/log-changes', () => ({ useLogChanges: () => ({ handleTargetsSaved: mocks.refresh }) }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }))
 vi.mock('@/app/actions/onboarding', () => ({
   getUserSettings: mocks.read,
 }))
-vi.mock('@/app/actions/settings', () => ({ updateUserSettings: mocks.update }))
+vi.mock('@/app/actions/settings', () => ({ updateUserSettings: mocks.update, updateUnits: mocks.units }))
 vi.mock('@/app/actions/demo', () => ({ getDemoStatus: async () => ({ isGuest: false }) }))
 vi.mock('@/app/actions/auth', () => ({ signOut: vi.fn() }))
 vi.mock('@/components/layout/theme-toggle', () => ({ ThemeToggle: () => null }))
@@ -41,6 +41,7 @@ async function open() {
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.update.mockReset().mockResolvedValue({ success: true })
+  mocks.units.mockReset().mockResolvedValue({ success: true })
   mocks.read.mockReset().mockResolvedValue({
     gender: 'male',
     age: 30,
@@ -260,5 +261,97 @@ describe('The goal', () => {
     expect(offer()).not.toBeInTheDocument()
     await userEvent.selectOptions(screen.getByLabelText(text.activity), 'moderate')
     expect(offer()).toHaveTextContent('2,350 kcal')
+  })
+})
+
+describe('The units', () => {
+  const { units } = en
+  const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement
+  const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed')
+
+  it('are metric for someone who never chose, and switching writes only the choice', async () => {
+    const { tap } = await open()
+    expect([pressed(units.bodyOptions.metric), pressed('kg')]).toEqual(['true', 'true'])
+    await tap(units.bodyOptions.imperial)
+
+    expect(field(units.weightLabel)).toHaveValue(176.4)
+    expect([field(units.feet).value, field(units.inches).value]).toEqual(['5', '11'])
+    // The gym follows the body until it is chosen.
+    expect(pressed('lb')).toBe('true')
+    expect(mocks.units.mock.calls).toEqual([[{ bodyUnits: 'imperial' }]])
+    expect(mocks.update).not.toHaveBeenCalled()
+  })
+
+  it('are chosen for the gym on their own', async () => {
+    const { tap } = await open()
+    await tap('lb')
+    expect(mocks.units.mock.calls).toEqual([[{ gymUnit: 'lb' }]])
+    expect(field(text.weight)).toHaveValue(80)
+    expect(pressed(units.bodyOptions.metric)).toBe('true')
+  })
+
+  it('leave stored values exact when something else is saved in pounds', async () => {
+    mocks.read.mockResolvedValue({
+      gender: 'male', age: 30, height: 181.3, weight: 80.37, activity_level: 'moderate',
+      preferences: { bodyUnits: 'imperial' },
+    })
+    const user = userEvent.setup({ delay: null })
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <SettingsSheet open onOpenChange={vi.fn()} />
+      </QueryClientProvider>
+    )
+    await user.type(await screen.findByLabelText(text.age), '{backspace}1')
+    await user.click(screen.getByRole('button', { name: text.save }))
+    expect(mocks.update).toHaveBeenCalledWith(
+      expect.objectContaining({ age: 31, height: 181.3, weight: 80.37 })
+    )
+  })
+
+  it('keep a half-typed weight while they go back and forth', async () => {
+    const { tap } = await open()
+    await tap(units.bodyOptions.imperial)
+    const user = userEvent.setup({ delay: null })
+    await user.clear(field(units.weightLabel))
+    await user.type(field(units.weightLabel), '13')
+    await tap(units.bodyOptions.metric)
+    expect(field(text.weight)).toHaveValue(5.9)
+    await tap(units.bodyOptions.imperial)
+    expect(field(units.weightLabel)).toHaveValue(13)
+  })
+
+  it('name the limits in pounds', async () => {
+    mocks.update.mockResolvedValue({ success: false, error: 'WEIGHT_INVALID' })
+    const { tap } = await open()
+    await tap(units.bodyOptions.imperial)
+    await tap(text.save)
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(
+        expect.objectContaining({ description: units.imperialErrors.WEIGHT_INVALID })
+      )
+    )
+  })
+
+  it('go back and say so when the switch is not stored', async () => {
+    mocks.units.mockResolvedValue({ success: false, error: 'SAVE_FAILED' })
+    const { tap } = await open()
+    await tap(units.bodyOptions.imperial)
+    await waitFor(() =>
+      expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: units.switchFailed }))
+    )
+    expect(field(text.weight)).toHaveValue(80)
+  })
+
+  it('store a second switch made while the first is still being saved', async () => {
+    let answer = (_: { success: boolean }) => {}
+    mocks.units.mockReturnValueOnce(new Promise((done) => (answer = done)))
+    const { tap } = await open()
+    await tap(units.bodyOptions.imperial)
+    await tap('kg')
+    expect(mocks.units).toHaveBeenCalledTimes(1)
+    answer({ success: true })
+    await waitFor(() => expect(mocks.units).toHaveBeenLastCalledWith({ gymUnit: 'kg' }))
+    await waitFor(() => expect(pressed('kg')).toBe('true'))
+    expect(pressed(units.bodyOptions.imperial)).toBe('true')
   })
 })

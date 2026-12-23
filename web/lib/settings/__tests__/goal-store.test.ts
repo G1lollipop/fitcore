@@ -51,6 +51,11 @@ vi.mock('@/lib/supabaseClient', () => ({
   }),
 }))
 
+vi.mock('@/lib/auth/require-user', () => ({
+  authedUserId: async () => ({ ok: true, userId: 'user-1' }),
+}))
+
+import { updateDietPlan, updateUnits, updateUserSettings } from '@/app/actions/settings'
 import { preferencesColumn, writeSettings } from '../goal-store'
 
 const setGoal = () =>
@@ -125,4 +130,32 @@ it('writes nothing when the read fails', async () => {
   db.readFails = true
   expect(await setGoal()).toEqual({ success: false, error: 'SAVE_FAILED' })
   expect(db.writes).toBe(0)
+})
+
+const profile = { gender: 'male', age: 30, height: 180, weight: 80, activityLevel: 'moderate' } as const
+const targets = { calories: 1900, protein: 140, carbs: 180, fat: 60 }
+
+it.each([
+  ['the units first', () => [updateUnits({ bodyUnits: 'imperial' }), updateDietPlan(targets)]],
+  ['the targets first', () => [updateDietPlan(targets), updateUnits({ bodyUnits: 'imperial' })]],
+])('keeps the goal, typed targets and units when two saves run at once, %s', async (_order, saves) => {
+  db.row!.preferences = { goal: 'maintain', gymUnit: 'kg' }
+  expect(await Promise.all(saves())).toEqual([{ success: true }, { success: true }])
+  expect(db.row!.preferences).toEqual({
+    goal: 'maintain',
+    gymUnit: 'kg',
+    customTargets: true,
+    bodyUnits: 'imperial',
+  })
+  expect(db.row!.target_calories).toBe(1900)
+})
+
+it('keeps a goal and a unit switch saved at once', async () => {
+  db.row!.preferences = { customTargets: true }
+  const saves = [updateUserSettings({ ...profile, goal: 'gain' }), updateUnits({ gymUnit: 'lb' })]
+  expect(await Promise.all(saves)).toEqual([{ success: true }, { success: true }])
+  expect(db.row).toMatchObject({
+    weight: 80,
+    preferences: { goal: 'gain', customTargets: true, gymUnit: 'lb' },
+  })
 })
