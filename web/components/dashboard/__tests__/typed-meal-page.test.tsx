@@ -160,6 +160,29 @@ describe('three typed foods on a phone', () => {
     )
   })
 
+  it('do not cover the words of the next line', async () => {
+    let answer!: () => void
+    const real = mocks.quickLog.getMockImplementation()!
+    mocks.quickLog.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => (answer = resolve))
+      return real()
+    })
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width: 767px'),
+    }))
+    const user = userEvent.setup({ delay: null })
+    render(<App />)
+    const bar = screen.getByLabelText(en.logForm.quick.homeTitle)
+    await user.type(bar, `${SENTENCE}{Enter}bench`)
+    await act(async () => answer())
+    await waitFor(() => expect(eaten()).toBe('295 eaten'))
+    expect(page()).not.toBeInTheDocument()
+    await user.keyboard(' press')
+    expect(bar).toHaveValue('bench press')
+    await act(async () => mocks.toast.mock.lastCall![0].action.props.onClick())
+    expect(page()).toBeInTheDocument()
+  })
+
   it('change one by one, with the same words as a photo', async () => {
     const user = await log()
     await waitFor(() => expect(page()).toBeInTheDocument())

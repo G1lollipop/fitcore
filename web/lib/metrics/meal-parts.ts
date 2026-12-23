@@ -74,27 +74,68 @@ export function scalePart(part: Nutrition, amount: number): Nutrition {
   }
 }
 
+/** A food's calories, as its row shows them. */
+export const caloriesOf = (part: Nutrition, amount: number) => Math.round(part.calories * amount)
+
 /**
  * The meal's total. `whole` is how much of the meal was eaten, on top of the portion of
  * each part. Calories are the sum of the parts as shown, so the list always adds up;
- * the macros are not shown for each part, and are rounded once.
+ * the macros are not shown for each part, and are rounded once. Always whole numbers, as
+ * the database only takes those: after `fitParts` a part can have a fraction.
  */
 export function mealTotal(
   parts: readonly MealPart[],
   portions: readonly Portion[],
   whole: Portion = 1
 ): Nutrition {
+  // An entry of its own that is not changed is exactly what is stored.
+  const [only] = parts
+  if (only && parts.length === 1 && whole === 1 && (portions[0] ?? 1) === 1) return scalePart(only, 1)
   const total: Nutrition = { calories: 0, protein: 0, carbs: 0, fat: 0 }
   parts.forEach((part, i) => {
     const amount = whole * (portions[i] ?? 1)
-    total.calories += scalePart(part, amount).calories
+    total.calories += caloriesOf(part, amount)
     total.protein += part.protein * amount
     total.carbs += part.carbs * amount
     total.fat += part.fat * amount
   })
-  if (whole === 1 && portions.every((portion) => portion === 1)) return total
   const { calories, protein, carbs, fat } = total
   return { calories, protein: Math.round(protein), carbs: Math.round(carbs), fat: Math.round(fat) }
+}
+
+/**
+ * The parts for a total that was typed by hand: each keeps its share, and with the same
+ * amounts they add up to it exactly. `null` when that cannot be, for example when nothing
+ * had any calories: then only the meal as a whole is known.
+ */
+export function fitParts(
+  parts: readonly MealPart[],
+  portions: readonly Portion[],
+  whole: Portion,
+  total: Nutrition
+): MealPart[] | null {
+  const amounts = parts.map((_, i) => whole * (portions[i] ?? 1))
+  const eaten = parts.map((_, i) => i).filter((i) => amounts[i]! > 0)
+  if (eaten.length === 0) return null
+  const fitted = parts.map((part) => ({ ...part }))
+  const largest = eaten.reduce((a, b) => (parts[b]!.calories > parts[a]!.calories ? b : a))
+  for (const field of NUTRITION_FIELDS) {
+    const before = eaten.reduce((sum, i) => sum + parts[i]![field] * amounts[i]!, 0)
+    const factor = before > 0 ? total[field] / before : 0
+    // What is left out keeps up with the rest, for when it is put back.
+    fitted.forEach((part, i) => {
+      if (amounts[i] === 0 && before > 0) part[field] = Math.round(part[field] * factor)
+    })
+    const shares = eaten.map((i) => Math.round(parts[i]![field] * amounts[i]! * factor))
+    const gap = total[field] - shares.reduce((sum, share) => sum + share, 0)
+    eaten.forEach((i, n) => {
+      const share = shares[n]! + (i === largest ? gap : 0)
+      fitted[i]![field] = share / amounts[i]!
+    })
+    if (fitted[largest]![field] < 0) return null
+  }
+  const sum = mealTotal(fitted, portions, whole)
+  return NUTRITION_FIELDS.every((field) => sum[field] === total[field]) ? fitted : null
 }
 
 /** Words that say how a food was made, where it is from or which meal it is, not which food. */

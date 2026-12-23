@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from 'react'
 
 /** The text that was in the log bar when the camera was tapped. */
@@ -20,12 +21,14 @@ export interface NoteSource {
   putBack: (focus?: boolean) => boolean
 }
 
-/** A photo that is being read, or that failed and waits for the user. */
+/** A photo that is being read, or that waits for the user. */
 export interface PhotoInProgress {
   previewUrl: string
   note: string
   /** Set once it failed. */
   failed?: { title: string; reason?: string; retry?: () => void; dismiss: () => void }
+  /** Set once it is read, but the user has to look at it before it is saved. */
+  unsure?: { name: string; check: () => void }
 }
 
 type Opener = (note?: NoteSource) => void
@@ -46,6 +49,8 @@ interface MealPhotoContextValue {
   /** Meal pages that want to be on screen, in turn. See `useMealTurn`. */
   turns: readonly string[]
   setTurn: (id: string, wants: boolean) => void
+  /** The field of the log bar on Today. */
+  barRef: RefObject<HTMLTextAreaElement | null>
 }
 
 const MealPhotoContext = createContext<MealPhotoContextValue | null>(null)
@@ -93,6 +98,8 @@ export function MealPhotoProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
+  const barRef = useRef<HTMLTextAreaElement>(null)
+
   const value = useMemo(
     () => ({
       openPicker,
@@ -103,6 +110,7 @@ export function MealPhotoProvider({ children }: { children: ReactNode }) {
       setInProgress,
       turns,
       setTurn,
+      barRef,
     }),
     [openPicker, registerOpener, setNoteInUse, notes, photos, setInProgress, turns, setTurn]
   )

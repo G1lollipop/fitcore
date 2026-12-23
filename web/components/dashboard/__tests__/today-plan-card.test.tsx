@@ -96,6 +96,8 @@ describe('training on Today', () => {
     await userEvent.keyboard('{Escape}')
     await userEvent.click(block.getByRole('button', { name: /^Start/ }))
     expect(await screen.findByText('training')).toBeInTheDocument()
+    // Tells a meal page that it may not open now.
+    expect(document.querySelector('[data-covers-today]')).toBeInTheDocument()
   })
 
   it('says when it was last done, from the week that Record has loaded', () => {

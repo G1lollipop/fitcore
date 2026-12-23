@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { mealName, mealTotal, readMealParts, type MealPart, type Portion } from '../meal-parts'
+import { NUTRITION_FIELDS } from '@/lib/validation/nutrition-check'
+import {
+  caloriesOf, fitParts, mealName, mealTotal, PORTIONS, readMealParts, type MealPart, type Portion,
+} from '../meal-parts'
 
 const chicken: MealPart = { name: 'Chicken', calories: 285, protein: 43, carbs: 1, fat: 11 }
 const rice: MealPart = { name: 'Rice', calories: 235, protein: 5, carbs: 51, fat: 1 }
@@ -103,5 +106,77 @@ describe('correcting a meal by its parts', () => {
     ['Grilled salmon plate', [part('Grilled salmon', 300), part('Grilled tomatoes', 30)], 'Grilled tomatoes', 'Grilled salmon plate'],
   ])('still names "%s" rightly with a food left out', (original, foods, gone, name) => {
     expect(without(original, foods, gone)).toBe(name)
+  })
+})
+
+describe('a total typed by hand', () => {
+  const foods: MealPart[] = [
+    { name: 'Egg', calories: 90, protein: 7, carbs: 1, fat: 7 },
+    { name: 'Bacon', calories: 180, protein: 12, carbs: 0, fat: 14 },
+    { name: 'Toast', calories: 110, protein: 4, carbs: 20, fat: 1 },
+  ]
+  it.each<[string, Portion[], Portion]>([
+    ['all of it', [1, 1, 1], 1],
+    ['half', [1, 1, 1], 0.5],
+    ['a food left out and others changed', [0, 0.75, 2], 0.25],
+  ])('is shared out among the foods exactly: %s', (_, portions, whole) => {
+    for (const calories of [1, 37, 333, 900, 1201.5]) {
+      const total = { calories, protein: 31, carbs: 47, fat: 13 }
+      const fitted = fitParts(foods, portions, whole, total)
+      // Or not at all. Never something near it.
+      if (fitted) expect(mealTotal(fitted, portions, whole)).toEqual(total)
+      if (calories >= 37 && Number.isInteger(calories)) expect(fitted).not.toBeNull()
+    }
+  })
+  it('keeps the shares', () => {
+    const total = { calories: 760, protein: 23, carbs: 21, fat: 22 }
+    expect(fitParts(foods, [1, 1, 1], 1, total)!.map((part) => part.calories)).toEqual([180, 360, 220])
+  })
+  it('gives whole numbers that add up at every amount afterwards, also when typed again', () => {
+    // The same "random" meals every time.
+    let seed = 7
+    const upTo = (max: number) => {
+      seed = (seed * 48271) % 2147483647
+      return seed % (max + 1)
+    }
+    const any = (): Portion => PORTIONS[upTo(PORTIONS.length - 1)]!
+    const wrong: unknown[] = []
+    let fits = 0
+    for (let n = 0; n < 1500; n++) {
+      let parts: MealPart[] = Array.from({ length: 2 + upTo(10) }, (_, i) => ({
+        name: `Food ${i}`, calories: upTo(500), protein: upTo(40), carbs: upTo(60), fat: upTo(30),
+      }))
+      const check = (portions: Portion[], whole: Portion) => {
+        const sum = mealTotal(parts, portions, whole)
+        const shown = parts.map((part, i) => caloriesOf(part, whole * portions[i]!))
+        const right =
+          NUTRITION_FIELDS.every((field) => Number.isInteger(sum[field]) && sum[field] >= 0) &&
+          shown.every((calories) => Number.isInteger(calories) && calories >= 0) &&
+          shown.reduce((a, b) => a + b, 0) === sum.calories
+        if (!right) wrong.push({ n, portions, whole, sum, shown })
+      }
+      for (let typed = 0; typed < 3; typed++) {
+        const portions = parts.map((): Portion => (upTo(5) === 0 ? 0 : any()))
+        const whole = any()
+        const total = { calories: upTo(2500), protein: upTo(150), carbs: upTo(250), fat: upTo(120) }
+        const fitted = fitParts(parts, portions, whole, total)
+        if (!fitted) continue
+        fits++
+        parts = fitted
+        expect(mealTotal(parts, portions, whole)).toEqual(total)
+        check(portions, whole)
+        for (const later of PORTIONS) {
+          check(parts.map(() => 1), later)
+          check(portions, later)
+          check(parts.map((): Portion => (upTo(5) === 0 ? 0 : any())), later)
+        }
+      }
+    }
+    expect(wrong.slice(0, 2)).toEqual([])
+    expect(fits).toBeGreaterThan(3000)
+  })
+  it('is only known as a whole when no food had any', () => {
+    const none = foods.map((food) => ({ ...food, calories: 0, protein: 0, carbs: 0, fat: 0 }))
+    expect(fitParts(none, [0, 0, 0], 1, foods[0]!)).toBeNull()
   })
 })

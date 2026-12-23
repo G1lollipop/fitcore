@@ -6,9 +6,16 @@ import type { DashboardData, DietLogItem } from '@/app/actions/types'
 import { updateDietLog } from '@/app/actions/updateDietLog'
 import { useToast } from '@/hooks/use-toast'
 import { trackLoggingEvent } from '@/lib/analytics/logging-events'
+import { ActionError } from '@/lib/errors'
 import { tError } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/provider'
-import { mealName, mealTotal, type MealPart, type Portion } from '@/lib/metrics/meal-parts'
+import {
+  fitParts,
+  mealName,
+  mealTotal,
+  type MealPart,
+  type Portion,
+} from '@/lib/metrics/meal-parts'
 import { DASHBOARD_KEY, useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
 import { toLocalDateStr } from '@/lib/utils/date'
@@ -124,11 +131,14 @@ export function useMealParts(
     setAmounts(stored.amounts)
     setTotals([totalOf(parts, stored.amounts)])
   } else if (log && !busy && !current) {
-    // Numbers typed by hand are of the entry as a whole, and it is measured from them.
-    const edited = wholeMeal(log)
+    // Numbers typed by hand are of the entry as a whole, and it is measured from them. The
+    // foods of a photo stay, each with its share.
+    const fitted = parts.length > 1 ? fitParts(parts, amounts.portions, amounts.whole, log) : null
+    const edited = fitted ? { ...meal, parts: fitted } : wholeMeal(log)
+    const next = fitted ? amounts : allOf(edited.parts)
     setMeal(edited)
-    setAmounts(allOf(edited.parts))
-    setTotals([mealTotal(edited.parts, [])])
+    setAmounts(next)
+    setTotals([totalOf(edited.parts, next)])
     setUnconfirmed([])
   }
   const wanted = useRef<Version | null>(null)
@@ -154,7 +164,11 @@ export function useMealParts(
         setAmounts(saved.amounts)
         setUnconfirmed((old) => [...old, target])
         const title = t.dashboard.photoResult.saveFailed
-        const description = res ? tError(t, res.error) : t.dashboard.photoResult.saveFailedDesc
+        // The plain refusal says no more than the title.
+        const description =
+          res && res.error !== ActionError.DB_UPDATE_FAILED
+            ? tError(t, res.error)
+            : t.dashboard.photoResult.saveFailedDesc
         if (onFailed) onFailed(title, description)
         else toast({ variant: 'destructive', title, description })
         setBusy(false)
