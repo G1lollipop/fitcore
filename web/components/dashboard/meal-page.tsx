@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, Loader2, XIcon } from 'lucide-react'
 import type { ParsedMealPhoto } from '@/app/actions/parseFoodFromPhoto'
 import type { DietLogItem } from '@/app/actions/types'
@@ -30,6 +30,7 @@ import { cn } from '@/lib/utils'
 import { holdTaps } from '@/lib/utils/hold-taps'
 import { addDays, formatDayLabel, minutesOfDay } from '@/lib/utils/date'
 import { pastDayHint } from '@/lib/utils/past-day'
+import { saysHowMuch } from '@/lib/utils/said-amount'
 
 const kcal = (value: number) => Math.round(value).toLocaleString('en-US')
 
@@ -432,6 +433,10 @@ export function PhotoMealPage({
   /** Where the box for a correction is open: at a food's row, or for the meal. */
   const [telling, setTelling] = useState<number | 'meal' | null>(null)
   const [asked, setAsked] = useState(false)
+  /** Words typed for the AI and not sent: the main button sends them, or they would be lost. */
+  const [unsent, setUnsent] = useState(false)
+  const [storing, setStoring] = useState(false)
+  const tellId = useId()
   /** Closing would throw the meal away: the footer asks. */
   const [asking, setAsking] = useState(false)
   /** The photo's note, until the user says it was about something else. */
@@ -477,13 +482,22 @@ export function PhotoMealPage({
 
   const tellAi = (about?: string) => (
     <TellAi
+      id={tellId}
       photo={photo}
+      note={note}
       about={about}
       parts={parts}
       onAsking={setAsked}
-      onAnswer={async (parsed) => {
+      onUnsent={setUnsent}
+      storing={storing}
+      onAnswer={async (parsed, words) => {
         setFailed(undefined)
-        const kept = await meal.replace({ foodName: parsed.food_name, parts: parsed.parts })
+        setStoring(true)
+        const kept = await meal.replace(
+          { foodName: parsed.food_name, parts: parsed.parts },
+          saysHowMuch(words) && telling !== null ? telling : undefined
+        )
+        setStoring(false)
         if (kept) onReread(parsed)
         return kept
       }}
@@ -501,7 +515,7 @@ export function PhotoMealPage({
       id={log.id}
       open={open}
       onClose={close}
-      onEscape={telling === null ? undefined : () => setTelling(null)}
+      onEscape={telling === null ? undefined : () => !storing && setTelling(null)}
       action={
         stored &&
         (marked || undoable) && (
@@ -546,13 +560,23 @@ export function PhotoMealPage({
                 {error}
               </p>
             )}
-            <MainButton
-              label={draft ? text.save : text.done}
-              calories={log.calories}
-              busy={draft?.saving}
-              disabled={busy}
-              onClick={onDone}
-            />
+            {unsent && !busy ? (
+              <Button
+                type="submit"
+                form={tellId}
+                className="h-14 w-full text-lg font-bold md:h-14"
+              >
+                {text.tell.sendWords}
+              </Button>
+            ) : (
+              <MainButton
+                label={draft ? text.save : text.done}
+                calories={log.calories}
+                busy={draft?.saving}
+                disabled={busy}
+                onClick={onDone}
+              />
+            )}
           </>
         )
       }

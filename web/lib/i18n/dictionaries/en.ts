@@ -234,6 +234,8 @@ export const en = {
       asking: 'Asking the AI…',
       updated: 'New AI estimate. Check it, then save.',
     },
+    /** For an entry that is stored already: only its new numbers are missing. */
+    aiBusy: 'AI is busy right now. Try again in a moment.',
     cameraHint: 'The camera reads meals and nutrition labels.',
   },
 
@@ -526,7 +528,11 @@ export const en = {
         placeholder: 'e.g. tomato soup with bread',
         placeholderPart: 'e.g. turkey',
         send: 'Send',
+        /** The main button, while there are words that were not sent. */
+        sendWords: 'Send to the AI',
         asking: 'Reading it again…',
+        /** The answer is there and is being stored: too late to cancel. */
+        saving: 'Saving…',
         unusable: 'The new numbers do not add up.',
         unchanged: 'Your meal is unchanged.',
       },

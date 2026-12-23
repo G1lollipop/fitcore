@@ -6,21 +6,30 @@ import { parseFoodFromPhoto, type ParsedMealPhoto } from '@/app/actions/parseFoo
 import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { ActionError } from '@/lib/errors'
 import { tError } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/provider'
 import type { MealPart } from '@/lib/metrics/meal-parts'
 import { settle } from '@/lib/utils/settle'
 
 interface TellAiProps {
+  /** The form's id, for a main button outside it that sends the words. */
+  id: string
   photo: PhotoResult
+  /** What the user wrote about the meal with the photo, unless it was not about it. */
+  note: string
   /** The food that is wrong. Without it the text is about the whole meal. */
   about?: string
   /** The foods as they are now: the ones that are right should keep their numbers. */
   parts: readonly MealPart[]
   /** While the AI is asked, nothing else may change the meal. */
   onAsking: (asking: boolean) => void
-  /** The meal as the AI sees it now. Answers false if it could not be saved. */
-  onAnswer: (parsed: ParsedMealPhoto) => Promise<boolean>
+  /** Whether there are words the AI has not been asked about. */
+  onUnsent: (unsent: boolean) => void
+  /** The meal as the AI sees it now, and the words. Answers false if it could not be saved. */
+  onAnswer: (parsed: ParsedMealPhoto, words: string) => Promise<boolean>
+  /** The answer is being stored: too late to cancel. */
+  storing: boolean
   onClose: () => void
 }
 
@@ -29,7 +38,18 @@ interface TellAiProps {
  * is. Until there is a usable answer the meal stays as it was, and closing this drops one
  * that is still on its way.
  */
-export function TellAi({ photo, about, parts, onAsking, onAnswer, onClose }: TellAiProps) {
+export function TellAi({
+  id,
+  photo,
+  note,
+  about,
+  parts,
+  onAsking,
+  onUnsent,
+  onAnswer,
+  storing,
+  onClose,
+}: TellAiProps) {
   const t = useT()
   const text = t.dashboard.mealPage.tell
   const [words, setWords] = useState('')
@@ -43,9 +63,10 @@ export function TellAi({ photo, about, parts, onAsking, onAnswer, onClose }: Tel
   const page = useRef<{
     onAnswer: TellAiProps['onAnswer']
     onAsking: TellAiProps['onAsking']
+    onUnsent: TellAiProps['onUnsent']
   } | null>(null)
   useEffect(() => {
-    page.current = { onAnswer, onAsking }
+    page.current = { onAnswer, onAsking, onUnsent }
   })
   // In a food's row it can open under the main button.
   const form = useRef<HTMLFormElement>(null)
@@ -56,6 +77,7 @@ export function TellAi({ photo, about, parts, onAsking, onAnswer, onClose }: Tel
   useEffect(
     () => () => {
       page.current?.onAsking(false)
+      page.current?.onUnsent(false)
       page.current = null
     },
     []
@@ -71,24 +93,32 @@ export function TellAi({ photo, about, parts, onAsking, onAnswer, onClose }: Tel
     if (!said || asking || !photo.sent) return
     setFailed(undefined)
     busy(true)
+    // Also after a failure: the user has seen it, and can be done without the AI.
+    onUnsent(false)
     let parsed = unsaved?.words === said ? unsaved.parsed : undefined
     if (!parsed) {
       const fd = new FormData()
       fd.append('photo', photo.sent, 'meal.jpg')
-      if (photo.caption) fd.append('caption', photo.caption)
+      if (note) fd.append('caption', note)
       fd.append('correction', said)
       if (about) fd.append('about', about)
       fd.append('first', JSON.stringify(parts))
       const result = await settle(parseFoodFromPhoto(fd))
       if (!page.current) return
       if (!result.success || !result.data || result.data.problems.length > 0) {
-        setFailed(result.success ? text.unusable : tError(t, result.error))
+        setFailed(
+          result.success
+            ? text.unusable
+            : result.error === ActionError.AI_UNAVAILABLE
+              ? t.amounts.aiBusy
+              : tError(t, result.error)
+        )
         busy(false)
         return
       }
       parsed = result.data
     }
-    const saved = await page.current?.onAnswer(parsed)
+    const saved = await page.current?.onAnswer(parsed, said)
     if (!page.current) return
     busy(false)
     if (saved) onClose()
@@ -97,6 +127,7 @@ export function TellAi({ photo, about, parts, onAsking, onAnswer, onClose }: Tel
 
   return (
     <form
+      id={id}
       ref={form}
       className="w-full space-y-2 pb-3"
       onSubmit={(e) => {
@@ -111,7 +142,10 @@ export function TellAi({ photo, about, parts, onAsking, onAnswer, onClose }: Tel
         <Input
           autoFocus
           value={words}
-          onChange={(e) => setWords(e.target.value)}
+          onChange={(e) => {
+            setWords(e.target.value)
+            onUnsent(!!e.target.value.trim())
+          }}
           maxLength={300}
           // Not `disabled`, which would take the keyboard away from here.
           readOnly={asking}
@@ -132,10 +166,16 @@ export function TellAi({ photo, about, parts, onAsking, onAnswer, onClose }: Tel
         <Button type="submit" className="h-11 px-5 md:h-11" disabled={!said || asking}>
           {asking && <Loader2 className="animate-spin" aria-hidden />}
           <span aria-live="polite">
-            {asking ? text.asking : failed || unsaved ? t.common.tryAgain : text.send}
+            {storing ? text.saving : asking ? text.asking : failed || unsaved ? t.common.tryAgain : text.send}
           </span>
         </Button>
-        <Button type="button" variant="ghost" className="h-11 px-4 md:h-11" onClick={onClose}>
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-11 px-4 md:h-11"
+          disabled={storing}
+          onClick={onClose}
+        >
           {t.common.cancel}
         </Button>
       </div>

@@ -125,7 +125,8 @@ function dashboard(): DashboardData {
 // The meal page is the dialog with the main button at its end.
 const mainButton = () =>
   [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((button) =>
-    /^(Done|Save) /.test(button.textContent!)
+    // The last one is there while words for the AI were not sent.
+    /^((Done|Save) |Send to the AI)/.test(button.textContent!)
   )
 const panel = () => mainButton()?.closest<HTMLElement>('[role="dialog"]') ?? null
 const findPanel = () =>
@@ -1184,7 +1185,7 @@ describe('telling the AI what it really is', () => {
   })
 
   it.each([
-    ['fails', { success: false, error: 'AI_UNAVAILABLE' }, en.errors.AI_UNAVAILABLE!],
+    ['fails', { success: false, error: 'AI_UNAVAILABLE' }, en.amounts.aiBusy],
     [
       'gives numbers nobody can believe',
       { success: true, data: { ...parsed, ...soup, problems: ['mismatch'] } },
@@ -1262,5 +1263,164 @@ describe('telling the AI what it really is', () => {
     await waitFor(() => expect(db.foods).toHaveLength(1))
     expect(db.foods[0]).toMatchObject({ id: 'photo-1', food_name: 'Tomato soup with bread', calories: 270 })
     expect(mocks.updateDietLog).not.toHaveBeenCalled()
+  })
+
+  it('does not send a note that was not about this meal', async () => {
+    const user = await logPhoto({}, 'half the rice')
+    await findPanel()
+    await user.click(button(text.notAboutAria))
+    answer()
+    await say(user)
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(270))
+    expect(sent()).toEqual([null, 'tomato soup with bread', null])
+  })
+
+  it('sends typed words with the main button too, and is done after that', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    answer()
+    await user.click(button(tell.open))
+    expect(mainButton()).toHaveTextContent('Done 520 kcal')
+    await user.type(inPanel().getByLabelText(tell.whatIsIt), 'tomato soup')
+    await user.click(button(tell.sendWords))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(270))
+    expect(sent()[1]).toBe('tomato soup')
+    await waitFor(() => expect(mainButton()).toHaveTextContent('Done 270 kcal'))
+    await done(user)
+    expect(panel()).toBeNull()
+  })
+
+  it('does not hold the user back when the AI fails, or the words are taken back', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    await user.click(button(tell.open))
+    await user.type(inPanel().getByLabelText(tell.whatIsIt), 'x')
+    expect(button(tell.sendWords)).toBeInTheDocument()
+    await user.clear(inPanel().getByLabelText(tell.whatIsIt))
+    expect(mainButton()).toHaveTextContent('Done')
+    await user.type(inPanel().getByLabelText(tell.whatIsIt), 'soup')
+    await user.click(button(en.common.cancel))
+    expect(mainButton()).toHaveTextContent('Done')
+
+    mocks.parseFoodFromPhoto.mockResolvedValue({ success: false, error: 'AI_UNAVAILABLE' })
+    await say(user)
+    // The meal is stored, so this must not say that nothing was.
+    await waitFor(() =>
+      expect(inPanel().getByRole('alert')).toHaveTextContent(
+        new RegExp(`^${en.amounts.aiBusy} ${tell.unchanged}$`)
+      )
+    )
+    await done(user)
+    expect(panel()).toBeNull()
+    expect(db.foods).toMatchObject([{ calories: 520 }])
+  })
+
+  it.each([
+    ['only the name', undefined],
+    ['the name and the calories', '600'],
+  ])('keeps a name the user typed: %s', async (_, calories) => {
+    const user = await logPhoto()
+    await findPanel()
+    await editNumbers(user)
+    const name = await screen.findByLabelText(en.logForm.edit.foodName)
+    await user.clear(name)
+    await user.type(name, 'Brunch with Sam')
+    if (calories) {
+      await user.clear(screen.getByLabelText(en.logForm.edit.calories))
+      await user.type(screen.getByLabelText(en.logForm.edit.calories), calories)
+    }
+    await user.click(screen.getByRole('button', { name: en.logForm.edit.save }))
+    await waitFor(() => expect(db.foods[0]!.food_name).toBe('Brunch with Sam'))
+    answer()
+    await say(user)
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(270))
+    expect(db.foods[0]!.food_name).toBe('Brunch with Sam')
+    expect(inPanel().getByRole('heading', { level: 2 })).toHaveTextContent('Brunch with Sam')
+  })
+
+  it('keeps a typed name of a dish that is one food', async () => {
+    const user = await logPhoto({ parts: [{ name: 'Chicken and rice', calories: 520, protein: 48, carbs: 52, fat: 12 }] })
+    await findPanel()
+    for (const [field, value] of [['foodName', 'Brunch with Sam'], ['calories', '600']] as const) {
+      await editNumbers(user)
+      await editTo(user, en.logForm.edit[field], value)
+      await waitFor(() => expect(String(db.foods[0]![field === 'foodName' ? 'food_name' : field])).toBe(value))
+    }
+    answer()
+    await say(user)
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(270))
+    expect(db.foods[0]!.food_name).toBe('Brunch with Sam')
+  })
+
+  it('does not count an amount twice that is chosen and then said', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    await user.click(amount(0.5, 'Chicken and rice'))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(261))
+    answer({ calories: 260, protein: 24, carbs: 26, fat: 6, parts: [{ name: 'Chicken and rice', calories: 260, protein: 24, carbs: 26, fat: 6 }] })
+    await say(user, 'I only ate half')
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(260))
+    expect(amount(1, 'Chicken and rice')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('does not count the amount of one food twice either, and leaves the others', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    await user.click(row('Chicken'))
+    await user.click(amount(0.5, 'Chicken'))
+    await user.click(row('Rice'))
+    await user.click(portion(0.5))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(261))
+    answer({ calories: 353, protein: 45, carbs: 27, fat: 12, parts: [
+      parsed.parts[0]!, { name: 'Rice', calories: 68, protein: 2, carbs: 26, fat: 1 },
+    ] })
+    await user.click(button(tell.notThis('Rice')))
+    await user.type(inPanel().getByLabelText(tell.whatIsPart('Rice')), 'I only had a quarter of it{Enter}')
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(143 + 68))
+  })
+
+  it('keeps the chosen amount when only the food was wrong', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    await user.click(amount(0.5, 'Chicken and rice'))
+    answer()
+    await say(user, 'soup with half an egg')
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(135))
+  })
+
+  it('keeps the amounts of two foods with the same name apart', async () => {
+    const food = (name: string, calories: number) => ({ name, calories, protein: 0, carbs: 0, fat: 0 })
+    const all = { calories: 400, protein: 0, carbs: 0, fat: 0 }
+    const user = await logPhoto({ ...all, parts: [food('Kimchi', 100), food('Kimchi', 60), food('Pork', 240)] })
+    await findPanel()
+    await user.click(inPanel().getAllByRole('button', { name: text.removeAria('Kimchi') })[1]!)
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(340))
+    answer({ ...all, parts: [food('Kimchi', 100), food('Kimchi', 60), food('Tofu', 240)] })
+    await say(user, 'tofu, not pork')
+    await waitFor(() => expect(inPanel().getByRole('button', { name: /^Tofu/ })).toBeInTheDocument())
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(340))
+    // The first one is something else: the second is still the one left out.
+    answer({ ...all, parts: [food('Radish', 100), food('Kimchi', 60), food('Tofu', 240)] })
+    await say(user, 'the first is radish')
+    await waitFor(() => expect(inPanel().getByRole('button', { name: /^Radish/ })).toBeInTheDocument())
+    expect(db.foods[0]!.calories).toBe(340)
+  })
+
+  it('offers no Cancel once the answer is being stored', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    answer()
+    const read = hold(mocks.parseFoodFromPhoto)
+    const store = hold(mocks.updateDietLog)
+    await say(user)
+    expect(button(en.common.cancel)).toBeEnabled()
+    await read()
+    expect(button(tell.saving)).toBeDisabled()
+    expect(button(en.common.cancel)).toBeDisabled()
+    await user.keyboard('{Escape}')
+    expect(inPanel().getByLabelText(tell.whatIsIt)).toBeInTheDocument()
+    await store()
+    await waitFor(() => expect(inPanel().queryByLabelText(tell.whatIsIt)).toBeNull())
+    expect(db.foods).toMatchObject([{ calories: 270 }])
   })
 })

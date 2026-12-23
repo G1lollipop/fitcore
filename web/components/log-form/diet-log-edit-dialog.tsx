@@ -132,6 +132,7 @@ export function DietLogEditDialog({
   useEffect(() => {
     editStartedAtRef.current = isOpen ? performance.now() : null
     draftRef.current = { id: null, unanswered: false }
+    estimateFor.current++
   }, [isOpen, log?.id])
 
   // Sync form state on the closed→open transition — React's "adjust state
@@ -185,7 +186,10 @@ export function DietLogEditDialog({
     const result = await settle(estimateFood(food_name))
     if (estimateFor.current !== asked) return
     if (!result.success) {
-      setEstimate({ error: tError(t, result.error) })
+      setEstimate({
+        error:
+          result.error === ActionError.AI_UNAVAILABLE ? t.amounts.aiBusy : tError(t, result.error),
+      })
       return
     }
     setNumbersOf({ food_name, ...result.data })
@@ -207,6 +211,8 @@ export function DietLogEditDialog({
   const handleSave = async () => {
     if (!fields || when.problem) return
     estimateFor.current++
+    // Its answer is dropped, so if the save fails it can be asked for again.
+    if (estimate === 'asking') setEstimate(null)
     if (isCreate) {
       if (!fields.food_name.trim()) return
       setSaving(true)

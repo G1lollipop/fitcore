@@ -97,4 +97,45 @@ describe('a food whose name was changed', () => {
     expect(calories()).toBe('650')
     expect(ask()).not.toBeNull()
   })
+
+  it('drops an answer that comes when another food is open after Delete', async () => {
+    let answer!: (value: unknown) => void
+    mocks.estimateFood.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    const user = userEvent.setup({ delay: null })
+    const form = (food: typeof log | null) => (
+      <DietLogEditDialog log={food} startByHand onClose={vi.fn()} onDelete={vi.fn()} />
+    )
+    const { rerender } = render(form(null))
+    rerender(form(log))
+    await user.type(name(), ' soup')
+    await user.click(ask()!)
+    await user.click(screen.getByRole('button', { name: en.deleteEntry.deleteFood }))
+    rerender(form(null))
+    rerender(form({ ...log, id: 'f2', food_name: 'Banana', calories: 95 }))
+    await act(async () => answer({ success: true, data: soup }))
+    expect(calories()).toBe('95')
+    expect(screen.queryByText(text.updated)).toBeNull()
+  })
+
+  it('can be asked again when Save came first and failed', async () => {
+    let answer!: (value: unknown) => void
+    mocks.estimateFood.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    mocks.updateDietLog.mockResolvedValue({ success: false, error: 'DB_UPDATE_FAILED' })
+    const user = await rename('Tomato soup')
+    await user.click(ask()!)
+    await user.click(save())
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalled())
+    await act(async () => answer({ success: true, data: soup }))
+    expect(calories()).toBe('650')
+    expect(screen.queryByText(text.asking)).toBeNull()
+    await user.click(ask()!)
+    await waitFor(() => expect(calories()).toBe('180'))
+  })
+
+  it('does not say that nothing was saved when the AI is busy: the entry is', async () => {
+    mocks.estimateFood.mockResolvedValueOnce({ success: false, error: 'AI_UNAVAILABLE' })
+    const user = await rename('Tomato soup')
+    await user.click(ask()!)
+    expect(await screen.findByRole('alert')).toHaveTextContent(en.amounts.aiBusy)
+  })
 })

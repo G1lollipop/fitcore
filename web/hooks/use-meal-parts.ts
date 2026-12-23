@@ -77,11 +77,29 @@ const allOf = (parts: MealPart[]): Amounts => ({ whole: 1, portions: parts.map((
 const totalOf = (parts: MealPart[], { whole, portions }: Amounts) =>
   mealTotal(parts, portions, whole)
 
-/** The amounts for a meal that was read again: a food with the same name keeps its own. */
+/**
+ * The amounts for a meal that was read again: a food with the same name keeps its own. Of
+ * several with one name it is the one with the same calories, or else in the same place.
+ */
 function carryOver(from: MealPart[], { whole, portions }: Amounts, to: MealPart[]): Amounts {
   const key = ({ name }: MealPart) => name.trim().toLowerCase()
-  const known = new Map(from.map((part, i) => [key(part), portions[i] ?? 1]))
-  const next = to.map((part) => known.get(key(part)) ?? 1)
+  const free = new Set(from.keys())
+  const found = new Map<number, number>()
+  const same: ((a: MealPart, b: MealPart, i: number, j: number) => boolean)[] = [
+    (a, b) => a.calories === b.calories,
+    (_, __, i, j) => i === j,
+    () => true,
+  ]
+  for (const matches of same) {
+    to.forEach((part, i) => {
+      if (found.has(i)) return
+      const j = [...free].find((j) => key(from[j]!) === key(part) && matches(part, from[j]!, i, j))
+      if (j === undefined) return
+      found.set(i, j)
+      free.delete(j)
+    })
+  }
+  const next = to.map((_, i): Portion => (found.has(i) ? (portions[found.get(i)!] ?? 1) : 1))
   return { whole, portions: next.some((portion) => portion !== 0) ? next : to.map(() => 1) }
 }
 
@@ -147,7 +165,11 @@ export function useMealParts(
     // foods of a photo stay, each with its share.
     const read = meal.read ?? parts
     const fitted = parts.length > 1 ? fitParts(read, amounts.portions, amounts.whole, log) : null
-    const edited = fitted ? { ...meal, parts: fitted, read } : wholeMeal(log)
+    // The AI's name stays known beside a typed one, so that a correction keeps what was typed.
+    const typedName = log.food_name !== mealName(meal.foodName, parts, amounts.portions)
+    const edited = fitted
+      ? { ...meal, parts: fitted, read }
+      : { ...wholeMeal(log), foodName: typedName ? meal.foodName : log.food_name }
     const next = fitted ? amounts : allOf(edited.parts)
     setMeal(edited)
     setAmounts(next)
@@ -223,7 +245,7 @@ export function useMealParts(
       ...totalOf(of.parts, next),
       // Follows the parts, unless the user has given the meal a name.
       food_name:
-        of !== meal || now.food_name === mealName(meal.foodName, parts, amounts.portions)
+        now.food_name === mealName(meal.foodName, parts, amounts.portions)
           ? mealName(of.foodName, of.parts, next.portions)
           : now.food_name,
     }
@@ -263,7 +285,17 @@ export function useMealParts(
         void change({ whole, portions: portions.map((old, i) => (i === index ? next : old)) })
       }
     },
-    /** The AI read the photo again. False if the new values could not be stored. */
-    replace: (next: Meal) => change(carryOver(parts, amounts, next.parts), next),
+    /**
+     * The AI read the photo again. `eaten`: the user said how much of the meal, or of that
+     * part of it, was eaten. The new numbers hold that already, so an amount chosen before
+     * does not count again. False if the new values could not be stored.
+     */
+    replace: (next: Meal, eaten?: 'meal' | number) => {
+      const before: Amounts = {
+        whole: eaten === 'meal' ? 1 : whole,
+        portions: portions.map((old, i) => (i === eaten && old !== 0 ? 1 : old)),
+      }
+      return change(carryOver(parts, before, next.parts), next)
+    },
   }
 }
