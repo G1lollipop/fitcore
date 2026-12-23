@@ -108,6 +108,58 @@ it('sends the same revision for a repeat, and a newer one for other numbers', as
   expect(onSaved).toHaveBeenCalledTimes(1)
 })
 
+it('can put a value back after a lost answer, and asks before it is left', async () => {
+  const ask = vi.fn(() => false)
+  vi.stubGlobal('confirm', ask)
+  send.mockRejectedValueOnce(new TypeError('offline'))
+  const { user, onClose, onSaved } = await open()
+  const type = async (reps: string) => {
+    await user.clear(field('Dips, set 1, reps'))
+    await user.type(field('Dips, set 1, reps'), reps)
+  }
+  await type('30')
+  await user.click(save())
+  await screen.findByRole('alert')
+  // 30 may be stored, so 12 is a change again.
+  await type('12')
+  await user.keyboard('{Escape}')
+  expect(ask).toHaveBeenCalledWith(text.discard)
+  expect(onClose).not.toHaveBeenCalled()
+  await user.click(save())
+  expect(send).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      revision: 1_000_009,
+      exercises: expect.arrayContaining([{ name: 'Dips', sets: [{ weightKg: null, reps: 12 }] }]),
+    })
+  )
+  expect(onSaved).toHaveBeenCalledTimes(1)
+  vi.unstubAllGlobals()
+})
+
+it('does not win over another edit by trying again with other numbers', async () => {
+  send.mockResolvedValue({ success: false, error: 'SAVE_CONFLICT' })
+  const { user, onUnconfirmed } = await open()
+  for (let i = 0; i < 2; i++) {
+    await user.click(button(text.addSetAria('Dips')))
+    await user.click(save())
+    expect(await screen.findByRole('alert')).toHaveTextContent(text.conflict)
+  }
+  expect(send.mock.calls.map(([sent]) => sent.revision)).toEqual([1_000_008, 1_000_008])
+  vi.stubGlobal('confirm', () => true)
+  await user.keyboard('{Escape}')
+  // What the page shows is out of date.
+  expect(onUnconfirmed).toHaveBeenCalledTimes(1)
+  vi.unstubAllGlobals()
+})
+
+it('sends a revision for a workout that has none', async () => {
+  read.mockResolvedValue({ revision: null, sets: [{ exercise_name: 'Bench Press', weight_kg: 70, reps: 8 }] })
+  const { user } = await open()
+  await user.click(button(text.addSetAria('Bench Press')))
+  await user.click(save())
+  expect(send.mock.calls[0]![0].revision).toBe(1_000_001)
+})
+
 it('asks before changes are lost, and says when a save may have been stored', async () => {
   const ask = vi.fn(() => false)
   vi.stubGlobal('confirm', ask)

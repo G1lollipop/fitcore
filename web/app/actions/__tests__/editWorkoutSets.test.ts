@@ -6,6 +6,8 @@ type Call = { table: string; op: string; value?: unknown; filters: Row }
 const db = vi.hoisted(() => ({
   log: null as Row | null,
   closed: false,
+  /** Whether the edit may take its revision. */
+  taken: true,
   weight: 78 as number | null,
   /** Makes one write fail, as `table op`. */
   fail: '',
@@ -26,6 +28,7 @@ vi.mock('@/lib/supabaseClient', () => {
       if (db.fail === `${table} ${call.op}`) return { data: null, error: { message: 'down' } }
       if (table === 'user_settings') return { data: { weight: db.weight }, error: null }
       if (table === 'training_session_closures') return { data: db.closed ? {} : null, error: null }
+      if (call.op === 'update' && 'or' in call.filters) return { data: db.taken ? [{ id: 'w' }] : [], error: null }
       return { data: call.op === 'select' ? db.log : null, error: null }
     }
     const builder = {
@@ -35,6 +38,8 @@ vi.mock('@/lib/supabaseClient', () => {
       delete: () => (Object.assign(call, { op: 'delete' }), builder),
       eq: (key: string, value: unknown) => ((call.filters[key] = value), builder),
       in: (key: string, value: unknown) => ((call.filters[key] = value), builder),
+      is: (key: string, value: unknown) => ((call.filters[key] = value), builder),
+      or: (value: string) => ((call.filters.or = value), builder),
       maybeSingle: async () => answer(),
       then: (done: (value: unknown) => unknown) => Promise.resolve(answer()).then(done),
     }
@@ -73,7 +78,7 @@ const input = (change: Partial<EditWorkoutSetsInput> = {}): EditWorkoutSetsInput
 const writes = () => db.calls.filter((call) => call.op !== 'select')
 
 beforeEach(() => {
-  Object.assign(db, { log: log(), closed: false, weight: 78, fail: '', calls: [] })
+  Object.assign(db, { log: log(), closed: false, taken: true, weight: 78, fail: '', calls: [] })
   db.auth.mockReset().mockResolvedValue({ ok: true, userId: 'user-1' })
   db.rpc.mockReset().mockResolvedValue({ data: { status: 'saved' }, error: null })
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -112,17 +117,37 @@ describe('a workout saved from Training', () => {
   })
 })
 
-describe('a workout that training saves no longer reach', () => {
-  it.each([
-    ['edited in Record', () => (db.closed = true), 1_000_008],
-    ['saved before sessions had a revision', () => (db.log = log({ session_revision: null })), null],
-  ])('%s: writes over its own rows, adds what is new', async (_, arrange, revision) => {
-    arrange()
-    db.log = { ...db.log!, workout_set_logs: stored(2), sets: 2 }
-    expect(await editWorkoutSets(input({ revision }))).toMatchObject({ success: true, data: { sets: 3 } })
+it('gives a workout from before revisions one, so that it is saved in one transaction too', async () => {
+  db.log = log({ session_revision: null })
+  expect(await editWorkoutSets(input({ revision: 1_000_001 }))).toMatchObject({ success: true })
+  expect(writes()).toEqual([
+    {
+      table: 'workout_logs',
+      op: 'update',
+      value: { session_revision: 0 },
+      filters: { id, user_id: 'user-1', session_revision: null },
+    },
+  ])
+  expect(db.rpc).toHaveBeenCalledWith('finish_training_session', expect.objectContaining({ p_revision: 1_000_001 }))
+})
 
-    const [rows, row] = writes()
-    expect(writes()).toHaveLength(2)
+describe('a workout that was edited in Record', () => {
+  it('writes over its own rows, adds what is new', async () => {
+    db.closed = true
+    db.log = log({ workout_set_logs: stored(2), sets: 2 })
+    expect(await editWorkoutSets(input())).toMatchObject({
+      success: true,
+      data: { sets: 3, session_revision: 1_000_008 },
+    })
+
+    const [take, rows, row] = writes()
+    expect(writes()).toHaveLength(3)
+    expect(take).toMatchObject({
+      table: 'workout_logs',
+      op: 'update',
+      value: { session_revision: 1_000_008 },
+      filters: { id, user_id: 'user-1', or: expect.stringContaining('session_revision.lt.1000008') },
+    })
     expect(rows).toMatchObject({ table: 'workout_set_logs', op: 'upsert' })
     const values = rows!.value as Row[]
     expect(values.map((value) => value.id)).toEqual(['set-0', 'set-1', expect.stringMatching(/^[\da-f-]{36}$/)])
@@ -137,18 +162,47 @@ describe('a workout that training saves no longer reach', () => {
     })
   })
 
+  it('leaves the sets alone when another edit was stored first', async () => {
+    db.closed = true
+    db.taken = false
+    expect(await editWorkoutSets(input())).toEqual({ success: false, error: 'SAVE_CONFLICT' })
+    expect(writes()).toHaveLength(1)
+  })
+
+  it('writes the same rows when it is repeated while the first save still runs', async () => {
+    db.closed = true
+    const rowsWritten = () =>
+      writes().filter((call) => call.op === 'upsert').map((call) => (call.value as Row[]).map((row) => row.id))
+    // Both read two sets, before either has added the third.
+    db.log = log({ workout_set_logs: stored(2), sets: 2 })
+    await Promise.all([editWorkoutSets(input()), editWorkoutSets(input())])
+    const [first, second] = rowsWritten()
+    expect(new Set(first).size).toBe(3)
+    expect(second).toEqual(first)
+
+    // The rows come in any order. One more set, over a row that was added before.
+    db.calls = []
+    db.log = log({ workout_set_logs: [first![2], first![0]].map((rowId) => ({ id: rowId })), sets: 2 })
+    await editWorkoutSets(input())
+    db.log = log({ workout_set_logs: [first![0], first![2]].map((rowId) => ({ id: rowId })), sets: 2 })
+    await editWorkoutSets(input())
+    const [third, fourth] = rowsWritten()
+    expect(new Set(third).size).toBe(3)
+    expect(fourth).toEqual(third)
+  })
+
   it('removes the rows that are left over, and only of this workout', async () => {
     db.closed = true
     db.log = log({ workout_set_logs: stored(5), sets: 5 })
     await editWorkoutSets(input())
-    expect(writes()[1]).toMatchObject({
+    expect(writes()[2]).toMatchObject({
       table: 'workout_set_logs',
       op: 'delete',
       filters: { workout_log_id: id, id: ['set-3', 'set-4'] },
     })
   })
 
-  it.each(['workout_set_logs upsert', 'workout_set_logs delete', 'workout_logs update'])(
+  it.each(['workout_logs update', 'workout_set_logs upsert', 'workout_set_logs delete'])(
     'does not call it saved when "%s" fails',
     async (step) => {
       db.closed = true

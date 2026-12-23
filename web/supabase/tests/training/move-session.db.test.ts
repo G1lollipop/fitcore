@@ -89,6 +89,40 @@ it('takes its sets along, and is not moved back or doubled by a late save', asyn
   ])
 })
 
+it('takes edits like a session once it has a revision, when it was saved without one', async () => {
+  const id = '77777777-2222-4333-8444-555555555555'
+  await db.query(
+    `insert into public.workout_logs (id, user_id, date, workout_name, sets, duration_minutes, calories_burned, logged_at)
+     values ($1, $2, '2026-07-09', 'Leg day', 1, 40, 300, '2026-07-09T17:30:00Z')`,
+    [id, USER]
+  )
+  await db.query(
+    `insert into public.workout_set_logs (workout_log_id, exercise_name, set_number, reps) values ($1, 'Squat', 1, 5)`,
+    [id]
+  )
+  const edit = async (revision: number, reps: number[]) => {
+    await db.query(
+      `update public.workout_logs set session_revision = 0 where id = $1 and user_id = $2 and session_revision is null`,
+      [id, USER]
+    )
+    const sets = reps.map((n, i) => ({ exercise_name: 'Squat', set_number: i + 1, weight_kg: null, reps: n }))
+    const { rows } = await db.query(
+      `select public.finish_training_session($1, $2, $3, '2026-07-09', null, 'Leg day', 40, 300, $4::jsonb) as r`,
+      [USER, id, revision, JSON.stringify(sets)]
+    )
+    return rows[0].r.status
+  }
+  expect(await edit(1_000_001, [5, 6])).toBe('saved')
+  expect(await edit(1_000_001, [5, 6])).toBe('unchanged')
+  // A second tab that was opened on the same sets.
+  expect(await edit(1_000_001, [9])).toBe('conflict')
+  expect(await all(`select reps from public.workout_set_logs where workout_log_id = '${id}' order by set_number`))
+    .toEqual([{ reps: 5 }, { reps: 6 }])
+  expect(await all(`select date::text, logged_at from public.workout_logs where id = '${id}'`)).toEqual([
+    { date: '2026-07-09', logged_at: new Date('2026-07-09T17:30:00Z') },
+  ])
+})
+
 it('is corrected under its own id, and no later save from Training undoes that', async () => {
   // As `editWorkoutSets` sends it: a revision far above any that a device counts to.
   const id = '88888888-2222-4333-8444-555555555555'

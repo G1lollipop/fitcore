@@ -1,5 +1,6 @@
 'use server'
 
+import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { authedUserId, getUserIdOrNull } from '@/lib/auth/require-user'
 import type { Json } from '@/lib/database.types'
@@ -53,7 +54,7 @@ export async function getWorkoutToEdit(workoutLogId: string): Promise<WorkoutToE
 const editSchema = z.object({
   workoutLogId: z.guid(),
   /** Higher than the one read, and again for every change sent after a lost answer. */
-  revision: z.number().int().min(1).max(2_147_483_647).nullable(),
+  revision: z.number().int().min(1).max(2_147_483_647),
   exercises: z
     .array(
       z.object({
@@ -81,14 +82,16 @@ export type EditWorkoutSetsInput = z.infer<typeof editSchema>
  * Replace the sets of a finished workout. It stays the same workout: its id, day, time,
  * name and duration are kept, and the number of sets follows.
  *
- * A workout saved from Training goes through `finish_training_session` once more, in one
- * transaction. The database refuses a revision that is not newer, so of two edits made at
- * once one gets `SAVE_CONFLICT`, and a late save from Training cannot undo an edit.
+ * It goes through `finish_training_session` once more, in one transaction. The database
+ * refuses a revision that is not newer, so of two edits made at once one gets
+ * `SAVE_CONFLICT`, and a late save from Training cannot undo an edit. A workout that was
+ * saved before sessions had a revision gets one first.
  *
- * That function never touches a workout that was edited in Record or was saved before
- * sessions had a revision. Those rows are written here: all sets in one statement, over the
- * rows that are there, and then what is left over is removed. Stopped anywhere, it reports
- * a failure, and the same call again finishes the job without storing anything twice.
+ * That function never touches a workout that was edited in Record. Those rows are written
+ * here. First the edit takes its revision by the same rule, so another one gets the same
+ * `SAVE_CONFLICT`. Then all sets are written in one statement, over the rows that are there,
+ * and what is left over is removed. Stopped anywhere, it reports a failure, and the same call
+ * again, also while the first still runs, ends with the same rows.
  */
 export async function editWorkoutSets(
   input: EditWorkoutSetsInput
@@ -110,7 +113,7 @@ export async function editWorkoutSets(
   const { data: log, error: readError } = await supabase
     .from('workout_logs')
     .select(
-      'date, logged_at, workout_name, sets, duration_minutes, calories_burned, plan_id, session_revision, workout_set_logs(id, logged_at)'
+      'date, logged_at, workout_name, sets, duration_minutes, calories_burned, plan_id, session_revision, workout_set_logs(id)'
     )
     .eq('id', id)
     .eq('user_id', userId)
@@ -131,56 +134,87 @@ export async function editWorkoutSets(
   )
   const calories = await caloriesFor(userId, log, sets.length)
 
-  if (log.session_revision !== null && revision !== null) {
-    const { data: closed, error: closedError } = await supabase
-      .from('training_session_closures')
-      .select('request_id')
-      .eq('request_id', id)
-      .maybeSingle()
-    if (closedError) {
-      console.error('[editWorkoutSets] Read error:', closedError.message)
-      return { success: false, error: ActionError.DB_UPDATE_FAILED }
-    }
-    if (!closed) {
-      const { data, error } = await supabase.rpc('finish_training_session', {
-        p_user_id: userId,
-        p_request_id: id,
-        p_revision: revision,
-        p_date: log.date,
-        // Not changed by a later save, so it only has to be a valid value.
-        p_plan_id: log.plan_id ?? id,
-        p_workout_name: log.workout_name,
-        p_duration_minutes: log.duration_minutes,
-        p_calories_burned: calories,
-        p_sets: sets as unknown as Json,
-      })
-      if (error) {
-        console.error('[editWorkoutSets] atomic save error:', error.message)
-        return { success: false, error: ActionError.DB_UPDATE_FAILED }
-      }
-      const status = (data as { status?: string } | null)?.status
-      if (status !== 'saved' && status !== 'unchanged') {
-        return { success: false, error: ActionError.SAVE_CONFLICT }
-      }
-      return {
-        success: true,
-        data: { id, sets: sets.length, calories_burned: calories, session_revision: revision },
-      }
-    }
+  const saved = {
+    success: true as const,
+    data: { id, sets: sets.length, calories_burned: calories, session_revision: revision },
   }
 
-  const stored = log.workout_set_logs
+  const { data: closed, error: closedError } = await supabase
+    .from('training_session_closures')
+    .select('request_id')
+    .eq('request_id', id)
+    .maybeSingle()
+  if (closedError) {
+    console.error('[editWorkoutSets] Read error:', closedError.message)
+    return { success: false, error: ActionError.DB_UPDATE_FAILED }
+  }
+  if (!closed) {
+    if (log.session_revision === null) {
+      const { error } = await supabase
+        .from('workout_logs')
+        .update({ session_revision: 0 })
+        .eq('id', id)
+        .eq('user_id', userId)
+        .is('session_revision', null)
+      if (error) {
+        console.error('[editWorkoutSets] Write error:', error.message)
+        return { success: false, error: ActionError.DB_UPDATE_FAILED }
+      }
+    }
+    const { data, error } = await supabase.rpc('finish_training_session', {
+      p_user_id: userId,
+      p_request_id: id,
+      p_revision: revision,
+      p_date: log.date,
+      // Not changed by a later save, so it only has to be a valid value.
+      p_plan_id: log.plan_id ?? id,
+      p_workout_name: log.workout_name,
+      p_duration_minutes: log.duration_minutes,
+      p_calories_burned: calories,
+      p_sets: sets as unknown as Json,
+    })
+    if (error) {
+      console.error('[editWorkoutSets] atomic save error:', error.message)
+      return { success: false, error: ActionError.DB_UPDATE_FAILED }
+    }
+    const status = (data as { status?: string } | null)?.status
+    if (status !== 'saved' && status !== 'unchanged') {
+      return { success: false, error: ActionError.SAVE_CONFLICT }
+    }
+    return saved
+  }
+
+  // Take the revision, in one statement: from an older one, or again for the same sets.
+  const hash = sha256(JSON.stringify(sets))
+  const { data: taken, error: takeError } = await supabase
+    .from('workout_logs')
+    .update({ session_revision: revision, session_snapshot_hash: hash })
+    .eq('id', id)
+    .eq('user_id', userId)
+    .or(
+      `session_revision.is.null,session_revision.lt.${revision},and(session_revision.eq.${revision},session_snapshot_hash.eq.${hash})`
+    )
+    .select('id')
+  if (takeError) {
+    console.error('[editWorkoutSets] Write error:', takeError.message)
+    return { success: false, error: ActionError.DB_UPDATE_FAILED }
+  }
+  if (taken.length === 0) return { success: false, error: ActionError.SAVE_CONFLICT }
+
+  // In a fixed order, and with the same ids for new rows, so that a repeat writes the same.
+  const stored = log.workout_set_logs.map((row) => row.id).sort()
+  const ids = [...stored, ...newRowIds(id, stored, sets.length - stored.length)]
   const start = Date.parse(log.logged_at)
   const { error: setsError } = await supabase.from('workout_set_logs').upsert(
     sets.map((set, i) => ({
       ...set,
-      id: stored[i]?.id ?? crypto.randomUUID(),
+      id: ids[i]!,
       workout_log_id: id,
       // Keeps the order of the exercises, which the table has no column for.
       logged_at: new Date(start + i).toISOString(),
     }))
   )
-  const extra = stored.slice(sets.length).map((row) => row.id)
+  const extra = stored.slice(sets.length)
   const { error: extraError } =
     setsError || extra.length === 0
       ? { error: setsError }
@@ -197,15 +231,19 @@ export async function editWorkoutSets(
     return { success: false, error: ActionError.DB_UPDATE_FAILED }
   }
   await recomputeDailyStats(userId, log.date)
-  return {
-    success: true,
-    data: {
-      id,
-      sets: sets.length,
-      calories_burned: calories,
-      session_revision: log.session_revision,
-    },
+  return saved
+}
+
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
+
+/** Ids that depend only on the workout and the rows it has. */
+function newRowIds(workoutId: string, taken: string[], count: number): string[] {
+  const ids: string[] = []
+  for (let n = 0; ids.length < count; n++) {
+    const id = sha256(`${workoutId}/${n}`).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/, '$1-$2-$3-$4-$5')
+    if (!taken.includes(id)) ids.push(id)
   }
+  return ids
 }
 
 /**

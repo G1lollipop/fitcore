@@ -74,6 +74,8 @@ export function ChatWindow({
       transition={{ duration: 0.15 }}
       className={cn(
         'fixed inset-x-0 z-40 flex flex-col bg-background',
+        // Out of reach of the keyboard and of screen readers while a workout covers it.
+        'under-workout:invisible',
         'top-0 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]',
         // Above the tab bar on phones, where Coach is the current tab, and under the top bar from md.
         'bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] md:bottom-0',

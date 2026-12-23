@@ -41,6 +41,14 @@
     }
   }
 }
+/* A workout lies over the page and, in such a window, over the coach. */
+@custom-variant under-workout {
+  @media (max-width: 72.99rem) {
+    &:where([data-coach-open]:has([data-workout]) *) {
+      @slot;
+    }
+  }
+}
 
 /* `lg` and `xl` by the room the page has: `--coach-w` more while the coach is beside it.
    The pages use these, or they would keep two columns where only one fits. */
