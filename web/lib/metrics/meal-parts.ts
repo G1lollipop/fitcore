@@ -121,7 +121,8 @@ export function mealTotal(
 
 /**
  * The parts for a total that was typed by hand: each keeps its share, and with the same
- * amounts they add up to it exactly. `null` when that cannot be, for example when nothing
+ * amounts they add up to it exactly. A food that is left out is not in the total and keeps
+ * its own numbers. `null` when that cannot be, for example when nothing
  * had any calories: then only the meal as a whole is known.
  */
 export function fitParts(
@@ -138,10 +139,6 @@ export function fitParts(
   for (const field of NUTRITION_FIELDS) {
     const before = eaten.reduce((sum, i) => sum + parts[i]![field] * amounts[i]!, 0)
     const factor = before > 0 ? total[field] / before : 0
-    // What is left out keeps up with the rest, for when it is put back.
-    fitted.forEach((part, i) => {
-      if (amounts[i] === 0 && before > 0) part[field] = Math.round(part[field] * factor)
-    })
     const shares = eaten.map((i) => Math.round(parts[i]![field] * amounts[i]! * factor))
     const gap = total[field] - shares.reduce((sum, share) => sum + share, 0)
     eaten.forEach((i, n) => {

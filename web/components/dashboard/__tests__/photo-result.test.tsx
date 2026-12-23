@@ -515,6 +515,27 @@ describe('a meal photo on Today', () => {
     expect(row('Chicken')).toHaveTextContent('285')
   })
 
+  it('sees that a food without calories was left out on another page of the meal', async () => {
+    const coffee = { name: 'Black coffee', calories: 0, protein: 0, carbs: 0, fat: 0 }
+    const user = await logPhoto({ parts: [...parsed.parts, coffee] })
+    await findPanel()
+    await done(user)
+    await user.click(screen.getByRole('button', { name: /Today's meals/ }))
+    const sheet = await screen.findByRole('dialog')
+    await user.click(await within(sheet).findByRole('button', { name: /Edit Chicken/ }))
+    await findPanel()
+    await user.click(inPanel().getByRole('button', { name: text.removeAria('Black coffee') }))
+    await waitFor(() => expect(db.foods[0]!.meal!.foods.map((food) => food.portion)).toEqual([1, 1, 0]))
+    await done(user)
+    await user.keyboard('{Escape}')
+
+    await openFromList(user)
+    expect(inPanel().getByRole('button', { name: text.putBackAria('Black coffee') })).toBeInTheDocument()
+    await user.click(row('Rice'))
+    await user.click(portion(0.5))
+    await waitFor(() => expect(db.foods[0]!.meal!.foods.map((food) => food.portion)).toEqual([1, 0.5, 0]))
+  })
+
   it('is stored with its foods, and each change with it', async () => {
     const user = await logPhoto()
     await findPanel()

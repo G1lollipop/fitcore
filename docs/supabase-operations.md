@@ -41,15 +41,17 @@ The six October 15 migration versions in `web/supabase/migrations` are recorded 
 **Not applied yet:** `20261223200000_food_logs_meal.sql` adds the nullable column `food_logs.meal` with a check on its shape and size (at most 12 foods and 16 kB). It keeps the foods of a photographed meal. Existing rows, row level security and grants do not change. **Apply it before deploying the app version that reads the column:** without it that version cannot read any day's food. The version before it works with and without the column.
 
 1. Check that the column is not there: `select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'food_logs' and column_name = 'meal';` gives 0. Note `select count(*), sum(calories) from public.food_logs;`.
-2. Run the whole file once in the SQL editor of `fitcore-us-east`. It is one transaction. If another query holds the table for more than five seconds it stops with a lock timeout and changes nothing: run it again.
-3. Check it:
-   - the query of step 1 gives 1, and the count and sum are the ones noted, apart from what was logged meanwhile;
+2. Run the whole file once in the SQL editor of `fitcore-us-east`. It is one transaction. If another query holds the table for more than five seconds it stops with a lock timeout and changes nothing. Run `rollback;` first, then the file again: on the same connection it otherwise answers "current transaction is aborted".
+3. Check, in this order:
+   - the first query of step 1 gives 1;
+   - the count and sum are the ones noted, apart from what was logged meanwhile;
    - `select count(*) from public.food_logs where meal is not null;` gives 0;
    - `select convalidated from pg_constraint where conname = 'food_logs_meal_check';` gives `true`;
    - `select relrowsecurity from pg_class where oid = 'public.food_logs'::regclass;` gives `true`.
-4. If the API does not know the column yet (error `PGRST204`, or `42703`), run `notify pgrst, 'reload schema';`.
-5. Record it in the ledger: `insert into supabase_migrations.schema_migrations (version, name) values ('20261223200000', 'food_logs_meal');`. Then deploy the app.
-6. After the deploy, log a meal photo, reload, open it in Record, leave a food out and put it back. `select food_name, calories, meal from public.food_logs where meal is not null order by created_at desc limit 5;` shows it.
+4. Always run `notify pgrst, 'reload schema';`, before the merge. With an API that does not know the column yet, Today still looks right, but a photo is not saved and "Try the demo" fails.
+5. Record it in the ledger: `insert into supabase_migrations.schema_migrations (version, name) values ('20261223200000', 'food_logs_meal');`.
+6. Merge, which deploys the app, and wait for the deployment.
+7. Try the demo. Then log a meal photo, reload, open it in Record, leave a food out and put it back. `select food_name, calories, meal from public.food_logs where meal is not null order by created_at desc limit 5;` shows it.
 
 To undo it: first deploy the app version before it, then run `alter table public.food_logs drop column if exists meal;` and `delete from supabase_migrations.schema_migrations where version = '20261223200000';`. This loses the foods of meals logged in between. Their entries and all totals stay.
 

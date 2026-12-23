@@ -87,6 +87,9 @@ const sameMeal = (a: Beginning, b: Beginning) => {
   return text(a) === text(b)
 }
 
+const changedElsewhere = (log: DietLogItem, shown: Beginning) =>
+  !!log.meal && addsUpTo(log.meal, log) && !sameMeal(openStored(log, log.meal), shown)
+
 const allOf = (parts: MealPart[]): Amounts => ({ whole: 1, portions: parts.map(() => 1) })
 const totalOf = (parts: MealPart[], { whole, portions }: Amounts) =>
   mealTotal(parts, portions, whole)
@@ -193,6 +196,11 @@ export function useMealParts(
   if (log && !busy && totals.length > 1 && sameNutrition(log, totalOf(parts, amounts))) {
     setTotals([totalOf(parts, amounts)])
   }
+  // The foods as they last came with the entry. After a save the ones from before it can be
+  // here for a moment longer, and must not be taken for a change.
+  const [seen, setSeen] = useState(log?.meal)
+  const arrived = !busy && log?.meal !== seen
+  if (arrived) setSeen(log?.meal)
   const stored =
     log && !busy && !current
       ? // By name first: two parts can have the same numbers.
@@ -204,8 +212,13 @@ export function useMealParts(
     setMeal(stored.meal)
     setAmounts(stored.amounts)
     setTotals([totalOf(stored.meal.parts, stored.amounts)])
-  } else if (log && !busy && !current) {
+  } else if (
+    log &&
+    !busy &&
     // Typed by hand, or changed on another page of the same meal, which stored its foods.
+    // The numbers do not tell when that was about a food without calories.
+    (!current || (arrived && changedElsewhere(log, { meal, amounts })))
+  ) {
     const next = log.meal ? openStored(log, log.meal) : fitTo(log, meal, amounts)
     setMeal(next.meal)
     setAmounts(next.amounts)

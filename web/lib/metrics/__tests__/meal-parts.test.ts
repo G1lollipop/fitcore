@@ -200,6 +200,12 @@ describe('a total typed by hand', () => {
     expect(wrong.slice(0, 2)).toEqual([])
     expect(fits).toBeGreaterThan(3000)
   })
+  it('leaves the numbers of a left-out food alone', () => {
+    const coffee = { name: 'Coffee', calories: 5, protein: 0, carbs: 1, fat: 0 }
+    const fitted = fitParts([coffee, chicken, rice], [1, 0, 0], 1, { calories: 200, protein: 0, carbs: 9, fat: 0 })!
+    expect(fitted.map((part) => part.calories)).toEqual([200, 285, 235])
+    expect(fitted.slice(1)).toEqual([chicken, rice])
+  })
   it('is only known as a whole when no food had any', () => {
     const none = foods.map((food) => ({ ...food, calories: 0, protein: 0, carbs: 0, fat: 0 }))
     expect(fitParts(none, [0, 0, 0], 1, foods[0]!)).toBeNull()
