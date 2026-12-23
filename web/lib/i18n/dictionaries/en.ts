@@ -48,7 +48,7 @@ export const en = {
     checkEmail: 'Account created! Check your inbox for the verification email to activate it.',
     genericError: 'Something went wrong, please try again',
     tryDemo: 'Try the demo, no sign-up',
-    tryDemoHint: 'Opens a private guest account with a week of sample data. It is deleted after 3 days.',
+    tryDemoHint: 'Opens a private guest account with three weeks of sample data. It is deleted after 3 days.',
     startingDemo: 'Setting up your demo…',
   },
 

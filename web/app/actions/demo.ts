@@ -9,7 +9,7 @@ import { GUEST_AI_LIMIT } from '@/lib/auth/guest-ai-credit'
 
 /**
  * "Try the demo": signs the visitor in as a guest (a Supabase anonymous
- * account, no email or password) with a week of sample data, then opens the
+ * account, no email or password) with three weeks of sample data, then opens the
  * app (the caller navigates on success). Guests get a small AI allowance (lib/auth/guest-ai-credit.ts) and are
  * deleted after three days (the `delete-expired-guests` database job).
  *
@@ -27,6 +27,8 @@ export async function startDemo(): Promise<{ success: true } | { success: false;
     return { success: true }
   }
 
+  // Whether the account was made by this very tap, and so has no rows at all.
+  const isNew = !existing
   let userId = existing?.id
   if (!userId) {
     const { data, error } = await auth.auth.signInAnonymously()
@@ -37,15 +39,13 @@ export async function startDemo(): Promise<{ success: true } | { success: false;
     userId = data.user.id
   }
 
-  const { data: settings } = await supabase
-    .from('user_settings')
-    .select('user_id')
-    .eq('user_id', userId)
-    .maybeSingle()
+  const { data: settings } = isNew
+    ? { data: null }
+    : await supabase.from('user_settings').select('user_id').eq('user_id', userId).maybeSingle()
 
   if (!settings) {
     try {
-      await seedGuestDemo(userId)
+      await seedGuestDemo(userId, isNew)
     } catch (error) {
       console.error('[startDemo] seeding failed:', error)
       return { success: false, error: ActionError.DEMO_UNAVAILABLE }
