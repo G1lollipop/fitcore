@@ -16,6 +16,13 @@ import {
   type MealPart,
   type Portion,
 } from '@/lib/metrics/meal-parts'
+import {
+  addsUpTo,
+  amountsOf,
+  asStoredMeal,
+  partsOf,
+  type StoredMeal,
+} from '@/lib/metrics/stored-meal'
 import { DASHBOARD_KEY, useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
 import { toLocalDateStr } from '@/lib/utils/date'
@@ -45,9 +52,12 @@ interface Amounts {
   portions: Portion[]
 }
 
-interface Version {
+interface Beginning {
   meal: Meal
   amounts: Amounts
+}
+
+interface Version extends Beginning {
   row: DietLogItem
 }
 
@@ -55,8 +65,6 @@ interface Version {
 export interface Meal {
   foodName: string
   parts: MealPart[]
-  /** The parts as the AI read them, once numbers were typed: a zero does not lose their shares. */
-  read?: MealPart[]
 }
 
 /** A typed food, or one whose numbers were typed in, has no parts: it is its own only one. */
@@ -73,9 +81,39 @@ const wholeMeal = (log: DietLogItem): Meal => ({
   ],
 })
 
+const sameMeal = (a: Beginning, b: Beginning) => {
+  const text = ({ meal, amounts: { portions, whole } }: Beginning) =>
+    JSON.stringify(asStoredMeal(meal.foodName, meal.parts, portions, whole))
+  return text(a) === text(b)
+}
+
 const allOf = (parts: MealPart[]): Amounts => ({ whole: 1, portions: parts.map(() => 1) })
 const totalOf = (parts: MealPart[], { whole, portions }: Amounts) =>
   mealTotal(parts, portions, whole)
+
+/**
+ * Numbers typed by hand are of the entry as a whole, and it is measured from them. The
+ * foods of a photo stay, each with its share.
+ */
+function fitTo(log: DietLogItem, meal: Meal, amounts: Amounts): Beginning {
+  const { parts } = meal
+  const fitted = parts.length > 1 ? fitParts(parts, amounts.portions, amounts.whole, log) : null
+  if (fitted) return { meal: { ...meal, parts: fitted }, amounts }
+  // The AI's name stays known beside a typed one, so that a correction keeps what was typed.
+  const typedName = log.food_name !== mealName(meal.foodName, parts, amounts.portions)
+  const whole = wholeMeal(log)
+  return {
+    meal: { ...whole, foodName: typedName ? meal.foodName : log.food_name },
+    amounts: allOf(whole.parts),
+  }
+}
+
+/** The foods stored with an entry, fitted to its numbers if those were typed since. */
+function openStored(log: DietLogItem, stored: StoredMeal): Beginning {
+  const meal: Meal = { foodName: stored.name, parts: partsOf(stored) }
+  const amounts = amountsOf(stored)
+  return addsUpTo(stored, log) ? { meal, amounts } : fitTo(log, meal, amounts)
+}
 
 /**
  * The amounts for a meal that was read again: a food with the same name keeps its own. Of
@@ -106,13 +144,15 @@ function carryOver(from: MealPart[], { whole, portions }: Amounts, to: MealPart[
 interface Options {
   /** The meal is not stored yet: hand its new values back instead of saving them. */
   onDraft?: (row: DietLogItem) => void
+  /** The day the entry is on. Default: the day of its time. */
+  date?: string
   /** Says why a change was not saved, where the page has a place for it. Default: a message. */
   onFailed?: (title: string, description: string) => void
 }
 
 /**
  * Corrects how much of an entry was eaten: all of it, and for a photographed meal
- * (`photo`) each of its parts as well. The entry changes on screen at once and is
+ * (`photo`, or an entry stored with its foods) each of its parts as well. The entry changes on screen at once and is
  * saved behind it; quick taps in a row end in one last save. If that fails, the
  * last saved values come back. Portions always count from the values the entry
  * began with, so rounding never adds up. It stays unchecked: the estimate behind
@@ -123,18 +163,22 @@ export function useMealParts(
   log: DietLogItem | undefined,
   /** See `onChanged` in the result panel. */
   onChanged: (patchedDate?: string) => void,
-  { onDraft, onFailed }: Options = {}
+  { onDraft, date: day, onFailed }: Options = {}
 ) {
   const t = useT()
   const { toast } = useToast()
   const qc = useQueryClient()
   const { applyDietLog } = useDashboardActions()
   const history = useHistoryActions()
-  const [meal, setMeal] = useState<Meal>(
-    () => photo ?? (log ? wholeMeal(log) : { foodName: '', parts: [] })
-  )
+  /** What Undo on the page of an earlier meal goes back to. */
+  const [opened] = useState<Beginning & { row?: DietLogItem }>(() => {
+    if (log?.meal) return { ...openStored(log, log.meal), row: log }
+    const meal = photo ?? (log ? wholeMeal(log) : { foodName: '', parts: [] })
+    return { meal, amounts: allOf(meal.parts), row: log }
+  })
+  const [meal, setMeal] = useState(opened.meal)
   const { parts } = meal
-  const [amounts, setAmounts] = useState<Amounts>(() => allOf(parts))
+  const [amounts, setAmounts] = useState(opened.amounts)
   // Every total these amounts have given the entry since it was last at rest. The
   // cache tells the page about a new total a moment after `amounts` changed, so for
   // that moment the entry still shows the one before.
@@ -161,34 +205,31 @@ export function useMealParts(
     setAmounts(stored.amounts)
     setTotals([totalOf(stored.meal.parts, stored.amounts)])
   } else if (log && !busy && !current) {
-    // Numbers typed by hand are of the entry as a whole, and it is measured from them. The
-    // foods of a photo stay, each with its share.
-    const read = meal.read ?? parts
-    const fitted = parts.length > 1 ? fitParts(read, amounts.portions, amounts.whole, log) : null
-    // The AI's name stays known beside a typed one, so that a correction keeps what was typed.
-    const typedName = log.food_name !== mealName(meal.foodName, parts, amounts.portions)
-    const edited = fitted
-      ? { ...meal, parts: fitted, read }
-      : { ...wholeMeal(log), foodName: typedName ? meal.foodName : log.food_name }
-    const next = fitted ? amounts : allOf(edited.parts)
-    setMeal(edited)
-    setAmounts(next)
-    setTotals([totalOf(edited.parts, next)])
+    // Typed by hand, or changed on another page of the same meal, which stored its foods.
+    const next = log.meal ? openStored(log, log.meal) : fitTo(log, meal, amounts)
+    setMeal(next.meal)
+    setAmounts(next.amounts)
+    setTotals([totalOf(next.meal.parts, next.amounts)])
     setUnconfirmed([])
   }
   const wanted = useRef<Version | null>(null)
   const saving = useRef<Promise<void> | null>(null)
   const lastSaved = useRef(true)
 
+  const onToday = (date: string) =>
+    qc.getQueryData<DashboardData | null>(DASHBOARD_KEY)?.date === date
+  const show = (row: DietLogItem, date: string) => {
+    if (onToday(date)) applyDietLog(row)
+    history.addPendingFood(date, row)
+  }
+
   const save = async (saved: Version, date: string, earlier: Version[]) => {
-    const show = (row: DietLogItem) => {
-      applyDietLog(row)
-      history.addPendingFood(date, row)
-    }
     const shown = () =>
-      qc
-        .getQueryData<DashboardData | null>(DASHBOARD_KEY)
-        ?.today?.diet_logs.find((entry) => entry.id === saved.row.id)
+      onToday(date)
+        ? qc
+            .getQueryData<DashboardData | null>(DASHBOARD_KEY)
+            ?.today?.diet_logs.find((entry) => entry.id === saved.row.id)
+        : history.findFood(date, saved.row.id)
 
     while (wanted.current && wanted.current !== saved) {
       const target = wanted.current
@@ -196,7 +237,7 @@ export function useMealParts(
       const now = shown()
       if (!res?.success) {
         // Unless the entry was edited or deleted elsewhere in the meantime.
-        if (now && sameRow(now, wanted.current.row)) show(saved.row)
+        if (now && sameRow(now, wanted.current.row)) show(saved.row, date)
         setMeal(saved.meal)
         setAmounts(saved.amounts)
         setTotals((totals) => [...totals, totalOf(saved.meal.parts, saved.amounts)])
@@ -220,7 +261,7 @@ export function useMealParts(
       if (now && wanted.current === target && old.some(({ row }) => sameRow(now, row))) {
         // On screen for a moment longer than in the cache; not a hand edit.
         setTotals((totals) => [...totals, now])
-        show(target.row)
+        show(target.row, date)
       }
       saved = target
       lastSaved.current = true
@@ -236,7 +277,7 @@ export function useMealParts(
   }
 
   /** Resolves once it is stored, or has failed and the last stored values are back. */
-  const change = async (next: Amounts, of: Meal = meal): Promise<boolean> => {
+  const change = async (next: Amounts, of: Meal = meal, name?: string): Promise<boolean> => {
     if (!log) return false
     // On a quick second tap `log` may still be the entry before the first one.
     const now = (saving.current && wanted.current?.row) || log
@@ -245,9 +286,14 @@ export function useMealParts(
       ...totalOf(of.parts, next),
       // Follows the parts, unless the user has given the meal a name.
       food_name:
-        now.food_name === mealName(meal.foodName, parts, amounts.portions)
+        name ??
+        (now.food_name === mealName(meal.foodName, parts, amounts.portions)
           ? mealName(of.foodName, of.parts, next.portions)
-          : now.food_name,
+          : now.food_name),
+      // Typed foods are entries of their own, and have none.
+      ...((photo || now.meal) && {
+        meal: asStoredMeal(of.foodName, of.parts, next.portions, next.whole),
+      }),
     }
     setMeal(of)
     setAmounts(next)
@@ -256,10 +302,9 @@ export function useMealParts(
       onDraft(row)
       return true
     }
-    const date = toLocalDateStr(new Date(log.logged_at))
+    const date = day ?? toLocalDateStr(new Date(log.logged_at))
     setBusy(true)
-    applyDietLog(row)
-    history.addPendingFood(date, row)
+    show(row, date)
     wanted.current = { meal: of, amounts: next, row }
     saving.current ??= trackSave(
       log.id,
@@ -274,6 +319,10 @@ export function useMealParts(
   const { whole, portions } = amounts
   return {
     parts,
+    /** Something is not as it was when the page opened, and `undoChanges` puts it back. */
+    changed:
+      !!log && !!opened.row && !(sameRow(log, opened.row) && sameMeal({ meal, amounts }, opened)),
+    undoChanges: () => void change(opened.amounts, opened.meal, opened.row?.food_name),
     /** How much of the whole meal was eaten, on top of `portions`. */
     whole,
     portions,

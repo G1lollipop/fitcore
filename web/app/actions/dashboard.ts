@@ -222,7 +222,7 @@ async function getTodayStats(userId: string, today: string): Promise<TodayStats 
   const [dietLogsResult, workoutLogsResult] = await Promise.all([
     supabase
       .from('food_logs')
-      .select('id, food_name, calories, protein, carbs, fat, logged_at')
+      .select('id, food_name, calories, protein, carbs, fat, logged_at, meal')
       .eq('user_id', userId)
       .eq('date', today)
       .order('logged_at', { ascending: true }),

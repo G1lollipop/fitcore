@@ -1,12 +1,12 @@
 import { checkNutrition, NUTRITION_FIELDS, type Nutrition } from '@/lib/validation/nutrition-check'
 
 /**
- * The separate foods in one photographed meal. The meal is stored as one entry;
- * its parts only live on the meal page, to correct that entry's total.
+ * The separate foods in one photographed meal. The meal is stored as one entry, and its
+ * parts with it (`stored-meal.ts`), to correct that entry's total.
  */
 export interface MealPart extends Nutrition {
   name: string
-  /** As people say it: "1 bowl", "2 slices". Only shown, never calculated with or stored. */
+  /** As people say it: "1 bowl", "2 slices". Only shown, never calculated with. */
   amount?: string
 }
 

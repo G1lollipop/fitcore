@@ -221,6 +221,7 @@ export type Database = {
           food_name: string
           id: string
           logged_at: string
+          meal: Json | null
           protein: number
           user_id: string
         }
@@ -233,6 +234,7 @@ export type Database = {
           food_name: string
           id?: string
           logged_at?: string
+          meal?: Json | null
           protein?: number
           user_id: string
         }
@@ -245,6 +247,7 @@ export type Database = {
           food_name?: string
           id?: string
           logged_at?: string
+          meal?: Json | null
           protein?: number
           user_id?: string
         }

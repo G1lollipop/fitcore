@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { isDateStr } from '@/lib/utils/date'
+import { storedMealSchema } from '@/lib/validation/stored-meal'
 
 /**
  * A deleted entry on its way back. It was stored before, so nothing is trimmed,
@@ -21,6 +22,8 @@ export const restoreFoodSchema = z.object({
   protein: whole,
   carbs: whole,
   fat: whole,
+  // The entry comes back in any case, if need be without its foods.
+  meal: storedMealSchema.nullish().catch(null),
 })
 
 export const restoreWorkoutSchema = z.object({

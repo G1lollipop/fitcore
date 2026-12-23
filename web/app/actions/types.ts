@@ -1,3 +1,4 @@
+import type { StoredMeal } from '@/lib/metrics/stored-meal';
 import type { UnitChoice } from '@/lib/units';
 
 export type DietLogItem = {
@@ -8,6 +9,8 @@ export type DietLogItem = {
   carbs: number;
   fat: number;
   logged_at: string;
+  /** The foods of a photographed meal. Its own numbers above are the truth. */
+  meal?: StoredMeal | null;
   /** Client-only: row is an optimistic placeholder while AI parsing runs. */
   pending?: boolean;
 };

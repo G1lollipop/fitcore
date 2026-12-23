@@ -28,7 +28,7 @@ import { clockLabel } from '@/lib/metrics/day-line'
 import { caloriesOf, type Portion } from '@/lib/metrics/meal-parts'
 import { cn } from '@/lib/utils'
 import { holdTaps } from '@/lib/utils/hold-taps'
-import { addDays, formatDayLabel, minutesOfDay } from '@/lib/utils/date'
+import { addDays, formatDayLabel, getTodayDate, minutesOfDay } from '@/lib/utils/date'
 import { pastDayHint } from '@/lib/utils/past-day'
 import { saysHowMuch } from '@/lib/utils/said-amount'
 
@@ -377,7 +377,11 @@ interface PhotoMealPageProps {
   /** The AI read the photo again, and the meal has its new values. */
   onReread: (parsed: ParsedMealPhoto) => void
   /** A meal that is stored already. */
-  stored?: StoredProps & { onEditTime: () => void }
+  stored?: StoredProps & {
+    onEditTime: () => void
+    /** Opened from a list: Undo takes back what was changed here, not the meal. */
+    earlier?: boolean
+  }
   /** A meal the AI was not sure about: nothing is stored before the main button. */
   draft?: {
     /** Why it has to be checked. */
@@ -426,6 +430,7 @@ export function PhotoMealPage({
   }, [open])
   const meal = useMealParts(photo, log, stored?.onChanged ?? NOTHING, {
     onDraft: draft?.onChange,
+    date: stored?.date,
     onFailed: (title, description) => {
       if (inSight.current) setFailed(`${title}. ${description}`)
       else toast({ variant: 'destructive', title, description })
@@ -530,8 +535,22 @@ export function PhotoMealPage({
       onClose={close}
       onEscape={telling === null ? undefined : () => !storing && setTelling(null)}
       action={
-        stored &&
-        (marked || undoable) && (
+        stored?.earlier ? (
+          meal.changed && (
+            <Button
+              variant="ghost"
+              className="h-11 px-3 text-[15px] md:h-11"
+              disabled={busy}
+              aria-label={text.undoAria}
+              onClick={() => {
+                row.close()
+                change(meal.undoChanges)
+              }}
+            >
+              {t.dashboard.result.undo}
+            </Button>
+          )
+        ) : stored && (marked || undoable) && (
           <Button
             variant="ghost"
             className="h-11 px-3 text-[15px] md:h-11"
@@ -600,12 +619,14 @@ export function PhotoMealPage({
       }
     >
       <div className="flex items-start gap-3.5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={photo.previewUrl}
-          alt={t.dashboard.photoResult.photoAlt}
-          className="size-18 shrink-0 rounded-2xl object-cover"
-        />
+        {photo.previewUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={photo.previewUrl}
+            alt={t.dashboard.photoResult.photoAlt}
+            className="size-18 shrink-0 rounded-2xl object-cover"
+          />
+        )}
         <div className="min-w-0 flex-1 space-y-1" aria-live="polite">
           <DialogTitle className="text-xl leading-snug first-letter:uppercase wrap-anywhere">
             {log.food_name}
@@ -728,25 +749,38 @@ export function PhotoMealPage({
         </section>
       )}
 
-      {stored && <TimeLine loggedAt={log.logged_at} disabled={busy} onEdit={stored.onEditTime} />}
+      {stored && (
+        <TimeLine
+          date={stored.date}
+          loggedAt={log.logged_at}
+          disabled={busy}
+          onEdit={stored.onEditTime}
+        />
+      )}
     </MealFrame>
   )
 }
 
 function TimeLine({
+  date,
   loggedAt,
   disabled,
   onEdit,
 }: {
+  date: string
   loggedAt: string
   disabled: boolean
   onEdit: () => void
 }) {
-  const text = useT().dashboard.mealPage
+  const t = useT()
+  const text = t.dashboard.mealPage
+  const time = clockLabel(minutesOfDay(loggedAt))
   return (
     <div className="flex items-center justify-between gap-3 pt-3 text-[15px]">
       <span className="text-muted-foreground">
-        {text.today(clockLabel(minutesOfDay(loggedAt)))}
+        {date === getTodayDate()
+          ? text.today(time)
+          : text.onDay(formatDayLabel(date, t.common.locale), time)}
       </span>
       <button
         type="button"
