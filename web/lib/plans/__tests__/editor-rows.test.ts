@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { measured, PLANNED, textOf, typeInto, type GymUnit } from '@/lib/units'
 import {
   blankExerciseRow,
   rowEdits,
   rowsToStructure,
   starterWeekRows,
   structureToRows,
+  type ExerciseRow,
 } from '../editor-rows'
 
 describe('editor-rows', () => {
@@ -36,7 +38,7 @@ describe('editor-rows', () => {
       sets: '0',
       repsMin: '',
       repsMax: '10',
-      weight: '0',
+      weight: measured(0),
     })
 
     const saved = rowsToStructure(rows, 'null')
@@ -49,8 +51,8 @@ describe('editor-rows', () => {
   it('applies editor default semantics (blank/"0"/invalid -> 3/8/12) and omits weight', () => {
     const rows = starterWeekRows()
     rows[0]!.exercises = [
-      { name: '  Squat  ', sets: '0', repsMin: '', repsMax: 'bad', weight: '100' },
-      { name: '   ', sets: '5', repsMin: '5', repsMax: '5', weight: '' },
+      { name: '  Squat  ', sets: '0', repsMin: '', repsMax: 'bad', weight: measured(100) },
+      { name: '   ', sets: '5', repsMin: '5', repsMax: '5', weight: measured(null) },
     ]
     const saved = rowsToStructure(rows, 'default')
     expect(saved.days[0]).toEqual({
@@ -91,5 +93,25 @@ describe('editor-rows', () => {
     // A day that had none gets a blank row to start with.
     const training = rowEdits.toggleRest(start, 1)
     expect(training[1]).toMatchObject({ rest: false, exercises: [blankExerciseRow()] })
+  })
+})
+
+describe('a planned weight', () => {
+  const save = (weight: ExerciseRow['weight']) => {
+    const rows = starterWeekRows()
+    rows[0]!.exercises = [{ ...blankExerciseRow(), name: 'Squat', weight }]
+    return rowsToStructure(rows, 'null').days[0]!.exercises[0]!.weight
+  }
+
+  it('is saved exactly as stored when it was only looked at in pounds', () => {
+    const stored = measured<GymUnit>(60)
+    expect(textOf(PLANNED, stored, 'lb')).toBe('130')
+    expect(save(stored)).toBe(60)
+    expect(save(typeInto(PLANNED, stored, '130', 'lb'))).toBe(60)
+  })
+
+  it('reads 137.5 lb again after it was typed and stored', () => {
+    const kg = save(typeInto(PLANNED, measured<GymUnit>(60), '137.5', 'lb'))
+    expect(textOf(PLANNED, measured<GymUnit>(kg), 'lb')).toBe('137.5')
   })
 })

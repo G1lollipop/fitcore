@@ -1,6 +1,7 @@
 /** Strength over time: the heaviest set of each exercise on every day it was trained. */
 
 import { exerciseKey, plainExerciseName, type StoredWorkout } from '@/lib/metrics/training-history'
+import { liftedIn, type GymUnit } from '@/lib/units'
 
 /** How far back the strength lines reach, today included. */
 export const STRENGTH_DAYS = 84
@@ -18,6 +19,15 @@ export interface StrengthLine {
   unit: 'kg' | 'reps'
   /** One per day it was trained, oldest first. */
   points: StrengthPoint[]
+}
+
+/** A line's value and unit as the user sees them. Comparing is done on the stored ones. */
+export function shownAmount(
+  value: number,
+  unit: StrengthLine['unit'],
+  gym: GymUnit
+): [value: number, unit: GymUnit | 'reps'] {
+  return unit === 'reps' ? [value, unit] : [liftedIn(value, gym), gym]
 }
 
 /**

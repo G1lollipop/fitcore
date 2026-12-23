@@ -39,8 +39,25 @@ import {
   knownActivity,
   knownGender,
   sameTargets,
+  unitsFromPreferences,
   type Goal,
+  type UnitChange,
 } from '@/lib/metrics/daily-targets'
+import {
+  BODY_UNITS,
+  BODY_WEIGHT,
+  GYM_UNITS,
+  gymUnitOf,
+  HEIGHT,
+  measured,
+  metricOf,
+  textOf,
+  typeInto,
+  type BodyUnits,
+  type Measure,
+} from '@/lib/units'
+import { FeetInches } from '@/components/units/feet-inches'
+import { useSwitchUnits } from '@/lib/queries/units'
 import { cn } from '@/lib/utils'
 import { useUserSettings, useInvalidateUserSettings } from '@/lib/queries/settings'
 
@@ -52,8 +69,8 @@ interface FormState {
   /** `null`: not stored yet. Never assumed: calories depend on it. */
   gender: Gender | null
   age: string
-  height: string
-  weight: string
+  height: Measure<BodyUnits>
+  weight: Measure<BodyUnits>
   activityLevel: Activity | null
   /** `null`: never chosen. */
   goal: Goal | null
@@ -62,11 +79,18 @@ interface FormState {
 const EMPTY_FORM: FormState = {
   gender: null,
   age: '',
-  height: '',
-  weight: '',
+  height: measured(null),
+  weight: measured(null),
   activityLevel: null,
   goal: null,
 }
+
+/** What saving would send, so that typing a stored value in again is not a change. */
+const toSend = (form: FormState) => ({
+  ...form,
+  height: metricOf(HEIGHT, form.height),
+  weight: metricOf(BODY_WEIGHT, form.weight),
+})
 
 /** Long enough to read and act on; Settings still has the same way in afterwards. */
 const TARGETS_OFFER_MS = 15_000
@@ -94,14 +118,17 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   // The form as it was filled in, to tell whether anything was changed.
   const [saved, setSaved] = useState<FormState>(EMPTY_FORM)
-  const changed = (Object.keys(form) as (keyof FormState)[]).some((key) => form[key] !== saved[key])
+  const sent = toSend(form)
+  const before = toSend(saved)
+  const changed = (Object.keys(form) as (keyof FormState)[]).some((key) => sent[key] !== before[key])
   // The user chose the new targets on offer over the current ones.
   const [useNew, setUseNew] = useState(false)
 
   const body = {
     age: Number(form.age),
-    height: Number(form.height),
-    weight: Number(form.weight),
+    // Nothing usable typed: refused like any other impossible value.
+    height: sent.height ?? 0,
+    weight: sent.weight ?? 0,
   }
   const usable = !invalidDetail(body)
   const noDeficit = usable ? deficitBlock(body) : null
@@ -133,8 +160,8 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
       ? {
           gender: knownGender(settings.gender),
           age: settings.age != null ? String(settings.age) : '',
-          height: settings.height != null ? String(settings.height) : '',
-          weight: settings.weight != null ? String(settings.weight) : '',
+          height: measured(settings.height),
+          weight: measured(settings.weight),
           activityLevel: knownActivity(settings.activity_level),
           goal: goalFromPreferences(settings.preferences),
         }
@@ -148,6 +175,19 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
 
   const loadFailed = open && !seeded && !isLoading
   const loading = open && !seeded && !loadFailed
+
+  const units = unitsFromPreferences(settings?.preferences)
+  const imperial = units.body === 'imperial'
+  const switchUnits = useSwitchUnits()
+  const switchTo = async (change: UnitChange) => {
+    const result = await switchUnits(change)
+    if (result.success) return
+    toast({
+      variant: 'destructive',
+      title: t.units.switchFailed,
+      description: tError(t, result.error),
+    })
+  }
 
   const set = useCallback(<K extends keyof FormState>(key: K, val: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: val }))
@@ -192,7 +232,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
       toast({
         variant: 'destructive',
         title: t.settings.saveFailed,
-        description: tError(t, res.error),
+        description: tError(t, res.error, units.body),
       })
     } catch (error) {
       console.error('[SettingsSheet] save failed:', error)
@@ -272,19 +312,54 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                       value={form.gender}
                       onChange={(gender) => set('gender', gender)}
                     />
-                    <div className="grid grid-cols-3 gap-3">
-                      {(['age', 'height', 'weight'] as const).map((key) => (
-                        <Field key={key} label={t.settings[key]}>
+                    <div
+                      className={cn(
+                        'grid gap-3',
+                        imperial ? 'grid-cols-[3fr_6fr_4fr]' : 'grid-cols-3'
+                      )}
+                    >
+                      <Field label={t.settings.age}>
+                        <Input
+                          type="number"
+                          inputMode="numeric"
+                          step={1}
+                          value={form.age}
+                          onChange={(e) => set('age', e.target.value)}
+                          className="font-bold"
+                        />
+                      </Field>
+                      {imperial ? (
+                        <FeetInches
+                          value={form.height}
+                          onChange={(height) => set('height', height)}
+                          className="font-bold"
+                        />
+                      ) : (
+                        <Field label={t.settings.height}>
                           <Input
                             type="number"
-                            inputMode={key === 'age' ? 'numeric' : 'decimal'}
-                            step={key === 'age' ? 1 : 'any'}
-                            value={form[key]}
-                            onChange={(e) => set(key, e.target.value)}
+                            inputMode="decimal"
+                            step="any"
+                            value={textOf(HEIGHT, form.height, units.body)}
+                            onChange={(e) =>
+                              set('height', typeInto(HEIGHT, form.height, e.target.value, units.body))
+                            }
                             className="font-bold"
                           />
                         </Field>
-                      ))}
+                      )}
+                      <Field label={imperial ? t.units.weightLabel : t.settings.weight}>
+                        <Input
+                          type="number"
+                          inputMode="decimal"
+                          step="any"
+                          value={textOf(BODY_WEIGHT, form.weight, units.body)}
+                          onChange={(e) =>
+                            set('weight', typeInto(BODY_WEIGHT, form.weight, e.target.value, units.body))
+                          }
+                          className="font-bold"
+                        />
+                      </Field>
                     </div>
                     <Field label={t.settings.activity}>
                       <select
@@ -375,6 +450,30 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                   </>
                 )}
               </section>
+
+              {/* ── Units: saved on their own, as soon as they are switched ── */}
+              {!loadFailed && (
+                <section className="mt-7 space-y-3">
+                  <div>
+                    <h3 className="text-lg font-extrabold">{t.units.title}</h3>
+                    <p className="text-sm text-muted-foreground">{t.units.hint}</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <ChoiceRow
+                      label={t.units.body}
+                      options={BODY_UNITS.map((value) => ({ value, label: t.units.bodyOptions[value] }))}
+                      value={units.body}
+                      onChange={(bodyUnits) => void switchTo({ bodyUnits })}
+                    />
+                    <ChoiceRow
+                      label={t.units.gym}
+                      options={GYM_UNITS.map((value) => ({ value, label: value }))}
+                      value={gymUnitOf(units)}
+                      onChange={(gymUnit) => void switchTo({ gymUnit })}
+                    />
+                  </div>
+                </section>
+              )}
 
               {/* ── Everything else, one line each ── */}
               <div className="mt-7 border-b border-border">

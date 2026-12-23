@@ -21,7 +21,7 @@ const lift = (name: string, unit: 'kg' | 'reps', ...points: Point[]): StoredWork
 const typed = (...dates: string[]): StoredWorkout[] =>
   dates.map((date) => ({ date, logged_at: `${date}T18:00:00Z`, workout_set_logs: [] }))
 const say = (food: string[], workouts: StoredWorkout[], hasEarlier = true) =>
-  recapText(en, buildRecap(TODAY, food, workouts, hasEarlier))
+  recapText(en, buildRecap(TODAY, food, workouts, hasEarlier), 'kg')
 
 describe('lastWeekOf', () => {
   it.each([
@@ -78,6 +78,14 @@ describe('the sentence', () => {
     const press = lift('Press', 'kg', ['2026-12-08', 40], ['2026-12-15', 45])
     expect(gain([...pullUps, ...squat, ...press])?.name).toBe('Press')
     expect(gain(pullUps)).toEqual({ name: 'Pull-ups', unit: 'reps', from: 5, to: 10 })
+  })
+
+  it('does not take 60 kg typed as the 132.5 lb it reads for a gain, which would hide a real one', () => {
+    const retyped = lift('Press', 'kg', ['2026-12-08', 60], ['2026-12-15', 60.1])
+    const pullUps = lift('Pull-ups', 'reps', ['2026-12-08', 8], ['2026-12-15', 9])
+    expect(gain(retyped)).toBeNull()
+    expect(gain([...retyped, ...pullUps])?.name).toBe('Pull-ups')
+    expect(gain(lift('Press', 'kg', ['2026-12-08', 60], ['2026-12-15', 60.25]))?.to).toBe(60.25)
   })
 
   describe('says the same about a week from Monday to Sunday', () => {

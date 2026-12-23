@@ -5,6 +5,18 @@ import { Minus, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
+import { useGymUnit } from '@/components/units/units-context'
+import {
+  LIFTED,
+  liftedIn,
+  measured,
+  metricOf,
+  plannedLoad,
+  textOf,
+  typeInto,
+  type GymUnit,
+  type Measure,
+} from '@/lib/units'
 import type { SetValues } from '@/lib/metrics/training-history'
 import type { CompletedSet } from '@/lib/training/session-state'
 
@@ -110,16 +122,17 @@ function SetForm({
 }) {
   // The suggested values can still change while last time's sets are being read.
   // From the first touch the form is the user's, and nothing replaces it.
-  const [own, setOwn] = useState<{ weight: string; reps: string } | null>(null)
+  const gym = useGymUnit()
+  const [own, setOwn] = useState<{ weight: Measure<GymUnit>; reps: string } | null>(null)
   const values = own ?? {
-    weight: initialWeight?.toString() ?? '',
+    weight: measured<GymUnit>(initialWeight),
     reps: initialReps?.toString() ?? '',
   }
   const { weight, reps } = values
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const w = weight ? Number(weight) : null
+    const w = metricOf(LIFTED, weight)
     const r = reps ? Number(reps) : null
     if (w === null && r === null) return
     onConfirm(w, r)
@@ -141,12 +154,13 @@ function SetForm({
       </p>
       <div className="mt-2 space-y-3">
         <Stepper
-          label={`Set ${setNumber} weight in kg`}
-          unit="kg"
-          step={2.5}
+          label={`Set ${setNumber} weight in ${gym}`}
+          unit={gym}
+          // The smallest plate most gyms have, on both sides of the bar.
+          step={gym === 'lb' ? 5 : 2.5}
           inputMode="decimal"
-          value={weight}
-          onChange={(next) => setOwn({ ...values, weight: next })}
+          value={textOf(LIFTED, weight, gym)}
+          onChange={(next) => setOwn({ ...values, weight: typeInto(LIFTED, weight, next, gym) })}
         />
         <Stepper
           label={`Set ${setNumber} reps`}
@@ -177,6 +191,7 @@ export function SetLogger({
   onRemoveSet,
 }: SetLoggerProps) {
   const t = useT()
+  const gym = useGymUnit()
   const next = completedSets.length + 1
   // What was just lifted is the best guess for the next set, then what was
   // lifted last time, then the plan.
@@ -184,12 +199,17 @@ export function SetLogger({
   // Weight and reps belong together: when last time was without a weight and the
   // plan has one, last time's reps say nothing about it.
   const start = lastTime?.weightKg == null && targetWeight != null ? null : lastTime
-  const firstWeight = start?.weightKg ?? targetWeight
+  const planned = targetWeight == null ? null : plannedLoad(targetWeight, gym)
+  const firstWeight = start?.weightKg ?? planned
   const reps = repsLabel(targetRepsMin, targetRepsMax)
   // The plan's own weight is still worth seeing when last time's takes its place.
   const planWeight =
-    !last && targetWeight != null && firstWeight !== targetWeight
-      ? t.trainingHistory.planWeight(targetWeight)
+    !last &&
+    planned !== null &&
+    // The same kilos can read 132.5 lb as lifted and 130 lb as planned.
+    firstWeight !== targetWeight &&
+    LIFTED.show(firstWeight!, gym) !== LIFTED.show(planned, gym)
+      ? t.trainingHistory.planWeight(LIFTED.show(planned, gym), gym)
       : null
 
   return (
@@ -200,7 +220,7 @@ export function SetLogger({
             <li key={set.setNumber} className="flex min-h-11 items-center gap-3 border-t border-border">
               <span className="w-4 shrink-0 text-sm text-muted-foreground">{set.setNumber}</span>
               <span className="min-w-0 flex-1 text-base font-bold text-foreground">
-                {set.weightKg != null && `${set.weightKg}kg`}
+                {set.weightKg != null && `${liftedIn(set.weightKg, gym)}${gym}`}
                 {set.weightKg != null && set.reps != null && ' × '}
                 {set.reps != null && `${set.reps} ${set.reps === 1 ? 'rep' : 'reps'}`}
               </span>

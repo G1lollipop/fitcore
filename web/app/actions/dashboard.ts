@@ -5,7 +5,9 @@ import { addDays, getTodayDate, weekdayIndex } from '@/lib/utils/date';
 import { getUserIdOrNull } from '@/lib/auth/require-user';
 import { calculateTodayWorkout } from '@/lib/plans/today-workout';
 import { goalsFromSettings, toUserGoals } from '@/lib/metrics/goals';
+import { unitsFromPreferences } from '@/lib/metrics/daily-targets';
 import { sumMacros } from '@/lib/metrics/macros';
+import type { UnitChoice } from '@/lib/units';
 import type {
   CurrentPlan,
   DashboardData,
@@ -22,12 +24,15 @@ import type {
 /** Shape of the `user_settings → workout_plans` join (plan body is JSON). */
 type TodaySettingsJoin = {
   current_plan_start_date: string | null;
+  preferences: unknown;
   workout_plans: CurrentPlan | null;
 };
 
-type PlanData = { currentPlan: CurrentPlan | null; todayWorkout: TodayWorkoutInfo };
+type PlanParts = { currentPlan: CurrentPlan | null; todayWorkout: TodayWorkoutInfo };
+/** The units come with both reads of the settings row, so that one failing does not hide them. */
+type PlanData = { plan: PlanParts; units: UnitChoice };
 
-const NO_PLAN: PlanData = { currentPlan: null, todayWorkout: null };
+const NO_PLAN: PlanParts = { currentPlan: null, todayWorkout: null };
 
 /** The active plan, and today's slice of it. `null` when it could not be read. */
 async function getPlanData(userId: string, today: string): Promise<PlanData | null> {
@@ -36,6 +41,7 @@ async function getPlanData(userId: string, today: string): Promise<PlanData | nu
       .from('user_settings')
       .select(`
         current_plan_start_date,
+        preferences,
         workout_plans!current_plan_id (
           id,
           name,
@@ -54,8 +60,9 @@ async function getPlanData(userId: string, today: string): Promise<PlanData | nu
       return null;
     }
 
+    const units = unitsFromPreferences(settingsWithPlan?.preferences);
     if (!settingsWithPlan?.workout_plans) {
-      return NO_PLAN;
+      return { plan: NO_PLAN, units };
     }
 
     const plan = settingsWithPlan.workout_plans;
@@ -66,8 +73,11 @@ async function getPlanData(userId: string, today: string): Promise<PlanData | nu
     const result = calculateTodayWorkout(plan.structure, weekdayIndex(today));
     if (!result) {
       return {
-        currentPlan: plan,
-        todayWorkout: { plan: { id: plan.id, name: plan.name }, todayDay: null, exercises: [] },
+        plan: {
+          currentPlan: plan,
+          todayWorkout: { plan: { id: plan.id, name: plan.name }, todayDay: null, exercises: [] },
+        },
+        units,
       };
     }
 
@@ -93,18 +103,20 @@ async function getPlanData(userId: string, today: string): Promise<PlanData | nu
         weight: e.weight ?? undefined,
       })),
     };
-    return { currentPlan: plan, todayWorkout };
+    return { plan: { currentPlan: plan, todayWorkout }, units };
   } catch (error) {
     console.error('[getPlanData] Error', { error: String(error) });
     return null;
   }
 }
 
-/** The user's targets (defaults where none are set). `null` when they could not be read. */
-async function getUserGoals(userId: string): Promise<UserGoals | null> {
+/** The user's targets (defaults where none are set) and units. `null` when they could not be read. */
+async function getUserGoals(
+  userId: string
+): Promise<{ goals: UserGoals; units: UnitChoice } | null> {
   const { data, error } = await supabase
     .from('user_settings')
-    .select('target_calories, target_protein, target_carbs, target_fat')
+    .select('target_calories, target_protein, target_carbs, target_fat, preferences')
     .eq('user_id', userId)
     .maybeSingle();
 
@@ -113,7 +125,10 @@ async function getUserGoals(userId: string): Promise<UserGoals | null> {
     return null;
   }
 
-  return toUserGoals(goalsFromSettings(data));
+  return {
+    goals: toUserGoals(goalsFromSettings(data)),
+    units: unitsFromPreferences(data?.preferences),
+  };
 }
 
 const TREND_DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
@@ -252,7 +267,7 @@ export async function getDashboardData(): Promise<DashboardData | null> {
   const today = getTodayDate();
 
   const todayStats = getTodayStats(userId, today);
-  const [goals, stats, weeklyTrend, planData] = await Promise.all([
+  const [goalData, stats, weeklyTrend, planData] = await Promise.all([
     getUserGoals(userId),
     todayStats,
     getWeeklyTrend(userId, today, todayStats),
@@ -261,16 +276,17 @@ export async function getDashboardData(): Promise<DashboardData | null> {
 
   const failed: DashboardPart[] = [];
   if (!stats) failed.push('today');
-  if (!goals) failed.push('goals');
+  if (!goalData) failed.push('goals');
   if (!planData) failed.push('plan');
   if (!weeklyTrend) failed.push('week');
 
   return {
     date: today,
-    goals,
+    goals: goalData?.goals ?? null,
+    units: goalData?.units ?? planData?.units,
     failed,
     today: stats,
     weeklyTrend: weeklyTrend ?? undefined,
-    ...(planData ?? NO_PLAN),
+    ...(planData?.plan ?? NO_PLAN),
   };
 }

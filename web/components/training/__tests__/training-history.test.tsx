@@ -7,6 +7,7 @@ import { en } from '@/lib/i18n/dictionaries/en'
 import type { ExerciseHistory } from '@/lib/metrics/training-history'
 import type { PlanDay } from '@/lib/plans/types'
 import { useWorkoutSets } from '@/lib/queries/training-history'
+import { UnitsProvider } from '@/components/units/units-context'
 import { TrainingMode } from '../training-mode'
 import { renderWithQueries } from './render-with-queries'
 
@@ -219,4 +220,15 @@ describe('Best yet', () => {
     log('100', '10')
     expect(screen.queryByText(en.trainingHistory.bestYet)).not.toBeInTheDocument()
   })
+})
+
+it('shows last time in the gym unit', async () => {
+  read.mockResolvedValue([bench])
+  renderWithQueries(
+    <UnitsProvider choice={{ body: 'imperial', gym: null }}>
+      <TrainingMode planId="plan-1" userId="user-1" day={day} onClose={vi.fn()} onFinish={vi.fn()} />
+    </UnitsProvider>
+  )
+  expect(await screen.findByText('154.5lb × 7, 6')).toBeInTheDocument()
+  expect(screen.getByText('Set 1 of 3, aim for 6–8 at 130lb')).toBeInTheDocument()
 })

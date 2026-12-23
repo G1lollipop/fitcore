@@ -1,4 +1,12 @@
 import type { Json } from '@/lib/database.types'
+import {
+  BODY_UNITS,
+  GYM_UNITS,
+  METRIC,
+  type BodyUnits,
+  type GymUnit,
+  type UnitChoice,
+} from '@/lib/units'
 
 /**
  * Daily targets worked out from the body profile and the user's goal. Pure, so
@@ -247,7 +255,22 @@ export function hasCustomTargets(preferences: unknown): boolean {
   return asObject(preferences).customTargets === true
 }
 
-export interface PreferenceChange {
+/** The units chosen; metric for everyone who never did. */
+export function unitsFromPreferences(preferences: unknown): UnitChoice {
+  const { bodyUnits, gymUnit } = asObject(preferences)
+  return {
+    body: BODY_UNITS.find((known) => known === bodyUnits) ?? METRIC.body,
+    gym: GYM_UNITS.find((known) => known === gymUnit) ?? null,
+  }
+}
+
+/** What is left out stays as it is. */
+export interface UnitChange {
+  bodyUnits?: BodyUnits
+  gymUnit?: GymUnit
+}
+
+export interface PreferenceChange extends UnitChange {
   /** `null`: none. Left out: as it is. */
   goal?: Goal | null
   /** Whether the targets are typed by hand. Left out: as it is. */
@@ -273,6 +296,12 @@ export function changePreferences(
     changed = true
     if (change.customTargets) next.customTargets = true
     else delete next.customTargets
+  }
+  for (const key of ['bodyUnits', 'gymUnit'] as const) {
+    if (change[key] !== undefined && change[key] !== next[key]) {
+      changed = true
+      next[key] = change[key]
+    }
   }
   return changed ? next : undefined
 }

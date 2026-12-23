@@ -1,6 +1,6 @@
 'use server';
 
-import type { z } from 'zod';
+import { z } from 'zod';
 import { supabase } from '@/lib/supabaseClient';
 import { Database } from '@/lib/database.types';
 import { authedUserId } from '@/lib/auth/require-user';
@@ -11,11 +11,13 @@ import {
   typedTargetsSchema,
 } from '@/lib/validation/schemas';
 import { ActionError } from '@/lib/errors';
+import { BODY_UNITS, GYM_UNITS } from '@/lib/units';
 import {
   calculateDailyTargets,
   goalFromPreferences,
   profileFromSettings,
   sameTargets,
+  type UnitChange,
 } from '@/lib/metrics/daily-targets';
 import {
   preferencesColumn,
@@ -90,6 +92,26 @@ export async function updateUserSettings(
   }
 
   return { success: true };
+}
+
+const unitChangeSchema = z.object({
+  bodyUnits: z.enum(BODY_UNITS).optional(),
+  gymUnit: z.enum(GYM_UNITS).optional(),
+});
+
+/** Store which units to show. Weights and heights stay as they are, in kg and cm. */
+export async function updateUnits(
+  input: UnitChange
+): Promise<{ success: boolean; error?: string }> {
+  const a = await authedUserId();
+  if (!a.ok) return a.result;
+
+  const parsed = unitChangeSchema.safeParse(input);
+  if (!parsed.success) return { success: false, error: ActionError.VALIDATION_FAILED };
+
+  return writeSettings(a.userId, (row) => ({
+    values: { preferences: row?.preferences, ...preferencesColumn(row, parsed.data) },
+  }));
 }
 
 export type UpdateDietPlanInput = z.infer<typeof typedTargetsSchema>;

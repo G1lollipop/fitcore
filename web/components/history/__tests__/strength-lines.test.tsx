@@ -1,5 +1,6 @@
-import { render } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { UnitsProvider } from '@/components/units/units-context'
 import { StrengthLines } from '@/components/history/strength-lines'
 
 /** How high each point is drawn, in percent of the line's height; more is higher. */
@@ -31,4 +32,21 @@ describe('StrengthLines', () => {
   it('draws no change as a level line in the middle', () => {
     expect(heights(40, 40)).toEqual([50, 50])
   })
+})
+
+it('shows kilos in the gym unit, in the line and for screen readers', () => {
+  const points = [{ date: '2026-12-01', value: 60 }, { date: '2026-12-08', value: 70 }]
+  render(
+    <UnitsProvider choice={{ body: 'imperial', gym: null }}>
+      <StrengthLines
+        lines={[
+          { key: 'a', name: 'Squat', unit: 'kg', points },
+          { key: 'b', name: 'Dip', unit: 'reps', points },
+        ]}
+      />
+    </UnitsProvider>
+  )
+  expect(screen.getByText('132.5 to 154.5 lb')).toBeInTheDocument()
+  expect(screen.getByRole('list', { name: 'Squat' })).toHaveTextContent('132.5 lbDecember 8: 154.5 lb')
+  expect(screen.getByText('60 to 70 reps')).toBeInTheDocument()
 })

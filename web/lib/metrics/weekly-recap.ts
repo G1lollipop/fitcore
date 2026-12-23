@@ -1,8 +1,9 @@
 /** Last week in one sentence, worked out from the log by fixed rules. No AI. */
 
 import type { Dictionary } from '@/lib/i18n'
-import { buildStrength, STRENGTH_DAYS, type StrengthLine } from '@/lib/metrics/strength'
+import { buildStrength, shownAmount, STRENGTH_DAYS, type StrengthLine } from '@/lib/metrics/strength'
 import type { StoredWorkout } from '@/lib/metrics/training-history'
+import { isHeavier, type GymUnit } from '@/lib/units'
 import { addDays, weekdayIndex } from '@/lib/utils/date'
 
 export interface StrengthGain {
@@ -33,14 +34,15 @@ export function lastWeekOf(today: string): { start: string; end: string } {
 /**
  * The exercise that improved most that week: its best against the best of every
  * earlier day in `lines`, so a return from a light day is not called progress.
- * A weight goes before reps. A week without a gain has none; a drop is never named.
+ * A weight goes before reps, and one that only differs by its rounding to lb is no gain. A week without a gain has none; a drop is never named.
  */
 function biggestGain(lines: StrengthLine[], start: string): StrengthGain | null {
   const gains = lines.flatMap(({ name, unit, points }) => {
     const best = (some: typeof points) => Math.max(0, ...some.map((point) => point.value))
     const from = best(points.filter((point) => point.date < start))
     const to = best(points.filter((point) => point.date >= start))
-    return from > 0 && to > from ? [{ name, unit, from, to }] : []
+    const more = unit === 'kg' ? isHeavier(to, from) : to > from
+    return from > 0 && more ? [{ name, unit, from, to }] : []
   })
   gains.sort(
     (a, b) => Number(a.unit === 'reps') - Number(b.unit === 'reps') || b.to / b.from - a.to / a.from
@@ -75,10 +77,17 @@ export function buildRecap(
 }
 
 /** Last week in one plain sentence. */
-export function recapText(t: Dictionary, { loggedDays, workouts, gain, hasEarlier }: WeeklyRecap): string {
+export function recapText(
+  t: Dictionary,
+  { loggedDays, workouts, gain, hasEarlier }: WeeklyRecap,
+  gym: GymUnit
+): string {
   if (loggedDays === 0) return hasEarlier ? t.progress.recapSkipped : t.progress.recapFirst
   if (loggedDays === 1) return t.progress.recapLittle
-  const change = gain && t.progress.change(gain.from, t.progress.amount(gain.to, gain.unit))
+  const [from] = gain ? shownAmount(gain.from, gain.unit, gym) : [0]
+  const [to, unit] = gain ? shownAmount(gain.to, gain.unit, gym) : [0, gym]
+  // A gain too small to see in this unit would read "from 132.5 to 132.5 lb".
+  const change = from !== to && t.progress.change(from, t.progress.amount(to, unit))
   return [t.progress.recap(loggedDays, workouts), change && t.progress.recapGain(gain!.name, change)]
     .filter(Boolean)
     .join(' ')

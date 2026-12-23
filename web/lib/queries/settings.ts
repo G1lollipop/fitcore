@@ -3,6 +3,9 @@
 import { useCallback } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getUserSettings } from '@/app/actions/onboarding'
+import type { DashboardData } from '@/app/actions/types'
+import { unitsFromPreferences } from '@/lib/metrics/daily-targets'
+import { DASHBOARD_KEY } from './dashboard-key'
 
 /**
  * Single cache key for the user's settings row (body profile + nutrition
@@ -25,9 +28,18 @@ const USER_SETTINGS_STALE_TIME = 5 * 60 * 1000
  * connection. `null` is a user without a settings row.
  */
 export function useUserSettings(open: boolean) {
+  const qc = useQueryClient()
   const { data, isPending, isFetching, isPaused } = useQuery({
     queryKey: USER_SETTINGS_KEY,
-    queryFn: getUserSettings,
+    queryFn: async () => {
+      const row = await getUserSettings()
+      // The units may have been switched on another device since the page was read.
+      qc.setQueryData<DashboardData | null>(
+        DASHBOARD_KEY,
+        (now) => now && { ...now, units: unitsFromPreferences(row?.preferences) }
+      )
+      return row
+    },
     staleTime: USER_SETTINGS_STALE_TIME,
     enabled: open,
   })

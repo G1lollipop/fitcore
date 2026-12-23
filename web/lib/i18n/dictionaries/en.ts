@@ -1,4 +1,7 @@
-import { TARGET_RULES, type DailyTargets } from '@/lib/metrics/daily-targets'
+import { PROFILE_LIMITS, TARGET_RULES, type DailyTargets } from '@/lib/metrics/daily-targets'
+import { imperialLimits, type GymUnit } from '@/lib/units'
+
+const IMPERIAL_LIMITS = imperialLimits(PROFILE_LIMITS)
 
 const kcal = (value: number) => value.toLocaleString('en-US')
 
@@ -139,7 +142,7 @@ export const en = {
     earlierToday: 'earlier today',
     loadFailed: 'Could not load your last sets.',
     bestYet: 'Best yet',
-    planWeight: (weight: number) => `at ${weight}kg`,
+    planWeight: (weight: string, unit: GymUnit) => `at ${weight}${unit}`,
     openAria: (name: string) => `Open ${name}`,
     noSets: 'No individual sets were recorded for this workout.',
     setsFailed: 'Could not load the sets.',
@@ -286,7 +289,7 @@ export const en = {
       }.`,
     recapGain: (name: string, change: string) => `${name} went from ${change}.`,
     /** A weight or a number of reps, as strength lines and the sentence show it. */
-    amount: (value: number, unit: 'kg' | 'reps') =>
+    amount: (value: number, unit: GymUnit | 'reps') =>
       `${value.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${unit === 'reps' && value === 1 ? 'rep' : unit}`,
     change: (from: number, to: string) =>
       `${from.toLocaleString('en-US', { maximumFractionDigits: 2 })} to ${to}`,
@@ -340,6 +343,26 @@ export const en = {
     targetsUnchanged: 'Your daily targets are still the old ones.',
     updateTargets: 'Update targets',
     signOut: 'Sign out',
+  },
+
+  /** Which units weights and heights are shown in, and what only pounds and feet need. */
+  units: {
+    title: 'Units',
+    hint: 'Applies right away, and only to how your numbers are shown.',
+    body: 'Body',
+    gym: 'Gym weights',
+    bodyOptions: { metric: 'kg, cm', imperial: 'lb, ft' },
+    switchFailed: 'Could not switch the units',
+    heightLabel: 'Height (ft, in)',
+    weightLabel: 'Weight (lb)',
+    weightPlaceholder: 'e.g. 145',
+    feet: 'Height, feet',
+    inches: 'Height, inches',
+    feetProblems: { feet: 'Use whole feet', inches: 'Keep inches under 12' },
+    imperialErrors: {
+      HEIGHT_INVALID: `Height must be between ${IMPERIAL_LIMITS.height.min} and ${IMPERIAL_LIMITS.height.max}`,
+      WEIGHT_INVALID: `Weight must be between ${IMPERIAL_LIMITS.weight.min} and ${IMPERIAL_LIMITS.weight.max} lb`,
+    },
   },
 
   dashboard: {
@@ -528,7 +551,6 @@ export const en = {
       addExercise: 'Add exercise',
       setsShort: 'Sets',
       repsShort: 'Reps',
-      weightShort: 'kg',
       aiAdjustTrigger: 'Ask AI to adjust',
       dragToReorder: 'Drag to reorder',
       moveUp: (name: string) => `Move ${name || 'exercise'} up`,

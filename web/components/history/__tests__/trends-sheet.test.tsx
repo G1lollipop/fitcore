@@ -4,6 +4,8 @@ import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Progress } from '@/app/actions/training-history'
 import { HistoryCenter } from '@/components/history/history-center'
+import { UnitsProvider } from '@/components/units/units-context'
+import type { UnitChoice } from '@/lib/units'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { addDays, getTodayDate } from '@/lib/utils/date'
 
@@ -65,11 +67,13 @@ const progress: Progress = {
   ],
 }
 
-async function openTrends() {
+async function openTrends(units?: UnitChoice) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <HistoryCenter userId="user-1" />
+      <UnitsProvider choice={units}>
+        <HistoryCenter userId="user-1" />
+      </UnitsProvider>
     </QueryClientProvider>
   )
   const user = userEvent.setup({ delay: null })
@@ -91,6 +95,11 @@ beforeEach(() => {
 afterEach(() => onlineManager.setOnline(true))
 
 describe('Trends', () => {
+  it('names the gain in the gym unit', async () => {
+    const { sheet } = await openTrends({ body: 'metric', gym: 'lb' })
+    expect(await sheet.findByText(/Squat went from 154\.5 to 165\.5 lb\.$/)).toBeInTheDocument()
+  })
+
   it('reads the sentence and the lines when opened, and 30 days only when they are chosen', async () => {
     const { user, before, sheet } = await openTrends()
     expect(before).toEqual([`food ${weekStart} ${today}`, `workouts ${weekStart} ${today}`])

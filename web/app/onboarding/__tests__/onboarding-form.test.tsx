@@ -1,4 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -40,8 +42,15 @@ function open(search = '') {
   return userEvent.setup({ delay: null })
 }
 
+/** Where the device is, by its clock. */
+const deviceIn = (timeZone: string) =>
+  vi
+    .spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+    .mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions)
+
 beforeEach(() => {
   vi.clearAllMocks()
+  deviceIn('Europe/Berlin')
   mocks.getUserSettings.mockResolvedValue({
     gender: 'female',
     age: 41,
@@ -112,7 +121,7 @@ describe('a new user', () => {
     expect(mocks.save).toHaveBeenCalledWith(
       { gender: 'female', age: 34, height: 165, weight: 78, activityLevel: 'light', goal: 'lose' },
       { calories: 1730, protein: 110, carbs: 215, fat: 48 },
-      { custom: false }
+      { custom: false, bodyUnits: 'metric' }
     )
     expect(mocks.push).toHaveBeenCalledWith('/')
     // Today and Settings must read the new row.
@@ -157,7 +166,7 @@ describe('a new user', () => {
     await user.click(button(goals.saveAnyway))
     expect(mocks.save.mock.calls[0]!.slice(1)).toEqual([
       { calories: 1100, protein: 110, carbs: 215, fat: 48 },
-      { custom: true },
+      { custom: true, bodyUnits: 'metric' },
     ])
   })
 
@@ -205,7 +214,7 @@ describe('a new user', () => {
     expect(screen.queryByLabelText(en.plans.dietPlan.calories)).not.toBeInTheDocument()
     await user.click(button(text.startJourney))
     expect(mocks.save.mock.calls[0]![1].calories).not.toBe(1900)
-    expect(mocks.save.mock.calls[0]![2]).toEqual({ custom: false })
+    expect(mocks.save.mock.calls[0]![2]).toEqual({ custom: false, bodyUnits: 'metric' })
   })
 
   it('gets no suggestion for extreme details, and finishes with typed targets', async () => {
@@ -226,7 +235,7 @@ describe('a new user', () => {
     await user.click(button(goals.saveAnyway))
     expect(mocks.save.mock.calls[0]!.slice(1)).toEqual([
       { calories: 1100, protein: 60, carbs: 130, fat: 35 },
-      { custom: true },
+      { custom: true, bodyUnits: 'metric' },
     ])
   })
 })
@@ -309,5 +318,129 @@ describe('a returning user', () => {
     await user.click(button(text.next))
     expect(screen.getByLabelText(text.ageLabel)).toHaveValue('')
     expect(button(text.next)).toBeDisabled()
+  })
+})
+
+describe('units', () => {
+  const { units } = en
+  const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement
+  const savedWith = () => mocks.save.mock.calls[0]![2]
+  /** A new user up to the body step. */
+  const toBody = async (user: ReturnType<typeof open>) => {
+    await user.click(option(goals.options.maintain.label))
+    await user.click(button(text.next))
+    await user.click(button(text.genders.female))
+    await user.type(field(text.ageLabel), '34')
+    await user.click(button(text.next))
+  }
+
+  it('start in pounds and feet on a device in the US, and are stored with the metric values', async () => {
+    deviceIn('America/Chicago')
+    const user = open()
+    await toBody(user)
+    await user.type(field(units.feet), '5')
+    await user.type(field(units.inches), '5')
+    await user.type(field(units.weightLabel), '172')
+    await user.click(option(text.activities.light.label))
+    await user.click(button(text.next))
+    await user.click(button(text.startJourney))
+    expect(mocks.save.mock.calls[0]![0]).toMatchObject({ height: 165, weight: 78.02 })
+    expect(savedWith()).toEqual({ custom: false, bodyUnits: 'imperial' })
+  })
+
+  it.each([
+    ['1.5', 156],
+    ['2.5', 159],
+    ['0.5', 154],
+    ['1,5', 156],
+  ])('store 5 ft %s in, typed key by key, as %i cm', async (inches, height) => {
+    deviceIn('America/Chicago')
+    const user = open()
+    await toBody(user)
+    await user.type(field(units.feet), '5')
+    await user.type(field(units.inches), inches)
+    await user.type(field(units.weightLabel), '172')
+    await user.click(option(text.activities.light.label))
+    await user.click(button(text.next))
+    await user.click(button(text.startJourney))
+    expect(mocks.save.mock.calls[0]![0]).toMatchObject({ height })
+  })
+
+  it.each([
+    ['5', '12', units.feetProblems.inches],
+    ['5.11', '', units.feetProblems.feet],
+  ])('refuse %s ft %s in and say why', async (feet, inches, message) => {
+    deviceIn('America/Chicago')
+    const user = open()
+    await toBody(user)
+    await user.type(field(units.feet), feet)
+    if (inches) await user.type(field(units.inches), inches)
+    await user.type(field(units.weightLabel), '172')
+    await user.click(option(text.activities.light.label))
+    expect(screen.getByRole('alert')).toHaveTextContent(message)
+    expect(button(text.next)).toBeDisabled()
+  })
+
+  it('stay metric for US English outside the US', async () => {
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US')
+    const user = open()
+    await toBody(user)
+    expect(field(text.weightLabel)).toBeInTheDocument()
+    expect(screen.queryByLabelText(units.feet)).not.toBeInTheDocument()
+  })
+
+  it('can be switched on the page without changing what was typed', async () => {
+    const user = open()
+    await toBody(user)
+    await user.type(field(text.weightLabel), '78.3')
+    await user.click(button(units.bodyOptions.imperial))
+    expect(field(units.weightLabel)).toHaveValue('172.6')
+    await user.click(button(units.bodyOptions.metric))
+    expect(field(text.weightLabel)).toHaveValue('78.3')
+  })
+
+  it('name a limit in pounds', async () => {
+    deviceIn('America/Chicago')
+    const user = open()
+    await toBody(user)
+    await user.type(field(units.feet), '5')
+    await user.type(field(units.weightLabel), '30')
+    await user.click(option(text.activities.light.label))
+    await user.click(button(text.next))
+    expect(screen.getByRole('alert')).toHaveTextContent(units.imperialErrors.WEIGHT_INVALID)
+  })
+
+  it('stay metric for an existing user reassessing on a US device, and are not written', async () => {
+    deviceIn('America/Chicago')
+    const user = open('reassess=true')
+    await waitFor(() => expect(option(goals.options.maintain.label)).toHaveAttribute('aria-pressed', 'true'))
+    await user.click(button(text.next))
+    await user.click(button(text.next))
+    expect(field(text.weightLabel)).toHaveValue('72.5')
+    await user.click(button(text.next))
+    await user.click(button(text.saveUpdate))
+    expect(mocks.save.mock.calls[0]![0]).toMatchObject({ height: 168, weight: 72.5 })
+    expect(savedWith()).toEqual({ custom: false })
+  })
+
+  it('render the same on the server and in a US browser', async () => {
+    mocks.search = ''
+    const page = (
+      <QueryClientProvider client={new QueryClient()}>
+        <OnboardingForm userName="Sam" />
+      </QueryClientProvider>
+    )
+    const container = document.body.appendChild(document.createElement('div'))
+    deviceIn('UTC')
+    container.innerHTML = renderToString(page)
+    deviceIn('America/Chicago')
+    const onRecoverableError = vi.fn()
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const root = await act(async () => hydrateRoot(container, page, { onRecoverableError }))
+    expect(onRecoverableError).not.toHaveBeenCalled()
+    expect(errorSpy).not.toHaveBeenCalled()
+    act(() => root.unmount())
+    container.remove()
+    errorSpy.mockRestore()
   })
 })

@@ -6,6 +6,8 @@ import { Input } from '@/components/ui/input'
 import { useT } from '@/lib/i18n/provider'
 import type { ExerciseRow } from '@/lib/plans/editor-rows'
 import { PLAN_REQUEST_MAX_LENGTH } from '@/lib/plans/adjust-plan'
+import { useGymUnit } from '@/components/units/units-context'
+import { PLANNED, textOf, typeInto } from '@/lib/units'
 import { cn } from '@/lib/utils'
 import type { useDragReorder } from './use-plan-rows'
 
@@ -37,12 +39,26 @@ export function ExerciseFields({
   onMove,
 }: ExerciseFieldsProps) {
   const t = useT()
+  const gym = useGymUnit()
   const text = t.plans.detail
 
   const number = (exIdx: number, key: 'sets' | 'repsMin' | 'repsMax' | 'weight', label: string) => (
     <Input
-      value={exercises[exIdx]![key]}
-      onChange={(e) => onPatch(dayIdx, exIdx, { [key]: e.target.value })}
+      value={
+        key === 'weight'
+          ? textOf(PLANNED, exercises[exIdx]!.weight, gym)
+          : exercises[exIdx]![key]
+      }
+      onChange={(e) => {
+        const typed = e.target.value
+        onPatch(
+          dayIdx,
+          exIdx,
+          key === 'weight'
+            ? { weight: typeInto(PLANNED, exercises[exIdx]!.weight, typed, gym) }
+            : { [key]: typed }
+        )
+      }}
       type="number"
       inputMode={key === 'weight' ? 'decimal' : 'numeric'}
       // Half-kilo weights are normal; without it the field reports them invalid.
@@ -122,8 +138,8 @@ export function ExerciseFields({
                   {number(exIdx, 'repsMax', text.repsShort)}
                 </NumberGroup>
                 {showWeight && (
-                  <NumberGroup label={text.weightShort}>
-                    {number(exIdx, 'weight', text.weightShort)}
+                  <NumberGroup label={gym}>
+                    {number(exIdx, 'weight', gym)}
                   </NumberGroup>
                 )}
               </div>

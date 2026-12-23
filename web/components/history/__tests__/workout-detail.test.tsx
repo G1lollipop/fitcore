@@ -4,6 +4,8 @@ import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getWorkoutSets } from '@/app/actions/training-history'
 import type { WorkoutLogItem } from '@/app/actions/types'
+import { UnitsProvider } from '@/components/units/units-context'
+import type { UnitChoice } from '@/lib/units'
 import { en } from '@/lib/i18n/dictionaries/en'
 
 vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
@@ -35,11 +37,13 @@ const row = (exercise_name: string, set_number: number, weight_kg: number | null
   reps,
 })
 
-function open() {
+function open(units?: UnitChoice) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <DayTimeline dateStr="2026-12-15" userId="user-1" workoutLogs={[push]} />
+      <UnitsProvider choice={units}>
+        <DayTimeline dateStr="2026-12-15" userId="user-1" workoutLogs={[push]} />
+      </UnitsProvider>
     </QueryClientProvider>
   )
   const user = userEvent.setup({ delay: null })
@@ -100,4 +104,14 @@ it('still leads to the editor', async () => {
   await user.click(await screen.findByRole('button', { name: en.trainingHistory.editWorkout }))
   expect(await screen.findByRole('dialog', { name: en.logForm.edit.workoutTitle })).toBeInTheDocument()
   expect(screen.queryByRole('dialog', { name: 'Push' })).not.toBeInTheDocument()
+})
+
+it('lists the sets in the gym unit', async () => {
+  read.mockResolvedValue([row('Bench Press 4 sets 6-8 reps 70kg', 1, 70, 8)])
+  const { tap } = open({ body: 'imperial', gym: null })
+  await tap()
+  const sheet = await screen.findByRole('dialog', { name: 'Push' })
+  await within(sheet).findByRole('heading', { name: 'Bench Press' })
+  expect(sheet).toHaveTextContent('154.5lb × 8')
+  expect(sheet).not.toHaveTextContent('kg')
 })

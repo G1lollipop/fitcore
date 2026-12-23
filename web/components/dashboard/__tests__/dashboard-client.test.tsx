@@ -9,6 +9,7 @@ import { en } from '@/lib/i18n/dictionaries/en'
 import type { NutritionDayData } from '@/app/actions/history'
 import { nutritionRangeKey } from '@/lib/queries/history'
 import { addDays, getTodayDate } from '@/lib/utils/date'
+import type { UnitChoice } from '@/lib/units'
 import { DashboardClient } from '../dashboard-client'
 
 // The meals on the server. Reads and writes below go through this list.
@@ -44,7 +45,11 @@ vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }
 
 // Only the Today card matters here.
 vi.mock('@/components/layout/app-shell', () => ({
-  AppShell: ({ children }: { children: ReactNode }) => <>{children}</>,
+  AppShell: ({ children, units }: { children: ReactNode; units?: UnitChoice }) => (
+    <div data-testid="shell" data-units={JSON.stringify(units)}>
+      {children}
+    </div>
+  ),
 }))
 vi.mock('@/components/dashboard/nutrition-targets-dialog', () => ({
   NutritionTargetsDialog: () => null,
@@ -179,4 +184,14 @@ describe("changing a meal in Today's meals", () => {
     await expectEaten('950')
     expect(recordCalories()).toEqual([750, 200])
   })
+})
+
+it('hands the units of the payload to every page below', () => {
+  const units: UnitChoice = { body: 'imperial', gym: 'kg' }
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })}>
+      <DashboardClient userId="user-1" userName="Sam" initialDashboardData={{ ...dashboard(), units }} />
+    </QueryClientProvider>
+  )
+  expect(JSON.parse(screen.getByTestId('shell').dataset.units!)).toEqual(units)
 })

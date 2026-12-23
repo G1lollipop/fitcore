@@ -157,6 +157,6 @@ describe('describeSets', () => {
     [[[null, 1]], '1 rep'],
     [[[40, null], [40, null]], '40kg · 40kg'],
   ] as [[number | null, number | null][], string][])('%j', (sets, text) => {
-    expect(describeSets(sets.map(([weightKg, reps]) => ({ weightKg, reps })))).toBe(text)
+    expect(describeSets(sets.map(([weightKg, reps]) => ({ weightKg, reps })), 'kg')).toBe(text)
   })
 })

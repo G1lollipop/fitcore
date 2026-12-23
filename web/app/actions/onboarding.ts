@@ -14,6 +14,7 @@ import {
   firstZodError,
 } from '@/lib/validation/schemas';
 import { ActionError } from '@/lib/errors';
+import { BODY_UNITS, type BodyUnits } from '@/lib/units';
 import { calculateDailyTargets, type Goal, type TargetNumbers } from '@/lib/metrics/daily-targets';
 import {
   preferencesColumn,
@@ -97,12 +98,13 @@ ${ONBOARDING_SAFETY_RULES}`;
  * Store the profile, the goal and the targets the user accepted, in one write.
  * Suggested targets are worked out here again, and other numbers are refused
  * unless the user typed them (`custom`), which follow the same limits as the
- * targets dialog.
+ * targets dialog. `bodyUnits` is what a new user starts with, or a switch made
+ * on the page; left out, the units stay as they are.
  */
 export async function saveOnboardingData(
   data: OnboardingData,
   targets: TargetNumbers,
-  { custom = false }: { custom?: boolean } = {}
+  { custom = false, bodyUnits }: { custom?: boolean; bodyUnits?: BodyUnits } = {}
 ): Promise<{ success: boolean; error?: string }> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
@@ -118,6 +120,9 @@ export async function saveOnboardingData(
   if (!parsedTargets.success) {
     return { success: false, error: firstZodError(parsedTargets.error) };
   }
+  if (bodyUnits !== undefined && !BODY_UNITS.includes(bodyUnits)) {
+    return { success: false, error: ActionError.VALIDATION_FAILED };
+  }
   const { goal } = parsedData.data;
   const refused = refuseTargets(
     parsedData.data,
@@ -131,7 +136,7 @@ export async function saveOnboardingData(
       userId,
       (row) => ({
         values: {
-          ...preferencesColumn(row, { goal, customTargets: custom === true }),
+          ...preferencesColumn(row, { goal, customTargets: custom === true, bodyUnits }),
           gender: data.gender,
           age: data.age,
           height: data.height,

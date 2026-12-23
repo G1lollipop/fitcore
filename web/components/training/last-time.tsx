@@ -2,6 +2,7 @@
 
 import { useT } from '@/lib/i18n/provider'
 import { describeSets, type ExerciseHistory } from '@/lib/metrics/training-history'
+import { useGymUnit } from '@/components/units/units-context'
 import { formatCalendarDate } from '@/lib/utils/date'
 
 interface LastTimeProps {
@@ -16,6 +17,7 @@ interface LastTimeProps {
 /** What was lifted last time, under the exercise's name. Nothing for a new exercise. */
 export function LastTime({ history, today, loading, failed, onRetry }: LastTimeProps) {
   const t = useT()
+  const gym = useGymUnit()
 
   if (history) {
     const { lastDate, lastSets } = history
@@ -31,7 +33,7 @@ export function LastTime({ history, today, loading, failed, onRetry }: LastTimeP
     return (
       <p className="line-clamp-2 min-h-5 text-sm text-muted-foreground">
         {t.trainingHistory.lastTime(day)}{' '}
-        <span className="font-bold text-foreground">{describeSets(lastSets)}</span>
+        <span className="font-bold text-foreground">{describeSets(lastSets, gym)}</span>
       </p>
     )
   }

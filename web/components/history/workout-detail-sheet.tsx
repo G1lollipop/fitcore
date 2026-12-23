@@ -19,6 +19,7 @@ import { useT } from '@/lib/i18n/provider'
 import { clockLabel } from '@/lib/metrics/day-line'
 import { describeSets, exerciseKey, plainExerciseName } from '@/lib/metrics/training-history'
 import { useWorkoutSets } from '@/lib/queries/training-history'
+import { useGymUnit } from '@/components/units/units-context'
 import { minutesOfDay } from '@/lib/utils/date'
 
 /**
@@ -49,6 +50,7 @@ interface WorkoutDetailSheetProps {
 /** One workout from Record: its numbers, and the sets if it was trained in the app. */
 export function WorkoutDetailSheet({ log, onClose, onEdit }: WorkoutDetailSheetProps) {
   const t = useT()
+  const gym = useGymUnit()
   const { data, isUnread, isFetching, refetch } = useWorkoutSets(log?.id ?? null)
   const exercises = useMemo(() => byExercise(data ?? []), [data])
 
@@ -83,7 +85,7 @@ export function WorkoutDetailSheet({ log, onClose, onEdit }: WorkoutDetailSheetP
                           {sets.map((set, i) => (
                             <li key={i} className="flex gap-3 text-[15px] leading-7">
                               <span className="w-4 shrink-0 text-muted-foreground">{i + 1}</span>
-                              {describeSets([{ weightKg: set.weight_kg, reps: set.reps }])}
+                              {describeSets([{ weightKg: set.weight_kg, reps: set.reps }], gym)}
                             </li>
                           ))}
                         </ol>
