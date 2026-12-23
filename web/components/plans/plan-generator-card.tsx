@@ -10,9 +10,11 @@ import { tError } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { isComposing } from '@/lib/utils/composing'
 import { ActionError } from '@/lib/errors'
+import type { NoPlan } from '@/lib/plans/types'
 import { newId } from '@/lib/utils/new-id'
 import { isUnanswered, settle } from '@/lib/utils/settle'
 import { PlanStarts } from './plan-starts'
+import { NoPlanMessage, useNotDoneLines } from './plan-notes'
 import { isRequestTooLong, RequestTooLong } from './plan-sheet-parts'
 
 interface PlanGeneratorCardProps {
@@ -30,6 +32,9 @@ interface PlanGeneratorCardProps {
 
 /** So long after picking a goal, a tap is still the end of a double tap. */
 const HOLD_MS = 500
+
+/** Long enough to read what a new plan leaves out. */
+const NOT_DONE_MS = 15_000
 
 /**
  * AI-first plan builder shown in the home plan section when there is no active
@@ -49,6 +54,9 @@ export function PlanGeneratorCard({
   const [goal, setGoal] = useState(initialGoal)
   const generateRef = useRef<HTMLButtonElement>(null)
   const [isPending, startTransition] = useTransition()
+  // The last request asked for no plan; said until the words change.
+  const [noPlan, setNoPlan] = useState<Exclude<NoPlan, { kind: 'undo' }> | null>(null)
+  const notDoneLines = useNotDoneLines()
   // One id per goal, kept until a plan is made: trying again then finds a plan
   // that was stored after all, instead of asking the AI for a second one. Another
   // goal is another plan, so that a slow first answer cannot overwrite it.
@@ -84,6 +92,7 @@ export function PlanGeneratorCard({
   const submit = () => {
     const goalText = goal.trim()
     if (!goalText || tooLong || isPending || isHeld()) return
+    setNoPlan(null)
     startTransition(async () => {
       const ids = idsRef.current
       const id = ids.get(goalText) ?? newId()
@@ -100,11 +109,21 @@ export function PlanGeneratorCard({
         if (isUnanswered(res) || res.error === ActionError.PLAN_SUPERSEDED) onGenerated()
         return
       }
+      if (res.noPlan) {
+        if (res.noPlan.kind !== 'undo') setNoPlan(res.noPlan)
+        return
+      }
       ids.clear()
       setGoal('')
+      const left = notDoneLines(res.notes)
       toast({
         title: t.plans.ai.generated,
-        description: t.plans.ai.generatedDesc(res.data.name, res.data.frequency_per_week),
+        description: [
+          t.plans.ai.generatedDesc(res.data.name, res.data.frequency_per_week),
+          ...(left.length ? [`${t.planAdjust.notDone}: ${left.join('; ')}`] : []),
+        ].join('. '),
+        // There is no preview to read it in.
+        ...(left.length > 0 && { duration: NOT_DONE_MS, className: 'whole' }),
       })
       onGenerated()
     })
@@ -158,7 +177,10 @@ export function PlanGeneratorCard({
           type="text"
           autoFocus={autoFocus && !initialGoal}
           value={goal}
-          onChange={(e) => setGoal(e.target.value)}
+          onChange={(e) => {
+            setGoal(e.target.value)
+            setNoPlan(null)
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !isComposing(e)) submit()
           }}
@@ -179,6 +201,9 @@ export function PlanGeneratorCard({
           {isPending && <Loader2 className="animate-spin" />}
           {isPending ? t.plans.ai.generating : t.plans.ai.generate}
         </Button>
+      </div>
+      <div role="status" className="text-[15px]">
+        {noPlan && <NoPlanMessage noPlan={noPlan} request={goal.trim()} className="pt-3" />}
       </div>
       {/* Not beside the user's own words: a goal would take their place. */}
       {starts && (!goal.trim() || t.plans.ai.startGoals.includes(goal)) && (

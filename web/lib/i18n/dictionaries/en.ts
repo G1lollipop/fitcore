@@ -77,6 +77,8 @@ export const en = {
     PLAN_READ_FAILED: 'Could not read your plan. Please try again.',
     PLAN_NOT_ACTIVE: 'The plan is saved, but not active yet',
     PLAN_SUPERSEDED: 'Another plan was made in the meantime. That one is kept.',
+    PLAN_CHANGED: 'Your plan was changed somewhere else in the meantime. Nothing was overwritten. Discard this and ask again.',
+    SETTINGS_READ_FAILED: 'Could not read your settings. Please try again.',
     PLAN_REQUEST_TOO_LONG: 'Your request is too long. Keep it under 1,000 characters.',
     PLAN_WEEK_TOO_LONG: 'This plan is too long for AI to adjust. You can still edit it by hand.',
     LOG_TIME_INVALID: 'Pick a valid day and time.',
@@ -201,9 +203,34 @@ export const en = {
     summary: (days: number) =>
       days === 0 ? 'No day changes' : `${days} of 7 days ${days === 1 ? 'changes' : 'change'}`,
     newName: (name: string) => `New plan name: ${name}`,
-    weightNote: 'AI does not change weights. Tap a day to edit them or add missing ones.',
+    weightNote: 'Weights only change by amounts you name. Tap a day to edit them.',
     noChange: 'AI changed nothing',
-    noChangeDesc: 'Try asking in other words. AI does not change weights: tap a day to edit those.',
+    noChangeDesc: 'Name the day or the exercise, such as "move legs to Saturday" or "bench 60 kg".',
+    notDone: 'Not done',
+    names: (names: string[], more: number) =>
+      more > 0
+        ? `${names.join(', ')} and ${more} more`
+        : [names.slice(0, -1).join(', '), names.at(-1)].filter(Boolean).join(' and '),
+    /** Why the weight of these exercises stays as it was. */
+    weightLeft: {
+      noWeight: (names: string) => `${names}: no weight to count from yet. Tap the day to enter one.`,
+      careful: (names: string) =>
+        `${names}: not made heavier, because of the pain or condition you mentioned.`,
+      notSaid: (names: string) => `${names}: no weight set. Name it, such as "bench 60 kg".`,
+      limit: (names: string) => `${names}: that weight is not possible.`,
+      tooSmall: (names: string) => `${names}: too small a change to load.`,
+    },
+    /** A request that asks for no plan: nothing was made or changed. */
+    noPlan: {
+      question: { title: 'That is a question', detail: 'Your plan stays as it is. The coach can answer it.' },
+      log: { title: 'That is something to log', detail: 'Your plan stays as it is. Type it into the log bar on Today.' },
+    },
+    askCoach: 'Ask the coach',
+    wentBack: 'Last change taken back',
+    earlierPlan: 'Your plan from before the last change',
+    earlierPlanDesc: 'Apply it to go back.',
+    noEarlierPlan: 'No earlier version to go back to',
+    noEarlierPlanDesc: 'Only the last change since you opened the app can be taken back. Say what to change instead.',
     changesOn: (day: string) => `Changes on ${day}`,
     added: 'New',
     changed: 'Changed',
@@ -439,7 +466,7 @@ export const en = {
       setsOf: (done: number, all: number) => `${done} of ${all} sets`,
       /** The same for one exercise, in a column of its own. */
       setsDone: (done: number, all: number) => `${done} of ${all}`,
-      viewWeek: 'View week',
+      viewWeek: 'Change plan',
       done: 'Done',
       /** "13 sets in 52 min", or whichever is known. */
       result: (sets: number | null, minutes: number) =>
@@ -699,7 +726,7 @@ export const en = {
       subtitle: (days: number) =>
         `${days} training ${days === 1 ? 'day' : 'days'} a week. Tap a day to change it.`,
       reviewTitle: 'Review AI plan',
-      reviewSubtitle: 'Nothing changes until you apply it. Tap a day to edit it first.',
+      reviewSubtitle: 'Nothing changes until you apply it. Then it counts for every week.',
       restDay: 'Rest day',
       rest: 'Rest',
       dayName: 'Day name',
@@ -710,7 +737,6 @@ export const en = {
       addExercise: 'Add exercise',
       setsShort: 'Sets',
       repsShort: 'Reps',
-      aiAdjustTrigger: 'Ask AI to adjust',
       dragToReorder: 'Drag to reorder',
       moveUp: (name: string) => `Move ${name || 'exercise'} up`,
       moveDown: (name: string) => `Move ${name || 'exercise'} down`,
@@ -719,9 +745,9 @@ export const en = {
       saving: 'Saving…',
       saved: 'Plan updated',
       saveFailed: 'Could not save plan',
-      aiTitle: 'Let AI adjust this plan',
-      aiPlaceholder: 'e.g. swap leg day for upper body, fewer sets on Friday',
-      aiAdjust: 'Adjust',
+      aiTitle: 'What should change?',
+      aiPlaceholder: 'e.g. move legs to Saturday',
+      aiAdjust: 'Send',
       aiAdjusting: 'Adjusting…',
       aiFailed: 'Adjustment failed',
       previewGenerated: 'Preview updated',
@@ -729,6 +755,10 @@ export const en = {
       applying: 'Applying…',
       applied: 'Plan applied',
       applyFailed: 'Could not apply plan',
+      undoAlt: 'Bring back the plan from before',
+      undone: 'Plan from before is back',
+      undoFailed: 'Could not bring back the plan',
+      undoChanged: 'Your plan was changed again since, so it stays as it is.',
       discard: 'Discard',
       deletePlan: 'Delete this plan',
       deleting: 'Deleting…',

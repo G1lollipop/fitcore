@@ -30,7 +30,6 @@ describe.each([
     'a change to the plan',
     async () => {
       render(<PlanDetailSheet plan={plan} onOpenChange={vi.fn()} onSaved={vi.fn()} />)
-      await userEvent.click(screen.getByRole('button', { name: en.plans.detail.aiAdjustTrigger }))
       return screen.getByLabelText(en.plans.detail.aiTitle)
     },
   ],

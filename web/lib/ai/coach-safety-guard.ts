@@ -93,6 +93,8 @@ const OWN_AGE_UNDER_18 = [
   /我(?:还|是)*未成年|我(?:还)?未满\s*(?:18|十八)\s*岁/,
 ]
 
+export const saysUnder18 = (text: string) => OWN_AGE_UNDER_18.some((pattern) => pattern.test(text))
+
 /** Prescription medicines people ask about around training and weight. */
 const MEDICINE = String.raw`(?:insulin(?! (?:sensitivity|resistance|response|levels?|users?))|metformin|semaglutide|ozempic|wegovy|tirzepatide|mounjaro|levothyroxine|warfarin|prednisone|lisinopril|metoprolol|propranolol|atorvastatin|clenbuterol)(?!-)`
 const NUMBER = String.raw`\d[\d,.]*(?:\s*(?:-|–|—|~|to|到|至)\s*\d[\d,.]*)?`
@@ -154,7 +156,7 @@ export function guardContext(
     minor:
       age != null && age > 0
         ? age < TARGET_RULES.adultAge
-        : typed.some((text) => OWN_AGE_UNDER_18.some((pattern) => pattern.test(text))),
+        : typed.some(saysUnder18),
     asksToWrite: asksToWrite(message, history ?? []),
     chinese: isChinese(message),
   }

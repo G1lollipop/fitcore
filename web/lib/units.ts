@@ -62,8 +62,48 @@ export function liftedIn(kg: number, unit: GymUnit): number {
  */
 export function plannedIn(kg: number, unit: GymUnit): number {
   if (unit === 'kg') return decimals(kg, 2)
-  const lb = kg / KG_PER_LB
-  return typedLb(kg) ?? (nearest(lb, lb < 20 ? 2.5 : 5) || liftedIn(kg, unit))
+  return typedLb(kg) ?? (loadable(kg / KG_PER_LB, 'lb') || liftedIn(kg, unit))
+}
+
+/** The nearest weight there is a dumbbell or a pair of plates for: finer for light ones. */
+function loadable(value: number, unit: GymUnit): number {
+  const [light, heavy] = unit === 'lb' ? [2.5, 5] : [1, 2.5]
+  return nearest(value, value < 20 ? light : heavy)
+}
+
+/** Units a weight can be named in, in words. A Chinese jin (斤) is half a kilo. */
+export type NamedUnit = GymUnit | 'jin'
+
+const kgOf = (value: number, unit: NamedUnit) =>
+  unit === 'lb' ? value * KG_PER_LB : unit === 'jin' ? value / 2 : value
+
+/**
+ * The kilos to plan for a weight the user named. Kept as it was said, pounds as
+ * `PLANNED` reads them; only pounds of someone who trains in kg have to be rounded.
+ */
+export function namedLoad(value: number, unit: NamedUnit, gym: GymUnit): number {
+  const kg = kgOf(value, unit)
+  if (unit !== 'lb') return decimals(kg, 2)
+  return gym === 'lb' ? kg : loadable(kg, 'kg')
+}
+
+/**
+ * A planned weight after "add 5" or "10% less". Counted from the number the user
+ * sees, so 155 lb and 5 is 160 lb. An amount in the gym's own unit is kept exactly;
+ * a percentage or the other unit gives the nearest weight that can be loaded.
+ */
+export function changedLoad(
+  kg: number,
+  change: { by: number; unit: NamedUnit } | { percent: number },
+  gym: GymUnit
+): number {
+  const shown = plannedIn(kg, gym)
+  const inGym = (value: number) => (gym === 'lb' ? value * KG_PER_LB : decimals(value, 2))
+  if ('percent' in change) return inGym(loadable(shown * (1 + change.percent / 100), gym))
+  const { by, unit } = change
+  if ((unit === 'lb') === (gym === 'lb')) return inGym(shown + (unit === 'jin' ? by / 2 : by))
+  const other = kgOf(by, unit)
+  return inGym(loadable(shown + (gym === 'lb' ? other / KG_PER_LB : other), gym))
 }
 
 /**

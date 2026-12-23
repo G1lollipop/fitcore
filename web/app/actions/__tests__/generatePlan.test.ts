@@ -153,25 +153,15 @@ describe('adjusting the current plan', () => {
     })
   })
 
-  it('tells the AI to leave a request about weights undone', async () => {
+  it('tells the AI to leave a request about weights without an amount undone', async () => {
     await adjust('make bench lighter')
-    expect(sent()[0]).toMatch(/about weights[^\n]*leave that part undone: do not change names, sets, reps/)
+    expect(sent()[0]).toMatch(/names no amount[^\n]*leave that part undone: do not change names, sets, reps/)
   })
 
-  it('stores the adjusted plan with the original goal text', async () => {
-    const res = await adjust()
-    if (!res.success) throw new Error(res.error)
-    await expect(confirmWorkoutPlan(res.data)).resolves.toMatchObject({ success: true })
-    expect(h.plans[1]).toMatchObject({ ai_prompt: 'get strong' })
-    expect(current()).toBe(h.plans[1]!.id)
-  })
-
-  it('makes up no goal text for a plan made by hand', async () => {
+  it('keeps the original goal text, and makes none up for a plan made by hand', async () => {
+    await expect(adjust()).resolves.toMatchObject({ data: { aiPrompt: 'get strong' } })
     h.plans[0]!.ai_prompt = null
-    const res = await adjust()
-    if (!res.success) throw new Error(res.error)
-    await confirmWorkoutPlan(res.data)
-    expect(h.plans[1]!.ai_prompt).toBeNull()
+    await expect(adjust()).resolves.toMatchObject({ data: { aiPrompt: null } })
   })
 
   it.each([
@@ -218,7 +208,7 @@ describe('generating a plan', () => {
   it('uses the stored plan when the answer was lost, without asking the AI again', async () => {
     const first = await generateWorkoutPlan({ goalText: 'pull', id: ID })
     const again = await generateWorkoutPlan({ goalText: 'pull', id: ID })
-    expect(again).toEqual(first)
+    expect(again).toEqual({ success: true, data: first.success && first.data })
     expect(h.ask).toHaveBeenCalledTimes(1)
     expect(h.plans).toHaveLength(2)
   })

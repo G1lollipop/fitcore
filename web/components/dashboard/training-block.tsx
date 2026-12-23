@@ -25,7 +25,7 @@ interface TrainingBlockProps {
   summary: (shown: number) => ReactNode
   /** Opens the whole week. */
   onWeek?: () => void
-  /** Only "View week" opens the week, not a tap anywhere on the block. */
+  /** Only "Change plan" opens the week, not a tap anywhere on the block. */
   weekLinkOnly?: boolean
   /** The main button. */
   action?: ReactNode

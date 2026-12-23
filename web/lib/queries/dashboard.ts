@@ -324,10 +324,10 @@ export function useDashboardActions() {
 
   /** The active plan was saved with these days: show them before the next read. */
   const applyPlanStructure = useCallback(
-    (planId: string, structure: PlanStructure) => {
+    (planId: string, structure: PlanStructure, about: { name?: string; description?: string | null } = {}) => {
       qc.setQueryData<DashboardData | null>(DASHBOARD_KEY, (prev) =>
         prev?.currentPlan?.id === planId
-          ? { ...prev, currentPlan: { ...prev.currentPlan, structure } }
+          ? { ...prev, currentPlan: { ...prev.currentPlan, ...about, structure } }
           : prev
       )
     },

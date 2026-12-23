@@ -7,6 +7,8 @@
  * empty `exercises` list.
  */
 
+import type { WeightNote } from './said-weights'
+
 export interface PlanExercise {
   /** Free-text exercise name, e.g. "Bench Press". */
   name: string
@@ -43,6 +45,43 @@ export interface PlanPreviewPayload {
   aiPrompt?: string | null
   isAiGenerated?: boolean
 }
+
+/** What an adjustment changes of a stored plan; the rest of the row stays as it is. */
+export interface PlanVersion {
+  name: string
+  description?: string | null
+  days: PlanDay[]
+}
+
+/** Whether two versions show the same plan. The description is never shown. */
+export function isSameVersion(a: PlanVersion, b: PlanVersion): boolean {
+  const content = ({ name, days }: PlanVersion) =>
+    JSON.stringify([name.trim(), normalizePlanStructure({ days }).days])
+  return content(a) === content(b)
+}
+
+/** A part of a request that was not done, in the AI's words. */
+export interface NotDone {
+  what: string
+  why: string
+}
+
+/** What a plan request left out. What it did is worked out from the plans themselves. */
+export interface PlanNotes {
+  notDone: NotDone[]
+  weights: WeightNote[]
+}
+
+/**
+ * A request that asks for no plan, so that nothing was made or changed: a question
+ * is for the coach, something done for the log, and `undo` for the page, which
+ * knows the plan from before. In an `emergency` there is only the advice to show.
+ */
+export type NoPlan =
+  | { kind: 'question' | 'log' }
+  /** `all`: everything, not only the last change. */
+  | { kind: 'undo'; all: boolean }
+  | { kind: 'emergency'; advice: string }
 
 /** A blank 7-day (Mon–Sun) all-rest structure. */
 export function emptyPlanStructure(): PlanStructure {

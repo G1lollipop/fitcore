@@ -7,6 +7,7 @@ const { generate, toast } = vi.hoisted(() => ({ generate: vi.fn(), toast: vi.fn(
 vi.mock('@/app/actions/generatePlan', () => ({ generateWorkoutPlan: generate }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 
+import { CoachProvider } from '@/components/ai-chat/coach-context'
 import { PlanGeneratorCard } from '../plan-generator-card'
 
 const text = en.plans.ai
@@ -70,6 +71,34 @@ describe('PlanGeneratorCard', () => {
     expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/)
     expect(ids[1]).toBe(ids[0])
     expect(ids[2]).not.toBe(ids[0])
+  })
+
+  it('C7: makes no plan for a question, and sends it on to the coach', async () => {
+    generate.mockResolvedValueOnce({ success: true, noPlan: { kind: 'question' } })
+    const user = userEvent.setup({ delay: null })
+    render(<CoachProvider><PlanGeneratorCard onGenerated={onGenerated} onManual={vi.fn()} /></CoachProvider>)
+    await user.type(goal(), 'what should I eat before the gym?')
+    await user.click(submit())
+    expect(await screen.findByText(en.planAdjust.noPlan.question.title)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: en.planAdjust.askCoach })).toBeInTheDocument()
+    expect(onGenerated).not.toHaveBeenCalled()
+    expect(toast).not.toHaveBeenCalled()
+    await waitFor(() => expect(goal()).toBeEnabled())
+    await user.type(goal(), ' 3 days')
+    expect(screen.queryByText(en.planAdjust.noPlan.question.title)).not.toBeInTheDocument()
+  })
+
+  it('C6: says with the new plan what was not done', async () => {
+    generate.mockResolvedValueOnce({
+      success: true, data: { id: 'p1', name: 'Strong', frequency_per_week: 6 },
+      notes: { notDone: [{ what: '7 days', why: 'one rest day stays' }], weights: [] },
+    })
+    await ask()
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: text.generated, description: expect.stringContaining('Not done: 7 days: one rest day stays') })
+      )
+    )
   })
 
   it('uses another id for another goal, and says which request it replaces', async () => {

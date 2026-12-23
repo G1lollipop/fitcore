@@ -2,7 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { TodayWorkoutInfo } from '@/app/actions/types'
+import type { TodayWorkoutInfo, WorkoutLogItem } from '@/app/actions/types'
+import type { PlanDay } from '@/lib/plans/types'
 import { finishTraining } from '@/components/training/__tests__/render-with-queries'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { calculateTodayWorkout } from '@/lib/plans/today-workout'
@@ -111,6 +112,57 @@ it('keeps an unfinished workout within reach when an adjusted plan becomes the a
   expect(sent.planId).toBe('plan-1')
   expect(JSON.stringify(sent.exercises[0])).toContain('70')
   await waitFor(() => expect(Object.keys(localStorage).filter((key) => key.includes('session'))).toEqual([]))
+})
+
+describe('when the plan is changed with AI around a workout of today', () => {
+  const plan = (days: PlanDay[]) => ({ id: 'plan-1', name: 'My plan', description: null, structure: { days } })
+  const legs = { ...push, name: 'Legs' }
+  const log = { id: 'log-1', workout_name: 'Push', sets: 4, duration_minutes: 30, calories_burned: 200, plan_id: 'plan-1', day_id: null, session_revision: 4, logged_at: new Date().toISOString() } as unknown as WorkoutLogItem
+  const page = (client: QueryClient, today: PlanDay, days: PlanDay[], logs: WorkoutLogItem[] = []) => (
+    <QueryClientProvider client={client}>
+      <HomePlanSection
+        info={{ ...info!, todayDay: { id: 'today-1', name: today.name, isRestDay: false } }}
+        currentPlan={plan(days)}
+        todayWorkoutLogs={logs}
+        userId="user-1"
+      />
+    </QueryClientProvider>
+  )
+  const renamed = { ...push, name: 'Push and arms' }
+
+  it.each([
+    ['another day changes', push, [push, { ...legs, exercises: [] }]],
+    ['the day of the finished workout is renamed', renamed, [renamed, legs]],
+  ])('it stays Done when %s', (_what, today, days) => {
+    render(page(new QueryClient(), today, days, [log]))
+    expect(screen.getByText(/4 sets in 30 min/)).toBeInTheDocument()
+  })
+
+  it('another workout that comes to today can be started', () => {
+    render(page(new QueryClient(), legs, [legs, push], [log]))
+    expect(screen.queryByText(/4 sets in 30 min/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: new RegExp(en.dashboard.todayPlan.startLong) })).toBeInTheDocument()
+  })
+
+  it('an open workout goes on with the exercises it was started with, and is saved under the same plan', async () => {
+    const user = userEvent.setup({ delay: null })
+    const client = new QueryClient()
+    const { rerender } = render(page(client, push, [push, legs]))
+    await user.click(screen.getByRole('button', { name: new RegExp(en.dashboard.todayPlan.startLong) }))
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }))
+    await user.click(screen.getByRole('button', { name: /Minimize/ }))
+
+    rerender(page(client, renamed, [renamed, legs]))
+    // It is this workout, so nothing says to finish another one first.
+    expect(screen.queryByText(en.dashboard.todayPlan.startBlocked)).not.toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: /Workout in progress/ }))
+    await screen.findByRole('button', { name: 'Finish Training' })
+    finishTraining()
+    await waitFor(() => expect(finishTrainingSession).toHaveBeenCalledTimes(1))
+    expect(finishTrainingSession.mock.calls[0]![0]).toMatchObject({
+      planId: 'plan-1', workoutName: 'Push', exercises: [{ name: 'Bench Press' }, { name: 'Overhead Press' }],
+    })
+  })
 })
 
 describe('a minimized workout whose plan is deleted', () => {

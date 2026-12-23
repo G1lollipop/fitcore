@@ -88,6 +88,15 @@ export function isNameUnique(structure: unknown, todayIndex: number): boolean {
   )
 }
 
+/**
+ * Whether a workout of this plan that was trained today is today's one. By name, or
+ * when no day has its name any more: the day was renamed after, or during, the workout.
+ */
+export function isTodaysWorkout(trained: string, todayName: string, structure: unknown): boolean {
+  if (trained === todayName) return true
+  return !!structure && !normalizePlanStructure(structure).days.some((day) => day.name === trained)
+}
+
 export interface NextWorkout {
   day: PlanDay
   /** 1 is tomorrow, 7 the same weekday next week. */

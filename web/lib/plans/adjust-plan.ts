@@ -3,11 +3,14 @@
  * how its reply is matched to that week again. Pure, so every way a reply can
  * go wrong is covered by tests.
  *
- * Weights are never taken from the reply. An exercise keeps its own weight as
- * long as it is still the same exercise; anything else has none until the user
- * enters one.
+ * A finished weight is never taken from the reply. An exercise keeps its own as
+ * long as it is still the same exercise; anything else has none. The reply can only
+ * point out which exercise an amount in the user's own words is for:
+ * `said-weights.ts` checks that amount and does the arithmetic.
  */
 
+import type { Weigher } from './said-weights'
+import { weekdayIndex } from '@/lib/utils/date'
 import type { PlanDay, PlanExercise } from './types'
 
 /** Longest plan goal or adjustment request, in characters. */
@@ -24,7 +27,13 @@ export const ADJUST_RULES = `You are adjusting the user's current plan, not desi
 - Change only what the adjustment request asks for. Return every other day and exercise exactly as given: same order, name, sets, reps and "id".
 - Keep the "id" of an exercise that stays, also when it moves to another day. A replacement or new exercise has "id": null.
 - Never reuse an "id", and never rename an exercise that stays.
-- Do not return weights. The app keeps them for exercises that stay, and only the user can change them. If the request is about weights (such as "make bench lighter"), leave that part undone: do not change names, sets, reps or exercises instead.
+- Never return a finished weight: the app keeps the weights of exercises that stay. For an amount of weight that the adjustment request itself names, use "weight_change" as described above, on every exercise it is meant for ("everything" is every exercise of the week), and change nothing else for it.
+- If the request is about weights but names no amount (such as "make bench lighter"), leave that part undone: do not change names, sets, reps or exercises instead, and ask for the amount in "not_done".
+- The request can refer to the earlier requests of this review: "make that 95" corrects an amount given before. Give the same "op" as for that request with the new number, and add "instead": true to "weight_change".
+- To put something back, take it from the earlier version of the plan with its name, sets and reps. The app then finds its weight.
+- "kind" can also be "undo": the user only wants the last change, or everything, taken back ("undo that", "I want my old plan back"). Return "days": [] then, and "all": true if they want the whole plan from before, not only the last change undone. To put back one exercise, change the plan instead.
+- The plan repeats every week, and today's date is given for words like "tomorrow". Make a change that is meant for one day or one week all the same, but say in "not_done" that it stays until it is changed back.
+- A workout that moves to a day which already has one changes places with it, unless the user wants both on one day. No exercise may get lost.
 - The limits on exercises per day, sets and reps apply only to what you add or change.
 - Keep the plan's "name" and "description" unless the request or a safety rule changes them. Return "goal", "experience_level" and "duration_weeks" as given: the app keeps them.
 - Where the original request and the current week differ, the current week is right.`
@@ -40,10 +49,27 @@ export interface AdjustContext {
   days: PlanDay[]
 }
 
+/** What the request can refer to besides the plan on screen. */
+export interface ReviewContext {
+  /** The app's calendar day. */
+  today?: string
+  /** The user's requests before this one in the same review, oldest first. */
+  earlier?: string[]
+  /** The plan as it was before the review, when it is another one by now. */
+  before?: PlanDay[] | null
+}
+
+/** So that the model need not work out the weekday. */
+export const todayLine = (today: string) => `Today: ${WEEKDAYS[weekdayIndex(today)]}, ${today}`
+
 const exerciseId = (day: number, index: number) => `${WEEKDAYS[day]!.slice(0, 3)}${index + 1}`
 
 /** The user message of an adjustment, or `null` when the plan is too long to send. */
-export function adjustmentMessage(plan: AdjustContext, instruction: string): string | null {
+export function adjustmentMessage(
+  plan: AdjustContext,
+  instruction: string,
+  { today, earlier = [], before }: ReviewContext = {}
+): string | null {
   const current = JSON.stringify({
     name: plan.name,
     description: plan.description,
@@ -65,9 +91,22 @@ export function adjustmentMessage(plan: AdjustContext, instruction: string): str
     })),
   })
   if (current.length > PLAN_WEEK_MAX_LENGTH) return null
+  // Without ids: these exercises are not in the current week.
+  const was =
+    before &&
+    JSON.stringify(
+      before.map((day, d) => ({
+        day: WEEKDAYS[d],
+        name: day.name,
+        exercises: day.exercises.map(({ name, sets, reps_min, reps_max }) => ({ name, sets, reps_min, reps_max })),
+      }))
+    )
   return [
     `Current plan: ${current}`,
     plan.aiPrompt ? `Original request: ${plan.aiPrompt.slice(0, PLAN_REQUEST_MAX_LENGTH)}` : null,
+    was && was.length <= PLAN_WEEK_MAX_LENGTH ? `Earlier version of the plan: ${was}` : null,
+    earlier.length ? `Earlier requests in this review: ${JSON.stringify(earlier)}` : null,
+    today ? todayLine(today) : null,
     `Adjustment request: ${instruction}`,
   ]
     .filter(Boolean)
@@ -89,8 +128,8 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback
 }
 
-/** An exercise the AI came up with. It has no weight: that is the user's to set. */
-export function newExercise(raw: unknown): PlanExercise | null {
+/** An exercise the AI came up with. It has a weight only if the user named one. */
+export function newExercise(raw: unknown, weigher?: Weigher): PlanExercise | null {
   const ex = asRecord(raw)
   const name = asText(ex.name)
   if (!name) return null
@@ -100,7 +139,7 @@ export function newExercise(raw: unknown): PlanExercise | null {
     sets: clampInt(ex.sets, 1, 8, 3),
     reps_min: repsMin,
     reps_max: clampInt(ex.reps_max, repsMin, 50, Math.max(repsMin, 12)),
-    weight: null,
+    weight: weigher?.weigh(name, ex.weight_change, null) ?? null,
   }
 }
 
@@ -141,10 +180,15 @@ function weekdaysOf(reply: Raw[]): number[] | null {
 /**
  * The week after an adjustment: the reply's days, with everything that is still
  * the same exercise taken from the current week. A day the reply left out or
- * did not finish stays as it is. `null` when the reply cannot be lined up with
+ * did not finish stays as it is. An exercise that was only in the week `before` this
+ * review comes back with its weight. `null` when the reply cannot be lined up with
  * the week, or leaves nothing to train.
  */
-export function reconcileWeek(current: PlanDay[], reply: unknown): PlanDay[] | null {
+export function reconcileWeek(
+  current: PlanDay[],
+  reply: unknown,
+  { weigher, before }: { weigher?: Weigher; before?: PlanDay[] | null } = {}
+): PlanDay[] | null {
   if (!Array.isArray(reply) || reply.length === 0) return null
   const replyDays = reply.map(asRecord)
   const weekdays = weekdaysOf(replyDays)
@@ -178,6 +222,13 @@ export function reconcileWeek(current: PlanDay[], reply: unknown): PlanDay[] | n
     })
   }
 
+  const earlier = (before ?? []).flatMap((day) => day.exercises)
+  /** The one weight an exercise had before the review; none when it had several. */
+  const weightBefore = (key: string) => {
+    const had = new Set(earlier.filter((ex) => exerciseKey(ex.name) === key).map((ex) => ex.weight ?? null))
+    return had.size === 1 ? [...had][0]! : null
+  }
+
   // Best evidence first, over the whole week, so that a weak match never takes
   // an exercise from a strong one. The name has to be the same every time: an
   // id on another exercise is a replacement, and its weight would be a guess.
@@ -201,10 +252,25 @@ export function reconcileWeek(current: PlanDay[], reply: unknown): PlanDay[] | n
       const certain = found.every((other) => (other.ex.weight ?? null) === weight)
       old!.used = true
       item.matched = true
-      item.result = keptExercise(old!.ex, item.raw, certain ? weight : null)
+      item.result = keptExercise(
+        old!.ex,
+        item.raw,
+        weigher
+          ? weigher.weigh(old!.ex.name, item.raw.weight_change, certain ? weight : null, weightBefore(item.key))
+          : certain ? weight : null
+      )
     }
   }
-  for (const item of items) item.result ??= newExercise(item.raw)
+  for (const item of items) {
+    if (item.result) continue
+    // Put back, not a second one beside the one that stays.
+    const stays = current.some((day) => day.exercises.some((ex) => exerciseKey(ex.name) === item.key))
+    const back = stays ? undefined : earlier.find((ex) => exerciseKey(ex.name) === item.key)
+    const weight = weightBefore(item.key)
+    item.result = back
+      ? keptExercise(back, item.raw, weigher?.weigh(back.name, item.raw.weight_change, weight) ?? weight)
+      : newExercise(item.raw, weigher)
+  }
 
   const week = current.map((day, d): PlanDay => {
     const raw = answered.get(d)

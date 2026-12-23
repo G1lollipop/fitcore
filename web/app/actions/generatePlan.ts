@@ -4,10 +4,15 @@ import { randomUUID } from 'crypto';
 import { z } from 'zod';
 import { createChatCompletion } from '@/lib/ai/chat-completion';
 import { AI_CHAT_MODEL, AI_CHAT_MODELS } from '@/lib/ai/model';
+import { emergencyFirst } from '@/lib/ai/coach-safety-guard';
 import { PLAN_SAFETY_RULES } from '@/lib/ai/safety-prompt';
 import { authedUserId } from '@/lib/auth/require-user';
 import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import { ActionError } from '@/lib/errors';
+import { supabase } from '@/lib/supabaseClient';
+import { unitsFromPreferences } from '@/lib/metrics/daily-targets';
+import { gymUnitOf, type GymUnit } from '@/lib/units';
+import { getTodayDate } from '@/lib/utils/date';
 import { createCustomPlan, setCurrentPlan } from '@/app/actions/plans';
 import {
   ADJUST_RULES,
@@ -15,13 +20,18 @@ import {
   newExercise,
   PLAN_REQUEST_MAX_LENGTH,
   reconcileWeek,
+  todayLine,
   type AdjustContext,
 } from '@/lib/plans/adjust-plan';
+import { createWeigher, type Weigher } from '@/lib/plans/said-weights';
 import { readCurrentPlanId, readOwnPlan } from '@/lib/plans/store-plan';
 import {
   normalizePlanStructure,
+  type NoPlan,
+  type NotDone,
   type PlanDay,
   type PlanExercise,
+  type PlanNotes,
   type PlanPreviewPayload,
 } from '@/lib/plans/types';
 
@@ -45,6 +55,7 @@ const SYSTEM_PROMPT = `You are FitCore's professional personal trainer. Based on
 
 Return JSON strictly:
 {
+  "kind": "plan" | "question" | "log",
   "name": string,                  // plan name (concise, e.g. "Upper/Lower Hypertrophy Split")
   "description": string,           // one-line description
   "goal": "general" | "strength" | "muscle_gain" | "fat_loss" | "endurance",
@@ -55,29 +66,55 @@ Return JSON strictly:
       "name": string,              // training-day name (e.g. "Chest & Triceps"); use "Rest" for rest days
       "rest_day": boolean,
       "exercises": [               // [] on rest days; 4-6 on training days
-        { "name": string, "sets": number, "reps_min": number, "reps_max": number }
+        { "name": string, "sets": number, "reps_min": number, "reps_max": number, "weight_change"?: object }
       ]
     }
-  ]
+  ],
+  "not_done": [ { "what": string, "why": string } ]   // [] when everything asked for is done
 }
+
+"kind" says what the user's message is:
+- "plan": a wish for the training or its plan, however short or vague ("too tiring", "my knee hurts"), also when worded as a question ("can I do it tomorrow instead?").
+- "question": it asks for information, such as about food or training, and wants nothing planned or changed.
+- "log": it only tells what the user has already done or eaten ("did 3 sets of bench at 70 today").
+For "question" and "log" return "days": [] and leave the rest out.
+
+"weight_change": only where the user's message itself names an amount of weight for that exercise; otherwise leave it out. Never suggest a weight yourself.
+- {"op": "set" | "add" | "percent", "value": number, "unit": "kg" | "lb" | "jin" | null}
+- "value" is the number exactly as the user wrote it, negative to go down. Never convert, add up or round it: the app does. "add 2.5 kg" is op "add" with value 2.5; "10% less" is op "percent" with value -10.
+- "unit": only if the user wrote one (公斤 is "kg", 磅 is "lb", 斤 is "jin"), otherwise null.
+- A body weight, a record, a goal to reach one day or the heaviest dumbbell at hand is not an amount to train with.
+
+"not_done": every part of the message that you did not follow or could not do, with the reason, each in under 15 words and in the language of the message. A week has 7 days, for example, and keeps a rest day; many sets do not fit into 15 minutes; nobody gains 10 kg of muscle in a month. Never leave something out without saying so here, and name nothing here that you did.
 
 Rules:
 1) Use concrete, widely-recognized exercise names (e.g. "Barbell Bench Press", "Romanian Deadlift", "Lat Pulldown").
 2) Choose a sensible training frequency and rest days for the goal (typically 3-5 training days/week).
 3) sets 3-5; hypertrophy reps 8-12, strength 4-6, endurance 12-20.
 4) Don't repeat the same exercise within a day.
-5) Output JSON only — no extra text.
+5) When the user names how long a workout may take, it comes before the numbers above: plan only as many exercises and sets as fit, with rests.
+6) Output JSON only — no extra text.
 
 ${PLAN_SAFETY_RULES}`;
 
 type Failure = { success: false; error: string };
-type PreviewResult = { success: true; data: PlanPreviewPayload } | Failure;
+type PreviewResult =
+  | { success: true; data: PlanPreviewPayload; notes: PlanNotes; noPlan?: undefined }
+  | { success: true; noPlan: NoPlan; data?: undefined }
+  | Failure;
 
 const failure = (error: string): Failure => ({ success: false, error });
 
-function parsePlan(content: string | null | undefined): GeneratedPlan | null {
+type Reply = GeneratedPlan | { noPlan: NoPlan };
+
+const asksForNoPlan = (reply: Reply): reply is { noPlan: NoPlan } => !('days' in reply);
+
+/** A message that asks for no plan gets none, whatever else the reply holds. */
+function parsePlan(content: string | null | undefined): Reply | null {
   try {
-    const parsed = JSON.parse(content ?? '') as { days?: unknown } | null;
+    const parsed = JSON.parse(content ?? '') as { days?: unknown; kind?: unknown; all?: unknown } | null;
+    if (parsed?.kind === 'question' || parsed?.kind === 'log') return { noPlan: { kind: parsed.kind } };
+    if (parsed?.kind === 'undo') return { noPlan: { kind: 'undo', all: parsed.all === true } };
     return parsed && Array.isArray(parsed.days) && parsed.days.length > 0
       ? (parsed as GeneratedPlan)
       : null;
@@ -97,7 +134,7 @@ async function askForPlan(
   user: { userId: string; isGuest: boolean },
   system: string,
   message: string
-): Promise<{ success: true; reply: GeneratedPlan } | Failure> {
+): Promise<{ success: true; reply: Reply } | Failure> {
   const refusal = await chargeGuestAiCredit(user.userId, user.isGuest);
   if (refusal) return failure(refusal);
 
@@ -118,6 +155,34 @@ async function askForPlan(
     await refundGuestAiCredit(user.userId, user.isGuest);
     return failure(ActionError.AI_PARSE_FAILED);
   }
+}
+
+/** The most reasons shown, and the most characters of each half. */
+const NOT_DONE = { count: 4, length: 160 };
+
+function notDone(reply: GeneratedPlan): NotDone[] {
+  if (!Array.isArray(reply.not_done)) return [];
+  return reply.not_done
+    .map((value: unknown) => {
+      const { what, why } = (value ?? {}) as { what?: unknown; why?: unknown };
+      return { what: asText(what).slice(0, NOT_DONE.length), why: asText(why).slice(0, NOT_DONE.length) };
+    })
+    .filter(({ what, why }) => what || why)
+    .slice(0, NOT_DONE.count);
+}
+
+/** The unit the user trains in, for an amount without one; `null` when it could not be read. */
+async function readGymUnit(userId: string): Promise<GymUnit | null> {
+  const { data, error } = await supabase
+    .from('user_settings')
+    .select('preferences')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) {
+    console.error('[readGymUnit] Query error:', error.message);
+    return null;
+  }
+  return gymUnitOf(unitsFromPreferences(data?.preferences));
 }
 
 const asText = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
@@ -169,14 +234,14 @@ function toPreview(
  * The 7-day week of a brand-new plan. No exercise catalog: the app is AI-first
  * and stores exercises as free text.
  */
-function newWeek(reply: GeneratedPlan): PlanDay[] | null {
+function newWeek(reply: GeneratedPlan, weigher: Weigher): PlanDay[] | null {
   const days = reply.days.slice(0, 7).map((value, i): PlanDay => {
     const day = (value ?? {}) as { name?: unknown; rest_day?: unknown; exercises?: unknown };
     const listed = Array.isArray(day.exercises) ? day.exercises : [];
     const exercises =
       day.rest_day === true
         ? []
-        : listed.map(newExercise).filter((ex): ex is PlanExercise => ex !== null);
+        : listed.map((ex) => newExercise(ex, weigher)).filter((ex): ex is PlanExercise => ex !== null);
     const rest = exercises.length === 0;
     return {
       name: asText(day.name) || (rest ? 'Rest' : `Training day ${i + 1}`),
@@ -198,7 +263,7 @@ function newWeek(reply: GeneratedPlan): PlanDay[] | null {
  */
 export async function generateWorkoutPlan(
   input: GeneratePlanInput
-): Promise<ConfirmResult> {
+): Promise<GenerateResult> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
 
@@ -220,7 +285,7 @@ export async function generateWorkoutPlan(
   if (earlier) return activate(earlier);
 
   const preview = await previewWorkoutPlan({ goalText });
-  if (!preview.success) return preview;
+  if (!preview.success || preview.noPlan) return preview;
   // The try whose answer was lost may have finished while the AI was working.
   const [meanwhile, currentNow] = await Promise.all([
     storedForGoal(),
@@ -238,7 +303,8 @@ export async function generateWorkoutPlan(
   ) {
     return failure(ActionError.PLAN_SUPERSEDED);
   }
-  return confirmWorkoutPlan({ ...preview.data, id });
+  const confirmed = await confirmWorkoutPlan({ ...preview.data, id });
+  return confirmed.success ? { ...confirmed, notes: preview.notes } : confirmed;
 }
 
 export interface PreviewPlanInput {
@@ -251,19 +317,31 @@ export interface PreviewPlanInput {
    * yet. Whatever it leaves out is read from the stored plan.
    */
   current?: Partial<PlanPreviewPayload> & { planId: string; days: PlanDay[] };
+  /** The user's earlier requests in this review, oldest first. */
+  earlier?: string[];
+  /** The days from before this review, when `current` is an adjustment of them. */
+  before?: PlanDay[];
 }
+
+/** As many earlier requests as the model gets: "make that 95" is about one of the last. */
+const MAX_EARLIER = 5;
 
 async function previewAdjustment(
   user: { userId: string; isGuest: boolean },
   instruction: string,
-  current: PreviewPlanInput['current']
+  { current, earlier: allEarlier, before: daysBefore }: PreviewPlanInput
 ): Promise<PreviewResult> {
   if (!current?.planId || !Array.isArray(current.days)) return failure(ActionError.MISSING_PARAMS);
 
-  const stored = await readOwnPlan(user.userId, current.planId);
+  const [stored, gym] = await Promise.all([
+    readOwnPlan(user.userId, current.planId),
+    readGymUnit(user.userId),
+  ]);
   // Without the plan there is nothing to adjust: never make up a new one instead.
   if (!stored.ok) return failure(ActionError.PLAN_READ_FAILED);
   if (!stored.plan) return failure(ActionError.PLAN_NOT_FOUND);
+  // "Bench 155" is either 155 kg or 155 lb: never guessed.
+  if (!gym) return failure(ActionError.SETTINGS_READ_FAILED);
 
   const plan: AdjustContext = {
     name: current.name || stored.plan.name,
@@ -274,14 +352,32 @@ async function previewAdjustment(
     aiPrompt: stored.plan.ai_prompt,
     days: normalizePlanStructure({ days: current.days }).days,
   };
-  const message = adjustmentMessage(plan, instruction);
+  const earlier = (Array.isArray(allEarlier) ? allEarlier : [])
+    .filter((text) => typeof text === 'string')
+    .slice(-MAX_EARLIER)
+    .map((text) => text.slice(0, PLAN_REQUEST_MAX_LENGTH));
+  const before = Array.isArray(daysBefore) ? normalizePlanStructure({ days: daysBefore }).days : null;
+  const message = adjustmentMessage(plan, instruction, { today: getTodayDate(), earlier, before });
   if (!message) return failure(ActionError.PLAN_WEEK_TOO_LONG);
 
   const answer = await askForPlan(user, `${SYSTEM_PROMPT}\n\n${ADJUST_RULES}`, message);
   if (!answer.success) return answer;
-  const days = reconcileWeek(plan.days, answer.reply.days);
+  const { reply } = answer;
+  if (asksForNoPlan(reply)) return { success: true, noPlan: reply.noPlan };
+  const weigher = createWeigher({
+    text: instruction,
+    earlier,
+    goal: plan.aiPrompt,
+    planName: plan.name,
+    gym,
+  });
+  const days = reconcileWeek(plan.days, reply.days, { weigher, before });
   return days
-    ? { success: true, data: toPreview(answer.reply, days, plan.aiPrompt ?? null, plan) }
+    ? {
+        success: true,
+        data: toPreview(reply, days, plan.aiPrompt ?? null, plan),
+        notes: { notDone: notDone(reply), weights: weigher.notes },
+      }
     : failure(ActionError.AI_PARSE_EMPTY);
 }
 
@@ -300,18 +396,39 @@ export async function previewWorkoutPlan(input: PreviewPlanInput): Promise<Previ
   if (!request) return failure(ActionError.MISSING_PARAMS);
   if (request.length > PLAN_REQUEST_MAX_LENGTH) return failure(ActionError.PLAN_REQUEST_TOO_LONG);
 
-  if (instruction) return previewAdjustment(a, instruction, input.current);
+  // Said by the app itself, at once: this does not wait for a model, nor depend on it.
+  const advice = emergencyFirst(request);
+  if (advice) return { success: true, noPlan: { kind: 'emergency', advice: advice.replaceAll('**', '') } };
 
-  const answer = await askForPlan(a, SYSTEM_PROMPT, `User goal: ${request}`);
+  if (instruction) return previewAdjustment(a, instruction, input);
+
+  const gym = await readGymUnit(a.userId);
+  if (!gym) return failure(ActionError.SETTINGS_READ_FAILED);
+  const answer = await askForPlan(a, SYSTEM_PROMPT, `${todayLine(getTodayDate())}\nUser goal: ${request}`);
   if (!answer.success) return answer;
-  const days = newWeek(answer.reply);
+  const { reply } = answer;
+  // There is no plan yet that could be taken back.
+  if (asksForNoPlan(reply)) {
+    return { success: true, noPlan: reply.noPlan.kind === 'undo' ? { kind: 'question' } : reply.noPlan };
+  }
+  const weigher = createWeigher({ text: request, planName: asText(reply.name), gym });
+  const days = newWeek(reply, weigher);
   return days
-    ? { success: true, data: toPreview(answer.reply, days, request) }
+    ? {
+        success: true,
+        data: toPreview(reply, days, request),
+        notes: { notDone: notDone(reply), weights: weigher.notes },
+      }
     : failure(ActionError.AI_PARSE_EMPTY);
 }
 
 type ConfirmResult =
   | { success: true; data: { id: string; name: string; frequency_per_week: number } }
+  | Failure;
+
+type GenerateResult =
+  | { success: true; data: { id: string; name: string; frequency_per_week: number }; notes?: PlanNotes; noPlan?: undefined }
+  | { success: true; noPlan: NoPlan; data?: undefined }
   | Failure;
 
 /** Make a stored plan the current one, so "today's workout" reflects it. */

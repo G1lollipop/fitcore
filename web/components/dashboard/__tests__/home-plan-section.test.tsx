@@ -1,19 +1,20 @@
+import type { ReactElement } from 'react'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CurrentPlan, DashboardData, TodayWorkoutInfo } from '@/app/actions/types'
 import { en } from '@/lib/i18n/dictionaries/en'
-import type { PlanPreviewPayload, PlanStructure } from '@/lib/plans/types'
+import type { PlanPreviewPayload, PlanStructure, PlanVersion } from '@/lib/plans/types'
 import { useDashboardData } from '@/lib/queries/dashboard'
 import { getTodayDate } from '@/lib/utils/date'
 import { HomePlanSection } from '../home-plan-section'
 
-const { deletePlan, previewWorkoutPlan, confirmWorkoutPlan, generateWorkoutPlan, updatePlanStructure, getDashboardData, toast } = vi.hoisted(() => ({
+const { deletePlan, previewWorkoutPlan, changePlan, generateWorkoutPlan, updatePlanStructure, getDashboardData, toast } = vi.hoisted(() => ({
   deletePlan: vi.fn(),
   updatePlanStructure: vi.fn(),
   previewWorkoutPlan: vi.fn(),
-  confirmWorkoutPlan: vi.fn(),
+  changePlan: vi.fn(),
   generateWorkoutPlan: vi.fn(),
   getDashboardData: vi.fn(),
   toast: vi.fn(),
@@ -24,10 +25,10 @@ vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn(asy
 vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn(), getWorkoutHistory: vi.fn() }))
 vi.mock('@/app/actions/generatePlan', () => ({
   previewWorkoutPlan,
-  confirmWorkoutPlan,
   generateWorkoutPlan,
 }))
 vi.mock('@/app/actions/plans', () => ({
+  changePlan,
   deletePlan,
   updatePlanStructure,
   createCustomPlan: vi.fn(),
@@ -58,7 +59,7 @@ const info: TodayWorkoutInfo = {
   exercises: [],
 }
 
-// Stands in for the server: applying a plan makes it the current one.
+// Stands in for the server: an applied change stays in the same plan.
 let current: CurrentPlan
 
 const dashboard = (): DashboardData => ({
@@ -123,7 +124,6 @@ async function openSheet() {
   await expectWeekOf('Row')
 
   const adjust = async (instruction: string) => {
-    await user.click(button(text.aiAdjustTrigger))
     await user.type(screen.getByPlaceholderText(text.aiPlaceholder), `${instruction}{Enter}`)
   }
   return { user, reopen, adjust }
@@ -133,9 +133,9 @@ beforeEach(() => {
   vi.clearAllMocks()
   current = { id: 'plan-1', name: 'My plan', description: null, structure: { days: weekOf('', 'Row').days } }
   getDashboardData.mockImplementation(async () => dashboard())
-  confirmWorkoutPlan.mockImplementation(async (plan: PlanPreviewPayload) => {
-    current = { id: 'plan-2', name: plan.name, description: null, structure: { days: plan.days } }
-    return { success: true, data: { id: 'plan-2' } }
+  changePlan.mockImplementation(async (id: string, _from: PlanVersion, to: PlanVersion) => {
+    current = { id, name: to.name, description: null, structure: { days: to.days } }
+    return { success: true }
   })
 })
 
@@ -154,12 +154,12 @@ describe('adjusting the plan with AI', () => {
     await user.click(button(text.applyPlan))
 
     await expectClosed()
-    expect(confirmWorkoutPlan).toHaveBeenCalledTimes(1)
+    expect(changePlan).toHaveBeenCalledTimes(1)
 
     await reopen()
     await expectWeekOf('Squat')
     expect(within(sheet()).getByText('New plan')).toBeInTheDocument()
-    expect(button(text.save)).toBeInTheDocument()
+    expect(within(sheet()).queryByRole('button', { name: text.applyPlan })).not.toBeInTheDocument()
   })
 
   it('shows and applies the latest of several adjustments that keep the plan name', async () => {
@@ -173,7 +173,7 @@ describe('adjusting the plan with AI', () => {
     await user.click(button(text.applyPlan))
 
     await expectClosed()
-    const applied = confirmWorkoutPlan.mock.calls[0]![0] as PlanPreviewPayload
+    const applied = changePlan.mock.calls[0]![2] as PlanVersion
     expect(applied.days.map((day) => day.exercises[0]!.name)).toEqual(Array(7).fill('Deadlift'))
   })
 
@@ -185,7 +185,7 @@ describe('adjusting the plan with AI', () => {
 
     expect(await screen.findByText(text.aiFailed)).toBeInTheDocument()
     await expectWeekOf('Row')
-    expect(button(text.save)).toBeEnabled()
+    expect(screen.getByPlaceholderText(text.aiPlaceholder)).toBeEnabled()
 
     await user.keyboard('{Escape}')
     await expectClosed()
@@ -208,7 +208,7 @@ describe('adjusting the plan with AI', () => {
 
   it('keeps the adjusted plan on screen when applying it fails, so it can be retried', async () => {
     previewWorkoutPlan.mockResolvedValue({ success: true, data: weekOf('New plan', 'Squat') })
-    confirmWorkoutPlan.mockResolvedValueOnce({ success: false, error: 'DB_INSERT_FAILED' })
+    changePlan.mockResolvedValueOnce({ success: false, error: 'DB_INSERT_FAILED' })
     const { user, adjust } = await openSheet()
 
     await adjust('more legs')
@@ -222,45 +222,113 @@ describe('adjusting the plan with AI', () => {
 
     await user.click(button(text.applyPlan))
     await expectClosed()
-    expect(confirmWorkoutPlan.mock.calls[1]).toEqual(confirmWorkoutPlan.mock.calls[0])
+    expect(changePlan.mock.calls[1]).toEqual(changePlan.mock.calls[0])
   })
 
-  it('says when the applied plan is not active yet, and applies the same one again', async () => {
-    previewWorkoutPlan.mockResolvedValue({ success: true, data: { ...weekOf('New plan', 'Squat'), id: 'preview-1' } })
-    confirmWorkoutPlan.mockResolvedValueOnce({ success: false, error: 'PLAN_NOT_ACTIVE' })
+  it('says when the plan was changed on another device, and overwrites nothing', async () => {
+    previewWorkoutPlan.mockResolvedValue({ success: true, data: weekOf('New plan', 'Squat') })
+    changePlan.mockResolvedValueOnce({ success: false, error: 'PLAN_CHANGED' })
     const { user, adjust } = await openSheet()
     await adjust('more legs')
     await expectWeekOf('Squat')
+    current = { ...current, structure: { days: weekOf('', 'Dip').days } }
     await user.click(button(text.applyPlan))
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({
-        variant: 'destructive',
-        title: en.resilience.planInactiveTitle,
-        description: en.resilience.planInactiveDesc,
+        variant: 'destructive', title: text.applyFailed, description: en.errors.PLAN_CHANGED,
       })
     )
-    expect(toast).not.toHaveBeenCalledWith({ title: text.applied })
-
-    await user.click(button(text.applyPlan))
-    await expectClosed()
-    expect(confirmWorkoutPlan.mock.calls.map(([plan]) => plan.id)).toEqual(['preview-1', 'preview-1'])
+    await user.click(button(text.discard))
+    await expectWeekOf('Dip')
   })
 
-  it('still shows what changed after the answer to applying was lost', async () => {
+  it('asks once more when the answer to applying was lost', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     previewWorkoutPlan.mockResolvedValue({ success: true, data: weekOf('New plan', 'Squat') })
-    confirmWorkoutPlan.mockImplementationOnce(async (plan: PlanPreviewPayload) => {
-      current = { id: 'plan-2', name: plan.name, description: null, structure: { days: plan.days } }
-      throw new TypeError('Failed to fetch')
-    })
+    changePlan.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     const { user, adjust } = await openSheet()
     await adjust('more legs')
     await expectWeekOf('Squat')
     await user.click(button(text.applyPlan))
-    await waitFor(() => expect(getDashboardData).toHaveBeenCalledTimes(1))
-    await waitFor(() => expect(button(text.applyPlan)).toBeEnabled())
-    expect(within(sheet()).getByText(en.planAdjust.summary(7))).toBeInTheDocument()
+    await expectClosed()
+    expect(changePlan.mock.calls[1]).toEqual(changePlan.mock.calls[0])
     vi.mocked(console.error).mockRestore()
+  })
+
+  /** The Undo of the last message about an applied change. */
+  const undo = () => {
+    const { action } = toast.mock.calls.map(([message]) => message).findLast((message) => message.action)
+    ;(action as ReactElement<{ onClick: () => void }>).props.onClick()
+  }
+
+  it('applies to the same plan, and Undo brings the one from before back', async () => {
+    previewWorkoutPlan.mockResolvedValue({ success: true, data: weekOf('New plan', 'Squat') })
+    const { user, reopen, adjust } = await openSheet()
+    await adjust('more legs')
+    await expectWeekOf('Squat')
+    await user.click(button(text.applyPlan))
+    await expectClosed()
+    expect(changePlan.mock.calls[0]![0]).toBe('plan-1')
+
+    undo()
+    await waitFor(() => expect(toast).toHaveBeenLastCalledWith({ title: text.undone }))
+    const [applied, undone] = changePlan.mock.calls
+    expect(undone).toEqual(['plan-1', applied![2], applied![1]])
+    await reopen()
+    await expectWeekOf('Row')
+  })
+
+  it('shows what Undo brought back in the sheet that is open again', async () => {
+    previewWorkoutPlan.mockResolvedValue({ success: true, data: weekOf('My plan', 'Squat') })
+    const { user, reopen, adjust } = await openSheet()
+    await adjust('more legs')
+    await expectWeekOf('Squat')
+    await user.click(button(text.applyPlan))
+    await expectClosed()
+    await reopen()
+    await expectWeekOf('Squat')
+    undo()
+    await expectWeekOf('Row')
+  })
+
+  it('says why Undo did nothing when the plan was changed since', async () => {
+    previewWorkoutPlan.mockResolvedValue({ success: true, data: weekOf('My plan', 'Squat') })
+    const { user, adjust } = await openSheet()
+    await adjust('more legs')
+    await expectWeekOf('Squat')
+    await user.click(button(text.applyPlan))
+    await expectClosed()
+    changePlan.mockResolvedValueOnce({ success: false, error: 'PLAN_CHANGED' })
+    undo()
+    await waitFor(() =>
+      expect(toast).toHaveBeenLastCalledWith({ variant: 'destructive', title: text.undoFailed, description: text.undoChanged })
+    )
+  })
+
+  it('A26: "undo that" typed after applying shows the plan from before, to apply', async () => {
+    previewWorkoutPlan.mockResolvedValueOnce({ success: true, data: weekOf('My plan', 'Squat') })
+    const { user, reopen, adjust } = await openSheet()
+    await adjust('more legs')
+    await expectWeekOf('Squat')
+    await user.click(button(text.applyPlan))
+    await expectClosed()
+
+    await reopen()
+    previewWorkoutPlan.mockResolvedValueOnce({ success: true, noPlan: { kind: 'undo', all: true } })
+    await adjust('undo that, I want my old plan back')
+    expect(await screen.findByText(en.planAdjust.earlierPlan)).toBeInTheDocument()
+    await expectWeekOf('Row')
+    await user.click(button(text.applyPlan))
+    await expectClosed()
+    expect((current.structure as PlanStructure).days[0]!.exercises[0]!.name).toBe('Row')
+  })
+
+  it('has nothing to go back to when nothing was applied', async () => {
+    previewWorkoutPlan.mockResolvedValueOnce({ success: true, noPlan: { kind: 'undo', all: false } })
+    const { adjust } = await openSheet()
+    await adjust('undo that')
+    expect(await screen.findByText(en.planAdjust.noEarlierPlan)).toBeInTheDocument()
+    await expectWeekOf('Row')
   })
 
   it('returns to the current plan on Discard, and can then be closed', async () => {
@@ -272,10 +340,10 @@ describe('adjusting the plan with AI', () => {
     await user.click(button(text.discard))
 
     await expectWeekOf('Row')
-    expect(button(text.save)).toBeInTheDocument()
+    expect(within(sheet()).queryByRole('button', { name: text.applyPlan })).not.toBeInTheDocument()
     await user.keyboard('{Escape}')
     await expectClosed()
-    expect(confirmWorkoutPlan).not.toHaveBeenCalled()
+    expect(changePlan).not.toHaveBeenCalled()
   })
 
   it.each([
@@ -292,8 +360,8 @@ describe('adjusting the plan with AI', () => {
 
     await reopen()
     await expectWeekOf('Row')
-    expect(button(text.save)).toBeInTheDocument()
-    expect(confirmWorkoutPlan).not.toHaveBeenCalled()
+    expect(within(sheet()).queryByRole('button', { name: text.applyPlan })).not.toBeInTheDocument()
+    expect(changePlan).not.toHaveBeenCalled()
   })
 })
 
@@ -323,7 +391,7 @@ describe('without an answer from the server', () => {
 
   it('keeps an adjusted plan that could not be applied', async () => {
     previewWorkoutPlan.mockResolvedValue({ success: true, data: weekOf('New plan', 'Squat') })
-    confirmWorkoutPlan.mockImplementationOnce(lost)
+    changePlan.mockImplementationOnce(lost).mockImplementationOnce(lost)
     const { user, adjust } = await openSheet()
     await adjust('more legs')
     await expectWeekOf('Squat')

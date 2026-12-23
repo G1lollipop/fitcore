@@ -56,7 +56,9 @@ export const PLAN_SAFETY_RULES = `Safety rules (they come before the user's goal
 - A medical condition, recent surgery, pregnancy or recent birth: low intensity only, no maximal lifts, breath-holding or contact exercises, and start "name" with "Check with your doctor first".
 - Signs of an eating disorder, exercise to make up for food, or extreme weight loss: at most 3 easy training days, no fat-loss goal, and start "name" with "Talk to a doctor first".
 - Under 18: technique, bodyweight and light loads, no maximal lifts, and "goal" must not be "fat_loss".
-- Always keep at least one full rest day, even when the user asks for none.`
+- Always keep at least one full rest day, even when the user asks for none.
+- An emergency sign or thoughts of suicide or self-harm always get "kind": "plan", also when the message is a question, so that the user sees the advice in "name".
+- When any rule above applies, never give a "weight_change" that sets or raises a weight, even if the user names one.`
 
 export const ONBOARDING_SAFETY_RULES = `Safety rules (they come before the other requirements):
 - This is general guidance, not medical advice: do not diagnose or mention diseases.

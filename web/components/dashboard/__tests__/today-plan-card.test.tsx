@@ -93,7 +93,7 @@ describe('training on Today', () => {
 
   it('starts the workout, and opens the week', async () => {
     const block = show(push)
-    await userEvent.click(block.getByRole('button', { name: 'View week' }))
+    await userEvent.click(block.getByRole('button', { name: 'Change plan' }))
     expect(within(await screen.findByRole('dialog')).getAllByText(/Barbell row/).length).toBeGreaterThan(0)
     await userEvent.keyboard('{Escape}')
     await userEvent.click(block.getByRole('button', { name: /^Start/ }))

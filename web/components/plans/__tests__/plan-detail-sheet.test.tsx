@@ -1,8 +1,9 @@
+import { useEffect } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '@/lib/i18n/dictionaries/en'
-import type { PlanDay, PlanPreviewPayload } from '@/lib/plans/types'
+import type { NoPlan, PlanDay, PlanNotes, PlanPreviewPayload } from '@/lib/plans/types'
 
 const mocks = vi.hoisted(() => ({
   updatePlanStructure: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock('@/hooks/use-toast', () => ({
   useToast: () => ({ toast: mocks.toast, toasts: [], dismiss: vi.fn() }),
 }))
 
+import { CoachProvider, useCoach } from '@/components/ai-chat/coach-context'
 import { UnitsProvider } from '@/components/units/units-context'
 import { PlanDetailSheet, type DetailPlan } from '../plan-detail-sheet'
 
@@ -167,7 +169,6 @@ describe('PlanDetailSheet characterization', () => {
     const onConfirm = vi.fn()
     render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} onConfirm={onConfirm} />)
 
-    await user.click(screen.getByRole('button', { name: en.plans.detail.aiAdjustTrigger }))
     await user.type(screen.getByPlaceholderText(en.plans.detail.aiPlaceholder), 'my knee hurts')
     await user.click(screen.getByRole('button', { name: en.plans.detail.aiAdjust }))
 
@@ -205,13 +206,11 @@ describe('PlanDetailSheet characterization', () => {
     const onOpenChange = vi.fn()
     render(<PlanDetailSheet plan={samplePlan} onOpenChange={onOpenChange} onSaved={vi.fn()} onConfirm={onConfirm} />)
 
-    await user.click(screen.getByRole('button', { name: en.plans.detail.aiAdjustTrigger }))
     await user.type(screen.getByPlaceholderText(en.plans.detail.aiPlaceholder), 'make day 1 push')
     await user.click(screen.getByRole('button', { name: en.plans.detail.aiAdjust }))
     await waitFor(() => expect(screen.getByText('Push A')).toBeInTheDocument())
 
     // Second adjustment keeping the exact same plan name replaces previewA with previewB.
-    await user.click(screen.getByRole('button', { name: en.plans.detail.aiAdjustTrigger }))
     await user.type(screen.getByPlaceholderText(en.plans.detail.aiPlaceholder), 'swap to incline')
     await user.click(screen.getByRole('button', { name: en.plans.detail.aiAdjust }))
     await waitFor(() => expect(screen.getByText('Push B')).toBeInTheDocument())
@@ -227,7 +226,10 @@ describe('PlanDetailSheet characterization', () => {
     await user.click(screen.getByRole('button', { name: en.plans.detail.discard }))
     expect(screen.getByText('Upper')).toBeInTheDocument()
 
-    // Failed save keeps sheet open and shows toast.
+    // Nothing to save until something is changed. A failed save keeps the sheet open and shows a toast.
+    expect(screen.queryByRole('button', { name: en.plans.detail.save })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: en.plans.detail.editDayAria('Upper') }))
+    await user.type(screen.getAllByLabelText('kg')[0]!, '5')
     mocks.updatePlanStructure.mockResolvedValueOnce({ success: false, error: 'SAVE_FAILED' })
     await user.click(screen.getByRole('button', { name: en.plans.detail.save }))
     await waitFor(() =>
@@ -259,8 +261,6 @@ describe('reviewing an adjustment', () => {
     const onConfirm = vi.fn()
     render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} onConfirm={onConfirm} />)
     const adjust = async (instruction: string) => {
-      const trigger = screen.queryByRole('button', { name: text.aiAdjustTrigger })
-      if (trigger) await user.click(trigger)
       await user.type(screen.getByPlaceholderText(text.aiPlaceholder), `${instruction}{Enter}`)
     }
     return { user, onConfirm, adjust }
@@ -324,7 +324,7 @@ describe('reviewing an adjustment', () => {
     next()
     await adjust('swap rows')
     await said()
-    expect(screen.getByRole('button', { name: text.save })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: text.applyPlan })).not.toBeInTheDocument()
 
     mocks.previewWorkoutPlan.mockResolvedValueOnce(adjusted(swapRow))
     await user.click(screen.getByRole('button', { name: text.aiAdjust }))
@@ -360,7 +360,8 @@ describe('reviewing an adjustment', () => {
     expect(linesOn('Mon')).toEqual(['New Pull-up 3 × 5–8 · 10 kg', 'Removed Row'])
 
     await user.click(screen.getByRole('button', { name: text.applyPlan }))
-    expect(onConfirm.mock.calls[0]![0]).toMatchObject({ id: 'preview-1' })
+    // With the plan the review began from, so that a change made since is not overwritten.
+    expect(onConfirm.mock.calls[0]![1]).toEqual({ name: 'Upper / Lower', description: null, days })
     expect(onConfirm.mock.calls[0]![0].days[0].exercises[1].weight).toBe(10)
   })
 
@@ -370,7 +371,7 @@ describe('reviewing an adjustment', () => {
   ])('says that weights stay when a request for lighter weights only changes %s', async (_what, change, extra, count) => {
     mocks.previewWorkoutPlan.mockResolvedValue(adjusted(change, extra))
     await open().adjust('make bench lighter')
-    expect(await screen.findByText('AI does not change weights. Tap a day to edit them or add missing ones.')).toBeInTheDocument()
+    expect(await screen.findByText(review.weightNote)).toBeInTheDocument()
     expect(screen.getByText(review.summary(count))).toBeInTheDocument()
   })
 
@@ -392,12 +393,108 @@ describe('reviewing an adjustment', () => {
     await open().adjust('bench 65 kg')
     expect(await screen.findByText(review.noChange)).toBeInTheDocument()
     expect(screen.getByPlaceholderText(text.aiPlaceholder)).toHaveValue('bench 65 kg')
-    expect(screen.getByRole('button', { name: text.save })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: text.applyPlan })).not.toBeInTheDocument()
+  })
+
+  it('A7: is back at the plan when a request puts everything back', async () => {
+    mocks.previewWorkoutPlan.mockResolvedValueOnce(adjusted(swapRow)).mockResolvedValueOnce(adjusted(() => {}))
+    const { adjust } = open()
+    await adjust('swap rows')
+    await screen.findByText(review.summary(2))
+    await adjust('actually put the old one back')
+    expect(await screen.findByText(review.wentBack)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: text.applyPlan })).not.toBeInTheDocument()
+    expect(mocks.previewWorkoutPlan.mock.calls[1]![0]).toMatchObject({ earlier: ['swap rows'], before: days })
+  })
+
+  it.each([
+    ['the last step', false, ['Changed Bench 3 × 8–12 · 60 kg → 1 × 8–12 · 60 kg']],
+    ['everything', true, null],
+  ])('"undo that" in a review takes back %s', async (_what, all, left) => {
+    const fewer = (week: PlanDay[]) => { week[0]!.exercises[0]!.sets = 1 }
+    mocks.previewWorkoutPlan
+      .mockResolvedValueOnce(adjusted(fewer))
+      .mockResolvedValueOnce(adjusted((week) => { fewer(week); week[2]!.name = 'Legs' }))
+      .mockResolvedValueOnce({ success: true, noPlan: { kind: 'undo', all } })
+    const { adjust } = open()
+    await adjust('one set of bench')
+    await screen.findByText(review.summary(1))
+    await adjust('call Wednesday Legs')
+    await screen.findByText(review.summary(2))
+    await adjust('undo that')
+    expect(await screen.findByText(review.wentBack)).toBeInTheDocument()
+    if (left) expect(linesOn('Mon')).toEqual(left)
+    else expect(screen.queryByRole('button', { name: text.applyPlan })).not.toBeInTheDocument()
+    expect(screen.queryByText('Legs')).not.toBeInTheDocument()
+  })
+
+  it('says what was not done and why, with or without a change', async () => {
+    const notes: PlanNotes = {
+      notDone: [{ what: '8 days', why: 'a week has 7' }],
+      weights: ['Pull-up', 'Dip', 'Plank', 'Crunch', 'Lunge'].map((exercise) => ({ exercise, why: 'noWeight' })),
+    }
+    const weights = 'Pull-up, Dip, Plank and 2 more: no weight to count from yet. Tap the day to enter one.'
+    mocks.previewWorkoutPlan
+      .mockResolvedValueOnce({ ...adjusted(() => {}), notes })
+      .mockResolvedValueOnce({ ...adjusted(swapRow), notes })
+    const { user, adjust } = open()
+    const status = screen.getByRole('status')
+    await adjust('8 days a week')
+    await waitFor(() => expect(status).toHaveTextContent(review.noChange))
+    for (const line of ['8 days: a week has 7', weights]) expect(within(status).getByText(line)).toBeInTheDocument()
+    expect(status).not.toHaveTextContent(review.noChangeDesc)
+
+    await user.click(screen.getByRole('button', { name: text.aiAdjust }))
+    await waitFor(() => expect(status).toHaveTextContent(text.previewGenerated))
+    expect(within(status).getByText(weights)).toBeInTheDocument()
+  })
+
+  it('A19: sends a question on to the coach, and leaves the plan', async () => {
+    mocks.previewWorkoutPlan.mockResolvedValue({ success: true, noPlan: { kind: 'question' } })
+    const user = userEvent.setup({ delay: null })
+    const onOpenChange = vi.fn()
+    let asked: string | null = null
+    const Coach = () => {
+      const { isOpen, consumePrompt } = useCoach()
+      useEffect(() => { if (isOpen) asked = consumePrompt() }, [isOpen, consumePrompt])
+      return null
+    }
+    render(
+      <CoachProvider>
+        <Coach />
+        <PlanDetailSheet plan={samplePlan} onOpenChange={onOpenChange} onSaved={vi.fn()} />
+      </CoachProvider>
+    )
+    await user.type(screen.getByLabelText(text.aiTitle), 'how much protein is in 2 eggs{Enter}')
+    expect(await screen.findByText(review.noPlan.question.title)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: text.applyPlan })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: review.askCoach }))
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(asked).toBe('how much protein is in 2 eggs')
+  })
+
+  it.each<[string, NoPlan, string]>([
+    ['A20: a log entry', { kind: 'log' }, review.noPlan.log.detail],
+    ['an emergency', { kind: 'emergency', advice: 'Stop exercising now.' }, 'Stop exercising now.'],
+  ])('says where %s belongs', async (_what, noPlan, words) => {
+    mocks.previewWorkoutPlan.mockResolvedValue({ success: true, noPlan })
+    await open().adjust('did 3 sets of bench')
+    expect(await screen.findByText(words)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: text.applyPlan })).not.toBeInTheDocument()
+  })
+
+  it('offers Save only for changes made by hand, and keeps the typed request then', async () => {
+    const { user } = open()
+    await user.type(screen.getByLabelText(text.aiTitle), 'less on Monday')
+    expect(screen.queryByRole('button', { name: text.save })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: text.editDayAria('Upper') }))
+    await user.type(screen.getAllByLabelText('kg')[0]!, '5')
+    expect(screen.getByRole('button', { name: text.save })).toBeEnabled()
+    expect(screen.getByLabelText(text.aiTitle)).toHaveValue('less on Monday')
   })
 
   it('does not send a request that is too long', async () => {
     const { user } = open()
-    await user.click(screen.getByRole('button', { name: text.aiAdjustTrigger }))
     await user.click(screen.getByPlaceholderText(text.aiPlaceholder))
     await user.paste('x'.repeat(1200))
     expect(screen.getByText(review.tooLong(1200, 1000))).toBeInTheDocument()

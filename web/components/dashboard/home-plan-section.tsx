@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
 import { deletePlan } from '@/app/actions/plans'
-import { confirmWorkoutPlan } from '@/app/actions/generatePlan'
 import { useDashboardActions } from '@/lib/queries/dashboard'
-import type { PlanPreviewPayload, PlanDay } from '@/lib/plans/types'
+import type { PlanDay } from '@/lib/plans/types'
+import { useChangePlan } from '@/hooks/use-change-plan'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { ActionError } from '@/lib/errors'
@@ -32,7 +32,7 @@ import { LoadFailed } from '@/components/ui/load-failed'
 import { RunningWorkout } from '@/components/dashboard/running-workout'
 import { Button } from '@/components/ui/button'
 import { useLastWorkout } from '@/lib/queries/earlier-logs'
-import { findNextWorkout } from '@/lib/plans/today-workout'
+import { findNextWorkout, isTodaysWorkout } from '@/lib/plans/today-workout'
 
 /** Longer than other messages: the summary of a finished workout is there to be read. */
 const SUMMARY_MS = 10_000
@@ -101,7 +101,6 @@ export function HomePlanSection({
   const [correcting, setCorrecting] = useState<WorkoutLogItem | null>(null)
   const [trainingOpen, setTrainingOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  const [confirmingPlan, setConfirmingPlan] = useState(false)
   const [draft, setDraft] = useState<TrainingDraft | null>(null)
   const activeSession = draft?.session ?? null
   // What the training screen was opened on. It stays open on that, whatever a
@@ -112,7 +111,10 @@ export function HomePlanSection({
   // plan day, nor for the same one when the workout is from an earlier date.
   const startBlocked =
     activeSession !== null &&
-    (activeSession.dayName !== info?.todayDay?.name ||
+    // Also when the day was renamed while the workout was going on.
+    ((draft?.planId === info?.plan?.id
+      ? !isTodaysWorkout(activeSession.dayName, info?.todayDay?.name ?? '', currentPlan?.structure)
+      : activeSession.dayName !== info?.todayDay?.name) ||
       toLocalDateStr(activeSession.startedAt) < getTodayDate())
   const openTraining = () => {
     // Midnight may have passed moments ago, before the page has turned the day.
@@ -149,7 +151,9 @@ export function HomePlanSection({
   const doneLog =
     info?.plan && info.todayDay && !info.todayDay.isRestDay
       ? todayWorkoutLogs?.findLast(
-          (log) => log.plan_id === info.plan?.id && log.workout_name === info.todayDay?.name
+          (log) =>
+            log.plan_id === info.plan?.id &&
+            isTodaysWorkout(log.workout_name, info.todayDay?.name ?? '', currentPlan?.structure)
         )
       : undefined
   const lastWorkout = useLastWorkout(
@@ -196,32 +200,7 @@ export function HomePlanSection({
     }
   }, [currentPlan, deleting, refreshPlan, t, toast])
 
-  const handleConfirmPlan = useCallback(
-    async (preview: PlanPreviewPayload) => {
-      setConfirmingPlan(true)
-      try {
-        const res = await settle(confirmWorkoutPlan(preview))
-        if (res.success) {
-          toast({ title: t.plans.detail.applied })
-          setSheetOpen(false)
-          refreshPlan()
-        } else {
-          // It may have been applied all the same: show what the server has.
-          if (isUnanswered(res)) refreshPlan()
-          // Stored under the preview's id, so applying again only activates it.
-          const inactive = res.error === ActionError.PLAN_NOT_ACTIVE
-          toast({
-            variant: 'destructive',
-            title: inactive ? t.resilience.planInactiveTitle : t.plans.detail.applyFailed,
-            description: inactive ? t.resilience.planInactiveDesc : tError(t, res.error),
-          })
-        }
-      } finally {
-        setConfirmingPlan(false)
-      }
-    },
-    [refreshPlan, t, toast]
-  )
+  const { apply, changing, previousVersion } = useChangePlan(currentPlan)
 
   // The plan went away under an open sheet; the next one must not open it again.
   if (!info && sheetOpen) setSheetOpen(false)
@@ -362,8 +341,11 @@ export function HomePlanSection({
             }}
             onDelete={handleDelete}
             deleting={deleting}
-            onConfirm={handleConfirmPlan}
-            confirming={confirmingPlan}
+            onConfirm={async (preview, before) => {
+              if (currentPlan && before && (await apply(currentPlan.id, before, preview))) setSheetOpen(false)
+            }}
+            confirming={changing}
+            previousVersion={previousVersion}
           />
         )}
         <WorkoutEditSheet

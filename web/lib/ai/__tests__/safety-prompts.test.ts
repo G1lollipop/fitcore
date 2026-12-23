@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ create: vi.fn() }))
 vi.mock('@/lib/ai/chat-completion', () => ({ createChatCompletion: mocks.create }))
-vi.mock('@/lib/supabaseClient', () => ({ supabase: {} }))
+// The plan request reads the unit of the gym.
+vi.mock('@/lib/supabaseClient', () => ({
+  supabase: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }) },
+}))
 vi.mock('@/lib/auth/require-user', () => ({
   authedUserId: async () => ({ ok: true, userId: 'user-1', isGuest: false }),
 }))
