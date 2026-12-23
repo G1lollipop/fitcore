@@ -8,12 +8,15 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { tError } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/provider'
+import type { MealPart } from '@/lib/metrics/meal-parts'
 import { settle } from '@/lib/utils/settle'
 
 interface TellAiProps {
   photo: PhotoResult
   /** The food that is wrong. Without it the text is about the whole meal. */
   about?: string
+  /** The foods as they are now: the ones that are right should keep their numbers. */
+  parts: readonly MealPart[]
   /** While the AI is asked, nothing else may change the meal. */
   onAsking: (asking: boolean) => void
   /** The meal as the AI sees it now. Answers false if it could not be saved. */
@@ -26,7 +29,7 @@ interface TellAiProps {
  * is. Until there is a usable answer the meal stays as it was, and closing this drops one
  * that is still on its way.
  */
-export function TellAi({ photo, about, onAsking, onAnswer, onClose }: TellAiProps) {
+export function TellAi({ photo, about, parts, onAsking, onAnswer, onClose }: TellAiProps) {
   const t = useT()
   const text = t.dashboard.mealPage.tell
   const [words, setWords] = useState('')
@@ -75,6 +78,7 @@ export function TellAi({ photo, about, onAsking, onAnswer, onClose }: TellAiProp
       if (photo.caption) fd.append('caption', photo.caption)
       fd.append('correction', said)
       if (about) fd.append('about', about)
+      fd.append('first', JSON.stringify(parts))
       const result = await settle(parseFoodFromPhoto(fd))
       if (!page.current) return
       if (!result.success || !result.data || result.data.problems.length > 0) {

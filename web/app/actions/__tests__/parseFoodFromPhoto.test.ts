@@ -107,6 +107,25 @@ describe('parseFoodFromPhoto', () => {
     expect(prompts()).toHaveLength(1)
   })
 
+  it('sends the first answer along with a correction, quoted and cut, and never without one', async () => {
+    const first = '[{"name":"Bacon","calories":200}]'
+    await send(reply, undefined, { correction: 'turkey', first })
+    expect(prompts()[1]).toContain(JSON.stringify(first))
+    mocks.generate.mockClear()
+    await send(reply, undefined, { correction: 'turkey', first: 'x'.repeat(9000) })
+    expect(prompts()[1]).toContain('x'.repeat(4000))
+    expect(prompts()[1]).not.toContain('x'.repeat(4001))
+    mocks.generate.mockClear()
+    await send(reply, undefined, { first })
+    expect(prompts()).toHaveLength(1)
+  })
+
+  it('asks for the foods before the totals, which are their sum', async () => {
+    await send(reply)
+    const prompt = String(prompts()[0])
+    expect(prompt.indexOf('"parts": [')).toBeLessThan(prompt.indexOf('\n  "calories": number'))
+  })
+
   it('never sends the same instructions differently, whatever the user wrote', async () => {
     await send(reply)
     const alone = prompts()[0]

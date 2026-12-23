@@ -44,9 +44,16 @@ export function readMealParts(raw: unknown, name: string, total: Nutrition): Mea
   }
 
   for (const field of NUTRITION_FIELDS) {
-    const gap = total[field] - parts.reduce((sum, part) => sum + part[field], 0)
+    const sum = parts.reduce((sum, part) => sum + part[field], 0)
+    let gap = total[field] - sum
     // Rounding, not a different meal.
-    if (Math.abs(gap) > Math.max(field === 'calories' ? 25 : 5, 0.1 * total[field])) return whole
+    if (Math.abs(gap) > Math.max(field === 'calories' ? 25 : 5, 0.1 * total[field])) {
+      // Models add up badly. Each food only shows its calories, so a macro that is a little
+      // further off is shared out, and the list is not lost for it.
+      if (field === 'calories' || Math.abs(gap) > 0.25 * total[field]) return whole
+      for (const part of parts) part[field] = Math.round((part[field] * total[field]) / sum)
+      gap = total[field] - parts.reduce((sum, part) => sum + part[field], 0)
+    }
     const largest = parts.reduce((a, b) => (b[field] > a[field] ? b : a))
     largest[field] += gap
     if (largest[field] < 0) return whole

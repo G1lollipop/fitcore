@@ -1078,6 +1078,12 @@ describe('telling the AI what it really is', () => {
     expect(db.foods[0]).toMatchObject({ id, logged_at, calories: 270, protein: 7, carbs: 41, fat: 8 })
     expect(mocks.saveDietLog).toHaveBeenCalledTimes(1)
     expect(sent()).toEqual(['my lunch', 'tomato soup with bread', null])
+    // What the first answer was, so that the foods that were right keep their numbers.
+    const fd = mocks.parseFoodFromPhoto.mock.lastCall![0] as FormData
+    expect(JSON.parse(fd.get('first') as string)).toEqual([
+      { name: 'Chicken', calories: 285, protein: 43, carbs: 1, fat: 11 },
+      { name: 'Rice', calories: 235, protein: 5, carbs: 51, fat: 1 },
+    ])
     expect(row('Tomato soup')).toHaveTextContent('1 bowl')
     expect(inPanel().queryByRole('button', { name: /^Chicken/ })).toBeNull()
     expect(eaten()).toBe('270 eaten')

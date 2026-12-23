@@ -477,6 +477,7 @@ export function PhotoMealPage({
     <TellAi
       photo={photo}
       about={about}
+      parts={parts}
       onAsking={setAsked}
       onAnswer={async (parsed) => {
         setFailed(undefined)

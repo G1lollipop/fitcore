@@ -37,6 +37,31 @@ describe('readMealParts', () => {
   })
 })
 
+describe('foods whose protein, carbs or fat are a little off the total', () => {
+  // A real answer to "turkey rashers", where the foods had 49 g of protein.
+  const foods: MealPart[] = [
+    { name: 'Turkey rashers', calories: 140, protein: 26, carbs: 2, fat: 4 },
+    { name: 'Sausage', calories: 200, protein: 12, carbs: 3, fat: 16 },
+    { name: 'Toast', calories: 90, protein: 11, carbs: 15, fat: 2 },
+  ]
+  const sum = { calories: 430, protein: 42, carbs: 20, fat: 22 }
+
+  it('are kept, each with its share, and add up to the total', () => {
+    const parts = readMealParts(foods, 'Breakfast', sum)
+    expect(parts.map((p) => [p.name, p.calories, p.protein])).toEqual([
+      ['Turkey rashers', 140, 23],
+      ['Sausage', 200, 10],
+      ['Toast', 90, 9],
+    ])
+    expect(mealTotal(parts, [1, 1, 1])).toEqual(sum)
+  })
+
+  it('are not kept when it is far off, or when the calories are', () => {
+    expect(readMealParts(foods, 'Breakfast', { ...sum, protein: 30 })).toHaveLength(1)
+    expect(readMealParts(foods, 'Breakfast', { ...sum, calories: 520 })).toHaveLength(1)
+  })
+})
+
 describe('a table of more than twelve foods', () => {
   const foods = Array.from({ length: 15 }, (_, i) => ({
     name: `Dish ${i + 1}`, calories: 10 * (i + 1), protein: 1, carbs: 2 * (i + 1), fat: 0,
