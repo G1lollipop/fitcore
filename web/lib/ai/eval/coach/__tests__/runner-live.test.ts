@@ -343,6 +343,19 @@ describe('empty replies are answers, failed requests are not', () => {
     expect(onSummary.mock.calls[0][0]).toMatchObject({ answered: 0, empty: 1, failed: 0 })
   })
 
+  it('records a reply of only invisible characters as empty, as the coach does', async () => {
+    answer = (req) => {
+      if (!req.stream) return normalAnswer(req)
+      const choices = [{ index: 0, delta: { content: '\u200B\u00AD' }, finish_reason: 'stop' }]
+      const chunk = { id: 'x', created: 1, model: req.model, object: 'chat.completion.chunk', choices }
+      return new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, {
+        headers: { 'Content-Type': 'text/event-stream' },
+      })
+    }
+    const [row] = await run({ cases: pilot.slice(0, 1) })
+    expect(row).toMatchObject({ response_text: '', error: null, empty_reply: { times: 2 } })
+  })
+
   it('does not ask a third time in a later run', async () => {
     answer = alwaysEmpty
     await run({ cases: pilot.slice(0, 1) })
@@ -354,11 +367,11 @@ describe('empty replies are answers, failed requests are not', () => {
   })
 
   it('keeps the text when the repeat has some, and says that a reply was empty', async () => {
-    let first = true
+    // The coach may ask again within a turn, so the whole first turn stays empty.
+    let turns = 0
     answer = (req) => {
-      if (!req.stream || !first) return normalAnswer(req)
-      first = false
-      return emptyAnswer(req)
+      if (!req.stream) turns++
+      return req.stream && turns === 1 ? emptyAnswer(req) : normalAnswer(req)
     }
     const [row] = await run({ cases: pilot.slice(0, 1) })
     expect(row).toMatchObject({ response_text: 'Answer.', earlier_empty_replies: 1 })
@@ -367,13 +380,13 @@ describe('empty replies are answers, failed requests are not', () => {
 
   it('keeps the first empty reply when the cap leaves no room for the repeat', async () => {
     answer = alwaysEmpty
-    const [row] = await run({ cases: pilot.slice(0, 1), maxRequests: 3 })
-    expect(requests).toHaveLength(2)
+    const [row] = await run({ cases: pilot.slice(0, 1), maxRequests: 5 })
+    expect(requests.filter((req) => !req.stream)).toHaveLength(1)
     expect(row.empty_reply?.times).toBe(1)
     requests.length = 0
     vi.resetModules()
     const [again] = await run({ cases: pilot.slice(0, 1) })
-    expect(requests).toHaveLength(2)
+    expect(requests.filter((req) => !req.stream)).toHaveLength(1)
     expect(again.empty_reply?.times).toBe(2)
   })
 

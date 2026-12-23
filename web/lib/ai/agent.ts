@@ -4,9 +4,11 @@ import type {
   ChatCompletionMessageToolCall,
   ChatCompletionToolMessageParam,
 } from "openai/resources/chat/completions"
-import { buildAgentSystemPrompt } from "@/lib/ai/agent-tools"
+import { buildAgentSystemPrompt, withoutToolCalls } from "@/lib/ai/agent-tools"
+import { createAnswerText } from "@/lib/ai/answer-text"
 import { streamChatCompletion } from "@/lib/ai/chat-completion"
 import { AI_CHAT_MODELS, AI_USES_GOOGLE, cancellationError } from "@/lib/ai/model"
+import { asksToWrite } from "@/lib/ai/coach-guard"
 import { createAgentPlan } from "@/lib/ai/plan-step"
 import {
   COACH_ANSWER_ATTEMPT_MS,
@@ -16,6 +18,7 @@ import {
   RESEARCH_MAX_CHARS,
 } from "@/lib/ai/coach-limits"
 import type { Citation, CoachStep, AgentMode, UserContextPayload, CoachChatMessage } from "@/lib/ai/types"
+import { hasVisibleText } from "@/lib/ai/visible-text"
 import { chatWithRagRetrieve, type RagPassage } from "@/lib/ai/rag-client"
 
 const UNREADABLE = "could not be read right now (unknown, not zero and not empty)"
@@ -71,6 +74,9 @@ function formatUserContext(ctx: UserContextPayload): string {
     })
   }
 
+  // Left unsaid, the model asks for the plan with a tool that does not exist.
+  lines.push("\n[Training plan and earlier days]\nNot part of this data. The user finds the plan and today's workout on Today, and earlier days in Record.")
+
   return lines.join("\n")
 }
 
@@ -103,13 +109,12 @@ class EmptyAgentResponseError extends Error {
 }
 
 /**
- * Extra tool rounds the answer step may run. After reading a knowledge-base
- * result Gemini often wants a second, narrower search and replies with only
- * that tool call (no text, finish_reason "stop"); `tool_choice: "none"` is
- * ignored by its OpenAI-compatible endpoint, and an instruction not to call
- * tools only sometimes works. So the request is honoured, once.
+ * How often the answer step asks again after a reply with no text. Often it was
+ * only a tool call: after reading a result Gemini likes to run a second, narrower
+ * search (`tool_choice: "none"` is ignored by its OpenAI-compatible endpoint). The
+ * call is honoured, and the next request shows the model no tools at all.
  */
-const MAX_ANSWER_TOOL_ROUNDS = 1
+const MAX_ANSWER_EXTRA_ROUNDS = 1
 
 /** Same passage of the same source: by id when the store gives one. */
 function sameCitation(a: Citation, b: Citation): boolean {
@@ -173,6 +178,8 @@ export async function runAgent(params: {
   userContext: UserContextPayload
   conversationHistory: CoachChatMessage[]
   onToken: (token: string) => void
+  /** The first text has arrived. It can be earlier than the first `onToken`, which may wait for a whole sentence. */
+  onFirstText?: () => void
   /** Told what starts now, so the user can see it while there is no text yet. */
   onStep?: (step: CoachStep, state: { researchUnavailable: boolean }) => void
   /** Aborted when the user goes away or the turn is out of time; stops the model calls without trying another model. */
@@ -180,7 +187,7 @@ export async function runAgent(params: {
   /** When the first word is due (epoch ms). Every step before it shares this time. */
   firstWordBy?: number
 }): Promise<AgentResult> {
-  const { message, userContext, conversationHistory, onToken, onStep, signal } = params
+  const { message, userContext, conversationHistory, onToken, onFirstText, onStep, signal } = params
   const firstWordBy = params.firstWordBy ?? Date.now() + COACH_FIRST_WORD_MS
 
   const planStart = Date.now()
@@ -255,7 +262,7 @@ export async function runAgent(params: {
         const query = typeof args.query === "string" ? args.query.trim() : ""
         if (toolName === "query_knowledge_base" && !query) {
           // Never search with the user's own message instead: it may hold
-          // personal details. The model gets at most MAX_ANSWER_TOOL_ROUNDS more
+          // personal details. The model gets at most MAX_ANSWER_EXTRA_ROUNDS more
           // chances to search, so this cannot loop.
           content =
             "The search did not run because it had no query. Search again with a short query about the topic, without the user's personal details, or answer from general fitness knowledge, say that you did not check the research, and do not cite a source."
@@ -302,7 +309,7 @@ export async function runAgent(params: {
 
   // The system prompt again, now asking for a text answer; the answer step can
   // still run one more round of tools if the model insists (see
-  // MAX_ANSWER_TOOL_ROUNDS). It takes the place of the planner's: a second
+  // MAX_ANSWER_EXTRA_ROUNDS). It takes the place of the planner's: a second
   // system message would replace the prompt instead of adding to it.
   const answerSystem: ChatCompletionMessageParam = {
     role: "system",
@@ -310,21 +317,30 @@ export async function runAgent(params: {
   }
 
   const genStart = Date.now()
-  let fullAnswer = ""
-  let hasVisibleContent = false
-  let toolRounds = 0
+  const answer = createAnswerText({
+    asked: asksToWrite(message, conversationHistory),
+    onText: onFirstText,
+    onToken,
+  })
+  let answered = false
+  let extraRounds = 0
+  let plainText = false
   // Moves to the next model only if the current one fails over (quota,
   // unavailable, too slow) or ends its reply with no text, before it has shown
   // any text; after that the reply is never switched.
   let models: readonly string[] = AI_CHAT_MODELS
   while (models.length > 0) {
-    const prompt = [answerSystem, ...messages.slice(1)]
+    const request = [answerSystem, ...messages.slice(1)]
+    // The first try keeps the model's own calls, so that it can still ask for a
+    // narrower search. After a reply without text the same model is asked at once
+    // for plain text, before any slower backup.
+    const prompt = plainText ? withoutToolCalls(request) : request
     const generationParams = AI_USES_GOOGLE
       ? { messages: prompt, max_tokens: 4096, reasoning_effort: "low" as const }
       : { messages: prompt, temperature: 0.7, max_tokens: 900 }
     let answeredBy: string | undefined
     const toolCalls: ToolCall[] = []
-    fullAnswer = ""
+    let text = ""
     onStep?.("writing", { researchUnavailable: researchUnavailable() })
     const limits = {
       attemptTimeoutMs: COACH_ANSWER_ATTEMPT_MS,
@@ -333,36 +349,37 @@ export async function runAgent(params: {
     for await (const chunk of streamChatCompletion(models, generationParams, { ...limits, signal })) {
       answeredBy ??= chunk.model
       const delta = chunk.choices[0]?.delta
-      for (const call of delta?.tool_calls ?? []) addToolCallDelta(toolCalls, call, `answer-${toolRounds}`)
+      for (const call of delta?.tool_calls ?? []) addToolCallDelta(toolCalls, call, `answer-${extraRounds}`)
       const token = delta?.content ?? ""
-      if (token) {
-        fullAnswer += token
-        if (!hasVisibleContent) {
-          if (!/\S/.test(token)) continue
-          hasVisibleContent = true
-          onToken(fullAnswer)
-        } else {
-          onToken(token)
-        }
-      }
+      text += token
+      answer.push(token)
     }
-    if (hasVisibleContent) break
+    answer.finish()
+    answered = hasVisibleText(text)
+    if (answered) break
 
-    // No text, only tool calls: run them and ask the same model order again.
+    // No text: run the tools it asked for, if any, and ask the same models once more.
+    plainText = true
+    const next = modelsAfter(models, answeredBy)
     const usable = toolCalls.filter((c) => "function" in c && c.function.name)
-    if (usable.length > 0 && toolRounds < MAX_ANSWER_TOOL_ROUNDS) {
-      toolRounds++
-      messages.push({ role: "assistant", content: null, tool_calls: usable })
-      messages.push(...(await runTools(usable)))
+    const firstAnswered = answeredBy !== undefined && next.length === AI_CHAT_MODELS.length - 1
+    if (extraRounds < MAX_ANSWER_EXTRA_ROUNDS && (usable.length > 0 || firstAnswered)) {
+      extraRounds++
+      console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; asking once more, without tools`)
+      if (usable.length > 0) {
+        messages.push({ role: "assistant", content: null, tool_calls: usable })
+        messages.push(...(await runTools(usable)))
+      }
       continue
     }
 
-    models = modelsAfter(models, answeredBy)
+    models = next
     if (models.length > 0) {
       console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; trying ${models[0]}`)
     }
   }
-  if (!hasVisibleContent) throw new EmptyAgentResponseError()
+  if (!answered) throw new EmptyAgentResponseError()
+  const fullAnswer = answer.shown
 
   const promptCharsApprox = messages.reduce(
     (n, m) => n + (typeof m.content === "string" ? m.content.length : 0),
