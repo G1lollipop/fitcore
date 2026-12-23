@@ -21,7 +21,7 @@ const lift = (name: string, unit: 'kg' | 'reps', ...points: Point[]): StoredWork
 const typed = (...dates: string[]): StoredWorkout[] =>
   dates.map((date) => ({ date, logged_at: `${date}T18:00:00Z`, workout_set_logs: [] }))
 const say = (food: string[], workouts: StoredWorkout[], hasEarlier = true) =>
-  recapText(en, buildRecap(TODAY, food, workouts, hasEarlier))
+  recapText(en, buildRecap(TODAY, food, workouts, hasEarlier), 'kg')
 
 describe('lastWeekOf', () => {
   it.each([

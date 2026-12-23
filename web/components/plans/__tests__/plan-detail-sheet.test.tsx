@@ -73,7 +73,7 @@ describe('PlanDetailSheet characterization', () => {
 
     // Open Day 1 (Upper) and clear Bench's weight while leaving Row's sets='0' and reps_min='' intact.
     await user.click(screen.getByRole('button', { name: en.plans.detail.editDayAria('Upper') }))
-    const weightInputs = screen.getAllByLabelText(en.plans.detail.weightShort)
+    const weightInputs = screen.getAllByLabelText('kg')
     await user.clear(weightInputs[0]!)
     const setsInputs = screen.getAllByLabelText(en.plans.detail.setsShort)
     expect(setsInputs[1]).toHaveValue(0)
@@ -116,7 +116,7 @@ describe('PlanDetailSheet characterization', () => {
     await user.click(screen.getAllByRole('button', { name: en.plans.detail.editDayAria('Rest') })[0]!)
     await user.click(screen.getByRole('checkbox'))
     expect(screen.getByLabelText(en.plans.detail.setsShort)).toHaveValue(3)
-    expect(screen.getByLabelText(en.plans.detail.weightShort)).toHaveValue(null)
+    expect(screen.getByLabelText('kg')).toHaveValue(null)
   })
 
   it('shows seven lines, says rest once per rest day, and opens one day in place', async () => {
@@ -347,7 +347,7 @@ describe('reviewing an adjustment', () => {
     const { user, adjust, onConfirm } = open()
     await adjust('swap rows')
     await user.click(await screen.findByRole('button', { name: text.editDayAria('Upper') }))
-    await user.type(screen.getAllByLabelText(text.weightShort)[1]!, '10')
+    await user.type(screen.getAllByLabelText('kg')[1]!, '10')
 
     mocks.previewWorkoutPlan.mockImplementationOnce(async ({ current }) => ({
       success: true,

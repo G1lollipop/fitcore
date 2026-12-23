@@ -40,8 +40,15 @@ function open(search = '') {
   return userEvent.setup({ delay: null })
 }
 
+/** Where the device is, by its clock. */
+const deviceIn = (timeZone: string) =>
+  vi
+    .spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
+    .mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions)
+
 beforeEach(() => {
   vi.clearAllMocks()
+  deviceIn('Europe/Berlin')
   mocks.getUserSettings.mockResolvedValue({
     gender: 'female',
     age: 41,
@@ -112,7 +119,7 @@ describe('a new user', () => {
     expect(mocks.save).toHaveBeenCalledWith(
       { gender: 'female', age: 34, height: 165, weight: 78, activityLevel: 'light', goal: 'lose' },
       { calories: 1730, protein: 110, carbs: 215, fat: 48 },
-      { custom: false }
+      { custom: false, bodyUnits: 'metric' }
     )
     expect(mocks.push).toHaveBeenCalledWith('/')
     // Today and Settings must read the new row.
@@ -157,7 +164,7 @@ describe('a new user', () => {
     await user.click(button(goals.saveAnyway))
     expect(mocks.save.mock.calls[0]!.slice(1)).toEqual([
       { calories: 1100, protein: 110, carbs: 215, fat: 48 },
-      { custom: true },
+      { custom: true, bodyUnits: 'metric' },
     ])
   })
 
@@ -205,7 +212,7 @@ describe('a new user', () => {
     expect(screen.queryByLabelText(en.plans.dietPlan.calories)).not.toBeInTheDocument()
     await user.click(button(text.startJourney))
     expect(mocks.save.mock.calls[0]![1].calories).not.toBe(1900)
-    expect(mocks.save.mock.calls[0]![2]).toEqual({ custom: false })
+    expect(mocks.save.mock.calls[0]![2]).toEqual({ custom: false, bodyUnits: 'metric' })
   })
 
   it('gets no suggestion for extreme details, and finishes with typed targets', async () => {
@@ -226,7 +233,7 @@ describe('a new user', () => {
     await user.click(button(goals.saveAnyway))
     expect(mocks.save.mock.calls[0]!.slice(1)).toEqual([
       { calories: 1100, protein: 60, carbs: 130, fat: 35 },
-      { custom: true },
+      { custom: true, bodyUnits: 'metric' },
     ])
   })
 })

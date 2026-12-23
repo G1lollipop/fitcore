@@ -3,6 +3,8 @@
 import type { TodayWorkoutInfo } from '@/app/actions/types'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/lib/i18n/provider'
+import { useGymUnit } from '@/components/units/units-context'
+import { plannedIn } from '@/lib/units'
 import { cn } from '@/lib/utils'
 
 interface TodayPlanCardProps {
@@ -41,6 +43,7 @@ export function TodayPlanCard({
   className,
 }: TodayPlanCardProps) {
   const t = useT()
+  const gym = useGymUnit()
   const text = t.dashboard.todayPlan
   const isRest = info.todayDay?.isRestDay ?? false
   const { exercises } = info
@@ -89,7 +92,7 @@ export function TodayPlanCard({
               <span>{exercise.exerciseName}</span>
               <span className="text-muted-foreground">{setsByReps(exercise)}</span>
               <span className="text-right text-muted-foreground">
-                {exercise.weight ? `${exercise.weight} kg` : ''}
+                {exercise.weight ? `${plannedIn(exercise.weight, gym)} ${gym}` : ''}
               </span>
             </li>
           ))}

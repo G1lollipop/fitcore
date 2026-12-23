@@ -15,6 +15,7 @@ import { recapText } from '@/lib/metrics/weekly-recap'
 import { recordOlderDays } from '@/lib/queries/history-reads'
 import { isOutOfDate, isUnread } from '@/lib/queries/read-state'
 import { useProgress } from '@/lib/queries/training-history'
+import { useGymUnit } from '@/components/units/units-context'
 import { cn } from '@/lib/utils'
 import { formatCalendarDate } from '@/lib/utils/date'
 import { StrengthLines } from './strength-lines'
@@ -47,6 +48,7 @@ function Trends({
   onRange,
 }: TrendsProps & { range: Range; onRange: (range: Range) => void }) {
   const t = useT()
+  const gym = useGymUnit()
   const progress = useProgress(userId, today)
 
   // Read only once 30 days are chosen, and only the days the week does not hold.
@@ -87,7 +89,7 @@ function Trends({
               recap.loggedDays ? 'text-[17px] font-bold' : 'text-[15px]'
             )}
           >
-            {recapText(t, recap)}
+            {recapText(t, recap, gym)}
           </p>
           {isOutOfDate(progress) && (
             <LoadFailed

@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useT } from '@/lib/i18n/provider'
-import { STRENGTH_DAYS, type StrengthLine, type StrengthPoint } from '@/lib/metrics/strength'
+import { shownAmount, STRENGTH_DAYS, type StrengthLine, type StrengthPoint } from '@/lib/metrics/strength'
+import { useGymUnit } from '@/components/units/units-context'
 import { formatCalendarDate } from '@/lib/utils/date'
 
 /** Lines shown before "Show all". */
@@ -63,6 +64,7 @@ function Line({ points }: { points: StrengthPoint[] }) {
 /** How the heaviest set of each exercise moved, one small line per exercise. */
 export function StrengthLines({ lines }: { lines: StrengthLine[] }) {
   const t = useT()
+  const gym = useGymUnit()
   const [all, setAll] = useState(false)
   const shown = all ? lines : lines.slice(0, FIRST)
 
@@ -75,9 +77,10 @@ export function StrengthLines({ lines }: { lines: StrengthLine[] }) {
       {lines.length > 0 && (
         <ul className="mt-3 border-b border-border md:grid md:grid-cols-2 md:gap-x-8">
           {shown.map(({ key, name, unit, points }) => {
-            const first = points[0]!.value
-            const last = points.at(-1)!.value
-            const now = t.progress.amount(last, unit)
+            const amount = (value: number) => t.progress.amount(...shownAmount(value, unit, gym))
+            const [first] = shownAmount(points[0]!.value, unit, gym)
+            const [last] = shownAmount(points.at(-1)!.value, unit, gym)
+            const now = amount(points.at(-1)!.value)
             return (
               <li key={key} className="flex items-center gap-4 border-t border-border py-3">
                 <div className="min-w-0 flex-1">
@@ -89,7 +92,7 @@ export function StrengthLines({ lines }: { lines: StrengthLine[] }) {
                     {points.map(({ date, value }) => (
                       <li key={date}>
                         {formatCalendarDate(date, 'en-US', { month: 'long', day: 'numeric' })}:{' '}
-                        {t.progress.amount(value, unit)}
+                        {amount(value)}
                       </li>
                     ))}
                   </ol>

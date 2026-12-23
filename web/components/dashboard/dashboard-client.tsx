@@ -200,6 +200,7 @@ export function DashboardClient({
 
   return (
     <AppShell
+      units={dashboardData?.units}
       activeNav={activeNav}
       onNavChange={setActiveNav}
       userName={displayName}

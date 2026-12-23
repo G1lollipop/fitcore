@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useSyncExternalStore } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -41,8 +41,23 @@ import {
   knownActivity,
   knownGender,
   sameTargets,
+  unitsFromPreferences,
   type Goal,
 } from "@/lib/metrics/daily-targets"
+import {
+  BODY_UNITS,
+  BODY_WEIGHT,
+  deviceBodyUnits,
+  HEIGHT,
+  measured,
+  METRIC,
+  metricOf,
+  textOf,
+  typeInto,
+  type BodyUnits,
+  type Measure,
+} from "@/lib/units"
+import { FeetInches } from "@/components/units/feet-inches"
 import { Check, Loader2 } from "lucide-react"
 
 const TOTAL_STEPS = 4
@@ -50,8 +65,8 @@ const TOTAL_STEPS = 4
 interface OnboardingFormState {
   gender: OnboardingData["gender"] | null
   age: string
-  height: string
-  weight: string
+  height: Measure<BodyUnits>
+  weight: Measure<BodyUnits>
   activityLevel: OnboardingData["activityLevel"] | null
   goal: Goal | null
 }
@@ -60,8 +75,8 @@ interface OnboardingFormState {
 const EMPTY_FORM: OnboardingFormState = {
   gender: null,
   age: "",
-  height: "",
-  weight: "",
+  height: measured(null),
+  weight: measured(null),
   activityLevel: null,
   goal: null,
 }
@@ -71,8 +86,8 @@ type Answers = Required<OnboardingData> & { goal: Goal }
 /** The answers, or null while one is missing. */
 function toAnswers({ gender, activityLevel, goal, ...form }: OnboardingFormState): Answers | null {
   const age = Number(form.age)
-  const height = Number(form.height)
-  const weight = Number(form.weight)
+  const height = metricOf(HEIGHT, form.height)
+  const weight = metricOf(BODY_WEIGHT, form.weight)
   if (!goal || !gender || !activityLevel || !age || !height || !weight) return null
   return { gender, age, height, weight, activityLevel, goal }
 }
@@ -83,6 +98,9 @@ function cleanNumber(raw: string, decimals: boolean): string {
   const [whole = "", ...rest] = raw.replace(/,/g, ".").replace(/[^\d.]/g, "").split(".")
   return rest.length ? `${whole}.${rest.join("")}` : whole
 }
+
+/** The device's time zone is read once; it does not change under the page. */
+const noChanges = () => () => {}
 
 const ACTIVITY_VALUES = ["sedentary", "light", "moderate", "heavy"] as const
 
@@ -125,6 +143,33 @@ function ChoiceList<T extends string>({
   )
 }
 
+function NumberField({
+  label,
+  placeholder,
+  value,
+  onType,
+  decimals = true,
+}: {
+  label: string
+  placeholder: string
+  value: string
+  onType: (typed: string) => void
+  decimals?: boolean
+}) {
+  return (
+    <Field label={label}>
+      <Input
+        type="text"
+        inputMode={decimals ? "decimal" : "numeric"}
+        value={value}
+        onChange={(e) => onType(cleanNumber(e.target.value, decimals))}
+        placeholder={placeholder}
+        className="h-14 text-2xl font-extrabold placeholder:text-base placeholder:font-normal md:h-14 md:text-2xl"
+      />
+    </Field>
+  )
+}
+
 export default function OnboardingForm({ userName }: { userName: string }) {
   const { t } = useLanguage()
   const router = useRouter()
@@ -157,6 +202,15 @@ export default function OnboardingForm({ userName }: { userName: string }) {
 
   const [formData, setFormData] = useState<OnboardingFormState>(EMPTY_FORM)
 
+  // Only a new user gets the device's units; reassessing keeps the stored ones
+  // (metric when none are). Nothing on the first step shows a unit, so the
+  // server not knowing the device is never seen.
+  const deviceUnits = useSyncExternalStore(noChanges, deviceBodyUnits, () => METRIC.body)
+  const [storedUnits, setStoredUnits] = useState<BodyUnits>(METRIC.body)
+  const [chosenUnits, setChosenUnits] = useState<BodyUnits | null>(null)
+  const bodyUnits = chosenUnits ?? (isReassess ? storedUnits : deviceUnits)
+  const imperial = bodyUnits === "imperial"
+
   // In reassess mode, prefill from saved settings. State is only set after the
   // await, so this is not a synchronous set-state-in-effect.
   useEffect(() => {
@@ -174,11 +228,12 @@ export default function OnboardingForm({ userName }: { userName: string }) {
         setFormData({
           gender: knownGender(settings.gender),
           age: settings.age != null ? String(settings.age) : "",
-          height: settings.height != null ? String(settings.height) : "",
-          weight: settings.weight != null ? String(settings.weight) : "",
+          height: measured(settings.height),
+          weight: measured(settings.weight),
           activityLevel: knownActivity(settings.activity_level),
           goal: goalFromPreferences(settings.preferences),
         })
+        setStoredUnits(unitsFromPreferences(settings.preferences).body)
         setStoredForm(storedTargetForm(settings))
         setCurrentTargets({
           ...goalsFromSettings(settings),
@@ -235,7 +290,8 @@ export default function OnboardingForm({ userName }: { userName: string }) {
           ? invalidDetail(answers)
           : null
     if (wrong) {
-      setError(t.errors[{ age: "AGE_INVALID", height: "HEIGHT_INVALID", weight: "WEIGHT_INVALID" }[wrong]]!)
+      const code = { age: "AGE_INVALID", height: "HEIGHT_INVALID", weight: "WEIGHT_INVALID" }[wrong]
+      setError(tError(t, code, bodyUnits))
       return
     }
     setError(null)
@@ -267,7 +323,11 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     setIsLoading(true)
     setError(null)
     const result = await settle(
-      saveOnboardingData({ ...answers, goal: goalOnOffer(answers.goal, answers) }, targets, { custom })
+      saveOnboardingData({ ...answers, goal: goalOnOffer(answers.goal, answers) }, targets, {
+        custom,
+        // Reassessing writes the units only when they were switched here.
+        ...((!isReassess || bodyUnits !== storedUnits) && { bodyUnits }),
+      })
     )
     setIsLoading(false)
     if (result.success) {
@@ -281,7 +341,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
       setError(
         result.error === ActionError.SAVE_FAILED
           ? t.onboarding.saveFailed
-          : `${t.resilience.targetsNotSaved} ${tError(t, result.error)}`
+          : `${t.resilience.targetsNotSaved} ${tError(t, result.error, bodyUnits)}`
       )
     }
   }
@@ -324,22 +384,9 @@ export default function OnboardingForm({ userName }: { userName: string }) {
       ? { title: text.reassessTitle, subtitle: t.goals.ask }
       : { title: text.welcomeTitle(userName || text.defaultName), subtitle: t.goals.ask },
     { title: text.aboutTitle, subtitle: text.aboutSubtitle },
-    { title: text.bodyTitle, subtitle: text.bodySubtitle },
+    { title: text.bodyTitle, subtitle: null },
     { title: text.targetsTitle, subtitle: null },
   ][currentStep - 1]!
-
-  const numberField = (key: "age" | "height" | "weight", label: string, placeholder: string) => (
-    <Field label={label}>
-      <Input
-        type="text"
-        inputMode={key === "age" ? "numeric" : "decimal"}
-        value={formData[key]}
-        onChange={(e) => updateFormData(key, cleanNumber(e.target.value, key !== "age"))}
-        placeholder={placeholder}
-        className="h-14 text-2xl font-extrabold placeholder:text-base placeholder:font-normal md:h-14 md:text-2xl"
-      />
-    </Field>
-  )
 
   return (
     // Phone: the buttons stay at the bottom in thumb reach. From md the form is a
@@ -398,15 +445,68 @@ export default function OnboardingForm({ userName }: { userName: string }) {
               value={formData.gender}
               onChange={(value) => updateFormData("gender", value)}
             />
-            {numberField("age", text.ageLabel, text.agePlaceholder)}
+            <NumberField
+              label={text.ageLabel}
+              placeholder={text.agePlaceholder}
+              value={formData.age}
+              onType={(typed) => updateFormData("age", typed)}
+              decimals={false}
+            />
           </div>
         )}
 
         {currentStep === 3 && (
-          <div className="mt-7">
-            <div className="grid grid-cols-2 gap-3">
-              {numberField("height", text.heightLabel, text.heightPlaceholder)}
-              {numberField("weight", text.weightLabel, text.weightPlaceholder)}
+          <div>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[15px] text-muted-foreground">{text.bodySubtitle}</p>
+              <div role="group" aria-label={t.units.title} className="-mr-2 flex shrink-0">
+                {BODY_UNITS.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={bodyUnits === value}
+                    onClick={() => {
+                      setChosenUnits(value)
+                      // It may name a limit in the other unit.
+                      setError(null)
+                    }}
+                    className={cn(
+                      "h-11 px-2 text-sm underline-offset-4 transition-colors",
+                      bodyUnits === value
+                        ? "font-bold underline decoration-2"
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {t.units.bodyOptions[value]}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {imperial ? (
+                <FeetInches
+                  value={formData.height}
+                  onChange={(height) => updateFormData("height", height)}
+                  className="h-14 text-2xl font-extrabold md:h-14 md:text-2xl"
+                />
+              ) : (
+                <NumberField
+                  label={text.heightLabel}
+                  placeholder={text.heightPlaceholder}
+                  value={textOf(HEIGHT, formData.height, bodyUnits)}
+                  onType={(typed) =>
+                    updateFormData("height", typeInto(HEIGHT, formData.height, typed, bodyUnits))
+                  }
+                />
+              )}
+              <NumberField
+                label={imperial ? t.units.weightLabel : text.weightLabel}
+                placeholder={imperial ? t.units.weightPlaceholder : text.weightPlaceholder}
+                value={textOf(BODY_WEIGHT, formData.weight, bodyUnits)}
+                onType={(typed) =>
+                  updateFormData("weight", typeInto(BODY_WEIGHT, formData.weight, typed, bodyUnits))
+                }
+              />
             </div>
             <div className="mt-6 short-phone:mt-4">
               <p aria-hidden className="pb-1.5 text-sm text-muted-foreground">

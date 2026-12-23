@@ -1,12 +1,14 @@
 import type { CustomPlanDay } from '@/app/actions/plans'
 import { normalizePlanStructure, type PlanStructure } from './types'
+import { measured, metricOf, PLANNED, type GymUnit, type Measure } from '@/lib/units'
 
 export interface ExerciseRow {
   name: string
   sets: string
   repsMin: string
   repsMax: string
-  weight: string
+  /** Typed in kg or lb, saved in kg. */
+  weight: Measure<GymUnit>
 }
 
 export interface DayRow {
@@ -17,7 +19,7 @@ export interface DayRow {
 }
 
 export function blankExerciseRow(): ExerciseRow {
-  return { name: '', sets: '3', repsMin: '8', repsMax: '12', weight: '' }
+  return { name: '', sets: '3', repsMin: '8', repsMax: '12', weight: measured(null) }
 }
 
 /** Default Mon/Wed/Fri training week used when creating a new plan manually. */
@@ -42,7 +44,7 @@ export function structureToRows(structure: unknown): DayRow[] {
       sets: e.sets != null ? String(e.sets) : '',
       repsMin: e.reps_min != null ? String(e.reps_min) : '',
       repsMax: e.reps_max != null ? String(e.reps_max) : '',
-      weight: e.weight != null ? String(e.weight) : '',
+      weight: measured(e.weight),
     })),
   }))
 }
@@ -92,7 +94,7 @@ export function rowsToStructure(
           sets: e.sets ? Number(e.sets) : null,
           reps_min: e.repsMin ? Number(e.repsMin) : null,
           reps_max: e.repsMax ? Number(e.repsMax) : null,
-          weight: e.weight ? Number(e.weight) : null,
+          weight: metricOf(PLANNED, e.weight),
         }))
       return {
         name: d.name.trim() || `Day ${i + 1}`,

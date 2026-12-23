@@ -1,3 +1,5 @@
+import { liftedIn, type GymUnit } from '@/lib/units'
+
 /** One set as it was lifted. `null`: not entered (no weight usually means bodyweight). */
 export interface SetValues {
   weightKg: number | null
@@ -118,22 +120,23 @@ export function isBestYet(set: SetValues, before: SetValues[]): boolean {
   )
 }
 
-/** "70kg × 8, 8, 7", with a new part wherever the weight changes. */
-export function describeSets(sets: SetValues[]): string {
-  const parts: { weightKg: number | null; reps: number[] }[] = []
+/** "70kg × 8, 8, 7", with a new part wherever the weight shown changes. */
+export function describeSets(sets: SetValues[], unit: GymUnit): string {
+  const parts: { weight: number | null; reps: number[] }[] = []
   for (const { weightKg, reps } of sets) {
     const open = parts.at(-1)
-    if (open && open.weightKg === weightKg && open.reps.length > 0 && reps != null) {
+    const weight = weightKg === null ? null : liftedIn(weightKg, unit)
+    if (open && open.weight === weight && open.reps.length > 0 && reps != null) {
       open.reps.push(reps)
     } else {
-      parts.push({ weightKg, reps: reps == null ? [] : [reps] })
+      parts.push({ weight, reps: reps == null ? [] : [reps] })
     }
   }
   return parts
-    .map(({ weightKg, reps }) => {
+    .map(({ weight, reps }) => {
       const list = reps.join(', ')
-      if (weightKg == null) return `${list} ${list === '1' ? 'rep' : 'reps'}`
-      return list ? `${weightKg}kg × ${list}` : `${weightKg}kg`
+      if (weight === null) return `${list} ${list === '1' ? 'rep' : 'reps'}`
+      return list ? `${weight}${unit} × ${list}` : `${weight}${unit}`
     })
     .join(' · ')
 }

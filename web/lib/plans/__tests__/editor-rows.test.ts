@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { measured } from '@/lib/units'
 import {
   blankExerciseRow,
   rowEdits,
@@ -36,7 +37,7 @@ describe('editor-rows', () => {
       sets: '0',
       repsMin: '',
       repsMax: '10',
-      weight: '0',
+      weight: measured(0),
     })
 
     const saved = rowsToStructure(rows, 'null')
@@ -49,8 +50,8 @@ describe('editor-rows', () => {
   it('applies editor default semantics (blank/"0"/invalid -> 3/8/12) and omits weight', () => {
     const rows = starterWeekRows()
     rows[0]!.exercises = [
-      { name: '  Squat  ', sets: '0', repsMin: '', repsMax: 'bad', weight: '100' },
-      { name: '   ', sets: '5', repsMin: '5', repsMax: '5', weight: '' },
+      { name: '  Squat  ', sets: '0', repsMin: '', repsMax: 'bad', weight: measured(100) },
+      { name: '   ', sets: '5', repsMin: '5', repsMax: '5', weight: measured(null) },
     ]
     const saved = rowsToStructure(rows, 'default')
     expect(saved.days[0]).toEqual({

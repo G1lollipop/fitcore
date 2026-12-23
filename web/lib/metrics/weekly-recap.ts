@@ -1,8 +1,9 @@
 /** Last week in one sentence, worked out from the log by fixed rules. No AI. */
 
 import type { Dictionary } from '@/lib/i18n'
-import { buildStrength, STRENGTH_DAYS, type StrengthLine } from '@/lib/metrics/strength'
+import { buildStrength, shownAmount, STRENGTH_DAYS, type StrengthLine } from '@/lib/metrics/strength'
 import type { StoredWorkout } from '@/lib/metrics/training-history'
+import type { GymUnit } from '@/lib/units'
 import { addDays, weekdayIndex } from '@/lib/utils/date'
 
 export interface StrengthGain {
@@ -75,10 +76,17 @@ export function buildRecap(
 }
 
 /** Last week in one plain sentence. */
-export function recapText(t: Dictionary, { loggedDays, workouts, gain, hasEarlier }: WeeklyRecap): string {
+export function recapText(
+  t: Dictionary,
+  { loggedDays, workouts, gain, hasEarlier }: WeeklyRecap,
+  gym: GymUnit
+): string {
   if (loggedDays === 0) return hasEarlier ? t.progress.recapSkipped : t.progress.recapFirst
   if (loggedDays === 1) return t.progress.recapLittle
-  const change = gain && t.progress.change(gain.from, t.progress.amount(gain.to, gain.unit))
+  const [from] = gain ? shownAmount(gain.from, gain.unit, gym) : [0]
+  const [to, unit] = gain ? shownAmount(gain.to, gain.unit, gym) : [0, gym]
+  // A gain too small to see in this unit would read "from 132.5 to 132.5 lb".
+  const change = from !== to && t.progress.change(from, t.progress.amount(to, unit))
   return [t.progress.recap(loggedDays, workouts), change && t.progress.recapGain(gain!.name, change)]
     .filter(Boolean)
     .join(' ')

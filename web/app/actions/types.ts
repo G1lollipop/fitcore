@@ -1,3 +1,5 @@
+import type { UnitChoice } from '@/lib/units';
+
 export type DietLogItem = {
   id: string;
   food_name: string;
@@ -79,6 +81,8 @@ export type DashboardData = {
   date: string;
   /** `null`: could not be read. A user without targets gets the defaults. */
   goals: UserGoals | null;
+  /** The units to show weights in. Left out: could not be read. */
+  units?: UnitChoice;
   /** `null`: could not be read. A day without entries is there, with empty lists. */
   today: TodayStats | null;
   /** The parts whose last read failed; without it, "no plan" means there is none. */

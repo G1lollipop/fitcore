@@ -15,15 +15,11 @@ import { useAppDay } from '@/hooks/use-app-day'
 import type { PlanStructure } from '@/lib/plans/types'
 import { hasLoggedDraft, moveTrainingDrafts } from '@/lib/utils/training-draft-day'
 import { addDays, getTodayDate } from '@/lib/utils/date'
+import { DASHBOARD_KEY } from './dashboard-key'
 import { syncDay } from './history'
 import { quickLogItemsToRows } from './quick-log-rows'
 
-/**
- * Single cache key for the home dashboard payload (always "today" scoped).
- * Mutations elsewhere patch this entry directly so the rings/totals update
- * instantly without a 6-query server round-trip.
- */
-export const DASHBOARD_KEY = ['dashboard', 'today'] as const
+export { DASHBOARD_KEY }
 
 /** `planDate`: the day the plan was read for, when that is not the payload's own. */
 type CachedDashboard = DashboardData & { planDate?: string }
@@ -58,6 +54,7 @@ function keepLastRead(
     (planDate === next.date || workoutUnfinished(prev, next.date, userId))
   const plan = keepPlan ? prev : next
   const planParts = {
+    units: next.units ?? prev.units,
     todayWorkout: plan.todayWorkout,
     currentPlan: plan.currentPlan,
     ...(keepPlan && planDate !== next.date && { planDate }),
