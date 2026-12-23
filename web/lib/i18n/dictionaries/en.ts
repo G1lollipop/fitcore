@@ -427,6 +427,22 @@ export const en = {
       undoing: 'Undoing…',
       done: 'Looks right',
       undoFailed: 'Could not undo everything',
+      /** Rows of the result that are below the edge of its list. */
+      more: (n: number) => `${n} more`,
+      moreAria: (n: number) => `Show ${n} more below`,
+    },
+    /** The typed line says "yesterday" or "last night", but it was logged to today. */
+    pastDay: {
+      ask: (day: string) => `Counted today. Was it ${day}?`,
+      askWhich: (day: string) => `Counted today. Tap what was ${day}.`,
+      move: 'Move to yesterday',
+      moveAll: 'Move all to yesterday',
+      moveOne: (name: string) => `Move ${name} to yesterday`,
+      moving: 'Moving…',
+      moveFailed: 'Could not move everything',
+      undoAlt: 'Move back to today',
+      movedBack: 'Back on today',
+      undoFailed: 'Could not move everything back',
     },
     /** A saved meal photo, in the same panel as a typed line. */
     photoResult: {

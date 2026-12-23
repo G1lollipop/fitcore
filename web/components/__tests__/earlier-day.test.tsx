@@ -21,7 +21,7 @@ const { db, ask, charge } = vi.hoisted(() => ({
     /** What happens to the next commits: the answer is lost, or waits. */
     commits: [] as ('lost' | Promise<void>)[],
     /** How the next updates end, although they are stored. */
-    updates: [] as ('lost' | 'error')[],
+    updates: [] as ('lost' | 'error' | undefined)[],
     /** Nothing reaches the server. */
     down: false,
   },
@@ -412,4 +412,112 @@ it('moves a food and a trained workout from Today to an earlier day, with its se
   expect(row('Rice bowl')).toHaveTextContent('12:30 pm')
   await user.click(row('Push day')!)
   expect(await screen.findByText('Bench Press')).toBeInTheDocument()
+})
+
+describe('a sentence about the day before, logged on Today', () => {
+  const past = en.dashboard.pastDay
+  const eaten = () => screen.getAllByTestId('calories-eaten')[0]!.textContent
+  const button = (name: string) => screen.getByRole('button', { name })
+  const stored = (name: string) =>
+    [...db.tables.food_logs!, ...db.tables.workout_logs!].find((r) => (r.food_name ?? r.workout_name) === name)
+
+  async function logOnToday(sentence: string) {
+    const opened = await openYesterday()
+    await opened.user.click(screen.getByText('Today tab'))
+    await opened.user.type(screen.getByLabelText(en.logForm.quick.homeTitle), `${sentence}{Enter}`)
+    await screen.findByRole('region', { name: en.dashboard.result.title })
+    return opened
+  }
+
+  it('moves nothing by itself, then all of it in one tap, and back with Undo', async () => {
+    const { user, client } = await logOnToday('last night I had a burrito and a walk')
+    expect([total(today), total(yesterday)]).toEqual([1300, undefined])
+    expect(screen.getByText(past.ask(label(yesterday)))).toBeInTheDocument()
+
+    await user.click(button(past.moveAll))
+    await screen.findByText(text.movedTo(label(yesterday)))
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    expect([total(today), total(yesterday)]).toEqual([600, 700])
+    expect(eaten()).toBe('600 eaten')
+    const evening = { date: yesterday, logged_at: zonedWallTime(yesterday, 19).toISOString() }
+    expect(stored('Burrito')).toMatchObject(evening)
+    expect(stored('Walk')).toMatchObject(evening)
+    // Still an unchecked estimate, now in Record's yesterday.
+    await user.click(screen.getByText('Record tab'))
+    expect(row('Burrito')).toHaveTextContent('7 pm')
+    expect(row('Burrito')!.querySelector('mark')).toHaveTextContent('700')
+    await user.click(screen.getByText('Today tab'))
+
+    await user.click(button(en.dashboard.result.undo))
+    await screen.findByText(past.movedBack)
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    expect([total(today), total(yesterday)]).toEqual([1300, 0])
+    expect(eaten()).toBe('1,300 eaten')
+    expect(stored('Walk')).toMatchObject({ date: today })
+
+    // The result is back, and its own Undo still deletes everything.
+    await user.click(within(screen.getByRole('region', { name: en.dashboard.result.title })).getByRole('button', { name: en.dashboard.result.undo }))
+    await waitFor(() => expect(eaten()).toBe('600 eaten'))
+    expect([total(today), total(yesterday), foods(yesterday).length]).toEqual([600, 0, 0])
+  })
+
+  it('moves only the entry that is tapped when the sentence is about both days', async () => {
+    const { user, client } = await logOnToday('a burrito last night and a walk this morning')
+    expect(screen.queryByRole('button', { name: past.moveAll })).not.toBeInTheDocument()
+    await user.click(button(past.moveOne('Burrito')))
+    await screen.findByText(text.movedTo(label(yesterday)))
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    expect([total(today), total(yesterday)]).toEqual([600, 700])
+    expect(stored('Walk')).toMatchObject({ date: today })
+    expect(screen.getByRole('region', { name: en.dashboard.result.title })).toHaveTextContent('Walk')
+  })
+
+  it('moves the amount chosen a moment before', async () => {
+    const { user, client } = await logOnToday('a burrito and a walk yesterday')
+    await user.click(button(en.amounts.portionAria(2)))
+    await user.click(button(past.moveAll))
+    await screen.findByText(text.movedTo(label(yesterday)))
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    expect(stored('Burrito')).toMatchObject({ date: yesterday, calories: 1400 })
+    expect([total(today), total(yesterday)]).toEqual([600, 1400])
+  })
+
+  it('asks once more for a lost answer, says when part of it failed, and undoes the rest', async () => {
+    const { user, client } = await logOnToday('last night a burrito and a walk')
+    // The burrito's first answer is lost; the walk is refused.
+    db.updates = ['lost', undefined, 'error']
+    await user.click(button(past.moveAll))
+    await screen.findByText(past.moveFailed)
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    expect(stored('Burrito')).toMatchObject({ date: yesterday })
+    expect(total(yesterday)).toBe(700)
+    expect(eaten()).toBe('600 eaten')
+
+    await user.click(screen.getAllByRole('button', { name: en.dashboard.result.undo }).at(-1)!)
+    await screen.findByText(past.movedBack)
+    await waitFor(() => expect(client.isFetching()).toBe(0))
+    expect([total(today), total(yesterday), eaten()]).toEqual([1300, 0, '1,300 eaten'])
+  })
+
+  it('offers the evening that just ended when it is just after midnight', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: zonedWallTime(today, 0, 20) })
+    try {
+      const { user } = await logOnToday('last night I had a burrito and a walk')
+      expect(stored('Burrito')).toMatchObject({ date: today })
+      await user.click(button(past.moveAll))
+      await screen.findByText(text.movedTo(label(yesterday)))
+      expect(stored('Burrito')).toMatchObject({ date: yesterday, logged_at: zonedWallTime(yesterday, 19).toISOString() })
+      await user.click(button(en.dashboard.result.undo))
+      await screen.findByText(past.movedBack)
+      expect(stored('Burrito')).toMatchObject({ date: today, logged_at: zonedWallTime(today, 0, 20).toISOString() })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('offers nothing for leftovers eaten today', async () => {
+    await logOnToday('leftover burrito from last night and a walk')
+    expect(screen.queryByText(past.ask(label(yesterday)))).not.toBeInTheDocument()
+    expect(screen.queryByText(past.askWhich(label(yesterday)))).not.toBeInTheDocument()
+  })
 })
