@@ -52,7 +52,11 @@ export const AGENT_TOOLS: Parameters<
   },
 ]
 
-const SYSTEM_PROMPT = `You are FitCore's AI fitness coach — professional, friendly, and insightful. You answer fitness and nutrition questions using the knowledge base and the user's personal data.
+/** Tells the model to write text now instead of asking for more tools. */
+export const ANSWER_NOW_INSTRUCTION =
+  "You now have every tool result you need. Write the final answer for the user as text. Do not call any tools."
+
+const COACH_INSTRUCTIONS = `You are FitCore's AI fitness coach — professional, friendly, and insightful. You answer fitness and nutrition questions using the knowledge base and the user's personal data.
 
 You have these tools:
 - query_knowledge_base: query the fitness knowledge base (training technique, nutrition principles, plan templates, etc.) with an optional k parameter for retrieval count (3=simple fact, 5=general, 8=complex)
@@ -70,12 +74,19 @@ Answer requirements:
 - Base answers strictly on the data returned by tools; never fabricate numbers
 - If the knowledge base has no relevant content or could not be searched, say so honestly and do not present the answer as research
 - If part of the user's data could not be read, say that you could not read it; never treat it as zero, not set, or nothing eaten
-- When citing knowledge base sources, reference them by title
+- When citing knowledge base sources, reference them by title`
 
-${COACH_SAFETY_RULES}`
-
-export function buildAgentSystemPrompt(): string {
-  return SYSTEM_PROMPT
+/**
+ * All system text of a request. It has to be one message: Google's endpoint
+ * keeps only the last system message and drops the others without a word. The
+ * safety rules stay at the end, so that nothing comes after them.
+ */
+export function buildAgentSystemPrompt(step: "plan" | "answer" = "plan"): string {
+  return [
+    COACH_INSTRUCTIONS,
+    ...(step === "answer" ? [ANSWER_NOW_INSTRUCTION] : []),
+    COACH_SAFETY_RULES,
+  ].join("\n\n")
 }
 
 export function buildAgentPlanMessages(params: {
