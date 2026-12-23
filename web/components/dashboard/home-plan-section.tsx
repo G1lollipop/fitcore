@@ -351,6 +351,7 @@ export function HomePlanSection({
       </div>
 
       {/* Beside the plan, not inside it: it stays as it is when the plan changes or goes away. */}
+      {trainingOpen && opened && <span hidden data-covers-today />}
       <AnimatePresence>
         {trainingOpen && opened && (
           <TrainingMode

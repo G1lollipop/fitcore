@@ -16,7 +16,7 @@ import {
   MAX_TOOL_CALLS,
   RESEARCH_MAX_CHARS,
 } from "@/lib/ai/coach-limits"
-import { AGENT_TOOLS, TOOL_ALIASES, UNKNOWN_TOOL } from "@/lib/ai/agent-tools"
+import { AGENT_TOOLS, buildAgentSystemPrompt, TOOL_ALIASES, UNKNOWN_TOOL } from "@/lib/ai/agent-tools"
 import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
 import { hasVisibleText } from "@/lib/ai/visible-text"
 import type { StoredWorkout } from "@/lib/ai/training-history"
@@ -50,14 +50,6 @@ class EmptyAgentResponseError extends Error {
     this.name = "EmptyAgentResponseError"
   }
 }
-
-/** Asks again after a reply without text or tool calls. */
-export const EMPTY_REPLY_INSTRUCTION =
-  "Your last reply was empty. Write the answer now, as text, with what you have, and say what you could not look up."
-
-/** Closes the answer prompt so the model writes text instead of asking for more tools. */
-export const ANSWER_NOW_INSTRUCTION =
-  "You now have every tool result you need. Write the final answer for the user as text. Do not call any tools."
 
 /**
  * Extra tool rounds the answer step may run. After reading a knowledge-base
@@ -152,12 +144,13 @@ export async function runAgent(params: {
   const { message, userContext, conversationHistory, readWorkouts, onToken, onStep, signal } = params
   const firstWordBy = params.firstWordBy ?? Date.now() + COACH_FIRST_WORD_MS
 
+  const userBrief = formatUserBrief(userContext)
   const planStart = Date.now()
   onStep?.("planning", { researchUnavailable: false })
   const { messages, planChoice, parsed } = await createAgentPlan({
     message,
     conversationHistory,
-    userBrief: formatUserBrief(userContext),
+    userBrief,
     signal,
     limits: {
       attemptTimeoutMs: COACH_PLAN_ATTEMPT_MS,
@@ -302,9 +295,14 @@ export async function runAgent(params: {
     messages.push(...(await runTools(planChoice.message.tool_calls)))
   }
 
-  // Asks for a text answer; the answer step can still run one more round of
-  // tools if the model insists (see MAX_ANSWER_EXTRA_ROUNDS).
-  const answerNow: ChatCompletionMessageParam = { role: "system", content: ANSWER_NOW_INSTRUCTION }
+  // The system prompt again, now asking for a text answer; the answer step can
+  // still run one more round of tools if the model insists (see
+  // MAX_ANSWER_EXTRA_ROUNDS). It takes the place of the planner's: a second
+  // system message would replace the prompt instead of adding to it.
+  const answerSystem = (step: "answer" | "again"): ChatCompletionMessageParam => ({
+    role: "system",
+    content: buildAgentSystemPrompt({ userBrief, historyUnread: !conversationHistory, step }),
+  })
 
   const genStart = Date.now()
   let fullAnswer = ""
@@ -316,8 +314,7 @@ export async function runAgent(params: {
   // any text; after that the reply is never switched.
   let models: readonly string[] = AI_CHAT_MODELS
   while (models.length > 0) {
-    const prompt = [...messages, answerNow]
-    if (emptyReply) prompt.push({ role: "system", content: EMPTY_REPLY_INSTRUCTION })
+    const prompt = [answerSystem(emptyReply ? "again" : "answer"), ...messages.slice(1)]
     const generationParams = AI_USES_GOOGLE
       ? { messages: prompt, max_tokens: 4096, reasoning_effort: "low" as const }
       : { messages: prompt, temperature: 0.7, max_tokens: 900 }

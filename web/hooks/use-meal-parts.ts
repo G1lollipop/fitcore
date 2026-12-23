@@ -1,0 +1,244 @@
+'use client'
+
+import { useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import type { DashboardData, DietLogItem } from '@/app/actions/types'
+import { updateDietLog } from '@/app/actions/updateDietLog'
+import { useToast } from '@/hooks/use-toast'
+import { trackLoggingEvent } from '@/lib/analytics/logging-events'
+import { ActionError } from '@/lib/errors'
+import { tError } from '@/lib/i18n'
+import { useT } from '@/lib/i18n/provider'
+import {
+  fitParts,
+  mealName,
+  mealTotal,
+  type MealPart,
+  type Portion,
+} from '@/lib/metrics/meal-parts'
+import { DASHBOARD_KEY, useDashboardActions } from '@/lib/queries/dashboard'
+import { useHistoryActions } from '@/lib/queries/history'
+import { toLocalDateStr } from '@/lib/utils/date'
+import { trackSave } from '@/lib/utils/pending-saves'
+import { NUTRITION_FIELDS, type Nutrition } from '@/lib/validation/nutrition-check'
+
+const sameNutrition = (a: Nutrition, b: Nutrition) =>
+  NUTRITION_FIELDS.every((field) => a[field] === b[field])
+const sameRow = (a: DietLogItem, b: DietLogItem) =>
+  a.food_name === b.food_name && sameNutrition(a, b)
+
+/** Setting the same values twice is harmless, so a lost answer is asked for once more. */
+async function update(row: DietLogItem) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return await updateDietLog(row.id, row)
+    } catch (err) {
+      console.error('[useMealParts] No answer:', err)
+    }
+  }
+  return null
+}
+
+/** How much of the whole meal, and of each part of it. */
+interface Amounts {
+  whole: Portion
+  portions: Portion[]
+}
+
+interface Version {
+  amounts: Amounts
+  row: DietLogItem
+}
+
+/** What the portions are of: the entry as it was before the first of them was changed. */
+interface Meal {
+  foodName: string
+  parts: MealPart[]
+}
+
+/** A typed food, or one whose numbers were typed in, has no parts: it is its own only one. */
+const wholeMeal = (log: DietLogItem): Meal => ({
+  foodName: log.food_name,
+  parts: [
+    {
+      name: log.food_name,
+      calories: log.calories,
+      protein: log.protein,
+      carbs: log.carbs,
+      fat: log.fat,
+    },
+  ],
+})
+
+const allOf = (parts: MealPart[]): Amounts => ({ whole: 1, portions: parts.map(() => 1) })
+const totalOf = (parts: MealPart[], { whole, portions }: Amounts) =>
+  mealTotal(parts, portions, whole)
+
+interface Options {
+  /** The meal is not stored yet: hand its new values back instead of saving them. */
+  onDraft?: (row: DietLogItem) => void
+  /** Says why a change was not saved, where the page has a place for it. Default: a message. */
+  onFailed?: (title: string, description: string) => void
+}
+
+/**
+ * Corrects how much of an entry was eaten: all of it, and for a photographed meal
+ * (`photo`) each of its parts as well. The entry changes on screen at once and is
+ * saved behind it; quick taps in a row end in one last save. If that fails, the
+ * last saved values come back. Portions always count from the values the entry
+ * began with, so rounding never adds up. It stays unchecked: the estimate behind
+ * the portion is still the AI's.
+ */
+export function useMealParts(
+  photo: Meal | undefined,
+  log: DietLogItem | undefined,
+  /** See `onChanged` in the result panel. */
+  onChanged: (patchedDate?: string) => void,
+  { onDraft, onFailed }: Options = {}
+) {
+  const t = useT()
+  const { toast } = useToast()
+  const qc = useQueryClient()
+  const { applyDietLog } = useDashboardActions()
+  const history = useHistoryActions()
+  const [meal, setMeal] = useState<Meal>(
+    () => photo ?? (log ? wholeMeal(log) : { foodName: '', parts: [] })
+  )
+  const { parts } = meal
+  const [amounts, setAmounts] = useState<Amounts>(() => allOf(parts))
+  // Every total these amounts have given the entry since it was last at rest. The
+  // cache tells the page about a new total a moment after `amounts` changed, so for
+  // that moment the entry still shows the one before.
+  const [totals, setTotals] = useState<Nutrition[]>(() => [totalOf(parts, amounts)])
+  const [busy, setBusy] = useState(false)
+  // Changes that failed, until one is saved. Any of them may have been stored all the
+  // same, and then the next read brings it.
+  const [unconfirmed, setUnconfirmed] = useState<Version[]>([])
+  const current = !!log && parts.length > 0 && totals.some((total) => sameNutrition(log, total))
+  // At rest only the present total counts. An earlier one can come back through the
+  // food editor, and then it is not what these amounts say.
+  if (log && !busy && totals.length > 1 && sameNutrition(log, totalOf(parts, amounts))) {
+    setTotals([totalOf(parts, amounts)])
+  }
+  const stored =
+    log && !busy && !current
+      ? // By name first: two parts can have the same numbers.
+        (unconfirmed.find((version) => sameRow(log, version.row)) ??
+        unconfirmed.find((version) => sameNutrition(log, version.row)))
+      : undefined
+  if (stored) {
+    // It was stored: the amounts are the ones that were sent, not a new beginning.
+    setAmounts(stored.amounts)
+    setTotals([totalOf(parts, stored.amounts)])
+  } else if (log && !busy && !current) {
+    // Numbers typed by hand are of the entry as a whole, and it is measured from them. The
+    // foods of a photo stay, each with its share.
+    const fitted = parts.length > 1 ? fitParts(parts, amounts.portions, amounts.whole, log) : null
+    const edited = fitted ? { ...meal, parts: fitted } : wholeMeal(log)
+    const next = fitted ? amounts : allOf(edited.parts)
+    setMeal(edited)
+    setAmounts(next)
+    setTotals([totalOf(edited.parts, next)])
+    setUnconfirmed([])
+  }
+  const wanted = useRef<Version | null>(null)
+  const saving = useRef<Promise<void> | null>(null)
+
+  const save = async (saved: Version, date: string, earlier: Version[]) => {
+    const show = (row: DietLogItem) => {
+      applyDietLog(row)
+      history.addPendingFood(date, row)
+    }
+    const shown = () =>
+      qc
+        .getQueryData<DashboardData | null>(DASHBOARD_KEY)
+        ?.today?.diet_logs.find((entry) => entry.id === saved.row.id)
+
+    while (wanted.current && wanted.current !== saved) {
+      const target = wanted.current
+      const res = await update(target.row)
+      const now = shown()
+      if (!res?.success) {
+        // Unless the entry was edited or deleted elsewhere in the meantime.
+        if (now && sameRow(now, wanted.current.row)) show(saved.row)
+        setAmounts(saved.amounts)
+        setUnconfirmed((old) => [...old, target])
+        const title = t.dashboard.photoResult.saveFailed
+        // The plain refusal says no more than the title.
+        const description =
+          res && res.error !== ActionError.DB_UPDATE_FAILED
+            ? tError(t, res.error)
+            : t.dashboard.photoResult.saveFailedDesc
+        if (onFailed) onFailed(title, description)
+        else toast({ variant: 'destructive', title, description })
+        setBusy(false)
+        onChanged()
+        return
+      }
+      // A read that started before this save may have brought back the old values, or
+      // those of a change that was stored without an answer.
+      const old = [saved, ...earlier]
+      if (now && wanted.current === target && old.some(({ row }) => sameRow(now, row))) {
+        // On screen for a moment longer than in the cache; not a hand edit.
+        setTotals((totals) => [...totals, now])
+        show(target.row)
+      }
+      saved = target
+      setUnconfirmed([])
+    }
+    setBusy(false)
+    trackLoggingEvent('FitCore Logging Correction', {
+      source: photo ? 'photo' : 'text',
+      entry_point: photo ? 'meal_photo' : 'quick_log_result',
+      log_type: 'food',
+    })
+    onChanged(date)
+  }
+
+  const change = (next: Amounts) => {
+    if (!log) return
+    // On a quick second tap `log` may still be the entry before the first one.
+    const now = (saving.current && wanted.current?.row) || log
+    const row: DietLogItem = {
+      ...now,
+      ...totalOf(parts, next),
+      // Follows the parts, unless the user has given the meal a name.
+      food_name:
+        now.food_name === mealName(meal.foodName, parts, amounts.portions)
+          ? mealName(meal.foodName, parts, next.portions)
+          : now.food_name,
+    }
+    setAmounts(next)
+    setTotals((old) => [...old, totalOf(parts, next)])
+    if (onDraft) {
+      onDraft(row)
+      return
+    }
+    const date = toLocalDateStr(new Date(log.logged_at))
+    setBusy(true)
+    applyDietLog(row)
+    history.addPendingFood(date, row)
+    wanted.current = { amounts: next, row }
+    saving.current ??= trackSave(log.id, save({ amounts, row: log }, date, unconfirmed)).finally(
+      () => {
+        saving.current = null
+      }
+    )
+  }
+
+  const { whole, portions } = amounts
+  return {
+    parts,
+    /** How much of the whole meal was eaten, on top of `portions`. */
+    whole,
+    portions,
+    setWhole: (next: Portion) => {
+      if (next !== whole) change({ whole: next, portions })
+    },
+    setPortion: (index: number, next: Portion) => {
+      if (next !== portions[index]) {
+        change({ whole, portions: portions.map((old, i) => (i === index ? next : old)) })
+      }
+    },
+  }
+}

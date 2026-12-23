@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import { AppShell } from '@/components/layout/app-shell'
 import { TodayOverview } from '@/components/dashboard/today-overview'
@@ -13,6 +13,8 @@ import { HomeLogBar } from '@/components/dashboard/home-log-bar'
 import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { emptyDayLine } from '@/lib/metrics/day-headline'
 import { LogHeading, TodayHeadline } from '@/components/dashboard/today-headline'
+import { PhotoMealPage, TypedMealPage } from '@/components/dashboard/meal-page'
+import { PhotoRows } from '@/components/dashboard/photo-rows'
 import { QuickLogResultPanel } from '@/components/dashboard/quick-log-result'
 import { useDeleteEntry } from '@/hooks/use-delete-entry'
 import { useMoveEntries } from '@/hooks/use-move-entries'
@@ -29,9 +31,12 @@ import { useEarlierLogs } from '@/lib/queries/earlier-logs'
 import { useLogChanges } from '@/lib/queries/log-changes'
 import type { DashboardData, DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
+import { ToastAction } from '@/components/ui/toast'
+import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
-import { getTodayDate } from '@/lib/utils/date'
+import { getTodayDate, toLocalDateStr } from '@/lib/utils/date'
+import { pageIsFree } from '@/lib/utils/page-free'
 
 /**
  * AI chat is opened on demand — defer its bundle until after first paint.
@@ -53,6 +58,18 @@ const MealPhotoUpload = dynamic(
   () => import('@/components/log-form/meal-photo-upload').then((m) => m.MealPhotoUpload),
   { ssr: false }
 )
+
+/** What a photo or one typed line became, for a page of its own. */
+interface MealResult {
+  sentence: string
+  ids: string[]
+  photo?: PhotoResult
+  open: boolean
+}
+
+/** On phones three entries need more room than the result panel has. */
+const needsPage = (items: readonly unknown[]) =>
+  items.length > 2 && !!window.matchMedia?.('(max-width: 767px)').matches
 
 interface DashboardClientProps {
   userId: string
@@ -84,19 +101,35 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
 
   const displayName = userName || t.greeting.defaultUserName
 
+  const { toast } = useToast()
   const { applyDietLog } = useDashboardActions()
   const { addPendingFood } = useHistoryActions()
 
-  // The last Quick Log or meal photo, shown for checking, and every entry the AI
+  // The last Quick Log, shown for checking, and every entry the AI
   // estimated this session that has not been checked. Neither is stored: after a reload
   // the entries are ordinary ones.
-  const [lastLog, setLastLog] = useState<{
-    sentence: string
-    ids: string[]
-    photo?: PhotoResult
-  } | null>(null)
+  const [lastLog, setLastLog] = useState<{ sentence: string; ids: string[] } | null>(null)
+  // Meals with a page, for as long as the app is open: a tap on the entry opens it again.
+  const [mealPages, setMealPages] = useState<MealResult[]>([])
+  const showMeal = useCallback(
+    (id: string, open: boolean) =>
+      setMealPages((prev) => prev.map((meal) => (meal.ids[0] === id ? { ...meal, open } : meal))),
+    []
+  )
+  const openMeal = useCallback((id: string) => showMeal(id, true), [showMeal])
   const [markedIds, setMarkedIds] = useState<ReadonlySet<string>>(new Set())
   const [editing, setEditing] = useState<DayEntry | null>(null)
+  const [byHand, setByHand] = useState(false)
+  const edit = (entry: DayEntry, startByHand = false) => {
+    setByHand(startByHand)
+    setEditing(entry)
+  }
+  /** From the day's list. */
+  const openEntry = (entry: DayEntry) => {
+    const meal = mealPages.find(({ ids }) => ids.includes(entry.log.id))
+    if (meal) showMeal(meal.ids[0]!, true)
+    else edit(entry)
+  }
   const { deleteEntry, confirmDialog } = useDeleteEntry(userId)
   const { moveToDayBefore, moving } = useMoveEntries()
   // The mark stays on a deleted entry's id, so that Undo brings it back unchecked.
@@ -109,35 +142,49 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
   }, [])
 
   const handleQuickLogSaved = useCallback(
-    (sentence: string, items: QuickLogResult[]) => {
+    (sentence: string, items: QuickLogResult[], writing = false) => {
       const ids = items.map((item) => item.id)
-      setLastLog({ sentence, ids })
+      if (needsPage(items)) {
+        const open = pageIsFree(writing)
+        setLastLog(null)
+        setMealPages((prev) => [...prev, { sentence, ids, open }])
+        if (!open) {
+          toast({
+            title: t.logForm.photo.logged,
+            description: sentence,
+            action: (
+              <ToastAction
+                altText={t.logForm.photo.check.openAria(sentence)}
+                onClick={() => showMeal(ids[0]!, true)}
+              >
+                {t.logForm.photo.check.open}
+              </ToastAction>
+            ),
+          })
+        }
+      } else setLastLog({ sentence, ids })
       mark(ids)
     },
-    [mark]
+    [mark, showMeal, toast, t]
   )
 
   const shownDate = dashboardData?.today ? dashboardData.date : null
   const onToday = activeNav === 'dashboard'
   const handlePhotoSaved = useCallback(
-    (log: DietLogItem, photo?: PhotoResult) => {
-      const date = getTodayDate()
+    (log: DietLogItem, photo?: PhotoResult, inSight = true) => {
+      // An unsure meal can be saved after midnight, for the day of its photo.
+      const date = toLocalDateStr(new Date(log.logged_at))
       if (shownDate === date) applyDietLog(log)
       addPendingFood(date, log)
       handleLogged(date)
       if (!photo) return false
-      setLastLog({ sentence: photo.caption, ids: [log.id], photo })
-      setMarkedIds((prev) => new Set([...prev, log.id]))
-      return onToday && shownDate === date
+      const open = inSight && onToday && shownDate === date
+      setMealPages((prev) => [...prev, { sentence: photo.caption, ids: [log.id], photo, open }])
+      mark([log.id])
+      return open
     },
-    [shownDate, onToday, applyDietLog, addPendingFood, handleLogged]
+    [shownDate, onToday, applyDietLog, addPendingFood, handleLogged, mark]
   )
-
-  // The panel's photo lives as long as the panel's content.
-  const previewUrl = lastLog?.photo?.previewUrl
-  useEffect(() => {
-    if (previewUrl) return () => URL.revokeObjectURL(previewUrl)
-  }, [previewUrl])
 
   const unmark = useCallback((ids: string[]) => {
     setMarkedIds((prev) => new Set([...prev].filter((id) => !ids.includes(id))))
@@ -160,20 +207,23 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
       : null
   const retry = () => void refetch()
   // Read back from today's logs, so an edit or delete anywhere shows here too.
-  const resultEntries = useMemo(() => {
+  const byId = useMemo(() => {
     const byId = new Map<string, DayEntry>()
     for (const log of today?.diet_logs ?? []) byId.set(log.id, { kind: 'food', log })
     for (const log of today?.workout_logs ?? []) byId.set(log.id, { kind: 'workout', log })
-    return (lastLog?.ids ?? []).flatMap((id) => byId.get(id) ?? [])
-  }, [lastLog, today])
+    return byId
+  }, [today])
+  const resultEntries = useMemo(
+    () => (lastLog?.ids ?? []).flatMap((id) => byId.get(id) ?? []),
+    [lastLog, byId]
+  )
   const showResult = lastLog !== null && resultEntries.length > 0
   const resultIds = useMemo(
     () => new Set(resultEntries.map((entry) => entry.log.id)),
     [resultEntries]
   )
   // Several results need the room of the day's list, which is one tap away.
-  const longResult =
-    showResult && (resultEntries.length > 2 || (lastLog.photo?.parts?.length ?? 0) > 2)
+  const longResult = showResult && resultEntries.length > 2
   const entryCount = (today?.diet_logs.length ?? 0) + (today?.workout_logs.length ?? 0)
 
   // Someone new: no plan and nothing logged, now or in the week before. The log
@@ -226,7 +276,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
       overlay={
         <>
           <AIChatWidget userId={userId} />
-          <MealPhotoUpload userId={userId} onSaved={handlePhotoSaved} />
+          <MealPhotoUpload userId={userId} onSaved={handlePhotoSaved} onOpen={openMeal} onToday={onToday} />
         </>
       }
     >
@@ -281,9 +331,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
               'shrink-0 max-md:sticky max-md:bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] max-md:z-20 max-md:bg-panel max-md:pb-2',
               'sideways:static! sideways:order-first',
               // A small phone has no room for the one-tap foods beside a result.
-              showResult && 'short-phone:[&>[role=group]]:hidden',
-              // Nor has any phone beside a photo with several parts.
-              longResult && lastLog.photo && 'max-md:[&>[role=group]]:hidden'
+              showResult && 'short-phone:[&>[role=group]]:hidden'
             )}
           />
         </DayPanel>
@@ -322,13 +370,12 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
               // Portions belong to one result.
               key={lastLog.ids[0]}
               sentence={lastLog.sentence}
-              photo={lastLog.photo}
               entries={resultEntries}
               date={dashboardData?.date ?? getTodayDate()}
               onMove={moveToDayBefore}
               moving={moving}
               markedIds={markedIds}
-              onEdit={setEditing}
+              onEdit={edit}
               onDone={() => {
                 // Only what the panel shows: one deleted before was not checked,
                 // and its own Undo may still bring it back.
@@ -375,7 +422,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
               }
               markedIds={markedIds}
               resultIds={resultIds}
-              onEdit={setEditing}
+              onEdit={openEntry}
               headless={showResult || entryCount === 0}
               className={cn(
                 // Next to the panel, where the next entry is written.
@@ -389,6 +436,8 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
             </TodayOverview>
           </>
         )}
+
+        <PhotoRows className="max-md:order-3 md:mt-2" />
 
         {/* Secondary, so not on phones: Record has the week, and Coach is a tab. */}
         <aside
@@ -405,7 +454,56 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
           <CoachAskBar />
         </aside>
 
+        {mealPages.map((meal) => {
+          const id = meal.ids[0]!
+          const entries = meal.ids.flatMap((one) => byId.get(one) ?? [])
+          const close = () => showMeal(id, false)
+          const shared = {
+            open: meal.open,
+            date: dashboardData?.date ?? getTodayDate(),
+            onMove: moveToDayBefore,
+            moving,
+            onChanged: handleLogged,
+            onClose: close,
+            onDone: () => {
+              unmark(entries.map((entry) => entry.log.id))
+              close()
+            },
+          }
+          if (!meal.photo) {
+            return (
+              <TypedMealPage
+                key={id}
+                {...shared}
+                userId={userId}
+                sentence={meal.sentence}
+                ids={meal.ids}
+                entries={entries}
+                markedIds={markedIds}
+                onEdit={edit}
+              />
+            )
+          }
+          const [entry] = entries
+          const { open, onClose, onDone, ...stored } = shared
+          return (
+            <PhotoMealPage
+              key={id}
+              open={open}
+              photo={meal.photo}
+              log={entry?.kind === 'food' ? entry.log : undefined}
+              marked={markedIds.has(id)}
+              onClose={onClose}
+              onDone={onDone}
+              onEditNumbers={() => entry && edit(entry, true)}
+              stored={{ ...stored, onEditTime: () => entry && edit(entry) }}
+            />
+          )
+        })}
+
         <DietLogEditDialog
+          startByHand={byHand}
+          quiet={mealPages.some((meal) => meal.open)}
           log={editing?.kind === 'food' ? editing.log : null}
           marked={!!editing && markedIds.has(editing.log.id)}
           dateStr={dashboardData?.date}

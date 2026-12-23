@@ -4,24 +4,19 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import type { DietLogItem } from '@/app/actions/types'
 import { EntryRow, type DayEntry } from '@/components/dashboard/entry-row'
-import { PhotoParts, reveal, useMealParts } from '@/components/dashboard/photo-parts'
-import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
 import { PortionPicker } from '@/components/log-form/portion-picker'
 import { Button } from '@/components/ui/button'
-import { useToast } from '@/hooks/use-toast'
-import { useUndoLog } from '@/hooks/use-undo-log'
+import { useMealParts } from '@/hooks/use-meal-parts'
+import { useTakeBack } from '@/hooks/use-undo-log'
 import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
-import { addDays, formatDayLabel, getTodayDate } from '@/lib/utils/date'
+import { addDays, formatDayLabel } from '@/lib/utils/date'
 import { markSentence } from '@/lib/utils/mark-sentence'
 import { pastDayHint } from '@/lib/utils/past-day'
-import { pendingSave } from '@/lib/utils/pending-saves'
 
 interface QuickLogResultPanelProps {
-  /** What the user typed. For a photo, the note sent with it, if any. */
+  /** What the user typed. */
   sentence: string
-  /** Set when the entry came from a photo: its parts are listed to correct it. */
-  photo?: PhotoResult
   /** The entries it became, in order, as they are now in today's logs. */
   entries: DayEntry[]
   /** The day they are on. */
@@ -47,12 +42,11 @@ interface QuickLogResultPanelProps {
  * What the AI made of the last Quick Log. The words it used are highlighted in
  * the user's own sentence when every entry can be found there; either way each
  * entry has a row whose estimated calories are highlighted until checked, and each
- * food can be scaled there. A meal photo is shown the same way, with the photo and
- * its parts.
+ * food can be scaled there. A meal photo, and on phones three entries or more, have a
+ * page of their own instead (`meal-page.tsx`).
  */
 export function QuickLogResultPanel({
   sentence,
-  photo,
   entries,
   date,
   onMove,
@@ -65,20 +59,16 @@ export function QuickLogResultPanel({
 }: QuickLogResultPanelProps) {
   const t = useT()
   const text = t.dashboard.result
-  const { toast } = useToast()
-  const undoLog = useUndoLog()
-  const [undoing, setUndoing] = useState(false)
+  const { undoing, takeBack } = useTakeBack(entries, onChanged)
   const busy = undoing || moving
-  /** The photo's note, until the user says it was about something else. */
-  const [note, setNote] = useState(photo?.caption)
-
-  const meal = photo && entries[0]?.kind === 'food' ? entries[0].log : undefined
-  const photoParts = useMealParts(photo, meal, onChanged)
+  const undo = async () => {
+    if (await takeBack()) onDone()
+  }
 
   /** Of several typed foods, the one whose portions are showing. A single one always shows them. */
   const [openId, setOpenId] = useState<string | null>(null)
   const foods = entries.filter((entry) => entry.kind === 'food').length
-  const folds = (entry: DayEntry) => !photo && entry.kind === 'food' && foods > 1
+  const folds = (entry: DayEntry) => entry.kind === 'food' && foods > 1
   const edit = (entry: DayEntry) => {
     if (!busy) onEdit(entry)
   }
@@ -87,7 +77,7 @@ export function QuickLogResultPanel({
     else edit(entry)
   }
 
-  const hint = pastDayHint(photo ? (note ?? '') : sentence)
+  const hint = pastDayHint(sentence)
   const { listRef, below, showMore } = useRowsBelow()
 
   const parts = markSentence(
@@ -95,60 +85,26 @@ export function QuickLogResultPanel({
     entries.map((e) => (e.kind === 'food' ? e.log.food_name : e.log.workout_name))
   )
 
-  const notAboutMeal = () => {
-    if (photo?.putNoteBack?.(true)) setNote('')
-    else {
-      toast({
-        title: t.dashboard.photoResult.barNotEmpty,
-        description: t.dashboard.photoResult.barNotEmptyDesc,
-      })
-    }
-  }
-
-  const undo = async () => {
-    setUndoing(true)
-    // Or a correction still being saved would find its entry gone.
-    await Promise.all(entries.map((entry) => pendingSave(entry.log.id)))
-    const today = getTodayDate()
-    const gone = await undoLog(entries, today)
-    onChanged(gone ? today : undefined)
-    setUndoing(false)
-    if (gone) {
-      if (note) photo?.putNoteBack?.()
-      onDone()
-    } else {
-      toast({ variant: 'destructive', title: text.undoFailed, description: t.nutrition.tryLater })
-    }
-  }
-
   return (
     <section aria-label={text.title} className={cn('flex min-h-0 flex-col', className)}>
-      {photo ? (
-        <PhotoHeader
-          photo={photo}
-          note={note}
-          onNotAbout={photo.putNoteBack && !busy ? notAboutMeal : undefined}
-        />
-      ) : (
-        <p className="line-clamp-4 shrink-0 pb-4 text-[1.3rem] leading-[1.45] break-words short-phone:line-clamp-3 short-phone:pb-2.5 max-[359px]:pb-1.5! short-phone:text-lg md:text-2xl md:leading-[1.45]">
-          “
-          {(parts ?? [{ text: sentence, marked: false }]).map((part, i) => {
-            const entry = part.item === undefined ? undefined : entries[part.item]
-            if (!entry || !markedIds.has(entry.log.id)) return <span key={i}>{part.text}</span>
-            return (
-              // A shortcut for pointers; the row below is the accessible control.
-              <mark
-                key={i}
-                onClick={() => tap(entry)}
-                className="cursor-pointer rounded-md bg-mark box-decoration-clone px-1 py-0.5 text-mark-foreground"
-              >
-                {part.text}
-              </mark>
-            )
-          })}
-          ”
-        </p>
-      )}
+      <p className="line-clamp-4 shrink-0 pb-4 text-[1.3rem] leading-[1.45] break-words short-phone:line-clamp-3 short-phone:pb-2.5 max-[359px]:pb-1.5! short-phone:text-lg md:text-2xl md:leading-[1.45]">
+        “
+        {(parts ?? [{ text: sentence, marked: false }]).map((part, i) => {
+          const entry = part.item === undefined ? undefined : entries[part.item]
+          if (!entry || !markedIds.has(entry.log.id)) return <span key={i}>{part.text}</span>
+          return (
+            // A shortcut for pointers; the row below is the accessible control.
+            <mark
+              key={i}
+              onClick={() => tap(entry)}
+              className="cursor-pointer rounded-md bg-mark box-decoration-clone px-1 py-0.5 text-mark-foreground"
+            >
+              {part.text}
+            </mark>
+          )
+        })}
+        ”
+      </p>
 
       {/* On phones, up to two entries take what they need. More of them share the room the
           page has left, and scroll once that is used up. */}
@@ -163,7 +119,7 @@ export function QuickLogResultPanel({
           entries.length > 2 && (hint ? 'max-md:min-h-28 short-phone:min-h-24' : 'short-phone:min-h-41')
         )}
       >
-        {!photo && foods > 1 && (
+        {foods > 1 && (
           <p className="pt-2 pb-1 text-[13px] text-muted-foreground">
             {t.dashboard.photoResult.partHint(foods)}
           </p>
@@ -172,7 +128,7 @@ export function QuickLogResultPanel({
           const marked = markedIds.has(entry.log.id)
           return (
             <div key={entry.log.id} data-result>
-              {photo || entry.kind !== 'food' ? (
+              {entry.kind !== 'food' ? (
             <EntryRow
               entry={entry}
               marked={marked}
@@ -196,25 +152,6 @@ export function QuickLogResultPanel({
           )
         })}
       </div>
-
-      {/* Scrolls on its own, so the total above stays in sight while a part changes. */}
-      {meal && photoParts.current && (
-        <div
-          className={cn(
-            'overflow-y-auto overscroll-contain max-md:max-h-38 short-phone:max-h-27',
-            // Then the panel has the room that is left, and this what is left in it.
-            photoParts.parts.length > 2 && 'max-md:min-h-27 max-md:flex-1 max-md:basis-0'
-          )}
-        >
-          <PhotoParts
-            parts={photoParts.parts}
-            portions={photoParts.portions}
-            setPortion={photoParts.setPortion}
-            marked={markedIds.has(meal.id)}
-            disabled={busy}
-          />
-        </div>
-      )}
 
       {hint && (
         <PastDayOffer
@@ -288,8 +225,11 @@ function useRowsBelow() {
   return { listRef, below, showMore: () => reveal(hidden().at(-1) as HTMLElement) }
 }
 
+/** A list scrolls inside the panel, so what a tap opens may be below its edge. */
+const reveal = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'nearest' })
+
 /** The line named the day before, but its entries count today. Nothing moves by itself. */
-function PastDayOffer({
+export function PastDayOffer({
   entries,
   day,
   choose,
@@ -370,12 +310,12 @@ function TypedFood({
   onChanged: (patchedDate?: string) => void
 }) {
   const t = useT()
-  const { portions, setPortion } = useMealParts(undefined, log, onChanged)
+  const { whole, setWhole } = useMealParts(undefined, log, onChanged)
   const picker = (
     <PortionPicker
       name={log.food_name}
-      value={portions[0]!}
-      onChange={(portion) => setPortion(0, portion)}
+      value={whole}
+      onChange={setWhole}
       disabled={disabled}
     />
   )
@@ -419,53 +359,6 @@ function TypedFood({
           </div>
         )
       )}
-    </div>
-  )
-}
-
-/** The photo beside the user's note, and where the numbers come from. */
-function PhotoHeader({
-  photo,
-  note,
-  onNotAbout,
-}: {
-  photo: PhotoResult
-  note?: string
-  /** The note was a line of its own, typed before the photo was taken. */
-  onNotAbout?: () => void
-}) {
-  const text = useT().dashboard.photoResult
-  const source = [photo.fromLabel && text.fromLabel, photo.notes].filter(Boolean).join('. ')
-  return (
-    <div className="flex shrink-0 items-center gap-3 pb-4 short-phone:pb-2.5">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={photo.previewUrl}
-        alt={text.photoAlt}
-        className="size-14 shrink-0 rounded-lg object-cover short-phone:size-12 md:size-20"
-      />
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-x-3">
-          <p className="line-clamp-2 text-lg leading-snug wrap-anywhere md:text-2xl">
-            {note ? `“${note}”` : text.fromPhoto}
-          </p>
-          {note && onNotAbout && (
-            <button
-              type="button"
-              onClick={onNotAbout}
-              aria-label={text.notAboutAria}
-              className="-my-2 h-10 shrink-0 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground"
-            >
-              {text.notAbout}
-            </button>
-          )}
-        </div>
-        {source && (
-          <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted-foreground wrap-anywhere">
-            {source}
-          </p>
-        )}
-      </div>
     </div>
   )
 }

@@ -10,9 +10,12 @@ vi.mock('@/lib/ai/model', async (importOriginal) => ({
   AI_USES_GOOGLE: true,
 }))
 
-import { ANSWER_NOW_INSTRUCTION, EMPTY_REPLY_INSTRUCTION, modelsAfter, runAgent } from '@/lib/ai/agent'
+import { modelsAfter, runAgent } from '@/lib/ai/agent'
+import { ANSWER_NOW_INSTRUCTION, buildAgentSystemPrompt, EMPTY_REPLY_INSTRUCTION } from '@/lib/ai/agent-tools'
+import { formatUserBrief } from '@/lib/ai/coach-context'
 import { COACH_PLAN_ATTEMPT_MS, COACH_PLAN_MS } from '@/lib/ai/coach-limits'
 import { AttemptTimeoutError, GEMINI_GENERATION_MODELS } from '@/lib/ai/model'
+import { COACH_SAFETY_RULES } from '@/lib/ai/safety-prompt'
 import { userContext } from './coach-fixtures'
 
 const [FIRST, SECOND, THIRD, FOURTH] = GEMINI_GENERATION_MODELS
@@ -36,7 +39,6 @@ let planSearch: string | null
 const asked: Array<{ model: string; kind: 'plan' | 'stream' }> = []
 const signals: Array<AbortSignal | undefined> = []
 const generationRequests: Array<{
-  lastMessage?: unknown
   model: string
   temperature?: number
   max_tokens?: number
@@ -77,7 +79,6 @@ beforeEach(() => {
       return { model: params.model, choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: null } }] }
     }
     generationRequests.push({
-      lastMessage: (params as { messages?: unknown[] }).messages?.at(-1),
       model: params.model,
       temperature: params.temperature,
       max_tokens: params.max_tokens,
@@ -148,13 +149,32 @@ describe('coach answer streaming', () => {
     expect(generationRequests[0]?.temperature).toBeUndefined()
   })
 
-  it('ends the answer prompt by telling the model to answer in text, not call tools', async () => {
-    // Without it Gemini often replies to a knowledge-base result with only
-    // another tool call: no text at all, which the user saw as an error.
-    streams = { [FIRST]: ['Yes.'] }
+  it('writes the answer under the whole system prompt, in one message with the safety rules last', async () => {
+    // Google's endpoint reads only the last system message. A second one, "write
+    // the final answer now", once replaced the prompt with its safety rules.
+    planSearch = 'creatine'
+    const search = { toolCall: { name: 'query_knowledge_base', arguments: '{"query":"creatine dose"}' } }
+    streams = { [FIRST]: [[search], ['Yes.']] }
     await ask().result
 
-    expect(generationRequests[0]?.lastMessage).toEqual({ role: 'system', content: ANSWER_NOW_INSTRUCTION })
+    expect(answerPrompts).toHaveLength(2)
+    for (const prompt of answerPrompts as Array<Array<{ role: string; content: string }>>) {
+      expect(prompt.map((m) => m.role).filter((role) => role === 'system')).toEqual(['system'])
+      const { role, content } = prompt[0]
+      expect(role).toBe('system')
+      // Without the instruction Gemini often replies with only another tool call.
+      expect(content.split(ANSWER_NOW_INSTRUCTION)).toHaveLength(2)
+      expect(content.replace(`${ANSWER_NOW_INSTRUCTION}\n\n`, '')).toBe(mocks.create.mock.calls[0][0].messages[0].content)
+      expect(content.endsWith(COACH_SAFETY_RULES)).toBe(true)
+    }
+  })
+
+  it('does not tell the planner to answer without tools', async () => {
+    streams = { [FIRST]: ['Yes.'] }
+    await ask().result
+    const [plan] = mocks.create.mock.calls[0]
+    expect(plan.messages[0]).toEqual({ role: 'system', content: buildAgentSystemPrompt({ userBrief: formatUserBrief(userContext()) }) })
+    expect(plan.messages[0].content).not.toContain(ANSWER_NOW_INSTRUCTION)
   })
 
   it('preserves leading whitespace when visible answer text follows', async () => {
@@ -192,7 +212,13 @@ describe('coach answer streaming', () => {
     expect((await result).answer).toBe('About 120 g.')
     expect(tokens).toEqual(['About 120 g.'])
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, FIRST])
-    expect(generationRequests[1]?.lastMessage).toEqual({ role: 'system', content: EMPTY_REPLY_INSTRUCTION })
+    // Said inside the one system message, which still ends with the safety rules.
+    const told = (answerPrompts as Array<Array<{ role: string; content: string }>>).map((prompt) => {
+      expect(prompt.map((m) => m.role)).toEqual(['system', 'user'])
+      expect(prompt[0].content.endsWith(COACH_SAFETY_RULES)).toBe(true)
+      return prompt[0].content.includes(EMPTY_REPLY_INSTRUCTION)
+    })
+    expect(told).toEqual([false, true])
   })
 
   it('never asks a backup model twice for an empty reply', async () => {
@@ -309,9 +335,9 @@ describe('coach answer streaming', () => {
     expect(rag).toHaveBeenCalledWith(expect.objectContaining({ query: 'creatine loading dose', topK: 8 }), expect.anything())
 
     // The second request carries the whole call (reassembled, signature kept),
-    // its result, and still ends with the answer-now instruction.
+    // and ends with its result.
     const second = answerPrompts[1]
-    expect(second.at(-3)).toEqual({
+    expect(second.at(-2)).toEqual({
       role: 'assistant',
       content: null,
       tool_calls: [{
@@ -321,8 +347,7 @@ describe('coach answer streaming', () => {
         extra_content: { google: { thought_signature: 'sig-1' } },
       }],
     })
-    expect(second.at(-2)).toMatchObject({ role: 'tool', tool_call_id: 'call-1' })
-    expect(second.at(-1)).toEqual({ role: 'system', content: ANSWER_NOW_INSTRUCTION })
+    expect(second.at(-1)).toMatchObject({ role: 'tool', tool_call_id: 'call-1' })
   })
 
   it('numbers overlapping sources from two searches by their place in the citation list', async () => {

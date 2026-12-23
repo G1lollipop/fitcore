@@ -185,7 +185,8 @@ export function useDeleteEntry(userId: string | undefined) {
     entry: DayEntry,
     date: string,
     owner: string,
-    deleting?: Promise<Answer>
+    deleting?: Promise<Answer>,
+    quiet = false
   ) => {
     const { id } = entry.log
     show(entry, date)
@@ -216,7 +217,7 @@ export function useDeleteEntry(userId: string | undefined) {
       if (storedDate !== date) hide(entry, date)
       show(withStored(entry, answer), storedDate)
       settled(entry, storedDate)
-      say({ title: text.restored, description: summary(entry) })
+      if (!quiet) say({ title: text.restored, description: summary(entry) })
       return
     }
     hide(entry, date)
@@ -234,7 +235,7 @@ export function useDeleteEntry(userId: string | undefined) {
           onClick={() => {
             if (retried) return
             retried = true
-            void restore(entry, storedDate, owner)
+            void restore(entry, storedDate, owner, undefined, quiet)
           }}
         >
           {t.common.tryAgain}
@@ -243,7 +244,7 @@ export function useDeleteEntry(userId: string | undefined) {
     })
   }
 
-  const remove = async (entry: DayEntry, date: string, withSets: boolean) => {
+  const remove = async (entry: DayEntry, date: string, withSets: boolean, quiet = false) => {
     const { id } = entry.log
     // A second tap before the entry is off the screen.
     if (!userId || steps.get(id)?.kind === 'delete') return
@@ -255,23 +256,25 @@ export function useDeleteEntry(userId: string | undefined) {
       return ask(() => (entry.kind === 'food' ? deleteDietLog(id) : deleteWorkoutLog(id, withSets)))
     })
     let undone = false
-    const dismiss = say({
-      title: text.deleted,
-      description: summary(entry),
-      duration: UNDO_MS,
-      action: withSets ? undefined : (
-        <ToastAction
-          altText={text.undoAlt(nameOf(entry))}
-          onClick={() => {
-            if (undone) return
-            undone = true
-            void restore(entry, date, userId, step.answer)
-          }}
-        >
-          {text.undo}
-        </ToastAction>
-      ),
-    })
+    const dismiss = quiet
+      ? undefined
+      : say({
+          title: text.deleted,
+          description: summary(entry),
+          duration: UNDO_MS,
+          action: withSets ? undefined : (
+            <ToastAction
+              altText={text.undoAlt(nameOf(entry))}
+              onClick={() => {
+                if (undone) return
+                undone = true
+                void restore(entry, date, userId, step.answer)
+              }}
+            >
+              {text.undo}
+            </ToastAction>
+          ),
+        })
 
     const answer = await step.answer
     if (!finish(id, step)) return // Undo has taken over, and says how that went.
@@ -310,6 +313,17 @@ export function useDeleteEntry(userId: string | undefined) {
     void remove(entry, date, false)
   }
 
+  /**
+   * The same for a page that keeps the row and offers `putBack` in it, so there is no
+   * message. Not for a workout with sets.
+   */
+  const leaveOut = (entry: DayEntry, date: string) => void remove(entry, date, false, true)
+  const putBack = (entry: DayEntry, date: string) => {
+    const step = steps.get(entry.log.id)
+    if (!userId || step?.kind === 'restore') return
+    void restore(entry, date, userId, step?.answer, true)
+  }
+
   const confirmDialog = (
     <Dialog open={asking !== null} onOpenChange={(open) => !open && setAsking(null)}>
       <DialogContent className="sm:max-w-md" showCloseButton={false}>
@@ -339,5 +353,5 @@ export function useDeleteEntry(userId: string | undefined) {
     </Dialog>
   )
 
-  return { deleteEntry, confirmDialog }
+  return { deleteEntry, leaveOut, putBack, confirmDialog }
 }

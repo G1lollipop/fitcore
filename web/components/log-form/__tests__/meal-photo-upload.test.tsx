@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,6 +7,7 @@ import { CoachProvider } from '@/components/ai-chat/coach-context'
 import { Toaster } from '@/components/ui/toaster'
 import { toast, useToast } from '@/hooks/use-toast'
 import { en } from '@/lib/i18n/dictionaries/en'
+import { PhotoRows } from '@/components/dashboard/photo-rows'
 import { MealPhotoProvider } from '../meal-photo-context'
 import { MealPhotoUpload } from '../meal-photo-upload'
 
@@ -15,6 +17,10 @@ const { parseFoodFromPhoto, saveDietLog } = vi.hoisted(() => ({
 }))
 vi.mock('@/app/actions/parseFoodFromPhoto', () => ({ parseFoodFromPhoto }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog }))
+vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
+vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn(), restoreDietLog: vi.fn() }))
+vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), restoreWorkoutLog: vi.fn() }))
+vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
 vi.mock('@/lib/analytics/logging-events', () => ({
   trackLoggingEvent: vi.fn(),
   elapsedLoggingMs: () => 0,
@@ -44,14 +50,18 @@ function pendingAnswer() {
   return (value: unknown) => act(async () => resolve(value))
 }
 
+const client = new QueryClient()
 function Page() {
   return (
-    <CoachProvider>
-      <MealPhotoProvider>
-        <MealPhotoUpload userId="user-1" />
-        <Toaster />
-      </MealPhotoProvider>
-    </CoachProvider>
+    <QueryClientProvider client={client}>
+      <CoachProvider>
+        <MealPhotoProvider>
+          <MealPhotoUpload userId="user-1" />
+          <PhotoRows />
+          <Toaster />
+        </MealPhotoProvider>
+      </CoachProvider>
+    </QueryClientProvider>
   )
 }
 
@@ -65,7 +75,8 @@ function open() {
 }
 
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
-const foodName = () => screen.findByLabelText<HTMLInputElement>(text.foodName)
+const foodName = () => screen.findByRole('heading', { level: 2 })
+const save = () => screen.getByRole('button', { name: /^Save / })
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
@@ -100,16 +111,44 @@ describe('logging a meal photo', () => {
     const { user, pick } = open()
     await pick()
 
-    expect(await foodName()).toHaveValue('Mystery stew')
+    expect(await foodName()).toHaveTextContent('Mystery stew')
     await wait(60_000)
     // A stray tap beside the dialog must not throw the meal away either.
     await user.click(document.querySelector('[data-slot="dialog-overlay"]')!)
-    expect(await foodName()).toHaveValue('Mystery stew')
+    expect(await foodName()).toHaveTextContent('Mystery stew')
     expect(saveDietLog).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole('button', { name: text.saveToToday }))
+    await user.click(save())
     await waitFor(() => expect(saveDietLog).toHaveBeenCalledTimes(1))
     expect(saveDietLog.mock.calls[0]![0]).toMatchObject({ food_name: 'Mystery stew', calories: 520 })
+  })
+
+  it('stores a meal that waited at the time and on the day of its photo', async () => {
+    parseFoodFromPhoto.mockResolvedValue(read('Mystery stew', 0.4))
+    vi.setSystemTime(new Date('2026-12-23T23:30:20-06:00'))
+    const { user, pick } = open()
+    await pick()
+    await foodName()
+    vi.setSystemTime(new Date('2026-12-24T00:30:00-06:00'))
+    await user.click(save())
+    await waitFor(() => expect(saveDietLog).toHaveBeenCalledTimes(1))
+    const [item, ...when] = saveDietLog.mock.calls[0]!
+    expect(when).toEqual(['2026-12-23', '23:30'])
+    expect(item.logged_at).toMatch(/^2026-12-24T05:30:/)
+  })
+
+  it('keeps the exact time of the photo on the same day, without choosing a day', async () => {
+    parseFoodFromPhoto.mockResolvedValue(read('Mystery stew', 0.4))
+    vi.setSystemTime(new Date('2026-12-23T12:00:20-06:00'))
+    const { user, pick } = open()
+    await pick()
+    await foodName()
+    vi.setSystemTime(new Date('2026-12-23T15:00:00-06:00'))
+    await user.click(save())
+    await waitFor(() => expect(saveDietLog).toHaveBeenCalledTimes(1))
+    const [item, ...when] = saveDietLog.mock.calls[0]!
+    expect(when).toEqual([])
+    expect(item.logged_at).toMatch(/^2026-12-23T18:00:/)
   })
 
   it('reviews two unsure photos one after the other', async () => {
@@ -118,8 +157,8 @@ describe('logging a meal photo', () => {
       .mockResolvedValueOnce(read('Curry', 0.4))
     const { user, input, pick } = open()
     await pick()
-    expect(await foodName()).toHaveValue('Stew')
-    // The first dialog is still open when the second answer arrives.
+    expect(await foodName()).toHaveTextContent('Stew')
+    // The first page is still open when the second answer arrives.
     await act(async () => {
       Object.defineProperty(input, 'files', {
         value: [new File(['b'], 'b.jpg', { type: 'image/jpeg' })],
@@ -128,26 +167,26 @@ describe('logging a meal photo', () => {
       input.dispatchEvent(new Event('change', { bubbles: true }))
     })
     await waitFor(() => expect(parseFoodFromPhoto).toHaveBeenCalledTimes(2))
-    expect(await foodName()).toHaveValue('Stew')
+    expect(await foodName()).toHaveTextContent('Stew')
 
-    await user.click(screen.getByRole('button', { name: text.saveToToday }))
-    await waitFor(async () => expect(await foodName()).toHaveValue('Curry'))
+    await user.click(save())
+    await waitFor(async () => expect(await foodName()).toHaveTextContent('Curry'))
   })
 
-  it('says "Recognizing" until there is an answer, whatever else is announced', async () => {
+  it('says that it reads the photo until there is an answer, whatever else is announced', async () => {
     const answer = pendingAnswer()
     const { pick } = open()
     await pick()
 
-    expect(await screen.findByText(text.recognizing)).toBeInTheDocument()
+    expect(await screen.findByText(text.reading)).toBeInTheDocument()
     await wait(30_000)
-    expect(screen.getByText(text.recognizing)).toBeInTheDocument()
+    expect(screen.getByText(text.reading)).toBeInTheDocument()
     act(() => void toast({ title: 'Settings saved' }))
     expect(screen.getByText('Settings saved')).toBeInTheDocument()
-    expect(screen.getByText(text.recognizing)).toBeInTheDocument()
+    expect(screen.getByText(text.reading)).toBeInTheDocument()
 
     await answer(read('Rice bowl', 0.9))
-    await waitFor(() => expect(screen.queryByText(text.recognizing)).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText(text.reading)).not.toBeInTheDocument())
     expect(screen.getByText(text.logged)).toBeInTheDocument()
   })
 
@@ -201,10 +240,10 @@ describe('logging a meal photo', () => {
     const { user, pick } = open()
     await pick()
     await foodName()
-    await user.click(screen.getByRole('button', { name: text.saveToToday }))
-    expect(await screen.findByText(en.errors.NO_ANSWER!)).toBeInTheDocument()
-    expect(await foodName()).toHaveValue('Mystery stew')
-    expect(screen.getByRole('button', { name: text.saveToToday })).toBeEnabled()
+    await user.click(save())
+    expect(await screen.findByText(new RegExp(en.errors.NO_ANSWER!))).toBeInTheDocument()
+    expect(await foodName()).toHaveTextContent('Mystery stew')
+    expect(save()).toBeEnabled()
   })
 
   it('retries only the save when the photo was read but could not be saved', async () => {
@@ -238,7 +277,7 @@ describe('logging a meal photo', () => {
     expect(screen.getByAltText(en.dashboard.photoResult.photoAlt)).toBeInTheDocument()
     expect((parseFoodFromPhoto.mock.calls[0]![0] as FormData).has('caption')).toBe(false)
     await answer(read('Rice bowl', 0.9))
-    await waitFor(() => expect(screen.queryByText(text.recognizing)).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText(text.reading)).not.toBeInTheDocument())
   })
 
   it.each([
@@ -251,10 +290,10 @@ describe('logging a meal photo', () => {
     })
     const { user, pick } = open()
     await pick()
-    expect(await foodName()).toHaveValue('Rice bowl')
+    expect(await foodName()).toHaveTextContent('Rice bowl')
     expect(screen.getByText(new RegExp(reason))).toBeInTheDocument()
     expect(saveDietLog).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: text.saveToToday }))
+    await user.click(save())
     await waitFor(() => expect(saveDietLog).toHaveBeenCalledTimes(1))
   })
 

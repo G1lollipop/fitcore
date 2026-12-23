@@ -204,13 +204,13 @@ describe('Quick Log result on Today', () => {
 
 describe('how much of a typed food was eaten', () => {
   const portion = (n: number) =>
-    within(panel()!).getByRole('button', { name: n === 1 ? en.amounts.asWas : en.amounts.portionAria(n) })
+    within(panel()!).getByRole('button', { name: en.amounts.portions[n] })
   const eaten = () => screen.getByTestId('calories-eaten').textContent
 
   it('scales from the logged values however often it is tapped, without AI, and stays unchecked', async () => {
     const user = await log()
     expect(portion(1)).toHaveAttribute('aria-pressed', 'true')
-    for (const n of [0.5, 1.5, 0.5]) await user.click(portion(n))
+    for (const n of [0.5, 0.75, 0.5]) await user.click(portion(n))
     expect(eaten()).toBe('145 eaten')
     await waitFor(() =>
       expect(db.foods[0]).toMatchObject({ food_name: 'Eggs on toast', calories: 145, protein: 9, carbs: 14, fat: 6 })
@@ -240,8 +240,8 @@ describe('how much of a typed food was eaten', () => {
     expect(portion(2)).toHaveAttribute('aria-pressed', 'true')
     // And the next tap still counts from what was logged.
     mocks.updateDietLog.mockResolvedValue({ success: true })
-    await user.click(portion(1.5))
-    expect(eaten()).toBe('435 eaten')
+    await user.click(portion(0.75))
+    expect(eaten()).toBe('218 eaten')
   })
 
   /** The server stores the next change, but no answer comes back, not even to the second try. */
@@ -302,13 +302,13 @@ describe('how much of a typed food was eaten', () => {
       db.foods = db.foods.map((row) => (row.id === id ? { ...row, ...next, id } : row))
       return { success: true }
     })
-    await user.click(portion(1.5))
+    await user.click(portion(0.75))
     read()
     await waitFor(() => expect(eaten()).toBe('580 eaten'))
     answer()
-    await waitFor(() => expect(eaten()).toBe('435 eaten'))
-    expect(portion(1.5)).toHaveAttribute('aria-pressed', 'true')
-    expect(db.foods[0]!.calories).toBe(435)
+    await waitFor(() => expect(eaten()).toBe('218 eaten'))
+    expect(portion(0.75)).toHaveAttribute('aria-pressed', 'true')
+    expect(db.foods[0]!.calories).toBe(218)
   })
 
   it('undo waits for an amount still being saved', async () => {
@@ -358,7 +358,7 @@ describe('how much of a typed food was eaten', () => {
     expect(latte).toHaveAttribute('aria-expanded', 'false')
     await user.click(latte)
     expect(latte).toHaveAttribute('aria-expanded', 'true')
-    expect(within(panel()!).getByRole('group', { name: en.amounts.portionOf('Latte') })).toBeInTheDocument()
+    expect(within(panel()!).getByRole('group', { name: en.amounts.howMuchOf('Latte') })).toBeInTheDocument()
     await user.click(portion(2))
     await waitFor(() => expect(db.foods.map((food) => food.calories)).toEqual([290, 240]))
     expect(eaten()).toBe('530 eaten')

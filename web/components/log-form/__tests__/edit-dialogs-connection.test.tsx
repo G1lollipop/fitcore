@@ -179,7 +179,7 @@ describe.each(kinds)('the $kind form without a connection', ({ kind, Dialog: Any
 describe('how much of a saved food was eaten', () => {
   const log = { id: 'f1', food_name: 'Rice', calories: 205, protein: 5, carbs: 45, fat: 1, logged_at }
   const portion = (n: number) =>
-    screen.getByRole('button', { name: n === 1 ? en.amounts.asWas : en.amounts.portionAria(n) })
+    screen.getByRole('button', { name: en.amounts.portions[n] })
   const save = () => screen.getByRole('button', { name: text.edit.save })
 
   function open(marked = false) {
@@ -201,7 +201,7 @@ describe('how much of a saved food was eaten', () => {
   it('scales every number from the values it opened with, and saves only then', async () => {
     update.mockResolvedValue({ success: true })
     const user = open()
-    for (const n of [0.5, 1.5, 0.5, 2, 0.5]) await user.click(portion(n))
+    for (const n of [0.5, 0.75, 0.5, 2, 0.5]) await user.click(portion(n))
     expect(portion(0.5)).toHaveAttribute('aria-pressed', 'true')
     expect(update).not.toHaveBeenCalled()
     await user.click(save())
@@ -212,10 +212,10 @@ describe('how much of a saved food was eaten', () => {
     ])
   })
 
-  it('goes back to exactly the opened values with 1', async () => {
+  it('goes back to exactly the opened values with "All of it"', async () => {
     update.mockResolvedValue({ success: true })
     const user = open()
-    await user.click(portion(1.5))
+    await user.click(portion(0.75))
     await user.click(portion(1))
     await user.click(save())
     await waitFor(() => expect(update).toHaveBeenCalledWith('f1', log))
@@ -250,7 +250,7 @@ describe('how much of a saved food was eaten', () => {
     await user.click(portion(2))
     await user.click(screen.getByRole('button', { name: en.amounts.editNumbers }))
     expect(screen.getByLabelText(text.edit.calories)).toHaveValue(410)
-    expect(screen.queryByRole('group', { name: en.amounts.portionOf('Rice') })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: en.amounts.howMuchOf('Rice') })).not.toBeInTheDocument()
   })
 
   it('shows an unchecked estimate as one, also after a portion was chosen', async () => {
