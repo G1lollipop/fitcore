@@ -6,6 +6,7 @@ import { useT } from '@/lib/i18n/provider'
 import { KNOWLEDGE_TOPICS } from '@/components/knowledge/starters'
 import { ChatInput } from './chat-input'
 import { ChatMessage } from './chat-message'
+import { cn } from '@/lib/utils'
 import type { Message } from './types'
 
 const EVIDENCE_STARTERS = KNOWLEDGE_TOPICS.slice(0, 2).map((topic) => topic.questions[0]!)
@@ -55,7 +56,7 @@ export function ChatBody({
         </div>
 
         {!isTyping && !hasQuestion && (
-          <div className={messages.length > 0 ? 'mt-6' : undefined}>
+          <div className={cn('[&>ul]:space-y-1.5 [&>ul]:border-0', messages.length > 0 && 'mt-6')}>
             {messages.length === 0 && (
               <h2 className="font-display mb-5 text-[1.9rem] leading-[1.08] font-bold text-balance">
                 {t.aiChat.welcome}
@@ -67,7 +68,7 @@ export function ChatBody({
                   <button
                     type="button"
                     onClick={() => onSend(question)}
-                    className="flex min-h-12 w-full items-center justify-between gap-3 border-t border-border py-3 text-left text-[15px] leading-snug transition-colors hover:bg-secondary/60"
+                    className="flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-2.5 text-left text-[15px] leading-snug font-medium transition-colors hover:bg-accent"
                   >
                     {question}
                     <ArrowRight size={16} className="shrink-0 text-muted-foreground" aria-hidden />

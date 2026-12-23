@@ -10,9 +10,9 @@ export function CitationsList({ citations }: { citations: Citation[] }) {
   return (
     <section className="mt-5">
       <h4 className="pb-1.5 text-sm text-muted-foreground">{t.aiChat.citations}</h4>
-      <ol className="border-b border-border">
+      <ol className="space-y-1.5">
         {citations.map((c, i) => (
-          <li key={c.id ?? `${c.source}-${i}`} className="flex gap-3 border-t border-border py-2.5 text-sm">
+          <li key={c.id ?? `${c.source}-${i}`} className="flex gap-2 rounded-2xl bg-secondary px-4 py-3 text-sm">
             <span className="w-4 shrink-0 text-muted-foreground">{i + 1}</span>
             <div className="min-w-0 flex-1">
               <p className="leading-snug font-bold">{c.title}</p>
