@@ -16,7 +16,12 @@ declare
   failed_training_id uuid := gen_random_uuid();
   edited_training_id uuid := gen_random_uuid();
   deleted_training_id uuid := gen_random_uuid();
-  client_workout_id uuid := gen_random_uuid();
+  personal_tables text[] := array['chat_messages', 'food_logs', 'daily_stats', 'user_settings',
+    'workout_logs'];
+  table_name text;
+  statement text;
+  writable text;
+  is_guest boolean;
   burned_before integer;
   trained jsonb;
   test_date date := date '2000-01-01';
@@ -296,15 +301,20 @@ begin
     and not exists(select 1 from public.workout_logs where id = deleted_training_id),
     'A newer training save must not re-create a workout deleted in Record';
 
-  -- Column privileges on workout_logs: signed-in clients may write the normal
-  -- workout fields of their own rows and delete them, but only service-role
-  -- saves may set the training-session columns.
-  assert has_table_privilege('authenticated', 'public.workout_logs', 'select')
-    and has_table_privilege('authenticated', 'public.workout_logs', 'delete'),
-    'Signed-in users must keep read and delete access to workout_logs';
-  assert not has_table_privilege('authenticated', 'public.workout_logs', 'insert')
-    and not has_table_privilege('authenticated', 'public.workout_logs', 'update'),
-    'Signed-in users must not hold whole-table write access to workout_logs';
+  -- Client rights: signed-in users read their own rows and write nothing, in
+  -- these five tables or any other; only the service role writes.
+  assert (select bool_and(has_table_privilege('authenticated', 'public.' || t.name, 'select'))
+    from unnest(personal_tables) as t(name)),
+    'Signed-in users must keep read access to their own rows';
+  select string_agg(distinct c.relname, ', ') into writable
+    from pg_catalog.pg_class as c
+    cross join unnest(array['authenticated', 'anon']) as r(role_name)
+   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm', 'f')
+     and (has_any_column_privilege(r.role_name, c.oid, 'insert, update')
+       or has_table_privilege(r.role_name, c.oid, 'delete, truncate'))
+     and not exists (select 1 from pg_catalog.pg_depend as d
+       where d.classid = 'pg_catalog.pg_class'::regclass and d.objid = c.oid and d.deptype = 'e');
+  assert writable is null, 'Clients must not be able to write: ' || writable;
   assert (select count(*) = 2 from pg_catalog.pg_attribute as a
     where a.attrelid = 'public.workout_logs'::regclass and not a.attisdropped
       and a.attname in ('session_revision', 'session_snapshot_hash')),
@@ -312,87 +322,48 @@ begin
   assert not exists(
     select 1
       from pg_catalog.pg_attribute as a
-      cross join unnest(array['authenticated', 'anon', 'public']) as r(role_name)
-      cross join unnest(array['insert', 'update']) as p(privilege)
-     where a.attrelid = 'public.workout_logs'::regclass and not a.attisdropped
-       and a.attname in ('session_revision', 'session_snapshot_hash')
-       and has_column_privilege(r.role_name, a.attrelid, a.attname, p.privilege)),
-    'Clients must not be able to set the training-session columns';
-  assert not exists(
-    select 1
-      from pg_catalog.pg_attribute as a
-      cross join unnest(array['insert', 'update']) as p(privilege)
-     where a.attrelid = 'public.workout_logs'::regclass and a.attnum > 0 and not a.attisdropped
-       and a.attname not in ('session_revision', 'session_snapshot_hash')
-       and not has_column_privilege('authenticated', a.attrelid, a.attname, p.privilege)),
-    'Signed-in users must be able to write every normal workout field';
-  assert not exists(
-    select 1
-      from pg_catalog.pg_attribute as a
       cross join unnest(array['insert', 'update', 'select']) as p(privilege)
      where a.attrelid = 'public.workout_logs'::regclass and a.attnum > 0 and not a.attisdropped
        and not has_column_privilege('service_role', a.attrelid, a.attname, p.privilege)),
     'The service role must be able to write every workout_logs column';
-  assert has_table_privilege('service_role', 'public.workout_logs', 'delete'),
-    'The service role must be able to delete workouts';
+  foreach table_name in array personal_tables loop
+    assert has_table_privilege('service_role', 'public.' || table_name, 'select')
+      and has_table_privilege('service_role', 'public.' || table_name, 'insert')
+      and has_table_privilege('service_role', 'public.' || table_name, 'update')
+      and has_table_privilege('service_role', 'public.' || table_name, 'delete'),
+      'The service role must be able to read and write ' || table_name;
+  end loop;
 
-  -- The same, as a signed-in user actually writing their own rows.
+  -- The same, as a signed-up user and as a guest actually trying to write their
+  -- own rows, which the row level policies alone would allow.
   perform set_config('request.jwt.claim.sub', test_user::text, true);
-  perform set_config('role', 'authenticated', true);
-  insert into public.workout_logs (
-    id, user_id, date, workout_name, sets, duration_minutes, calories_burned)
-    values (client_workout_id, test_user, test_date, 'FitCore client write verification', 3, 15, 70);
-  update public.workout_logs
-    set workout_name = 'FitCore client write verification (edited)', sets = 4,
-        duration_minutes = 20, calories_burned = 90
-    where id = client_workout_id;
-  assert (select workout_name like '%(edited)' and sets = 4 and duration_minutes = 20
-      and session_revision is null and session_snapshot_hash is null
-    from public.workout_logs where id = client_workout_id),
-    'A signed-in user must be able to create and edit a normal workout';
-  begin
-    insert into public.workout_logs (id, user_id, date, workout_name, session_revision)
-      values (gen_random_uuid(), test_user, test_date, 'FitCore client write verification', 1);
-    raise exception 'A client insert must not set session_revision';
-  exception when insufficient_privilege then null;
-  end;
-  begin
-    insert into public.workout_logs (id, user_id, date, workout_name, session_snapshot_hash)
-      values (gen_random_uuid(), test_user, test_date, 'FitCore client write verification',
-        repeat('a', 64));
-    raise exception 'A client insert must not set session_snapshot_hash';
-  exception when insufficient_privilege then null;
-  end;
-  begin
-    update public.workout_logs set session_revision = 99 where id = training_id;
-    raise exception 'A client update must not set session_revision';
-  exception when insufficient_privilege then null;
-  end;
-  begin
-    update public.workout_logs set session_snapshot_hash = repeat('a', 64) where id = training_id;
-    raise exception 'A client update must not set session_snapshot_hash';
-  exception when insufficient_privilege then null;
-  end;
-  begin
-    update public.workout_logs set session_revision = null, session_snapshot_hash = null
-      where id = client_workout_id;
-    raise exception 'A client update must not clear the session columns';
-  exception when insufficient_privilege then null;
-  end;
-  -- A workout saved from a training session stays editable and deletable by
-  -- its owner; only its session columns are out of reach.
-  update public.workout_logs set duration_minutes = 36 where id = training_id;
-  assert (select duration_minutes = 36 and session_revision = 3
-    from public.workout_logs where id = training_id),
-    'A signed-in user must be able to edit the normal fields of a training workout';
-  delete from public.workout_logs where id in (training_id, client_workout_id);
-  assert not exists(select 1 from public.workout_logs
-    where id in (training_id, client_workout_id)),
-    'A signed-in user must be able to delete their own workouts';
+  foreach is_guest in array array[false, true] loop
+    perform set_config('request.jwt.claims', jsonb_build_object('sub', test_user,
+      'role', 'authenticated', 'is_anonymous', is_guest)::text, true);
+    perform set_config('role', 'authenticated', true);
+    foreach table_name in array personal_tables loop
+      foreach statement in array array[
+        format('insert into public.%I (user_id) values (%L)', table_name, test_user),
+        format('update public.%I set user_id = user_id where user_id = %L', table_name, test_user),
+        format('delete from public.%I where user_id = %L', table_name, test_user)
+      ] loop
+        begin
+          execute statement;
+          raise exception 'A direct client write must be refused (guest: %): %', is_guest, statement;
+        exception when insufficient_privilege then null;
+        end;
+      end loop;
+    end loop;
+    assert (select duration_minutes = 35 and session_revision = 3
+      from public.workout_logs where id = training_id),
+      'A signed-in user must still be able to read their own workout, unchanged';
+  end loop;
   perform set_config('role', 'service_role', true);
+
+  delete from public.workout_logs where id = training_id;
   assert (select closures.reason = 'deleted' from public.training_session_closures as closures
     where closures.request_id = training_id),
-    'A workout deleted by its owner must close the training session';
+    'A deleted workout must close its training session';
 
   perform set_config('request.jwt.claim.sub', test_user::text, true);
   perform set_config('role', 'authenticated', true);
@@ -418,4 +389,4 @@ end;
 $test$;
 
 rollback;
-select 'mixed write, training save, retry, stale-write and conflict rejection, Record edit and delete protection, totals, rollback and user isolation passed; synthetic logs rolled back' as validation;
+select 'mixed write, training save, retry, stale-write and conflict rejection, Record edit and delete protection, totals, rollback, user isolation and refused client writes passed; synthetic logs rolled back' as validation;
