@@ -116,6 +116,7 @@ describe('ChatWindow layouts (C1 regression)', () => {
         toolsUsed: ['get_user_stats'],
         citations: [
           { title: 'Protein Guide', source: 'ISSN Position Stand', snippet: '1.6-2.2 g/kg' },
+          { title: 'Protein and exercise', source: 'auto_issn_protein.txt', snippet: 'Per day' },
         ],
         isStreaming: true,
       },
@@ -129,6 +130,9 @@ describe('ChatWindow layouts (C1 regression)', () => {
     // The names of the coach's tools mean nothing to the user.
     expect(container.innerHTML).not.toContain('get_user_stats')
     expect(within(desktop).getByText(/ISSN Position Stand/)).toBeInTheDocument()
+    // Nor does the file name a work is stored under.
+    expect(within(desktop).getByText('Protein and exercise')).toBeInTheDocument()
+    expect(container.innerHTML).not.toContain('auto_issn_protein')
 
     const input = within(desktop).getByRole('textbox')
     await user.click(input)

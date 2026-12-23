@@ -4,6 +4,9 @@ import type { Citation } from '@/lib/ai/types'
 import { useT } from '@/lib/i18n/provider'
 import { isHttpUrl } from './utils'
 
+/** How the works in the index are stored, e.g. "auto_issn_protein.txt": nothing for a reader. */
+const isFileName = (source: string) => /^\w+\.txt$/.test(source)
+
 export function CitationsList({ citations }: { citations: Citation[] }) {
   const t = useT()
   if (citations.length === 0) return null
@@ -15,8 +18,9 @@ export function CitationsList({ citations }: { citations: Citation[] }) {
           <li key={c.id ?? `${c.source}-${i}`} className="flex gap-2 rounded-2xl bg-secondary px-4 py-3 text-sm">
             <span className="w-4 shrink-0 text-muted-foreground">{i + 1}</span>
             <div className="min-w-0 flex-1">
-              <p className="leading-snug font-bold">{c.title}</p>
+              <p className="leading-snug font-bold wrap-anywhere">{c.title}</p>
               {c.source &&
+                !isFileName(c.source) &&
                 (isHttpUrl(c.source) ? (
                   <a
                     href={c.source.trim()}
