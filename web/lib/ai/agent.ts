@@ -16,8 +16,9 @@ import {
   MAX_TOOL_CALLS,
   RESEARCH_MAX_CHARS,
 } from "@/lib/ai/coach-limits"
-import { AGENT_TOOLS, closestTool } from "@/lib/ai/agent-tools"
+import { AGENT_TOOLS, TOOL_ALIASES, UNKNOWN_TOOL } from "@/lib/ai/agent-tools"
 import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
+import { hasVisibleText } from "@/lib/ai/visible-text"
 import type { StoredWorkout } from "@/lib/ai/training-history"
 import type { Citation, CoachStep, AgentMode, UserContextPayload, CoachChatMessage } from "@/lib/ai/types"
 import { chatWithRagRetrieve, type RagPassage } from "@/lib/ai/rag-client"
@@ -50,9 +51,6 @@ class EmptyAgentResponseError extends Error {
   }
 }
 
-/** Zero-width characters alone are not an answer either. */
-const VISIBLE = /[^\s\u200B-\u200D\u2060]/
-
 /** Asks again after a reply without text or tool calls. */
 export const EMPTY_REPLY_INSTRUCTION =
   "Your last reply was empty. Write the answer now, as text, with what you have, and say what you could not look up."
@@ -68,9 +66,10 @@ export const ANSWER_NOW_INSTRUCTION =
  * ignored by its OpenAI-compatible endpoint, and an instruction not to call
  * tools only sometimes works. So the request is honoured, once.
  *
- * When the first model writes nothing at all, it is asked again in place of that
- * round, so a turn never makes more requests than with it. Moving on at once
- * would spend the small daily quota of the backup models.
+ * When the first model of the order writes nothing, it is asked again in place of
+ * that round, so a turn never makes more requests than with it. Moving on at once
+ * would spend the small daily quota of the backup models; for the same reason a
+ * backup model that wrote nothing is not asked twice.
  */
 const MAX_ANSWER_EXTRA_ROUNDS = 1
 
@@ -235,9 +234,7 @@ export async function runAgent(params: {
         }
         const calledName = toolCall.function.name
         const known = (AGENT_TOOLS ?? []).some((tool) => "function" in tool && tool.function.name === calledName)
-        // A name the model made up gets the data it most likely wanted: an error
-        // alone made it end the turn without a word.
-        const toolName = known ? calledName : closestTool(calledName)
+        const toolName = known ? calledName : TOOL_ALIASES.get(calledName)
         let args: Record<string, unknown> = {}
         try {
           const parsedArgs: unknown = JSON.parse(toolCall.function.arguments || "{}")
@@ -289,8 +286,7 @@ export async function runAgent(params: {
           content = formatTrainingHistory(workouts, exercise, userContext)
 
         } else {
-          content =
-            "There is no such tool, so nothing was looked up. Answer with what you have, say what you could not look up, and do not cite a source for it."
+          content = UNKNOWN_TOOL
         }
         if (!known && toolName) content = `There is no such tool. This is the answer of ${toolName} instead:\n\n${content}`
 
@@ -341,7 +337,7 @@ export async function runAgent(params: {
       if (token) {
         fullAnswer += token
         if (!hasVisibleContent) {
-          if (!VISIBLE.test(token)) continue
+          if (!hasVisibleText(fullAnswer)) continue
           hasVisibleContent = true
           onToken(fullAnswer)
         } else {
@@ -355,7 +351,8 @@ export async function runAgent(params: {
     const usable = toolCalls.filter((c) => "function" in c && c.function.name)
     const next = modelsAfter(models, answeredBy)
     emptyReply = usable.length === 0
-    if (emptyReply && extraRounds < MAX_ANSWER_EXTRA_ROUNDS && next.length === models.length - 1) {
+    const firstAnswered = answeredBy !== undefined && next.length === AI_CHAT_MODELS.length - 1
+    if (emptyReply && firstAnswered && extraRounds < MAX_ANSWER_EXTRA_ROUNDS) {
       extraRounds++
       console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; asking once more`)
       continue

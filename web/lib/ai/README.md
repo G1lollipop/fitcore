@@ -14,6 +14,7 @@ Production server-side AI modules for FitCore's web app live directly in this di
 | `agent.ts` | Read-only streaming coach agent (`runAgent`) combining tool planning, knowledge-base retrieval, personal-context reads, and cited answers. |
 | `agent-tools.ts` | Tool definitions (`query_knowledge_base`, `get_user_stats`, `get_training_history`) and system prompt shared by `runAgent` and offline evaluation. |
 | `safety-prompt.ts` | Safety sections of the coach, plan and onboarding prompts. Hand checks: [`docs/coach-safety-checks.md`](../../../docs/coach-safety-checks.md). |
+| `visible-text.ts` | Whether a reply shows anything. One of only spaces or invisible characters counts as empty. |
 | `coach-limits.ts` | Longest coach question and most research text per answer. Browser-safe. |
 | `plan-step.ts` | Coach Step 1 planning-only LLM call (tool selection without execution). |
 | `rag-client.ts` | Research search for the coach, 8 s timeout. Embeds the query with Gemini and searches the shipped index; `RESEARCH_BACKEND=service` calls the FastAPI RAG service's `/v1/retrieve` instead (`RAG_SERVICE_URL`, optional `RAG_API_KEY` header). Sends only the query. |

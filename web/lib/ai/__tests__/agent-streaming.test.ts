@@ -168,7 +168,7 @@ describe('coach answer streaming', () => {
   it.each([
     { label: 'no answer chunks', chunks: [] as Step[] },
     { label: 'whitespace only', chunks: ['  ', '\n\t'] },
-    { label: 'zero-width characters only', chunks: ['\u200B', ' \u2060\uFEFF'] },
+    { label: 'invisible characters only', chunks: ['\u200B\u00AD', ' \u2060\uFEFF', '\u200E\u3164\u2800'] },
   ])('rejects when every model gives a clean $label response, without emitting blank tokens', async ({ chunks }) => {
     streams = { [FIRST]: chunks, [SECOND]: chunks, [THIRD]: chunks, [FOURTH]: chunks }
     const { tokens, result } = ask()
@@ -193,6 +193,17 @@ describe('coach answer streaming', () => {
     expect(tokens).toEqual(['About 120 g.'])
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, FIRST])
     expect(generationRequests[1]?.lastMessage).toEqual({ role: 'system', content: EMPTY_REPLY_INSTRUCTION })
+  })
+
+  it('never asks a backup model twice for an empty reply', async () => {
+    streams = { [FIRST]: [rateLimited()], [SECOND]: [], [THIRD]: [], [FOURTH]: ['Done.'] }
+    expect((await ask().result).answer).toBe('Done.')
+    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, SECOND, THIRD, FOURTH])
+  })
+
+  it.each(['5', '…', '👍', '好'])('takes %s for an answer', async (text) => {
+    streams = { [FIRST]: [text] }
+    expect((await ask().result).answer).toBe(text)
   })
 
   it('does not ask again when the extra round went to a tool', async () => {

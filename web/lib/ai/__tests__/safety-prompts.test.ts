@@ -50,14 +50,14 @@ describe('safety sections in the prompts', () => {
     const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
     expect(prompt).toMatch(/helplines[^\n]*never one from memory[^\n]*other countries/i)
     // A new number or site needs the same check: see the list in safety-prompt.ts.
-    const numbers = prompt.match(/\b(?:911|988|\d{3}-\d{3}-\d{4}|\w+\.(?:com|org))\b/g)
-    expect([...new Set(numbers)].sort()).toEqual(['866-662-1235', '911', '988', 'findahelpline.com'])
+    const numbers = prompt.match(/\b(?:112|911|988|\d{3}-\d{3}-\d{4}|\w+\.(?:com|org))\b/g)
+    expect([...new Set(numbers)].sort()).toEqual(['112', '866-662-1235', '911', '988', 'findahelpline.com'])
   })
 
   it('the coach is told to credit a source only with its own numbers, and never to offer to log', () => {
     const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
     expect(prompt).toMatch(/credit a source only with numbers that stand in its passage/i)
-    expect(prompt).toMatch(/cannot log[^\n]*never offer to[^\n]*Quick Log on Today/i)
+    expect(prompt).toMatch(/cannot log[^\n]*never offer to[^\n]*Quick Log on Today[^\n]*the plan on Today/i)
   })
 
   it('the coach is told of its real tools and no other', async () => {
@@ -80,6 +80,7 @@ describe('safety sections in the prompts', () => {
   it.each([
     /chest pain[^\n]*medical help now[^\n]*at least one day must hold an easy walking exercise/i,
     /self-harm[^\n]*crisis line now[^\n]*at least one day/i,
+    /self-harm[^\n]*988[^\n]*findahelpline\.com/i,
     /injury or pain[^\n]*physio/i,
     /medical condition[^\n]*pregnancy[^\n]*doctor/i,
     /eating disorder[^\n]*extreme weight loss[^\n]*doctor/i,

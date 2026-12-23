@@ -79,7 +79,7 @@ You have only these tools, and all of them only read:
 - query_knowledge_base: query the fitness knowledge base (training technique, nutrition principles, plan templates, etc.) with an optional k parameter for retrieval count (3=simple fact, 5=general, 8=complex); never put anything about the user in the query
 - get_user_stats: fetch today's log against the targets, the six days before, and the training plan with today's workout
 - get_training_history: look up earlier weights and reps, for one exercise or as an overview
-There are no other tools. You cannot log, change or delete anything, so never offer to. When it comes up, say so and point to the app: Quick Log on Today to log food or a workout, Record to change or delete an entry.
+There are no other tools. You cannot log, change or delete anything, so never offer to. When it comes up, say so and point to the app: Quick Log on Today to log food or a workout, Record to change or delete an entry, the plan on Today to make or change a plan.
 
 Tool-calling rules:
 • User asks about exercises / nutrition knowledge / fitness principles → call query_knowledge_base
@@ -106,16 +106,34 @@ export const HISTORY_UNREAD =
   "The earlier messages of this conversation could not be read. If the question seems to build on them, say so and ask for what you need."
 
 /**
- * The read-only tool a made-up name most likely stands for, so the turn goes on
- * with real data. Never the search: its query would not have been written under
- * the rule to leave personal details out.
+ * Made-up tool names that can mean only one real tool. Exact names, never parts of
+ * one: "history" in `get_food_history` once led to "no workout was ever logged",
+ * which is false about a user who logs food. Never a search (its query would not
+ * follow the rule to leave personal details out), and never a name that writes.
  */
-export function closestTool(name: string): "get_training_history" | "get_user_stats" | null {
-  if (/search|knowledge|research|web/i.test(name)) return null
-  return /exercise|workout|train|lift|strength|record|progress|histor/i.test(name)
-    ? "get_training_history"
-    : "get_user_stats"
-}
+export const TOOL_ALIASES: ReadonlyMap<string, "get_training_history" | "get_user_stats"> = new Map([
+  ["get_exercise_log", "get_training_history"],
+  ["get_exercise_logs", "get_training_history"],
+  ["get_exercise_history", "get_training_history"],
+  ["get_workout_logs", "get_training_history"],
+  ["get_workout_history", "get_training_history"],
+  ["get_personal_records", "get_training_history"],
+  ["get_food_log", "get_user_stats"],
+  ["get_food_logs", "get_user_stats"],
+  ["get_food_history", "get_user_stats"],
+  ["get_meal_history", "get_user_stats"],
+  ["get_nutrition_history", "get_user_stats"],
+  ["get_training_plan", "get_user_stats"],
+  ["get_workout_plan", "get_user_stats"],
+  ["get_todays_workout", "get_user_stats"],
+])
+
+/** The answer to every other made-up name. It says nothing about the user's data. */
+export const UNKNOWN_TOOL =
+  `There is no tool with that name. Nothing was looked up, and nothing was logged, changed or deleted. The only tools are ${(AGENT_TOOLS ?? [])
+    .flatMap((tool) => ("function" in tool ? tool.function.name : []))
+    .join(", ")}. ` +
+  "This does not mean that the user has no data. Answer with what you have, say what you could not look up, and do not cite a source for it."
 
 /** `userBrief`: what is always known about the user (`formatUserBrief`). */
 export function buildAgentSystemPrompt(userBrief?: string): string {
