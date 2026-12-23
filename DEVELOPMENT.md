@@ -5,7 +5,7 @@ Use this guide for local setup and operations. See [web/README.md](web/README.md
 ## Service boundaries
 
 - The browser uses Supabase Auth with the public URL and publishable key for sign-in, OAuth, and its cookie session. Business data reads and writes go through Next.js Server Actions and the server-only service-role client. Its secret key bypasses RLS and must never reach the browser.
-- Coach chat streams through Next.js at `/api/ai/chat`. The server-side Agent calls RAG `/v1/retrieve` when it needs evidence. RAG `/v1/chat` and `/v1/chat/stream` are standalone backend endpoints; the current frontend does not call them. The standalone Knowledge tab has been retired and evidence Q&A now lives in the coach.
+- Coach chat streams through Next.js at `/api/ai/chat`. The server-side Agent searches the index shipped in `web/research-index/` when it needs evidence ([how it works](docs/research-index.md)). With `RESEARCH_BACKEND=service` it calls RAG `/v1/retrieve` instead. RAG `/v1/chat` and `/v1/chat/stream` are standalone backend endpoints; the current frontend does not call them. The standalone Knowledge tab has been retired and evidence Q&A now lives in the coach.
 - Meal photos are submitted through the `parseFoodFromPhoto` Server Action, which calls Gemini Vision.
 - Gemini splits Quick Log entries and estimates each food's nutrition in the same request. Quick Log does not call Modal. The [nutrition models](./nutrition/README.md) are kept for research and evaluation.
 - Guest AI defaults are 5 actions per guest and 25 actions across all guests in a rolling 24 hours. Signed-up users are not limited.
@@ -15,7 +15,7 @@ Use this guide for local setup and operations. See [web/README.md](web/README.md
 
 Requirements: Node.js 24 (the version in [`.nvmrc`](./.nvmrc), which Web CI also uses; `nvm use` or `fnm use` picks it up), npm, Python 3.11, Supabase credentials, and a Google AI Studio key for live AI features.
 
-Start RAG before the frontend when local evidence retrieval is needed. The local RAG vector-store default is Chroma.
+The coach's research works without the RAG service. Start RAG only to work on it, or before the frontend with `RESEARCH_BACKEND=service`. The local RAG vector-store default is Chroma.
 
 Windows PowerShell:
 
@@ -59,13 +59,14 @@ The checked-in example files are templates. Keep real `.env` and `.env.local` fi
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser Supabase Auth and cookie session. The key variable holds the publishable key (`sb_publishable_...`), which is public. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret key (`sb_secret_...`) for server-only business data access. Never expose it to the browser. |
 | `GOOGLE_AI_STUDIO_API_KEY` | Gemini chat, parsing, and vision. |
-| `RAG_SERVICE_URL` | RAG backend URL; local default is `http://127.0.0.1:8000`. |
+| `RESEARCH_BACKEND` | Leave unset to search the index shipped with the app; `service` asks the RAG service. |
+| `RAG_SERVICE_URL` | RAG backend URL, used only with `RESEARCH_BACKEND=service`; local default is `http://127.0.0.1:8000`. |
 | `RAG_API_KEY` | Optional server-side key; when enabled, set the same value in rag/.env. |
 | `GUEST_AI_LIMIT`, `GUEST_AI_DAILY_LIMIT` | Guest total and rolling 24-hour limits; defaults are 5 and 25. |
 | `AI_CHAT_MODEL`, `AI_FAST_MODEL`, `GEMINI_VISION_MODEL` | Optional Gemini model overrides. |
 | `OPENAI_API_KEY`, `OPENAI_BASE_URL` | Optional OpenAI-compatible web text-generation override. |
 
-The frontend RAG retrieval timeout is fixed at 30 seconds in code; it has no environment override.
+The research timeout is fixed at 8 seconds in code (`RESEARCH_WAIT_MS`); it has no environment override.
 
 ### RAG backend: rag/.env
 
@@ -175,9 +176,9 @@ This evaluator calls `/v1/chat` with an empty user context. It does not exercise
 
 ## Deployment
 
-The frontend deploys to Vercel with project Root Directory set to `web`. Configure variables from `web/.env.local.example` in Vercel, including `RAG_SERVICE_URL` set to the deployed Render service URL. Keep the Supabase secret key and RAG keys server-side.
+The frontend deploys to Vercel with project Root Directory set to `web`. Configure variables from `web/.env.local.example` in Vercel. The coach's research needs only `GOOGLE_AI_STUDIO_API_KEY`; `RAG_SERVICE_URL` matters only with `RESEARCH_BACKEND=service`. Keep the Supabase secret key and RAG keys server-side.
 
-The backend deploys through the root `render.yaml` Blueprint, which sets `rootDir: rag`. Values marked `sync: false` (including API keys and database credentials) must be entered in the Render Dashboard. Keep cloud reranking disabled on memory-limited instances.
+The RAG service is no longer needed in production ([switching over](docs/research-index.md#switching-over-and-back)). While it is kept, it deploys through the root `render.yaml` Blueprint, which sets `rootDir: rag`. Values marked `sync: false` (including API keys and database credentials) must be entered in the Render Dashboard. Keep cloud reranking disabled on memory-limited instances.
 
 ## Troubleshooting
 

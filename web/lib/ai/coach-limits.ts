@@ -25,10 +25,9 @@ export const COACH_PLAN_MS = 15_000
 /** What one model gets to start its answer before the next is tried. */
 export const COACH_ANSWER_ATTEMPT_MS = 10_000
 /**
- * One search of the knowledge base. Its free host sleeps when idle and then
- * needs 41 to 59 s to answer (ten keep-alive runs, December 20-22, 2026), while
- * an awake one answers its health check in about half a second. Waiting longer
- * than this would delay the answer without making the search succeed.
+ * One search of the knowledge base: one short request to the embedding model,
+ * usually about 0.3 s, and a few milliseconds in the app. Something is wrong when
+ * it takes this long, so the coach answers without research instead.
  */
 export const RESEARCH_WAIT_MS = 8_000
 /**

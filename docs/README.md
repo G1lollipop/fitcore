@@ -5,6 +5,7 @@
 - [Quick Log demo](./demo.md) — try a live guest account or step through a local simulation of parsing, nutrition estimates and retries (it shows the earlier design).
 - [Development guide](../DEVELOPMENT.md) — local setup, architecture, environment variables, API contracts, deployment, and troubleshooting.
 - [Frontend guide](../web/README.md) — Next.js app structure and development commands.
+- [Research index](./research-index.md) — how the coach searches the knowledge base inside the app, how it was compared with the RAG service, and how to switch.
 - [RAG service guide](../rag/README.md) — retrieval service setup, ingestion, and evaluation entry points.
 - [RAG reranker training](../rag/training/) — reranker training workflow with a hard-negative mining script ([recorded result](../rag/eval/README.md#recorded-result-june-29-2026)).
 - [Nutrition v2](../nutrition/README.md) — model selection, held-out results and [Modal serving](../nutrition/serve/README.md).
@@ -17,7 +18,7 @@
 | Area | Role | Key paths |
 | --- | --- | --- |
 | Production web app | Next.js 16 frontend, server actions, AI clients, Supabase migrations & DB tests | `web/app/`, `web/components/`, `web/hooks/`, `web/lib/ai/`, `web/supabase/` |
-| Production RAG service | FastAPI retrieval & chat service (`app/ingest/` holds reusable library helpers) | `rag/app/`, `rag/backend_api.py` |
+| RAG service (optional in production) | FastAPI retrieval & chat service (`app/ingest/` holds reusable library helpers) | `rag/app/`, `rag/backend_api.py` |
 | Nutrition v2 serving (not called by the web app) | Modal vLLM + BGE embedding worker (`serve.p6_modal`) | `nutrition/serve/p6_modal.py`, `nutrition/serve/p6_embed.py` |
 | Shared nutrition inference infrastructure | Used by both `serve.p6_modal` (`pipeline.retrieve.Retriever`, `pipeline.inference.predict`, `data.foods.BUILD_DIR`) and offline ML workflows | `nutrition/pipeline/`, `nutrition/data/foods.py` |
 | Offline ML workflows, CLIs & historical research | Catalog building, training, ingest/maintenance CLIs, and non-deployed Modal research runners | `nutrition/{common,train}/`, remaining `nutrition/data/`, `nutrition/serve/{bakeoff_modal,r8_*}.py`, `rag/scripts/` |
