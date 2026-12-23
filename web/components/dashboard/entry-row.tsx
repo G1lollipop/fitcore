@@ -65,7 +65,7 @@ export function EntryRow({
     <time
       className={cn(
         'w-16 shrink-0 text-sm text-muted-foreground max-[359px]:w-15 max-[359px]:text-[13px]',
-        timeBelow && 'max-md:row-start-2 max-md:w-auto max-md:whitespace-nowrap'
+        timeBelow && 'max-md:row-start-2 max-md:w-auto max-md:whitespace-nowrap md:row-span-2'
       )}
     >
       {clockLabel(minutesOfDay(log.logged_at))}
@@ -115,7 +115,7 @@ export function EntryRow({
       <span className="sr-only">{actionLabel ?? t.nutrition.editAria(name)}: </span>
       {timeBelow ? (
         <span className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 max-[359px]:gap-x-2 md:items-center md:gap-x-2">
-          <span className="contents md:row-span-2 md:block">{time}</span>
+          {time}
           <span className="text-[17px] leading-snug wrap-anywhere max-md:col-span-2 max-md:row-start-1">
             {name}
           </span>
