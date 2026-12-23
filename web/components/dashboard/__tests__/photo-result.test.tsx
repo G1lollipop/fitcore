@@ -1002,6 +1002,9 @@ describe('telling the AI what it really is', () => {
     const user = await logPhoto()
     await findPanel()
     await user.click(button(tell.open))
+    // An input method dropping a word.
+    fireEvent.keyDown(inPanel().getByLabelText(tell.whatIsIt), { key: 'Escape', isComposing: true })
+    expect(inPanel().getByLabelText(tell.whatIsIt)).toBeInTheDocument()
     await user.keyboard('{Escape}')
     expect(inPanel().queryByLabelText(tell.whatIsIt)).toBeNull()
     await user.keyboard('{Escape}')

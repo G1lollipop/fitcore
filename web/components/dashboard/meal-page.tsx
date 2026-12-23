@@ -80,6 +80,8 @@ function MealFrame({ id, open, onClose, onEscape, action, footer, children }: Me
           onEscapeKeyDown={(e) => {
             if (!onEscape) return
             e.preventDefault()
+            // An input method uses the key to drop a word, not to close the box.
+            if (e.isComposing || e.keyCode === 229) return
             onEscape()
           }}
           className={cn(
