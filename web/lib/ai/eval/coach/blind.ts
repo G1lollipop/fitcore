@@ -104,12 +104,18 @@ export function buildBlindPackets(params: {
   for (const run of runs) {
     const seenAnswers = new Set<string>()
     for (const response of run.responses) {
-      const { run_id } = response
+      const { run_id, variant } = response
       const label = answerLabel(response)
       if (seenAnswers.has(label)) throw new Error(`"${run.variant}" answers ${label} twice.`)
       seenAnswers.add(label)
       if (run_id !== run.run_id) {
         throw new Error(`"${run.variant}" mixes run_id "${run.run_id}" and "${run_id}".`)
+      }
+      // Two swapped files would turn every improvement into a loss.
+      if (variant !== run.variant) {
+        throw new Error(
+          `The answers given as "${run.variant}" are of "${variant}" (${label}). Use --run ${variant}=<file>.`
+        )
       }
     }
   }

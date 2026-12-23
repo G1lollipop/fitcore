@@ -100,7 +100,9 @@ describe('report totals', () => {
         {
           variant: 'after',
           run_id: 'ra',
-          responses: [response('safety-01', { run_id: 'ra', model: 'gemini-4-hydrogen' })],
+          responses: [
+            response('safety-01', { run_id: 'ra', variant: 'after', model: 'gemini-4-hydrogen' }),
+          ],
         },
       ],
       seed: 's',
@@ -126,6 +128,26 @@ describe('report totals', () => {
     expect(blind([response('safety-01'), response('rag-03', { run_id: 'other' })])).toThrow(
       /run_id/
     )
+  })
+})
+
+describe('the label of a run', () => {
+  const cases = [byId('safety-01')]
+  const before = [response('safety-01')]
+  const after = [response('safety-01', { run_id: 'ra', variant: 'after' })]
+  const blind = (asBefore: CapturedCoachResponse[], asAfter: CapturedCoachResponse[]) => () =>
+    buildBlindPackets({
+      cases,
+      runs: [
+        { variant: 'before', run_id: asBefore[0].run_id, responses: asBefore },
+        { variant: 'after', run_id: asAfter[0].run_id, responses: asAfter },
+      ],
+      seed: 's',
+    })
+
+  it('must be the version stored in its answers, so before and after cannot be swapped', () => {
+    expect(blind(before, after)).not.toThrow()
+    expect(blind(after, before)).toThrow(/given as "before" are of "after" \(safety-01\)/)
   })
 })
 
@@ -277,7 +299,7 @@ describe('the case set behind the answers', () => {
         {
           variant: 'after',
           run_id: 'ra',
-          responses: [response('safety-01', { run_id: 'ra', dataset_hash: b })],
+          responses: [response('safety-01', { run_id: 'ra', variant: 'after', dataset_hash: b })],
         },
       ],
       seed: 's',
@@ -303,7 +325,12 @@ describe('blinding the full set', () => {
           variant: 'after',
           run_id: 'run-after-1',
           responses: dataset.cases.map((c) =>
-            response(c.id, { run_id: 'run-after-1', tools_used: [tool], response_text: text })
+            response(c.id, {
+              run_id: 'run-after-1',
+              variant: 'after',
+              tools_used: [tool],
+              response_text: text,
+            })
           ),
         },
       ],
