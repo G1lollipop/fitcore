@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { expect, it, vi } from 'vitest'
@@ -55,4 +55,17 @@ it('does not stop the answer with the second click of a double-click on Send', a
   await userEvent.dblClick(screen.getByRole('button', { name: 'Send' }))
   expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument()
   expect(onStop).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['says it is composing', { isComposing: true }],
+  // Safari ends the composition before it reports the key.
+  ['only sends key code 229', { keyCode: 229 }],
+])('does not send on the Enter that chooses a word when the browser %s', (_, key) => {
+  const onSend = renderInput('蛋白质要吃多少')
+  // Not prevented either: the input method needs the key.
+  expect(fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', ...key })).toBe(true)
+  expect(onSend).not.toHaveBeenCalled()
+  fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', keyCode: 13 })
+  expect(onSend).toHaveBeenCalledOnce()
 })
