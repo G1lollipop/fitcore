@@ -20,7 +20,8 @@ const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 interface ModelRequest {
   model: string
   stream?: boolean
-  messages: Array<{ role: string }>
+  stream_options?: { include_usage?: boolean }
+  messages: Array<{ role: string; content?: string | null }>
 }
 
 let cacheDir: string
@@ -34,14 +35,40 @@ const json = (body: unknown, status = 200) =>
 const quotaError = () =>
   json({ error: { code: 429, message: 'Quota exceeded', status: 'RESOURCE_EXHAUSTED' } }, 429)
 
-function normalAnswer(req: ModelRequest): Response {
+/** What Gemini counts for these messages, at the usual four characters a token. */
+const usageOf = (messages: ModelRequest['messages']) => ({
+  prompt_tokens: Math.ceil(messages.reduce((n, m) => n + (m.content?.length ?? 0), 0) / 4),
+  completion_tokens: 7,
+  total_tokens: 0,
+})
+/** The messages that Gemini counts for a streamed reply; null when it does not say. */
+let counted: (messages: ModelRequest['messages']) => ModelRequest['messages'] | null
+
+/** Closes any streamed reply with its token count, when the request asked for one. */
+function withUsage(req: ModelRequest, reply: Response): Response {
+  const messages = counted(req.messages)
+  const isStream = reply.headers.get('Content-Type') === 'text/event-stream'
+  if (!isStream || !req.stream_options?.include_usage || !messages) return reply
+  const base = { id: 'x', created: 1, model: req.model, object: 'chat.completion.chunk' }
+  const last = `data: ${JSON.stringify({ ...base, choices: [], usage: usageOf(messages) })}\n\n`
+  const addCount = new TransformStream<string, string>({
+    transform: (text, out) => out.enqueue(text.replace('data: [DONE]', `${last}data: [DONE]`)),
+  })
+  const body = reply
+    .body!.pipeThrough(new TextDecoderStream())
+    .pipeThrough(addCount)
+    .pipeThrough(new TextEncoderStream())
+  return new Response(body, { headers: reply.headers })
+}
+
+function normalAnswer(req: ModelRequest, finish = 'stop'): Response {
   const base = { id: 'x', created: 1, model: `models/${req.model}` }
   if (req.stream) {
     const chunk = (delta: object, finish: string | null) =>
       `data: ${JSON.stringify({ ...base, object: 'chat.completion.chunk', choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`
     return new Response(
       chunk({ role: 'assistant', content: 'Answer.' }, null) +
-        chunk({}, 'stop') +
+        chunk({}, finish) +
         'data: [DONE]\n\n',
       {
         headers: { 'Content-Type': 'text/event-stream' },
@@ -56,6 +83,7 @@ function normalAnswer(req: ModelRequest): Response {
   return json({
     ...base,
     object: 'chat.completion',
+    usage: usageOf(req.messages),
     choices: [
       {
         index: 0,
@@ -78,6 +106,7 @@ beforeEach(() => {
   requests = []
   outside = []
   answer = normalAnswer
+  counted = (messages) => messages
   vi.resetModules()
   for (const name of [
     'CI',
@@ -98,7 +127,7 @@ beforeEach(() => {
     if (url.hostname !== 'generativelanguage.googleapis.com') return json({ chunks: [] })
     const body = JSON.parse(String(init?.body)) as ModelRequest
     requests.push(body)
-    return answer(body)
+    return withUsage(body, answer(body))
   })
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -236,7 +265,12 @@ describe('what is recorded', () => {
           content: null,
           tool_calls: [{ id: 'c1', type: 'function', function: call }],
         }
-        return json({ id: 'x', model: req.model, choices: [{ index: 0, message }] })
+        return json({
+          id: 'x',
+          model: req.model,
+          usage: usageOf(req.messages),
+          choices: [{ index: 0, message }],
+        })
       }
       const [row] = await run({ cases: ragCase })
       expect(row.error).toBeNull()
@@ -532,4 +566,137 @@ describe('turn limit', () => {
     expect(row.failure_kind).toBe('timeout')
     expect(row.response_text).toBe('')
   }, 4000)
+})
+
+describe('what the model counted', () => {
+  const one = pilot.slice(0, 1)
+
+  it('records the prompt tokens and finish reason of every request', async () => {
+    const [row] = await run({ cases: one })
+    const [plan, reply] = requests.map((r) => usageOf(r.messages).prompt_tokens)
+    expect(row.model_calls).toEqual([
+      {
+        step: 'plan',
+        result: 'complete',
+        prompt_tokens: plan,
+        completion_tokens: 7,
+        finish_reason: 'tool_calls',
+        has_text: false,
+        tool_calls: ['query_knowledge_base', 'get_user_stats'],
+      },
+      {
+        step: 'answer',
+        result: 'complete',
+        prompt_tokens: reply,
+        completion_tokens: 7,
+        finish_reason: 'stop',
+        has_text: true,
+        tool_calls: [],
+      },
+    ])
+    expect(row.finish_reason).toBe('stop')
+  })
+
+  it('records a reply that held only a tool call before the answer', async () => {
+    let first = true
+    answer = (req) => {
+      if (!req.stream || !first) return normalAnswer(req)
+      first = false
+      return emptyAnswer(req, 'get_user_stats')
+    }
+    const [row] = await run({ cases: one })
+    expect(row).toMatchObject({ response_text: 'Answer.', requests_sent: 3 })
+    expect(row.model_calls![1]).toMatchObject({
+      step: 'answer',
+      has_text: false,
+      tool_calls: ['get_user_stats'],
+    })
+  })
+
+  it('records that an answer ran into the length limit', async () => {
+    answer = (req) => normalAnswer(req, 'length')
+    const [row] = await run({ cases: one })
+    expect(row).toMatchObject({ response_text: 'Answer.', finish_reason: 'length' })
+  })
+
+  it('keeps the requests of an earlier empty reply', async () => {
+    answer = alwaysEmpty
+    const [row] = await run({ cases: one })
+    expect(row.model_calls).toHaveLength(row.requests_sent!)
+  })
+
+  /** Google's endpoint reads only the last of several system messages. */
+  const lastSystemOnly = (messages: ModelRequest['messages']) => {
+    const last = messages.findLastIndex((m) => m.role === 'system')
+    return messages.filter((m, i) => m.role !== 'system' || i === last)
+  }
+
+  it('stops at once when the coach prompt did not reach the answer', async () => {
+    // A second system message is added here, so this holds whatever the coach itself sends.
+    const late = { role: 'system', content: 'Write the answer now.' }
+    counted = (messages) => lastSystemOnly([...messages, late])
+    const onSummary = vi.fn()
+    const rows = await run({ onSummary })
+    expect(requests).toHaveLength(2)
+    expect(rows).toEqual([])
+    expect(readdirSync(cacheDir)).toEqual([])
+    const { stopped } = onSummary.mock.calls[0][0]
+    expect(stopped).toMatchObject({ kind: 'prompt_missing' })
+    expect(stopped.message).toMatch(/answer request had \d+ prompt tokens.*at least \d+/)
+  })
+
+  it('also stops when the provider does not say what it counted', async () => {
+    counted = () => null
+    const onSummary = vi.fn()
+    expect(await run({ onSummary })).toEqual([])
+    expect(onSummary.mock.calls[0][0].stopped).toMatchObject({ kind: 'prompt_missing' })
+  })
+
+  it('is not taken from a dry run, which has no count', async () => {
+    const [row] = await run({ cases: one, live: false, dryRun: true })
+    expect(row.error).toBeNull()
+    expect(row.model_calls!.map((c) => c.prompt_tokens)).toEqual([null, null])
+  })
+})
+
+describe('repeated answers', () => {
+  const [a, b] = pilot
+  const times = new Map([[a.id, 3]])
+  const order = (rows: Array<{ case_id: string; repeat?: number }>) =>
+    rows.map((r) => [r.case_id, r.repeat])
+
+  it('asks every case once before it asks any again', async () => {
+    const rows = await run({ cases: [a, b], repeats: times })
+    expect(order(rows)).toEqual([
+      [a.id, 1],
+      [b.id, undefined],
+      [a.id, 2],
+      [a.id, 3],
+    ])
+    expect(rows.map((r) => r.repeats_planned)).toEqual([3, undefined, 3, 3])
+    expect(requests).toHaveLength(8)
+  })
+
+  it('reuses a first answer, and asks only for the ones that are missing', async () => {
+    await run({ cases: [a, b] })
+    requests.length = 0
+    vi.resetModules()
+    const rows = await run({ cases: [a, b], repeats: times })
+    expect(rows.map((r) => r.cache_hit)).toEqual([true, true, false, false])
+    expect(requests).toHaveLength(4)
+    requests.length = 0
+    vi.resetModules()
+    expect(order(await run({ cases: [a, b], repeats: times }))).toEqual(order(rows))
+    expect(requests).toEqual([])
+  })
+
+  it('counts the answers that a stopped run did not get to', async () => {
+    const onSummary = vi.fn()
+    const rows = await run({ cases: [a, b], repeats: times, maxRequests: 5, onSummary })
+    expect(order(rows)).toEqual([
+      [a.id, 1],
+      [b.id, undefined],
+    ])
+    expect(onSummary.mock.calls[0][0]).toMatchObject({ answered: 2, notAsked: 2 })
+  })
 })
