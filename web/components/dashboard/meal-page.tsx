@@ -389,6 +389,8 @@ interface PhotoMealPageProps {
 }
 
 const NOTHING = () => {}
+/** As long as `animate-arrive` in app/globals.css. */
+const DOUBLE_TAP_MS = 500
 
 /** A photographed meal: how much of it was eaten, and the foods in it to leave out or correct. */
 export function PhotoMealPage({
@@ -437,6 +439,12 @@ export function PhotoMealPage({
   const [unsent, setUnsent] = useState(false)
   const [storing, setStoring] = useState(false)
   const tellId = useId()
+  /**
+   * The main button sent the words, and is Done or Save again as soon as there is an answer.
+   * A refusal can come at once: the second tap of a double tap must not press that too.
+   */
+  const sentHere = useRef(false)
+  const heldUntil = useRef(0)
   /** Closing would throw the meal away: the footer asks. */
   const [asking, setAsking] = useState(false)
   /** The photo's note, until the user says it was about something else. */
@@ -487,7 +495,12 @@ export function PhotoMealPage({
       note={note}
       about={about}
       parts={parts}
-      onAsking={setAsked}
+      onAsking={(asking) => {
+        setAsked(asking)
+        if (asking || !sentHere.current) return
+        sentHere.current = false
+        heldUntil.current = performance.now() + DOUBLE_TAP_MS
+      }}
       onUnsent={setUnsent}
       storing={storing}
       onAnswer={async (parsed, words) => {
@@ -564,6 +577,9 @@ export function PhotoMealPage({
               <Button
                 type="submit"
                 form={tellId}
+                onClick={() => {
+                  sentHere.current = true
+                }}
                 className="h-14 w-full text-lg font-bold md:h-14"
               >
                 {text.tell.sendWords}
@@ -574,7 +590,9 @@ export function PhotoMealPage({
                 calories={log.calories}
                 busy={draft?.saving}
                 disabled={busy}
-                onClick={onDone}
+                onClick={() => {
+                  if (performance.now() >= heldUntil.current) onDone()
+                }}
               />
             )}
           </>

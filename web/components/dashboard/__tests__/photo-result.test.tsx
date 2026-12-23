@@ -1286,8 +1286,33 @@ describe('telling the AI what it really is', () => {
     await waitFor(() => expect(db.foods[0]!.calories).toBe(270))
     expect(sent()[1]).toBe('tomato soup')
     await waitFor(() => expect(mainButton()).toHaveTextContent('Done 270 kcal'))
+    // A moment later, or it would be the second tap of a double tap.
+    await new Promise((resolve) => setTimeout(resolve, 500))
     await done(user)
     expect(panel()).toBeNull()
+  })
+
+  it.each([
+    ['a stored meal', 0.9, 1],
+    ['a meal that is not saved yet', 0.5, 0],
+  ])('does not take the second tap on it for Done or Save: %s', async (_, confidence, stored) => {
+    const user = await logPhoto({ confidence })
+    await findPanel()
+    mocks.parseFoodFromPhoto.mockResolvedValue({ success: false, error: 'DEMO_LIMIT_REACHED' })
+    await user.click(button(tell.open))
+    await user.type(inPanel().getByLabelText(tell.whatIsIt), 'tomato soup')
+    const taps = userEvent.setup({ delay: null })
+    await taps.click(button(tell.sendWords))
+    expect(await inPanel().findByRole('alert')).toBeInTheDocument()
+    await waitFor(() => expect(mainButton()).toBeEnabled())
+    await taps.click(mainButton()!)
+    expect(inPanel().getByRole('alert')).toHaveTextContent(en.errors.DEMO_LIMIT_REACHED!)
+    expect(db.foods).toHaveLength(stored)
+    // It works again for a tap that is meant.
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    await done(user)
+    await waitFor(() => expect(panel()).toBeNull())
+    await waitFor(() => expect(db.foods).toMatchObject([{ calories: 520 }]))
   })
 
   it('does not hold the user back when the AI fails, or the words are taken back', async () => {
