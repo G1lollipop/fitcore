@@ -292,7 +292,7 @@ describe('Record', () => {
     expect(await screen.findByText('Rice bowl')).toBeInTheDocument()
     expect(screen.getByText(en.common.loadFailed.targets)).toBeInTheDocument()
     expect(document.body).not.toHaveTextContent('2,500')
-    expect(document.body).not.toHaveTextContent('of 150 g')
+    expect(document.body).not.toHaveTextContent('/150g')
   })
 
   it('keeps the days it has when a later read fails', async () => {

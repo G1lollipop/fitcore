@@ -489,7 +489,8 @@ export const en = {
       title: 'No meals logged yet',
       description: 'Write one line in the log bar on Today.',
     },
-    macroLine: (p: number, c: number, f: number) => `P ${p}g · C ${c}g · F ${f}g`,
+    // No-break spaces, so that a narrow line never parts a letter from its number.
+    macroLine: (p: number, c: number, f: number) => `P\u00a0${p}g · C\u00a0${c}g · F\u00a0${f}g`,
     tryLater: 'Please try again later',
     deleteAria: (name: string) => `Delete ${name}`,
     editAria: (name: string) => `Edit ${name}`,

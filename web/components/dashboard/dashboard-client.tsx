@@ -270,6 +270,8 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
             onSaved={today ? handleQuickLogSaved : undefined}
             showExamples={!!today && entryCount === 0}
             firstLog={isNew}
+            // The list is not on every screen while a result is shown.
+            pendingInList={!!today && !showResult}
             // On a phone too small for the page it stays above the tab bar, in reach,
             // and the page scrolls behind it.
             className={cn(
