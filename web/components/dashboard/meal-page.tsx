@@ -1,13 +1,15 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, Loader2, XIcon } from 'lucide-react'
+import type { ParsedMealPhoto } from '@/app/actions/parseFoodFromPhoto'
 import type { DietLogItem } from '@/app/actions/types'
 import type { DayEntry } from '@/components/dashboard/entry-row'
 import { PastDayOffer } from '@/components/dashboard/quick-log-result'
-import { useMealTurn } from '@/components/log-form/meal-photo-context'
+import { useMealPhoto, useMealTurn } from '@/components/log-form/meal-photo-context'
 import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
 import { PortionPicker } from '@/components/log-form/portion-picker'
+import { TellAi } from '@/components/dashboard/tell-ai'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -28,6 +30,7 @@ import { cn } from '@/lib/utils'
 import { holdTaps } from '@/lib/utils/hold-taps'
 import { addDays, formatDayLabel, minutesOfDay } from '@/lib/utils/date'
 import { pastDayHint } from '@/lib/utils/past-day'
+import { saysHowMuch } from '@/lib/utils/said-amount'
 
 const kcal = (value: number) => Math.round(value).toLocaleString('en-US')
 
@@ -42,6 +45,8 @@ interface MealFrameProps {
   open: boolean
   /** Close, Escape. */
   onClose: () => void
+  /** Something open inside the page, which Escape closes first. */
+  onEscape?: () => void
   /** At the end of the top line. */
   action?: ReactNode
   /** Always in sight, whatever is scrolled. */
@@ -53,7 +58,7 @@ interface MealFrameProps {
  * The whole screen on phones, a box in the middle on wide ones. The middle is the only
  * thing that scrolls; Close stays at the top and the main button under the thumb.
  */
-function MealFrame({ id, open, onClose, action, footer, children }: MealFrameProps) {
+function MealFrame({ id, open, onClose, onEscape, action, footer, children }: MealFrameProps) {
   const text = useT().dashboard.mealPage
   const shown = useMealTurn(id, open)
   useEffect(() => (shown ? holdTaps : undefined), [shown])
@@ -76,6 +81,11 @@ function MealFrame({ id, open, onClose, action, footer, children }: MealFramePro
           }}
           // Nor may a tap that was meant for the page before.
           onInteractOutside={(e) => e.preventDefault()}
+          onEscapeKeyDown={(e) => {
+            if (!onEscape) return
+            e.preventDefault()
+            onEscape()
+          }}
           className={cn(
             'fixed inset-0 z-50 flex h-dvh flex-col bg-background text-foreground outline-none',
             'data-[state=open]:animate-in data-[state=open]:fade-in-0 duration-200',
@@ -264,7 +274,9 @@ function FoodRow({
           <span className="-mr-2 size-11 shrink-0" />
         )}
       </div>
-      {open && children && <div className="flex items-center gap-2 pt-1 pb-2">{children}</div>}
+      {open && children && (
+        <div className="flex flex-wrap items-center gap-2 pt-1 pb-2">{children}</div>
+      )}
     </li>
   )
 }
@@ -362,6 +374,8 @@ interface PhotoMealPageProps {
   onDone: () => void
   /** Opens the form for the name and numbers. */
   onEditNumbers: () => void
+  /** The AI read the photo again, and the meal has its new values. */
+  onReread: (parsed: ParsedMealPhoto) => void
   /** A meal that is stored already. */
   stored?: StoredProps & { onEditTime: () => void }
   /** A meal the AI was not sure about: nothing is stored before the main button. */
@@ -385,6 +399,7 @@ export function PhotoMealPage({
   onClose,
   onDone,
   onEditNumbers,
+  onReread,
   stored,
   draft,
 }: PhotoMealPageProps) {
@@ -415,16 +430,27 @@ export function PhotoMealPage({
     },
   })
   const row = useOpenRow<number>()
+  /** Where the box for a correction is open: at a food's row, or for the meal. */
+  const [telling, setTelling] = useState<number | 'meal' | null>(null)
+  const [asked, setAsked] = useState(false)
+  /** Words typed for the AI and not sent: the main button sends them, or they would be lost. */
+  const [unsent, setUnsent] = useState(false)
+  const [storing, setStoring] = useState(false)
+  const tellId = useId()
   /** Closing would throw the meal away: the footer asks. */
   const [asking, setAsking] = useState(false)
   /** The photo's note, until the user says it was about something else. */
   const [note, setNote] = useState(photo.caption)
   useCloseWhenGone(open, !log, onClose)
-  useBackAsks(!!draft && open, () => setAsking(true))
+  // Not while it is being saved, like Close: a meal thrown away then would still be stored.
+  // Nor for a meal that still waits for its turn behind another one.
+  const { turns } = useMealPhoto()
+  useBackAsks(!!draft && open && turns[0] === log?.id, () => !draft?.saving && setAsking(true))
   if (!log) return null
 
   const { parts, whole, portions } = meal
-  const busy = undoing || !!stored?.moving || !!draft?.saving
+  const saving = undoing || !!stored?.moving || !!draft?.saving
+  const busy = saving || asked
   const error = failed ?? draft?.error
   const left = portions.filter((portion) => portion !== 0).length
   const change = (step: () => void) => {
@@ -447,10 +473,38 @@ export function PhotoMealPage({
     }
   }
   const close = () => {
-    if (busy) return
+    if (saving) return
+    // An answer that is still on its way is not wanted any more.
+    setTelling(null)
     if (!draft) onClose()
     else setAsking(!asking)
   }
+
+  const tellAi = (about?: string) => (
+    <TellAi
+      id={tellId}
+      photo={photo}
+      note={note}
+      about={about}
+      parts={parts}
+      onAsking={setAsked}
+      onUnsent={setUnsent}
+      storing={storing}
+      onAnswer={async (parsed, words) => {
+        setFailed(undefined)
+        setStoring(true)
+        const kept = await meal.replace(
+          { foodName: parsed.food_name, parts: parsed.parts },
+          saysHowMuch(words) && telling !== null ? telling : undefined
+        )
+        setStoring(false)
+        if (kept) onReread(parsed)
+        return kept
+      }}
+      onClose={() => setTelling(null)}
+    />
+  )
+  const [only] = parts
 
   // The AI's own note says which amount of a label it used. Of a meal it only repeats the page.
   const source =
@@ -461,6 +515,7 @@ export function PhotoMealPage({
       id={log.id}
       open={open}
       onClose={close}
+      onEscape={telling === null ? undefined : () => !storing && setTelling(null)}
       action={
         stored &&
         (marked || undoable) && (
@@ -505,13 +560,23 @@ export function PhotoMealPage({
                 {error}
               </p>
             )}
-            <MainButton
-              label={draft ? text.save : text.done}
-              calories={log.calories}
-              busy={draft?.saving}
-              disabled={busy}
-              onClick={onDone}
-            />
+            {unsent && !busy ? (
+              <Button
+                type="submit"
+                form={tellId}
+                className="h-14 w-full text-lg font-bold md:h-14"
+              >
+                {text.tell.sendWords}
+              </Button>
+            ) : (
+              <MainButton
+                label={draft ? text.save : text.done}
+                calories={log.calories}
+                busy={draft?.saving}
+                disabled={busy}
+                onClick={onDone}
+              />
+            )}
           </>
         )
       }
@@ -529,6 +594,7 @@ export function PhotoMealPage({
           </DialogTitle>
           <Total calories={log.calories} marked={marked} />
           <p className="text-sm text-muted-foreground">
+            {parts.length === 1 && only?.amount && `${only.amount} · `}
             {t.nutrition.macroLine(
               Math.round(log.protein),
               Math.round(log.carbs),
@@ -561,10 +627,22 @@ export function PhotoMealPage({
       {stored && <MovedLine {...stored} words={note} entries={entries} disabled={busy} />}
       <div className="flex flex-wrap items-center gap-x-2 text-[15px]">
         <span className="text-muted-foreground">{text.wrong}</span>
+        {photo.sent && (
+          <button
+            type="button"
+            disabled={busy}
+            aria-expanded={telling === 'meal'}
+            onClick={() => setTelling(telling === 'meal' ? null : 'meal')}
+            className={cn(linkButton, 'mr-2')}
+          >
+            {text.tell.open}
+          </button>
+        )}
         <button type="button" disabled={busy} onClick={onEditNumbers} className={linkButton}>
-          {t.amounts.editNumbers}
+          {photo.sent ? text.byHand : t.amounts.editNumbers}
         </button>
       </div>
+      {telling === 'meal' && tellAi()}
 
       <section className="on-panel mt-1 rounded-3xl bg-panel p-3">
         <h3 className="px-1 pb-2 text-[17px] font-bold">{t.amounts.howMuch}</h3>
@@ -587,12 +665,17 @@ export function PhotoMealPage({
                 <FoodRow
                   key={i}
                   name={part.name}
-                  detail={portion === 1 ? undefined : t.amounts.portions[portion]}
+                  detail={[part.amount, portion !== 1 && t.amounts.portions[portion]]
+                    .filter(Boolean)
+                    .join(' · ')}
                   calories={caloriesOf(part, whole * portion)}
                   removed={portion === 0}
                   disabled={busy}
                   open={row.open === i}
-                  onTap={() => row.toggle(i)}
+                  onTap={() => {
+                    if (telling !== 'meal') setTelling(null)
+                    row.toggle(i)
+                  }}
                   onRemove={
                     left > 1
                       ? () => {
@@ -609,6 +692,17 @@ export function PhotoMealPage({
                     onChange={(next: Portion) => change(() => meal.setPortion(i, next))}
                     disabled={busy}
                   />
+                  {photo.sent && telling !== i && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setTelling(i)}
+                      className={cn(linkButton, 'h-auto min-h-11 w-full text-left wrap-anywhere')}
+                    >
+                      {text.tell.notThis(part.name)}
+                    </button>
+                  )}
+                  {telling === i && tellAi(part.name)}
                 </FoodRow>
               )
             })}

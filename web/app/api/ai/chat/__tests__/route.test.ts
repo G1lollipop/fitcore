@@ -215,8 +215,10 @@ describe('POST /api/ai/chat time limits', () => {
   })
 
   it('lets an answer that has begun go on, up to the limit of the whole turn', async () => {
-    mocks.runAgent.mockImplementation(({ onToken }: AgentParams) => {
-      onToken('Eat')
+    // The first sentence can be held back for a while: the text that arrived counts, not the text shown.
+    mocks.runAgent.mockImplementation(({ onToken, onFirstText }: AgentParams) => {
+      onFirstText?.()
+      setTimeout(() => onToken('Eat'), COACH_FIRST_WORD_MS + 1)
       return never()
     })
     let done = false

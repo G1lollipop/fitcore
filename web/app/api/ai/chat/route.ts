@@ -205,10 +205,8 @@ export async function POST(request: Request) {
           conversationHistory,
           readWorkouts: (signal) => readWorkouts(userId, signal),
           onStep: (step, { researchUnavailable }) => send({ type: "status", step, researchUnavailable }),
-          onToken: (token) => {
-            turn.firstWord()
-            send({ type: "token", content: token })
-          },
+          onFirstText: turn.firstWord,
+          onToken: (token) => send({ type: "token", content: token }),
           // Stopping, leaving or running out of time cancels the model calls
           // instead of letting them run on (or fail over) unseen.
           signal: turn.signal,

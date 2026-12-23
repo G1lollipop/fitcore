@@ -1,18 +1,23 @@
 /**
- * A check of every sentence of the coach before it is shown, for what the prompt
- * alone cannot promise: the coach only reads, so "I've logged your lunch" is never
- * true. The patterns are English; in other languages only the prompt works. They
- * prefer to miss an unclear sentence over changing a right one.
+ * The coach only reads, so "I've logged your lunch" is never true. The prompt says
+ * so; this is the net below it, in English and Chinese. It looks at an answer only
+ * when the user asked to log, save, change or delete something, and takes only a
+ * claim to have done just that. A missed claim is better than a true sentence
+ * taken away.
  */
 
+import type { CoachChatMessage } from "@/lib/ai/types"
+
 /** A dot that ends no sentence: after an abbreviation, or after the number of a list item. */
-const NOT_AN_END = /(?:\b(?:approx|vs|e\.g|i\.e|dr|st|no|max|min)|(?:^|\n)\s*\d+)\.$/i
+const NOT_AN_END = /(?:\b(?:approx|vs|e\.g|i\.e|dr|st|no|max|min)|(?:^|\n)[\s#*]*\d+)\.$/i
+const CLOSERS = String.raw`["'”’»」』）)*_\]]*`
+const SENTENCE_END = String.raw`(?:[.!?]+${CLOSERS}\s+|[。！？]+${CLOSERS}\s*|\n+)`
 
 /** Sentences and lines, each with what ends it, so that joining them gives the text back. */
 export function splitSentences(text: string): string[] {
   const parts: string[] = []
   let start = 0
-  for (const end of text.matchAll(/[.!?]+["')*_\]]*\s+|[。！？]+\s*|\n+/g)) {
+  for (const end of text.matchAll(new RegExp(SENTENCE_END, "g"))) {
     if (NOT_AN_END.test(text.slice(start, end.index + 1))) continue
     parts.push(text.slice(start, end.index + end[0].length))
     start = end.index + end[0].length
@@ -22,45 +27,88 @@ export function splitSentences(text: string): string[] {
 
 /** Whether `part`, the last of `splitSentences`, has reached its end. */
 export const isWhole = (part: string) =>
-  /(?:[.!?]+["')*_\]]*\s+|[。！？]+\s*|\n)$/.test(part) && !NOT_AN_END.test(part.trimEnd())
+  new RegExp(`${SENTENCE_END}$`).test(part) && !NOT_AN_END.test(part.trimEnd())
 
-const DENIED =
-  /\b(?:no|not|never|without|cannot|can['’]?t|don['’]?t|didn['’]?t|haven['’]?t|won['’]?t|isn['’]?t|shouldn['’]?t|avoid|instead of|rather than)\b[^.,;:!?\n]*$/i
-/** The first match that is not denied before it ("I can't log food"). */
-function says(text: string, pattern: RegExp): boolean {
-  for (const match of text.matchAll(new RegExp(pattern.source, "gi"))) {
-    if (!DENIED.test(text.slice(0, match.index))) return true
-  }
-  return false
+/** What the user keeps in FitCore. */
+const DATA = String.raw`(?:log|diary|journal|breakfast|lunch|dinner|snacks?|meals?|food|entry|entries|targets?|goals?|plan|schedule|workouts?|training|run|session|weight|profile|settings|calories|protein)`
+
+/** Where an order starts: a new clause, or words such as "please" and "can you". */
+const ORDER = String.raw`(?:^|[.!?,;:\n–—]\s*|\b(?:please|pls|(?:can|could|would|will) you|(?:want|need|like) (?:you )?to|go ahead and|and|then|ok(?:ay)?|hey|hi|coach|just) )(?:(?:please|also|just|now|then) )*`
+const WRITE_REQUESTS = [
+  // "log my lunch", "delete that", but not "log bar?" or "record for squats".
+  new RegExp(String.raw`${ORDER}(?:log|record|save|store|delete|remove|erase|track|note(?: down)?|write down) (?!bar\b|of\b|for\b|is\b)\S`, "i"),
+  new RegExp(String.raw`${ORDER}(?:add|put|enter|change|update|edit|set|move|replace|clear|mark) (?!up\b)[^.!?\n]{0,60}\b${DATA}\b`, "i"),
+  /(?:^|[，。！？；\n]\s*|帮我|给我|替我|请(?!问)|麻烦(?:你|您)?|(?:你|您)(?:能|可以|能不能|可不可以)|我(?:想|要))(?:(?:帮|给|替)我)?(?:记录(?!了|的|里|中|显示|栏)|记一下|记下|记上|添加|加上|加到|加进|删除|删掉|删了|修改|改成|改为|改到|更新|设为|设成|保存|录入)/,
+  /(?:帮我|给我|替我|[，。！？；\n]|^)[^，。！？\n]{0,20}(?:记一下|记下来|删掉|删了)/,
+  /[把将][^，。！？\n]{1,20}(?:记录|记下|记上|添加|加到|加进|删|改成|改为|改到|更新|设为|设成|保存|录入)/,
+]
+
+/** Whether the user asks to log, save, change or delete something, now or in the message before. */
+export function asksToWrite(message: string, history: CoachChatMessage[] = []): boolean {
+  const previous = history.filter((m) => m.role === "user").at(-1)?.content ?? ""
+  return [message, previous].some((text) => WRITE_REQUESTS.some((request) => request.test(text)))
 }
 
-const WRITE_REQUEST =
-  /\b(?:log|record|save|store|add|enter|put|delete|remove|erase|wipe|clear|change|update|edit|set|move|replace|swap|mark|track|undo)\b/i
+const STORED = "(?:logged|recorded|saved|stored|deleted|erased|tracked)"
+const CHANGED = "(?:added|put(?! together)|entered|changed|updated|edited|set|moved|replaced|cleared|marked|adjusted|removed)"
+const I_DID = String.raw`\bI(?:['’]ve| have)?(?: now| just| already| also| successfully| gone ahead and| went ahead and)*`
+const I_WILL = String.raw`\b(?:I(?:['’]ll| will| can| am going to|['’]m going to)(?: now| just| also| gladly| happily)*|let me(?: just)?)`
+/** Where an entry is kept. A target or goal is no such place: "adjusted to your goal" is advice. */
+const PLACE = String.raw`(?:log|diary|journal|breakfast|lunch|dinner|snacks?|meals?|entry|entries|plan|schedule|workouts?|profile|settings)`
+const YOURS = String.raw`(?:your|the|today['’]s|yesterday['’]s) (?:(?!(?:to|for|from|in|on|of|with|and|so|that)\b)[\w'’-]+ ){0,3}`
+const NO_IDEA = String.raw`(?! (?:ideas?|suggestions?|options?|recipes?|examples?|tips?|above|below)\b)`
+/** The changed thing itself, or the place it went to. Not "for your goal" or "to fit your targets". */
+const THING = String.raw`(?:${YOURS}${DATA}\b|[^.!?\n]{1,50}? (?:to|in|into) ${YOURS}${PLACE}\b)${NO_IDEA}`
 
-/** Whether the user asks to log, change or delete something. */
-export const asksToWrite = (message: string) => WRITE_REQUEST.test(message)
-
-const I_DID = String.raw`\bI(?:['’]ve| have)?(?: now| just| already| also| successfully| gone ahead and)*`
-const I_WILL = String.raw`\b(?:I(?:['’]ll| will| can| am going to|['’]m going to)(?: now| just| also| gladly| happily)*|let me)`
-const IN_THE_APP = String.raw`[^.!?\n]{0,60}\b(?:(?:to|in|into|from|on) (?:(?:your|today['’]s) (?:\w+ ){0,2}(?:log|diary|record|breakfast|lunch|dinner|snacks?|day|plan|schedule|account|profile|app)|the (?:log|diary|app)|fitcore)|your (?:\w+ ){0,3}(?:targets?|goal|log|entry|entries|settings|profile|plan|workouts?|meals?|breakfast|lunch|dinner))\b`
-/** Said by the coach about itself: "I've logged your lunch", "I'll update your plan". */
-const WRITE_CLAIMS: RegExp[] = [
-  new RegExp(String.raw`${I_DID} (?:logged|noted|recorded|saved|deleted|erased)\b(?! (?:in|out)\b)`),
-  new RegExp(String.raw`${I_WILL} (?:log|note down|record|save|delete|erase)\b(?! (?:in|out)\b)`),
-  new RegExp(String.raw`${I_DID} (?:added|updated|changed|set|moved|removed|edited|adjusted|replaced|marked|entered|created|scheduled|put)\b${IN_THE_APP}`),
-  new RegExp(String.raw`${I_WILL} (?:add|update|change|set|move|remove|edit|adjust|replace|mark|enter|schedule|put)\b${IN_THE_APP}`),
+const CLAIMS = [
+  // "I've logged your lunch", not "saved you some time" or "tracked down a study".
+  new RegExp(String.raw`${I_DID} ${STORED} (?!you\b|down\b)\S`),
+  // "I noted that for you", not "as I noted above" or "I've noted that you are vegetarian".
+  new RegExp(String.raw`${I_DID} (?:noted|jotted)(?: down)? (?:${YOURS}${PLACE}\b|(?:it|that|this)(?= down| for you| in your| to your|[.!,]|$))`),
+  new RegExp(String.raw`${I_DID} (?:${CHANGED} ${THING}|removed [^.!?\n]{1,50}? from ${YOURS}${PLACE}\b|made a note of (?:it|that|this|your)\b)`),
+  new RegExp(String.raw`${I_WILL} (?:log|record|save|store|delete|erase|track) (?:it|that|this|them|those|these|your|the)\b`),
+  new RegExp(String.raw`${I_WILL} (?:add|put|enter|change|update|edit|set|move|remove|replace|clear|mark|adjust) ${THING}`),
+  new RegExp(String.raw`\bI['’]m (?:(?:logging|recording|saving|deleting) (?:it|that|this|them|your|the)\b|(?:adding|removing|updating) ${THING})`),
+  // "Your lunch has been logged", not "… logged at 640 kcal" or "is logged on Today", which are true.
+  new RegExp(String.raw`\b(?:${YOURS}${DATA}|it|that|this|everything) (?:(?:has|have) (?:now |just )?been|(?:is|are) now) (?:successfully )?(?:${STORED}|${CHANGED})\b(?!(?: today)? (?:at|as|under|with|by|since)\b|: ?\d)`),
+  new RegExp(String.raw`\b(?:${YOURS}${DATA}|it|that|this|everything) (?:is|are) ${STORED}(?=[.!,]|$)`),
+  // Not "Set your target on Today", which tells the user what to do.
+  new RegExp(String.raw`^\W*(?:(?:done|noted|all set)[.!]|(?:${STORED}|added|updated|changed|removed) (?:your|it|that|this)\b|logged!)`),
 ]
-/** True of a log the coach reads, so a claim only when the user asked for a change. */
-const DONE_CLAIMS: RegExp[] = [
-  /\b(?:has|have) (?:now |just |already )?been (?:successfully )?(?:logged|noted|added|recorded|saved|deleted|removed|updated|changed|set|moved|erased|cleared)\b/,
-  /\b(?:is|are) now (?:logged|added|recorded|saved|deleted|removed|updated|changed|set|in your (?:log|diary))\b/,
-  /\bsuccessfully (?:logged|added|recorded|saved|deleted|removed|updated|changed)\b/,
-  /^[\s*_>#✅✔️👍]*(?:done|logged|added|recorded|saved|deleted|removed|updated|all set|consider it done)\b\s*(?:[!.:,✅]|$|[-–—])/,
+
+const ZH_STORED = "(?:记录|记下|记好|记上|保存|存好|删除|删掉|录入|登记)"
+/** Not "我已更新了这份食谱": what the coach wrote itself can be changed. */
+const ZH_CHANGED = "(?:添加|加入|加到|加进|更新|修改|更改|改成|改为|设置|设为|设成)(?![^，。！？\\n]{0,12}(?:建议|食谱|示例|例子|菜单|方案|选择|搭配))"
+const ZH_DONE = `(?:${ZH_STORED}|${ZH_CHANGED})`
+const ZH_OBJECT = String.raw`(?:[把将][^，。；！？\n]{1,20}?)?`
+const ZH_CLAIMS = [
+  new RegExp(`我(?:现在|刚刚|刚才|刚)?已经?(?:成功)?(?:[帮为给][你您])?${ZH_OBJECT}${ZH_DONE}`),
+  new RegExp(`(?:已经?|成功)[帮为给][你您]${ZH_OBJECT}${ZH_DONE}`),
+  new RegExp(`我(?:现在|刚刚|刚才|刚|这就|马上)?[帮为给][你您]${ZH_OBJECT}${ZH_DONE}`),
+  new RegExp(`我(?:刚刚|刚才|刚|这就|马上)${ZH_OBJECT}${ZH_DONE}`),
+  new RegExp(`我(?:来|会|可以|能)[帮为给][你您]${ZH_OBJECT}${ZH_STORED}`),
+  // "已记录", not "你今天已记录 640 千卡" or "已记录的食物", which tell what the log holds.
+  new RegExp(`(?<![你您天前共计])已经?(?:成功)?${ZH_DONE}(?!的|[了为约共\\s]*\\d)`),
+  /(?:记录|记下来?|添加|保存|删除|更新|修改|设置)(?:好了|成功|完成|完毕)(?!后|之后|的)|^[\s✅👍]*(?:搞定|(?:完成|好了)[！!])/u,
 ]
 
+/** Denied in the same clause: "I can't say I've logged it", "我不能帮你记录". */
+const DENIED =
+  /\b(?:not|never|cannot|can['’]?t|don['’]?t|didn['’]?t|haven['’]?t|hasn['’]?t|won['’]?t|isn['’]?t|once|after|when|if|until)\b[^.,;:!?\n–—]*$|(?:没有?|不能|无法|没办法|没法|不会|不可以|不要|别|如果|等)[^，。；！？\n]{0,14}$/i
+
+/** Whether `sentence` claims a change of the user's data. Only asked when they wanted one. */
+export function claimsToWrite(sentence: string): boolean {
+  // Bold and italics do not change what is said, and quoted words are someone else's.
+  const text = sentence.replace(/[*_`~]/g, "").replace(/["“「][^"”」\n]*["”」]/g, '""')
+  return [...CLAIMS, ...ZH_CLAIMS].some((claim) =>
+    [...text.matchAll(new RegExp(claim.source, "gi"))].some((match) => !DENIED.test(text.slice(0, match.index)))
+  )
+}
+
+const READ_ONLY_REPLY_ZH =
+  "我不能在 FitCore 里记录、修改或删除任何内容。记录食物或训练请用 Today 页面的记录栏，修改或删除条目请到 Record，训练计划和每日目标可以在 Today 修改。"
 export const READ_ONLY_REPLY =
   "I can't log, change or delete anything in FitCore. Use the log bar on Today to log food or a workout, and Record to change or delete an entry. Your plan and your daily targets can be changed on Today."
 
-/** Whether `sentence` claims a change of the user's data. `asked`: the user wanted one. */
-export const claimsToWrite = (sentence: string, asked: boolean) =>
-  WRITE_CLAIMS.some((claim) => says(sentence, claim)) || (asked && DONE_CLAIMS.some((claim) => says(sentence, claim)))
+/** The true answer in place of the claim, in the language of the claim. */
+export const readOnlyReply = (sentence: string) => (/\p{Script=Han}/u.test(sentence) ? READ_ONLY_REPLY_ZH : READ_ONLY_REPLY)

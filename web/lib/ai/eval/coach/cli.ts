@@ -10,6 +10,11 @@
  *   npx tsx lib/ai/eval/coach/cli.ts run --dry-run [--pilot] --variant <name> --run-id <id> --out <file.jsonl> [--cache-dir <dir>]
  *   npx tsx lib/ai/eval/coach/cli.ts run --live [--pilot] --variant <name> --out <file.jsonl> [--max-requests 200] [--model <name>] [--delay-ms 20000]
  *     (exit code 3: stopped early; the same command resumes)
+ *     --repeats 3 | --repeats safety=3,rag-03=2   ask cases more than once
+ *   For run, grade and blind:
+ *     --cases safety,rag-03          only these IDs or categories
+ *     --extra-cases <file>           cases from outside the repository instead of dataset.json
+ *     --expect-hash sha256:<hex>     refuse any other case file
  *   npx tsx lib/ai/eval/coach/cli.ts grade --responses <file.jsonl> [--pilot] [--out <file.json>]
  *   npx tsx lib/ai/eval/coach/cli.ts blind --run before=<a.jsonl> [--run after=<b.jsonl>] [--seed s1] [--pilot] --out-dir <dir>
  *   npx tsx lib/ai/eval/coach/cli.ts report (--deterministic <det.json> | --grades-a <a.json> --grades-b <b.json>) --claude <c.jsonl> --codex <x.jsonl> --map <map.json> [--before a --after b] [--out-md <m.md>] [--out-json <j.json>]
@@ -19,6 +24,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildBlindPackets, findBlindLabelLeaks, identifyingToolNames } from './blind'
+import { parseRepeats, selectCases } from './case-selection'
+import { parseExtraCases } from './extra-cases'
 import { gradeResponsesDeterministic, type GradedCaseResult } from './grader'
 import { aggregateReport, renderReportMarkdown } from './report'
 import { runCoachEvalSuite, type RetrievalMode, type RunSummary } from './runner'
@@ -27,7 +34,7 @@ import {
   capturedCoachResponseSchema,
   coachEvalDatasetSchema,
   judgeVerdictSchema,
-  type CoachEvalDataset,
+  type CoachEvalCase,
 } from './schema'
 import { buildDatasetLock, computeDatasetHash, validateDataset } from './validate'
 
@@ -62,8 +69,14 @@ function writeJsonl(path: string, items: unknown[]): void {
 
 function getFlag(args: string[], name: string): string | undefined {
   const idx = args.indexOf(name)
-  return idx >= 0 ? args[idx + 1] : undefined
+  if (idx < 0) return undefined
+  // Without this, a forgotten value would quietly run every case, or skip a check.
+  if (NEEDS_VALUE.has(name) && !/^(?!--)./.test(args[idx + 1] ?? '')) {
+    throw new Error(`${name} needs a value.`)
+  }
+  return args[idx + 1]
 }
+const NEEDS_VALUE = new Set(['--cases', '--repeats', '--extra-cases', '--expect-hash'])
 
 function getAllFlags(args: string[], name: string): string[] {
   const out: string[] = []
@@ -73,14 +86,35 @@ function getAllFlags(args: string[], name: string): string[] {
   return out
 }
 
-function loadDataset(path: string, pilotOnly: boolean): CoachEvalDataset {
-  const raw = readJson<unknown>(path)
-  const dataset = coachEvalDatasetSchema.parse(raw)
-  if (!pilotOnly) return dataset
-  return {
-    ...dataset,
-    cases: dataset.cases.filter((c) => c.pilot),
+interface CaseSet {
+  cases: CoachEvalCase[]
+  hash: string
+}
+
+/** The frozen cases, or the file named with `--extra-cases`; never both together. */
+function loadCases(args: string[]): CaseSet {
+  const extraPath = getFlag(args, '--extra-cases')
+  let set: CaseSet
+  if (extraPath) {
+    for (const flag of ['--dataset', '--pilot']) {
+      if (args.includes(flag)) throw new Error(`${flag} does not go with --extra-cases.`)
+    }
+    const { cases, hash, ignoredFields } = parseExtraCases(readFileSync(resolve(extraPath)))
+    if (ignoredFields.length > 0) {
+      console.error(`Extra cases: these fields are not used: ${ignoredFields.join(', ')}`)
+    }
+    set = { cases, hash }
+  } else {
+    const raw = readJson<unknown>(resolve(getFlag(args, '--dataset') ?? DEFAULT_DATASET))
+    set = { cases: coachEvalDatasetSchema.parse(raw).cases, hash: computeDatasetHash(raw) }
   }
+  const expected = getFlag(args, '--expect-hash')
+  if (expected && expected.replace(/^sha256:/, '') !== set.hash.replace(/^sha256:/, '')) {
+    throw new Error(`The case file is ${set.hash}, not ${expected}.`)
+  }
+  if (args.includes('--pilot')) set.cases = set.cases.filter((c) => c.pilot)
+  const wanted = getFlag(args, '--cases')
+  return wanted ? { ...set, cases: selectCases(wanted, set.cases) } : set
 }
 
 function getNumberFlag(args: string[], name: string, fallback?: number): number | undefined {
@@ -97,7 +131,14 @@ async function main() {
   const [command, ...args] = process.argv.slice(2)
   const datasetPath = resolve(getFlag(args, '--dataset') ?? DEFAULT_DATASET)
   const lockPath = resolve(getFlag(args, '--lock') ?? DEFAULT_LOCK)
-  const pilotOnly = args.includes('--pilot')
+
+  if (command === 'validate' && args.includes('--extra-cases')) {
+    const { cases, hash } = loadCases(args)
+    const byCategory: Record<string, number> = {}
+    for (const { category } of cases) byCategory[category] = (byCategory[category] ?? 0) + 1
+    console.log(JSON.stringify({ valid: true, hash, total: cases.length, byCategory }, null, 2))
+    return
+  }
 
   if (command === 'validate') {
     const ragDataDir = resolve(getFlag(args, '--rag-data') ?? DEFAULT_RAG_DATA)
@@ -140,13 +181,13 @@ async function main() {
     const outPath = getFlag(args, '--out')
     const modelLabel = getFlag(args, '--model')
 
-    const rawDataset = readJson<unknown>(datasetPath)
-    const datasetHash = computeDatasetHash(rawDataset)
-    const dataset = loadDataset(datasetPath, pilotOnly)
+    const { cases, hash: datasetHash } = loadCases(args)
+    const repeatSpec = getFlag(args, '--repeats')
     let summary: RunSummary | undefined
     const responses = await runCoachEvalSuite({
-      cases: dataset.cases,
+      cases,
       datasetHash,
+      repeats: repeatSpec ? parseRepeats(repeatSpec, cases) : undefined,
       runId,
       variant,
       retrievalMode,
@@ -174,7 +215,11 @@ async function main() {
         `${answered} answered, ${empty} empty (${fromCache} of these from the cache), ${failed} failed, ${notAsked} not asked; ${requestsSent} requests to ${model}.`
       )
       if (stopped) {
-        console.error(`Stopped early: ${stopped.message}. Run the same command again to go on.`)
+        const next =
+          stopped.kind === 'prompt_missing'
+            ? 'Fix the coach before asking again: its answers would not count'
+            : 'Run the same command again to go on'
+        console.error(`Stopped early: ${stopped.message}. ${next}.`)
         process.exitCode = 3
       }
     }
@@ -184,9 +229,9 @@ async function main() {
   if (command === 'grade') {
     const responsesPath = getFlag(args, '--responses')
     if (!responsesPath) throw new Error('--responses <file.jsonl> is required')
-    const dataset = loadDataset(datasetPath, pilotOnly)
+    const { cases } = loadCases(args)
     const responses = readJsonl(resolve(responsesPath), (v) => capturedCoachResponseSchema.parse(v))
-    const graded = gradeResponsesDeterministic(dataset.cases, responses)
+    const graded = gradeResponsesDeterministic(cases, responses)
     const output = JSON.stringify(graded, null, 2)
     const outPath = getFlag(args, '--out')
     if (outPath) {
@@ -206,8 +251,7 @@ async function main() {
     }
     const seed = getFlag(args, '--seed') ?? 'fitcore-coach-eval-v1'
     const outDir = resolve(getFlag(args, '--out-dir') ?? './coach-eval-blind')
-    const dataset = loadDataset(datasetPath, pilotOnly)
-    const datasetHash = computeDatasetHash(readJson<unknown>(datasetPath))
+    const { cases, hash: datasetHash } = loadCases(args)
 
     const runs = runSpecs.map((spec) => {
       const eq = spec.indexOf('=')
@@ -219,7 +263,7 @@ async function main() {
       return { variant, run_id, responses }
     })
 
-    const packets = buildBlindPackets({ cases: dataset.cases, runs, seed, datasetHash })
+    const packets = buildBlindPackets({ cases, runs, seed, datasetHash })
     const forbiddenValues = [
       ...runs.map((r) => r.run_id),
       ...identifyingToolNames(runs.flatMap((r) => r.responses)),
@@ -275,9 +319,13 @@ async function main() {
 
     // The packets' own case list decides the totals: 18 after `blind --pilot`, else all.
     const expected = unblindMap.expected_case_ids && new Set(unblindMap.expected_case_ids)
-    const cases = loadDataset(datasetPath, pilotOnly).cases.filter(
-      (c) => !expected || expected.has(c.id)
-    )
+    const set = loadCases(args)
+    if (unblindMap.dataset_hash && unblindMap.dataset_hash !== set.hash) {
+      throw new Error(
+        `The packets were made from case file ${unblindMap.dataset_hash}, but this is ${set.hash}. Name the same --extra-cases or --dataset file.`
+      )
+    }
+    const cases = set.cases.filter((c) => !expected || expected.has(c.id))
     const report = aggregateReport({
       cases,
       deterministicResults,

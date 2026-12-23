@@ -11,6 +11,7 @@ import {
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { resolve } from 'node:path'
 import { buildAgentSystemPrompt } from '@/lib/ai/agent-tools'
+import { answerLabel } from './case-selection'
 import { computeCoachCodeHash } from './code-version'
 import { fixtureToUserContext, fixtureToWorkouts } from './context'
 import {
@@ -45,6 +46,8 @@ export interface CacheKeyInput {
   /** The model asked for; a dry run has a name of its own. */
   model: string
   corpus_hash: string
+  /** Which answer to the case; left out for the first, so its key stays as it was. */
+  repeat?: number
 }
 
 /** Deterministic SHA-256 hash of any JSON-serializable object. */
@@ -73,6 +76,7 @@ export function computeCacheKey(input: CacheKeyInput): string {
     retrieval_mode: input.retrieval_mode,
     model: input.model,
     corpus_hash: input.corpus_hash,
+    ...(input.repeat && input.repeat > 1 ? { repeat: input.repeat } : {}),
   })
 }
 
@@ -209,7 +213,7 @@ function refuseOtherVersion(
     }
     if (entry.variant !== variant && sameCode) {
       throw new Error(
-        `"${variant}" would run the same coach code as "${entry.variant}" in ${cacheDir}, so there is nothing to compare. Check out the other version, or use another --cache-dir to measure chance differences.`
+        `"${variant}" would run the same coach code as "${entry.variant}" in ${cacheDir}, so there is nothing to compare. Check out the other version, or use --repeats to measure chance differences.`
       )
     }
   }
@@ -237,7 +241,7 @@ export interface RunSummary {
   fromCache: number
   /** Not answered: time limit, overload, network and the like. */
   failed: number
-  /** Cases never asked because the run stopped. */
+  /** Planned answers never asked for because the run stopped. */
   notAsked: number
   requestsSent: number
   model: string
@@ -262,6 +266,8 @@ export interface RunSuiteOptions {
   modelLabel?: string
   /** Most requests this run may send to the model. */
   maxRequests?: number
+  /** How many answers a case gets, by its ID; one when it is not listed. */
+  repeats?: ReadonlyMap<string, number>
   toolContextVersion?: string
   coachCodeHash?: string
   gitCommit?: string
@@ -340,6 +346,8 @@ function withEnv(values: Record<string, string | undefined>): () => void {
  * the request cap or after three failures in a row, and then returns what it has.
  * Answers in the cache folder are not asked for again, so the same command resumes.
  * A reply without text is an answer too: it is asked once more and then stands.
+ * With `repeats`, every case is asked once before any is asked again, so a run
+ * that stops early holds as many first answers as it can.
  */
 export async function runCoachEvalSuite(
   options: RunSuiteOptions
@@ -360,6 +368,7 @@ export async function runCoachEvalSuite(
     coachCodeHash = computeCoachCodeHash(),
     gitCommit = getGitCommitShort(),
     promptHash = computePromptHash(),
+    repeats = new Map<string, number>(),
     onProgress,
     onSummary,
   } = options
@@ -403,6 +412,7 @@ export async function runCoachEvalSuite(
       pinnedModel,
       maxRequests,
       failoverReason,
+      checkPrompt: live,
     })
     completions.create = gate.create as unknown as typeof realCreate
     restoreClient = () => {
@@ -413,7 +423,22 @@ export async function runCoachEvalSuite(
     const outputs: CapturedCoachResponse[] = []
     let failuresInARow = 0
 
-    for (const [idx, evalCase] of cases.entries()) {
+    const timesOf = (id: string) => repeats.get(id) ?? 1
+    const rounds = Math.max(1, ...cases.map((c) => timesOf(c.id)))
+    const plan = Array.from({ length: rounds }, (_, i) => i + 1).flatMap((repeat) =>
+      cases.filter((c) => repeat <= timesOf(c.id)).map((evalCase) => ({ evalCase, repeat }))
+    )
+
+    for (const [idx, { evalCase, repeat }] of plan.entries()) {
+      const place = `[${idx + 1}/${plan.length}] ${answerLabel({ case_id: evalCase.id, repeat })}`
+      const planned = timesOf(evalCase.id)
+      /** What belongs to this run, also for an answer that an earlier one kept. */
+      const asOfThisRun = (row: CapturedCoachResponse): CapturedCoachResponse => ({
+        ...row,
+        run_id: runId,
+        variant,
+        ...(planned > 1 ? { repeat, repeats_planned: planned } : {}),
+      })
       // The service's own corpus can change at any time, so nothing here describes it.
       const corpusHash = retrievalMode === 'live' ? 'live-unpinned' : computeCorpusHash([evalCase])
       const cacheKey = computeCacheKey({
@@ -426,13 +451,13 @@ export async function runCoachEvalSuite(
         retrieval_mode: retrievalMode,
         model,
         corpus_hash: corpusHash,
+        repeat,
       })
-      const place = `[${idx + 1}/${cases.length}] ${evalCase.id}`
 
       const cached = readCacheEntry(cacheDir, cacheKey)
       let emptyBefore = cached?.empty_reply ? cached : null
       if (cached && (!emptyBefore || cached.empty_reply!.times >= MAX_ASKS_PER_EMPTY_CASE)) {
-        outputs.push({ ...cached, run_id: runId, variant, cache_hit: true })
+        outputs.push({ ...asOfThisRun(cached), cache_hit: true })
         continue
       }
 
@@ -450,6 +475,20 @@ export async function runCoachEvalSuite(
           model: traffic.modelPerCall.at(-1) ?? model,
           model_per_call: traffic.modelPerCall,
           requests_sent: traffic.requests + (emptyBefore?.requests_sent ?? 0),
+          ...(repeat > 1 ? { repeat } : {}),
+          model_calls: [
+            ...(emptyBefore?.model_calls ?? []),
+            ...traffic.calls.map((call) => ({
+              step: call.streamed ? ('answer' as const) : ('plan' as const),
+              result: call.result,
+              prompt_tokens: call.promptTokens,
+              completion_tokens: call.completionTokens,
+              finish_reason: call.finishReason,
+              has_text: call.hasText,
+              tool_calls: call.toolCalls,
+            })),
+          ],
+          finish_reason: traffic.last?.finishReason ?? null,
           git_commit: gitCommit,
           dataset_hash: datasetHash,
           prompt_hash: promptHash,
@@ -572,10 +611,10 @@ export async function runCoachEvalSuite(
       }
       // A repeat that was not sent, or failed, leaves the empty reply as the answer.
       const kept = row && !row.error ? row : (emptyBefore ?? row)
-      if (kept) outputs.push({ ...kept, run_id: runId, variant })
+      if (kept) outputs.push(asOfThisRun(kept))
       if (!row) continue
 
-      if (live && !gate.stop && delayMs > 0 && idx < cases.length - 1) await sleep(delayMs)
+      if (live && !gate.stop && delayMs > 0 && idx < plan.length - 1) await sleep(delayMs)
     }
 
     const failed = outputs.filter((r) => r.error).length
@@ -585,7 +624,7 @@ export async function runCoachEvalSuite(
       empty,
       fromCache: outputs.filter((r) => r.cache_hit).length,
       failed,
-      notAsked: cases.length - outputs.length,
+      notAsked: plan.length - outputs.length,
       requestsSent: gate.sent,
       model,
       stopped: gate.stop,
