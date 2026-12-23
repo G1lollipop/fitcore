@@ -55,6 +55,8 @@ interface Version {
 export interface Meal {
   foodName: string
   parts: MealPart[]
+  /** The parts as the AI read them, once numbers were typed: a zero does not lose their shares. */
+  read?: MealPart[]
 }
 
 /** A typed food, or one whose numbers were typed in, has no parts: it is its own only one. */
@@ -143,8 +145,9 @@ export function useMealParts(
   } else if (log && !busy && !current) {
     // Numbers typed by hand are of the entry as a whole, and it is measured from them. The
     // foods of a photo stay, each with its share.
-    const fitted = parts.length > 1 ? fitParts(parts, amounts.portions, amounts.whole, log) : null
-    const edited = fitted ? { ...meal, parts: fitted } : wholeMeal(log)
+    const read = meal.read ?? parts
+    const fitted = parts.length > 1 ? fitParts(read, amounts.portions, amounts.whole, log) : null
+    const edited = fitted ? { ...meal, parts: fitted, read } : wholeMeal(log)
     const next = fitted ? amounts : allOf(edited.parts)
     setMeal(edited)
     setAmounts(next)

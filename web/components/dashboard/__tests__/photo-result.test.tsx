@@ -548,6 +548,18 @@ describe('a meal photo on Today', () => {
     await waitFor(() => expect(db.foods[0]!.calories).toBe(130))
   })
 
+  it('keeps the shares of its foods through a zero typed by mistake', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    for (const typed of ['0', '1', '600']) {
+      await editNumbers(user)
+      await editTo(user, en.logForm.edit.calories, typed)
+      await waitFor(() => expect(db.foods[0]!.calories).toBe(Number(typed)))
+    }
+    expect(row('Chicken')).toHaveTextContent('329 kcal')
+    expect(row('Rice')).toHaveTextContent('271 kcal')
+  })
+
   it.each([
     ['stored', 0.9],
     ['not stored yet', 0.5],

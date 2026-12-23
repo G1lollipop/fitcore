@@ -151,6 +151,28 @@ describe('logging a meal photo', () => {
     expect(item.logged_at).toMatch(/^2026-12-23T18:00:/)
   })
 
+  it('asks about the meal in sight when the user goes back, not about the next one too', async () => {
+    parseFoodFromPhoto
+      .mockResolvedValueOnce(read('Stew', 0.4))
+      .mockResolvedValueOnce(read('Curry', 0.4))
+    const { user, input, pick } = open()
+    await pick()
+    await foodName()
+    const file = new File(['b'], 'b.jpg', { type: 'image/jpeg' })
+    Object.defineProperty(input, 'files', { value: [file], configurable: true })
+    act(() => void input.dispatchEvent(new Event('change', { bubbles: true })))
+    await waitFor(() => expect(parseFoodFromPhoto).toHaveBeenCalledTimes(2))
+    await wait(600)
+    const { discard, discardAsk } = en.dashboard.mealPage
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate')))
+    await user.click(await screen.findByRole('button', { name: discard }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Curry' })).toBeInTheDocument()
+    expect(screen.queryByText(discardAsk)).not.toBeInTheDocument()
+    // It asks once it is in sight.
+    act(() => void window.dispatchEvent(new PopStateEvent('popstate')))
+    expect(await screen.findByText(discardAsk)).toBeInTheDocument()
+  })
+
   it('reviews two unsure photos one after the other', async () => {
     parseFoodFromPhoto
       .mockResolvedValueOnce(read('Stew', 0.4))

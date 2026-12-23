@@ -6,7 +6,7 @@ import type { ParsedMealPhoto } from '@/app/actions/parseFoodFromPhoto'
 import type { DietLogItem } from '@/app/actions/types'
 import type { DayEntry } from '@/components/dashboard/entry-row'
 import { PastDayOffer } from '@/components/dashboard/quick-log-result'
-import { useMealTurn } from '@/components/log-form/meal-photo-context'
+import { useMealPhoto, useMealTurn } from '@/components/log-form/meal-photo-context'
 import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
 import { PortionPicker } from '@/components/log-form/portion-picker'
 import { TellAi } from '@/components/dashboard/tell-ai'
@@ -438,7 +438,9 @@ export function PhotoMealPage({
   const [note, setNote] = useState(photo.caption)
   useCloseWhenGone(open, !log, onClose)
   // Not while it is being saved, like Close: a meal thrown away then would still be stored.
-  useBackAsks(!!draft && open, () => !draft?.saving && setAsking(true))
+  // Nor for a meal that still waits for its turn behind another one.
+  const { turns } = useMealPhoto()
+  useBackAsks(!!draft && open && turns[0] === log?.id, () => !draft?.saving && setAsking(true))
   if (!log) return null
 
   const { parts, whole, portions } = meal
