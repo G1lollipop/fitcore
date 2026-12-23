@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { gunzipSync } from "node:zlib"
@@ -10,6 +11,8 @@ import { gunzipSync } from "node:zlib"
  */
 const INDEX_DIR = join(process.cwd(), "research-index")
 
+/** The model of the stored vectors. A query must be embedded with the same one. */
+export const EMBEDDING_MODEL = "gemini-embedding-001"
 export const EMBEDDING_DIM = 768
 /** How many passages each of the two searches puts forward. */
 const CANDIDATES = 10
@@ -22,6 +25,9 @@ const BM25_EPSILON = 0.25
 
 /** What the build script writes to `passages.json.gz`. */
 export interface IndexFile {
+  model: string
+  /** Of `vectors.bin`: a file from another build would rank wrongly without an error. */
+  vectorsSha256: string
   sources: string[]
   /** Mean idf over the whole vocabulary: words in most passages get a part of it. */
   averageIdf: number
@@ -53,6 +59,10 @@ export interface ResearchIndex {
 
 export function createIndex(file: IndexFile, vectors: Int16Array): ResearchIndex {
   const count = file.passages.length
+  if (file.model !== EMBEDDING_MODEL) throw new Error(`Research index was built with ${file.model}`)
+  if (createHash("sha256").update(vectors).digest("hex") !== file.vectorsSha256) {
+    throw new Error("Research index does not fit together: vectors.bin is from another build")
+  }
   if (count === 0 || vectors.length !== count * EMBEDDING_DIM) {
     throw new Error(`Research index does not fit together: ${count} passages, ${vectors.length} vector values`)
   }
@@ -157,6 +167,8 @@ export function searchIndex(
   vectorWeight = VECTOR_WEIGHT
 ): IndexHit[] {
   if (queryVector.length !== EMBEDDING_DIM) throw new Error(`Query vector has ${queryVector.length} values`)
+  // Would find nothing by meaning and quietly leave the word search alone.
+  if (!queryVector.every(Number.isFinite) || queryVector.every((x) => x === 0)) throw new Error("Query vector is not usable")
   const similarity = cosines(index, queryVector)
   const byVector = best(similarity, Number.isFinite)
   const byWords = best(bm25(index, query), (score) => score > 0)

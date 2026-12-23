@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -13,17 +14,20 @@ import {
 import fixture from '@/lib/ai/eval/fixtures/research-queries.json'
 
 /** A vector that points along one axis. */
-const axis = (at: number) => Array.from({ length: EMBEDDING_DIM }, (_, i) => (i === at ? 1 : 0))
+const axis = (at: number): number[] => Array.from({ length: EMBEDDING_DIM }, (_, i) => (i === at ? 1 : 0))
 
 describe('ranking', () => {
   const texts = ['creatine helps strength', 'sleep helps recovery', 'creatine creatine loading', 'sleep helps recovery']
+  const vectors = Int16Array.from([0, 1, 2, 1].flatMap((at) => axis(at).map((x) => x * 32767)))
   const file: IndexFile = {
+    model: 'gemini-embedding-001',
+    vectorsSha256: createHash('sha256').update(vectors).digest('hex'),
     sources: ['a.txt', 'b.txt'],
     averageIdf: 1,
     words: '\ncreatine\t0 2:2\nhelps\t0 1 2\nstrength\t0\nsleep\t1 2\nrecovery\t1 2\nloading\t2',
     passages: texts.map((text, i) => [`p${i}`, i % 2, 3, text]),
   }
-  const index = createIndex(file, Int16Array.from([0, 1, 2, 1].flatMap((at) => axis(at).map((x) => x * 32767))))
+  const index = createIndex(file, vectors)
 
   it('puts a passage both searches found first, and gives vector hits their similarity', () => {
     const hits = searchIndex(index, 'creatine loading', axis(2), 10)
@@ -38,10 +42,14 @@ describe('ranking', () => {
   it('returns no more than asked for, and refuses a vector of another model', () => {
     expect(searchIndex(index, 'sleep', axis(1), 1)).toHaveLength(1)
     expect(() => searchIndex(index, 'sleep', [1, 2], 1)).toThrow('2 values')
+    expect(() => searchIndex(index, 'sleep', axis(-1), 1)).toThrow('not usable')
+    expect(() => searchIndex(index, 'sleep', axis(1).with(5, NaN), 1)).toThrow('not usable')
   })
 
   it('refuses files that do not belong together', () => {
     expect(() => createIndex(file, new Int16Array(EMBEDDING_DIM))).toThrow('does not fit together')
+    expect(() => createIndex(file, Int16Array.from(vectors).reverse())).toThrow('does not fit together')
+    expect(() => createIndex({ ...file, model: 'another' }, vectors)).toThrow('another')
   })
 })
 
@@ -52,10 +60,20 @@ describe('the shipped index', () => {
   })
 
   it('credits every source, and ships none whose licence forbids commercial use or changes', () => {
+    const credits = JSON.parse(readFileSync(join(process.cwd(), '../rag/data/credits.json'), 'utf8')) as Record<
+      string,
+      { authors: string[]; url: string; license: string; license_url: string }
+    >
     const [shipped] = readFileSync(join(process.cwd(), 'research-index', 'SOURCES.md'), 'utf8').split('## Left out')
-    const lines = shipped!.split('\n').filter((line) => line.startsWith('- ['))
-    expect(lines.map((line) => line.match(/`(.+)`\)$/)?.[1])).toEqual(index.file.sources)
-    for (const line of lines) expect(line).toMatch(/\]\(https:\/\/\S+\), CC BY(-SA)?( 4\.0)? \(/)
+    const lines = shipped!.split(/\r?\n/).filter((line) => line.startsWith('- '))
+    expect(lines).toHaveLength(index.file.sources.length)
+    index.file.sources.forEach((source, i) => {
+      const { authors, url, license, license_url } = credits[source]!
+      expect(license).toMatch(/^CC BY(-SA)? \d\.\d$/)
+      expect(lines[i]!.startsWith(`- ${authors.join(', ')}. [`)).toBe(true)
+      expect(lines[i]).toContain(`](${url}) (`)
+      expect(lines[i]!.endsWith(`[${license}](${license_url}). \`${source}\``)).toBe(true)
+    })
   })
 
   // The vectors were stored once, so this calls no model. Within 8 passages the Python

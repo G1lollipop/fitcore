@@ -1,11 +1,10 @@
 import { RESEARCH_WAIT_MS } from "@/lib/ai/coach-limits"
-import { EMBEDDING_DIM, loadResearchIndex, searchIndex } from "@/lib/ai/research-index"
+import { EMBEDDING_DIM, EMBEDDING_MODEL, loadResearchIndex, searchIndex } from "@/lib/ai/research-index"
 import { adaptiveK } from "@/lib/ai/retrieval-k"
 import type { Citation } from "@/lib/ai/types"
 
 const DEFAULT_RAG_SERVICE_URL = "http://127.0.0.1:8000"
-/** Must be the model the index was built with. */
-const EMBEDDING_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent"
+const EMBEDDING_URL = `https://generativelanguage.googleapis.com/v1beta/models/${EMBEDDING_MODEL}:embedContent`
 /** Length of the text shown to the user. */
 const SNIPPET_CHARS = 180
 
