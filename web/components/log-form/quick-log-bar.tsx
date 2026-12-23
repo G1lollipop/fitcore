@@ -237,7 +237,7 @@ export function QuickLogBar() {
 function Header({ onClose, t }: { onClose: () => void; t: Dictionary }) {
   return (
     <div className="flex items-center justify-between border-b border-border py-1.5 pl-4 pr-1.5">
-      <p aria-hidden className="font-display text-xl font-extrabold">
+      <p aria-hidden className="font-display text-xl font-bold">
         {t.logForm.quick.srTitle}
       </p>
       <button

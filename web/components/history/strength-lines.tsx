@@ -49,7 +49,7 @@ function Line({ points }: { points: StrengthPoint[] }) {
           />
         </svg>
         <span
-          className="absolute size-2 -translate-1/2 rounded-full bg-foreground"
+          className="absolute size-2 -translate-1/2 rounded-full bg-chart-1"
           style={{ left: `${last.x}%`, top: `${last.y}%` }}
         />
       </div>
@@ -70,7 +70,7 @@ export function StrengthLines({ lines }: { lines: StrengthLine[] }) {
 
   return (
     <section>
-      <h3 className="text-lg font-extrabold">{t.progress.strength}</h3>
+      <h3 className="text-lg font-bold">{t.progress.strength}</h3>
       <p className="text-sm text-muted-foreground">
         {lines.length ? t.progress.strengthRule(STRENGTH_DAYS / 7) : t.progress.strengthEmpty}
       </p>

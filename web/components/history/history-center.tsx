@@ -251,7 +251,7 @@ export function HistoryCenter({
           </div>
         ) : (
           <>
-            <h1 className="font-display max-w-[17em] shrink-0 text-[1.65rem] leading-[1.08] font-extrabold text-balance text-foreground short-phone:text-[1.45rem] max-[359px]:text-[1.35rem] md:text-[2.75rem]">
+            <h1 className="font-display max-w-[17em] shrink-0 text-[1.65rem] leading-[1.08] font-bold text-balance text-foreground short-phone:text-[1.45rem] max-[359px]:text-[1.35rem] md:text-[2.75rem]">
               {headline}
             </h1>
 
@@ -305,7 +305,7 @@ export function HistoryCenter({
 
       <aside className="hidden lg:block lg:border-l lg:border-border lg:pl-8">
         <div className="flex h-11 items-center justify-between">
-          <h2 className="text-lg font-extrabold">{t.history.last7Days}</h2>
+          <h2 className="text-lg font-bold">{t.history.last7Days}</h2>
           {trendsButton('flex')}
         </div>
         {weekNotice}

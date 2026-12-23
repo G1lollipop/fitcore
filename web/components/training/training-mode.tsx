@@ -398,7 +398,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
           </button>
           {!finishIsMain &&
             finishButton(
-              'h-11 rounded-lg border border-foreground px-3.5 text-sm font-bold whitespace-nowrap text-foreground transition-colors hover:bg-secondary disabled:opacity-60 max-[359px]:px-2.5'
+              'h-11 rounded-lg border border-input px-3.5 text-sm font-bold whitespace-nowrap text-foreground transition-colors hover:bg-secondary disabled:opacity-60 max-[359px]:px-2.5'
             )}
         </div>
       </div>
@@ -418,7 +418,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
             <>
               <h2
                 className={cn(
-                  'font-display mt-2 font-black text-balance wrap-anywhere text-foreground',
+                  'font-display mt-2 font-bold text-balance wrap-anywhere text-foreground',
                   active.exercise.name.length > 22
                     ? 'text-[1.75rem] md:text-[2.25rem]'
                     : 'text-[2.4rem] short-phone:text-[2rem] md:text-[3rem]',

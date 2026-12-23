@@ -25,7 +25,7 @@ export function Field({
   )
 }
 
-/** Two or three short options side by side; the chosen one has the ink border. */
+/** Two or three short options side by side; the chosen one has the strong border and a tint. */
 export function ChoiceRow<T extends string>({
   label,
   options,
@@ -53,7 +53,7 @@ export function ChoiceRow<T extends string>({
             className={cn(
               'h-11 flex-1 rounded-lg border bg-card text-[15px] transition-colors',
               value === option.value
-                ? 'border-foreground font-bold text-foreground ring-1 ring-foreground'
+                ? 'border-primary bg-secondary font-bold text-foreground ring-1 ring-primary'
                 : 'border-input text-muted-foreground hover:text-foreground'
             )}
           >

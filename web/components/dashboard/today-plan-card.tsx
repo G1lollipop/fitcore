@@ -65,7 +65,7 @@ export function TodayPlanCard({
       >
         <span className="w-16 shrink-0 text-[13px] text-muted-foreground lg:hidden">{label}</span>
         <span className="min-w-0 flex-1">
-          <span className="font-display block truncate text-base leading-tight font-bold lg:text-[2rem] lg:font-extrabold">
+          <span className="font-display block truncate text-base leading-tight font-bold lg:text-[2rem] lg:font-bold">
             {title}
           </span>
           <span className="block truncate text-[13px] text-muted-foreground lg:mt-1.5 lg:text-[15px] lg:whitespace-normal">

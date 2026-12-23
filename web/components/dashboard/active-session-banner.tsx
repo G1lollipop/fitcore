@@ -39,7 +39,7 @@ export function ActiveSessionBanner({ startedAt, dayName, onResume }: ActiveSess
         </span>
         <span className="block truncate text-[13px]">{dayName}</span>
       </span>
-      <span className="shrink-0 text-lg font-extrabold">{formatElapsed(elapsed)}</span>
+      <span className="shrink-0 text-lg font-bold">{formatElapsed(elapsed)}</span>
     </button>
   )
 }

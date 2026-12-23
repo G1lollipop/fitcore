@@ -31,7 +31,7 @@ export function ChatInput({ input, setInput, onSend, onStop, isTyping, placehold
 
   return (
     <div className="shrink-0 px-4 pt-2 pb-3 md:pb-[calc(1rem+env(safe-area-inset-bottom))]">
-      <div className="flex h-14 items-center rounded-2xl border-2 border-foreground bg-card pr-1.5 focus-within:ring-[3px] focus-within:ring-ring/25">
+      <div className="flex h-14 items-center rounded-2xl border-[1.5px] border-input bg-card pr-1.5 focus-within:ring-[3px] focus-within:ring-ring/60">
         <input
           type="text"
           value={input}

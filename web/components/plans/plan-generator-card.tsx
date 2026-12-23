@@ -69,11 +69,11 @@ export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGene
   }
 
   return (
-    <section className="border-t-2 border-foreground pt-2 lg:border-0 lg:pt-0">
+    <section className="pt-2 lg:pt-0">
       <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:gap-0">
         <h2
           className={cn(
-            'font-display truncate text-base font-bold lg:text-[2rem] lg:leading-tight lg:whitespace-normal lg:font-extrabold',
+            'font-display truncate text-base font-bold lg:text-[2rem] lg:leading-tight lg:whitespace-normal lg:font-bold',
             tooLong && 'max-lg:sr-only'
           )}
         >

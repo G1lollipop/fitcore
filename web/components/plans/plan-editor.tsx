@@ -129,7 +129,7 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
     <Sheet open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-lg">
         <SheetHeader className="border-b border-border px-5 py-4">
-          <SheetTitle className="font-display text-2xl leading-tight font-extrabold">
+          <SheetTitle className="font-display text-2xl leading-tight font-bold">
             {t.plans.editor.title}
           </SheetTitle>
           <SheetDescription className="text-sm">{t.plans.editor.subtitle}</SheetDescription>

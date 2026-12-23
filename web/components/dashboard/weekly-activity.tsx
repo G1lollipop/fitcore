@@ -16,14 +16,14 @@ interface WeeklyActivityProps {
 
 const kcal = (value: number) => Math.round(value).toLocaleString('en-US')
 
-/** Calories eaten per day this week, today in ink, with the week's totals. */
+/** Calories eaten per day this week, today in full colour, with the week's totals. */
 export function WeeklyActivity({ data, onRetry, retrying, className }: WeeklyActivityProps) {
   const t = useT()
   const text = t.dashboard.weeklyTrend
   if (!data) {
     return onRetry ? (
       <section className={className}>
-        <h2 className="text-lg font-extrabold">{text.title}</h2>
+        <h2 className="text-lg font-bold">{text.title}</h2>
         <LoadFailed message={t.common.loadFailed.week} onRetry={onRetry} retrying={retrying} />
       </section>
     ) : null
@@ -35,7 +35,7 @@ export function WeeklyActivity({ data, onRetry, retrying, className }: WeeklyAct
 
   return (
     <section className={className}>
-      <h2 className="text-lg font-extrabold">{text.title}</h2>
+      <h2 className="text-lg font-bold">{text.title}</h2>
       <p className="text-sm text-muted-foreground">
         {kcal(eaten)} {t.common.kcal} {text.eaten}, {kcal(burned)} {text.burned}
       </p>
@@ -49,9 +49,9 @@ export function WeeklyActivity({ data, onRetry, retrying, className }: WeeklyAct
               day.isToday ? 'font-bold text-foreground' : 'text-muted-foreground'
             )}
           >
-            <span className="flex h-20 items-end border-b border-border">
+            <span className="flex h-20 items-end ">
               <span
-                className={cn('w-full', day.isToday ? 'bg-foreground' : 'bg-chart-3')}
+                className={cn('w-full rounded-t-sm', day.isToday ? 'bg-chart-1' : 'bg-chart-2')}
                 style={{
                   height: `${(day.kcalIntake / peak) * 100}%`,
                   minHeight: day.kcalIntake > 0 ? 3 : 0,

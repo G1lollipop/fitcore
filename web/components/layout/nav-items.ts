@@ -1,3 +1,4 @@
+import { CalendarDays, ChartNoAxesColumn, MessageCircle, type LucideIcon } from 'lucide-react'
 import type { Dictionary } from '@/lib/i18n'
 
 type NavKey = keyof Dictionary['nav']
@@ -8,6 +9,8 @@ export interface NavItem {
   id: NavId
   /** Dictionary key (under `nav`) for the label. */
   labelKey: NavKey
+  /** Beside the label in the tab bar, never instead of it. */
+  icon: LucideIcon
 }
 
 /**
@@ -16,7 +19,7 @@ export interface NavItem {
  * `useCoach()`, so choosing it leaves the current view mounted underneath.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { id: 'dashboard', labelKey: 'dashboard' },
-  { id: 'nutrition', labelKey: 'nutrition' },
-  { id: 'coach', labelKey: 'coach' },
+  { id: 'dashboard', labelKey: 'dashboard', icon: CalendarDays },
+  { id: 'nutrition', labelKey: 'nutrition', icon: ChartNoAxesColumn },
+  { id: 'coach', labelKey: 'coach', icon: MessageCircle },
 ]

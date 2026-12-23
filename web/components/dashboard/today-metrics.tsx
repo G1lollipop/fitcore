@@ -38,15 +38,15 @@ export function TodayMetrics({
       {macros.map(({ label, value, goal }) => (
         <div key={label} className="min-w-0">
           <p className="truncate text-xs text-muted-foreground md:text-sm">{label}</p>
-          <p className="text-lg leading-tight font-extrabold whitespace-nowrap text-foreground md:text-xl">
+          <p className="text-lg leading-tight font-bold whitespace-nowrap text-foreground md:text-xl">
             {Math.round(value)}
             <span className="text-xs font-medium text-muted-foreground md:text-sm">
               {goal === null ? ' g' : `/${Math.round(goal)}g`}
             </span>
           </p>
-          <div className="mt-1 h-1 bg-border">
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary">
             <div
-              className="h-full bg-foreground transition-[width] duration-500"
+              className="h-full rounded-full bg-chart-1 transition-[width] duration-500"
               style={{ width: `${goal ? Math.min((value / goal) * 100, 100) : 0}%` }}
             />
           </div>

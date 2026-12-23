@@ -304,7 +304,7 @@ export function DietLogEditDialog({
                       value={fields.calories}
                       onValueChange={(v) => setField('calories', v === '' ? 0 : v)}
                       disabled={saving}
-                      className="h-14 text-2xl font-extrabold md:h-14 md:text-2xl"
+                      className="h-14 text-2xl font-bold md:h-14 md:text-2xl"
                     />
                   </Field>
                   <Field label={t.logForm.edit.protein}>
@@ -339,7 +339,7 @@ export function DietLogEditDialog({
                   <p className="line-clamp-2 text-base leading-snug font-bold wrap-anywhere">
                     {fields.food_name}
                   </p>
-                  <p className="mt-1 text-3xl leading-tight font-extrabold">
+                  <p className="mt-1 text-3xl leading-tight font-bold">
                     <span className={cn(marked && 'rounded-xs bg-mark px-1 text-mark-foreground')}>
                       {Math.round(fields.calories).toLocaleString('en-US')}
                       {marked && <span className="sr-only"> ({t.dashboard.overview.estimated})</span>}

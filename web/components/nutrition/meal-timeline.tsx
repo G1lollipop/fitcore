@@ -63,7 +63,7 @@ export function MealTimeline({
           return (
             <section key={slot}>
               <header className="flex items-baseline justify-between gap-3 pb-1.5">
-                <h4 className="text-base font-extrabold text-foreground">{t.nutrition.meals[slot]}</h4>
+                <h4 className="text-base font-bold text-foreground">{t.nutrition.meals[slot]}</h4>
                 <p className="text-[13px] text-muted-foreground">
                   {t.nutrition.macroLine(
                     Math.round(totals.protein),

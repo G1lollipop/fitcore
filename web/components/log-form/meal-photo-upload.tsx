@@ -503,7 +503,7 @@ export function MealPhotoUpload({ onSaved }: Props) {
                     value={edited.calories}
                     onValueChange={(v) => setField('calories', v === '' ? 0 : v)}
                     disabled={saving}
-                    className="h-14 text-2xl font-extrabold md:h-14 md:text-2xl"
+                    className="h-14 text-2xl font-bold md:h-14 md:text-2xl"
                   />
                 </Field>
                 <Field label={t.logForm.photo.protein}>

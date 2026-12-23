@@ -319,7 +319,7 @@ export function HomeLogBar({
           e.preventDefault()
           submitText()
         }}
-        className="flex h-14 items-center gap-0.5 rounded-2xl border-2 border-foreground bg-card pr-1.5 pl-3.5 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/25"
+        className="flex h-14 items-center gap-0.5 rounded-2xl border-[1.5px] border-input bg-card pr-1.5 pl-3.5 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/60"
       >
         <input
           ref={inputRef}

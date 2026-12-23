@@ -227,7 +227,7 @@ export function HomePlanSection({
           message={t.common.loadFailed.plan}
           onRetry={onRetry}
           retrying={retrying}
-          className="border-t-2 border-foreground py-2 lg:border-0 lg:py-0"
+          className="py-2 lg:py-0"
         />
       )
     }

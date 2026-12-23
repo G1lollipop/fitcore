@@ -75,7 +75,7 @@ function SheetContent({
         {children}
         <SheetPrimitive.Close
           className={cn(
-            'focus-visible:ring-ring text-muted-foreground hover:bg-secondary hover:text-foreground absolute flex size-10 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2 disabled:pointer-events-none right-[calc(0.5rem+env(safe-area-inset-right))] z-10',
+            'focus-visible:ring-ring text-muted-foreground hover:bg-secondary hover:text-foreground absolute flex size-11 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2 disabled:pointer-events-none right-[calc(0.5rem+env(safe-area-inset-right))] z-10',
             side === 'bottom' ? 'top-3' : 'top-[calc(0.75rem+env(safe-area-inset-top))]',
           )}
         >

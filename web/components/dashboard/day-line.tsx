@@ -91,7 +91,7 @@ function useMovingEntries(entries: DayLineEntry[], moves: boolean) {
 
 /**
  * The day's calories as a line that steps up at each meal, under a dotted goal.
- * The vertical gap at "now" is what is left, or in red, what is over.
+ * The vertical gap at "now" is what is left or over; the line is darker past the goal.
  *
  * The SVG stretches to its box; everything that must not stretch (dots, text)
  * is HTML placed at the same percentages.
@@ -149,7 +149,7 @@ export function DayLine({ entries, goal, closed = false, moves = false, classNam
             fill="none"
             strokeWidth="3"
             strokeLinejoin="round"
-            className="stroke-foreground"
+            className="stroke-chart-1"
             vectorEffect="non-scaling-stroke"
           />
           {over && (
@@ -159,7 +159,7 @@ export function DayLine({ entries, goal, closed = false, moves = false, classNam
               strokeWidth="3"
               strokeLinejoin="round"
               clipPath={`url(#${clipId})`}
-              className="stroke-destructive"
+              className="stroke-foreground"
               vectorEffect="non-scaling-stroke"
             />
           )}
@@ -175,7 +175,7 @@ export function DayLine({ entries, goal, closed = false, moves = false, classNam
               <path
                 d={`M${line.nowX} ${top(line.nowY)}V${top(line.goalY)}`}
                 strokeWidth="1.5"
-                className={over ? 'stroke-destructive' : 'stroke-foreground'}
+                className="stroke-foreground"
                 vectorEffect="non-scaling-stroke"
               />
             </>
@@ -188,7 +188,7 @@ export function DayLine({ entries, goal, closed = false, moves = false, classNam
             style={{ left: `${s.x}%`, bottom: `${s.y}%` }}
             className={cn(
               'absolute size-[9px] -translate-x-1/2 translate-y-1/2 rounded-full',
-              over && s.y > line.goalY ? 'bg-destructive' : 'bg-foreground'
+              over && s.y > line.goalY ? 'bg-foreground' : 'bg-chart-1'
             )}
           />
         ))}
@@ -198,7 +198,7 @@ export function DayLine({ entries, goal, closed = false, moves = false, classNam
           className="absolute text-sm leading-tight whitespace-nowrap md:text-base"
         >
           {goal > 0 && (
-            <span className={cn('block font-bold', over ? 'text-destructive' : 'text-foreground')}>
+            <span className="block font-bold text-foreground">
               {rest}
             </span>
           )}

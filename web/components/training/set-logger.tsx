@@ -86,7 +86,7 @@ function Stepper({
           placeholder={unit}
           style={{ width: `${Math.max(value.length || 3, 1)}ch` }}
           className={cn(
-            'font-display h-15 min-w-0 border-b-2 border-transparent bg-transparent text-center leading-none font-black text-foreground outline-none placeholder:font-bold placeholder:text-muted-foreground focus:border-foreground',
+            'font-display h-15 min-w-0 border-b-2 border-transparent bg-transparent text-center leading-none font-bold text-foreground outline-none placeholder:font-bold placeholder:text-muted-foreground focus:border-foreground',
             '[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
             // `!`: a phone's 16px minimum for fields is a rule of its own.
             value.length > 4 || !value
@@ -146,7 +146,7 @@ function SetForm({
         if (e.target instanceof HTMLInputElement) setOwn(values)
       }}
       data-set-number={setNumber}
-      className="mt-3 rounded-2xl border-2 border-foreground bg-card p-4"
+      className="mt-3 rounded-2xl border-[1.5px] border-input bg-card p-4"
     >
       <p className="text-sm text-muted-foreground">
         {setNumber > targetSets ? `Set ${setNumber}, extra` : `Set ${setNumber} of ${targetSets}`}

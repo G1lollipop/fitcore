@@ -43,7 +43,7 @@ export function TodayHeadline({ override, onTargetsSaved, className, ...day }: T
       </div>
       <h1
         className={cn(
-          'font-display mt-1.5 max-w-[17em] text-[1.9rem] leading-[1.08] font-extrabold text-balance text-foreground',
+          'font-display mt-1.5 max-w-[17em] text-[1.9rem] leading-[1.08] font-bold text-balance text-foreground',
           'short-phone:mt-0.5 short-phone:text-[1.6rem] max-[359px]:text-[1.6rem] md:mt-2 md:text-[2.75rem]'
         )}
       >

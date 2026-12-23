@@ -22,11 +22,11 @@ export function TopBar({ activeNav, onNavChange, userName }: TopBarProps) {
   const coach = useCoach()
 
   return (
-    <header className="sticky top-0 z-30 border-border bg-background pt-[env(safe-area-inset-top)] md:border-b">
+    <header className="sticky top-0 z-30 bg-background pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-(--topbar-h) w-full max-w-6xl items-center gap-10 px-4 md:h-16 md:px-8">
-        <span className="font-display text-xl font-black text-foreground">FitCore</span>
+        <span className="font-display text-xl font-bold text-foreground">FitCore</span>
 
-        <nav aria-label={t.nav.main} className="hidden h-full flex-1 gap-6 md:flex">
+        <nav aria-label={t.nav.main} className="hidden flex-1 gap-1 md:flex">
           {NAV_ITEMS.map(({ id, labelKey }) => {
             const isCoach = id === 'coach'
             const on = isCoach ? coach.isOpen : activeNav === id
@@ -42,9 +42,9 @@ export function TopBar({ activeNav, onNavChange, userName }: TopBarProps) {
                   else coach.open()
                 }}
                 className={cn(
-                  'h-full min-w-11 border-y-[3px] border-transparent text-base font-semibold transition-colors',
+                  'h-11 rounded-lg px-4 text-base font-semibold transition-colors',
                   on
-                    ? 'border-b-foreground text-foreground'
+                    ? 'bg-secondary text-foreground'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
