@@ -10,6 +10,10 @@
 /* Small phones (e.g. 375x667), where Today has to drop detail to stay one screen. */
 @custom-variant short-phone (@media (max-width: 767px) and (max-height: 700px));
 
+/* Low enough that a phone's keyboard is probably open: training mode keeps both fields
+   of the set in sight. */
+@custom-variant low-window (@media (max-height: 559px));
+
 /* A phone held sideways, or a very low window: the log bar has to be in the little that
    is in sight. */
 @custom-variant sideways {
