@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CoachProvider, useCoach } from '@/components/ai-chat/coach-context'
 import { MobileTabBar } from '../mobile-tab-bar'
 import { TopBar } from '../top-bar'
@@ -47,6 +47,20 @@ describe('phone tab bar', () => {
 })
 
 describe('top bar', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it.each([
+    ['closes the coach where it is in the place of the page', false, 'nutrition, coach closed'],
+    ['keeps it open where it stands beside the page', true, 'nutrition, coach open'],
+  ])('choosing Record %s', async (_, matches, after) => {
+    vi.stubGlobal('matchMedia', () => ({ matches }))
+    const user = userEvent.setup({ delay: null })
+    render(<Shell bar="desktop" />)
+    await user.click(tab('Coach'))
+    await user.click(tab('Record'))
+    expect(state()).toBe(after)
+  })
+
   it('shows a plain wordmark and opens the coach beside the current page', async () => {
     const user = userEvent.setup({ delay: null })
     render(<Shell bar="desktop" />)

@@ -45,10 +45,12 @@ interface WorkoutDetailSheetProps {
   log: WorkoutLogItem | null
   onClose: () => void
   onEdit: (log: WorkoutLogItem) => void
+  /** For a workout with sets of its own. */
+  onEditSets: (log: WorkoutLogItem) => void
 }
 
 /** One workout from Record: its numbers, and the sets if it was trained in the app. */
-export function WorkoutDetailSheet({ log, onClose, onEdit }: WorkoutDetailSheetProps) {
+export function WorkoutDetailSheet({ log, onClose, onEdit, onEditSets }: WorkoutDetailSheetProps) {
   const t = useT()
   const gym = useGymUnit()
   const { data, isUnread, isFetching, refetch } = useWorkoutSets(log?.id ?? null)
@@ -113,8 +115,21 @@ export function WorkoutDetailSheet({ log, onClose, onEdit }: WorkoutDetailSheetP
             </SheetBody>
 
             <SheetFooter className="border-t border-border px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-              <Button variant="outline" className="h-12 text-base font-bold md:h-12" onClick={() => onEdit(log)}>
-                {t.trainingHistory.editWorkout}
+              {exercises.length > 0 && (
+                <Button
+                  variant="outline"
+                  className="h-12 text-base font-bold md:h-12"
+                  onClick={() => onEditSets(log)}
+                >
+                  {t.trainingHistory.editSets}
+                </Button>
+              )}
+              <Button
+                variant={exercises.length > 0 ? 'ghost' : 'outline'}
+                className="h-12 text-base font-bold md:h-12"
+                onClick={() => onEdit(log)}
+              >
+                {exercises.length > 0 ? t.trainingHistory.editDetails : t.trainingHistory.editWorkout}
               </Button>
             </SheetFooter>
           </>

@@ -25,6 +25,60 @@
   }
 }
 
+/* The coach. From 73rem it stands beside the page, which gives up `--coach-w` for it:
+   what is left is then a full `md` page. In a smaller window it takes the page's place. */
+@custom-variant beside-coach {
+  @media (min-width: 73rem) {
+    &:where([data-coach-open], [data-coach-open] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant under-coach {
+  @media (max-width: 72.99rem) {
+    &:where([data-coach-open], [data-coach-open] *) {
+      @slot;
+    }
+  }
+}
+
+/* `lg` and `xl` by the room the page has: `--coach-w` more while the coach is beside it.
+   The pages use these, or they would keep two columns where only one fits. */
+@custom-variant wide {
+  @media (min-width: 64rem) {
+    &:where(:not([data-coach-open] *)) {
+      @slot;
+    }
+  }
+  @media (min-width: 89rem) {
+    &:where([data-coach-open] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant max-wide {
+  @media (max-width: 63.99rem) {
+    @slot;
+  }
+  @media (min-width: 64rem) and (max-width: 88.99rem) {
+    &:where([data-coach-open] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant wider {
+  @media (min-width: 80rem) {
+    &:where(:not([data-coach-open] *)) {
+      @slot;
+    }
+  }
+  @media (min-width: 105rem) {
+    &:where([data-coach-open] *) {
+      @slot;
+    }
+  }
+}
+
 /* ──────────────────────────────────────────────────────────────────────────
    "Panel" palette
    ──────────────────────────────────────────────────────────────────────────
@@ -91,6 +145,8 @@
      the tab bar, minus the page padding in components/layout/app-shell.tsx. */
   --topbar-h: 3rem;
   --tabbar-h: 3.5rem;
+  /* The coach beside the page; the variants at the top count on it. */
+  --coach-w: 25rem;
   --page-h: calc(
     100dvh - var(--topbar-h) - var(--tabbar-h) - 1rem - env(safe-area-inset-top) -
       env(safe-area-inset-bottom)

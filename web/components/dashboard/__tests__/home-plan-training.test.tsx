@@ -17,6 +17,7 @@ const { finishTrainingSession } = vi.hoisted(() => ({
 }))
 
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
+vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), editWorkoutSets: vi.fn() }))
 vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn(), getWorkoutHistory: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 vi.mock('@/app/actions/training', () => ({ finishTrainingSession }))

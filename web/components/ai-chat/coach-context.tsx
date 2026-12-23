@@ -10,6 +10,9 @@ import {
   type ReactNode,
 } from 'react'
 
+/** Whether the window has room for the coach beside the page (`beside-coach` in globals.css). */
+export const coachFitsBeside = () => window.matchMedia?.('(min-width: 73rem)').matches ?? true
+
 interface CoachContextValue {
   isOpen: boolean
   open: (prompt?: string) => void

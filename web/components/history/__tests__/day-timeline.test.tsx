@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   createWorkoutLog: vi.fn(),
 }))
 
+vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), editWorkoutSets: vi.fn() }))
 vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: mocks.deleteDietLog, restoreDietLog: vi.fn() }))
 vi.mock('@/app/actions/logWorkout', () => ({
   deleteWorkoutLog: mocks.deleteWorkoutLog,

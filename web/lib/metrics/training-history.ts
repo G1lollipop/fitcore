@@ -122,6 +122,14 @@ export function isBestYet(set: SetValues, before: SetValues[]): boolean {
   )
 }
 
+/**
+ * The sets of a workout with its exercises in order, which the table has no column for: rows
+ * of one save share their time and come as written, and an edit in Record puts them a
+ * millisecond apart (`editWorkoutSets`).
+ */
+export const inSavedOrder = <T extends { logged_at: string }>(rows: T[]): T[] =>
+  [...rows].sort((a, b) => Date.parse(a.logged_at) - Date.parse(b.logged_at))
+
 /** "70kg × 8, 8, 7", with a new part wherever the weight shown changes. */
 export function describeSets(sets: SetValues[], unit: GymUnit): string {
   const parts: { weight: number | null; reps: number[] }[] = []

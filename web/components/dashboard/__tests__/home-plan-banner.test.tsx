@@ -6,6 +6,7 @@ import { en } from '@/lib/i18n/dictionaries/en'
 import { createTrainingSession, logSet, saveTrainingSession } from '@/lib/training/session-state'
 import { HomePlanSection } from '../home-plan-section'
 
+vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), editWorkoutSets: vi.fn() }))
 vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn(async () => []) }))
 vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn(), getWorkoutHistory: vi.fn() }))
 vi.mock('@/app/actions/generatePlan', () => ({
@@ -101,7 +102,7 @@ describe('the in-progress workout banner on Today', () => {
 
   const starts = () =>
     screen.queryAllByRole('button', {
-      name: new RegExp(`${en.dashboard.todayPlan.startLong}|${en.dashboard.todayPlan.againLong}`),
+      name: new RegExp(`${en.dashboard.todayPlan.startLong}|${en.dashboard.todayPlan.editLong}`),
     })
 
   it("is the only control while today's own workout is going on", async () => {

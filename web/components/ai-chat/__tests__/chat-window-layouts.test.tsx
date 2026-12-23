@@ -35,70 +35,52 @@ afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
 })
 
-describe('ChatWindow layouts (C1 regression)', () => {
-  it('mounts separate phone and desktop containers with distinct close labels and complementary role only on desktop', async () => {
+describe('ChatWindow', () => {
+  // Two copies, one for each side of a breakpoint, lost the focus and the place in the
+  // conversation whenever a resize crossed it.
+  it('is one panel at every size', () => {
+    const { container } = render(<ChatWindow {...baseProps()} input="A draft" />)
+    expect(container.children).toHaveLength(1)
+    expect(screen.getByRole('complementary', { name: en.aiChat.coach })).toBe(container.firstChild)
+    expect(screen.getByRole('textbox')).toHaveValue('A draft')
+  })
+
+  it('closes, clears, starts a new conversation and switches to another', async () => {
     const user = userEvent.setup({ delay: null })
     const props = baseProps()
-    const { container } = render(<ChatWindow {...props} />)
-
-    const [phone, desktop] = Array.from(container.children) as [HTMLElement, HTMLElement]
-    expect(phone).toHaveClass('md:hidden')
-    expect(phone).not.toHaveAttribute('role', 'complementary')
-    expect(desktop).toHaveClass('hidden', 'md:flex')
-    expect(desktop).toHaveAttribute('role', 'complementary')
-    expect(desktop).toHaveAttribute('aria-label', en.aiChat.coach)
-
-    await user.click(within(phone).getByRole('button', { name: en.aiChat.closeChat }))
-    await user.click(within(desktop).getByRole('button', { name: en.aiChat.close }))
-    expect(props.onClose).toHaveBeenCalledTimes(2)
-
-    await user.click(within(phone).getByRole('button', { name: en.aiChat.clearSession }))
-    await user.click(within(desktop).getByRole('button', { name: en.aiChat.clearSession }))
-    expect(props.onClearHistory).toHaveBeenCalledTimes(2)
-
-    await user.click(within(phone).getByRole('button', { name: en.aiChat.newSession }))
-    await user.click(within(desktop).getByRole('button', { name: en.aiChat.newSession }))
-    expect(props.onStartNewChat).toHaveBeenCalledTimes(2)
-
-    for (const panel of [phone, desktop]) {
-      await user.click(within(panel).getByRole('button', { name: en.aiChat.switchSession('Session One') }))
-      await user.click(
-        within(screen.getByRole('dialog', { name: en.aiChat.conversations })).getByRole('button', {
-          name: /Session Two/,
-        })
-      )
-    }
-    expect(props.onSwitchConversation).toHaveBeenCalledTimes(2)
-    expect(props.onSwitchConversation).toHaveBeenCalledWith('c2')
+    render(<ChatWindow {...props} />)
+    await user.click(screen.getByRole('button', { name: en.aiChat.closeChat }))
+    expect(props.onClose).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: en.aiChat.clearSession }))
+    expect(props.onClearHistory).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: en.aiChat.newSession }))
+    expect(props.onStartNewChat).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: en.aiChat.switchSession('Session One') }))
+    await user.click(
+      within(screen.getByRole('dialog', { name: en.aiChat.conversations })).getByRole('button', {
+        name: /Session Two/,
+      })
+    )
+    expect(props.onSwitchConversation).toHaveBeenCalledExactlyOnceWith('c2')
   })
 
   it('shows history spinner and header loading label when conversation id is empty', () => {
-    const { container } = render(
-      <ChatWindow {...baseProps()} conversationId="" isLoadingHistory />
-    )
-    const [phone, desktop] = Array.from(container.children) as [HTMLElement, HTMLElement]
-
-    expect(within(phone).getByText('Loading...')).toBeInTheDocument()
-    expect(within(desktop).getByText('Loading...')).toBeInTheDocument()
-    expect(within(phone).getByText(en.aiChat.loading)).toBeInTheDocument()
-    expect(within(desktop).getByText(en.aiChat.loading)).toBeInTheDocument()
+    render(<ChatWindow {...baseProps()} conversationId="" isLoadingHistory />)
+    expect(screen.getByText('Loading...')).toBeInTheDocument()
+    expect(screen.getByText(en.aiChat.loading)).toBeInTheDocument()
   })
 
   it('renders starters when there are no user messages and hides them while typing or after a user message', () => {
-    const firstStarter = en.aiChat.suggested[0]!
-    const { container, rerender } = render(<ChatWindow {...baseProps()} />)
-    const [phone, desktop] = Array.from(container.children) as [HTMLElement, HTMLElement]
-
-    expect(within(phone).getByRole('button', { name: firstStarter })).toBeInTheDocument()
-    expect(within(desktop).getByRole('button', { name: firstStarter })).toBeInTheDocument()
+    const starter = () => screen.queryByRole('button', { name: en.aiChat.suggested[0]! })
+    const { rerender } = render(<ChatWindow {...baseProps()} />)
+    expect(starter()).toBeInTheDocument()
 
     rerender(<ChatWindow {...baseProps()} isTyping />)
-    expect(within(phone).queryByRole('button', { name: firstStarter })).not.toBeInTheDocument()
-    expect(within(desktop).queryByRole('button', { name: firstStarter })).not.toBeInTheDocument()
+    expect(starter()).not.toBeInTheDocument()
 
     const userMsg: Message = { id: 'u1', role: 'user', content: 'Hi', timestamp: '10:00' }
     rerender(<ChatWindow {...baseProps()} messages={[userMsg]} />)
-    expect(within(phone).queryByRole('button', { name: firstStarter })).not.toBeInTheDocument()
+    expect(starter()).not.toBeInTheDocument()
   })
 
   it('preserves streaming text, citations, tool states, keyboard Enter send, and Escape close', async () => {
@@ -122,18 +104,16 @@ describe('ChatWindow layouts (C1 regression)', () => {
     ]
 
     const { container } = render(<ChatWindow {...props} messages={messages} input="Tell me more" />)
-    const [, desktop] = Array.from(container.children) as [HTMLElement, HTMLElement]
-
-    expect(within(desktop).getByText(/Aim for 1\.6-2\.2 g\/kg\./)).toBeInTheDocument()
-    expect(within(desktop).getByText(en.aiChat.modeLabel.hybrid!)).toBeInTheDocument()
+    expect(screen.getByText(/Aim for 1\.6-2\.2 g\/kg\./)).toBeInTheDocument()
+    expect(screen.getByText(en.aiChat.modeLabel.hybrid!)).toBeInTheDocument()
     // The names of the coach's tools mean nothing to the user.
     expect(container.innerHTML).not.toContain('get_user_stats')
-    expect(within(desktop).getByText(/ISSN Position Stand/)).toBeInTheDocument()
+    expect(screen.getByText(/ISSN Position Stand/)).toBeInTheDocument()
     // Nor does the file name a work is stored under.
-    expect(within(desktop).getByText('Protein and exercise')).toBeInTheDocument()
-    expect(container.innerHTML).not.toContain('auto_issn_protein')
+    expect(screen.getByRole('link', { name: /^Protein and exercise/ })).toBeInTheDocument()
+    expect(container.textContent).not.toContain('auto_issn_protein')
 
-    const input = within(desktop).getByRole('textbox')
+    const input = screen.getByRole('textbox')
     await user.click(input)
     await user.keyboard('{Shift>}{Enter}{/Shift}')
     expect(props.onSend).not.toHaveBeenCalled()
@@ -148,9 +128,9 @@ describe('ChatWindow layouts (C1 regression)', () => {
   it('closes only the conversation list on Escape, not the coach under it', async () => {
     const user = userEvent.setup({ delay: null })
     const props = baseProps()
-    const { container } = render(<ChatWindow {...props} />)
+    render(<ChatWindow {...props} />)
     await user.click(
-      within(container.children[0] as HTMLElement).getByRole('button', {
+      screen.getByRole('button', {
         name: en.aiChat.switchSession('Session One'),
       })
     )

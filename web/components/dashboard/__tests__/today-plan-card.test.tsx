@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getWorkoutToEdit } from '@/app/actions/editWorkoutSets'
 import { getExerciseHistory } from '@/app/actions/training-history'
 import { getWorkoutHistory } from '@/app/actions/history'
 import type { CurrentPlan, TodayWorkoutInfo, WorkoutLogItem } from '@/app/actions/types'
@@ -10,6 +11,7 @@ import type { PlanDay } from '@/lib/plans/types'
 import { workoutsRangeKey } from '@/lib/queries/history'
 import { HomePlanSection } from '../home-plan-section'
 
+vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), editWorkoutSets: vi.fn() }))
 vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn() }))
 vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn(), getWorkoutHistory: vi.fn() }))
 vi.mock('@/app/actions/generatePlan', () => ({
@@ -143,7 +145,20 @@ describe('training on Today', () => {
     expect(block.getByText('Next: Pull, Saturday')).toBeInTheDocument()
     expect(block.getByText('Barbell row')).toBeInTheDocument()
     expect(block.queryByText('Bench press')).not.toBeInTheDocument()
-    expect(block.getByRole('button', { name: /again/i })).toBeInTheDocument()
+    expect(block.queryByRole('button', { name: /again|start/i })).not.toBeInTheDocument()
+  })
+
+  it('offers to correct the finished workout, and never to train it a second time', async () => {
+    vi.mocked(getWorkoutToEdit).mockResolvedValue({
+      revision: 7,
+      sets: [{ exercise_name: 'Bench press', weight_kg: 70, reps: 8 }],
+    })
+    const block = show(push, { logs: [logged()] })
+    await userEvent.click(block.getByRole('button', { name: /edit workout/i }))
+    const sheet = await screen.findByRole('dialog', { name: 'Edit Push' })
+    expect(await within(sheet).findByRole('spinbutton', { name: 'Bench press, set 1, reps' })).toHaveValue(8)
+    expect(getWorkoutToEdit).toHaveBeenCalledWith('w1')
+    expect(screen.queryByText('training')).not.toBeInTheDocument()
   })
 
   it.each([

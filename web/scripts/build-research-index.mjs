@@ -2,7 +2,7 @@
 //
 //   node scripts/build-research-index.mjs <rag_kb_chunks.jsonl> [out-dir]
 //   node scripts/build-research-index.mjs --download <rag_kb_chunks.jsonl>
-//   node scripts/build-research-index.mjs --titles     (only titles.json, for the works already in the index)
+//   node scripts/build-research-index.mjs --titles     (only titles.json and links.json, for the works already in the index)
 //
 // --download first saves the rows to that file. It only reads from Supabase and needs
 // NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (node --env-file=.env.local ...).
@@ -27,11 +27,28 @@ const writeTitles = (dir, sources) =>
     JSON.stringify(Object.fromEntries(sources.map((s) => [s, credits[s].title])), null, 1) + '\n'
   )
 
+/**
+ * Where each work can be read, for the sources under an answer. Every work with a credit,
+ * not only those in the index: the RAG service finds the others too.
+ */
+const writeLinks = (dir) =>
+  writeFileSync(
+    join(dir, 'links.json'),
+    JSON.stringify(
+      Object.fromEntries(
+        Object.entries(credits).flatMap(([s, { url }]) => (/^https:\/\//.test(url ?? '') ? [[s, url]] : []))
+      ),
+      null,
+      1
+    ) + '\n'
+  )
+
 const args = process.argv.slice(2)
 if (args[0] === '--titles') {
   const dir = join(webDir, 'research-index')
   const { sources } = JSON.parse(gunzipSync(readFileSync(join(dir, 'passages.json.gz'))).toString('utf8'))
   writeTitles(dir, sources)
+  writeLinks(dir)
   process.exit()
 }
 const download = args[0] === '--download' && args.shift()
@@ -107,6 +124,7 @@ const json = JSON.stringify({
 writeFileSync(join(outDir, 'passages.json.gz'), gzipSync(json, { level: 9 }))
 writeFileSync(join(outDir, 'vectors.bin'), vectors)
 writeTitles(outDir, sources)
+writeLinks(outDir)
 
 const line = (s) => {
   const { title, authors, year, url, license, license_url } = credits[s]

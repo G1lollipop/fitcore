@@ -18,6 +18,7 @@ import { PlanGeneratorCard } from '@/components/plans/plan-generator-card'
 import { PlanStarts } from '@/components/plans/plan-starts'
 import { PlanEditor } from '@/components/plans/plan-editor'
 import { PlanDetailSheet } from '@/components/plans/plan-detail-sheet'
+import { WorkoutEditSheet } from '@/components/training/workout-edit-sheet'
 import { TrainingMode } from '@/components/training/training-mode'
 import { loadTrainingSession } from '@/lib/training/session-state'
 import { getTodayDate, toLocalDateStr, weekdayIndex } from '@/lib/utils/date'
@@ -57,6 +58,10 @@ interface HomePlanSectionProps {
   userId?: string
   /** Refresh the dashboard after a finished training session. */
   onLogged?: () => void
+  /** A finished workout was corrected. Without it, nobody knows whether that was stored. */
+  onEdited?: (saved?: WorkoutLogItem) => void
+  /** Open the form for a workout's name, time and calories. */
+  onEditDetails?: (log: WorkoutLogItem) => void
   className?: string
 }
 
@@ -82,6 +87,8 @@ export function HomePlanSection({
   todayWorkoutLogs,
   userId,
   onLogged,
+  onEdited,
+  onEditDetails,
   className,
 }: HomePlanSectionProps) {
   const t = useT()
@@ -91,6 +98,7 @@ export function HomePlanSection({
   // The goal picked to start a plan from; empty for the button beside them.
   const [planAsked, setPlanAsked] = useState<string | null>(null)
   const [cardShown, setCardShown] = useState(false)
+  const [correcting, setCorrecting] = useState<WorkoutLogItem | null>(null)
   const [trainingOpen, setTrainingOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmingPlan, setConfirmingPlan] = useState(false)
@@ -271,6 +279,7 @@ export function HomePlanSection({
           last={lastWorkout}
           onExpand={openWeek}
           onStartTraining={openTraining}
+          onEditDone={setCorrecting}
         />
       )
     }
@@ -357,6 +366,13 @@ export function HomePlanSection({
             confirming={confirmingPlan}
           />
         )}
+        <WorkoutEditSheet
+          log={correcting}
+          onClose={() => setCorrecting(null)}
+          onSaved={(log) => onEdited?.(log)}
+          onUnconfirmed={() => onEdited?.()}
+          onEditDetails={(log) => onEditDetails?.(log)}
+        />
         <PlanEditor open={editorOpen} onOpenChange={setEditorOpen} onCreated={refreshPlan} />
       </div>
 

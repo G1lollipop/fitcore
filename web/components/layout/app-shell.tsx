@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import type { QuickLogResult } from '@/app/actions/quickLog'
-import { CoachProvider } from '@/components/ai-chat/coach-context'
+import { CoachProvider, useCoach } from '@/components/ai-chat/coach-context'
 import { MealPhotoProvider } from '@/components/log-form/meal-photo-context'
 import { QuickLogProvider } from '@/components/log-form/quick-log-provider'
 import { SettingsProvider } from '@/components/settings/settings-context'
@@ -49,22 +49,35 @@ export function AppShell({
         <CoachProvider>
           <MealPhotoProvider>
             <SettingsProvider>
-              <div className="flex min-h-dvh flex-col">
+              <Frame>
                 <TopBar activeNav={activeNav} onNavChange={onNavChange} userName={userName} />
 
                 {/* The phone's 1rem of vertical padding and the tab bar are what
                     `--page-h` in globals.css subtracts; keep the two in step. */}
-                <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 pt-1 pb-[calc(var(--tabbar-h)+0.75rem+env(safe-area-inset-bottom))] md:px-8 md:py-7">
+                <main className="mx-auto w-full under-coach:invisible max-w-6xl min-w-0 flex-1 px-4 pt-1 pb-[calc(var(--tabbar-h)+0.75rem+env(safe-area-inset-bottom))] md:px-8 md:py-7">
                   {children}
                 </main>
 
                 <MobileTabBar activeNav={activeNav} onNavChange={onNavChange} />
                 {overlay}
-              </div>
+              </Frame>
             </SettingsProvider>
           </MealPhotoProvider>
         </CoachProvider>
       </QuickLogProvider>
     </UnitsProvider>
+  )
+}
+
+/** Leaves the room for the coach that is beside the page (see `beside-coach` in globals.css). */
+function Frame({ children }: { children: ReactNode }) {
+  const { isOpen } = useCoach()
+  return (
+    <div
+      data-coach-open={isOpen || undefined}
+      className="flex min-h-dvh flex-col beside-coach:pr-(--coach-w)"
+    >
+      {children}
+    </div>
   )
 }

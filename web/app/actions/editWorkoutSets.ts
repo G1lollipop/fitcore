@@ -1,0 +1,226 @@
+'use server'
+
+import { z } from 'zod'
+import { authedUserId, getUserIdOrNull } from '@/lib/auth/require-user'
+import type { Json } from '@/lib/database.types'
+import { ActionError } from '@/lib/errors'
+import { inSavedOrder } from '@/lib/metrics/training-history'
+import { estimateSession } from '@/lib/metrics/workout-calories'
+import { recomputeDailyStats } from '@/lib/stats/recompute-daily-stats'
+import { readWeightKg } from '@/lib/stats/read-weight'
+import { supabase } from '@/lib/supabaseClient'
+import type { WorkoutLogItem } from './types'
+
+// `workout_set_logs` has no `user_id`, and this client is not held back by row level
+// security: both actions start from the user's own `workout_logs` row.
+
+export interface StoredSet {
+  exercise_name: string
+  weight_kg: number | null
+  reps: number | null
+}
+
+/** A workout's sets as stored now, in order, and the revision an edit of them builds on. */
+export interface WorkoutToEdit {
+  revision: number | null
+  sets: StoredSet[]
+}
+
+/** Read each time the editor opens, so that no old copy is edited. `null`: could not be read. */
+export async function getWorkoutToEdit(workoutLogId: string): Promise<WorkoutToEdit | null> {
+  const userId = await getUserIdOrNull()
+  if (!userId || !z.guid().safeParse(workoutLogId).success) return null
+  const { data, error } = await supabase
+    .from('workout_logs')
+    .select('session_revision, workout_set_logs(exercise_name, set_number, weight_kg, reps, logged_at)')
+    .eq('id', workoutLogId)
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (error) console.error('[getWorkoutToEdit] Query failed:', error.message)
+  if (!data) return null
+  const sets = inSavedOrder(data.workout_set_logs)
+  // The exercises as they come, and the sets of each by their number.
+  const names = [...new Set(sets.map((row) => row.exercise_name))]
+  const rows = names.flatMap((name) =>
+    sets.filter((row) => row.exercise_name === name).sort((x, y) => x.set_number - y.set_number)
+  )
+  return {
+    revision: data.session_revision,
+    sets: rows.map(({ exercise_name, weight_kg, reps }) => ({ exercise_name, weight_kg, reps })),
+  }
+}
+
+const editSchema = z.object({
+  workoutLogId: z.guid(),
+  /** Higher than the one read, and again for every change sent after a lost answer. */
+  revision: z.number().int().min(1).max(2_147_483_647).nullable(),
+  exercises: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(200),
+        sets: z
+          .array(
+            z
+              .object({
+                weightKg: z.number().min(0).max(2000).nullable(),
+                reps: z.number().int().min(0).max(10_000).nullable(),
+              })
+              .refine((set) => set.weightKg !== null || set.reps !== null)
+          )
+          .min(1)
+          .max(200),
+      })
+    )
+    .min(1)
+    .max(100),
+})
+
+export type EditWorkoutSetsInput = z.infer<typeof editSchema>
+
+/**
+ * Replace the sets of a finished workout. It stays the same workout: its id, day, time,
+ * name and duration are kept, and the number of sets follows.
+ *
+ * A workout saved from Training goes through `finish_training_session` once more, in one
+ * transaction. The database refuses a revision that is not newer, so of two edits made at
+ * once one gets `SAVE_CONFLICT`, and a late save from Training cannot undo an edit.
+ *
+ * That function never touches a workout that was edited in Record or was saved before
+ * sessions had a revision. Those rows are written here: all sets in one statement, over the
+ * rows that are there, and then what is left over is removed. Stopped anywhere, it reports
+ * a failure, and the same call again finishes the job without storing anything twice.
+ */
+export async function editWorkoutSets(
+  input: EditWorkoutSetsInput
+): Promise<
+  | {
+      success: true
+      data: Pick<WorkoutLogItem, 'id' | 'sets' | 'calories_burned' | 'session_revision'>
+    }
+  | { success: false; error: string }
+> {
+  const a = await authedUserId()
+  if (!a.ok) return a.result
+  const userId = a.userId
+
+  const parsed = editSchema.safeParse(input)
+  if (!parsed.success) return { success: false, error: ActionError.VALIDATION_FAILED }
+  const { workoutLogId: id, revision, exercises } = parsed.data
+
+  const { data: log, error: readError } = await supabase
+    .from('workout_logs')
+    .select(
+      'date, logged_at, workout_name, sets, duration_minutes, calories_burned, plan_id, session_revision, workout_set_logs(id, logged_at)'
+    )
+    .eq('id', id)
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (readError) {
+    console.error('[editWorkoutSets] Read error:', readError.message)
+    return { success: false, error: ActionError.DB_UPDATE_FAILED }
+  }
+  if (!log) return { success: false, error: ActionError.ORIGINAL_RECORD_GONE }
+
+  const sets = exercises.flatMap((exercise) =>
+    exercise.sets.map((set, i) => ({
+      exercise_name: exercise.name,
+      set_number: i + 1,
+      weight_kg: set.weightKg,
+      reps: set.reps,
+    }))
+  )
+  const calories = await caloriesFor(userId, log, sets.length)
+
+  if (log.session_revision !== null && revision !== null) {
+    const { data: closed, error: closedError } = await supabase
+      .from('training_session_closures')
+      .select('request_id')
+      .eq('request_id', id)
+      .maybeSingle()
+    if (closedError) {
+      console.error('[editWorkoutSets] Read error:', closedError.message)
+      return { success: false, error: ActionError.DB_UPDATE_FAILED }
+    }
+    if (!closed) {
+      const { data, error } = await supabase.rpc('finish_training_session', {
+        p_user_id: userId,
+        p_request_id: id,
+        p_revision: revision,
+        p_date: log.date,
+        // Not changed by a later save, so it only has to be a valid value.
+        p_plan_id: log.plan_id ?? id,
+        p_workout_name: log.workout_name,
+        p_duration_minutes: log.duration_minutes,
+        p_calories_burned: calories,
+        p_sets: sets as unknown as Json,
+      })
+      if (error) {
+        console.error('[editWorkoutSets] atomic save error:', error.message)
+        return { success: false, error: ActionError.DB_UPDATE_FAILED }
+      }
+      const status = (data as { status?: string } | null)?.status
+      if (status !== 'saved' && status !== 'unchanged') {
+        return { success: false, error: ActionError.SAVE_CONFLICT }
+      }
+      return {
+        success: true,
+        data: { id, sets: sets.length, calories_burned: calories, session_revision: revision },
+      }
+    }
+  }
+
+  const stored = log.workout_set_logs
+  const start = Date.parse(log.logged_at)
+  const { error: setsError } = await supabase.from('workout_set_logs').upsert(
+    sets.map((set, i) => ({
+      ...set,
+      id: stored[i]?.id ?? crypto.randomUUID(),
+      workout_log_id: id,
+      // Keeps the order of the exercises, which the table has no column for.
+      logged_at: new Date(start + i).toISOString(),
+    }))
+  )
+  const extra = stored.slice(sets.length).map((row) => row.id)
+  const { error: extraError } =
+    setsError || extra.length === 0
+      ? { error: setsError }
+      : await supabase.from('workout_set_logs').delete().eq('workout_log_id', id).in('id', extra)
+  const { error: logError } = extraError
+    ? { error: extraError }
+    : await supabase
+        .from('workout_logs')
+        .update({ sets: sets.length, calories_burned: calories })
+        .eq('id', id)
+        .eq('user_id', userId)
+  if (logError) {
+    console.error('[editWorkoutSets] Write error:', logError.message)
+    return { success: false, error: ActionError.DB_UPDATE_FAILED }
+  }
+  await recomputeDailyStats(userId, log.date)
+  return {
+    success: true,
+    data: {
+      id,
+      sets: sets.length,
+      calories_burned: calories,
+      session_revision: log.session_revision,
+    },
+  }
+}
+
+/**
+ * The sets limit how much of the time counts as training, so another number of sets can
+ * mean other calories. Calories that are not the app's own estimate were typed: they stay.
+ */
+async function caloriesFor(
+  userId: string,
+  log: { sets: number | null; duration_minutes: number; calories_burned: number },
+  setCount: number
+): Promise<number> {
+  if (log.sets === null || log.sets === setCount) return log.calories_burned
+  const weightKg = await readWeightKg(userId)
+  const estimate = (count: number) =>
+    estimateSession({ elapsedMinutes: log.duration_minutes, setCount: count, weightKg })
+      .caloriesBurned
+  return estimate(log.sets) === log.calories_burned ? estimate(setCount) : log.calories_burned
+}

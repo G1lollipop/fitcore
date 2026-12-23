@@ -148,6 +148,30 @@ export const en = {
     noSets: 'No individual sets were recorded for this workout.',
     setsFailed: 'Could not load the sets.',
     editWorkout: 'Edit workout',
+    editSets: 'Edit sets',
+    editDetails: 'Edit name, time or calories',
+  },
+
+  /** Correcting a workout that was trained in the app. */
+  editWorkout: {
+    title: (name: string) => `Edit ${name}`,
+    hint: 'Changes this workout. Leave the weight empty for bodyweight.',
+    empty: 'A workout needs a set. To remove it, delete it in Record.',
+    newExercise: 'New exercise',
+    exerciseName: 'Exercise name',
+    reps: 'reps',
+    addSet: 'Add a set',
+    addSetAria: (exercise: string) => `Add a set to ${exercise}`,
+    addExercise: 'Add an exercise',
+    weightAria: (exercise: string, set: number, unit: GymUnit) =>
+      `${exercise}, set ${set}, weight in ${unit}`,
+    repsAria: (exercise: string, set: number) => `${exercise}, set ${set}, reps`,
+    removeAria: (exercise: string, set: number) => `Remove set ${set} of ${exercise}`,
+    details: 'Name, time or calories',
+    discard: 'Leave without saving your changes?',
+    needName: 'Give the new exercise a name.',
+    needValues: 'Every set needs reps or a weight.',
+    conflict: 'This workout was changed somewhere else. Close this and open it again.',
   },
 
   restTimer: {
@@ -432,8 +456,8 @@ export const en = {
       startBlocked: 'Finish or discard your open workout first',
       startBlockedShort: 'Finish the open one first',
       continue: 'Continue',
-      again: 'Again',
-      againLong: 'Train again',
+      edit: 'Edit',
+      editLong: 'Edit workout',
     },
     weeklyTrend: {
       title: 'This week',
@@ -961,7 +985,6 @@ export const en = {
     loading: 'Loading conversations…',
     clearSession: 'Clear this conversation',
     closeChat: 'Close chat',
-    close: 'Close',
     confirmClear: 'Clear all messages in this conversation?',
     welcome: 'What do you want to know?',
     thinking: 'Thinking…',
@@ -979,6 +1002,7 @@ export const en = {
     },
     researchUnavailable: 'The research could not be searched, so this answer has no sources.',
     citations: 'Sources',
+    opensInNewTab: '(opens in a new tab)',
     modeLabel: {
       knowledge: 'From research',
       personal: 'From your log',

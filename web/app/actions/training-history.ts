@@ -5,6 +5,7 @@ import { getUserIdOrNull } from '@/lib/auth/require-user'
 import {
   buildExerciseHistory,
   exerciseKey,
+  inSavedOrder,
   type ExerciseHistory,
   type StoredWorkout,
 } from '@/lib/metrics/training-history'
@@ -85,7 +86,7 @@ export async function getWorkoutSets(workoutLogId: string): Promise<WorkoutSet[]
 
   const { data, error } = await supabase
     .from('workout_logs')
-    .select('id, workout_set_logs(exercise_name, set_number, weight_kg, reps)')
+    .select('id, workout_set_logs(exercise_name, set_number, weight_kg, reps, logged_at)')
     .eq('id', workoutLogId)
     .eq('user_id', userId)
     .maybeSingle()
@@ -94,7 +95,10 @@ export async function getWorkoutSets(workoutLogId: string): Promise<WorkoutSet[]
     console.error('[getWorkoutSets] Query failed:', error.message)
     return null
   }
-  return data ? (data.workout_set_logs as WorkoutSet[]) : null
+  if (!data) return null
+  return inSavedOrder(data.workout_set_logs).map(
+    ({ exercise_name, set_number, weight_kg, reps }) => ({ exercise_name, set_number, weight_kg, reps })
+  )
 }
 
 export interface Progress {

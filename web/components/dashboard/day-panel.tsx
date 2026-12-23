@@ -79,7 +79,7 @@ export function DayPanel({
       <div
         className={cn(
           'on-panel flex flex-col gap-3 rounded-t-[1.75rem] bg-panel px-4 pt-4 short-phone:gap-2 short-phone:pt-3',
-          'md:gap-6 md:rounded-[2rem] md:p-8 lg:sticky lg:top-20'
+          'md:gap-6 md:rounded-[2rem] md:p-8 wide:sticky wide:top-20'
         )}
       >
         {today ? (

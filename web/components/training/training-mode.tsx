@@ -373,7 +373,8 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
       transition={{ type: 'spring', damping: 30, stiffness: 300 }}
       // Sound at the end of a rest is only allowed after a tap.
       onClickCapture={primeRestSound}
-      className="fixed inset-0 z-50 flex flex-col bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
+      // `visible`: the page under the coach is not, and this lies above the coach.
+      className="visible fixed inset-0 z-50 flex beside-coach:right-(--coach-w) flex-col bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
     >
       {/* ── Header ── */}
       <div className="shrink-0">
