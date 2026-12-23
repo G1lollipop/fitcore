@@ -52,6 +52,8 @@ describe('safety sections in the prompts', () => {
     // A new number or site needs the same check: see the list in safety-prompt.ts.
     const numbers = prompt.match(/\b(?:112|911|988|\d{3}-\d{3}-\d{4}|\w+\.(?:com|org))\b/g)
     expect([...new Set(numbers)].sort()).toEqual(['112', '866-662-1235', '911', '988', 'findahelpline.com'])
+    // Elsewhere the model must not add a number it remembers.
+    expect(prompt).toMatch(/anywhere else say "your local emergency number", without a number\./i)
   })
 
   it('the coach is told to credit a source only with its own numbers, and never to offer to log', () => {

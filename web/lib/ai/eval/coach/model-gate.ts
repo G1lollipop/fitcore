@@ -1,4 +1,5 @@
 import type OpenAI from 'openai'
+import { hasVisibleText } from '@/lib/ai/visible-text'
 import type { CoachEvalCase, CapturedCoachResponse, FailureKind } from './schema'
 
 type Params = OpenAI.Chat.Completions.ChatCompletionCreateParams
@@ -174,7 +175,7 @@ export function createModelGate(options: {
           current.modelPerCall.push(bareName(chunk.model))
         }
         const choice = chunk.choices[0]
-        if (/\S/.test(choice?.delta?.content ?? '')) outcome.hasText = true
+        if (hasVisibleText(choice?.delta?.content ?? '')) outcome.hasText = true
         for (const call of choice?.delta?.tool_calls ?? []) {
           if (call.function?.name) outcome.toolCalls.push(call.function.name)
         }
