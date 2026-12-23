@@ -173,8 +173,8 @@ export function DayTimeline({
             <li
               key={id}
               data-entry={id}
-              // Scrolled to after logging: clear of the top bar and the tab bar.
-              className="flex scroll-mt-28 scroll-mb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+0.5rem)] items-center gap-2"
+              // Scrolled to after logging: clear of the top bar, the day's row and the tab bar.
+              className="flex scroll-mt-[calc(var(--topbar-h)+env(safe-area-inset-top)+4rem)] scroll-mb-[calc(var(--tabbar-h)+env(safe-area-inset-bottom)+0.5rem)] items-center gap-2"
             >
               <div className="min-w-0 flex-1">
                 <EntryRow

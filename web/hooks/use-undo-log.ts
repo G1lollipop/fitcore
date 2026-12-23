@@ -1,11 +1,16 @@
 'use client'
 
+import { useState } from 'react'
 import { deleteDietLog } from '@/app/actions/logFood'
 import { deleteWorkoutLog } from '@/app/actions/logWorkout'
 import type { DayEntry } from '@/components/dashboard/entry-row'
+import { useToast } from '@/hooks/use-toast'
 import { ActionError } from '@/lib/errors'
+import { useT } from '@/lib/i18n/provider'
 import { useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
+import { getTodayDate } from '@/lib/utils/date'
+import { pendingSave } from '@/lib/utils/pending-saves'
 
 /**
  * Take back everything one sentence or photo became, on the day it is on. True when
@@ -33,4 +38,35 @@ export function useUndoLog() {
     removeLogs(removed)
     return removed.size === entries.length
   }
+}
+
+/** The Undo of a result on Today. `takeBack` answers whether everything is gone. */
+export function useTakeBack(
+  entries: DayEntry[],
+  /** See `onChanged` in the result panel. */
+  onChanged: (patchedDate?: string) => void
+) {
+  const t = useT()
+  const { toast } = useToast()
+  const undoLog = useUndoLog()
+  const [undoing, setUndoing] = useState(false)
+
+  const takeBack = async () => {
+    setUndoing(true)
+    // Or a correction still being saved would find its entry gone.
+    await Promise.all(entries.map((entry) => pendingSave(entry.log.id)))
+    const today = getTodayDate()
+    const gone = await undoLog(entries, today)
+    onChanged(gone ? today : undefined)
+    setUndoing(false)
+    if (!gone) {
+      toast({
+        variant: 'destructive',
+        title: t.dashboard.result.undoFailed,
+        description: t.nutrition.tryLater,
+      })
+    }
+    return gone
+  }
+  return { undoing, takeBack }
 }

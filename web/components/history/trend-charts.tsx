@@ -194,7 +194,8 @@ export function TrendCharts({ week, goals, strength }: TrendChartsProps) {
         unit="min"
         lead
       />
-      <div className="md:order-last">{strength}</div>
+      {/* Nothing at all while it is not read: an empty cell would still take a gap. */}
+      {strength && <div className="md:order-last">{strength}</div>}
       <div className="space-y-6">
         <DayBars
           title={t.nutrition.rings.protein}

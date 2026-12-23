@@ -8,12 +8,17 @@ export interface MealPart extends Nutrition {
   name: string
 }
 
-/** How much of a part was eaten, against what the AI saw. */
-export const PORTIONS = [0.5, 1, 1.5, 2] as const
+/** How much was eaten, against what is written down. */
+export const PORTIONS = [0.25, 0.5, 0.75, 1, 1.5, 2] as const
 /** `0`: the part was removed. */
 export type Portion = 0 | (typeof PORTIONS)[number]
 
+/** More foods than this are not a list anyone checks. */
 const MAX_PARTS = 12
+/** More than this is not an answer about one meal. */
+const MAX_RAW_PARTS = 60
+/** The smallest foods of a table with more than `MAX_PARTS`, as one. */
+const OTHER_DISHES = 'Other small dishes'
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -25,7 +30,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  */
 export function readMealParts(raw: unknown, name: string, total: Nutrition): MealPart[] {
   const whole: MealPart[] = [{ name, ...total }]
-  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_PARTS) return whole
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_RAW_PARTS) return whole
 
   const parts: MealPart[] = []
   for (const item of raw) {
@@ -43,40 +48,86 @@ export function readMealParts(raw: unknown, name: string, total: Nutrition): Mea
     largest[field] += gap
     if (largest[field] < 0) return whole
   }
-  return parts
+  return groupSmallest(parts)
 }
 
-/** `1` is the part exactly as it was. */
-export function scalePart(part: Nutrition, portion: Portion): Nutrition {
-  if (portion === 1) {
+/** Keeps the largest foods, in their order, and adds up the rest as one. */
+function groupSmallest(parts: MealPart[]): MealPart[] {
+  if (parts.length <= MAX_PARTS) return parts
+  const bySize = [...parts].sort((a, b) => b.calories - a.calories)
+  const kept = new Set(bySize.slice(0, MAX_PARTS - 1))
+  const rest = parts.filter((part) => !kept.has(part))
+  return [...parts.filter((part) => kept.has(part)), { name: OTHER_DISHES, ...mealTotal(rest, []) }]
+}
+
+/** `1` is the part exactly as it was. `amount` can be a portion of a portion. */
+export function scalePart(part: Nutrition, amount: number): Nutrition {
+  if (amount === 1) {
     const { calories, protein, carbs, fat } = part
     return { calories, protein, carbs, fat }
   }
   return {
-    calories: Math.round(part.calories * portion),
-    protein: Math.round(part.protein * portion),
-    carbs: Math.round(part.carbs * portion),
-    fat: Math.round(part.fat * portion),
+    calories: Math.round(part.calories * amount),
+    protein: Math.round(part.protein * amount),
+    carbs: Math.round(part.carbs * amount),
+    fat: Math.round(part.fat * amount),
   }
 }
 
-/** The meal's total: the sum of its parts as shown, so the list always adds up. */
-export function mealTotal(parts: readonly MealPart[], portions: readonly Portion[]): Nutrition {
+/**
+ * The meal's total. `whole` is how much of the meal was eaten, on top of the portion of
+ * each part. Calories are the sum of the parts as shown, so the list always adds up;
+ * the macros are not shown for each part, and are rounded once.
+ */
+export function mealTotal(
+  parts: readonly MealPart[],
+  portions: readonly Portion[],
+  whole: Portion = 1
+): Nutrition {
   const total: Nutrition = { calories: 0, protein: 0, carbs: 0, fat: 0 }
   parts.forEach((part, i) => {
-    const scaled = scalePart(part, portions[i] ?? 1)
-    for (const field of NUTRITION_FIELDS) total[field] += scaled[field]
+    const amount = whole * (portions[i] ?? 1)
+    total.calories += scalePart(part, amount).calories
+    total.protein += part.protein * amount
+    total.carbs += part.carbs * amount
+    total.fat += part.fat * amount
   })
-  return total
+  if (whole === 1 && portions.every((portion) => portion === 1)) return total
+  const { calories, protein, carbs, fat } = total
+  return { calories, protein: Math.round(protein), carbs: Math.round(carbs), fat: Math.round(fat) }
 }
 
-/** A meal must not keep the name of a food the user took out of it. */
+/** Words that say how a food was made, or nothing at all, and not which food it is. */
+const COMMON_WORDS = new Set(
+  (
+    'and with of the a an in on or side dish small large other assorted mixed fresh plain ' +
+    'grilled fried boiled soft hard baked roasted steamed scrambled cooked raw sliced chopped ' +
+    'hot cold green red white black brown yellow'
+  ).split(' ')
+)
+
+/** The words that name a food, without their plural. */
+const foodWords = (name: string) =>
+  (name.toLowerCase().match(/\p{L}+/gu) ?? [])
+    .map((word) => (word.length > 3 ? word.replace(/(?<=o|sh|ch|ss|x)es$|(?<!s)s$/, '') : word))
+    .filter((word) => !COMMON_WORDS.has(word))
+
+/**
+ * A meal keeps its name when a food is left out, unless the name says that food. Then
+ * it is called after the largest ones that are left.
+ */
 export function mealName(
   original: string,
   parts: readonly MealPart[],
   portions: readonly Portion[]
 ): string {
-  if (!portions.includes(0)) return original
-  const left = parts.filter((_, i) => portions[i] !== 0).map((part) => part.name)
-  return left.join(', ').slice(0, 200)
+  const named = new Set(foodWords(original))
+  const gone = parts.filter((_, i) => portions[i] === 0)
+  if (!gone.some((part) => foodWords(part.name).some((word) => named.has(word)))) return original
+  const left = parts
+    .filter((_, i) => portions[i] !== 0)
+    .sort((a, b) => b.calories - a.calories)
+    .map((part) => part.name)
+  const more = left.length - 2
+  return (left.slice(0, 2).join(', ') + (more > 0 ? ` and ${more} more` : '')).slice(0, 200)
 }

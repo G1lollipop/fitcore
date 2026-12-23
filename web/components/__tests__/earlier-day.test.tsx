@@ -505,7 +505,7 @@ describe('a sentence about the day before, logged on Today', () => {
 
   it('moves the amount chosen a moment before', async () => {
     const { user, client } = await logOnToday('a burrito and a walk yesterday')
-    await user.click(button(en.amounts.portionAria(2)))
+    await user.click(button(en.amounts.portions[2]!))
     await user.click(button(past.moveAll))
     await screen.findByText(text.movedTo(label(yesterday)))
     await waitFor(() => expect(client.isFetching()).toBe(0))

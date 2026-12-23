@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mealName, mealTotal, readMealParts, type MealPart } from '../meal-parts'
+import { mealName, mealTotal, readMealParts, type MealPart, type Portion } from '../meal-parts'
 
 const chicken: MealPart = { name: 'Chicken', calories: 285, protein: 43, carbs: 1, fat: 11 }
 const rice: MealPart = { name: 'Rice', calories: 235, protein: 5, carbs: 51, fat: 1 }
@@ -31,9 +31,27 @@ describe('readMealParts', () => {
     ['with an absurd value', [chicken, { ...rice, calories: 90_000 }]],
     ['with text for a number', [chicken, { ...rice, carbs: 'some' }]],
     ['not adding up', [chicken]],
-    ['far too many', Array.from({ length: 13 }, () => rice)],
+    ['more than a meal has', Array.from({ length: 61 }, () => ({ ...rice, calories: 0, protein: 0, carbs: 0, fat: 0 }))],
   ])('falls back to the whole meal when the parts are %s', (_, raw) => {
     expect(read(raw)).toEqual(whole)
+  })
+})
+
+describe('a table of more than twelve foods', () => {
+  const foods = Array.from({ length: 15 }, (_, i) => ({
+    name: `Dish ${i + 1}`, calories: 10 * (i + 1), protein: 1, carbs: 2 * (i + 1), fat: 0,
+  }))
+  const sum = { calories: 1200, protein: 15, carbs: 240, fat: 0 }
+
+  it('keeps the eleven largest in their order and adds up the rest, with the same total', () => {
+    const parts = readMealParts(foods, 'Banchan', sum)
+    expect(parts).toHaveLength(12)
+    expect(parts.map((p) => p.name)).toEqual([
+      ...foods.slice(4).map((f) => f.name),
+      'Other small dishes',
+    ])
+    expect(parts.at(-1)).toEqual({ name: 'Other small dishes', calories: 100, protein: 4, carbs: 20, fat: 0 })
+    expect(mealTotal(parts, parts.map(() => 1))).toEqual(sum)
   })
 })
 
@@ -42,7 +60,7 @@ describe('correcting a meal by its parts', () => {
     expect(mealTotal([chicken, rice], [1, 0.5])).toEqual({
       calories: 285 + 118, protein: 43 + 3, carbs: 1 + 26, fat: 11 + 1,
     })
-    expect(mealTotal([chicken, rice], [1.5, 2]).calories).toBe(428 + 470)
+    expect(mealTotal([chicken, rice], [0.75, 2]).calories).toBe(214 + 470)
     expect(mealTotal([chicken, rice], [1, 1])).toEqual(total)
   })
 
@@ -50,5 +68,32 @@ describe('correcting a meal by its parts', () => {
     expect(mealTotal([chicken, rice], [1, 0])).toEqual({ calories: 285, protein: 43, carbs: 1, fat: 11 })
     expect(mealName('Chicken and rice', [chicken, rice], [1, 0])).toBe('Chicken')
     expect(mealName('Chicken and rice', [chicken, rice], [0.5, 2])).toBe('Chicken and rice')
+  })
+
+  it('multiplies the amount of the whole meal with that of each food, and rounds once', () => {
+    // 95 x 0.5 x 0.5 is 23.75; rounding in between would make it 24 of 48.
+    const odd: MealPart = { name: 'Bar', calories: 95, protein: 3, carbs: 5, fat: 1 }
+    expect(mealTotal([odd, odd], [0.5, 1], 0.5)).toEqual({ calories: 24 + 48, protein: 2, carbs: 4, fat: 1 })
+    expect(mealTotal([chicken, rice], [1, 0], 0.25).calories).toBe(71)
+  })
+
+  it('returns stored values untouched at "All of it", also ones with decimals', () => {
+    const stored: MealPart = { name: 'Old', calories: 100.5, protein: 1.2, carbs: 3.4, fat: 5.6 }
+    expect(mealTotal([stored], [1])).toEqual({ calories: 100.5, protein: 1.2, carbs: 3.4, fat: 5.6 })
+  })
+
+  const part = (name: string, calories: number): MealPart => ({ name, calories, protein: 0, carbs: 0, fat: 0 })
+  const without = (original: string, foods: MealPart[], gone: string) =>
+    mealName(original, foods, foods.map((food): Portion => (food.name === gone ? 0 : 1)))
+  const breakfast = [part('Fried egg', 90), part('Bacon', 180), part('Sausage', 220), part('Toast', 110), part('Black pudding', 160)]
+  const ramen = [part('Ramen noodles', 460), part('Chashu pork slices', 120), part('Soft boiled eggs', 70)]
+  it.each([
+    ['Full English breakfast', breakfast, 'Black pudding', 'Full English breakfast'],
+    ['Eggs, bacon and toast', breakfast, 'Fried egg', 'Sausage, Bacon and 2 more'],
+    ['Ramen with pork, egg and green onions', ramen, 'Soft boiled eggs', 'Ramen noodles, Chashu pork slices'],
+    // How it was made does not make it the same food.
+    ['Grilled salmon plate', [part('Grilled salmon', 300), part('Grilled tomatoes', 30)], 'Grilled tomatoes', 'Grilled salmon plate'],
+  ])('still names "%s" rightly with a food left out', (original, foods, gone, name) => {
+    expect(without(original, foods, gone)).toBe(name)
   })
 })

@@ -210,10 +210,19 @@ export const en = {
 
   /** Correcting how much of a food was eaten, and what the camera can read. */
   amounts: {
-    howMuch: 'How much did you have?',
-    portionOf: (name: string) => `Portion of ${name}`,
-    portionAria: (n: number) => `${n} portions`,
-    asWas: '1 portion, as it was',
+    /** In the editor of a meal that is not saved yet. */
+    useNumbers: 'Use these numbers',
+    howMuch: 'How much of it did you eat?',
+    howMuchOf: (name: string) => `How much of ${name} did you eat?`,
+    /** The same words wherever an amount is chosen. 1½ is no longer offered. */
+    portions: {
+      0.25: 'A little',
+      0.5: 'Half',
+      0.75: 'Most',
+      1: 'All of it',
+      1.5: 'One and a half',
+      2: 'Double',
+    } as Record<number, string>,
     /** Before the food's name, for screen readers. */
     change: 'Change how much you had',
     editNumbers: 'Edit name or numbers',
@@ -479,23 +488,37 @@ export const en = {
     },
     /** A saved meal photo, in the same panel as a typed line. */
     photoResult: {
-      fromPhoto: 'From your photo',
       fromLabel: 'Read from the printed label',
       photoAlt: 'Your meal',
       notAbout: 'Not about this meal?',
       notAboutAria: 'Not about this meal? Put the text back in the log bar',
       barNotEmpty: 'The log bar already has text',
       barNotEmptyDesc: 'Log or clear it first, then try again.',
-      parts: 'What the AI saw',
       partHint: (foods: number) => `${foods} foods. Tap one to change how much you had.`,
-      portions: { 0.5: '½', 1: '1', 1.5: '1½', 2: '2' } as Record<number, string>,
-      asInPhoto: '1 portion, as in the photo',
-      remove: 'Remove',
       removeAria: (name: string) => `Remove ${name}`,
       putBack: 'Put back',
       putBackAria: (name: string) => `Put ${name} back`,
       saveFailed: 'Could not save the change',
       saveFailedDesc: 'The entry is back to its last saved values.',
+    },
+    /** One meal on a page of its own: a photo, or three and more typed foods. */
+    mealPage: {
+      typedTitle: 'What you logged',
+      close: 'Close',
+      estimate: 'estimate',
+      unsure: 'We are not sure about this one. Check it before saving.',
+      note: (note: string) => `You wrote “${note}”.`,
+      inMeal: 'In this meal',
+      wrong: 'Something wrong?',
+      /** Beside the button that opens the day and time. */
+      today: (time: string) => `Today, ${time}`,
+      changeTime: 'Change',
+      changeTimeAria: 'Change the day or time',
+      done: 'Done',
+      save: 'Save',
+      discardAsk: 'Discard this meal?',
+      discard: 'Discard',
+      keep: 'Keep it',
     },
   },
 
@@ -735,25 +758,16 @@ export const en = {
       createFailed: 'Could not add entry',
     },
     photo: {
-      aiConfidence: (pct: number) => `AI confidence ${pct}%`,
-      recognizing: 'Recognizing',
-      recognizingDesc: 'AI is analyzing the photo…',
-      recognizeFailed: 'Recognition failed',
+      reading: 'Reading your photo…',
+      recognizeFailed: 'Photo not read',
+      /** The same failure, told on another page. */
+      waitsOnToday: 'The photo waits on Today.',
+      dismiss: 'Remove this photo',
       retry: 'Retry',
-      retryAlt: 'Try the same photo again',
       logged: 'Logged',
       loggedDesc: (name: string, kcal: number) => `${name} · ${kcal} kcal`,
       saveFailed: 'Save failed',
-      processFailed: 'Processing failed',
-      confirmReviewTitle: 'Confirm the result',
-      lowConfDesc: 'AI confidence is low; please review and adjust before saving.',
-      foodName: 'Food name',
-      calories: 'Calories (kcal)',
-      protein: 'Protein (g)',
-      carbs: 'Carbs (g)',
-      fat: 'Fat (g)',
-      cancel: 'Cancel',
-      saveToToday: 'Save to today',
+      processFailed: 'Could not open the photo',
       /** The text in the log bar goes with the photo. */
       note: {
         camera: 'Add meal photo',

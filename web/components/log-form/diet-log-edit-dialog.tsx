@@ -59,6 +59,15 @@ interface DietLogEditDialogProps {
    * may not have been stored: read the day again, or both days of a move.
    */
   onUnconfirmed?: (days?: EntryDays) => void
+  /** The page behind shows the saved values, so only a move is confirmed with a message. */
+  quiet?: boolean
+  /** Opens on the name and numbers instead of on how much was eaten. */
+  startByHand?: boolean
+  /**
+   * The meal is not stored yet: it is handed back with what was typed, and nothing is
+   * saved. Then there is no day, time or Delete.
+   */
+  onDraft?: (next: DietLogItem) => void
   /** Offers Delete in edit mode. The caller deletes, and closes the dialog. */
   onDelete?: (log: DietLogItem) => void
 }
@@ -91,6 +100,9 @@ export function DietLogEditDialog({
   onSuccess,
   onUnconfirmed,
   onDelete,
+  startByHand = false,
+  quiet = false,
+  onDraft,
 }: DietLogEditDialogProps) {
   const t = useT()
   const { toast } = useToast()
@@ -136,7 +148,7 @@ export function DietLogEditDialog({
       setFields(start)
       setOpened(start)
       setPortion(1)
-      setByHand(isCreate)
+      setByHand(isCreate || startByHand || !!onDraft)
       when.start(isCreate ? undefined : log?.logged_at, dateStr)
       setSaving(false)
     }
@@ -210,6 +222,11 @@ export function DietLogEditDialog({
 
     // Edit mode.
     if (!log) return
+    if (onDraft) {
+      onDraft({ ...log, ...fields, food_name: fields.food_name.trim() })
+      onClose()
+      return
+    }
     setSaving(true)
     // What was typed here must land last.
     await pendingSave(log.id)
@@ -252,12 +269,14 @@ export function DietLogEditDialog({
     }
     // The edited row too, so callers show it before the next read returns.
     onSuccess?.(next, days)
-    toast({
-      title: moved
-        ? t.entryTime.movedTo(formatDayLabel(days.to, t.common.locale))
-        : t.logForm.edit.updated,
-      description: `${next.food_name} · ${next.calories} kcal`,
-    })
+    if (!quiet || moved) {
+      toast({
+        title: moved
+          ? t.entryTime.movedTo(formatDayLabel(days.to, t.common.locale))
+          : t.logForm.edit.updated,
+        description: `${next.food_name} · ${next.calories} kcal`,
+      })
+    }
     onClose()
   }
 
@@ -374,14 +393,16 @@ export function DietLogEditDialog({
                 </button>
               </>
             )}
-            <div>
-              <WhenFields when={when} withDay={!isCreate} disabled={saving} />
-              {!when.problem && (
-                <p className="pt-1 text-[13px] text-muted-foreground">
-                  {t.nutrition.countsAs[mealSlotOf(when.loggedAt)]}
-                </p>
-              )}
-            </div>
+            {!onDraft && (
+              <div>
+                <WhenFields when={when} withDay={!isCreate} disabled={saving} />
+                {!when.problem && (
+                  <p className="pt-1 text-[13px] text-muted-foreground">
+                    {t.nutrition.countsAs[mealSlotOf(when.loggedAt)]}
+                  </p>
+                )}
+              </div>
+            )}
             {!isCreate && onDelete && log && (
               <Button
                 type="button"
@@ -403,10 +424,14 @@ export function DietLogEditDialog({
           </Button>
           <Button
             onClick={handleSave}
-            disabled={saving || when.problem !== null || (isCreate && !fields?.food_name.trim())}
+            disabled={saving || when.problem !== null || ((isCreate || !!onDraft) && !fields?.food_name.trim())}
           >
             {saving && <Loader2 className="animate-spin" />}
-            {isCreate ? t.logForm.create.save : t.logForm.edit.save}
+            {isCreate
+              ? t.logForm.create.save
+              : onDraft
+                ? t.amounts.useNumbers
+                : t.logForm.edit.save}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -55,6 +55,11 @@ describe('TrendCharts', () => {
     expect(screen.queryByText('1,900')).not.toBeInTheDocument()
   })
 
+  it('leaves no empty place where the strength lines are not read', () => {
+    const { container } = render(<TrendCharts week={buildWeek(TODAY, {}, {}, 7)} goals={goals} />)
+    expect(container.querySelectorAll('div:empty:not([aria-hidden] *)')).toHaveLength(0)
+  })
+
   it('puts training right after calories, before the macros, with the strength lines under it', () => {
     render(<TrendCharts week={buildWeek(TODAY, {}, {}, 7)} goals={goals} strength={<h3>Lines</h3>} />)
     expect(screen.getAllByRole('heading').map((title) => title.textContent)).toEqual([
