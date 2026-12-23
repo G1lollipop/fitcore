@@ -1,7 +1,7 @@
 /**
  * Pounds, feet and inches: the only place that converts. Everything stored,
- * calculated, compared or sent to the AI is in kg and cm; these are only for
- * showing a value and for reading what was typed.
+ * calculated or compared is in kg and cm; these are only for showing a value (to
+ * the user, or to the coach's model) and for reading what was typed.
  */
 
 export const BODY_UNITS = ['metric', 'imperial'] as const

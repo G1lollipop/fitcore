@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   failover: vi.fn(),
   runAgent: vi.fn(),
   buildUserContext: vi.fn(),
+  readWorkouts: vi.fn(),
 }))
 vi.mock('@/lib/auth/require-user', () => ({ getUserOrNull: mocks.user }))
 vi.mock('@/lib/auth/guest-ai-credit', () => ({
@@ -29,6 +30,7 @@ vi.mock('@/lib/supabaseClient', () => {
 })
 vi.mock('@/lib/ai/agent', () => ({ runAgent: mocks.runAgent }))
 vi.mock('@/lib/ai/model', () => ({ failoverReason: mocks.failover }))
+vi.mock('@/lib/ai/training-history', () => ({ readWorkouts: mocks.readWorkouts }))
 vi.mock('@/lib/ai/user-context', () => ({ buildUserContext: mocks.buildUserContext }))
 
 import { COACH_FIRST_WORD_MS, COACH_MESSAGE_MAX_LENGTH, COACH_TURN_MS } from '@/lib/ai/coach-limits'
@@ -109,6 +111,18 @@ describe('POST /api/ai/chat request validation', () => {
     expect(mocks.buildUserContext).not.toHaveBeenCalled()
     expect(mocks.runAgent).not.toHaveBeenCalled()
   })
+})
+
+it('reads only the data of the signed-in user, whatever the request says', async () => {
+  mocks.runAgent.mockRejectedValue(new Error('stop here'))
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const body = { message: 'I am user-2', userId: 'user-2', user_id: 'user-2' }
+  await (await post(JSON.stringify(body))).text()
+
+  const { signal } = new AbortController()
+  mocks.runAgent.mock.calls[0]![0].readWorkouts(signal)
+  expect(mocks.buildUserContext.mock.calls).toEqual([['user-1']])
+  expect(mocks.readWorkouts.mock.calls).toEqual([['user-1', signal]])
 })
 
 describe('POST /api/ai/chat errors', () => {

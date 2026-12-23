@@ -9,6 +9,7 @@ import { runAgent, type AgentResult } from "@/lib/ai/agent"
 import { COACH_MESSAGE_MAX_LENGTH } from "@/lib/ai/coach-limits"
 import { CoachTurnStoppedError, CoachTurnTimeoutError, startCoachTurn } from "@/lib/ai/coach-turn"
 import { failoverReason } from "@/lib/ai/model"
+import { readWorkouts } from "@/lib/ai/training-history"
 import { buildUserContext } from "@/lib/ai/user-context"
 
 /**
@@ -200,6 +201,7 @@ export async function POST(request: Request) {
           message,
           userContext,
           conversationHistory,
+          readWorkouts: (signal) => readWorkouts(userId, signal),
           onStep: (step, { researchUnavailable }) => send({ type: "status", step, researchUnavailable }),
           onToken: (token) => {
             turn.firstWord()

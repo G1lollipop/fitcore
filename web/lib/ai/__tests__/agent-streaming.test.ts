@@ -13,7 +13,7 @@ vi.mock('@/lib/ai/model', async (importOriginal) => ({
 import { ANSWER_NOW_INSTRUCTION, modelsAfter, runAgent } from '@/lib/ai/agent'
 import { COACH_PLAN_ATTEMPT_MS, COACH_PLAN_MS } from '@/lib/ai/coach-limits'
 import { AttemptTimeoutError, GEMINI_GENERATION_MODELS } from '@/lib/ai/model'
-import type { UserContextPayload } from '@/lib/ai/types'
+import { userContext } from './coach-fixtures'
 
 const [FIRST, SECOND, THIRD, FOURTH] = GEMINI_GENERATION_MODELS
 const rateLimited = () => Object.assign(new Error('429 Too Many Requests'), { status: 429 })
@@ -113,7 +113,8 @@ function ask(signal?: AbortSignal) {
   const tokens: string[] = []
   const result = runAgent({
     message: 'How much protein should I eat?',
-    userContext: {} as UserContextPayload,
+    userContext: userContext(),
+    readWorkouts: async () => [],
     conversationHistory: [],
     onToken: (token) => tokens.push(token),
     signal,
@@ -355,7 +356,8 @@ describe('a coach turn in time', () => {
     const steps: Step[] = []
     const result = runAgent({
       message: 'How much creatine?',
-      userContext: {} as UserContextPayload,
+      userContext: userContext(),
+    readWorkouts: async () => [],
       conversationHistory: [],
       onToken: () => {},
       onStep: (step, state) => steps.push([step, state]),

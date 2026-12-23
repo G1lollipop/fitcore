@@ -6,8 +6,10 @@ vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completi
 vi.mock('@/lib/ai/rag-client', () => ({ chatWithRagRetrieve: mocks.rag }))
 
 import { runAgent } from '@/lib/ai/agent'
-import { RESEARCH_MAX_CHARS } from '@/lib/ai/coach-limits'
-import type { UserContextPart, UserContextPayload } from '@/lib/ai/types'
+import { HISTORY_WAIT_MS, RESEARCH_MAX_CHARS } from '@/lib/ai/coach-limits'
+import type { StoredWorkout } from '@/lib/ai/training-history'
+import type { UserContextPart } from '@/lib/ai/types'
+import { userContext, workout } from './coach-fixtures'
 
 type Message = { role: string; content: string }
 let planTools: string[]
@@ -16,21 +18,9 @@ let toolArguments: string
 /** Answer requests the model meets with another search instead of text. */
 let searchesBeforeAnswer: number
 let answerPrompt: Message[]
+const history = vi.fn<(signal: AbortSignal) => Promise<StoredWorkout[] | null>>()
 
-const context = (failed: UserContextPart[] = []): UserContextPayload => ({
-  failed,
-  profile: { age: 30, gender: 'male', height: 180, weight: 80, activityLevel: 'light' },
-  targets: { calories: 2400, protein: 150, carbs: 300, fat: 70 },
-  today: { calories: 900, protein: 60, carbs: 100, fat: 30, caloriesBurned: 0, workoutDuration: 0 },
-  plan: {},
-  logs: { dietLogs: [], workoutLogs: [] },
-})
-const emptied = (failed: UserContextPart[]): UserContextPayload => ({
-  ...context(failed),
-  profile: {},
-  targets: {},
-  today: {},
-})
+const context = (failed: UserContextPart[] = []) => userContext({ failed })
 const passage = (name: string, text: string, id: string | null = name) => ({
   text,
   citation: { id, title: name, source: `${name}.txt`, snippet: text.slice(0, 180) },
@@ -41,6 +31,7 @@ beforeEach(() => {
   toolArguments = '{"query":"creatine"}'
   searchesBeforeAnswer = 0
   answerPrompt = []
+  history.mockReset().mockResolvedValue([])
   mocks.rag.mockReset()
   vi.spyOn(console, 'error').mockImplementation(() => {})
   mocks.create.mockReset()
@@ -71,8 +62,8 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-const ask = (userContext = context()) =>
-  runAgent({ message: 'Should I take creatine?', userContext, conversationHistory: [], onToken: () => {} })
+const ask = (userContext = context(), readWorkouts = history) =>
+  runAgent({ message: 'Should I take creatine?', userContext, readWorkouts, conversationHistory: [], onToken: () => {} })
 const toolResults = () => answerPrompt.filter((m) => m.role === 'tool').map((m) => m.content)
 
 describe('research given to the model', () => {
@@ -183,37 +174,70 @@ describe('the label of an answer', () => {
 
   it('does not say "from your log" when none of the log could be read', async () => {
     planTools = ['get_user_stats']
-    expect((await ask(emptied(['today', 'meals', 'workouts']))).mode).toBe('direct')
-    expect((await ask(emptied(['meals']))).mode).toBe('personal')
+    expect((await ask(context(['meals', 'workouts']))).mode).toBe('direct')
+    expect((await ask(context(['meals']))).mode).toBe('personal')
   })
 })
 
-describe('data that could not be read', () => {
-  it('is described as unknown, never as zero or not set', async () => {
-    planTools = ['get_user_stats']
-    await ask(emptied(['settings', 'today', 'meals', 'workouts']))
-
-    const [stats] = toolResults()
-    for (const part of ['Profile and daily targets', "Today's totals", 'Food log', 'Workout log']) {
-      expect(stats).toContain(`${part}: could not be read right now`)
-    }
-    expect(stats).not.toMatch(/not set|\b0 \/|: 0/)
-  })
-
-  it('leaves the parts that were read in place', async () => {
-    planTools = ['get_user_stats']
-    await ask(context(['today']))
-    expect(toolResults()[0]).toContain("Today's totals: could not be read")
-    expect(toolResults()[0]).toContain('Daily targets: 2400 kcal')
-
-    await ask(context(['settings']))
-    expect(toolResults()[0]).toContain('Calories: 900 / target unavailable kcal')
-  })
-
-  it('says nothing about failures when every read worked', async () => {
-    planTools = ['get_user_stats']
+describe('training history', () => {
+  it('is read once, only when the model asks, and never for a user the model names', async () => {
     await ask()
-    expect(toolResults()[0]).toContain('Calories: 900 / 2400 kcal')
-    expect(toolResults()[0]).not.toContain('could not be read')
+    expect(history).not.toHaveBeenCalled()
+
+    planTools = ['get_training_history', 'get_training_history']
+    toolArguments = '{"exercise":"Bench","user_id":"someone-else"}'
+    history.mockResolvedValue([workout('2026-12-14', 'Push', [['Bench Press', 70, 8]])])
+    const result = await ask()
+
+    expect(history).toHaveBeenCalledTimes(1)
+    expect(history.mock.calls[0]).toEqual([expect.any(AbortSignal)])
+    expect(toolResults()[0]).toContain('70kg × 8')
+    expect(result.mode).toBe('personal')
   })
+
+  it.each([
+    ['fails', () => Promise.resolve(null)],
+    ['throws', () => Promise.reject(new Error('timeout'))],
+  ])('is unknown when the read %s', async (_label, read) => {
+    planTools = ['get_training_history']
+    history.mockImplementation(read)
+    const result = await ask()
+    expect(toolResults()).toEqual([expect.stringContaining('unknown, not zero and not empty')])
+    expect(result.mode).toBe('direct')
+  })
+
+  it('does not hold up the answer when the database hangs', async () => {
+    const limit = new AbortController()
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal)
+    planTools = ['get_training_history']
+    history.mockImplementation(() => {
+      queueMicrotask(() => limit.abort(new Error('too slow')))
+      return new Promise(() => {})
+    })
+    expect((await ask()).answer).toBe('Answer.')
+    expect(timeout).toHaveBeenCalledWith(HISTORY_WAIT_MS)
+    expect(toolResults()[0]).toContain('could not be read right now')
+  })
+})
+
+it('names the real tools when the model calls one that does not exist', async () => {
+  planTools = ['get_training_log']
+  await ask()
+  expect(toolResults()[0]).toContain('query_knowledge_base, get_user_stats, get_training_history')
+})
+
+it('knows the user in every request, also without a tool call', async () => {
+  await ask()
+  expect(mocks.create).toHaveBeenCalledTimes(2)
+  for (const [params] of mocks.create.mock.calls) {
+    expect(params.messages[0].content).toContain('Goal: lose weight')
+  }
+})
+
+it('says that data could not be read, never zero or not set', async () => {
+  planTools = ['get_user_stats']
+  await ask(context(['settings', 'plan', 'meals', 'workouts']))
+  expect(answerPrompt[0].content).toContain('goal and daily targets: could not be read right now')
+  expect(toolResults()[0].match(/could not be read right now/g)).toHaveLength(5)
+  expect(toolResults()[0]).not.toMatch(/not set|\b0 |none|nothing/)
 })

@@ -1,4 +1,7 @@
 import type { DietLogItem, WorkoutLogItem } from "@/app/actions/types"
+import type { Goal } from "@/lib/metrics/daily-targets"
+import type { PlanStructure } from "@/lib/plans/types"
+import type { UnitChoice } from "@/lib/units"
 
 /** A single chat message (user / assistant). */
 export interface CoachChatMessage {
@@ -54,12 +57,34 @@ export interface Citation {
   score?: number | null
 }
 
-/** A read behind the coach's view of the user. */
-export type UserContextPart = "settings" | "today" | "meals" | "workouts"
+/** A part of the coach's view of the user. */
+export type UserContextPart = "settings" | "plan" | "meals" | "workouts"
 
+/** One day in numbers. `workouts` holds their names. */
+export interface CoachDay {
+  date: string
+  /** Entries logged: 0 means that no food was logged, not that nothing was eaten. */
+  foods: number
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
+  burned: number
+  minutes: number
+  workouts: string[]
+}
+
+/**
+ * What the coach can know about the user besides earlier training. Everything is
+ * in kg and cm; `coach-context.ts` words it in the user's units.
+ */
 export interface UserContextPayload {
-  /** Reads that failed: their values below are unknown, not empty. */
+  /** Parts that could not be read: their values below are unknown, not empty. */
   failed: UserContextPart[]
+  /** The app's calendar day and wall clock (`HH:MM`). */
+  now: { date: string; time: string }
+  units: UnitChoice
+  goal: Goal | null
   profile: {
     age?: number | null
     gender?: string | null
@@ -72,19 +97,15 @@ export interface UserContextPayload {
     protein?: number | null
     carbs?: number | null
     fat?: number | null
+    /** Typed by hand. Not known for targets from before the app kept this. */
+    custom: boolean
   }
-  today: {
-    calories?: number | null
-    protein?: number | null
-    carbs?: number | null
-    fat?: number | null
-    caloriesBurned?: number | null
-    workoutDuration?: number | null
-  }
-  plan: {
-    currentWorkoutPlan?: string | null
-    currentPlanId?: string | null
-  }
+  /** The active plan; `null` when there is none. */
+  plan: { name: string; structure: PlanStructure } | null
+  /** Added up from today's entries. */
+  today: CoachDay
+  /** The six days before today, newest first, also those without entries. */
+  earlierDays: CoachDay[]
   logs: {
     dietLogs: DietLogItem[]
     workoutLogs: WorkoutLogItem[]

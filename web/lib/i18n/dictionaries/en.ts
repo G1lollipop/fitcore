@@ -890,8 +890,13 @@ export const en = {
       notHelpful: 'Not helpful',
       thanks: 'Thanks for the feedback',
     },
-    /** Questions the coach answers from the user's own numbers. */
-    suggested: ['Am I getting enough protein?', 'How many calories should I eat?'],
+    /** Questions the coach answers from the user's own numbers. Today shows the first two. */
+    suggested: [
+      'How did my last 7 days go?',
+      'Are my lifts going up?',
+      'Am I getting enough protein?',
+      'How many calories should I eat?',
+    ],
     home: {
       title: 'Ask the coach',
     },

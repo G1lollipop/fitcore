@@ -12,70 +12,18 @@ import {
   COACH_FIRST_WORD_MS,
   COACH_PLAN_ATTEMPT_MS,
   COACH_PLAN_MS,
+  HISTORY_WAIT_MS,
   RESEARCH_MAX_CHARS,
 } from "@/lib/ai/coach-limits"
+import { AGENT_TOOLS } from "@/lib/ai/agent-tools"
+import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
+import type { StoredWorkout } from "@/lib/ai/training-history"
 import type { Citation, CoachStep, AgentMode, UserContextPayload, CoachChatMessage } from "@/lib/ai/types"
 import { chatWithRagRetrieve, type RagPassage } from "@/lib/ai/rag-client"
 
-const UNREADABLE = "could not be read right now (unknown, not zero and not empty)"
-
-function formatUserContext(ctx: UserContextPayload): string {
-  const { profile, targets, today, logs } = ctx
-  const failed = new Set(ctx.failed)
-  const lines: string[] = ["[User profile]"]
-
-  if (failed.has("settings")) {
-    lines.push(`Profile and daily targets: ${UNREADABLE}`)
-  } else {
-    if (profile.age) lines.push(`Age: ${profile.age}`)
-    if (profile.gender) lines.push(`Gender: ${profile.gender === "male" ? "male" : "female"}`)
-    if (profile.height) lines.push(`Height: ${profile.height} cm`)
-    if (profile.weight) lines.push(`Weight: ${profile.weight} kg`)
-  }
-
-  const target = (value: number | null | undefined) =>
-    failed.has("settings") ? "target unavailable" : (value ?? "not set")
-  lines.push(`\n[Today's nutrition progress]`)
-  if (failed.has("today")) {
-    lines.push(`Today's totals: ${UNREADABLE}`)
-    if (!failed.has("settings")) {
-      lines.push(
-        `Daily targets: ${target(targets.calories)} kcal, protein ${target(targets.protein)} g, ` +
-          `carbs ${target(targets.carbs)} g, fat ${target(targets.fat)} g`
-      )
-    }
-  } else {
-    lines.push(`Calories: ${today.calories ?? 0} / ${target(targets.calories)} kcal`)
-    lines.push(`Protein: ${today.protein ?? 0} / ${target(targets.protein)} g`)
-    lines.push(`Carbs: ${today.carbs ?? 0} / ${target(targets.carbs)} g`)
-    lines.push(`Fat: ${today.fat ?? 0} / ${target(targets.fat)} g`)
-    lines.push(`Calories burned: ${today.caloriesBurned ?? 0} kcal / Workout duration: ${today.workoutDuration ?? 0} min`)
-  }
-
-  if (failed.has("meals")) {
-    lines.push(`\n[Today's food log]\nFood log: ${UNREADABLE}`)
-  } else if (logs.dietLogs.length > 0) {
-    lines.push(`\n[Today's food log (last 5)]`)
-    logs.dietLogs.slice(-5).forEach((log) => {
-      lines.push(`- ${log.food_name || "food"}: ${log.calories || 0} kcal`)
-    })
-  }
-
-  if (failed.has("workouts")) {
-    lines.push(`\n[Today's workout log]\nWorkout log: ${UNREADABLE}`)
-  } else if (logs.workoutLogs.length > 0) {
-    lines.push(`\n[Today's workout log (last 5)]`)
-    logs.workoutLogs.slice(-5).forEach((log) => {
-      lines.push(`- ${log.workout_name || "workout"}: ${log.duration_minutes || 0} min`)
-    })
-  }
-
-  return lines.join("\n")
-}
-
-/** Whether any of today's log could be read: without it, no answer is "from your log". */
+/** Whether any of the log could be read: without it, no answer is "from your log". */
 const hasReadableLog = (ctx: UserContextPayload) =>
-  (["today", "meals", "workouts"] as const).some((part) => !ctx.failed.includes(part))
+  (["meals", "workouts"] as const).some((part) => !ctx.failed.includes(part))
 
 export interface AgentResult {
   answer: string
@@ -175,6 +123,12 @@ export async function runAgent(params: {
   message: string
   userContext: UserContextPayload
   conversationHistory: CoachChatMessage[]
+  /**
+   * Reads this user's finished workouts, newest first; called at most once a turn,
+   * and only when the model asks. The model never says whose they are. `null` or a
+   * rejection: could not be read.
+   */
+  readWorkouts: (signal: AbortSignal) => Promise<StoredWorkout[] | null>
   onToken: (token: string) => void
   /** Told what starts now, so the user can see it while there is no text yet. */
   onStep?: (step: CoachStep, state: { researchUnavailable: boolean }) => void
@@ -183,7 +137,7 @@ export async function runAgent(params: {
   /** When the first word is due (epoch ms). Every step before it shares this time. */
   firstWordBy?: number
 }): Promise<AgentResult> {
-  const { message, userContext, conversationHistory, onToken, onStep, signal } = params
+  const { message, userContext, conversationHistory, readWorkouts, onToken, onStep, signal } = params
   const firstWordBy = params.firstWordBy ?? Date.now() + COACH_FIRST_WORD_MS
 
   const planStart = Date.now()
@@ -191,6 +145,7 @@ export async function runAgent(params: {
   const { messages, planChoice, parsed } = await createAgentPlan({
     message,
     conversationHistory,
+    userBrief: formatUserBrief(userContext),
     signal,
     limits: {
       attemptTimeoutMs: COACH_PLAN_ATTEMPT_MS,
@@ -209,6 +164,23 @@ export async function runAgent(params: {
   const researchUnavailable = () => searchFailed && citations.length === 0
   /** Passages already given to the model, with the number each was given under. */
   const given = new Map<string, number>()
+
+  let historyRead: Promise<StoredWorkout[] | null> | undefined
+  /** `null`: unknown. Never later than its limit, whatever the read does. */
+  const earlierWorkouts = () =>
+    (historyRead ??= new Promise((resolve, reject) => {
+      const limit = AbortSignal.timeout(HISTORY_WAIT_MS)
+      const either = signal ? AbortSignal.any([signal, limit]) : limit
+      const giveUp = () => reject(either.reason)
+      if (either.aborted) giveUp()
+      either.addEventListener("abort", giveUp, { once: true })
+      readWorkouts(either).then(resolve, reject)
+    }).catch((err): null => {
+      if (signal?.aborted) throw cancellationError(signal)
+      console.error("[Agent] get_training_history failed:", err)
+      return null
+    }) as Promise<StoredWorkout[] | null>)
+  let usedHistory = false
 
   /**
    * The passages as the model reads them, each labelled with its source's number
@@ -285,10 +257,19 @@ export async function runAgent(params: {
           }
 
         } else if (toolName === "get_user_stats") {
-          content = formatUserContext(userContext)
+          content = formatUserStats(userContext)
+
+        } else if (toolName === "get_training_history") {
+          const workouts = await earlierWorkouts()
+          if (workouts) usedHistory = true
+          const exercise = typeof args.exercise === "string" ? args.exercise : ""
+          content = formatTrainingHistory(workouts, exercise, userContext)
 
         } else {
-          content = `Unknown tool: ${toolName}`
+          const names = (AGENT_TOOLS ?? []).flatMap((tool) => ("function" in tool ? tool.function.name : []))
+          content =
+            `There is no such tool. The only tools are ${names.join(", ")}. ` +
+            "Use one of them, or answer with what you have and say what you could not look up."
         }
 
         return { role: "tool", tool_call_id: toolCall.id, content }
@@ -370,7 +351,7 @@ export async function runAgent(params: {
 
   // The label says what the answer rests on, not which tools were tried.
   const hasKnowledge = citations.length > 0
-  const hasPersonal = toolsUsed.includes("get_user_stats") && hasReadableLog(userContext)
+  const hasPersonal = usedHistory || (toolsUsed.includes("get_user_stats") && hasReadableLog(userContext))
   const mode: AgentMode =
     hasKnowledge && hasPersonal ? "hybrid" : hasKnowledge ? "knowledge" : hasPersonal ? "personal" : "direct"
 

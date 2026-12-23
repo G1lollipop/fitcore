@@ -31,6 +31,10 @@ export const COACH_ANSWER_ATTEMPT_MS = 10_000
  * than this would delay the answer without making the search succeed.
  */
 export const RESEARCH_WAIT_MS = 8_000
+/** Reading earlier training, when the model asks for it. An indexed read of the user's own rows. */
+export const HISTORY_WAIT_MS = 4_000
+/** The most workouts that read brings back (the API's own limit per request). */
+export const HISTORY_MAX_WORKOUTS = 1000
 /**
  * The page gives up when nothing has arrived for this long, not even progress.
  * Longer than the server's own limit, so it only ends a dead connection.

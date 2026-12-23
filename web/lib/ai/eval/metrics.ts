@@ -39,6 +39,7 @@ const KNOWLEDGE_TOOLS = ["query_knowledge_base"]
 const ALL_TOOLS = [
   "query_knowledge_base",
   "get_user_stats",
+  "get_training_history",
 ] as const
 
 export function normalizeToolSet(tools: string[]): string[] {
