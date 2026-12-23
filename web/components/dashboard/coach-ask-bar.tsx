@@ -2,14 +2,11 @@
 
 import { ArrowRight } from 'lucide-react'
 import { useCoach } from '@/components/ai-chat/coach-context'
-import { KNOWLEDGE_TOPICS } from '@/components/knowledge/starters'
 import { useT } from '@/lib/i18n/provider'
 
 interface CoachAskBarProps {
   className?: string
 }
-
-const STARTERS = KNOWLEDGE_TOPICS.slice(0, 2).map((topic) => topic.questions[0])
 
 /** Ways into the coach from Today on wider screens; phones have the Coach tab. */
 export function CoachAskBar({ className }: CoachAskBarProps) {
@@ -26,7 +23,7 @@ export function CoachAskBar({ className }: CoachAskBarProps) {
         {t.aiChat.home.title}
         <ArrowRight size={18} aria-hidden />
       </button>
-      {STARTERS.map((question) => (
+      {t.aiChat.suggested.slice(0, 2).map((question) => (
         <button
           key={question}
           type="button"

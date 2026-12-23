@@ -12,11 +12,12 @@ vi.mock('@/lib/ai/model', async (importOriginal) => ({
 
 import { modelsAfter, runAgent } from '@/lib/ai/agent'
 import { ANSWER_NOW_INSTRUCTION, buildAgentSystemPrompt } from '@/lib/ai/agent-tools'
+import { formatUserBrief } from '@/lib/ai/coach-context'
 import { READ_ONLY_REPLY } from '@/lib/ai/coach-guard'
 import { COACH_PLAN_ATTEMPT_MS, COACH_PLAN_MS } from '@/lib/ai/coach-limits'
 import { AttemptTimeoutError, GEMINI_GENERATION_MODELS } from '@/lib/ai/model'
 import { COACH_SAFETY_RULES } from '@/lib/ai/safety-prompt'
-import type { UserContextPayload } from '@/lib/ai/types'
+import { userContext } from './coach-fixtures'
 
 const [FIRST, SECOND, THIRD, FOURTH] = GEMINI_GENERATION_MODELS
 const rateLimited = () => Object.assign(new Error('429 Too Many Requests'), { status: 429 })
@@ -36,8 +37,6 @@ const answerPrompts: unknown[][] = []
 let planRateLimited: string[]
 /** When set, the planner asks for a knowledge-base search with this query. */
 let planSearch: string | null
-/** When set, the planner calls this tool without arguments. */
-let planTool: string | null
 const asked: Array<{ model: string; kind: 'plan' | 'stream' }> = []
 const signals: Array<AbortSignal | undefined> = []
 const generationRequests: Array<{
@@ -57,7 +56,6 @@ beforeEach(() => {
   ])
   planRateLimited = []
   planSearch = null
-  planTool = null
   asked.length = 0
   signals.length = 0
   generationRequests.length = 0
@@ -74,9 +72,8 @@ beforeEach(() => {
     signals.push(options?.signal)
     if (!params.stream) {
       if (planRateLimited.includes(params.model)) throw rateLimited()
-      if (planSearch || planTool) {
-        const call = planTool ? { name: planTool, arguments: '{}' } : { name: 'query_knowledge_base', arguments: JSON.stringify({ query: planSearch }) }
-        const tool_calls = [{ id: 'plan-1', type: 'function', function: call }]
+      if (planSearch) {
+        const tool_calls = [{ id: 'plan-1', type: 'function', function: { name: 'query_knowledge_base', arguments: JSON.stringify({ query: planSearch }) } }]
         return { model: params.model, choices: [{ index: 0, finish_reason: 'tool_calls', message: { role: 'assistant', content: null, tool_calls } }] }
       }
       // The planner answers directly: no tools to run.
@@ -114,11 +111,12 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function ask(signal?: AbortSignal, message = 'How much protein should I eat?', userContext = {} as UserContextPayload) {
+function ask(signal?: AbortSignal, message = 'How much protein should I eat?') {
   const tokens: string[] = []
   const result = runAgent({
     message,
-    userContext,
+    userContext: userContext(),
+    readWorkouts: async () => [],
     conversationHistory: [],
     onToken: (token) => tokens.push(token),
     signal,
@@ -128,11 +126,11 @@ function ask(signal?: AbortSignal, message = 'How much protein should I eat?', u
 
 describe('coach answer streaming', () => {
   it('streams the answer from the first model when it is available', async () => {
-    streams = { [FIRST]: ['About ', '120 g ', 'a day.'] }
+    streams = { [FIRST]: ['About 120 g a day.'] }
     const { tokens, result } = ask()
 
     expect((await result).answer).toBe('About 120 g a day.')
-    expect(tokens).toEqual(['About ', '120 g ', 'a day.'])
+    expect(tokens).toEqual(['About 120 g a day.'])
     expect(asked).toEqual([
       { model: FIRST, kind: 'plan' },
       { model: FIRST, kind: 'stream' },
@@ -166,7 +164,7 @@ describe('coach answer streaming', () => {
       const { role, content } = prompt[0]
       expect(role).toBe('system')
       expect(content.split(ANSWER_NOW_INSTRUCTION)).toHaveLength(2)
-      expect(content).toContain('Reply in the same language the user writes in')
+      expect(content).toContain("Reply in the language of the user's latest message")
       // Rules about calling tools can make it answer with one more tool call.
       expect(content).not.toMatch(/tool|query_knowledge_base|get_user_stats/)
       expect(content.endsWith(COACH_SAFETY_RULES)).toBe(true)
@@ -177,7 +175,7 @@ describe('coach answer streaming', () => {
     streams = { [FIRST]: ['Yes.'] }
     await ask().result
     const [plan] = mocks.create.mock.calls[0]
-    expect(plan.messages[0]).toEqual({ role: 'system', content: buildAgentSystemPrompt() })
+    expect(plan.messages[0]).toEqual({ role: 'system', content: buildAgentSystemPrompt({ userBrief: formatUserBrief(userContext()) }) })
     expect(plan.messages[0].content).not.toContain(ANSWER_NOW_INSTRUCTION)
   })
 
@@ -192,6 +190,7 @@ describe('coach answer streaming', () => {
   it.each([
     { label: 'no answer chunks', chunks: [] as Step[] },
     { label: 'whitespace only', chunks: ['  ', '\n\t'] },
+    { label: 'invisible characters only', chunks: ['\u200B\u00AD', ' \u2060\uFEFF', '\u200E\u3164\u2800'] },
   ])('rejects when every model gives a clean $label response, without emitting blank tokens', async ({ chunks }) => {
     streams = { [FIRST]: chunks, [SECOND]: chunks, [THIRD]: chunks, [FOURTH]: chunks }
     const { tokens, result } = ask()
@@ -214,13 +213,31 @@ describe('coach answer streaming', () => {
     expect(asked.map((a) => a.model)).toEqual([FIRST, FIRST, FIRST])
   })
 
+  it('never asks a backup model twice for an empty reply', async () => {
+    streams = { [FIRST]: [rateLimited()], [SECOND]: [], [THIRD]: [], [FOURTH]: ['Done.'] }
+    expect((await ask().result).answer).toBe('Done.')
+    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, SECOND, THIRD, FOURTH])
+  })
+
+  it.each(['5', '…', '👍', '好'])('takes %s for an answer', async (text) => {
+    streams = { [FIRST]: [text] }
+    expect((await ask().result).answer).toBe(text)
+  })
+
+  it('does not ask again when the extra round went to a tool', async () => {
+    const search = { toolCall: { name: 'query_knowledge_base', arguments: '{"query":"creatine"}' } }
+    streams = { [FIRST]: [[search], []], [SECOND]: ['Done.'] }
+    expect((await ask().result).answer).toBe('Done.')
+    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, FIRST, SECOND])
+  })
+
   it('answers from the next model when the first twice ends its reply with no text', async () => {
     streams = { [FIRST]: [], [SECOND]: ['  ', 'About ', '120 g.'] }
     const { tokens, result } = ask()
 
     // Whitespace held back from the empty first reply never leaks into the answer.
     expect((await result).answer).toBe('  About 120 g.')
-    expect(tokens).toEqual(['  About ', '120 g.'])
+    expect(tokens).toEqual(['  About 120 g.'])
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, FIRST, SECOND])
   })
 
@@ -238,12 +255,12 @@ describe('coach answer streaming', () => {
   })
 
   it('answers from the next model when the first is rate-limited before any text', async () => {
-    streams = { [FIRST]: [rateLimited()], [SECOND]: ['Around ', '120 g.'] }
+    streams = { [FIRST]: [rateLimited()], [SECOND]: ['Around 120 g.'] }
     const { tokens, result } = ask()
 
     expect((await result).answer).toBe('Around 120 g.')
     // Only the second model's text ever reaches the screen.
-    expect(tokens).toEqual(['Around ', '120 g.'])
+    expect(tokens).toEqual(['Around 120 g.'])
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, SECOND])
   })
 
@@ -252,7 +269,7 @@ describe('coach answer streaming', () => {
     const { tokens, result } = ask()
 
     expect((await result).answer).toBe('About 120 g.')
-    expect(tokens).toEqual(['About ', '120 g.'])
+    expect(tokens).toEqual(['About 120 g.'])
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([
       FIRST,
       SECOND,
@@ -280,12 +297,13 @@ describe('coach answer streaming', () => {
   })
 
   it('does not switch models after the answer has started showing', async () => {
-    streams = { [FIRST]: ['About ', '120 g', rateLimited()], [SECOND]: ['A second, different answer.'] }
+    streams = { [FIRST]: ['Eat enough. ', 'About ', '120 g', rateLimited()], [SECOND]: ['A second, different answer.'] }
     const { tokens, result } = ask()
 
     await expect(result).rejects.toMatchObject({ status: 429 })
-    // What was shown stays as it is: nothing from another model is appended.
-    expect(tokens).toEqual(['About ', '120 g'])
+    // What was shown stays as it is: nothing from another model is appended, and
+    // the sentence that never ended is not shown.
+    expect(tokens).toEqual(['Eat enough. '])
     expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST])
   })
 
@@ -299,12 +317,12 @@ describe('coach answer streaming', () => {
         extra_content: { google: { thought_signature: 'sig-1' } },
       },
     }
-    streams = { [FIRST]: [[search], ['Take ', '3–5 g a day.']] }
+    streams = { [FIRST]: [[search], ['Take 3–5 g a day.']] }
     const { tokens, result } = ask()
 
     const answer = await result
     expect(answer.answer).toBe('Take 3–5 g a day.')
-    expect(tokens).toEqual(['Take ', '3–5 g a day.'])
+    expect(tokens).toEqual(['Take 3–5 g a day.'])
     expect(answer.toolsUsed).toEqual(['query_knowledge_base'])
     expect(answer.citations).toEqual([{ title: 'ISSN creatine', source: 'issn.txt', snippet: '3–5 g a day' }])
     expect(rag).toHaveBeenCalledWith(expect.objectContaining({ query: 'creatine loading dose', topK: 8 }), expect.anything())
@@ -323,14 +341,6 @@ describe('coach answer streaming', () => {
     const { tokens, result } = ask(undefined, 'Log my lunch, chicken and rice.')
     expect((await result).answer).toBe(`${READ_ONLY_REPLY} Enjoy.`)
     expect(tokens.join('')).not.toContain('noted')
-  })
-
-  it('tells the model that the plan is not in the data, so that it does not call for it', async () => {
-    planTool = 'get_user_stats'
-    streams = { [FIRST]: ['Fine.'] }
-    const userContext = { profile: {}, targets: {}, today: {}, logs: { dietLogs: [], workoutLogs: [] }, failed: [] }
-    await ask(undefined, 'What is my plan?', userContext as unknown as UserContextPayload).result
-    expect(JSON.stringify(answerPrompts[0])).toContain('Not part of this data. The user finds the plan')
   })
 
   it('says that it only reads, in both steps, and keeps the question of the user', async () => {
@@ -404,7 +414,8 @@ describe('a coach turn in time', () => {
     const steps: Step[] = []
     const result = runAgent({
       message: 'How much creatine?',
-      userContext: {} as UserContextPayload,
+      userContext: userContext(),
+    readWorkouts: async () => [],
       conversationHistory: [],
       onToken: () => {},
       onStep: (step, state) => steps.push([step, state]),

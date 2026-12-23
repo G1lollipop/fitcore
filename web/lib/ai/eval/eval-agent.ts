@@ -77,6 +77,16 @@ async function main() {
 
   // Import after optional .env.local loading: the client reads env at import time.
   const { planAgentStep } = await import("../plan-step")
+  const { formatUserBrief } = await import("../coach-context")
+  // Every real request says who is asking, and the prompt refers to it. Invented.
+  const userBrief = formatUserBrief({
+    failed: [],
+    now: { date: "2026-12-22", time: "18:00" },
+    units: { body: "metric", gym: null },
+    goal: "maintain",
+    profile: { age: 30, gender: "male", height: 178, weight: 80, activityLevel: "moderate" },
+    targets: { calories: 2740, protein: 125, carbs: 389, fat: 76, custom: false },
+  })
 
   const dataset: AgentGoldenCase[] = JSON.parse(
     readFileSync(DATASET, "utf8")
@@ -93,6 +103,7 @@ async function main() {
     try {
       const plan = await planAgentStep({
         message: item.message,
+        userBrief,
       })
       const row = scoreCase(item, plan.tools, plan.retrievalK)
       rows.push({ ...row, finish_reason: plan.finishReason })

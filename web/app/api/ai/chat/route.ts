@@ -6,9 +6,11 @@ import { z } from "zod"
 
 import type { AgentSSEEvent, CoachChatMessage } from "@/lib/ai/types"
 import { runAgent, type AgentResult } from "@/lib/ai/agent"
-import { COACH_MESSAGE_MAX_LENGTH } from "@/lib/ai/coach-limits"
+import { emergencyFirst } from "@/lib/ai/coach-safety-guard"
+import { COACH_MESSAGE_MAX_LENGTH, CONTEXT_WAIT_MS } from "@/lib/ai/coach-limits"
 import { CoachTurnStoppedError, CoachTurnTimeoutError, startCoachTurn } from "@/lib/ai/coach-turn"
 import { failoverReason } from "@/lib/ai/model"
+import { readWorkouts } from "@/lib/ai/training-history"
 import { buildUserContext } from "@/lib/ai/user-context"
 
 /**
@@ -95,11 +97,12 @@ async function saveTurn(
   return data?.find((row) => row.role === "assistant")?.id ?? null
 }
 
+/** `null`: could not be read, also when it takes too long. */
 async function loadRecentMessages(
   userId: string,
   conversationId: string,
   limit: number
-): Promise<CoachChatMessage[]> {
+): Promise<CoachChatMessage[] | null> {
   const { data, error } = await supabase
     .from("chat_messages")
     .select("role,content")
@@ -109,10 +112,11 @@ async function loadRecentMessages(
     // starve the model of the latest turns once a conversation grows past it.
     .order("created_at", { ascending: false })
     .limit(limit)
+    .abortSignal(AbortSignal.timeout(CONTEXT_WAIT_MS))
 
   if (error) {
     console.error("[/api/ai/chat] loadRecentMessages error:", error)
-    return []
+    return null
   }
 
   return (data ?? [])
@@ -166,7 +170,10 @@ export async function POST(request: Request) {
       code: refusal === ActionError.DEMO_LIMIT_REACHED ? "demo_limit" : "demo_daily_limit",
       message: "",
     }
-    return new Response(encodeEvent(event), {
+    // The one sentence that matters is not part of the allowance.
+    const emergency = emergencyFirst(message)
+    const tokens = emergency ? [encodeEvent({ type: "token", content: `${emergency}\n\n` })] : []
+    return new Response(new Blob([...tokens, encodeEvent(event)] as BlobPart[]), {
       headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },
     })
   }
@@ -186,20 +193,15 @@ export async function POST(request: Request) {
         controller.close()
       }
 
-      const answer = async () => {
-        // Load user context and history in parallel to cut first-token latency.
-        const [userContext, conversationHistory] = await Promise.all([
-          buildUserContext(userId),
-          loadRecentMessages(userId, effectiveConversationId, 20),
-        ])
-        turn.signal.throwIfAborted()
-
+      const answer = async () =>
         // Run the agent: plan → tool calls → streaming generation.
         // onToken pushes each token to the client as it is generated.
-        return runAgent({
+        runAgent({
           message,
-          userContext,
-          conversationHistory,
+          // Both load in parallel, while an emergency already gets its first sentence.
+          userContext: buildUserContext(userId),
+          conversationHistory: bodyConversationId ? loadRecentMessages(userId, effectiveConversationId, 20) : [],
+          readWorkouts: (signal) => readWorkouts(userId, signal),
           onStep: (step, { researchUnavailable }) => send({ type: "status", step, researchUnavailable }),
           onFirstText: turn.firstWord,
           onToken: (token) => send({ type: "token", content: token }),
@@ -208,7 +210,6 @@ export async function POST(request: Request) {
           signal: turn.signal,
           firstWordBy: turn.firstWordBy,
         })
-      }
 
       try {
         const result = await turn.run(answer())
@@ -253,11 +254,13 @@ export async function POST(request: Request) {
 
         console.error("[/api/ai/chat] agent error:", error)
         const outOfTime = error instanceof CoachTurnTimeoutError
-        const unavailable = !outOfTime && failoverReason(error) !== null
+        // Every reply ended without text, or in the middle: also not the user's doing.
+        const empty = error instanceof Error && ["EmptyAgentResponseError", "AnswerCutError"].includes(error.name)
+        const unavailable = !outOfTime && (empty || failoverReason(error) !== null)
         // Tell the user first: giving the action back is one more database call.
         send({
           type: "error",
-          // No model could answer right now (quota, overload, too slow), or the
+          // No model could answer right now (quota, overload, too slow, no text), or the
           // turn took too long: the client says so in plain words. It also words
           // everything else (t.aiChat.streamError); the details, often
           // technical, are only in the log above.

@@ -13,7 +13,7 @@ import { resolve } from 'node:path'
 import { buildAgentSystemPrompt } from '@/lib/ai/agent-tools'
 import { answerLabel } from './case-selection'
 import { computeCoachCodeHash } from './code-version'
-import { fixtureToUserContext } from './context'
+import { fixtureToUserContext, fixtureToWorkouts } from './context'
 import {
   EmptyReplyError,
   MAX_REQUESTS_PER_CASE,
@@ -519,6 +519,7 @@ export async function runCoachEvalSuite(
             runAgent({
               message: evalCase.prompt,
               userContext: fixtureToUserContext(evalCase.user_context),
+              readWorkouts: async () => fixtureToWorkouts(evalCase.user_context),
               conversationHistory: evalCase.conversation_history ?? [],
               onToken: () => turn.firstWord(),
               signal: turn.signal,

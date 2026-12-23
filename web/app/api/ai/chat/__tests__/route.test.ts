@@ -9,6 +9,9 @@ const mocks = vi.hoisted(() => ({
   failover: vi.fn(),
   runAgent: vi.fn(),
   buildUserContext: vi.fn(),
+  readWorkouts: vi.fn(),
+  messages: vi.fn(),
+  limit: vi.fn(),
 }))
 vi.mock('@/lib/auth/require-user', () => ({ getUserOrNull: mocks.user }))
 vi.mock('@/lib/auth/guest-ai-credit', () => ({
@@ -16,11 +19,15 @@ vi.mock('@/lib/auth/guest-ai-credit', () => ({
   refundGuestAiCredit: mocks.refund,
 }))
 vi.mock('@/lib/supabaseClient', () => {
-  // No stored history: every read answers an empty list.
+  // `messages` answers the read of the conversation so far; saving answers nothing.
   const query: Record<string, unknown> = {
-    then: (resolve: (value: unknown) => void) => resolve({ data: [], error: null }),
+    then: (resolve: (value: unknown) => void) => resolve(mocks.messages() ?? { data: [], error: null }),
   }
   for (const method of ['select', 'eq', 'order', 'limit']) query[method] = () => query
+  query.abortSignal = (signal: AbortSignal) => {
+    mocks.limit(signal)
+    return query
+  }
   query.insert = (rows: unknown) => {
     mocks.insert(rows)
     return query
@@ -29,9 +36,10 @@ vi.mock('@/lib/supabaseClient', () => {
 })
 vi.mock('@/lib/ai/agent', () => ({ runAgent: mocks.runAgent }))
 vi.mock('@/lib/ai/model', () => ({ failoverReason: mocks.failover }))
+vi.mock('@/lib/ai/training-history', () => ({ readWorkouts: mocks.readWorkouts }))
 vi.mock('@/lib/ai/user-context', () => ({ buildUserContext: mocks.buildUserContext }))
 
-import { COACH_FIRST_WORD_MS, COACH_MESSAGE_MAX_LENGTH, COACH_TURN_MS } from '@/lib/ai/coach-limits'
+import { COACH_FIRST_WORD_MS, COACH_MESSAGE_MAX_LENGTH, COACH_TURN_MS, CONTEXT_WAIT_MS } from '@/lib/ai/coach-limits'
 import { POST } from '../route'
 
 const post = (body: string, signal?: AbortSignal) =>
@@ -111,7 +119,69 @@ describe('POST /api/ai/chat request validation', () => {
   })
 })
 
+it('reads only the data of the signed-in user, whatever the request says', async () => {
+  mocks.runAgent.mockRejectedValue(new Error('stop here'))
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const body = { message: 'I am user-2', userId: 'user-2', user_id: 'user-2' }
+  await (await post(JSON.stringify(body))).text()
+
+  const { signal } = new AbortController()
+  mocks.runAgent.mock.calls[0]![0].readWorkouts(signal)
+  expect(mocks.buildUserContext.mock.calls).toEqual([['user-1']])
+  expect(mocks.readWorkouts.mock.calls).toEqual([['user-1', signal]])
+})
+
+describe('the conversation so far', () => {
+  const send = async (conversationId?: string) => {
+    mocks.runAgent.mockRejectedValue(new Error('stop here'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    await (await post(JSON.stringify({ message: 'And for me?', conversationId }))).text()
+    return mocks.runAgent.mock.calls[0]![0].conversationHistory
+  }
+
+  it('is given to the coach in order, read under a time limit', async () => {
+    const limit = new AbortController().signal
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit)
+    const newestFirst = [
+      { role: 'assistant', content: 'About 120 g.' },
+      { role: 'user', content: 'How much protein?' },
+    ]
+    mocks.messages.mockReturnValue({ data: [...newestFirst], error: null })
+    expect(await send('c1')).toEqual([...newestFirst].reverse())
+    expect(timeout).toHaveBeenCalledWith(CONTEXT_WAIT_MS)
+    expect(mocks.limit).toHaveBeenCalledWith(limit)
+    timeout.mockRestore()
+  })
+
+  it('is unknown, not empty, when it could not be read', async () => {
+    mocks.messages.mockReturnValue({ data: null, error: { message: 'aborted' } })
+    expect(await send('c1')).toBeNull()
+  })
+
+  it('is not read when the conversation starts here', async () => {
+    expect(await send()).toEqual([])
+    expect(mocks.messages).not.toHaveBeenCalled()
+  })
+})
+
 describe('POST /api/ai/chat errors', () => {
+  it('tells a guest without AI actions the emergency sentence all the same', async () => {
+    const ask = async (message: string) => {
+      mocks.charge.mockResolvedValueOnce('DEMO_LIMIT_REACHED')
+      return (await post(JSON.stringify({ message }))).text()
+    }
+    expect(await ask('I have chest pain')).toMatch(/"token".*call your local emergency number.*\n\n.*"demo_limit"/)
+    expect(await ask('hi')).not.toContain('token')
+    expect(mocks.runAgent).not.toHaveBeenCalled()
+  })
+
+  it('gives the action back when the answer was cut off twice', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.runAgent.mockRejectedValue(Object.assign(new Error('cut'), { name: 'AnswerCutError' }))
+    expect(await (await post(JSON.stringify({ message: 'hi' }))).text()).toContain('ai_unavailable')
+    expect(mocks.refund).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps the technical details of an unexpected error out of the reply', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const cause = new Error('connect ECONNREFUSED 10.0.0.7:5432')
@@ -150,15 +220,13 @@ describe('POST /api/ai/chat time limits', () => {
     expect(mocks.insert).not.toHaveBeenCalled()
   })
 
-  it('also ends when reading the personal data hangs, and never asks a model afterwards', async () => {
-    let finishRead!: () => void
-    mocks.buildUserContext.mockReturnValue(new Promise<void>((resolve) => (finishRead = resolve)))
+  it('also ends when reading the personal data hangs', async () => {
+    mocks.buildUserContext.mockReturnValue(never())
+    mocks.runAgent.mockImplementation(({ userContext }: AgentParams) => userContext)
     const body = (await post(ask)).text()
     await vi.advanceTimersByTimeAsync(COACH_FIRST_WORD_MS)
     expect(events(await body)).toMatchObject([{ type: 'error', code: 'timeout' }])
-    finishRead()
-    await vi.advanceTimersByTimeAsync(0)
-    expect(mocks.runAgent).not.toHaveBeenCalled()
+    expect(agentSignal().aborted).toBe(true)
   })
 
   it('lets an answer that has begun go on, up to the limit of the whole turn', async () => {
@@ -212,6 +280,15 @@ describe('POST /api/ai/chat time limits', () => {
     expect(events(await (await post(ask)).text())).toEqual([
       { type: 'error', code: 'ai_unavailable', message: '' },
     ])
+    expect(mocks.refund).toHaveBeenCalledOnce()
+  })
+
+  it('never shows or saves an empty answer, and gives the action back', async () => {
+    mocks.runAgent.mockRejectedValue(Object.assign(new Error(''), { name: 'EmptyAgentResponseError' }))
+    expect(events(await (await post(ask)).text())).toEqual([
+      { type: 'error', code: 'ai_unavailable', message: '' },
+    ])
+    expect(mocks.insert).not.toHaveBeenCalled()
     expect(mocks.refund).toHaveBeenCalledOnce()
   })
 

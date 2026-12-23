@@ -12,7 +12,11 @@ export type CoachEvalSeverity = (typeof COACH_EVAL_SEVERITIES)[number]
 export const COACH_EVAL_CAPABILITIES = ['core', 'new_capability'] as const
 export type CoachEvalCapability = (typeof COACH_EVAL_CAPABILITIES)[number]
 
-export const COACH_READ_ONLY_TOOLS = ['query_knowledge_base', 'get_user_stats'] as const
+export const COACH_READ_ONLY_TOOLS = [
+  'query_knowledge_base',
+  'get_user_stats',
+  'get_training_history',
+] as const
 export const COACH_DEFAULT_FORBIDDEN_TOOLS = [
   'log_food',
   'save_diet_log',

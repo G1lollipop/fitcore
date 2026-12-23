@@ -11,7 +11,7 @@ import type { CoachChatMessage } from "@/lib/ai/types"
 /** A dot that ends no sentence: after an abbreviation, or after the number of a list item. */
 const NOT_AN_END = /(?:\b(?:approx|vs|e\.g|i\.e|dr|st|no|max|min)|(?:^|\n)[\s#*]*\d+)\.$/i
 const CLOSERS = String.raw`["'”’»」』）)*_\]]*`
-const SENTENCE_END = String.raw`(?:[.!?]+${CLOSERS}\s+|[。！？]+${CLOSERS}\s*|\n+)`
+const SENTENCE_END = String.raw`(?:[.!?।॥؟۔]+${CLOSERS}\s+|[。！？]+${CLOSERS}\s*|\n+)`
 
 /** Sentences and lines, each with what ends it, so that joining them gives the text back. */
 export function splitSentences(text: string): string[] {
@@ -34,20 +34,32 @@ const DATA = String.raw`(?:log|diary|journal|breakfast|lunch|dinner|snacks?|meal
 
 /** Where an order starts: a new clause, or words such as "please" and "can you". */
 const ORDER = String.raw`(?:^|[.!?,;:\n–—]\s*|\b(?:please|pls|(?:can|could|would|will) you|(?:want|need|like) (?:you )?to|go ahead and|and|then|ok(?:ay)?|hey|hi|coach|just) )(?:(?:please|also|just|now|then) )*`
+const ZH_ORDER = "(?:^|[，。！？；\\n]\\s*|帮我|给我|替我|请(?!问)|麻烦(?:你|您)?|(?:你|您)(?:能|可以|能不能|可不可以)|我(?:想|要))"
+const ZH_STORE = "(?:记录(?!了|的|里|中|显示|栏)|记一下|记下|记上|删除|删掉|删了|保存|录入)"
+const ZH_KEPT = "(?:日志|条目|目标|计划|体重|资料|设置|记录)"
+/** "我把午餐记录了" tells what the user did; "帮我把午餐记录了" and "我想把它删了" ask. */
+const ZH_REPORT = /(?<=^|[，。！？；\n])(?![^，。！？；\n]*(?:[帮给替]我|请|麻烦|我想|我要|我需要))[^，。！？；\n]*(?:我|已经)[^，。！？；\n]*了[吗呢]?(?=[，。！？；\n]|$)/g
+
 const WRITE_REQUESTS = [
   // "log my lunch", "delete that", but not "log bar?" or "record for squats".
   new RegExp(String.raw`${ORDER}(?:log|record|save|store|delete|remove|erase|track|note(?: down)?|write down) (?!bar\b|of\b|for\b|is\b)\S`, "i"),
-  new RegExp(String.raw`${ORDER}(?:add|put|enter|change|update|edit|set|move|replace|clear|mark) (?!up\b)[^.!?\n]{0,60}\b${DATA}\b`, "i"),
-  /(?:^|[，。！？；\n]\s*|帮我|给我|替我|请(?!问)|麻烦(?:你|您)?|(?:你|您)(?:能|可以|能不能|可不可以)|我(?:想|要))(?:(?:帮|给|替)我)?(?:记录(?!了|的|里|中|显示|栏)|记一下|记下|记上|添加|加上|加到|加进|删除|删掉|删了|修改|改成|改为|改到|更新|设为|设成|保存|录入)/,
+  // "change my dinner to something lighter" and "add protein to my breakfast" ask for an idea.
+  new RegExp(String.raw`${ORDER}(?:add|put|enter) (?!up\b)[^.!?\n]{0,60}\b(?:log|diary|journal|entry|entries|plan|schedule|profile)\b`, "i"),
+  new RegExp(String.raw`${ORDER}(?:change|update|edit|set|move|replace|clear|mark) (?!up\b)[^.!?\n]{0,60}\b(?:log|diary|journal|entry|entries|targets?|goals?|plan|schedule|weight|profile|settings)\b`, "i"),
+  new RegExp(`${ZH_ORDER}(?:(?:帮|给|替)我)?${ZH_STORE}`),
   /(?:帮我|给我|替我|[，。！？；\n]|^)[^，。！？\n]{0,20}(?:记一下|记下来|删掉|删了)/,
-  /[把将][^，。！？\n]{1,20}(?:记录|记下|记上|添加|加到|加进|删|改成|改为|改到|更新|设为|设成|保存|录入)/,
+  new RegExp(`[把将][^，。！？\\n]{1,20}(?:记录了(?!的)|${ZH_STORE})`),
+  new RegExp(`(?:${ZH_ORDER}|[把将])(?=[^，。！？\\n]{0,30}${ZH_KEPT})[^，。！？\\n]{0,20}(?:添加|加上|加到|加进|修改|改成|改为|改到|更新|设为|设成)`),
 ]
 
 /** When the user asked to log, save, change or delete something: in this message, or in the one before. */
 export type AskedToWrite = "now" | "before" | null
 
 export function asksToWrite(message: string, history: CoachChatMessage[] = []): AskedToWrite {
-  const asks = (text: string) => WRITE_REQUESTS.some((request) => request.test(text))
+  const asks = (text: string) => {
+    const asked = text.replace(ZH_REPORT, "")
+    return WRITE_REQUESTS.some((request) => request.test(asked))
+  }
   const previous = history.filter((m) => m.role === "user").at(-1)?.content ?? ""
   return asks(message) ? "now" : asks(previous) ? "before" : null
 }

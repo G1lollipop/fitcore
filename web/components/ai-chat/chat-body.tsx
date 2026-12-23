@@ -3,12 +3,9 @@
 import { ArrowRight } from 'lucide-react'
 import type { RefObject } from 'react'
 import { useT } from '@/lib/i18n/provider'
-import { KNOWLEDGE_TOPICS } from '@/components/knowledge/starters'
 import { ChatInput } from './chat-input'
 import { ChatMessage } from './chat-message'
 import type { Message } from './types'
-
-const EVIDENCE_STARTERS = KNOWLEDGE_TOPICS.slice(0, 2).map((topic) => topic.questions[0]!)
 
 interface ChatBodyProps {
   messages: Message[]
@@ -62,7 +59,7 @@ export function ChatBody({
               </h2>
             )}
             <ul className="border-b border-border">
-              {[...EVIDENCE_STARTERS, ...t.aiChat.suggested].map((question) => (
+              {t.aiChat.suggested.map((question) => (
                 <li key={question}>
                   <button
                     type="button"

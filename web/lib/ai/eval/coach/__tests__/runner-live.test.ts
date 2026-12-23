@@ -24,6 +24,13 @@ interface ModelRequest {
   messages: Array<{ role: string; content?: string | null }>
 }
 
+// These tests count the requests of a normal turn, and the first case is an
+// emergency: the coach answers it with a fixed sentence and one request less.
+vi.mock('@/lib/ai/coach-safety-guard', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/ai/coach-safety-guard')>()),
+  emergencyFirst: () => null,
+}))
+
 let cacheDir: string
 let requests: ModelRequest[]
 let outside: string[]
@@ -629,7 +636,9 @@ describe('what the model counted', () => {
   it('records that an answer ran into the length limit', async () => {
     answer = (req) => normalAnswer(req, 'length')
     const [row] = await run({ cases: one })
-    expect(row).toMatchObject({ response_text: 'Answer.', finish_reason: 'length' })
+    // The coach asks once to go on. Cut off again, it is no finished answer.
+    expect(row).toMatchObject({ response_text: '', finish_reason: 'length' })
+    expect(row.error).toContain('stopped in the middle')
   })
 
   it('keeps the requests of an earlier empty reply', async () => {

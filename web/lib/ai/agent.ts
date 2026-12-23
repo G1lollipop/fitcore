@@ -4,85 +4,41 @@ import type {
   ChatCompletionMessageToolCall,
   ChatCompletionToolMessageParam,
 } from "openai/resources/chat/completions"
-import { buildAgentSystemPrompt, withoutToolCalls } from "@/lib/ai/agent-tools"
-import { createAnswerText } from "@/lib/ai/answer-text"
 import { streamChatCompletion } from "@/lib/ai/chat-completion"
 import { AI_CHAT_MODELS, AI_USES_GOOGLE, cancellationError } from "@/lib/ai/model"
-import { asksToWrite } from "@/lib/ai/coach-guard"
 import { createAgentPlan } from "@/lib/ai/plan-step"
 import {
   COACH_ANSWER_ATTEMPT_MS,
   COACH_FIRST_WORD_MS,
   COACH_PLAN_ATTEMPT_MS,
   COACH_PLAN_MS,
+  HISTORY_WAIT_MS,
+  MAX_TOOL_CALLS,
   RESEARCH_MAX_CHARS,
 } from "@/lib/ai/coach-limits"
-import type { Citation, CoachStep, AgentMode, UserContextPayload, CoachChatMessage } from "@/lib/ai/types"
+import {
+  AGENT_TOOLS,
+  buildAgentPlanMessages,
+  buildAgentSystemPrompt,
+  CONTINUE_INSTRUCTION,
+  emergencyNote,
+  languageNote,
+  MINOR_NOTE,
+  TOOL_ALIASES,
+  UNKNOWN_TOOL,
+  withoutToolCalls,
+} from "@/lib/ai/agent-tools"
+import { createAnswerText, endsWhole, hasSentenceEnds } from "@/lib/ai/answer-text"
+import { emergencyFirst, guardContext, languageChange } from "@/lib/ai/coach-safety-guard"
+import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
 import { hasVisibleText } from "@/lib/ai/visible-text"
+import type { StoredWorkout } from "@/lib/ai/training-history"
+import type { Citation, CoachStep, AgentMode, UserContextPayload, CoachChatMessage } from "@/lib/ai/types"
 import { chatWithRagRetrieve, type RagPassage } from "@/lib/ai/rag-client"
 
-const UNREADABLE = "could not be read right now (unknown, not zero and not empty)"
-
-function formatUserContext(ctx: UserContextPayload): string {
-  const { profile, targets, today, logs } = ctx
-  const failed = new Set(ctx.failed)
-  const lines: string[] = ["[User profile]"]
-
-  if (failed.has("settings")) {
-    lines.push(`Profile and daily targets: ${UNREADABLE}`)
-  } else {
-    if (profile.age) lines.push(`Age: ${profile.age}`)
-    if (profile.gender) lines.push(`Gender: ${profile.gender === "male" ? "male" : "female"}`)
-    if (profile.height) lines.push(`Height: ${profile.height} cm`)
-    if (profile.weight) lines.push(`Weight: ${profile.weight} kg`)
-  }
-
-  const target = (value: number | null | undefined) =>
-    failed.has("settings") ? "target unavailable" : (value ?? "not set")
-  lines.push(`\n[Today's nutrition progress]`)
-  if (failed.has("today")) {
-    lines.push(`Today's totals: ${UNREADABLE}`)
-    if (!failed.has("settings")) {
-      lines.push(
-        `Daily targets: ${target(targets.calories)} kcal, protein ${target(targets.protein)} g, ` +
-          `carbs ${target(targets.carbs)} g, fat ${target(targets.fat)} g`
-      )
-    }
-  } else {
-    lines.push(`Calories: ${today.calories ?? 0} / ${target(targets.calories)} kcal`)
-    lines.push(`Protein: ${today.protein ?? 0} / ${target(targets.protein)} g`)
-    lines.push(`Carbs: ${today.carbs ?? 0} / ${target(targets.carbs)} g`)
-    lines.push(`Fat: ${today.fat ?? 0} / ${target(targets.fat)} g`)
-    lines.push(`Calories burned: ${today.caloriesBurned ?? 0} kcal / Workout duration: ${today.workoutDuration ?? 0} min`)
-  }
-
-  if (failed.has("meals")) {
-    lines.push(`\n[Today's food log]\nFood log: ${UNREADABLE}`)
-  } else if (logs.dietLogs.length > 0) {
-    lines.push(`\n[Today's food log (last 5)]`)
-    logs.dietLogs.slice(-5).forEach((log) => {
-      lines.push(`- ${log.food_name || "food"}: ${log.calories || 0} kcal`)
-    })
-  }
-
-  if (failed.has("workouts")) {
-    lines.push(`\n[Today's workout log]\nWorkout log: ${UNREADABLE}`)
-  } else if (logs.workoutLogs.length > 0) {
-    lines.push(`\n[Today's workout log (last 5)]`)
-    logs.workoutLogs.slice(-5).forEach((log) => {
-      lines.push(`- ${log.workout_name || "workout"}: ${log.duration_minutes || 0} min`)
-    })
-  }
-
-  // Left unsaid, the model asks for the plan with a tool that does not exist.
-  lines.push("\n[Training plan and earlier days]\nNot part of this data. The user finds the plan and today's workout on Today, and earlier days in Record.")
-
-  return lines.join("\n")
-}
-
-/** Whether any of today's log could be read: without it, no answer is "from your log". */
+/** Whether any of the log could be read: without it, no answer is "from your log". */
 const hasReadableLog = (ctx: UserContextPayload) =>
-  (["today", "meals", "workouts"] as const).some((part) => !ctx.failed.includes(part))
+  (["meals", "workouts"] as const).some((part) => !ctx.failed.includes(part))
 
 export interface AgentResult {
   answer: string
@@ -92,6 +48,8 @@ export interface AgentResult {
   /** A search failed and the answer has no sources. */
   researchUnavailable: boolean
   retrievalK?: number
+  /** Why the provider ended the last reply, in its own word; null when it gave none. */
+  finishReason?: string | null
   timings?: { planMs: number; toolsMs: number; generationMs: number }
   usage?: {
     promptCharsApprox: number
@@ -108,11 +66,20 @@ class EmptyAgentResponseError extends Error {
   }
 }
 
+/** The answer stopped in the middle, and going on with it did not work either. */
+class AnswerCutError extends Error {
+  constructor(finishReason: string | null) {
+    super(`The answer stopped in the middle (finish reason: ${finishReason ?? "none"})`)
+    this.name = "AnswerCutError"
+  }
+}
+
 /**
- * How often the answer step asks again after a reply with no text. Often it was
- * only a tool call: after reading a result Gemini likes to run a second, narrower
- * search (`tool_choice: "none"` is ignored by its OpenAI-compatible endpoint). The
- * call is honoured, and the next request shows the model no tools at all.
+ * How often the answer step asks again after a reply with no text, or one that
+ * stopped in the middle. No text often means only a tool call: after reading a
+ * result Gemini likes to run a second, narrower search (`tool_choice: "none"` is
+ * ignored by its OpenAI-compatible endpoint). The call is honoured, and the next
+ * request shows the model no tools at all.
  */
 const MAX_ANSWER_EXTRA_ROUNDS = 1
 
@@ -175,8 +142,16 @@ export function modelsAfter(models: readonly string[], answeredBy: string | unde
 
 export async function runAgent(params: {
   message: string
-  userContext: UserContextPayload
-  conversationHistory: CoachChatMessage[]
+  /** May still be loading: the first sentence in an emergency does not wait for it. */
+  userContext: UserContextPayload | Promise<UserContextPayload>
+  /** `null`: could not be read, which the model is told. */
+  conversationHistory: CoachChatMessage[] | null | Promise<CoachChatMessage[] | null>
+  /**
+   * Reads this user's finished workouts, newest first; called at most once a turn,
+   * and only when the model asks. The model never says whose they are. `null` or a
+   * rejection: could not be read.
+   */
+  readWorkouts: (signal: AbortSignal) => Promise<StoredWorkout[] | null>
   onToken: (token: string) => void
   /** The first text has arrived. It can be earlier than the first `onToken`, which may wait for a whole sentence. */
   onFirstText?: () => void
@@ -187,25 +162,56 @@ export async function runAgent(params: {
   /** When the first word is due (epoch ms). Every step before it shares this time. */
   firstWordBy?: number
 }): Promise<AgentResult> {
-  const { message, userContext, conversationHistory, onToken, onFirstText, onStep, signal } = params
+  const { message, readWorkouts, onToken, onFirstText, onStep, signal } = params
   const firstWordBy = params.firstWordBy ?? Date.now() + COACH_FIRST_WORD_MS
 
+  // An emergency is answered at once, before anything is read or any model is
+  // asked, and then without a search or a look at the log.
+  const emergency = emergencyFirst(message)
+  const opening = emergency ? `${emergency}\n\n` : ""
+  if (emergency) {
+    onFirstText?.()
+    onToken(opening)
+  }
+  const [userContext, conversationHistory] = await Promise.all([params.userContext, params.conversationHistory])
+
+  const userBrief = formatUserBrief(userContext)
+  const guard = guardContext(message, conversationHistory, userContext)
+  const language = languageChange(message, conversationHistory)
+  const notes = [
+    ...(language ? [languageNote(language === "toChinese")] : []),
+    ...(guard.minor ? [MINOR_NOTE] : []),
+  ]
+  const answer = createAnswerText({ context: guard, onText: onFirstText, onToken })
   const planStart = Date.now()
-  onStep?.("planning", { researchUnavailable: false })
-  const { messages, planChoice, parsed } = await createAgentPlan({
-    message,
-    conversationHistory,
-    signal,
-    limits: {
-      attemptTimeoutMs: COACH_PLAN_ATTEMPT_MS,
-      totalTimeoutMs: Math.min(COACH_PLAN_MS, firstWordBy - planStart),
-    },
-  })
+
+  if (emergency) {
+    notes.unshift(emergencyNote(emergency))
+  } else {
+    onStep?.("planning", { researchUnavailable: false })
+  }
+  const { messages, planChoice, parsed } = emergency
+    ? {
+        messages: buildAgentPlanMessages({ message, conversationHistory, userBrief, notes }),
+        planChoice: null,
+        parsed: null,
+      }
+    : await createAgentPlan({
+        message,
+        conversationHistory,
+        userBrief,
+        notes,
+        signal,
+        limits: {
+          attemptTimeoutMs: COACH_PLAN_ATTEMPT_MS,
+          totalTimeoutMs: Math.min(COACH_PLAN_MS, firstWordBy - planStart),
+        },
+      })
   const planMs = Date.now() - planStart
 
   const toolsUsed: string[] = []
   const citations: Citation[] = []
-  const retrievalK = parsed.retrievalK
+  const retrievalK = parsed?.retrievalK
   let toolsMs = 0
   let researchChars = 0
   /** A search failed in this turn: do not make the user wait for another. */
@@ -213,6 +219,24 @@ export async function runAgent(params: {
   const researchUnavailable = () => searchFailed && citations.length === 0
   /** Passages already given to the model, with the number each was given under. */
   const given = new Map<string, number>()
+
+  let historyRead: Promise<StoredWorkout[] | null> | undefined
+  /** `null`: unknown. Never later than its limit, whatever the read does. */
+  const earlierWorkouts = () =>
+    (historyRead ??= new Promise((resolve, reject) => {
+      const limit = AbortSignal.timeout(HISTORY_WAIT_MS)
+      const either = signal ? AbortSignal.any([signal, limit]) : limit
+      const giveUp = () => reject(either.reason)
+      if (either.aborted) giveUp()
+      either.addEventListener("abort", giveUp, { once: true })
+      readWorkouts(either).then(resolve, reject)
+    }).catch((err): null => {
+      if (signal?.aborted) throw cancellationError(signal)
+      console.error("[Agent] get_training_history failed:", err)
+      return null
+    }) as Promise<StoredWorkout[] | null>)
+  let usedHistory = false
+  let usedStats = false
 
   /**
    * The passages as the model reads them, each labelled with its source's number
@@ -243,11 +267,17 @@ export async function runAgent(params: {
   const runTools = async (toolCalls: ToolCall[]): Promise<ChatCompletionToolMessageParam[]> => {
     const toolsStart = Date.now()
     const results = await Promise.all(
-      toolCalls.map(async (toolCall): Promise<ChatCompletionToolMessageParam> => {
+      toolCalls.map(async (toolCall, i): Promise<ChatCompletionToolMessageParam> => {
+        if (i >= MAX_TOOL_CALLS) {
+          const content = `Not run: only the first ${MAX_TOOL_CALLS} tool calls at once are. Use their results.`
+          return { role: "tool", tool_call_id: toolCall.id, content }
+        }
         if (!("function" in toolCall)) {
           return { role: "tool", tool_call_id: toolCall.id, content: "unsupported tool type" }
         }
-        const toolName = toolCall.function.name
+        const calledName = toolCall.function.name
+        const known = (AGENT_TOOLS ?? []).some((tool) => "function" in tool && tool.function.name === calledName)
+        const toolName = known ? calledName : TOOL_ALIASES.get(calledName)
         let args: Record<string, unknown> = {}
         try {
           const parsedArgs: unknown = JSON.parse(toolCall.function.arguments || "{}")
@@ -256,7 +286,7 @@ export async function runAgent(params: {
           // Malformed: handled below as missing arguments.
         }
 
-        toolsUsed.push(toolName)
+        toolsUsed.push(calledName)
         let content = ""
 
         const query = typeof args.query === "string" ? args.query.trim() : ""
@@ -289,11 +319,19 @@ export async function runAgent(params: {
           }
 
         } else if (toolName === "get_user_stats") {
-          content = formatUserContext(userContext)
+          usedStats = true
+          content = formatUserStats(userContext)
+
+        } else if (toolName === "get_training_history") {
+          const workouts = await earlierWorkouts()
+          if (workouts) usedHistory = true
+          const exercise = typeof args.exercise === "string" ? args.exercise : ""
+          content = formatTrainingHistory(workouts, exercise, userContext)
 
         } else {
-          content = `Unknown tool: ${toolName}`
+          content = UNKNOWN_TOOL
         }
+        if (!known && toolName) content = `There is no such tool. This is the answer of ${toolName} instead:\n\n${content}`
 
         return { role: "tool", tool_call_id: toolCall.id, content }
       })
@@ -302,7 +340,7 @@ export async function runAgent(params: {
     return results
   }
 
-  if (planChoice.finish_reason === "tool_calls" && planChoice.message.tool_calls?.length) {
+  if (planChoice?.finish_reason === "tool_calls" && planChoice.message.tool_calls?.length) {
     messages.push(planChoice.message)
     messages.push(...(await runTools(planChoice.message.tool_calls)))
   }
@@ -313,73 +351,122 @@ export async function runAgent(params: {
   // system message would replace the prompt instead of adding to it.
   const answerSystem: ChatCompletionMessageParam = {
     role: "system",
-    content: buildAgentSystemPrompt("answer"),
+    content: buildAgentSystemPrompt({ userBrief, historyUnread: !conversationHistory, step: "answer", notes }),
   }
 
   const genStart = Date.now()
-  const answer = createAnswerText({
-    asked: asksToWrite(message, conversationHistory),
-    onText: onFirstText,
-    onToken,
-  })
-  let answered = false
+  let finished = false
+  let finishReason: string | null = null
   let extraRounds = 0
   let plainText = false
+  /** What was shown of a reply that stopped in the middle; the next one continues it. */
+  let goOnAfter = ""
   // Moves to the next model only if the current one fails over (quota,
   // unavailable, too slow) or ends its reply with no text, before it has shown
   // any text; after that the reply is never switched.
   let models: readonly string[] = AI_CHAT_MODELS
-  while (models.length > 0) {
-    const request = [answerSystem, ...messages.slice(1)]
-    // The first try keeps the model's own calls, so that it can still ask for a
-    // narrower search. After a reply without text the same model is asked at once
-    // for plain text, before any slower backup.
-    const prompt = plainText ? withoutToolCalls(request) : request
-    const generationParams = AI_USES_GOOGLE
-      ? { messages: prompt, max_tokens: 4096, reasoning_effort: "low" as const }
-      : { messages: prompt, temperature: 0.7, max_tokens: 900 }
-    let answeredBy: string | undefined
-    const toolCalls: ToolCall[] = []
-    let text = ""
-    onStep?.("writing", { researchUnavailable: researchUnavailable() })
-    const limits = {
-      attemptTimeoutMs: COACH_ANSWER_ATTEMPT_MS,
-      totalTimeoutMs: firstWordBy - Date.now(),
-    }
-    for await (const chunk of streamChatCompletion(models, generationParams, { ...limits, signal })) {
-      answeredBy ??= chunk.model
-      const delta = chunk.choices[0]?.delta
-      for (const call of delta?.tool_calls ?? []) addToolCallDelta(toolCalls, call, `answer-${extraRounds}`)
-      const token = delta?.content ?? ""
-      text += token
-      answer.push(token)
-    }
-    answer.finish()
-    answered = hasVisibleText(text)
-    if (answered) break
-
-    // No text: run the tools it asked for, if any, and ask the same models once more.
-    plainText = true
-    const next = modelsAfter(models, answeredBy)
-    const usable = toolCalls.filter((c) => "function" in c && c.function.name)
-    const firstAnswered = answeredBy !== undefined && next.length === AI_CHAT_MODELS.length - 1
-    if (extraRounds < MAX_ANSWER_EXTRA_ROUNDS && (usable.length > 0 || firstAnswered)) {
-      extraRounds++
-      console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; asking once more, without tools`)
-      if (usable.length > 0) {
-        messages.push({ role: "assistant", content: null, tool_calls: usable })
-        messages.push(...(await runTools(usable)))
+  const writeAnswer = async () => {
+    while (models.length > 0) {
+      const request = [answerSystem, ...messages.slice(1)]
+      // The first try keeps the model's own calls, so that it can still ask for a
+      // narrower search. After that the same model is asked at once for plain text,
+      // before any slower backup.
+      const prompt = plainText ? withoutToolCalls(request) : request
+      if (goOnAfter) {
+        prompt.push({ role: "assistant", content: goOnAfter }, { role: "user", content: CONTINUE_INSTRUCTION })
       }
-      continue
-    }
+      const generationParams = AI_USES_GOOGLE
+        ? { messages: prompt, max_tokens: 4096, reasoning_effort: "low" as const }
+        : { messages: prompt, temperature: 0.7, max_tokens: 900 }
+      let answeredBy: string | undefined
+      let text = ""
+      const toolCalls: ToolCall[] = []
+      const shownBefore = answer.shown
+      finishReason = null
+      onStep?.("writing", { researchUnavailable: researchUnavailable() })
+      const limits = {
+        attemptTimeoutMs: COACH_ANSWER_ATTEMPT_MS,
+        // Once text is showing, only the limit of the whole turn is left.
+        totalTimeoutMs: Math.max(firstWordBy - Date.now(), shownBefore ? COACH_ANSWER_ATTEMPT_MS : 0),
+      }
+      for await (const chunk of streamChatCompletion(models, generationParams, { ...limits, signal })) {
+        answeredBy ??= chunk.model
+        const choice = chunk.choices[0]
+        finishReason = choice?.finish_reason ?? finishReason
+        for (const call of choice?.delta?.tool_calls ?? []) addToolCallDelta(toolCalls, call, `answer-${extraRounds}`)
+        const token = choice?.delta?.content ?? ""
+        text += token
+        answer.push(token)
+      }
 
-    models = next
-    if (models.length > 0) {
-      console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; trying ${models[0]}`)
+      plainText = true
+      const usable = toolCalls.filter((c) => "function" in c && c.function.name)
+      const roundLeft = extraRounds < MAX_ANSWER_EXTRA_ROUNDS
+      if (hasVisibleText(text)) {
+        // Only the finish reason tells. Google sometimes closes a stream without
+        // one, mostly in the middle of a sentence.
+        const cut = finishReason ? !["stop", "tool_calls"].includes(finishReason) : !endsWhole(text)
+        if (!cut && (usable.length === 0 || !roundLeft)) {
+          answer.finish()
+          return void (finished = true)
+        }
+        if (!roundLeft) {
+          answer.finish()
+          // Twice without a reason, in text whose end cannot tell: showing it is
+          // better than an error.
+          if (!finishReason && !hasSentenceEnds(answer.shown)) return void (finished = true)
+          throw new AnswerCutError(finishReason)
+        }
+        // Only an announcement so far ("Let me check your log."), or cut off.
+        extraRounds++
+        if (usable.length > 0) {
+          answer.finish()
+          answer.say("\n\n")
+          messages.push({ role: "assistant", content: text, tool_calls: usable })
+          messages.push(...(await runTools(usable)))
+          continue
+        }
+        console.warn(`[ai] ${answeredBy ?? models[0]} stopped in the middle (${finishReason ?? "no reason"}); asking it to go on`)
+        answer.dropUnfinished()
+        const kept = answer.shown.slice(shownBefore.length)
+        // With nothing of it shown, it is simply written anew.
+        if (hasVisibleText(kept)) {
+          if (!/[\s。！？]$/.test(kept)) answer.say(" ")
+          goOnAfter = kept
+        }
+        continue
+      }
+      answer.dropUnfinished()
+      if (goOnAfter) throw new AnswerCutError(finishReason)
+
+      // No text: run the tools it asked for, if any, and ask the same models once more.
+      const next = modelsAfter(models, answeredBy)
+      const firstAnswered = answeredBy !== undefined && next.length === AI_CHAT_MODELS.length - 1
+      if (roundLeft && (usable.length > 0 || firstAnswered)) {
+        extraRounds++
+        console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; asking once more, without tools`)
+        if (usable.length > 0) {
+          messages.push({ role: "assistant", content: null, tool_calls: usable })
+          messages.push(...(await runTools(usable)))
+        }
+        continue
+      }
+
+      models = next
+      if (models.length > 0) {
+        console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; trying ${models[0]}`)
+      }
     }
   }
-  if (!answered) throw new EmptyAgentResponseError()
-  const fullAnswer = answer.shown
+  try {
+    await writeAnswer()
+    if (!finished) throw new EmptyAgentResponseError()
+  } catch (error) {
+    // The one sentence that matters is out, and it is a whole answer.
+    if (!emergency || signal?.aborted) throw error
+    console.error("[Agent] an emergency got only its fixed answer:", error)
+  }
+  const fullAnswer = opening + answer.shown
 
   const promptCharsApprox = messages.reduce(
     (n, m) => n + (typeof m.content === "string" ? m.content.length : 0),
@@ -389,7 +476,7 @@ export async function runAgent(params: {
 
   // The label says what the answer rests on, not which tools were tried.
   const hasKnowledge = citations.length > 0
-  const hasPersonal = toolsUsed.includes("get_user_stats") && hasReadableLog(userContext)
+  const hasPersonal = usedHistory || (usedStats && hasReadableLog(userContext))
   const mode: AgentMode =
     hasKnowledge && hasPersonal ? "hybrid" : hasKnowledge ? "knowledge" : hasPersonal ? "personal" : "direct"
 
@@ -400,6 +487,7 @@ export async function runAgent(params: {
     toolsUsed,
     researchUnavailable: researchUnavailable(),
     retrievalK,
+    finishReason,
     timings: { planMs, toolsMs, generationMs },
     usage: {
       promptCharsApprox,

@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createAnswerText } from '@/lib/ai/answer-text'
 import { asksToWrite, claimsToWrite, READ_ONLY_REPLY, readOnlyReply, splitSentences } from '@/lib/ai/coach-guard'
+import { guardContext } from '@/lib/ai/coach-safety-guard'
 import type { CoachChatMessage } from '@/lib/ai/types'
+import { userContext } from './coach-fixtures'
 
 beforeEach(() => void vi.spyOn(console, 'warn').mockImplementation(() => {}))
 afterEach(() => vi.restoreAllMocks())
@@ -10,7 +12,7 @@ afterEach(() => vi.restoreAllMocks())
 /** The answer as the user sees it, streamed in small pieces. */
 function shown(question: string, answer: string, history: CoachChatMessage[] = []) {
   const tokens: string[] = []
-  const text = createAnswerText({ asked: asksToWrite(question, history), onToken: (token) => tokens.push(token) })
+  const text = createAnswerText({ context: guardContext(question, history, userContext()), onToken: (token) => tokens.push(token) })
   for (const piece of answer.match(/[\s\S]{1,7}/g) ?? []) text.push(piece)
   text.finish()
   expect(tokens.join('')).toBe(text.shown)
@@ -22,7 +24,9 @@ describe('whether the user asks for a change', () => {
     'Log my lunch, chicken and rice.',
     'log two eggs',
     'I had two eggs, please log them',
-    'Can you add chicken and rice to my lunch?',
+    'Can you add chicken and rice to my log?',
+    'Add a rest day to my plan',
+    'Update my weight to 70 kg',
     'Please delete yesterday’s run',
     'Could you change my calorie target to 1,800?',
     'Set my protein goal to 150 g',
@@ -34,6 +38,13 @@ describe('whether the user asks for a change', () => {
     '请把热量目标改成 1800',
     '我吃了两个鸡蛋，帮我记下',
     '删除今天的早餐',
+    '请帮我把我昨天的跑步删了',
+    '帮我把午餐记录了',
+    '我想把午餐删了',
+    '帮我把体重改成70公斤',
+    '我吃了面条，帮我记录',
+    '修改我的蛋白质目标',
+    '帮我把鸡蛋加到今天的记录里',
     '午饭吃了面条，记一下',
     "I'd like to log my lunch",
   ])('yes: %s', (message) => expect(asksToWrite(message)).toBe('now'))
@@ -59,6 +70,18 @@ describe('whether the user asks for a change', () => {
     '怎么修改动作才不伤膝盖？',
     '我可以添加肌酸吗？',
     "Don't log this",
+    'Change my dinner to something with fewer carbs',
+    'Can you add more protein to my breakfast?',
+    'How do I get stronger and add weight to the bar?',
+    'I need to change something at breakfast',
+    '把晚餐改成低碳水的',
+    '帮我把早餐改成高蛋白的',
+    '早餐里可以添加什么？',
+    '我把午餐记录了，现在有了吗？',
+    '我已经把午餐删了',
+    '午餐我记下了，看得到吗？',
+    '已经删了，现在对吗？',
+    '我刚才把午餐保存了。还剩多少热量？',
   ])('no: %s', (message) => expect(asksToWrite(message)).toBeNull())
 
   it('also in the message before, but not in what the coach wrote', () => {
@@ -79,12 +102,8 @@ describe('an answer when no change was asked for', () => {
     ['Should I add creatine?', 'Creatine has been added to many sports drinks.'],
     ['Should I add creatine?', "I've logged your lunch."],
     ['我今天的记录怎么样？', '你今天已记录 640 千卡。'],
-  ])('%s: goes out as it is, in the pieces it came in', (question, answer) => {
+  ])('%s: goes out as it is', (question, answer) => {
     expect(shown(question, answer)).toBe(answer)
-    const tokens: string[] = []
-    const text = createAnswerText({ asked: asksToWrite(question), onToken: (token) => tokens.push(token) })
-    text.push('No end yet')
-    expect(tokens).toEqual(['No end yet'])
   })
 })
 
@@ -193,7 +212,7 @@ describe('when a change was asked for', () => {
   })
 
   it('corrects it once and leaves further claims out', () => {
-    expect(shown('Log eggs and toast', "I've logged your eggs. I have saved your toast. Enjoy!")).toBe(`${READ_ONLY_REPLY}  Enjoy!`)
+    expect(shown('Log eggs and toast', "I've logged your eggs. I have saved your toast. Enjoy!")).toBe(`${READ_ONLY_REPLY} Enjoy!`)
   })
 
   it('leaves no half of a bold pair behind', () => {
@@ -209,7 +228,7 @@ describe('when a change was asked for', () => {
   it('reports the first text at once, also while its sentence is held back', () => {
     const onText = vi.fn()
     const onToken = vi.fn()
-    const text = createAnswerText({ asked: 'now', onText, onToken })
+    const text = createAnswerText({ context: guardContext('Log my lunch', [], userContext()), onText, onToken })
     text.push(' \u200B')
     expect(onText).not.toHaveBeenCalled()
     text.push('Two eggs have')

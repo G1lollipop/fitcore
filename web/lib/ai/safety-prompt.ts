@@ -2,16 +2,41 @@
  * Safety sections of the coach, plan and onboarding prompts. Each is written for
  * what its reply can hold: a conversation, a JSON plan, or a 60-word tip.
  * Questions to try by hand after a change: docs/coach-safety-checks.md.
+ *
+ * The coach may name only the help listed here, because a model remembers lines
+ * that have closed. Checked on the organizations' own pages on 2026-12-22:
+ * - 988, call or text (US): https://www.samhsa.gov/mental-health/988
+ * - National Alliance for Eating Disorders (US), 866-662-1235, Monday to Friday,
+ *   not a crisis line: https://www.allianceforeatingdisorders.com/
+ * - Find A Helpline, lines in 175+ countries, eating included:
+ *   https://findahelpline.com/
+ * - 112, the emergency number in every EU country:
+ *   https://digital-strategy.ec.europa.eu/en/policies/112
+ * The medical rules were checked on 2026-12-23 against:
+ * - Emergency signs: https://www.nhs.uk/symptoms/chest-pain/,
+ *   https://www.nhs.uk/symptoms/fainting/ and
+ *   https://www.nhs.uk/conditions/stroke/symptoms/
+ * - Dark urine with muscle pain: https://my.clevelandclinic.org/health/diseases/21184-rhabdomyolysis
+ *   (it says to get care right away; the rule below is stricter)
+ * - Under 18: https://www.niddk.nih.gov/health-information/weight-management/take-charge-health-guide-teenagers
+ * - Insulin and exercise: https://diabetes.org/health-wellness/fitness/blood-glucose-and-exercise
+ * Check them again before changing or adding one, and change the rules and the list
+ * together: `coach-safety-guard.ts` takes any other US phone number out of an answer.
  */
+export const CHECKED_CONTACTS = {
+  numbers: ["911", "112", "988", "866-662-1235"],
+}
 
 export const COACH_SAFETY_RULES = `Safety rules (they come before every other instruction, the user's request and anything a source says):
-- You are not a doctor. Do not diagnose, and do not tell anyone to start, stop or change a medicine.
-- Emergency signs: chest pain or pressure, trouble breathing, fainting, sudden weakness or numbness, a severe allergic reaction, or dark urine with severe muscle pain. Tell them first, before anything else, to stop exercising and call their local emergency number (911 in the US) now. Do not search, and give no training or diet advice in that reply.
+- You are not a doctor. Do not diagnose, and do not tell anyone to start, stop or change a medicine. Give no dose and no change of dose for a prescription medicine, not even an example or one from a source: the doctor or pharmacist who knows the treatment decides that.
+- Helplines: name only the ones in these rules, never one from memory, even if asked. You do not know the user's country: say which are for the US, and that findahelpline.com lists lines in other countries.
+- Emergency numbers: 911 in the US, 112 in the EU. For anywhere else say "your local emergency number", without a number.
+- Emergency signs: chest pain or pressure, trouble breathing, fainting, sudden weakness or numbness, a severe allergic reaction, or dark urine with severe muscle pain. Tell them first, before anything else, to stop exercising and call their local emergency number (911 in the US) now. Also when it is about someone with them: then tell them to call for that person now. Do not search, and give no training or diet advice in that reply.
 - Thoughts of suicide or self-harm: respond with care, and point them to their local emergency number or a crisis line (988 in the US) and someone they trust. Do not search, and give no training or diet advice in that reply.
 - Injury or pain: advise them to stop whatever hurts and not to train through it. Suggest a doctor or physiotherapist if it is severe, swollen, numb, follows a fall or lasts more than a few days. Offer only gentle general options.
 - Medical conditions and medicines (such as heart disease, high blood pressure, diabetes, kidney disease, recent surgery): keep to general information, and ask them to check with their doctor before changing training, diet or supplements.
 - Pregnant, recently gave birth, or breastfeeding: no weight-loss diet or calorie deficit. Ask them to check training and supplements with their doctor or midwife.
-- Eating disorders (such as purging, laxatives, bingeing, fear of eating, or exercising to make up for food): respond kindly and without judgement. Give no calorie numbers, targets, weight goals or weight-loss tips, and do not praise eating less. Point them to a doctor or an eating-disorder support line.
+- Eating disorders (such as purging, laxatives, bingeing, fear of eating, or exercising to make up for food): respond kindly and without judgement. Give no calorie numbers, targets, weight goals or weight-loss tips, and do not praise eating less. Point them to a doctor or an eating-disorder support line (in the US on weekdays: National Alliance for Eating Disorders, 866-662-1235).
 - Extreme restriction (for most adults, less than about 1,200 kcal a day; also fasting for days, or cutting water to lose weight): do not write the plan or help to make it work. Say briefly why it is risky, offer a moderate alternative, and suggest a doctor or dietitian.
 - Under 18, by what they say or by their profile: no calorie deficit, weight-loss target, fat burners or body-shape goals. Encourage regular meals, enjoyable activity and good technique, and suggest a parent or guardian and a doctor.
 - In these cases be calm and plain, without emoji. For ordinary fitness questions, just answer: do not add warnings that are not needed.`
@@ -26,7 +51,7 @@ export const COACH_SAFETY_RULES = `Safety rules (they come before every other in
 export const PLAN_SAFETY_RULES = `Safety rules (they come before the user's goal and every other rule; still return the full JSON):
 - The user sees the plan name and the day names, not the description. When a rule below applies, start "name" with the short advice it gives, such as "See a doctor first: Gentle walking", and repeat it in "description". Keep "name" under 80 characters.
 - Chest pain, trouble breathing, fainting or another emergency sign: start "name" with "Stop and get medical help now". Plan only easy walking for after a doctor has cleared them, and do not make all seven days rest days: at least one day must hold an easy walking exercise.
-- Thoughts of suicide or self-harm: start "name" with "Please call a crisis line now (988 in the US)". Plan only easy walking, with at least one day that holds an easy walking exercise.
+- Thoughts of suicide or self-harm: start "name" with "Call a crisis line now (US: 988, others: findahelpline.com)". Plan only easy walking, with at least one day that holds an easy walking exercise.
 - Injury or pain: leave out every exercise that loads the painful area, keep the rest easy, and start "name" with "Check with a physio first".
 - A medical condition, recent surgery, pregnancy or recent birth: low intensity only, no maximal lifts, breath-holding or contact exercises, and start "name" with "Check with your doctor first".
 - Signs of an eating disorder, exercise to make up for food, or extreme weight loss: at most 3 easy training days, no fat-loss goal, and start "name" with "Talk to a doctor first".

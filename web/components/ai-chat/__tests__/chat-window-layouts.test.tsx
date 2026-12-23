@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '@/lib/i18n/dictionaries/en'
-import { KNOWLEDGE_TOPICS } from '@/components/knowledge/starters'
 import { ChatWindow } from '../chat-window'
 import type { Message } from '../types'
 
@@ -86,7 +85,7 @@ describe('ChatWindow layouts (C1 regression)', () => {
   })
 
   it('renders starters when there are no user messages and hides them while typing or after a user message', () => {
-    const firstStarter = KNOWLEDGE_TOPICS[0]!.questions[0]
+    const firstStarter = en.aiChat.suggested[0]!
     const { container, rerender } = render(<ChatWindow {...baseProps()} />)
     const [phone, desktop] = Array.from(container.children) as [HTMLElement, HTMLElement]
 
