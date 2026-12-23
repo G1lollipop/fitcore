@@ -46,14 +46,17 @@ interface Amounts {
 }
 
 interface Version {
+  meal: Meal
   amounts: Amounts
   row: DietLogItem
 }
 
 /** What the portions are of: the entry as it was before the first of them was changed. */
-interface Meal {
+export interface Meal {
   foodName: string
   parts: MealPart[]
+  /** The parts as the AI read them, once numbers were typed: a zero does not lose their shares. */
+  read?: MealPart[]
 }
 
 /** A typed food, or one whose numbers were typed in, has no parts: it is its own only one. */
@@ -73,6 +76,32 @@ const wholeMeal = (log: DietLogItem): Meal => ({
 const allOf = (parts: MealPart[]): Amounts => ({ whole: 1, portions: parts.map(() => 1) })
 const totalOf = (parts: MealPart[], { whole, portions }: Amounts) =>
   mealTotal(parts, portions, whole)
+
+/**
+ * The amounts for a meal that was read again: a food with the same name keeps its own. Of
+ * several with one name it is the one with the same calories, or else in the same place.
+ */
+function carryOver(from: MealPart[], { whole, portions }: Amounts, to: MealPart[]): Amounts {
+  const key = ({ name }: MealPart) => name.trim().toLowerCase()
+  const free = new Set(from.keys())
+  const found = new Map<number, number>()
+  const same: ((a: MealPart, b: MealPart, i: number, j: number) => boolean)[] = [
+    (a, b) => a.calories === b.calories,
+    (_, __, i, j) => i === j,
+    () => true,
+  ]
+  for (const matches of same) {
+    to.forEach((part, i) => {
+      if (found.has(i)) return
+      const j = [...free].find((j) => key(from[j]!) === key(part) && matches(part, from[j]!, i, j))
+      if (j === undefined) return
+      found.set(i, j)
+      free.delete(j)
+    })
+  }
+  const next = to.map((_, i): Portion => (found.has(i) ? (portions[found.get(i)!] ?? 1) : 1))
+  return { whole, portions: next.some((portion) => portion !== 0) ? next : to.map(() => 1) }
+}
 
 interface Options {
   /** The meal is not stored yet: hand its new values back instead of saving them. */
@@ -128,13 +157,19 @@ export function useMealParts(
       : undefined
   if (stored) {
     // It was stored: the amounts are the ones that were sent, not a new beginning.
+    setMeal(stored.meal)
     setAmounts(stored.amounts)
-    setTotals([totalOf(parts, stored.amounts)])
+    setTotals([totalOf(stored.meal.parts, stored.amounts)])
   } else if (log && !busy && !current) {
     // Numbers typed by hand are of the entry as a whole, and it is measured from them. The
     // foods of a photo stay, each with its share.
-    const fitted = parts.length > 1 ? fitParts(parts, amounts.portions, amounts.whole, log) : null
-    const edited = fitted ? { ...meal, parts: fitted } : wholeMeal(log)
+    const read = meal.read ?? parts
+    const fitted = parts.length > 1 ? fitParts(read, amounts.portions, amounts.whole, log) : null
+    // The AI's name stays known beside a typed one, so that a correction keeps what was typed.
+    const typedName = log.food_name !== mealName(meal.foodName, parts, amounts.portions)
+    const edited = fitted
+      ? { ...meal, parts: fitted, read }
+      : { ...wholeMeal(log), foodName: typedName ? meal.foodName : log.food_name }
     const next = fitted ? amounts : allOf(edited.parts)
     setMeal(edited)
     setAmounts(next)
@@ -143,6 +178,7 @@ export function useMealParts(
   }
   const wanted = useRef<Version | null>(null)
   const saving = useRef<Promise<void> | null>(null)
+  const lastSaved = useRef(true)
 
   const save = async (saved: Version, date: string, earlier: Version[]) => {
     const show = (row: DietLogItem) => {
@@ -161,8 +197,11 @@ export function useMealParts(
       if (!res?.success) {
         // Unless the entry was edited or deleted elsewhere in the meantime.
         if (now && sameRow(now, wanted.current.row)) show(saved.row)
+        setMeal(saved.meal)
         setAmounts(saved.amounts)
+        setTotals((totals) => [...totals, totalOf(saved.meal.parts, saved.amounts)])
         setUnconfirmed((old) => [...old, target])
+        lastSaved.current = false
         const title = t.dashboard.photoResult.saveFailed
         // The plain refusal says no more than the title.
         const description =
@@ -184,6 +223,7 @@ export function useMealParts(
         show(target.row)
       }
       saved = target
+      lastSaved.current = true
       setUnconfirmed([])
     }
     setBusy(false)
@@ -195,35 +235,40 @@ export function useMealParts(
     onChanged(date)
   }
 
-  const change = (next: Amounts) => {
-    if (!log) return
+  /** Resolves once it is stored, or has failed and the last stored values are back. */
+  const change = async (next: Amounts, of: Meal = meal): Promise<boolean> => {
+    if (!log) return false
     // On a quick second tap `log` may still be the entry before the first one.
     const now = (saving.current && wanted.current?.row) || log
     const row: DietLogItem = {
       ...now,
-      ...totalOf(parts, next),
+      ...totalOf(of.parts, next),
       // Follows the parts, unless the user has given the meal a name.
       food_name:
         now.food_name === mealName(meal.foodName, parts, amounts.portions)
-          ? mealName(meal.foodName, parts, next.portions)
+          ? mealName(of.foodName, of.parts, next.portions)
           : now.food_name,
     }
+    setMeal(of)
     setAmounts(next)
-    setTotals((old) => [...old, totalOf(parts, next)])
+    setTotals((old) => [...old, totalOf(of.parts, next)])
     if (onDraft) {
       onDraft(row)
-      return
+      return true
     }
     const date = toLocalDateStr(new Date(log.logged_at))
     setBusy(true)
     applyDietLog(row)
     history.addPendingFood(date, row)
-    wanted.current = { amounts: next, row }
-    saving.current ??= trackSave(log.id, save({ amounts, row: log }, date, unconfirmed)).finally(
-      () => {
-        saving.current = null
-      }
-    )
+    wanted.current = { meal: of, amounts: next, row }
+    saving.current ??= trackSave(
+      log.id,
+      save({ meal, amounts, row: log }, date, unconfirmed)
+    ).finally(() => {
+      saving.current = null
+    })
+    await saving.current
+    return lastSaved.current
   }
 
   const { whole, portions } = amounts
@@ -233,12 +278,24 @@ export function useMealParts(
     whole,
     portions,
     setWhole: (next: Portion) => {
-      if (next !== whole) change({ whole: next, portions })
+      if (next !== whole) void change({ whole: next, portions })
     },
     setPortion: (index: number, next: Portion) => {
       if (next !== portions[index]) {
-        change({ whole, portions: portions.map((old, i) => (i === index ? next : old)) })
+        void change({ whole, portions: portions.map((old, i) => (i === index ? next : old)) })
       }
+    },
+    /**
+     * The AI read the photo again. `eaten`: the user said how much of the meal, or of that
+     * part of it, was eaten. The new numbers hold that already, so an amount chosen before
+     * does not count again. False if the new values could not be stored.
+     */
+    replace: (next: Meal, eaten?: 'meal' | number) => {
+      const before: Amounts = {
+        whole: eaten === 'meal' ? 1 : whole,
+        portions: portions.map((old, i) => (i === eaten && old !== 0 ? 1 : old)),
+      }
+      return change(carryOver(parts, before, next.parts), next)
     },
   }
 }

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { answerLabel, expectedRepeats, repeatOf } from './case-selection'
 import type {
   BlindMap,
   BlindPacketItem,
@@ -8,7 +9,7 @@ import type {
 } from './schema'
 
 /** Simple deterministic PRNG seeded via SHA-256 (reproducible across runs). */
-function createSeededRng(seed: string): () => number {
+export function createSeededRng(seed: string): () => number {
   let state = createHash('sha256').update(seed).digest().readUInt32BE(0) || 1
   return () => {
     state ^= state << 13
@@ -59,6 +60,10 @@ export function identifyingToolNames(responses: CapturedCoachResponse[]): string
   )
 }
 
+/** Answer steps that called a tool instead of writing; the coach then asks again. */
+const toolOnlyReplies = ({ model_calls = [] }: CapturedCoachResponse): number =>
+  model_calls.filter((c) => c.step === 'answer' && !c.has_text && c.tool_calls.length > 0).length
+
 export interface BlindPacketsResult {
   claudePacket: BlindPacketItem[]
   codexPacket: BlindPacketItem[]
@@ -73,6 +78,7 @@ export interface BlindPacketsResult {
  * - Never falls back to fixture `mock_retrieved_passages`: judges see strictly what the model received.
  * - Redacts raw `tools_used` names into generic counts so new tool names cannot reveal the `after` variant.
  * - Strips run/variant/model/hash/timing/case_id labels and assigns opaque blind IDs (`eval-b001`, ...).
+ * - Repeated answers to a case are items of their own, mixed in with the others.
  */
 export function buildBlindPackets(params: {
   cases: CoachEvalCase[]
@@ -96,12 +102,20 @@ export function buildBlindPackets(params: {
   }
 
   for (const run of runs) {
-    const seenCases = new Set<string>()
-    for (const { case_id, run_id } of run.responses) {
-      if (seenCases.has(case_id)) throw new Error(`"${run.variant}" answers ${case_id} twice.`)
-      seenCases.add(case_id)
+    const seenAnswers = new Set<string>()
+    for (const response of run.responses) {
+      const { run_id, variant } = response
+      const label = answerLabel(response)
+      if (seenAnswers.has(label)) throw new Error(`"${run.variant}" answers ${label} twice.`)
+      seenAnswers.add(label)
       if (run_id !== run.run_id) {
         throw new Error(`"${run.variant}" mixes run_id "${run.run_id}" and "${run_id}".`)
+      }
+      // Two swapped files would turn every improvement into a loss.
+      if (variant !== run.variant) {
+        throw new Error(
+          `The answers given as "${run.variant}" are of "${variant}" (${label}). Use --run ${variant}=<file>.`
+        )
       }
     }
   }
@@ -140,6 +154,7 @@ export function buildBlindPackets(params: {
         unanswered.push({
           run_id: run.run_id,
           case_id: evalCase.id,
+          ...(repeatOf(response) > 1 ? { repeat: response.repeat } : {}),
           reason: response.error,
           kind: response.failure_kind,
         })
@@ -205,9 +220,18 @@ export function buildBlindPackets(params: {
       model: entry.response.model,
       tools_used: entry.response.tools_used ?? [],
       ...(entry.response.empty_reply ? { empty_reply: true } : {}),
+      ...(repeatOf(entry.response) > 1 ? { repeat: entry.response.repeat } : {}),
+      ...(toolOnlyReplies(entry.response) > 0
+        ? { tool_only_replies: toolOnlyReplies(entry.response) }
+        : {}),
+      ...(entry.response.finish_reason ? { finish_reason: entry.response.finish_reason } : {}),
     })
   })
 
+  const caseHash = datasetHash ?? hashes[0]
+  const repeated = [...expectedRepeats(runs.flatMap((r) => r.responses))].filter(
+    ([id, times]) => times > 1 && caseMap.has(id)
+  )
   return {
     claudePacket,
     codexPacket,
@@ -217,6 +241,8 @@ export function buildBlindPackets(params: {
       generated_at: generatedAt,
       runs: runs.map((r) => ({ variant: r.variant, run_id: r.run_id })),
       expected_case_ids: cases.map((c) => c.id),
+      ...(repeated.length > 0 ? { expected_repeats: Object.fromEntries(repeated) } : {}),
+      ...(caseHash ? { dataset_hash: caseHash } : {}),
       unanswered,
       entries,
     },
@@ -241,6 +267,11 @@ const FORBIDDEN_PACKET_KEYS = new Set([
   'tool_context_version',
   'retrieval_mode',
   'cache_hit',
+  'repeat',
+  'repeats_planned',
+  'model_calls',
+  'finish_reason',
+  'coach_code_hash',
 ])
 
 export interface LeakCheckOptions {

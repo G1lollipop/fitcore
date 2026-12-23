@@ -2,10 +2,12 @@ import { checkNutrition, NUTRITION_FIELDS, type Nutrition } from '@/lib/validati
 
 /**
  * The separate foods in one photographed meal. The meal is stored as one entry;
- * its parts only live in the result panel, to correct that entry's total.
+ * its parts only live on the meal page, to correct that entry's total.
  */
 export interface MealPart extends Nutrition {
   name: string
+  /** As people say it: "1 bowl", "2 slices". Only shown, never calculated with or stored. */
+  amount?: string
 }
 
 /** How much was eaten, against what is written down. */
@@ -37,18 +39,32 @@ export function readMealParts(raw: unknown, name: string, total: Nutrition): Mea
     if (!isRecord(item) || typeof item.name !== 'string' || !item.name.trim()) return whole
     const { values, problems } = checkNutrition(item)
     if (problems.some((problem) => problem !== 'mismatch')) return whole
-    parts.push({ name: item.name.trim().slice(0, 100), ...values })
+    const amount = readAmount(item.amount)
+    parts.push({ name: item.name.trim().slice(0, 100), ...values, ...(amount && { amount }) })
   }
 
   for (const field of NUTRITION_FIELDS) {
-    const gap = total[field] - parts.reduce((sum, part) => sum + part[field], 0)
+    const sum = parts.reduce((sum, part) => sum + part[field], 0)
+    let gap = total[field] - sum
     // Rounding, not a different meal.
-    if (Math.abs(gap) > Math.max(field === 'calories' ? 25 : 5, 0.1 * total[field])) return whole
+    if (Math.abs(gap) > Math.max(field === 'calories' ? 25 : 5, 0.1 * total[field])) {
+      // Models add up badly. Each food only shows its calories, so a macro that is a little
+      // further off is shared out, and the list is not lost for it.
+      if (field === 'calories' || Math.abs(gap) > 0.25 * total[field]) return whole
+      for (const part of parts) part[field] = Math.round((part[field] * total[field]) / sum)
+      gap = total[field] - parts.reduce((sum, part) => sum + part[field], 0)
+    }
     const largest = parts.reduce((a, b) => (b[field] > a[field] ? b : a))
     largest[field] += gap
     if (largest[field] < 0) return whole
   }
   return groupSmallest(parts)
+}
+
+/** A few words on one line. Anything longer is not an amount, and is left out. */
+function readAmount(raw: unknown): string {
+  const amount = typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim() : ''
+  return amount.length <= 24 ? amount : ''
 }
 
 /** Keeps the largest foods, in their order, and adds up the rest as one. */

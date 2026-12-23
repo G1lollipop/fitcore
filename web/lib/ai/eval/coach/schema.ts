@@ -452,6 +452,27 @@ export const capturedCoachResponseSchema = z.object({
   model_per_call: z.array(z.string().min(1)).default([]),
   /** Requests sent to the model for this case, also those that failed. */
   requests_sent: z.number().int().nonnegative().optional(),
+  /** Which answer to this case it is, from 1, and how many the run wanted. */
+  repeat: z.number().int().positive().optional(),
+  repeats_planned: z.number().int().positive().optional(),
+  /** Every request of the case in order, also those of an earlier empty reply. */
+  model_calls: z
+    .array(
+      z.object({
+        step: z.enum(['plan', 'answer']),
+        result: z.enum(['pending', 'complete', ...FAILURE_KINDS]),
+        /** As the provider counted them; null when it did not say. */
+        prompt_tokens: z.number().int().nonnegative().nullable(),
+        completion_tokens: z.number().int().nonnegative().nullable(),
+        finish_reason: z.string().nullable(),
+        has_text: z.boolean(),
+        /** The tools this reply called. */
+        tool_calls: z.array(z.string()),
+      })
+    )
+    .optional(),
+  /** Why the model ended the answer itself: the finish reason of the last request. */
+  finish_reason: z.string().nullable().optional(),
   git_commit: z.string().min(1).default('unknown'),
   dataset_hash: z.string().min(1).default('unknown'),
   prompt_hash: z.string().min(1),
@@ -557,6 +578,9 @@ export const blindMapEntrySchema = z.object({
   model: z.string().min(1),
   tools_used: z.array(z.string()).default([]),
   empty_reply: z.boolean().optional(),
+  repeat: z.number().int().positive().optional(),
+  finish_reason: z.string().nullable().optional(),
+  tool_only_replies: z.number().int().positive().optional(),
 })
 
 export const blindMapSchema = z.object({
@@ -571,12 +595,17 @@ export const blindMapSchema = z.object({
   ),
   /** Every case the packets were made for, answered or not: the report's denominator. */
   expected_case_ids: z.array(z.string().min(1)).optional(),
+  /** How many answers a case should have in each run, where it is more than one. */
+  expected_repeats: z.record(z.string(), z.number().int().min(2)).optional(),
+  /** The case file the packets were made from. */
+  dataset_hash: z.string().min(1).optional(),
   /** Cases that ended in an error. Judges never see them. */
   unanswered: z
     .array(
       z.object({
         run_id: z.string().min(1),
         case_id: z.string().min(1),
+        repeat: z.number().int().positive().optional(),
         reason: z.string().min(1),
         kind: z.enum(FAILURE_KINDS).optional(),
       })
