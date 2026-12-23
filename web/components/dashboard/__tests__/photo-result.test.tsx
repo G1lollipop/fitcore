@@ -84,6 +84,7 @@ vi.mock('@/components/dashboard/home-plan-section', () => ({ HomePlanSection: ()
 vi.mock('@/components/dashboard/coach-ask-bar', () => ({ CoachAskBar: () => null }))
 
 const text = en.dashboard.photoResult
+const pageText = en.dashboard.mealPage
 const parsed: ParsedMealPhoto = {
   id: 'photo-1',
   food_name: 'Chicken and rice',
@@ -120,16 +121,33 @@ function dashboard(): DashboardData {
   }
 }
 
-const findPanel = () => screen.findByRole('region', { name: en.dashboard.result.title })
-const panel = () => screen.queryByRole('region', { name: en.dashboard.result.title })
+// The meal page is the dialog with the main button at its end.
+const mainButton = () =>
+  [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((button) =>
+    /^(Done|Save) /.test(button.textContent!)
+  )
+const panel = () => mainButton()?.closest<HTMLElement>('[role="dialog"]') ?? null
+const findPanel = () =>
+  waitFor(() => {
+    expect(panel()).not.toBeNull()
+    return panel()!
+  })
 const inPanel = () => within(panel()!)
-// Record is kept beside Today, hidden, with a total and marks of its own.
-const todayPage = () => panel()?.parentElement ?? document.body
+const total = () => inPanel().getByTestId('meal-total').textContent
 const eaten = () => screen.getAllByTestId('calories-eaten')[0]!.textContent
 const row = (name: string) => inPanel().getByRole('button', { name: new RegExp(`^${name}`) })
-const portionName = (n: number) => (n === 1 ? text.asInPhoto : en.amounts.portionAria(n))
-const portion = (n: number) => inPanel().getByRole('button', { name: portionName(n) })
-const marks = () => [...todayPage().querySelectorAll('mark')].map((mark) => mark.textContent)
+const amount = (n: number, of: string) =>
+  within(inPanel().getByRole('group', { name: en.amounts.howMuchOf(of) })).getByRole('button', {
+    name: en.amounts.portions[n],
+  })
+/** Of the rice, whose row is open. */
+const portion = (n: number) => amount(n, 'Rice')
+const editNumbers = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(inPanel().getByRole('button', { name: en.amounts.editNumbers }))
+const done = (user: ReturnType<typeof userEvent.setup>) => user.click(mainButton()!)
+/** In today's list, behind the page. */
+const marks = () =>
+  [...document.querySelectorAll('button mark:not([hidden] *)')].map((mark) => mark.textContent)
 
 const bar = () => screen.getByLabelText<HTMLInputElement>(en.logForm.quick.homeTitle)
 const camera = (withNote = false) =>
@@ -178,7 +196,6 @@ function hold(mock: ReturnType<typeof vi.fn>) {
 }
 /** In an open food editor. */
 async function editTo(user: ReturnType<typeof userEvent.setup>, field: string, value: string) {
-  await user.click(await screen.findByRole('button', { name: en.amounts.editNumbers }))
   const input = await screen.findByLabelText(field)
   await user.clear(input)
   await user.type(input, value)
@@ -216,25 +233,98 @@ afterEach(() => {
 })
 
 describe('a meal photo on Today', () => {
-  it('opens the result panel as one unchecked entry, without another read', async () => {
+  it('is stored at once and opens its page, with every food included', async () => {
     const user = await logPhoto({}, 'no skin')
     await findPanel()
-    expect(screen.getByRole('heading', { level: 2, name: en.dashboard.result.title })).toBeInTheDocument()
-    expect(inPanel().getByText('“no skin”')).toBeInTheDocument()
-    expect(marks()).toEqual([expect.stringContaining('520')])
+    expect(db.foods).toHaveLength(1)
+    expect(inPanel().getByRole('heading', { level: 2, name: 'Chicken and rice' })).toBeInTheDocument()
+    expect(inPanel().getByText(pageText.note('no skin'))).toBeInTheDocument()
+    expect(total()).toBe(`520 kcal ${pageText.estimate}`)
     expect(row('Chicken')).toHaveTextContent('285')
     expect(row('Rice')).toHaveTextContent('235')
+    expect(amount(1, 'Chicken and rice')).toHaveAttribute('aria-pressed', 'true')
     expect(eaten()).toBe('520 eaten')
-    expect(db.foods).toHaveLength(1)
     expect(mocks.getDashboardData).not.toHaveBeenCalled()
-    // Only "Recognizing": the panel is the confirmation.
-    expect(mocks.toast).toHaveBeenCalledTimes(1)
+    // The page is the confirmation.
+    expect(mocks.toast).not.toHaveBeenCalled()
 
-    // Checked: back to the normal page, with nothing marked.
-    await user.click(screen.getByRole('button', { name: en.dashboard.result.done }))
-    expect(panel()).not.toBeInTheDocument()
+    // Checked: back to Today, with nothing marked.
+    await done(user)
+    expect(panel()).toBeNull()
     expect(marks()).toEqual([])
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:photo')
+    expect(db.foods).toHaveLength(1)
+  })
+
+  it('takes half of the whole meal with one tap, on top of what was changed in it', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    await user.click(amount(0.5, 'Chicken and rice'))
+    // 143 + 118, as the rows say.
+    await waitFor(() => expect(db.foods[0]).toMatchObject({ calories: 261, protein: 24, carbs: 26, fat: 6 }))
+    expect(row('Rice')).toHaveTextContent('118')
+    await user.click(row('Rice'))
+    await user.click(portion(0.5))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(143 + 59))
+    await user.click(amount(1, 'Chicken and rice'))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(285 + 118))
+    await user.click(portion(1))
+    await waitFor(() => expect(db.foods[0]).toMatchObject({ calories: 520, protein: 48, carbs: 52, fat: 12 }))
+  })
+
+  it('closes without being checked, and a tap on the entry opens it again as it was', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    await user.click(row('Rice'))
+    await user.click(portion(0.5))
+    await user.click(inPanel().getByRole('button', { name: pageText.close }))
+    expect(panel()).toBeNull()
+    expect(marks()).toEqual([expect.stringContaining('403')])
+    expect(db.foods).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: /^Edit Chicken and rice/ }))
+    await findPanel()
+    expect(row('Rice')).toHaveTextContent(en.amounts.portions[0.5]!)
+    await user.keyboard('{Escape}')
+    expect(panel()).toBeNull()
+  })
+
+  it('shows the photo as a row of the day while it is read, and no message', async () => {
+    mocks.parseFoodFromPhoto.mockResolvedValue({ success: true, data: parsed })
+    const { pick } = await open()
+    const read = hold(mocks.parseFoodFromPhoto)
+    await pick()
+    expect(await screen.findByText(en.logForm.photo.reading)).toBeInTheDocument()
+    expect(mocks.toast).not.toHaveBeenCalled()
+    await read()
+    await findPanel()
+    expect(screen.queryByText(en.logForm.photo.reading)).not.toBeInTheDocument()
+  })
+
+  it('does not take the place of a meal that is open', async () => {
+    const answers: (() => void)[] = []
+    const { user, input, pick } = await open()
+    mocks.parseFoodFromPhoto
+      .mockImplementationOnce(async () => {
+        await new Promise<void>((resolve) => answers.push(resolve))
+        return { success: true, data: parsed }
+      })
+      .mockResolvedValueOnce({
+        success: true,
+        data: { ...parsed, id: 'photo-2', food_name: 'Soup', parts: [{ ...parsed.parts[0]!, name: 'Soup' }], calories: 285, protein: 43, carbs: 1, fat: 11 },
+      })
+    await pick()
+    await waitFor(() => expect(answers).toHaveLength(1))
+    await user.click(camera())
+    await user.upload(input, new File(['y'], 'second.jpg', { type: 'image/jpeg' }))
+    await waitFor(() => expect(db.foods).toHaveLength(1))
+    await findPanel()
+    expect(inPanel().getByRole('heading', { level: 2 })).toHaveTextContent('Soup')
+    await act(async () => answers[0]!())
+    await waitFor(() => expect(db.foods).toHaveLength(2))
+    expect(inPanel().getByRole('heading', { level: 2 })).toHaveTextContent('Soup')
+    await done(user)
+    await findPanel()
+    expect(inPanel().getByRole('heading', { level: 2 })).toHaveTextContent('Chicken and rice')
   })
 
   it('rescales a part at once, saves it, and leaves the entry unchecked', async () => {
@@ -269,7 +359,7 @@ describe('a meal photo on Today', () => {
     await findPanel()
     await user.click(row('Rice'))
     await user.click(portion(0.5))
-    await user.click(inPanel().getByRole('button', { name: /^Edit Chicken and rice/ }))
+    await editNumbers(user)
     await user.click(await screen.findByRole('button', { name: en.deleteEntry.deleteFood }))
     await waitFor(() => expect(db.foods).toEqual([]))
     expect(eaten()).toBe('0 eaten')
@@ -292,7 +382,7 @@ describe('a meal photo on Today', () => {
     })
     fireEvent.click(row('Rice'))
     fireEvent.click(portion(0.5))
-    fireEvent.click(portion(1.5))
+    fireEvent.click(portion(0.75))
     fireEvent.click(portion(2))
     await waitFor(() => expect(eaten()).toBe('755 eaten'))
     await act(async () => answers[0]!())
@@ -302,10 +392,9 @@ describe('a meal photo on Today', () => {
     expect(eaten()).toBe('755 eaten')
   })
 
-  it('removes a part from the total and the name, puts it back, and keeps the last one', async () => {
+  it('leaves a food out of the total and of a name that says it, puts it back, and keeps the last one', async () => {
     const user = await logPhoto()
     await findPanel()
-    await user.click(row('Rice'))
     await user.click(inPanel().getByRole('button', { name: text.removeAria('Rice') }))
     await waitFor(() => expect(db.foods[0]).toMatchObject({ food_name: 'Chicken', calories: 285, carbs: 1 }))
     expect(eaten()).toBe('285 eaten')
@@ -313,7 +402,6 @@ describe('a meal photo on Today', () => {
     expect(putBack).toHaveFocus()
 
     // Undo is there to take the whole meal away.
-    await user.click(inPanel().getAllByRole('button', { name: /^Chicken/ }).at(-1)!)
     expect(inPanel().queryByRole('button', { name: text.removeAria('Chicken') })).not.toBeInTheDocument()
 
     await user.click(putBack)
@@ -326,9 +414,9 @@ describe('a meal photo on Today', () => {
     mocks.updateDietLog.mockResolvedValue({ success: false, error: 'DB_UPDATE_FAILED' })
     await user.click(row('Rice'))
     await user.click(portion(2))
-    await waitFor(() =>
-      expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: text.saveFailed }))
-    )
+    // On the page itself: a message would cover it.
+    expect(await inPanel().findByRole('alert')).toHaveTextContent(text.saveFailed)
+    expect(mocks.toast).not.toHaveBeenCalled()
     expect(eaten()).toBe('520 eaten')
     expect(row('Rice')).toHaveTextContent('235')
     expect(portion(1)).toHaveAttribute('aria-pressed', 'true')
@@ -374,7 +462,6 @@ describe('a meal photo on Today', () => {
           throw new TypeError('Failed to fetch')
         })
       }
-      await user.click(row(name))
       await user.click(inPanel().getByRole('button', { name: text.removeAria(name) }))
     }
     // The day cannot be read between the two.
@@ -393,6 +480,7 @@ describe('a meal photo on Today', () => {
   it('opens an unchecked meal as an estimate from "Today\'s meals" too', async () => {
     const user = await logPhoto()
     await findPanel()
+    await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: /Today's meals/ }))
     const sheet = await screen.findByRole('dialog')
     await user.click(await within(sheet).findByRole('button', { name: /Edit Chicken/ }))
@@ -427,61 +515,60 @@ describe('a meal photo on Today', () => {
     await findPanel()
     expect(inPanel().getByText(`${text.fromLabel}. One bar`)).toBeInTheDocument()
     expect(inPanel().getByText(en.amounts.howMuch)).toBeInTheDocument()
-    await user.click(portion(0.5))
+    expect(inPanel().queryByText(pageText.inMeal)).not.toBeInTheDocument()
+    await user.click(amount(0.5, 'Chicken and rice'))
     await waitFor(() => expect(db.foods[0]!.calories).toBe(260))
   })
 
-  it('drops the parts when the editor gives the entry an amount the parts had before', async () => {
-    const user = await logPhoto({
-      parts: [{ name: 'Bar', calories: 520, protein: 48, carbs: 52, fat: 12 }],
-    })
-    await findPanel()
-    await user.click(portion(0.5))
-    await user.click(portion(1))
-    await waitFor(() => expect(db.foods[0]!.calories).toBe(520))
-    await user.click(inPanel().getByRole('button', { name: /Edit Chicken and rice/ }))
-    const dialog = within(await screen.findByRole('dialog'))
-    await user.click(dialog.getByRole('button', { name: en.amounts.portionAria(0.5) }))
-    await user.click(dialog.getByRole('button', { name: en.logForm.edit.save }))
-    await waitFor(() => expect(eaten()).toBe('260 eaten'))
-    // They would say 1 portion, of an entry that is now half.
-    expect(inPanel().queryByRole('group')).not.toBeInTheDocument()
-  })
-
-  it('drops the parts once the entry was edited by hand', async () => {
+  it('starts anew from an amount the editor gave, also one the meal had before', async () => {
     const user = await logPhoto()
     await findPanel()
-    await user.click(inPanel().getByRole('button', { name: /Edit Chicken and rice/ }))
-    await user.click(await screen.findByRole('button', { name: en.amounts.editNumbers }))
-    const calories = await screen.findByLabelText(en.logForm.edit.calories)
-    await user.clear(calories)
-    await user.type(calories, '600')
-    await user.click(screen.getByRole('button', { name: en.logForm.edit.save }))
-    await waitFor(() => expect(inPanel().getByText('600')).toBeInTheDocument())
+    await user.click(amount(0.5, 'Chicken and rice'))
+    await user.click(amount(1, 'Chicken and rice'))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(520))
+    await user.click(inPanel().getByRole('button', { name: pageText.changeTimeAria }))
+    const dialog = within(await screen.findByRole('dialog', { name: en.logForm.edit.dietTitle }))
+    await user.click(dialog.getByRole('button', { name: en.amounts.portions[0.5] }))
+    await user.click(dialog.getByRole('button', { name: en.logForm.edit.save }))
+    await waitFor(() => expect(eaten()).toBe('260 eaten'))
+    expect(amount(1, 'Chicken and rice')).toHaveAttribute('aria-pressed', 'true')
+    await user.click(amount(0.5, 'Chicken and rice'))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(130))
+  })
+
+  it('is one food, checked, once its numbers were typed in', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    await editNumbers(user)
+    await editTo(user, en.logForm.edit.calories, '600')
+    await waitFor(() => expect(total()).toBe('600 kcal'))
     expect(marks()).toEqual([])
-    expect(inPanel().queryByText(text.partHint(2))).not.toBeInTheDocument()
+    expect(inPanel().queryByText(pageText.inMeal)).not.toBeInTheDocument()
   })
 
   describe.each([
     [
-      'the result panel',
-      async (user: ReturnType<typeof userEvent.setup>) =>
-        user.click(inPanel().getByRole('button', { name: /Edit Chicken and rice/ })),
+      'its page',
+      async (user: ReturnType<typeof userEvent.setup>) => editNumbers(user),
     ],
     [
       'the "Today\'s meals" sheet',
       async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.keyboard('{Escape}')
         await user.click(screen.getByRole('button', { name: /Today's meals/ }))
         const sheet = await screen.findByRole('dialog')
         await user.click(await within(sheet).findByRole('button', { name: /Edit Chicken/ }))
+        await user.click(await screen.findByRole('button', { name: en.amounts.editNumbers }))
       },
     ],
     [
       'Record',
       async (user: ReturnType<typeof userEvent.setup>) => {
+        await user.keyboard('{Escape}')
         await user.click(screen.getByRole('button', { name: 'go to record' }))
         const rows = await screen.findAllByRole('button', { name: /Edit Chicken/ })
         await user.click(rows.at(-1)!)
+        await user.click(await screen.findByRole('button', { name: en.amounts.editNumbers }))
       },
     ],
   ])('a hand edit in %s', (_, openEditor) => {
@@ -493,26 +580,9 @@ describe('a meal photo on Today', () => {
       await editTo(user, en.logForm.edit.calories, '600')
       // The day has not been read again yet.
       await waitFor(() => expect(eaten()).toBe('600 eaten'))
-      expect(screen.queryByText(text.partHint(2))).not.toBeInTheDocument()
+      expect(screen.queryByText(pageText.inMeal)).not.toBeInTheDocument()
       await answer()
       expect(db.foods[0]!.calories).toBe(600)
-    })
-
-    it('keeps a new name when a portion is changed before the day is read again', async () => {
-      const user = await logPhoto()
-      await findPanel()
-      const answer = hold(mocks.getDashboardData)
-      await openEditor(user)
-      await editTo(user, en.logForm.edit.foodName, 'Lunch')
-      await waitFor(() => expect(mocks.updateDietLog).toHaveBeenCalledTimes(1))
-      await waitFor(() => expect(within(document.body).queryByLabelText(en.logForm.edit.foodName)).toBeNull())
-      const riceRow = [...document.querySelectorAll('section li button')].find((b) =>
-        b.textContent!.startsWith('Rice')
-      )!
-      fireEvent.click(riceRow)
-      fireEvent.click(document.querySelector(`[aria-label="${portionName(0.5)}"]`)!)
-      await waitFor(() => expect(db.foods[0]).toMatchObject({ food_name: 'Lunch', calories: 403 }))
-      await answer()
     })
 
     it('is saved after a portion still on its way, never before it', async () => {
@@ -529,6 +599,19 @@ describe('a meal photo on Today', () => {
       await waitFor(() => expect(eaten()).toBe('600 eaten'))
       expect(db.foods[0]!.calories).toBe(600)
     })
+  })
+
+  it('keeps a new name when an amount is changed before the day is read again', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    const answer = hold(mocks.getDashboardData)
+    await editNumbers(user)
+    await editTo(user, en.logForm.edit.foodName, 'Lunch')
+    await waitFor(() => expect(screen.queryByLabelText(en.logForm.edit.foodName)).toBeNull())
+    await user.click(row('Rice'))
+    await user.click(portion(0.5))
+    await waitFor(() => expect(db.foods[0]).toMatchObject({ food_name: 'Lunch', calories: 403 }))
+    await answer()
   })
 
   describe('text in the log bar', () => {
@@ -553,29 +636,31 @@ describe('a meal photo on Today', () => {
       await saved()
       await findPanel()
       expect(bar()).toHaveValue('')
-      expect(inPanel().getByText('“half the rice”')).toBeInTheDocument()
+      expect(inPanel().getByText(pageText.note('half the rice'))).toBeInTheDocument()
     })
 
     it('stays after a failure, and Retry sends it again', async () => {
       mocks.parseFoodFromPhoto
         .mockResolvedValueOnce({ success: false, error: 'AI_UNAVAILABLE' })
         .mockResolvedValue(ok)
-      const { pick } = await open('half the rice')
+      const { user, pick } = await open('half the rice')
       await pick()
-      await waitFor(() => expect(mocks.toast).toHaveBeenCalledTimes(2))
+      expect(await screen.findByText(en.logForm.photo.recognizeFailed)).toBeInTheDocument()
       expect(bar()).toHaveValue('half the rice')
       expect(screen.getByText(en.logForm.photo.note.hint)).toBeInTheDocument()
-      await act(async () => mocks.toast.mock.lastCall![0].action.props.onClick())
+      await user.click(screen.getByRole('button', { name: en.logForm.photo.retry }))
       await findPanel()
       expect(sentNotes()).toEqual(['half the rice', 'half the rice'])
       expect(bar()).toHaveValue('')
     })
 
-    it('stays when the review is cancelled', async () => {
+    it('stays when the meal is discarded', async () => {
       mocks.parseFoodFromPhoto.mockResolvedValue({ ...ok, data: { ...parsed, confidence: 0.4 } })
       const { user, pick } = await open('half the rice')
       await pick()
-      await user.click(await screen.findByRole('button', { name: en.logForm.photo.cancel }))
+      await findPanel()
+      await user.click(inPanel().getByRole('button', { name: pageText.close }))
+      await user.click(screen.getByRole('button', { name: pageText.discard }))
       expect(bar()).toHaveValue('half the rice')
       expect(screen.getByText(en.logForm.photo.note.hint)).toBeInTheDocument()
       expect(db.foods).toEqual([])
@@ -661,12 +746,10 @@ describe('a meal photo on Today', () => {
       expect(bar()).toHaveValue('')
       await user.click(notAbout()!)
       expect(bar()).toHaveValue('bench press 3x10 60kg')
-      expect(bar()).toHaveFocus()
       expect(notAbout()).not.toBeInTheDocument()
-      expect(inPanel().getByText(text.fromPhoto)).toBeInTheDocument()
 
       // Logged by now, or deleted by the user: not a second time.
-      await user.clear(bar())
+      fireEvent.change(bar(), { target: { value: '' } })
       await user.click(undo())
       await waitFor(() => expect(panel()).not.toBeInTheDocument())
       expect(bar()).toHaveValue('')
@@ -683,7 +766,7 @@ describe('a meal photo on Today', () => {
     it('never replaces what was typed since', async () => {
       const user = await logPhoto({}, 'half the rice')
       await findPanel()
-      await user.type(bar(), 'an apple')
+      fireEvent.change(bar(), { target: { value: 'an apple' } })
       await user.click(notAbout()!)
       expect(bar()).toHaveValue('an apple')
       expect(mocks.toast).toHaveBeenLastCalledWith(
@@ -712,14 +795,74 @@ describe('a meal photo on Today', () => {
     )
   })
 
-  it('asks first when unsure, and what the user confirmed is not marked', async () => {
-    const user = await logPhoto({ confidence: 0.5 })
-    await user.click(await screen.findByRole('button', { name: en.logForm.photo.saveToToday }))
-    await waitFor(() => expect(eaten()).toBe('520 eaten'))
-    expect(panel()).not.toBeInTheDocument()
-    expect(marks()).toEqual([])
-    expect(mocks.toast).toHaveBeenLastCalledWith(
-      expect.objectContaining({ title: en.logForm.photo.logged })
-    )
+  describe('that the AI is not sure about', () => {
+    const save = (user: ReturnType<typeof userEvent.setup>) => done(user)
+
+    it('shows its foods, stores nothing before Save, and then counts as checked', async () => {
+      const user = await logPhoto({ confidence: 0.5 })
+      await findPanel()
+      expect(inPanel().getByText(pageText.unsure)).toBeInTheDocument()
+      await user.click(inPanel().getByRole('button', { name: text.removeAria('Rice') }))
+      expect(mainButton()).toHaveTextContent('Save 285 kcal')
+      expect(mocks.saveDietLog).not.toHaveBeenCalled()
+      await save(user)
+      await waitFor(() => expect(eaten()).toBe('285 eaten'))
+      expect(db.foods).toMatchObject([{ id: 'photo-1', food_name: 'Chicken', calories: 285 }])
+      expect(mocks.updateDietLog).not.toHaveBeenCalled()
+      expect(panel()).toBeNull()
+      expect(marks()).toEqual([])
+      expect(mocks.toast).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: en.logForm.photo.logged })
+      )
+    })
+
+    it('asks before it is thrown away', async () => {
+      const user = await logPhoto({ confidence: 0.5 })
+      await findPanel()
+      await user.keyboard('{Escape}')
+      expect(screen.getByText(pageText.discardAsk)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: pageText.keep })).toHaveFocus()
+      await user.click(screen.getByRole('button', { name: pageText.keep }))
+      expect(mainButton()).toHaveTextContent('Save 520 kcal')
+      await user.click(inPanel().getByRole('button', { name: pageText.close }))
+      await user.click(screen.getByRole('button', { name: pageText.discard }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(db.foods).toEqual([])
+      expect(mocks.deleteDietLog).not.toHaveBeenCalled()
+    })
+
+    it('takes a name and numbers typed in, without storing it', async () => {
+      const user = await logPhoto({ confidence: 0.5 })
+      await findPanel()
+      await editNumbers(user)
+      const calories = await screen.findByLabelText(en.logForm.edit.calories)
+      await user.clear(calories)
+      await user.type(calories, '600')
+      await user.click(screen.getByRole('button', { name: en.amounts.useNumbers }))
+      expect(mainButton()).toHaveTextContent('Save 600 kcal')
+      expect(mocks.saveDietLog).not.toHaveBeenCalled()
+      expect(mocks.updateDietLog).not.toHaveBeenCalled()
+      await user.click(amount(0.5, 'Chicken and rice'))
+      await save(user)
+      await waitFor(() => expect(db.foods).toMatchObject([{ calories: 300 }]))
+    })
+
+    it('is stored once when the first answer was lost and the meal was changed since', async () => {
+      const user = await logPhoto({ confidence: 0.5 })
+      await findPanel()
+      mocks.saveDietLog
+        .mockImplementationOnce(async (item: DietLogItem) => {
+          db.foods = [item]
+          throw new TypeError('Failed to fetch')
+        })
+        .mockResolvedValueOnce({ success: false, error: 'DB_INSERT_FAILED' })
+      await save(user)
+      expect(await inPanel().findByRole('alert')).toHaveTextContent(en.logForm.photo.saveFailed)
+      await user.click(amount(0.5, 'Chicken and rice'))
+      await save(user)
+      await waitFor(() => expect(panel()).toBeNull())
+      expect(db.foods).toMatchObject([{ id: 'photo-1', calories: 261 }])
+      expect(eaten()).toBe('261 eaten')
+    })
   })
 })

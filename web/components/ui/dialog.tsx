@@ -156,6 +156,7 @@ function DialogDescription({
 
 export {
   Dialog,
+  DialogBox,
   DialogClose,
   DialogContent,
   DialogDescription,

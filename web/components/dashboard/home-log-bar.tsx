@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Camera, Check, CornerDownLeft, Loader2, Mic, PencilLine, RotateCcw } from 'lucide-react'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
@@ -89,7 +89,7 @@ export function HomeLogBar({
   const cameraHintId = useId()
   const nowMinutes = useNowMinutes()
   const { foods: frequent, loading: frequentLoading } = useFrequentFoods(userId)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const speechBaseRef = useRef('')
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -245,6 +245,14 @@ export function HomeLogBar({
     [userId, applyQuickLogItems, history, onLogged, onSaved, showFeedback, restoreInput, t]
   )
 
+  // Safari and Firefox before `field-sizing`.
+  useLayoutEffect(() => {
+    const input = inputRef.current
+    if (!input || window.CSS?.supports?.('field-sizing', 'content')) return
+    input.style.height = 'auto'
+    if (text) input.style.height = `${input.scrollHeight}px`
+  }, [text])
+
   const speech = useSpeechInput({
     lang: t.common.locale,
     onTranscript: (transcript) => {
@@ -297,7 +305,7 @@ export function HomeLogBar({
       },
     })
 
-  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
       submitText()
@@ -399,31 +407,35 @@ export function HomeLogBar({
           e.preventDefault()
           submitText()
         }}
-        className="relative flex h-16 items-center gap-0.5 [reading-flow:flex-visual] rounded-[1.375rem] border-[1.5px] border-input bg-card pr-2 pl-4 max-[359px]:pl-3 md:h-18 md:pr-3 md:pl-5 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/60"
+        className="relative flex min-h-16 items-center gap-0.5 [reading-flow:flex-visual] rounded-[1.375rem] border-[1.5px] border-input bg-card pr-2 pl-4 max-[359px]:pl-3 md:min-h-18 md:pr-3 md:pl-5 transition-shadow has-[textarea:focus]:ring-[3px] has-[textarea:focus]:ring-ring/60"
       >
-        <input
-          ref={inputRef}
-          type="text"
-          value={text}
-          onChange={(e) => {
-            const next = e.target.value
-            setDraft((current) => ({
-              text: next,
-              fromExample: current.fromExample && !!next.trim(),
-            }))
-          }}
-          onKeyDown={onKeyDown}
-          placeholder={
-            speech.listening ? t.logForm.quick.micListening : t.logForm.quick.homeSubtitle
-          }
-          aria-label={t.logForm.quick.homeTitle}
-          aria-describedby={text.trim() ? noteHintId : undefined}
-          enterKeyHint="send"
-          className={cn(
-            'h-full min-w-0 flex-1 bg-transparent text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground md:text-lg',
-            sendingInBar && 'max-md:placeholder:text-transparent'
-          )}
-        />
+        {/* All of the bar's height is a way into the text. */}
+        <label className="flex min-w-0 flex-1 cursor-text items-center self-stretch py-2">
+          <textarea
+            ref={inputRef}
+            rows={1}
+            value={text}
+            onChange={(e) => {
+              const next = e.target.value
+              setDraft((current) => ({
+                text: next,
+                fromExample: current.fromExample && !!next.trim(),
+              }))
+            }}
+            onKeyDown={onKeyDown}
+            placeholder={
+              speech.listening ? t.logForm.quick.micListening : t.logForm.quick.homeSubtitle
+            }
+            aria-label={t.logForm.quick.homeTitle}
+            aria-describedby={text.trim() ? noteHintId : undefined}
+            enterKeyHint="send"
+            className={cn(
+              // Three lines, then it scrolls. A field that cannot size itself is sized above.
+              'max-h-18 w-full resize-none bg-transparent text-base leading-6 text-foreground outline-none [field-sizing:content] placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap placeholder:text-muted-foreground md:max-h-21 md:text-lg md:leading-7',
+              sendingInBar && 'max-md:placeholder:text-transparent'
+            )}
+          />
+        </label>
         {/* On phones a line below would lift the bar, and move the camera under the thumb. */}
         {sendingInBar && (
           <span

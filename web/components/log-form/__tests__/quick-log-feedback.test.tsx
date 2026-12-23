@@ -93,7 +93,7 @@ function setup(userIdArg: string | null = 'user-1') {
     </QueryClientProvider>
   )
 
-  const homeInput = () => screen.getByLabelText(text.homeTitle, { selector: 'input' })
+  const homeInput = () => screen.getByLabelText(text.homeTitle, { selector: 'textarea' })
 
   const submitHome = async (entry: string) => {
     await user.clear(homeInput())
