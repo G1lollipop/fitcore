@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import { AppShell } from '@/components/layout/app-shell'
 import { TodayOverview } from '@/components/dashboard/today-overview'
@@ -227,6 +227,11 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
       onDietChanged={handleEdited}
     />
   )
+  // Record scrolls as one long page; the next tab starts at its top.
+  useLayoutEffect(() => {
+    if (window.scrollY > 0) window.scrollTo(0, 0)
+  }, [activeNav])
+
   const emptyDay = emptyDayLine(useNowMinutes())
 
   return (

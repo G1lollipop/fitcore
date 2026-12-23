@@ -187,10 +187,10 @@ export function HistoryCenter({
   )
 
   return (
-    // Phone: the page is exactly one screen and the entries scroll inside it.
-    // From md up the page scrolls normally.
-    <div className="flex h-(--page-h) flex-col md:h-auto lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="flex min-h-0 flex-col max-lg:flex-1 lg:pr-12">
+    // The page scrolls as one, at every width: a day can hold many entries, and a list
+    // that scrolls inside a phone's page leaves them only a strip.
+    <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="flex min-w-0 flex-col lg:pr-12">
         <WeekStrip {...strip} className="shrink-0 pt-1 lg:hidden" />
 
         <div className="mt-1 flex h-11 shrink-0 items-center md:mt-4 lg:mt-0">

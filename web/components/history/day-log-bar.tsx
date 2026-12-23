@@ -102,9 +102,9 @@ export function DayLogBar({ dayLog, date, entries, onUndone, children }: DayLogB
         {children}
       </div>
 
-      {/* Each until it is dealt with. They scroll, so the day stays in sight; the next one peeks in. */}
+      {/* Each until it is dealt with. */}
       {dayLog.failed.length > 0 && (
-        <ul className="max-h-20 overflow-y-auto overscroll-contain short-phone:max-h-13">
+        <ul>
           {dayLog.failed.map((failure) => (
             <li
               key={failure.requestId}
