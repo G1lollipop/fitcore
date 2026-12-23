@@ -552,3 +552,145 @@ describe('a sentence about the day before, logged on Today', () => {
     expect(screen.queryByText(past.askWhich(label(yesterday)))).not.toBeInTheDocument()
   })
 })
+
+describe('a meal stored with its foods', () => {
+  const page = en.dashboard.mealPage
+  const photo = en.dashboard.photoResult
+  const food = (name: string, calories: number, portion = 1) => ({ name, calories, protein: 10, carbs: 20, fat: 5, portion })
+  const BREAKFAST = { name: 'Eggs and beans', portion: 1, foods: [food('Eggs', 200), food('Beans', 100), food('Tea', 40)] }
+  const dialog = () => {
+    const found = screen.getAllByRole('dialog').find((one) => one.hasAttribute('data-meal-page'))
+    return within(found!)
+  }
+  const shown = () => dialog().getByTestId('meal-total').textContent
+  const stored = () => db.tables.food_logs!.find((log) => log.id === uuid(4))!
+  const button = (name: string | RegExp) => dialog().getByRole('button', { name })
+  /** The numbers of the row and of its foods are the same after every step. */
+  const expectSame = () => {
+    const meal = stored().meal as typeof BREAKFAST
+    const sum = meal.foods.reduce((n, { calories, portion }) => n + Math.round(calories * portion * meal.portion), 0)
+    expect(sum).toBe(stored().calories)
+  }
+
+  const openMeal = async (user: ReturnType<typeof userEvent.setup>, name = 'Eggs') => {
+    await user.click(row(name)!)
+    await waitFor(() => expect(shown()).toBeTruthy())
+  }
+  const start = async (change = {}, date = yesterday) => {
+    db.tables.food_logs!.push({
+      id: uuid(4), user_id: 'user-1', date, food_name: 'Eggs and beans',
+      calories: 340, protein: 30, carbs: 60, fat: 15, logged_at: noon(yesterday), meal: BREAKFAST, ...change,
+    })
+    return openYesterday()
+  }
+
+  it('opens from Record: a food is left out, put back, halved, and Undo takes it all back', async () => {
+    const { user } = await start()
+    await openMeal(user)
+    expect(shown()).toBe('340 kcal')
+    expect(dialog().queryByRole('img')).not.toBeInTheDocument()
+    expect(dialog().queryByText(page.tell.open)).not.toBeInTheDocument()
+    expect(dialog().getByText(page.onDay(label(yesterday), '12 pm'))).toBeInTheDocument()
+    expect(dialog().queryByRole('button', { name: page.undoAria })).not.toBeInTheDocument()
+
+    await user.click(button(photo.removeAria('Beans')))
+    expect(shown()).toBe('240 kcal')
+    await waitFor(() => expect(total(yesterday)).toBe(240))
+    expect(stored()).toMatchObject({ food_name: 'Eggs, Tea', calories: 240 })
+    expectSame()
+
+    // Closed and opened again, it can still be put back, and the name comes back with it.
+    await user.click(button(/^Done/))
+    await openMeal(user)
+    await user.click(button(photo.putBackAria('Beans')))
+    await waitFor(() => expect(stored()).toMatchObject({ food_name: 'Eggs and beans', calories: 340, meal: BREAKFAST }))
+
+    await user.click(within(button(/^Half/).closest('section')!).getByRole('button', { name: /^Half/ }))
+    await waitFor(() => expect(total(yesterday)).toBe(170))
+    expectSame()
+    await user.click(button(page.undoAria))
+    // As it was when this page opened: without the beans.
+    await waitFor(() => expect(stored()).toMatchObject({ food_name: 'Eggs, Tea', calories: 240 }))
+    expect(shown()).toBe('240 kcal')
+    expect(dialog().queryByRole('button', { name: page.undoAria })).not.toBeInTheDocument()
+    expectSame()
+
+    // Today was never touched.
+    expect(total(today)).toBe(600)
+    await user.click(button(/^Done/))
+    await user.click(screen.getByText('Today tab'))
+    expect(row('Eggs')).not.toBeInTheDocument()
+  })
+
+  it('shares numbers typed by hand out over the foods, also after a reload', async () => {
+    const { user, unmount } = await start()
+    await openMeal(user)
+    await user.click(button(en.amounts.editNumbers))
+    const calories = await screen.findByLabelText(en.logForm.edit.calories)
+    await user.clear(calories)
+    await user.type(calories, '680')
+    await user.click(screen.getByRole('button', { name: en.logForm.edit.save }))
+    await waitFor(() => expect(shown()).toBe('680 kcal'))
+    expect(button(/^Eggs/)).toHaveTextContent('400')
+    expect(total(yesterday)).toBe(680)
+
+    unmount()
+    const again = await openYesterday()
+    await openMeal(again.user)
+    expect(shown()).toBe('680 kcal')
+    expect(button(/^Eggs/)).toHaveTextContent('400')
+    await again.user.click(button(photo.removeAria('Tea')))
+    await waitFor(() => expect(total(yesterday)).toBe(600))
+    expectSame()
+  })
+
+  it('goes back to the last stored values when a change fails, and says so in the page', async () => {
+    const { user } = await start()
+    await openMeal(user)
+    db.updates.push('error')
+    vi.spyOn(db.updates, 'shift').mockImplementationOnce(() => {
+      Object.assign(stored(), { food_name: 'Eggs and beans', calories: 340, protein: 30, carbs: 60, fat: 15, meal: BREAKFAST })
+      db.updates.length = 0
+      return 'error'
+    })
+    await user.click(button(photo.removeAria('Beans')))
+    expect(await dialog().findByRole('alert')).toHaveTextContent(photo.saveFailed)
+    expect(shown()).toBe('340 kcal')
+    await user.click(button(/^Done/))
+    expect(row('Eggs and beans')).toHaveTextContent('340')
+  })
+
+  it('takes its foods along to another day, and closes', async () => {
+    const { user } = await start()
+    await openMeal(user)
+    await user.click(button(page.changeTimeAria))
+    fireEvent.change(await screen.findByLabelText(text.day), { target: { value: today } })
+    fireEvent.change(screen.getByLabelText(text.time), { target: { value: '00:00' } })
+    await user.click(screen.getByRole('button', { name: en.logForm.edit.save }))
+    await waitFor(() => expect(stored()).toMatchObject({ date: today, meal: BREAKFAST }))
+    expect([total(yesterday), total(today)]).toEqual([0, 940])
+    await waitFor(() => expect(document.querySelector('[data-meal-page]')).not.toBeInTheDocument())
+    await user.click(screen.getByText('Today tab'))
+    await openMeal(user)
+    expect(button(/^Beans/)).toHaveTextContent('100')
+    expect(shown()).toBe('340 kcal')
+  })
+
+  it('opens from Today as well, and changes the total there', async () => {
+    const { user } = await start({ logged_at: midnight }, today)
+    await user.click(screen.getByText('Today tab'))
+    await openMeal(user)
+    expect(dialog().getByText(page.today('12 am'))).toBeInTheDocument()
+    await user.click(button(photo.removeAria('Beans')))
+    await waitFor(() => expect(total(today)).toBe(840))
+    expect(screen.getAllByTestId('calories-eaten')[0]).toHaveTextContent('840')
+    expectSame()
+  })
+
+  it.each([null, undefined])('keeps the present editor for an entry without (%s)', async (meal) => {
+    const { user } = await start({ meal })
+    await user.click(row('Eggs')!)
+    expect(await screen.findByRole('dialog', { name: en.logForm.edit.dietTitle })).toBeInTheDocument()
+    expect(document.querySelector('[data-meal-page]')).not.toBeInTheDocument()
+  })
+})

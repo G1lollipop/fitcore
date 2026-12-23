@@ -38,6 +38,25 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
+describe('the foods of a meal', () => {
+  const rice = { name: 'Rice', calories: 200, protein: 4, carbs: 45, fat: 1, portion: 1 as const }
+  const meal = { name: 'Rice', portion: 1 as const, foods: [rice] }
+
+  it('are stored with it, and are not named for a food without', async () => {
+    expect(await saveDietLog({ ...item, meal })).toMatchObject({ success: true, data: { meal } })
+    await saveDietLog({ ...item, id: 'b' })
+    await saveDietLog({ ...item, id: 'c', meal: null })
+    expect(db.rows[0]!.meal).toEqual(meal)
+    expect(db.rows.slice(1).some((row) => 'meal' in row)).toBe(false)
+  })
+
+  it('are refused when they are malformed, with nothing stored', async () => {
+    const bad = { ...meal, foods: [{ ...rice, calories: -1 }] }
+    expect(await saveDietLog({ ...item, meal: bad })).toEqual({ success: false, error: 'VALIDATION_FAILED' })
+    expect(db.rows).toEqual([])
+  })
+})
+
 describe('saveDietLog sent twice with one id', () => {
   it('confirms the stored entry and refreshes the totals, without a second row', async () => {
     const first = await saveDietLog(item)

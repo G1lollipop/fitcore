@@ -5,7 +5,9 @@ import { buildStrength } from '@/lib/metrics/strength'
 import { buildExerciseHistory, isBestYet, type StoredWorkout } from '@/lib/metrics/training-history'
 import { buildRecap } from '@/lib/metrics/weekly-recap'
 import { calculateTodayWorkout } from '@/lib/plans/today-workout'
+import { addsUpTo } from '@/lib/metrics/stored-meal'
 import { addDays, minutesOfDay, weekdayIndex } from '@/lib/utils/date'
+import { storedMealSchema } from '@/lib/validation/stored-meal'
 
 const NOON = 12 * 60
 const EARLY = 7 * 60
@@ -119,4 +121,15 @@ describe('buildGuestDemoData', () => {
   it('starts the plan on the first day of history', () => {
     expect(buildGuestDemoData('2026-12-02', NOON).plan.startDate).toBe('2026-11-11')
   })
+})
+
+it('has photographed meals whose foods add up to them, within the last week too', () => {
+  const { foods } = buildGuestDemoData('2026-12-23', NOON)
+  const meals = foods.filter((food) => food.meal)
+  expect(new Set(meals.map((food) => food.food_name)).size).toBe(2)
+  expect(meals.some((food) => food.date >= '2026-12-17')).toBe(true)
+  for (const food of meals) {
+    expect(storedMealSchema.safeParse(food.meal).success).toBe(true)
+    expect(addsUpTo(food.meal!, food)).toBe(true)
+  }
 })

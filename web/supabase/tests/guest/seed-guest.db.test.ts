@@ -85,6 +85,7 @@ beforeAll(async () => {
       add preferences jsonb, add target_protein integer, add target_carbs integer, add target_fat integer,
       add current_plan_start_date date;`)
   await db.query(sql('migrations/20261015140111_quick_log_atomic_idempotency.sql'))
+  await db.query(sql('migrations/20261223200000_food_logs_meal.sql'))
   await db.query(`insert into auth.users (id, is_anonymous) values ($1, true)`, [GUEST])
 
   from.mockImplementation((table: string) => ({

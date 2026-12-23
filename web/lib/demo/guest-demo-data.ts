@@ -16,6 +16,7 @@ import {
 } from '@/lib/metrics/daily-targets'
 import { estimateSession } from '@/lib/metrics/workout-calories'
 import type { PlanDay, PlanStructure } from '@/lib/plans/types'
+import { asStoredMeal, type StoredMeal } from '@/lib/metrics/stored-meal'
 import { addDays, weekdayIndex, zonedWallTime } from '@/lib/utils/date'
 
 export interface DemoFood {
@@ -26,6 +27,8 @@ export interface DemoFood {
   protein: number
   carbs: number
   fat: number
+  /** As a photographed meal has: its page then has foods to leave out or correct. */
+  meal?: StoredMeal
 }
 
 export interface DemoSet {
@@ -65,10 +68,29 @@ export interface GuestDemoData {
 
 type Meal = Omit<DemoFood, 'date' | 'loggedAt'> & { hour: number; minute: number }
 
+/** Its foods, each with calories, protein, carbs and fat. They add up to the meal. */
+const withFoods = (
+  meal: Meal,
+  ...foods: [name: string, amount: string, kcal: number, protein: number, carbs: number, fat: number][]
+): Meal => ({
+  ...meal,
+  meal: asStoredMeal(
+    meal.food_name,
+    foods.map(([name, amount, calories, protein, carbs, fat]) => ({ name, amount, calories, protein, carbs, fat })),
+    [],
+    1
+  ),
+})
+
 // Together about what the target asks for: a day's meals average close to it.
 const BREAKFASTS: Meal[] = [
   { food_name: 'Greek yogurt with granola, berries and honey', calories: 560, protein: 32, carbs: 78, fat: 14, hour: 7, minute: 40 },
-  { food_name: 'Three eggs, whole-wheat toast and avocado', calories: 610, protein: 29, carbs: 45, fat: 34, hour: 8, minute: 5 },
+  withFoods(
+    { food_name: 'Three eggs, whole-wheat toast and avocado', calories: 610, protein: 29, carbs: 45, fat: 34, hour: 8, minute: 5 },
+    ['Eggs', '3 eggs', 235, 19, 2, 16],
+    ['Whole-wheat toast', '2 slices', 215, 8, 34, 4],
+    ['Avocado', '1/2 avocado', 160, 2, 9, 14]
+  ),
   { food_name: 'Oatmeal with banana and peanut butter', calories: 620, protein: 22, carbs: 88, fat: 20, hour: 7, minute: 55 },
 ]
 
@@ -85,7 +107,12 @@ const SNACKS: Meal[] = [
 ]
 
 const DINNERS: Meal[] = [
-  { food_name: 'Salmon, roasted potatoes and broccoli', calories: 880, protein: 50, carbs: 84, fat: 38, hour: 19, minute: 0 },
+  withFoods(
+    { food_name: 'Salmon, roasted potatoes and broccoli', calories: 880, protein: 50, carbs: 84, fat: 38, hour: 19, minute: 0 },
+    ['Salmon', '1 fillet', 410, 38, 0, 27],
+    ['Roasted potatoes', '1 bowl', 400, 8, 72, 9],
+    ['Broccoli', '1 cup', 70, 4, 12, 2]
+  ),
   { food_name: 'Spaghetti bolognese', calories: 940, protein: 46, carbs: 122, fat: 30, hour: 19, minute: 20 },
   { food_name: 'Chicken stir-fry with rice', calories: 850, protein: 54, carbs: 108, fat: 22, hour: 18, minute: 45 },
   { food_name: 'Steak, sweet potato and green beans', calories: 900, protein: 60, carbs: 80, fat: 38, hour: 19, minute: 10 },

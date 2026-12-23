@@ -490,15 +490,43 @@ describe('a meal photo on Today', () => {
     expect(eaten()).toBe('200 eaten')
   })
 
-  it('opens an unchecked meal as an estimate from "Today\'s meals" too', async () => {
+  it('opens an unchecked meal with its foods from "Today\'s meals" too', async () => {
     const user = await logPhoto()
     await findPanel()
     await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: /Today's meals/ }))
     const sheet = await screen.findByRole('dialog')
     await user.click(await within(sheet).findByRole('button', { name: /Edit Chicken/ }))
-    const editor = await screen.findByRole('dialog', { name: en.logForm.edit.dietTitle })
-    expect(within(editor).getByText(/^520/)).toHaveTextContent(en.dashboard.overview.estimated)
+    await findPanel()
+    expect(total()).toBe(`520 kcal ${pageText.estimate}`)
+    // Its photo is only on the page that opened after it was read.
+    expect(inPanel().queryByRole('img')).not.toBeInTheDocument()
+    await user.click(row('Rice'))
+    await user.click(portion(0.5))
+    await waitFor(() => expect(db.foods[0]).toMatchObject({ calories: 403 }))
+    expect(eaten()).toBe('403 eaten')
+    await done(user)
+    await waitFor(() => expect(marks()).toEqual([]))
+    await user.keyboard('{Escape}')
+
+    // The other page of the same meal has the change, food by food.
+    await openFromList(user)
+    expect(row('Rice')).toHaveTextContent('118')
+    expect(row('Chicken')).toHaveTextContent('285')
+  })
+
+  it('is stored with its foods, and each change with it', async () => {
+    const user = await logPhoto()
+    await findPanel()
+    const [chicken, rice] = parsed.parts
+    const meal = { name: 'Chicken and rice', portion: 1, foods: [{ ...chicken, portion: 1 }, { ...rice, portion: 1 }] }
+    expect(db.foods[0]!.meal).toEqual(meal)
+    await user.click(row('Rice'))
+    await user.click(portion(0.5))
+    await user.click(amount(0.5, 'Chicken and rice'))
+    await waitFor(() =>
+      expect(db.foods[0]!.meal).toEqual({ ...meal, portion: 0.5, foods: [meal.foods[0], { ...rice, portion: 0.5 }] })
+    )
   })
 
   it('undo waits for a correction still being saved, then removes the meal', async () => {
