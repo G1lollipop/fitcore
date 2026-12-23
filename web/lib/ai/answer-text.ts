@@ -1,17 +1,17 @@
-import { claimsToWrite, isWhole, readOnlyReply, splitSentences } from "@/lib/ai/coach-guard"
+import { claimsToWrite, isWhole, readOnlyReply, splitSentences, type AskedToWrite } from "@/lib/ai/coach-guard"
 import { hasVisibleText } from "@/lib/ai/visible-text"
 
 /**
  * The answer on its way to the user. Text goes out as it comes. Only when the user
- * asked for a change (`checked`) does it show whole sentences, each looked at
+ * asked for a change (`asked`) does it show whole sentences, each looked at
  * before: a false "I've logged it" that is on the screen cannot be taken back.
  */
 export function createAnswerText({
-  checked,
+  asked,
   onText,
   onToken,
 }: {
-  checked: boolean
+  asked: AskedToWrite
   /** The first visible text has arrived, though its sentence may still be held back. */
   onText?: () => void
   onToken: (text: string) => void
@@ -39,7 +39,7 @@ export function createAnswerText({
   }
 
   const release = (sentences: string[]) =>
-    show(sentences.map((sentence) => (claimsToWrite(sentence) ? correct(sentence) : sentence)).join(""))
+    show(sentences.map((sentence) => (claimsToWrite(sentence, asked) ? correct(sentence) : sentence)).join(""))
 
   return {
     get shown() {
@@ -50,7 +50,7 @@ export function createAnswerText({
       if (!started && !hasVisibleText(held)) return
       if (!started) onText?.()
       started = true
-      if (!checked) {
+      if (!asked) {
         show(held)
         held = ""
         return

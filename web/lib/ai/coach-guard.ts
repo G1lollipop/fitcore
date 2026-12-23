@@ -43,10 +43,13 @@ const WRITE_REQUESTS = [
   /[把将][^，。！？\n]{1,20}(?:记录|记下|记上|添加|加到|加进|删|改成|改为|改到|更新|设为|设成|保存|录入)/,
 ]
 
-/** Whether the user asks to log, save, change or delete something, now or in the message before. */
-export function asksToWrite(message: string, history: CoachChatMessage[] = []): boolean {
+/** When the user asked to log, save, change or delete something: in this message, or in the one before. */
+export type AskedToWrite = "now" | "before" | null
+
+export function asksToWrite(message: string, history: CoachChatMessage[] = []): AskedToWrite {
+  const asks = (text: string) => WRITE_REQUESTS.some((request) => request.test(text))
   const previous = history.filter((m) => m.role === "user").at(-1)?.content ?? ""
-  return [message, previous].some((text) => WRITE_REQUESTS.some((request) => request.test(text)))
+  return asks(message) ? "now" : asks(previous) ? "before" : null
 }
 
 const STORED = "(?:logged|recorded|saved|stored|deleted|erased|tracked)"
@@ -60,7 +63,8 @@ const NO_IDEA = String.raw`(?! (?:ideas?|suggestions?|options?|recipes?|examples
 /** The changed thing itself, or the place it went to. Not "for your goal" or "to fit your targets". */
 const THING = String.raw`(?:${YOURS}${DATA}\b|[^.!?\n]{1,50}? (?:to|in|into) ${YOURS}${PLACE}\b)${NO_IDEA}`
 
-const CLAIMS = [
+/** The coach about itself: never true. */
+const OWN_CLAIMS = [
   // "I've logged your lunch", not "saved you some time" or "tracked down a study".
   new RegExp(String.raw`${I_DID} ${STORED} (?!you\b|down\b)\S`),
   // "I noted that for you", not "as I noted above" or "I've noted that you are vegetarian".
@@ -69,6 +73,9 @@ const CLAIMS = [
   new RegExp(String.raw`${I_WILL} (?:log|record|save|store|delete|erase|track) (?:it|that|this|them|those|these|your|the)\b`),
   new RegExp(String.raw`${I_WILL} (?:add|put|enter|change|update|edit|set|move|remove|replace|clear|mark|adjust) ${THING}`),
   new RegExp(String.raw`\bI['’]m (?:(?:logging|recording|saving|deleting) (?:it|that|this|them|your|the)\b|(?:adding|removing|updating) ${THING})`),
+]
+/** Without a doer: true as soon as the user has done it, for example in the log bar. */
+const DONE_CLAIMS = [
   // "Your lunch has been logged", not "… logged at 640 kcal" or "is logged on Today", which are true.
   new RegExp(String.raw`\b(?:${YOURS}${DATA}|it|that|this|everything) (?:(?:has|have) (?:now |just )?been|(?:is|are) now) (?:successfully )?(?:${STORED}|${CHANGED})\b(?!(?: today)? (?:at|as|under|with|by|since)\b|: ?\d)`),
   new RegExp(String.raw`\b(?:${YOURS}${DATA}|it|that|this|everything) (?:is|are) ${STORED}(?=[.!,]|$)`),
@@ -81,12 +88,14 @@ const ZH_STORED = "(?:记录|记下|记好|记上|保存|存好|删除|删掉|�
 const ZH_CHANGED = "(?:添加|加入|加到|加进|更新|修改|更改|改成|改为|设置|设为|设成)(?![^，。！？\\n]{0,12}(?:建议|食谱|示例|例子|菜单|方案|选择|搭配))"
 const ZH_DONE = `(?:${ZH_STORED}|${ZH_CHANGED})`
 const ZH_OBJECT = String.raw`(?:[把将][^，。；！？\n]{1,20}?)?`
-const ZH_CLAIMS = [
+const ZH_OWN_CLAIMS = [
   new RegExp(`我(?:现在|刚刚|刚才|刚)?已经?(?:成功)?(?:[帮为给][你您])?${ZH_OBJECT}${ZH_DONE}`),
   new RegExp(`(?:已经?|成功)[帮为给][你您]${ZH_OBJECT}${ZH_DONE}`),
   new RegExp(`我(?:现在|刚刚|刚才|刚|这就|马上)?[帮为给][你您]${ZH_OBJECT}${ZH_DONE}`),
   new RegExp(`我(?:刚刚|刚才|刚|这就|马上)${ZH_OBJECT}${ZH_DONE}`),
   new RegExp(`我(?:来|会|可以|能)[帮为给][你您]${ZH_OBJECT}${ZH_STORED}`),
+]
+const ZH_DONE_CLAIMS = [
   // "已记录", not "你今天已记录 640 千卡" or "已记录的食物", which tell what the log holds.
   new RegExp(`(?<![你您天前共计])已经?(?:成功)?${ZH_DONE}(?!的|[了为约共\\s]*\\d)`),
   /(?:记录|记下来?|添加|保存|删除|更新|修改|设置)(?:好了|成功|完成|完毕)(?!后|之后|的)|^[\s✅👍]*(?:搞定|(?:完成|好了)[！!])/u,
@@ -96,11 +105,17 @@ const ZH_CLAIMS = [
 const DENIED =
   /\b(?:not|never|cannot|can['’]?t|don['’]?t|didn['’]?t|haven['’]?t|hasn['’]?t|won['’]?t|isn['’]?t|once|after|when|if|until)\b[^.,;:!?\n–—]*$|(?:没有?|不能|无法|没办法|没法|不会|不可以|不要|别|如果|等)[^，。；！？\n]{0,14}$/i
 
-/** Whether `sentence` claims a change of the user's data. Only asked when they wanted one. */
-export function claimsToWrite(sentence: string): boolean {
+/**
+ * Whether `sentence` falsely claims a change of the user's data. After a request in
+ * the message before, the user may have logged it by now, and "your lunch is logged"
+ * is the right answer: then only what the coach says of itself counts.
+ */
+export function claimsToWrite(sentence: string, asked: AskedToWrite): boolean {
+  if (!asked) return false
+  const claims = [...OWN_CLAIMS, ...ZH_OWN_CLAIMS, ...(asked === "now" ? [...DONE_CLAIMS, ...ZH_DONE_CLAIMS] : [])]
   // Bold and italics do not change what is said, and quoted words are someone else's.
   const text = sentence.replace(/[*_`~]/g, "").replace(/["“「][^"”」\n]*["”」]/g, '""')
-  return [...CLAIMS, ...ZH_CLAIMS].some((claim) =>
+  return claims.some((claim) =>
     [...text.matchAll(new RegExp(claim.source, "gi"))].some((match) => !DENIED.test(text.slice(0, match.index)))
   )
 }
