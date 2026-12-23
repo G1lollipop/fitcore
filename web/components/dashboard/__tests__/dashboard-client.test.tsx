@@ -44,13 +44,16 @@ vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }))
 
 // Only the Today card matters here.
-vi.mock('@/components/layout/app-shell', () => ({
+vi.mock('@/components/layout/app-shell', async () => {
+  const { MealPhotoProvider } = await import('@/components/log-form/meal-photo-context')
+  return {
   AppShell: ({ children, units }: { children: ReactNode; units?: UnitChoice }) => (
     <div data-testid="shell" data-units={JSON.stringify(units)}>
-      {children}
+      <MealPhotoProvider>{children}</MealPhotoProvider>
     </div>
   ),
-}))
+  }
+})
 vi.mock('@/components/dashboard/nutrition-targets-dialog', () => ({
   NutritionTargetsDialog: () => null,
 }))
@@ -178,11 +181,11 @@ describe("changing a meal in Today's meals", () => {
   it('updates the calorie line and the Record tab after an amount chosen by tap', async () => {
     const { user, recordCalories } = await openTodaysMeals()
     await user.click(screen.getByRole('button', { name: new RegExp(`^${en.nutrition.editAria('Rice bowl')}`) }))
-    await user.click(await screen.findByRole('button', { name: en.amounts.portionAria(1.5) }))
+    await user.click(await screen.findByRole('button', { name: en.amounts.portions[0.75] }))
     await user.click(screen.getByRole('button', { name: en.logForm.edit.save }))
 
-    await expectEaten('950')
-    expect(recordCalories()).toEqual([750, 200])
+    await expectEaten('575')
+    expect(recordCalories()).toEqual([375, 200])
   })
 })
 

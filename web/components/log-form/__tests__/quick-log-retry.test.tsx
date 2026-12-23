@@ -70,7 +70,7 @@ function renderBars() {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   }
 
-  const homeInput = () => screen.getByLabelText(text.homeTitle, { selector: 'input' })
+  const homeInput = () => screen.getByLabelText(text.homeTitle, { selector: 'textarea' })
   const logInHomeBar = async (entry: string) => {
     const count = quickLog.mock.calls.length
     await user.clear(homeInput())

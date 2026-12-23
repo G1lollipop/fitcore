@@ -90,7 +90,7 @@ function setup(onLogged: () => void = vi.fn()) {
     </QueryClientProvider>
   )
 
-  const homeInput = () => screen.getByLabelText(text.homeTitle, { selector: 'input' })
+  const homeInput = () => screen.getByLabelText(text.homeTitle, { selector: 'textarea' })
   const submitHome = async (entry: string) => {
     await user.clear(homeInput())
     await user.type(homeInput(), `${entry}{Enter}`)
