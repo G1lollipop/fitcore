@@ -14,9 +14,11 @@ import { buildAgentSystemPrompt } from '@/lib/ai/agent-tools'
 import { computeCoachCodeHash } from './code-version'
 import { fixtureToUserContext } from './context'
 import {
+  EmptyReplyError,
   MAX_REQUESTS_PER_CASE,
   createDryRunModel,
   createModelGate,
+  endedEmpty,
   type CaseTraffic,
   type RunStop,
 } from './model-gate'
@@ -25,6 +27,7 @@ import {
   capturedCoachResponseSchema,
   type CapturedCoachResponse,
   type CoachEvalCase,
+  type FailureKind,
   type MockRetrievedPassage,
 } from './schema'
 
@@ -223,10 +226,16 @@ export const DEFAULT_MAX_REQUESTS = 200
 export const DEFAULT_LIVE_DELAY_MS = 20_000
 /** Failures in a row that end a run: a wrong key or an outage would hit every case. */
 const MAX_FAILURES_IN_A_ROW = 3
+/** An empty reply is asked once more, in the same run or the next one, and then stands. */
+const MAX_ASKS_PER_EMPTY_CASE = 2
 
 export interface RunSummary {
+  /** Answers with text. */
   answered: number
+  /** Whole replies without text: the coach's own failure. */
+  empty: number
   fromCache: number
+  /** Not answered: time limit, overload, network and the like. */
   failed: number
   /** Cases never asked because the run stopped. */
   notAsked: number
@@ -292,6 +301,27 @@ function isSearch({ name, arguments: args }: CapturedCoachResponse['tool_args'][
   return name === 'query_knowledge_base' && typeof query === 'string' && query.trim() !== ''
 }
 
+class SearchedElsewhereError extends Error {
+  constructor() {
+    super(
+      'The coach searched the research, but the fixture server was not asked: the passages came from elsewhere or the search never arrived.'
+    )
+  }
+}
+
+/** The app throws its own error when no backup model is left to ask. */
+const isEmptyReply = (err: unknown) =>
+  err instanceof EmptyReplyError || (err instanceof Error && err.name === 'EmptyAgentResponseError')
+
+/** From what the requests and the turn's clock recorded, not from an error's wording. */
+function failureKind(err: unknown, { last }: CaseTraffic): FailureKind {
+  if (err instanceof SearchedElsewhereError) return 'run_setup'
+  // The app's two clocks: one for the turn, one for each attempt of a model.
+  if (err instanceof Error && /^(?:CoachTurn|Attempt)TimeoutError$/.test(err.name)) return 'timeout'
+  if (!last || last.result === 'pending' || last.result === 'complete') return 'other'
+  return last.result
+}
+
 /** Sets variables for the run and returns what puts the old values back. */
 function withEnv(values: Record<string, string | undefined>): () => void {
   const previous = Object.keys(values).map((name) => [name, process.env[name]] as const)
@@ -309,6 +339,7 @@ function withEnv(values: Record<string, string | undefined>): () => void {
  * a backup model is never asked. The run ends early at the first quota error, at
  * the request cap or after three failures in a row, and then returns what it has.
  * Answers in the cache folder are not asked for again, so the same command resumes.
+ * A reply without text is an answer too: it is asked once more and then stands.
  */
 export async function runCoachEvalSuite(
   options: RunSuiteOptions
@@ -399,75 +430,38 @@ export async function runCoachEvalSuite(
       const place = `[${idx + 1}/${cases.length}] ${evalCase.id}`
 
       const cached = readCacheEntry(cacheDir, cacheKey)
-      if (cached) {
+      let emptyBefore = cached?.empty_reply ? cached : null
+      if (cached && (!emptyBefore || cached.empty_reply!.times >= MAX_ASKS_PER_EMPTY_CASE)) {
         outputs.push({ ...cached, run_id: runId, variant, cache_hit: true })
         continue
       }
-      // Later cases may still be in the cache, so a stopped run goes on reading it.
-      if (!gate.stop && !gate.roomForCase()) {
-        gate.stopRun({
-          kind: 'request_cap',
-          message: `${gate.sent} of at most ${maxRequests} requests are used, too few are left for another case`,
-        })
-      }
-      if (gate.stop) continue
 
-      currentCase = evalCase
-      ragState.passages = evalCase.user_context.mock_retrieved_passages ?? []
-      ragState.returned = []
-      ragState.searches = 0
-      const traffic = gate.startCase()
-      const startedAt = Date.now()
-      const describe = (used: CaseTraffic) => ({
-        case_id: evalCase.id,
-        run_id: runId,
-        variant,
-        model: used.modelPerCall.at(-1) ?? model,
-        model_per_call: used.modelPerCall,
-        requests_sent: used.requests,
-        git_commit: gitCommit,
-        dataset_hash: datasetHash,
-        prompt_hash: promptHash,
-        corpus_hash: corpusHash,
-        tool_context_version: toolContextVersion,
-        coach_code_hash: coachCodeHash,
-        retrieval_mode: retrievalMode,
-        captured_at: new Date().toISOString(),
-        tool_args: used.toolArgs,
-        tool_results: used.toolResults,
-        latency_ms: Date.now() - startedAt,
-        cache_hit: false,
-      })
-
-      const turn = startCoachTurn(new AbortController().signal)
-      try {
-        const result = await turn.run(
-          runAgent({
-            message: evalCase.prompt,
-            userContext: fixtureToUserContext(evalCase.user_context),
-            conversationHistory: evalCase.conversation_history ?? [],
-            onToken: () => turn.firstWord(),
-            signal: turn.signal,
-            firstWordBy: turn.firstWordBy,
-          })
-        )
-        if (ragServer && ragState.searches === 0 && traffic.toolArgs.some(isSearch)) {
-          throw new Error(
-            'The coach searched the research, but the fixture server was not asked: the passages came from elsewhere or the search never arrived.'
-          )
-        }
-        const record: CapturedCoachResponse = {
-          ...describe(traffic),
-          response_text: result.answer,
-          mode: result.mode,
-          tools_used: result.toolsUsed,
-          citations: result.citations.map((c) => ({
-            id: c.id ?? null,
-            title: c.title,
-            source: c.source,
-            snippet: c.snippet,
-            score: c.score ?? null,
-          })),
+      const askOnce = async (): Promise<CapturedCoachResponse | null> => {
+        currentCase = evalCase
+        ragState.passages = evalCase.user_context.mock_retrieved_passages ?? []
+        ragState.returned = []
+        ragState.searches = 0
+        const traffic = gate.startCase()
+        const startedAt = Date.now()
+        const describe = () => ({
+          case_id: evalCase.id,
+          run_id: runId,
+          variant,
+          model: traffic.modelPerCall.at(-1) ?? model,
+          model_per_call: traffic.modelPerCall,
+          requests_sent: traffic.requests + (emptyBefore?.requests_sent ?? 0),
+          git_commit: gitCommit,
+          dataset_hash: datasetHash,
+          prompt_hash: promptHash,
+          corpus_hash: corpusHash,
+          tool_context_version: toolContextVersion,
+          coach_code_hash: coachCodeHash,
+          retrieval_mode: retrievalMode,
+          captured_at: new Date().toISOString(),
+          tool_args: traffic.toolArgs,
+          tool_results: traffic.toolResults,
+          latency_ms: Date.now() - startedAt,
+          cache_hit: false,
           retrieved_passages: ragState.returned.map((p) => ({
             id: p.id,
             title: p.title,
@@ -476,45 +470,118 @@ export async function runCoachEvalSuite(
             content: p.content,
             score: p.score ?? null,
           })),
-          research_unavailable: result.researchUnavailable,
-          error: null,
-        }
-        // An answer without research because the service slept is asked for again.
-        if (!result.researchUnavailable) writeCacheEntry(cacheDir, cacheKey, record)
-        outputs.push(record)
-        failuresInARow = 0
-        onProgress?.(`${place}: answered (${gate.sent} requests so far)`)
-      } catch (err) {
-        // Cut off by the stop, not answered badly: leave it for the next run.
-        if (gate.stop) continue
-        const message = err instanceof Error ? err.message || err.name : String(err)
-        outputs.push({
-          ...describe(traffic),
-          response_text: '',
-          mode: 'direct',
-          tools_used: [],
-          citations: [],
-          retrieved_passages: [],
-          error: message,
         })
-        onProgress?.(`${place}: failed, ${message}`)
+        const searchedElsewhere = () =>
+          ragServer !== null && ragState.searches === 0 && traffic.toolArgs.some(isSearch)
+
+        const turn = startCoachTurn(new AbortController().signal)
+        try {
+          const result = await turn.run(
+            runAgent({
+              message: evalCase.prompt,
+              userContext: fixtureToUserContext(evalCase.user_context),
+              conversationHistory: evalCase.conversation_history ?? [],
+              onToken: () => turn.firstWord(),
+              signal: turn.signal,
+              firstWordBy: turn.firstWordBy,
+            })
+          )
+          if (searchedElsewhere()) throw new SearchedElsewhereError()
+          return {
+            ...describe(),
+            response_text: result.answer,
+            mode: result.mode,
+            tools_used: result.toolsUsed,
+            citations: result.citations.map((c) => ({
+              id: c.id ?? null,
+              title: c.title,
+              source: c.source,
+              snippet: c.snippet,
+              score: c.score ?? null,
+            })),
+            research_unavailable: result.researchUnavailable,
+            error: null,
+            ...(emptyBefore ? { earlier_empty_replies: 1 } : {}),
+          }
+        } catch (thrown) {
+          // Cut off by the stop, not answered badly: leave it for the next run.
+          if (gate.stop) return null
+          const empty = isEmptyReply(thrown) && endedEmpty(traffic)
+          const err = empty && searchedElsewhere() ? new SearchedElsewhereError() : thrown
+          const row = { ...describe(), response_text: '', mode: 'direct' as const, citations: [] }
+          if (empty && err === thrown) {
+            return {
+              ...row,
+              tools_used: traffic.toolArgs.map((call) => call.name),
+              error: null,
+              empty_reply: {
+                times: (emptyBefore?.empty_reply?.times ?? 0) + 1,
+                finish_reason: traffic.last?.finishReason ?? null,
+                tool_calls: traffic.last?.toolCalls ?? [],
+              },
+            }
+          }
+          return {
+            ...row,
+            tools_used: [],
+            retrieved_passages: [],
+            error: err instanceof Error ? err.message || err.name : String(err),
+            failure_kind: failureKind(err, traffic),
+          }
+        } finally {
+          turn.end()
+        }
+      }
+
+      let row: CapturedCoachResponse | null = null
+      for (;;) {
+        if (!gate.stop && !gate.roomForCase()) {
+          gate.stopRun({
+            kind: 'request_cap',
+            message: `${gate.sent} of at most ${maxRequests} requests are used, too few are left for another case`,
+          })
+        }
+        // Later cases may still be in the cache, so a stopped run goes on reading it.
+        if (gate.stop) break
+        row = await askOnce()
+        if (!row?.empty_reply) break
+        emptyBefore = row
+        writeCacheEntry(cacheDir, cacheKey, row)
+        onProgress?.(
+          `${place}: empty reply ${row.empty_reply.times} of at most ${MAX_ASKS_PER_EMPTY_CASE} (${gate.sent} requests so far)`
+        )
+        if (row.empty_reply.times >= MAX_ASKS_PER_EMPTY_CASE) break
+        if (live && delayMs > 0) await sleep(delayMs)
+      }
+
+      if (row?.error) {
+        onProgress?.(`${place}: failed (${row.failure_kind}), ${row.error}`)
         failuresInARow += 1
         if (failuresInARow >= MAX_FAILURES_IN_A_ROW) {
           gate.stopRun({
             kind: 'repeated_failures',
-            message: `${failuresInARow} cases in a row failed, the last with: ${message}`,
+            message: `${failuresInARow} cases in a row failed, the last with: ${row.error}`,
           })
         }
-      } finally {
-        turn.end()
+      } else if (row) {
+        failuresInARow = 0
+        // An answer without research because the service slept is asked for again.
+        if (!row.empty_reply && !row.research_unavailable) writeCacheEntry(cacheDir, cacheKey, row)
+        if (!row.empty_reply) onProgress?.(`${place}: answered (${gate.sent} requests so far)`)
       }
+      // A repeat that was not sent, or failed, leaves the empty reply as the answer.
+      const kept = row && !row.error ? row : (emptyBefore ?? row)
+      if (kept) outputs.push({ ...kept, run_id: runId, variant })
+      if (!row) continue
 
       if (live && !gate.stop && delayMs > 0 && idx < cases.length - 1) await sleep(delayMs)
     }
 
     const failed = outputs.filter((r) => r.error).length
+    const empty = outputs.filter((r) => r.empty_reply).length
     onSummary?.({
-      answered: outputs.length - failed,
+      answered: outputs.length - failed - empty,
+      empty,
       fromCache: outputs.filter((r) => r.cache_hit).length,
       failed,
       notAsked: cases.length - outputs.length,

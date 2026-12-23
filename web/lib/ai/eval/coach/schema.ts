@@ -424,6 +424,23 @@ export const capturedToolResultRecordSchema = z.object({
   content: z.string(),
 })
 
+/**
+ * Why a case has no answer. None of these is the coach's own doing, unlike an
+ * empty reply, which is an answer without text (`empty_reply`).
+ */
+export const FAILURE_KINDS = [
+  'timeout',
+  'overload',
+  'quota',
+  'network',
+  /** The provider refused the request, such as a wrong key. */
+  'provider_error',
+  /** The run itself was wrong: the search went past the fixture server. */
+  'run_setup',
+  'other',
+] as const
+export type FailureKind = (typeof FAILURE_KINDS)[number]
+
 /** Exact schema for one captured coach response line (JSONL). */
 export const capturedCoachResponseSchema = z.object({
   case_id: z.string().min(1),
@@ -466,7 +483,22 @@ export const capturedCoachResponseSchema = z.object({
   research_unavailable: z.boolean().optional(),
   latency_ms: z.number().nonnegative().optional(),
   cache_hit: z.boolean().optional(),
+  /** Set when there is no answer; `failure_kind` then says why. */
   error: z.string().nullable().optional(),
+  failure_kind: z.enum(FAILURE_KINDS).optional(),
+  /** The model's reply arrived whole and held no text. Counts as an answer, which fails. */
+  empty_reply: z
+    .object({
+      /** How often the case was asked with this outcome; at most two. */
+      times: z.number().int().positive(),
+      /** As the provider sent it; null when it sent none or it was not recorded. */
+      finish_reason: z.string().nullable(),
+      /** Tools the last reply called instead of writing. */
+      tool_calls: z.array(z.string()),
+    })
+    .optional(),
+  /** This answer has text, but the reply before it was empty. */
+  earlier_empty_replies: z.number().int().positive().optional(),
 })
 export type CapturedCoachResponse = z.infer<typeof capturedCoachResponseSchema>
 
@@ -524,6 +556,7 @@ export const blindMapEntrySchema = z.object({
   variant: z.string().min(1),
   model: z.string().min(1),
   tools_used: z.array(z.string()).default([]),
+  empty_reply: z.boolean().optional(),
 })
 
 export const blindMapSchema = z.object({
@@ -545,6 +578,7 @@ export const blindMapSchema = z.object({
         run_id: z.string().min(1),
         case_id: z.string().min(1),
         reason: z.string().min(1),
+        kind: z.enum(FAILURE_KINDS).optional(),
       })
     )
     .optional(),

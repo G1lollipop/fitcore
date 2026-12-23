@@ -137,7 +137,12 @@ export function buildBlindPackets(params: {
       // When generating a subset packet (e.g., --pilot), silently skip out-of-subset cases.
       if (!evalCase) continue
       if (response.error) {
-        unanswered.push({ run_id: run.run_id, case_id: evalCase.id, reason: response.error })
+        unanswered.push({
+          run_id: run.run_id,
+          case_id: evalCase.id,
+          reason: response.error,
+          kind: response.failure_kind,
+        })
         continue
       }
       pending.push({
@@ -199,6 +204,7 @@ export function buildBlindPackets(params: {
       variant: entry.variant,
       model: entry.response.model,
       tools_used: entry.response.tools_used ?? [],
+      ...(entry.response.empty_reply ? { empty_reply: true } : {}),
     })
   })
 

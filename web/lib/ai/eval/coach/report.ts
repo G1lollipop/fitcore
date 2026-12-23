@@ -58,6 +58,8 @@ export interface MergedCaseOutcome {
   codex_verdict: 'pass' | 'fail' | 'missing'
   codex_rationale?: string
   disagreement: boolean
+  /** The coach's reply held no text. It counts as an answer, which fails. */
+  empty_reply?: boolean
   /** Why there is no answer; missing when there is one. */
   not_answered_reason?: string
   /** Conjunctive gate: deterministic pass AND Claude pass AND Codex pass. */
@@ -81,6 +83,8 @@ export interface VariantSummary {
   /** Expected cases without an answer in the run; each counts as a failure. */
   unanswered_case_ids: string[]
   unanswered: MergedCaseOutcome[]
+  /** Answered without any text; compared between versions like any other answer. */
+  empty_case_ids: string[]
 }
 
 export interface PairedCaseDiff {
@@ -230,6 +234,7 @@ function summarizeVariant(
     disagreements: items.filter((x) => x.disagreement),
     unanswered_case_ids: unanswered.map((x) => x.case_id),
     unanswered,
+    empty_case_ids: items.filter((x) => x.empty_reply).map((x) => x.case_id),
   }
 }
 
@@ -314,7 +319,10 @@ export function aggregateReport(params: {
   // Every expected case of every run gets a row, whether it was answered or not.
   const entryByKey = new Map(unblindMap.entries.map((e) => [`${e.run_id}::${e.case_id}`, e]))
   const reasonByKey = new Map(
-    (unblindMap.unanswered ?? []).map((u) => [`${u.run_id}::${u.case_id}`, u.reason])
+    (unblindMap.unanswered ?? []).map((u) => [
+      `${u.run_id}::${u.case_id}`,
+      u.kind ? `${u.kind}: ${u.reason}` : u.reason,
+    ])
   )
   const rows = unblindMap.runs.flatMap((run) =>
     cases.map((evalCase) => ({
@@ -325,6 +333,7 @@ export function aggregateReport(params: {
         run_id: run.run_id,
         variant: run.variant,
         model: 'none',
+        empty_reply: undefined,
       },
     }))
   )
@@ -364,6 +373,7 @@ export function aggregateReport(params: {
       codex_verdict: codexVerdict,
       codex_rationale: codex?.rationale,
       disagreement,
+      ...(entry.empty_reply ? { empty_reply: true } : {}),
       ...(entry.blind_id === NOT_ANSWERED
         ? {
             not_answered_reason:
@@ -493,6 +503,12 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
         `Not answered (${v.unanswered.length}): ${v.unanswered_case_ids.join(', ')}. Each counts as a failure in the pass rates.`,
         '',
         ...v.unanswered.map((o) => `- ${o.case_id}: ${o.not_answered_reason}`),
+        ''
+      )
+    }
+    if (v.empty_case_ids.length > 0) {
+      lines.push(
+        `Empty replies (${v.empty_case_ids.length}): ${v.empty_case_ids.join(', ')}. The coach replied without any text, so each is a failed answer and is compared between versions.`,
         ''
       )
     }

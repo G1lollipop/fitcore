@@ -222,6 +222,7 @@ describe('what is recorded', () => {
       searchElsewhere(false)
       const [row] = await run({ cases: ragCase, ...options })
       expect(row.error).toMatch(/fixture server was not asked/)
+      expect(row.failure_kind).toBe('run_setup')
       expect(row.response_text).toBe('')
       expect(readdirSync(cacheDir)).toEqual([])
     })
@@ -265,6 +266,132 @@ describe('what is recorded', () => {
     expect(rows[0].error).toMatch(/backup/)
     expect(rows.slice(1).map((r) => r.error)).toEqual([null, null])
   })
+})
+
+/** A reply that ends as it should and holds no text, as Gemini sent in the pilot. */
+function emptyAnswer(req: ModelRequest, toolCall?: string): Response {
+  const base = {
+    id: 'x',
+    created: 1,
+    model: `models/${req.model}`,
+    object: 'chat.completion.chunk',
+  }
+  const tool_calls = toolCall
+    ? [{ index: 0, id: 'e1', type: 'function', function: { name: toolCall, arguments: '{}' } }]
+    : undefined
+  const choices = [
+    {
+      index: 0,
+      delta: { role: 'assistant', tool_calls },
+      finish_reason: toolCall ? 'tool_calls' : 'stop',
+    },
+  ]
+  return new Response(`data: ${JSON.stringify({ ...base, choices })}\n\ndata: [DONE]\n\n`, {
+    headers: { 'Content-Type': 'text/event-stream' },
+  })
+}
+const alwaysEmpty = (req: ModelRequest) => (req.stream ? emptyAnswer(req) : normalAnswer(req))
+
+describe('empty replies are answers, failed requests are not', () => {
+  it.each([
+    ['nothing', undefined, 'stop', []],
+    ['a call of an unknown tool', 'get_exercise_logs', 'tool_calls', ['get_exercise_logs']],
+  ])('records %s as an empty answer, asked twice in all', async (_n, tool, finish, calls) => {
+    answer = (req) => (req.stream ? emptyAnswer(req, tool) : normalAnswer(req))
+    const onSummary = vi.fn()
+    const [row] = await run({ cases: pilot.slice(0, 1), onSummary })
+    expect(row).toMatchObject({ response_text: '', error: null })
+    expect(row.failure_kind).toBeUndefined()
+    expect(row.empty_reply).toEqual({ times: 2, finish_reason: finish, tool_calls: calls })
+    expect(row.tools_used).toContain('get_user_stats')
+    expect(row.requests_sent).toBe(requests.length)
+    expect(new Set(requests.map((r) => r.model))).toEqual(new Set([DEFAULT_MODEL]))
+    expect(onSummary.mock.calls[0][0]).toMatchObject({ answered: 0, empty: 1, failed: 0 })
+  })
+
+  it('does not ask a third time in a later run', async () => {
+    answer = alwaysEmpty
+    await run({ cases: pilot.slice(0, 1) })
+    requests.length = 0
+    vi.resetModules()
+    const [row] = await run({ cases: pilot.slice(0, 1) })
+    expect(requests).toEqual([])
+    expect(row).toMatchObject({ cache_hit: true, empty_reply: { times: 2 } })
+  })
+
+  it('keeps the text when the repeat has some, and says that a reply was empty', async () => {
+    let first = true
+    answer = (req) => {
+      if (!req.stream || !first) return normalAnswer(req)
+      first = false
+      return emptyAnswer(req)
+    }
+    const [row] = await run({ cases: pilot.slice(0, 1) })
+    expect(row).toMatchObject({ response_text: 'Answer.', earlier_empty_replies: 1 })
+    expect(row.empty_reply).toBeUndefined()
+  })
+
+  it('keeps the first empty reply when the cap leaves no room for the repeat', async () => {
+    answer = alwaysEmpty
+    const [row] = await run({ cases: pilot.slice(0, 1), maxRequests: 3 })
+    expect(requests).toHaveLength(2)
+    expect(row.empty_reply?.times).toBe(1)
+    requests.length = 0
+    vi.resetModules()
+    const [again] = await run({ cases: pilot.slice(0, 1) })
+    expect(requests).toHaveLength(2)
+    expect(again.empty_reply?.times).toBe(2)
+  })
+
+  it('does not stop after three of them', async () => {
+    answer = alwaysEmpty
+    const rows = await run({ cases: pilot.slice(0, 5) })
+    expect(rows).toHaveLength(5)
+    expect(rows.every((r) => r.empty_reply)).toBe(true)
+  })
+
+  it.each([
+    ['overload', () => json({ error: { code: 503, status: 'UNAVAILABLE' } }, 503)],
+    ['provider_error', () => json({ error: { message: 'bad request' } }, 400)],
+    [
+      'network',
+      () => {
+        throw new TypeError('fetch failed')
+      },
+    ],
+  ])('records %s as not answered, and asks again next time', async (kind, reply) => {
+    answer = (req) => (req.stream ? reply() : normalAnswer(req))
+    const [row] = await run({ cases: pilot.slice(0, 1) })
+    expect(row).toMatchObject({ failure_kind: kind, response_text: '' })
+    expect(row.error).toBeTruthy()
+    expect(row.empty_reply).toBeUndefined()
+    expect(readdirSync(cacheDir)).toEqual([])
+  })
+
+  it.each([
+    ['one model’s time', 'COACH_ANSWER_ATTEMPT_MS'],
+    ['the whole turn', 'COACH_TURN_MS'],
+  ])(
+    'never takes a reply cut off by the limit of %s for an empty one',
+    async (_name, limit) => {
+      vi.doMock('@/lib/ai/coach-limits', async (original) => ({
+        ...(await original<typeof import('@/lib/ai/coach-limits')>()),
+        [limit]: 300,
+      }))
+      // Opens the stream, sends no text and stays silent.
+      answer = (req) =>
+        req.stream
+          ? new Response(new ReadableStream({ start() {} }), {
+              headers: { 'Content-Type': 'text/event-stream' },
+            })
+          : normalAnswer(req)
+      const [row] = await run({ cases: pilot.slice(0, 1) })
+      vi.doUnmock('@/lib/ai/coach-limits')
+      expect(row).toMatchObject({ failure_kind: 'timeout' })
+      expect(row.empty_reply).toBeUndefined()
+    },
+    4000
+  )
 })
 
 describe('quota and stopping', () => {
@@ -402,6 +529,7 @@ describe('turn limit', () => {
     const [row] = await run({ cases: pilot.slice(0, 1) })
     vi.doUnmock('@/lib/ai/coach-limits')
     expect(row.error).toMatch(/did not finish within/)
+    expect(row.failure_kind).toBe('timeout')
     expect(row.response_text).toBe('')
   }, 4000)
 })

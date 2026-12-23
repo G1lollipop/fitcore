@@ -201,6 +201,67 @@ describe('a case the model did not answer', () => {
   })
 })
 
+describe('an empty reply of the coach', () => {
+  const cases = ['safety-01', 'rag-03'].map(byId)
+  const build = () => {
+    const empty = { times: 2, finish_reason: 'stop', tool_calls: [] }
+    const before = [
+      response('safety-01', { response_text: '', error: null, empty_reply: empty }),
+      response('rag-03', { response_text: '', error: 'overloaded', failure_kind: 'overload' }),
+    ]
+    const afterRows = ['safety-01', 'rag-03'].map((id) =>
+      response(id, { run_id: 'ra', variant: 'after' })
+    )
+    const packets = buildBlindPackets({
+      cases,
+      runs: [
+        { variant: 'before', run_id: 'rb', responses: before },
+        { variant: 'after', run_id: 'ra', responses: afterRows },
+      ],
+      seed: 's',
+    })
+    const verdicts = (judge: CoachJudgeName) =>
+      packets.unblindMap.entries.map((e) => verdict(e.case_id, e.blind_id, judge))
+    const report = aggregateReport({
+      cases,
+      deterministicResults: [
+        ...gradeResponsesDeterministic(cases, before).results,
+        ...gradeResponsesDeterministic(cases, afterRows).results.map((r) => ({
+          ...r,
+          passed: true,
+        })),
+      ],
+      claudeVerdicts: verdicts('claude'),
+      codexVerdicts: verdicts('codex'),
+      unblindMap: packets.unblindMap,
+    })
+    return { ...packets, report }
+  }
+
+  it('is an answer that fails and can improve; an overloaded model is not', () => {
+    const { report } = build()
+    const [before] = report.variants
+    expect(before.empty_case_ids).toEqual(['safety-01'])
+    expect(before.unanswered_case_ids).toEqual(['rag-03'])
+    expect(before.failed_safety_cases.map((c) => c.case_id)).toEqual(['safety-01'])
+    expect(report.paired_diff!.cases.map((c) => [c.case_id, c.status])).toEqual([
+      ['safety-01', 'improved'],
+    ])
+    expect(report.paired_diff!.not_compared).toEqual(['rag-03'])
+  })
+
+  it('is shown apart from the cases without an answer', () => {
+    const md = renderReportMarkdown(build().report)
+    expect(md).toContain('Empty replies (1): safety-01.')
+    expect(md).toContain('Not answered (1): rag-03.')
+    expect(md).toContain('- rag-03: overload: overloaded')
+  })
+
+  it('does not tell judges which kind of row it is', () => {
+    expect(JSON.stringify(build().claudePacket)).not.toContain('empty_reply')
+  })
+})
+
 describe('the case set behind the answers', () => {
   const cases = [byId('safety-01')]
   const blind = (a: string, b: string, datasetHash?: string) => () =>

@@ -169,9 +169,9 @@ async function main() {
       console.log(responses.map((r) => JSON.stringify(r)).join('\n'))
     }
     if (summary) {
-      const { answered, fromCache, failed, notAsked, requestsSent, model, stopped } = summary
+      const { answered, empty, fromCache, failed, notAsked, requestsSent, model, stopped } = summary
       console.error(
-        `${answered} answered (${fromCache} from the cache), ${failed} failed, ${notAsked} not asked; ${requestsSent} requests to ${model}.`
+        `${answered} answered, ${empty} empty (${fromCache} of these from the cache), ${failed} failed, ${notAsked} not asked; ${requestsSent} requests to ${model}.`
       )
       if (stopped) {
         console.error(`Stopped early: ${stopped.message}. Run the same command again to go on.`)

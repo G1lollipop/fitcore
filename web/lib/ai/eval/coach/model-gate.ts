@@ -1,5 +1,5 @@
 import type OpenAI from 'openai'
-import type { CoachEvalCase, CapturedCoachResponse } from './schema'
+import type { CoachEvalCase, CapturedCoachResponse, FailureKind } from './schema'
 
 type Params = OpenAI.Chat.Completions.ChatCompletionCreateParams
 type Completion = OpenAI.Chat.Completions.ChatCompletion
@@ -40,6 +40,24 @@ export class RunStoppedError extends Error {
   }
 }
 
+/** How one request to the model ended, seen on the request itself. */
+export interface RequestOutcome {
+  streamed: boolean
+  /** `complete` only when the whole reply arrived. */
+  result: 'pending' | 'complete' | FailureKind
+  hasText: boolean
+  finishReason: string | null
+  toolCalls: string[]
+}
+
+/** The model's last reply arrived whole and held no text, so the app would go to its next model. */
+export class EmptyReplyError extends Error {
+  constructor() {
+    super('The model answered without any text')
+    this.name = 'EmptyReplyError'
+  }
+}
+
 const bareName = (model: string) => model.replace(/^models\//, '')
 
 /** What one case sent and got back. */
@@ -48,6 +66,35 @@ export interface CaseTraffic {
   modelPerCall: string[]
   toolArgs: CapturedCoachResponse['tool_args']
   toolResults: CapturedCoachResponse['tool_results']
+  /** The last request of the case. */
+  last: RequestOutcome | null
+}
+
+const newTraffic = (): CaseTraffic => ({
+  requests: 0,
+  modelPerCall: [],
+  toolArgs: [],
+  toolResults: [],
+  last: null,
+})
+
+/** True when the coach's answer step got a whole reply with no text in it. */
+export function endedEmpty({ last }: CaseTraffic): boolean {
+  return last !== null && last.streamed && last.result === 'complete' && !last.hasText
+}
+
+const KIND_OF_FAILOVER: Record<string, FailureKind> = {
+  quota: 'quota',
+  unavailable: 'overload',
+  timeout: 'timeout',
+}
+
+/** Reads the HTTP status and the app's own rules, never the wording of an error. */
+function failureKindOf(error: unknown, reason: string | null): FailureKind {
+  if (reason) return KIND_OF_FAILOVER[reason] ?? 'other'
+  return typeof (error as { status?: unknown } | null)?.status === 'number'
+    ? 'provider_error'
+    : 'network'
 }
 
 function readTools(messages: Params['messages'], traffic: CaseTraffic): void {
@@ -94,15 +141,16 @@ export function createModelGate(options: {
   let sent = 0
   let stop: RunStop | null = null
   let lastFailure: string | null = null
-  let traffic: CaseTraffic = { requests: 0, modelPerCall: [], toolArgs: [], toolResults: [] }
+  let traffic = newTraffic()
 
   const halt = (reason: RunStop) => {
     stop ??= reason
     return new RunStoppedError(stop)
   }
 
-  const failed = (error: unknown): unknown => {
+  const failed = (error: unknown, outcome: RequestOutcome): unknown => {
     lastFailure = failoverReason(error)
+    if (outcome.result === 'pending') outcome.result = failureKindOf(error, lastFailure)
     if (lastFailure !== 'quota') return error
     const detail = error instanceof Error ? error.message : String(error)
     const quotaPeriod = quotaPeriodOf(detail)
@@ -113,7 +161,11 @@ export function createModelGate(options: {
     })
   }
 
-  async function* watch(stream: AsyncIterable<Chunk>, current: CaseTraffic) {
+  async function* watch(
+    stream: AsyncIterable<Chunk>,
+    current: CaseTraffic,
+    outcome: RequestOutcome
+  ) {
     let noted = false
     try {
       for await (const chunk of stream) {
@@ -121,18 +173,27 @@ export function createModelGate(options: {
           noted = true
           current.modelPerCall.push(bareName(chunk.model))
         }
+        const choice = chunk.choices[0]
+        if (/\S/.test(choice?.delta?.content ?? '')) outcome.hasText = true
+        for (const call of choice?.delta?.tool_calls ?? []) {
+          if (call.function?.name) outcome.toolCalls.push(call.function.name)
+        }
+        outcome.finishReason = choice?.finish_reason ?? outcome.finishReason
         yield chunk
       }
+      // The client also ends a cancelled stream without an error; that one is no longer pending.
+      if (outcome.result === 'pending') outcome.result = 'complete'
     } catch (error) {
-      throw failed(error)
+      throw failed(error, outcome)
     }
   }
 
   const create = async (params: Params, requestOptions?: OpenAI.RequestOptions) => {
     if (stop) throw new RunStoppedError(stop)
     if (bareName(params.model) !== bareName(pinnedModel)) {
+      if (endedEmpty(traffic)) throw new EmptyReplyError()
       throw new Error(
-        `${pinnedModel} gave no answer (${lastFailure ?? 'timeout or empty reply'}); the backup model ${params.model} was not asked`
+        `${pinnedModel} gave no answer (${lastFailure ?? traffic.last?.result ?? 'timeout'}); the backup model ${params.model} was not asked`
       )
     }
     if (sent >= maxRequests) {
@@ -143,15 +204,32 @@ export function createModelGate(options: {
     sent += 1
     current.requests += 1
     lastFailure = null
+    const outcome: RequestOutcome = {
+      streamed: Boolean(params.stream),
+      result: 'pending',
+      hasText: false,
+      finishReason: null,
+      toolCalls: [],
+    }
+    current.last = outcome
+    // Nobody presses Stop in a run, so only a time limit of the app cancels a request.
+    requestOptions?.signal?.addEventListener(
+      'abort',
+      () => {
+        if (outcome.result === 'pending') outcome.result = 'timeout'
+      },
+      { once: true }
+    )
     try {
       // Never let the client retry on its own: each call here is one request.
       const result = await send(params, { ...requestOptions, maxRetries: 0 })
-      if (params.stream) return watch(result as AsyncIterable<Chunk>, current)
+      if (params.stream) return watch(result as AsyncIterable<Chunk>, current, outcome)
       const completion = result as Completion
+      if (outcome.result === 'pending') outcome.result = 'complete'
       if (completion.model) current.modelPerCall.push(bareName(completion.model))
       return completion
     } catch (error) {
-      throw failed(error)
+      throw failed(error, outcome)
     }
   }
 
@@ -159,7 +237,7 @@ export function createModelGate(options: {
     create,
     startCase: (): CaseTraffic => {
       lastFailure = null
-      traffic = { requests: 0, modelPerCall: [], toolArgs: [], toolResults: [] }
+      traffic = newTraffic()
       return traffic
     },
     stopRun: (reason: RunStop) => void halt(reason),
