@@ -3,7 +3,7 @@
 
 import { ChevronDown, Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useIsPresent } from 'framer-motion'
 import { useT } from '@/lib/i18n/provider'
 import type { PlanDay } from '@/lib/plans/types'
 import {
@@ -112,6 +112,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
   const today = getTodayDate()
   const dayId = (day as { id?: string }).id ?? ''
   const t = useT()
+  const present = useIsPresent()
 
   const [session, setSession] = useState<TrainingSession>(
     () =>
@@ -367,6 +368,8 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
 
   return (
     <motion.div
+      // While it covers the coach, that is hidden (`under-workout`).
+      data-workout={present || undefined}
       initial={{ x: '100%' }}
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
