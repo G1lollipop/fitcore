@@ -57,7 +57,7 @@ The other 32 questions in scope score the same. The 33 questions that were not e
 | Time | RAG service on its free host | In the app |
 |---|---:|---:|
 | Waiting for a sleeping server | 41 to 59 s | none |
-| First use in a new server instance: reading the index | – | 82 to 93 ms (8 runs) |
+| First use in a new server instance: reading and checking the index | – | 95 to 114 ms (8 runs) |
 | Embedding the query | included below | median 278 ms, 231 to 623 ms (40 runs) |
 | Ranking | included below | median 11 ms, at most 18 ms (200 runs) |
 | Whole search, warm | 8.4 to 8.8 s (3 runs) | 183 to 194 ms (3 runs); 445 ms with reading the index |
