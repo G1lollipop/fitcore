@@ -23,7 +23,7 @@ describe('self-hosted fonts', () => {
     const weights = (family: string) => [
       ...new Set(webFaces.filter((face) => face.family === family).map((face) => face.weight)),
     ]
-    expect(weights('Schibsted Grotesk')).toEqual(['400 900'])
+    expect(weights('Figtree')).toEqual(['400 900'])
   })
 
   it('points every rule at a file in public/fonts and uses every file', () => {
@@ -40,13 +40,13 @@ describe('self-hosted fonts', () => {
     }
   })
 
-  it('preloads the Latin and digit files', () => {
-    const latin = webFaces.filter((face) => /^U\+00[03]0-00/.test(face.range ?? ''))
+  it('preloads the Latin file, and only that', () => {
+    const latin = webFaces.filter((face) => /^U\+0000-00/.test(face.range ?? ''))
     expect([...new Set(latin.map((face) => face.url))].sort()).toEqual([...PRELOADED_FONTS].sort())
   })
 
   it('gives each family its size-adjusted fallback and ships its license', () => {
-    for (const family of ['Schibsted Grotesk']) {
+    for (const family of ['Figtree']) {
       expect(faces.some((face) => face.family === `${family} Fallback`)).toBe(true)
       expect(css).toContain(`'${family}', '${family} Fallback'`)
       expect(existsSync(path.join(fontDir, `${family.replace(' ', '')}-OFL.txt`))).toBe(true)

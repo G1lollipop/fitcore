@@ -21,7 +21,7 @@ const DATE_STEP = 14
 /**
  * One bar per day. Of seven, each carries its value; of thirty, only the highest
  * does, as there is no room for more. So there is no axis to read against; the
- * dotted line is the goal. What goes past it is red only for a `limit`, which
+ * dotted line is the goal. What goes past it is darker only for a `limit`, which
  * calories are: protein is a goal to reach, and carbs and fat share out the calories.
  */
 function DayBars({
@@ -58,7 +58,7 @@ function DayBars({
 
   return (
     <section>
-      <h3 className="text-lg font-extrabold">{title}</h3>
+      <h3 className="text-lg font-bold">{title}</h3>
       <p className="text-sm text-muted-foreground">{summary}</p>
       <div className={cn('relative mt-3 border-b border-border', tall ? 'h-40 md:h-48' : 'h-24')}>
         <ol aria-label={title} {...columns} className={cn('h-full', columns.className)}>
@@ -73,13 +73,13 @@ function DayBars({
                 </span>
                 <span
                   aria-hidden
-                  className="absolute inset-x-0 bottom-0 mx-auto max-w-12 bg-foreground"
+                  className="absolute inset-x-0 bottom-0 mx-auto max-w-12 bg-chart-1"
                   style={{ height: pct(over ? goal : v), minHeight: v > 0 ? 2 : 0 }}
                 />
                 {over && (
                   <span
                     aria-hidden
-                    className="absolute inset-x-0 mx-auto max-w-12 bg-destructive"
+                    className="absolute inset-x-0 mx-auto max-w-12 bg-foreground"
                     style={{ bottom: pct(goal), height: pct(v - goal), minHeight: 2 }}
                   />
                 )}
@@ -88,8 +88,7 @@ function DayBars({
                     aria-hidden
                     className={cn(
                       // The page colour behind it keeps the goal line out of the digits.
-                      'absolute left-1/2 z-10 -translate-x-1/2 bg-popover px-0.5 text-xs leading-4 font-bold whitespace-nowrap',
-                      over ? 'text-destructive' : 'text-foreground'
+                      'absolute left-1/2 z-10 -translate-x-1/2 bg-popover px-0.5 text-xs leading-4 font-bold whitespace-nowrap text-foreground'
                     )}
                     style={{ bottom: `calc(${pct(v)} + 2px)` }}
                   >

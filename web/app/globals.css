@@ -10,65 +10,74 @@
 /* Small phones (e.g. 375x667), where Today has to drop detail to stay one screen. */
 @custom-variant short-phone (@media (max-width: 767px) and (max-height: 700px));
 
+/* A phone held sideways, or a very low window: the log bar has to be in the little that
+   is in sight. */
+@custom-variant sideways {
+  @media (min-width: 560px) and (max-height: 500px), (max-height: 430px) {
+    @slot;
+  }
+}
+
 /* ──────────────────────────────────────────────────────────────────────────
-   "Marked Up" palette
+   "Panel" palette
    ──────────────────────────────────────────────────────────────────────────
-   A day in FitCore is one written page: you write a line, the AI marks it up.
+   Warm and quiet: cocoa ink on plain paper, one peach tint, soft corners. Nothing
+   is drawn only to decorate, and space separates things before a line does.
 
-     • Ink on a cool grey page. Hairlines separate things; boxes are kept for
-       what you act on (the log input, a dialog). No gradients, no glass.
+     • `--primary` is for the one main action of a view. Today has two, one for each
+       half of the product: Start and the camera.
+     • `--panel` is the ground of the day's total and the log bar on Today.
      • `--mark` (yellow) means exactly one thing: the AI estimated this value and
-       nobody has checked it yet. It is only ever a fill behind ink text, never a
-       text colour, and never the only signal (it is 1.2:1 on the page).
-     • `--destructive` (red) means over goal, an error, or deleting.
-     • Everything else is ink or grey, charts included: series are told apart by
-       label and position, not hue.
+       nobody has checked it yet. It is only ever a fill behind dark text, never a
+       text colour, and never the only signal.
+     • `--destructive` (red) means an error or deleting. Going over a goal is
+       neither: it is said in words and drawn darker, past the goal's own line.
+     • Charts: `chart-1` is the data, `chart-2` the same data out of focus.
 
-   Text pairs are at least 4.5:1 in both themes, input borders at least 3:1.
+   Text pairs are at least 4.5:1 in both themes, input borders and bars at least 3:1.
    ────────────────────────────────────────────────────────────────────── */
 
 :root {
   /* Surfaces */
-  --background: #f3f5f7;
-  --foreground: #14161a;
+  --background: #ffffff;
+  --foreground: #3a1f1a;
   --card: #ffffff;
-  --card-foreground: #14161a;
+  --card-foreground: #3a1f1a;
   --popover: #ffffff;
-  --popover-foreground: #14161a;
+  --popover-foreground: #3a1f1a;
+  --panel: #ffd9c2;
+  --panel-muted-foreground: #71463a;
+  --panel-track: #fff4ed;
+  --panel-chip: #ffebdf;
 
-  /* Ink is the action colour */
-  --primary: #14161a;
+  --primary: #5c2c20;
   --primary-foreground: #ffffff;
 
   /* Tonal fills */
-  --secondary: #e6e9ed;
-  --secondary-foreground: #14161a;
-  --muted: #e6e9ed;
-  --muted-foreground: #5b616b;
-  --accent: #d5d9df;
-  --accent-foreground: #14161a;
+  --secondary: #fbeae1;
+  --secondary-foreground: #3a1f1a;
+  --muted: #fbeae1;
+  --muted-foreground: #7a5a52;
+  --accent: #f6dccf;
+  --accent-foreground: #3a1f1a;
 
   /* AI-estimated, not checked yet */
-  --mark: #ffe14a;
-  --mark-foreground: #14161a;
+  --mark: #ffe07a;
+  --mark-foreground: #1b1a10;
 
-  /* Over goal, error, delete */
-  --destructive: #c2261b;
+  /* Error, delete */
+  --destructive: #b3261e;
   --destructive-foreground: #ffffff;
 
   /* Lines and inputs */
-  --border: #d5d9df;
-  --input: #858b95;
-  --ring: #14161a;
+  --border: #ead8d0;
+  --input: #a07062;
+  --ring: #1b63a8;
 
-  /* Charts: ink, then lighter greys. chart-5 is reserved for "over goal". */
-  --chart-1: #14161a;
-  --chart-2: #6f7682;
-  --chart-3: #b4bac4;
-  --chart-4: #959ca7;
-  --chart-5: #c2261b;
+  --chart-1: #7b4636;
+  --chart-2: #bd8a77;
 
-  --radius: 0.5rem;                             /* 4px marks → 8px controls → 12px boxes */
+  --radius: 1rem; /* 8px bars → 16px controls → 24px boxes */
 
   /* Phone chrome. `--page-h` is what is left for a page between the top bar and
      the tab bar, minus the page padding in components/layout/app-shell.tsx. */
@@ -81,42 +90,43 @@
 }
 
 .dark {
-  --background: #121417;
-  --foreground: #f1f3f5;
-  --card: #1c1f24;
-  --card-foreground: #f1f3f5;
-  --popover: #252930;
-  --popover-foreground: #f1f3f5;
+  --background: #1d1513;
+  --foreground: #fbece5;
+  --card: #2b201d;
+  --card-foreground: #fbece5;
+  --popover: #2b201d;
+  --popover-foreground: #fbece5;
+  --panel: #432a22;
+  --panel-muted-foreground: #dcbfb4;
+  --panel-track: #2d1c17;
+  --panel-chip: #573a30;
 
-  --primary: #f1f3f5;
-  --primary-foreground: #14161a;
+  --primary: #ffc3a8;
+  --primary-foreground: #3a1710;
 
-  --secondary: #2a2e35;
-  --secondary-foreground: #f1f3f5;
-  --muted: #2a2e35;
-  --muted-foreground: #a3aab5;
-  --accent: #3a4049;
-  --accent-foreground: #f1f3f5;
+  --secondary: #38281f;
+  --secondary-foreground: #fbece5;
+  --muted: #38281f;
+  --muted-foreground: #cbaea5;
+  --accent: #4d372c;
+  --accent-foreground: #fbece5;
 
-  --mark: #ffe14a;
-  --mark-foreground: #14161a;
+  --mark: #ffe07a;
+  --mark-foreground: #1b1a10;
 
-  --destructive: #ff8a7d;
-  --destructive-foreground: #14161a;
+  --destructive: #ff9a8d;
+  --destructive-foreground: #3a1710;
 
-  --border: #2e333a;
-  --input: #757c88;
-  --ring: #f1f3f5;
+  --border: #4a3833;
+  --input: #9c7767;
+  --ring: #9accff;
 
-  --chart-1: #f1f3f5;
-  --chart-2: #8b929e;
-  --chart-3: #4d545f;
-  --chart-4: #6a717d;
-  --chart-5: #ff8a7d;
+  --chart-1: #e3ab95;
+  --chart-2: #9d6f5f;
 }
 
 @theme inline {
-  --font-sans: var(--font-schibsted-grotesk), 'Helvetica Neue', sans-serif;
+  --font-sans: var(--font-figtree), 'Helvetica Neue', sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -141,20 +151,19 @@
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
+  --color-panel: var(--panel);
+  --color-panel-track: var(--panel-track);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 2px);
-  --radius-2xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
 
   html {
@@ -168,7 +177,8 @@
   }
 
   body {
-    @apply text-foreground antialiased;
+    /* Columns of numbers line up, and a changing one does not jump. */
+    @apply text-foreground tabular-nums antialiased;
     text-rendering: optimizeLegibility;
     min-height: 100dvh;
     /* viewport-fit=cover draws under the notch in landscape. */
@@ -192,7 +202,7 @@
 
   /* Headlines and headline numbers: the same family, set tighter. */
   .font-display {
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
   }
 
   /* Slimmer scrollbars, theme-aware via CSS vars */
@@ -212,7 +222,17 @@
   }
 
   /* Respect reduced-motion preferences globally */
+  /* Something new under a finger: not tappable for a moment. Nothing moves, so
+     reduced motion keeps it. */
+  .animate-arrive {
+    animation: arrive 500ms;
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .animate-arrive {
+      animation-duration: 500ms !important;
+    }
+
     *,
     *::before,
     *::after {
@@ -246,24 +266,57 @@
   }
 }
 
+/* Everything on the panel: the softer text and fills are tuned to its ground. */
+.on-panel {
+  --muted-foreground: var(--panel-muted-foreground);
+  --secondary: var(--panel-chip);
+}
+
+/* The total in the day panel. */
+.day-number {
+  font-size: 3.25rem;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+@media (max-width: 767px) and (max-height: 700px) {
+  .day-number {
+    font-size: 2.625rem;
+  }
+}
+@media (min-width: 768px) {
+  .day-number {
+    font-size: 6rem;
+  }
+}
+
+/* A part of the day bar grows from nothing, and moves to a new width. */
+.day-part {
+  transition: width 450ms ease-out;
+}
+@starting-style {
+  .day-part {
+    width: 0;
+  }
+}
+
+@keyframes arrive {
+  from,
+  to {
+    pointer-events: none;
+  }
+}
+
 /* A new entry drops the last few pixels into its place in the list, on a tint
    that fades. Readable and tappable from the first frame. */
 @keyframes settle {
   from {
     background-color: var(--accent);
-    box-shadow: -0.5rem 0 var(--accent), 0.5rem 0 var(--accent);
     translate: 0 -0.375rem;
   }
 }
 
 .animate-settle {
   animation: settle 500ms ease-out;
-}
-
-/* A row's text starts at the page margin; its tint reaches past it on both sides. */
-@utility row-tint-* {
-  background-color: --value(--color-*);
-  box-shadow: -0.5rem 0 --value(--color-*), 0.5rem 0 --value(--color-*);
 }
 
 /* ──────────────────────────────────────────────────────────────────────────

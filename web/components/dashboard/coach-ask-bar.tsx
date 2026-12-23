@@ -18,7 +18,7 @@ export function CoachAskBar({ className }: CoachAskBarProps) {
       <button
         type="button"
         onClick={() => coach.open()}
-        className="flex min-h-11 w-full items-center justify-between text-left text-lg font-extrabold underline-offset-4 hover:underline"
+        className="flex min-h-11 w-full items-center justify-between text-left text-lg font-bold underline-offset-4 hover:underline"
       >
         {t.aiChat.home.title}
         <ArrowRight size={18} aria-hidden />
@@ -28,7 +28,7 @@ export function CoachAskBar({ className }: CoachAskBarProps) {
           key={question}
           type="button"
           onClick={() => coach.open(question)}
-          className="block min-h-11 w-full border-t border-border py-2.5 text-left text-[15px] text-muted-foreground transition-colors hover:text-foreground"
+          className="block min-h-11 w-full py-2.5 text-left text-[15px] text-muted-foreground transition-colors hover:text-foreground"
         >
           {question}
         </button>

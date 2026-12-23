@@ -67,7 +67,7 @@ export function DayLogBar({ dayLog, date, entries, onUndone, children }: DayLogB
           e.preventDefault()
           dayLog.submit()
         }}
-        className="flex h-12 items-center gap-1 rounded-xl border-2 border-foreground bg-card pr-1 pl-3 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/25"
+        className="flex h-12 items-center gap-1 rounded-xl border-[1.5px] border-input bg-card pr-1 pl-3 transition-shadow focus-within:ring-[3px] focus-within:ring-ring/60"
       >
         <input
           type="text"

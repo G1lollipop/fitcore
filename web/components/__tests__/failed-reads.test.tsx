@@ -141,7 +141,7 @@ describe('Today', () => {
       db.down.add(table)
       const { user } = await openToday()
 
-      expect(screen.getByRole('heading', { level: 1, name: en.common.loadFailed.today })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 2, name: en.common.loadFailed.today })).toBeInTheDocument()
       expect(nothingLogged()).not.toBeInTheDocument()
       // The one-tap examples are for a day known to be empty.
       expect(screen.queryByRole('button', { name: '2 eggs' })).not.toBeInTheDocument()
@@ -160,7 +160,7 @@ describe('Today', () => {
     db.down.add('daily_stats')
     await openToday()
     expect(screen.getByRole('button', { name: /edit rice bowl/i })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent(en.common.loadFailed.today)
+    expect(screen.queryByText(en.common.loadFailed.today)).not.toBeInTheDocument()
     expect(screen.getByText(en.common.loadFailed.week)).toBeInTheDocument()
   })
 
@@ -209,13 +209,13 @@ describe('Today', () => {
 
     expect(screen.getByText(en.common.loadFailed.targets)).toBeInTheDocument()
     expect(document.body).not.toHaveTextContent('2,500')
-    expect(document.body).not.toHaveTextContent('/150g')
-    expect(document.body).not.toHaveTextContent('/0g')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('600 calories so far.')
+    expect(document.body).not.toHaveTextContent('of 150 g')
+    expect(document.body).not.toHaveTextContent('of 0 g')
+    expect(screen.getByRole('region', { name: en.dashboard.panel.title })).toHaveTextContent('600 kcal eaten')
 
     db.down.clear()
     await user.click(retryButtons()[0]!)
-    expect(await screen.findByText('/140g')).toBeInTheDocument()
+    expect(await screen.findByText(/of 140 g/)).toBeInTheDocument()
   })
 
   it('never offers a new plan when the plan cannot be read', async () => {

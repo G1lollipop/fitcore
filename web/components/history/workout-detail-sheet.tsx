@@ -60,7 +60,7 @@ export function WorkoutDetailSheet({ log, onClose, onEdit }: WorkoutDetailSheetP
         {log && (
           <>
             <SheetHeader className="px-5 pt-5 pb-3">
-              <SheetTitle className="font-display text-2xl leading-tight font-extrabold wrap-anywhere">
+              <SheetTitle className="font-display text-2xl leading-tight font-bold wrap-anywhere">
                 {log.workout_name}
               </SheetTitle>
               <SheetDescription>

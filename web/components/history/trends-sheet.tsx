@@ -165,7 +165,7 @@ export function TrendsSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" aria-describedby={undefined} className="h-[85dvh] rounded-t-2xl p-0">
         <SheetHeader className="border-b border-border px-5 py-4">
-          <SheetTitle className="font-display text-xl font-extrabold">{t.history.trends}</SheetTitle>
+          <SheetTitle className="font-display text-xl font-bold">{t.history.trends}</SheetTitle>
         </SheetHeader>
         <SheetBody className="px-5 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <Trends {...trends} range={range} onRange={setRange} />

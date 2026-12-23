@@ -50,7 +50,7 @@ export function TargetFields({
           inputMode="numeric"
           value={form.calories}
           onChange={(e) => onChange({ ...form, calories: e.target.value })}
-          className="h-14 text-2xl font-extrabold md:h-14 md:text-2xl"
+          className="h-14 text-2xl font-bold md:h-14 md:text-2xl"
         />
       </Field>
       {(['protein', 'carbs', 'fat'] as const).map((key) => (

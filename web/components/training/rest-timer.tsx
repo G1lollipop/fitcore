@@ -72,7 +72,7 @@ export function RestTimer({
   const over = remaining === 0
   const button = cn(
     'h-11 shrink-0 rounded-lg border px-3.5 text-sm font-bold transition-colors max-[359px]:px-2.5',
-    over ? 'border-background hover:bg-background/15' : 'border-foreground hover:bg-secondary'
+    over ? 'border-background hover:bg-background/15' : 'border-input hover:bg-secondary'
   )
 
   return (
@@ -113,7 +113,7 @@ export function RestTimer({
         <p className="flex items-baseline gap-2">
           <span
             className={cn(
-              'font-display text-[2.1rem] leading-none font-extrabold whitespace-nowrap',
+              'font-display text-[2.1rem] leading-none font-bold whitespace-nowrap',
               over ? 'short-phone:text-[1.3rem]' : 'short-phone:text-[1.7rem]'
             )}
           >

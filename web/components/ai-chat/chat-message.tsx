@@ -25,7 +25,7 @@ export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
       <h3
         className={cn(
           // wrap-anywhere: an unbroken URL must not widen the page.
-          'font-display border-t border-border pt-5 font-extrabold whitespace-pre-line wrap-anywhere first:border-t-0 first:pt-0',
+          'font-display border-t border-border pt-5 font-bold whitespace-pre-line wrap-anywhere first:border-t-0 first:pt-0',
           msg.content.length > 90 ? 'text-lg leading-snug' : 'text-2xl leading-[1.15] text-balance'
         )}
       >

@@ -38,14 +38,14 @@ export function MarkdownText({ text }: { text: string }) {
     <div className="space-y-3">
       {/* The sentence below says it again in context, so it is only seen here. */}
       {figure && (
-        <p aria-hidden className="font-display text-[2.4rem] leading-none font-black text-balance">
+        <p aria-hidden className="font-display text-[2.4rem] leading-none font-bold text-balance">
           {figure}
         </p>
       )}
       {blocks.map((block, i) => {
         if (block.type === 'heading') {
           return (
-            <p key={i} className="pt-1 text-base font-extrabold">
+            <p key={i} className="pt-1 text-base font-bold">
               <Inline nodes={block.content} />
             </p>
           )

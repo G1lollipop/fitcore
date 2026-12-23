@@ -60,7 +60,7 @@ describe('TrendCharts', () => {
     expect(screen.getByText('Nothing logged, goal 2,000')).toBeInTheDocument()
   })
 
-  it('draws only calories above the goal in red, never protein, carbs or fat', () => {
+  it('sets apart what is above the goal for calories only, and never in red', () => {
     const day = (calories: number, macro: number): Record<string, NutritionDayData> => ({
       [TODAY]: {
         goals,
@@ -73,9 +73,13 @@ describe('TrendCharts', () => {
       render(<TrendCharts week={buildWeek(TODAY, diet, {}, 7)} goals={goals} />)
     const macros = draw(day(1900, 250))
     expect(screen.getAllByText('250')).toHaveLength(3)
-    expect(macros.container.innerHTML).not.toContain('destructive')
+    // One bar each. The part past the goal would be a second one, in ink.
+    expect(macros.container.querySelectorAll('li .bg-chart-1[style*="height"]:not([style*="height: 0%"])')).toHaveLength(4)
+    expect(macros.container.querySelectorAll('li .bg-foreground')).toHaveLength(0)
     macros.unmount()
-    draw(day(2300, 50))
-    expect(screen.getByText('2,300')).toHaveClass('text-destructive')
+    const over = draw(day(2300, 50))
+    expect(screen.getByText('2,300')).toBeInTheDocument()
+    expect(over.container.querySelectorAll('li .bg-foreground')).toHaveLength(1)
+    expect(over.container.innerHTML).not.toContain('destructive')
   })
 })

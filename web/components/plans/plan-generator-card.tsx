@@ -69,35 +69,36 @@ export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGene
   }
 
   return (
-    <section className="border-t-2 border-foreground pt-2 lg:border-0 lg:pt-0">
-      <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-start lg:gap-0">
+    <section>
+      <div className="flex items-center justify-between gap-3">
         <h2
           className={cn(
-            'font-display truncate text-base font-bold lg:text-[2rem] lg:leading-tight lg:whitespace-normal lg:font-extrabold',
-            tooLong && 'max-lg:sr-only'
+            'font-display truncate text-xl max-[359px]:text-lg leading-tight font-bold md:text-2xl',
+            tooLong && 'sr-only'
           )}
         >
           {t.plans.ai.title}
         </h2>
-        {/* On phones it takes the place of this line: Today has no room for another. */}
-        <RequestTooLong id="plan-goal-note" text={goal} className="lg:order-last" />
-        <p className="mt-1.5 hidden text-[15px] text-muted-foreground lg:block">
-          {t.plans.ai.subtitle}
-        </p>
+        {/* It takes the place of this line: a phone has no room for another. */}
+        <RequestTooLong id="plan-goal-note" text={goal} />
         <button
           type="button"
           onClick={onManual}
           disabled={isPending}
           className={cn(
-            '-my-2 h-11 shrink-0 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground lg:mt-0',
-            tooLong && 'max-lg:hidden'
+            '-my-2 h-11 shrink-0 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground',
+            tooLong && 'hidden'
           )}
         >
           {t.plans.ai.orManual}
         </button>
       </div>
 
-      <div className="mt-2 flex gap-2 lg:mt-3 lg:flex-col">
+      <p className="text-sm text-muted-foreground short-phone:hidden md:text-[15px]">
+        {t.plans.ai.subtitle}
+      </p>
+
+      <div className="mt-2 flex gap-2 md:mt-3">
         <input
           type="text"
           autoFocus={autoFocus}
@@ -111,7 +112,7 @@ export function PlanGeneratorCard({ onGenerated, onManual, autoFocus }: PlanGene
           aria-describedby="plan-goal-note"
           aria-invalid={tooLong}
           placeholder={t.plans.ai.placeholder}
-          className="h-11 min-w-0 flex-1 max-md:scroll-mb-44 rounded-lg border border-input bg-card px-3 text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 disabled:opacity-60 md:text-[15px] lg:flex-none"
+          className="h-11 min-w-0 flex-1 max-md:scroll-mb-44 rounded-lg border border-input bg-card px-3 text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25 disabled:opacity-60 md:text-[15px]"
         />
         <Button
           onClick={submit}

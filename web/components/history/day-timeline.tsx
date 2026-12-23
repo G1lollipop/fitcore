@@ -37,7 +37,7 @@ interface DayTimelineProps {
 
 const NONE: ReadonlySet<string> = new Set()
 
-/** Everything logged on one day, newest first, with ways to add, edit and delete. */
+/** Everything logged on one day, from morning to evening, with ways to add, edit and delete. */
 export function DayTimeline({
   dateStr,
   dayLog,
@@ -166,13 +166,13 @@ export function DayTimeline({
           `relative` keeps the rows' screen-reader text inside the scroller too. */}
       <ul ref={listRef} className="relative max-md:-mx-2 max-md:min-h-0 max-md:px-2 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain">
         {entries.length === 0 && (
-          <li className="border-t border-border py-3 text-[15px] text-muted-foreground">{t.history.empty}</li>
+          <li className="py-3 text-[17px] text-muted-foreground">{t.history.empty}</li>
         )}
         {entries.map((entry) => {
           const { id, pending } = entry.log
           const name = entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name
           return (
-            <li key={id} data-entry={id} className="flex items-center gap-1 border-t border-border">
+            <li key={id} data-entry={id} className="flex items-center gap-1">
               <div className="min-w-0 flex-1">
                 <EntryRow
                   entry={entry}
@@ -180,7 +180,8 @@ export function DayTimeline({
                   detailed
                   actionLabel={entry.kind === 'workout' ? t.trainingHistory.openAria(name) : undefined}
                   onEdit={() => (entry.kind === 'workout' ? setViewing(entry.log) : setEditing(entry))}
-                  className="border-t-0"
+                  // Up to the delete button, not under it.
+                  className="mr-0 w-[calc(100%+0.5rem)] pr-1"
                 />
               </div>
               {/* A Quick Log entry still being parsed has no row to delete yet. */}

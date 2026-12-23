@@ -53,7 +53,7 @@ export function ConversationPicker({
       </SheetTrigger>
       <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-[420px]">
         <SheetHeader className="border-b border-border px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-4">
-          <SheetTitle className="font-display text-2xl leading-tight font-extrabold">
+          <SheetTitle className="font-display text-2xl leading-tight font-bold">
             {t.aiChat.conversations}
           </SheetTitle>
           <SheetDescription className="sr-only">{t.aiChat.conversationsHint}</SheetDescription>

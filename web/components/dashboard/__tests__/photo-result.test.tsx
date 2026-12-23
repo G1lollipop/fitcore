@@ -219,7 +219,7 @@ describe('a meal photo on Today', () => {
   it('opens the result panel as one unchecked entry, without another read', async () => {
     const user = await logPhoto({}, 'no skin')
     await findPanel()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(en.dashboard.result.title)
+    expect(screen.getByRole('heading', { level: 2, name: en.dashboard.result.title })).toBeInTheDocument()
     expect(inPanel().getByText('“no skin”')).toBeInTheDocument()
     expect(marks()).toEqual([expect.stringContaining('520')])
     expect(row('Chicken')).toHaveTextContent('285')

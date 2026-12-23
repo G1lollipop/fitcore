@@ -80,7 +80,7 @@ afterEach(() => {
 })
 
 describe('DayTimeline (Record)', () => {
-  it('lists meals and workouts together, newest first, with their Chicago times', () => {
+  it('lists meals and workouts together, from morning to evening, with their Chicago times', () => {
     renderTimeline(
       [
         // 2026-07-07 CDT (UTC-5)
@@ -93,10 +93,10 @@ describe('DayTimeline (Record)', () => {
 
     const rows = screen.getAllByRole('listitem').map((row) => row.textContent)
     expect(rows).toHaveLength(4)
-    expect(rows[0]).toMatch(/7 pm.*Salmon.*300/)
-    expect(rows[1]).toMatch(/12:30 pm.*Burrito bowl/)
-    expect(rows[2]).toMatch(/8 am.*Oatmeal/)
-    expect(rows[3]).toMatch(/7 am.*Morning run.*30 min.*burned.*220/)
+    expect(rows[0]).toMatch(/7 am.*Morning run.*30 min.*burned.*220/)
+    expect(rows[1]).toMatch(/8 am.*Oatmeal/)
+    expect(rows[2]).toMatch(/12:30 pm.*Burrito bowl/)
+    expect(rows[3]).toMatch(/7 pm.*Salmon.*300/)
   })
 
   it('marks only entries the AI estimated this session', () => {

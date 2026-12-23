@@ -23,10 +23,14 @@ export function MobileTabBar({ activeNav, onNavChange }: MobileTabBarProps) {
   return (
     <nav
       aria-label={t.nav.main}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden"
+      className={cn(
+        'fixed inset-x-0 bottom-0 z-40 pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden',
+        // Today's panel runs on under it.
+        current === 'dashboard' ? 'on-panel bg-panel' : 'bg-background'
+      )}
     >
       <div className="flex h-(--tabbar-h)">
-        {NAV_ITEMS.map(({ id, labelKey }) => {
+        {NAV_ITEMS.map(({ id, labelKey, icon: Icon }) => {
           const on = current === id
           return (
             <button
@@ -39,18 +43,12 @@ export function MobileTabBar({ activeNav, onNavChange }: MobileTabBarProps) {
                 onNavChange(id)
               }}
               className={cn(
-                'flex flex-1 items-center justify-center text-[15px] font-semibold transition-colors',
-                on ? 'text-foreground' : 'text-muted-foreground'
+                'flex flex-1 flex-col items-center justify-center gap-0.5 text-[13px] leading-4 transition-colors',
+                on ? 'font-bold text-foreground' : 'font-medium text-muted-foreground'
               )}
             >
-              <span
-                className={cn(
-                  'border-y-[3px] border-transparent py-1',
-                  on && 'border-b-foreground'
-                )}
-              >
-                {t.nav[labelKey]}
-              </span>
+              <Icon size={22} strokeWidth={on ? 2.4 : 1.8} aria-hidden />
+              {t.nav[labelKey]}
             </button>
           )
         })}
