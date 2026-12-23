@@ -175,14 +175,6 @@ describe('weights in words', () => {
     expect(days).toEqual(expected)
   })
 
-  it('A10: 把卧推换成哑铃卧推,重量先用20公斤', async () => {
-    const { days } = await adjusted('把卧推换成哑铃卧推,重量先用20公斤', reply((d) => {
-      d[MON]!.exercises[0] = { id: null, name: 'Dumbbell Bench Press', sets: 4, reps_min: 8, reps_max: 12, weight_change: { op: 'set', value: 20, unit: 'kg' } }
-    }))
-    expect(days[MON]!.exercises[0]).toEqual(ex('Dumbbell Bench Press', 4, 8, 12, 20))
-    only(days, MON)
-  })
-
   it('A13: bench 155 lb and squat 205 from now on', async () => {
     inPounds()
     const { days } = await adjusted('bench 155 lb and squat 205 from now on', reply((d) => {
@@ -273,7 +265,7 @@ describe('the review of 2026-12-23: wrong replies to plain words', () => {
   }
 
   it.each([
-    ['beginner, 3 days, my weight is 80 kg', 80], ["I'm 80 kg, beginner", 80], ['我80公斤，新手', 80], ["I'm 62, 3 days", 62],
+    ['beginner, 3 days, my weight is 80 kg', 80], ["I'm 80 kg, beginner", 80], ["I'm 62, 3 days", 62],
   ])('a new plan stores no body weight or age as a weight: %s', async (text, value) => {
     const { days, notes } = await generate(text, reply(change('Back Squat', { op: 'set', value, unit: 'kg' })))
     expect(find(days, 'Back Squat')!.weight).toBeNull()

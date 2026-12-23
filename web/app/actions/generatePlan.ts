@@ -81,9 +81,9 @@ Return JSON strictly:
 For "question" and "log" return "days": [] and leave the rest out.
 
 "weight_change": only where the user's message itself names an amount of weight for that exercise; otherwise leave it out. Never suggest a weight yourself.
-- {"op": "set" | "add" | "percent", "value": number, "unit": "kg" | "lb" | "jin" | null}
+- {"op": "set" | "add" | "percent", "value": number, "unit": "kg" | "lb" | null}
 - "value" is the number exactly as the user wrote it, negative to go down. Never convert, add up or round it: the app does. "add 2.5 kg" is op "add" with value 2.5; "10% less" is op "percent" with value -10; "to 60%" is op "percent" with value 60, because the app reads from the message whether it means to or by.
-- "unit": only if the user wrote one (公斤 is "kg", 磅 is "lb", 斤 is "jin"), otherwise null.
+- "unit": only if the user wrote one, otherwise null.
 - A body weight, an age, a number of reps, a record, a goal to reach one day or the heaviest dumbbell at hand is not an amount to train with.
 
 "not_done": every part of the message that you did not follow or could not do, with the reason, each in under 15 words and in the language of the message. A week has 7 days, for example, and keeps a rest day; many sets do not fit into 15 minutes; nobody gains 10 kg of muscle in a month. Never leave something out without saying so here, and name nothing here that you did.
