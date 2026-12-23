@@ -44,7 +44,7 @@ The earlier schema was maintained manually and its five June migration versions 
 
 ## Client write rights
 
-**Not applied to production yet:** `20261223150300_revoke_client_writes.sql` removes insert, update and delete of `authenticated` on `chat_messages`, `food_logs`, `daily_stats`, `user_settings` and `workout_logs`. Until then every signed-in user, demo guests included, can write any number of rows of any size to their own account through the public Supabase API, past the app and its limits. Reading, the policies and the `service_role` rights do not change. It needs no app deployment, works before or after one, and does not depend on the order of other migrations: the right is removed for the whole table, so a new column is covered too.
+**Applied to production on 2026-12-23:** `20261223150300_revoke_client_writes.sql` removes insert, update and delete of `authenticated` on `chat_messages`, `food_logs`, `daily_stats`, `user_settings` and `workout_logs`. Before it, every signed-in user, demo guests included, could write any number of rows of any size to their own account through the public Supabase API, past the app and its limits. Both check files in step 3 passed afterwards, and saving, editing, deleting and Undo worked on the live site as a demo guest. It was run by hand and is not in the ledger. Reading, the policies and the `service_role` rights do not change. It needs no app deployment, works before or after one, and does not depend on the order of other migrations: the right is removed for the whole table, so a new column is covered too.
 
 All three steps use the SQL editor of the production project, as `postgres`. Paste whole files.
 
