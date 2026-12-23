@@ -5,6 +5,8 @@ import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '@/lib/i18n/dictionaries/en'
 import type { UnitChange } from '@/lib/metrics/daily-targets'
+import { meanToSave } from '@/lib/utils/unsaved-meals'
+import { signOut } from '@/app/actions/auth'
 import { SettingsSheet } from '../settings-sheet'
 
 const mocks = vi.hoisted(() => ({ push: vi.fn(), update: vi.fn(), toast: vi.fn(), read: vi.fn(), refresh: vi.fn(), units: vi.fn() }))
@@ -72,6 +74,29 @@ it('offers to read a profile that failed to load again, and keeps the rest of Se
 
   await user.click(screen.getByRole('button', { name: en.common.tryAgain }))
   expect(await screen.findByLabelText(text.weight)).toHaveValue(80)
+})
+
+describe('while a meal on Today is not saved', () => {
+  it.each([
+    ['opening the goals', text.reassessGoals, () => mocks.push],
+    ['signing out', text.signOut, () => vi.mocked(signOut)],
+  ])('asks before %s', async (_, button, leaves) => {
+    const saved = meanToSave()
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const { tap } = await open()
+    await tap(button)
+    expect(confirm).toHaveBeenCalledWith(en.logForm.photo.leave)
+    expect(leaves()).not.toHaveBeenCalled()
+    confirm.mockReturnValue(true)
+    await tap(button)
+    await waitFor(() => expect(leaves()).toHaveBeenCalledTimes(1))
+    // Saved by now: nothing to ask.
+    saved()
+    confirm.mockClear()
+    await tap(button)
+    expect(confirm).not.toHaveBeenCalled()
+    confirm.mockRestore()
+  })
 })
 
 describe('Reassess nutrition goals', () => {

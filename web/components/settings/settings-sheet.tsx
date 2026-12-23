@@ -23,6 +23,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { signOut } from '@/app/actions/auth'
+import { mayLeaveMeals } from '@/lib/utils/unsaved-meals'
 import { getDemoStatus } from '@/app/actions/demo'
 import { updateUserSettings } from '@/app/actions/settings'
 import { TargetNotes } from '@/components/goals/target-notes'
@@ -245,7 +246,9 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
     return false
   }
 
-  const openReassess = useCallback(() => router.push('/onboarding?reassess=true'), [router])
+  const openReassess = useCallback(() => {
+    if (mayLeaveMeals(t.logForm.photo.leave)) router.push('/onboarding?reassess=true')
+  }, [router, t])
 
   const handleSave = async () => {
     if (!(await saveProfile())) return
@@ -505,10 +508,11 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                   onSubmit={(e) => {
                     // A guest has no way back into this account once signed out.
                     if (
-                      isGuest &&
-                      !window.confirm(
-                        'Sign out of the demo? This guest account and everything logged in it will be lost.'
-                      )
+                      isGuest
+                        ? !window.confirm(
+                            'Sign out of the demo? This guest account and everything logged in it will be lost.'
+                          )
+                        : !mayLeaveMeals(t.logForm.photo.leave)
                     ) {
                       e.preventDefault()
                     }

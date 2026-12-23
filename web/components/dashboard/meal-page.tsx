@@ -437,7 +437,8 @@ export function PhotoMealPage({
   /** The photo's note, until the user says it was about something else. */
   const [note, setNote] = useState(photo.caption)
   useCloseWhenGone(open, !log, onClose)
-  useBackAsks(!!draft && open, () => setAsking(true))
+  // Not while it is being saved, like Close: a meal thrown away then would still be stored.
+  useBackAsks(!!draft && open, () => !draft?.saving && setAsking(true))
   if (!log) return null
 
   const { parts, whole, portions } = meal

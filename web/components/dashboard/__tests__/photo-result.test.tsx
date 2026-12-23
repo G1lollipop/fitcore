@@ -7,6 +7,7 @@ import type { ParsedMealPhoto } from '@/app/actions/parseFoodFromPhoto'
 import type { DashboardData, DietLogItem } from '@/app/actions/types'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { getTodayDate } from '@/lib/utils/date'
+import { mayLeaveMeals } from '@/lib/utils/unsaved-meals'
 import { DashboardClient } from '../dashboard-client'
 
 // The server's rows. Every action below reads or writes these.
@@ -955,6 +956,8 @@ describe('a meal photo on Today', () => {
       const user = await logPhoto({ confidence: 0.5 })
       await findPanel()
       expect(leave()).toBe(true)
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      expect(mayLeaveMeals('?')).toBe(false)
       act(() => window.history.back())
       expect(await screen.findByText(pageText.discardAsk)).toBeInTheDocument()
       await user.click(screen.getByRole('button', { name: pageText.keep }))
@@ -965,6 +968,25 @@ describe('a meal photo on Today', () => {
       await save(user)
       await waitFor(() => expect(db.foods).toHaveLength(1))
       expect(leave()).toBe(false)
+      expect(mayLeaveMeals('?')).toBe(true)
+      expect(confirm).toHaveBeenCalledTimes(1)
+    })
+
+    it('cannot be thrown away with Back while it is being saved', async () => {
+      const user = await logPhoto({ confidence: 0.5 })
+      await findPanel()
+      const stored = hold(mocks.saveDietLog)
+      await save(user)
+      const back = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }))
+      await act(async () => {
+        window.history.back()
+        await back
+      })
+      expect(screen.queryByText(pageText.discardAsk)).not.toBeInTheDocument()
+      expect(panel()).not.toBeNull()
+      await stored()
+      await waitFor(() => expect(panel()).toBeNull())
+      expect(db.foods).toHaveLength(1)
     })
 
     it('asks before it is thrown away', async () => {

@@ -779,6 +779,8 @@ export const en = {
       logged: 'Logged',
       /** Read, but the user is busy with something else. */
       notSaved: 'Not saved yet',
+      /** Before another page of the app, or signing out. */
+      leave: 'A meal on Today is not saved yet. Leave without it?',
       loggedDesc: (name: string, kcal: number) => `${name} · ${kcal} kcal`,
       saveFailed: 'Save failed',
       processFailed: 'Could not open the photo',

@@ -19,6 +19,7 @@ import { ActionError } from '@/lib/errors';
 import { pageIsFree } from '@/lib/utils/page-free';
 import { withoutNote } from '@/lib/utils/photo-note';
 import { isUnanswered, settle } from '@/lib/utils/settle';
+import { meanToSave } from '@/lib/utils/unsaved-meals';
 import type { MealPart } from '@/lib/metrics/meal-parts';
 
 /** Only the entry itself is stored; the parse-only fields (confidence, parts…) are for the UI. */
@@ -180,7 +181,11 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
     if (!unsaved) return;
     const ask = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener('beforeunload', ask);
-    return () => window.removeEventListener('beforeunload', ask);
+    const forget = meanToSave();
+    return () => {
+      window.removeEventListener('beforeunload', ask);
+      forget();
+    };
   }, [unsaved]);
 
   /** Says it in a message, with a way to the page: the user is busy with something else. */
