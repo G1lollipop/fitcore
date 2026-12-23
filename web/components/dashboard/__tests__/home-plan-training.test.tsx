@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TodayWorkoutInfo } from '@/app/actions/types'
+import { finishTraining } from '@/components/training/__tests__/render-with-queries'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { calculateTodayWorkout } from '@/lib/plans/today-workout'
 import { HomePlanSection } from '../home-plan-section'
@@ -15,6 +16,8 @@ const { finishTrainingSession } = vi.hoisted(() => ({
   })),
 }))
 
+const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 vi.mock('@/app/actions/training', () => ({ finishTrainingSession }))
 vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn(async () => []) }))
 vi.mock('@/app/actions/generatePlan', () => ({
@@ -50,6 +53,7 @@ const info: TodayWorkoutInfo = {
 beforeEach(() => {
   localStorage.clear()
   finishTrainingSession.mockClear()
+  toast.mockClear()
 })
 
 it('trains and saves exercises under their plain names, without sets, reps or weight', async () => {
@@ -63,11 +67,18 @@ it('trains and saves exercises under their plain names, without sets, reps or we
 
   expect(screen.getByRole('heading', { level: 2, name: 'Bench Press' })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Log set 1' }))
-  await user.click(screen.getByRole('button', { name: 'Finish Training' }))
+  await screen.findByRole('button', { name: 'Finish Training' })
+  finishTraining()
 
   await waitFor(() => expect(finishTrainingSession).toHaveBeenCalledTimes(1))
   const sent = finishTrainingSession.mock.calls[0]![0] as unknown as { exercises: { name: string }[] }
   expect(sent.exercises.map((exercise) => exercise.name)).toEqual(['Bench Press', 'Overhead Press'])
+  // Back on Today, with what it came to.
+  await waitFor(() =>
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Push saved', description: '1 set, 3 skipped.' })
+    )
+  )
 })
 
 it('keeps an unfinished workout within reach when an adjusted plan becomes the active one', async () => {
@@ -86,7 +97,8 @@ it('keeps an unfinished workout within reach when an adjusted plan becomes the a
 
   rerender(page({ ...info!, plan: { id: 'plan-2', name: 'My plan, adjusted' } }))
   await user.click(await screen.findByText('Workout in progress'))
-  await user.click(await screen.findByRole('button', { name: 'Finish Training' }))
+  await screen.findByRole('button', { name: 'Finish Training' })
+  finishTraining()
 
   // Saved with its set, under the plan it was trained on, and nothing is left behind.
   await waitFor(() => expect(finishTrainingSession).toHaveBeenCalledTimes(1))
@@ -130,7 +142,8 @@ describe('a minimized workout whose plan is deleted', () => {
     await user.click(await running())
     expect(await screen.findByText(/70kg × 6 reps|1 of 1 done/)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Finish Training' }))
+    await screen.findByRole('button', { name: 'Finish Training' })
+    finishTraining()
     await waitFor(() => expect(finishTrainingSession).toHaveBeenCalledTimes(1))
     expect(finishTrainingSession.mock.calls[0]![0]).toMatchObject({ planId: 'plan-1', workoutName: 'Push' })
     await waitFor(() => expect(sessions()).toEqual([]))

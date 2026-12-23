@@ -1,12 +1,13 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { expect, it, vi } from 'vitest'
 import { COACH_MESSAGE_MAX_LENGTH } from '@/lib/ai/coach-limits'
 import { ChatInput } from '../chat-input'
 
 const renderInput = (input: string) => {
   const onSend = vi.fn()
-  render(<ChatInput input={input} setInput={() => {}} onSend={onSend} isTyping={false} placeholder="Ask" />)
+  render(<ChatInput input={input} setInput={() => {}} onSend={onSend} onStop={() => {}} isTyping={false} placeholder="Ask" />)
   return onSend
 }
 
@@ -30,4 +31,28 @@ it('sends a question at the limit', async () => {
   const onSend = renderInput('a'.repeat(COACH_MESSAGE_MAX_LENGTH))
   await userEvent.type(screen.getByRole('textbox'), '{Enter}')
   expect(onSend).toHaveBeenCalledOnce()
+})
+
+it('turns Send into Stop while an answer is on its way', async () => {
+  const onSend = vi.fn()
+  const onStop = vi.fn()
+  render(<ChatInput input="" setInput={() => {}} onSend={onSend} onStop={onStop} isTyping placeholder="Ask" />)
+  expect(screen.queryByRole('button', { name: 'Send' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Stop' }))
+  expect(onStop).toHaveBeenCalledOnce()
+  expect(onSend).not.toHaveBeenCalled()
+})
+
+it('does not stop the answer with the second click of a double-click on Send', async () => {
+  const onStop = vi.fn()
+  function Box() {
+    const [isTyping, setIsTyping] = useState(false)
+    return (
+      <ChatInput input="Hi" setInput={() => {}} onSend={() => setIsTyping(true)} onStop={onStop} isTyping={isTyping} placeholder="Ask" />
+    )
+  }
+  render(<Box />)
+  await userEvent.dblClick(screen.getByRole('button', { name: 'Send' }))
+  expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument()
+  expect(onStop).not.toHaveBeenCalled()
 })

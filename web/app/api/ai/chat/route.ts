@@ -7,6 +7,7 @@ import { z } from "zod"
 import type { AgentSSEEvent, CoachChatMessage } from "@/lib/ai/types"
 import { runAgent, type AgentResult } from "@/lib/ai/agent"
 import { COACH_MESSAGE_MAX_LENGTH } from "@/lib/ai/coach-limits"
+import { CoachTurnStoppedError, CoachTurnTimeoutError, startCoachTurn } from "@/lib/ai/coach-turn"
 import { failoverReason } from "@/lib/ai/model"
 import { buildUserContext } from "@/lib/ai/user-context"
 
@@ -170,28 +171,50 @@ export async function POST(request: Request) {
     })
   }
 
+  const turn = startCoachTurn(request.signal)
+  let closed = false
+
   const stream = new ReadableStream({
     async start(controller) {
-      try {
+      // Work that was given up on can still report back after the stream closed.
+      const send = (event: AgentSSEEvent) => {
+        if (!closed) controller.enqueue(encodeEvent(event))
+      }
+      const close = () => {
+        if (closed) return
+        closed = true
+        controller.close()
+      }
+
+      const answer = async () => {
         // Load user context and history in parallel to cut first-token latency.
         const [userContext, conversationHistory] = await Promise.all([
           buildUserContext(userId),
           loadRecentMessages(userId, effectiveConversationId, 20),
         ])
+        turn.signal.throwIfAborted()
 
         // Run the agent: plan → tool calls → streaming generation.
         // onToken pushes each token to the client as it is generated.
-        const result = await runAgent({
+        return runAgent({
           message,
           userContext,
           conversationHistory,
+          onStep: (step, { researchUnavailable }) => send({ type: "status", step, researchUnavailable }),
           onToken: (token) => {
-            controller.enqueue(encodeEvent({ type: "token", content: token }))
+            turn.firstWord()
+            send({ type: "token", content: token })
           },
-          // The user closing the chat cancels the model calls instead of
-          // letting them run on (or fail over to another model) unseen.
-          signal: request.signal,
+          // Stopping, leaving or running out of time cancels the model calls
+          // instead of letting them run on (or fail over) unseen.
+          signal: turn.signal,
+          firstWordBy: turn.firstWordBy,
         })
+      }
+
+      try {
+        const result = await turn.run(answer())
+        turn.end()
 
         // Persist before sending `done` so the stream doesn't finish ahead of
         // the DB write and drop history; write failures don't affect this
@@ -208,48 +231,48 @@ export async function POST(request: Request) {
         void saveTrace(userId, assistantMessageId, effectiveConversationId, result, Date.now() - startedAt)
 
         // done event: citations, mode, tool list, k value (for debugging).
-        controller.enqueue(
-          encodeEvent({
-            type: "done",
-            mode: result.mode,
-            citations: result.citations,
-            toolsUsed: result.toolsUsed,
-            meta: {
-              latencyMs: Date.now() - startedAt,
-              conversationId: effectiveConversationId,
-              retrievalK: result.retrievalK,
-              persisted,
-              assistantMessageId: assistantMessageId ?? undefined,
-            },
-          })
-        )
-        controller.close()
+        send({
+          type: "done",
+          mode: result.mode,
+          citations: result.citations,
+          toolsUsed: result.toolsUsed,
+          researchUnavailable: result.researchUnavailable,
+          meta: {
+            latencyMs: Date.now() - startedAt,
+            conversationId: effectiveConversationId,
+            retrievalK: result.retrievalK,
+            persisted,
+            assistantMessageId: assistantMessageId ?? undefined,
+          },
+        })
+        close()
       } catch (error) {
-        if (request.signal.aborted) {
-          // Nobody is listening any more: nothing to report.
-          try {
-            controller.close()
-          } catch {
-            // Already closed by the disconnect.
-          }
-          return
-        }
+        turn.end()
+        // Stopped, or nobody is listening any more: nothing to report. The
+        // unfinished turn is not saved, and a guest's action stays used, or
+        // stopping just before the end would make the allowance endless.
+        if (error instanceof CoachTurnStoppedError) return close()
+
         console.error("[/api/ai/chat] agent error:", error)
-        if (failoverReason(error) !== null) await refundGuestAiCredit(userId, user.isGuest)
-        controller.enqueue(
-          encodeEvent(
-            failoverReason(error) !== null
-              ? // No model could answer right now (quota, overload, too slow):
-                // the client says so in plain words instead of showing the
-                // provider's raw text ("503 status code (no body)") as the answer.
-                { type: "error", code: "ai_unavailable", message: "" }
-              : // The client words it (t.aiChat.streamError); the details, often
-                // technical, are only in the log above.
-                { type: "error", message: "" }
-          )
-        )
-        controller.close()
+        const outOfTime = error instanceof CoachTurnTimeoutError
+        const unavailable = !outOfTime && failoverReason(error) !== null
+        // Tell the user first: giving the action back is one more database call.
+        send({
+          type: "error",
+          // No model could answer right now (quota, overload, too slow), or the
+          // turn took too long: the client says so in plain words. It also words
+          // everything else (t.aiChat.streamError); the details, often
+          // technical, are only in the log above.
+          ...(outOfTime ? { code: "timeout" as const } : unavailable ? { code: "ai_unavailable" as const } : {}),
+          message: "",
+        })
+        if (outOfTime || unavailable) await refundGuestAiCredit(userId, user.isGuest)
+        close()
       }
+    },
+    cancel() {
+      closed = true
+      turn.stop()
     },
   })
 

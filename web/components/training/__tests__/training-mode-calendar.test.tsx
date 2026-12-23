@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { TrainingMode } from '@/components/training/training-mode'
 import type { PlanDay } from '@/lib/plans/types'
-import { renderWithQueries as render } from './render-with-queries'
+import { finishTraining, renderWithQueries as render } from './render-with-queries'
 import {
   buildTrainingSessionKey,
   createTrainingSession,
@@ -135,7 +135,7 @@ describe('TrainingMode — drafts follow the America/Chicago calendar', () => {
     expect(screen.getByText(/65kg/)).toBeInTheDocument()
     expect(storedDates()).toEqual(['2026-07-08'])
 
-    fireEvent.click(screen.getByText('Finish Training'))
+    finishTraining()
     await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
     const sent = vi.mocked(finishTrainingSession).mock.calls[0][0]
     expect(sent.requestId).toBe(before.requestId)
@@ -181,7 +181,7 @@ describe('TrainingMode — drafts follow the America/Chicago calendar', () => {
     expect(stored('2026-07-08')).toMatchObject({ requestId, revision: 2 })
     expect(stored('2026-07-08').exercises[0].completedSets).toHaveLength(2)
 
-    fireEvent.click(screen.getByText('Finish Training'))
+    finishTraining()
     await waitFor(() => expect(onFinish).toHaveBeenCalledTimes(1))
     const sent = vi.mocked(finishTrainingSession).mock.calls[0][0]
     expect(sent).toMatchObject({ requestId, revision: 2 })

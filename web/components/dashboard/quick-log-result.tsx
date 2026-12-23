@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import type { DietLogItem } from '@/app/actions/types'
 import { EntryRow, type DayEntry } from '@/components/dashboard/entry-row'
 import { PhotoParts, reveal, useMealParts } from '@/components/dashboard/photo-parts'
@@ -11,8 +12,9 @@ import { useToast } from '@/hooks/use-toast'
 import { useUndoLog } from '@/hooks/use-undo-log'
 import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
-import { getTodayDate } from '@/lib/utils/date'
+import { addDays, formatDayLabel, getTodayDate } from '@/lib/utils/date'
 import { markSentence } from '@/lib/utils/mark-sentence'
+import { pastDayHint } from '@/lib/utils/past-day'
 import { pendingSave } from '@/lib/utils/pending-saves'
 
 interface QuickLogResultPanelProps {
@@ -22,6 +24,12 @@ interface QuickLogResultPanelProps {
   photo?: PhotoResult
   /** The entries it became, in order, as they are now in today's logs. */
   entries: DayEntry[]
+  /** The day they are on. */
+  date: string
+  /** Move entries to the day before `date`, at `time`. */
+  onMove: (entries: DayEntry[], date: string, time: string) => void
+  /** A move is on its way. */
+  moving: boolean
   /** Entries still waiting to be checked. */
   markedIds: ReadonlySet<string>
   onEdit: (entry: DayEntry) => void
@@ -46,6 +54,9 @@ export function QuickLogResultPanel({
   sentence,
   photo,
   entries,
+  date,
+  onMove,
+  moving,
   markedIds,
   onEdit,
   onDone,
@@ -57,6 +68,7 @@ export function QuickLogResultPanel({
   const { toast } = useToast()
   const undoLog = useUndoLog()
   const [undoing, setUndoing] = useState(false)
+  const busy = undoing || moving
   /** The photo's note, until the user says it was about something else. */
   const [note, setNote] = useState(photo?.caption)
 
@@ -67,10 +79,16 @@ export function QuickLogResultPanel({
   const [openId, setOpenId] = useState<string | null>(null)
   const foods = entries.filter((entry) => entry.kind === 'food').length
   const folds = (entry: DayEntry) => !photo && entry.kind === 'food' && foods > 1
+  const edit = (entry: DayEntry) => {
+    if (!busy) onEdit(entry)
+  }
   const tap = (entry: DayEntry) => {
     if (folds(entry)) setOpenId(openId === entry.log.id ? null : entry.log.id)
-    else onEdit(entry)
+    else edit(entry)
   }
+
+  const hint = pastDayHint(photo ? (note ?? '') : sentence)
+  const { listRef, below, showMore } = useRowsBelow()
 
   const parts = markSentence(
     sentence,
@@ -109,7 +127,7 @@ export function QuickLogResultPanel({
         <PhotoHeader
           photo={photo}
           note={note}
-          onNotAbout={photo.putNoteBack && !undoing ? notAboutMeal : undefined}
+          onNotAbout={photo.putNoteBack && !busy ? notAboutMeal : undefined}
         />
       ) : (
         <p className="line-clamp-4 shrink-0 pb-4 text-[1.3rem] leading-[1.45] break-words short-phone:line-clamp-3 short-phone:pb-2.5 short-phone:text-lg md:text-2xl md:leading-[1.45]">
@@ -132,8 +150,19 @@ export function QuickLogResultPanel({
         </p>
       )}
 
-      {/* On phones, two entries and the top of a third before it scrolls. */}
-      <div className="-mx-2 overflow-y-auto overscroll-contain px-2 max-md:max-h-44 short-phone:max-h-41">
+      {/* On phones, up to two entries take what they need. More of them share the room the
+          page has left, and scroll once that is used up. */}
+      <div
+        ref={listRef}
+        className={cn(
+          '-mx-2 overflow-y-auto overscroll-contain px-2',
+          entries.length > 2
+            ? 'max-md:min-h-44 max-md:flex-1 max-md:basis-0'
+            : 'max-md:max-h-44 short-phone:max-h-41',
+          // A small phone also has to fit the offer below.
+          entries.length > 2 && (hint ? 'short-phone:min-h-24' : 'short-phone:min-h-41')
+        )}
+      >
         {!photo && foods > 1 && (
           <p className="border-t border-border pt-2 pb-1 text-[13px] text-muted-foreground">
             {t.dashboard.photoResult.partHint(foods)}
@@ -141,26 +170,28 @@ export function QuickLogResultPanel({
         )}
         {entries.map((entry) => {
           const marked = markedIds.has(entry.log.id)
-          return photo || entry.kind !== 'food' ? (
+          return (
+            <div key={entry.log.id} data-result>
+              {photo || entry.kind !== 'food' ? (
             <EntryRow
-              key={entry.log.id}
               entry={entry}
               marked={marked}
               detailed
               settle
-              onEdit={onEdit}
+              onEdit={edit}
             />
           ) : (
             <TypedFood
-              key={entry.log.id}
               log={entry.log}
               marked={marked}
               expanded={folds(entry) ? openId === entry.log.id : undefined}
-              disabled={undoing}
+              disabled={busy}
               onTap={() => tap(entry)}
-              onEdit={() => onEdit(entry)}
+              onEdit={() => edit(entry)}
               onChanged={onChanged}
             />
+          )}
+            </div>
           )
         })}
       </div>
@@ -173,9 +204,21 @@ export function QuickLogResultPanel({
             portions={photoParts.portions}
             setPortion={photoParts.setPortion}
             marked={markedIds.has(meal.id)}
-            disabled={undoing}
+            disabled={busy}
           />
         </div>
+      )}
+
+      {hint && (
+        <PastDayOffer
+          entries={entries}
+          day={formatDayLabel(addDays(date, -1), t.common.locale)}
+          // One entry, or a line about one day only, needs no choice.
+          choose={hint.mixed && entries.length > 1}
+          moving={moving}
+          disabled={busy}
+          onMove={(chosen) => onMove(chosen, date, hint.time)}
+        />
       )}
 
       <div className="flex shrink-0 gap-2 border-t border-border pt-3">
@@ -183,15 +226,117 @@ export function QuickLogResultPanel({
           variant="outline"
           className="h-11 md:h-11"
           onClick={() => void undo()}
-          disabled={undoing}
+          disabled={busy}
         >
           {undoing ? text.undoing : text.undo}
         </Button>
-        <Button className="h-11 md:h-11" onClick={onDone} disabled={undoing}>
+        <Button className="h-11 md:h-11" onClick={onDone} disabled={busy}>
           {text.done}
         </Button>
+        {below > 0 && (
+          <button
+            type="button"
+            onClick={showMore}
+            aria-label={text.moreAria(below)}
+            className="ml-auto flex h-11 items-center gap-1 rounded-lg px-2 text-[13px] font-semibold transition-colors hover:bg-secondary"
+          >
+            {text.more(below)}
+            <ChevronDown size={16} aria-hidden />
+          </button>
+        )}
       </div>
     </section>
+  )
+}
+
+/**
+ * How many entries of a scrolling list are not fully in sight below its edge, so that
+ * none can be accepted without a sign that it is there.
+ */
+function useRowsBelow() {
+  const listRef = useRef<HTMLDivElement>(null)
+  const [below, setBelow] = useState(0)
+  const hidden = () => {
+    const list = listRef.current
+    if (!list) return []
+    const edge = list.getBoundingClientRect().bottom
+    // The row itself, not the portions that open under it.
+    return [...list.querySelectorAll('[data-result]')].filter(
+      (row) => (row.querySelector('button') ?? row).getBoundingClientRect().bottom > edge + 1
+    )
+  }
+  // After every render, because rows come, go and unfold; the count settles at once.
+  useEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const measure = () => setBelow(hidden().length)
+    measure()
+    list.addEventListener('scroll', measure, { passive: true })
+    window.addEventListener('resize', measure)
+    return () => {
+      list.removeEventListener('scroll', measure)
+      window.removeEventListener('resize', measure)
+    }
+  })
+  return { listRef, below, showMore: () => reveal(hidden().at(-1) as HTMLElement) }
+}
+
+/** The line named the day before, but its entries count today. Nothing moves by itself. */
+function PastDayOffer({
+  entries,
+  day,
+  choose,
+  moving,
+  disabled,
+  onMove,
+}: {
+  entries: DayEntry[]
+  day: string
+  /** The line is about today as well: the user picks what to move. */
+  choose: boolean
+  moving: boolean
+  disabled: boolean
+  onMove: (entries: DayEntry[]) => void
+}) {
+  const text = useT().dashboard.pastDay
+  if (choose) {
+    return (
+      <div className="shrink-0 border-t border-border py-2">
+        <p className="pb-1.5 text-[13px] text-muted-foreground">
+          {moving ? text.moving : text.askWhich(day)}
+        </p>
+        <div className="-mx-px flex gap-2 overflow-x-auto px-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {entries.map((entry) => {
+            const name = entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name
+            return (
+              <Button
+                key={entry.log.id}
+                variant="outline"
+                className="h-11 max-w-48 px-3 md:h-11"
+                aria-label={text.moveOne(name)}
+                disabled={disabled}
+                onClick={() => onMove([entry])}
+              >
+                <span className="truncate">{name}</span>
+              </Button>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border py-2">
+      <p className="text-[13px] text-muted-foreground">{text.ask(day)}</p>
+      <Button
+        variant="outline"
+        className="h-11 md:h-11"
+        disabled={disabled}
+        onClick={() => onMove(entries)}
+      >
+        {moving ? text.moving : entries.length > 1 ? text.moveAll : text.move}
+      </Button>
+    </div>
   )
 }
 

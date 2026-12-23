@@ -9,7 +9,7 @@ import type { PlanDay } from '@/lib/plans/types'
 import { useWorkoutSets } from '@/lib/queries/training-history'
 import { UnitsProvider } from '@/components/units/units-context'
 import { TrainingMode } from '../training-mode'
-import { renderWithQueries } from './render-with-queries'
+import { finishTraining, renderWithQueries } from './render-with-queries'
 
 vi.mock('@/app/actions/training', () => ({ finishTrainingSession: vi.fn() }))
 vi.mock('@/app/actions/training-history', () => ({
@@ -182,7 +182,7 @@ it('Record reads the sets again after the workout was finished once more', async
   expect(await screen.findByText('1 stored')).toBeInTheDocument()
 
   logSet()
-  fireEvent.click(screen.getByText('Finish Training'))
+  finishTraining()
   await waitFor(() => expect(onFinish).toHaveBeenCalled())
   cleanup()
 

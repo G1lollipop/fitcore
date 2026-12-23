@@ -1,4 +1,5 @@
 import { PROFILE_LIMITS, TARGET_RULES, type DailyTargets } from '@/lib/metrics/daily-targets'
+import type { WorkoutSummary } from '@/lib/training/workout-summary'
 import { imperialLimits, type GymUnit } from '@/lib/units'
 
 const IMPERIAL_LIMITS = imperialLimits(PROFILE_LIMITS)
@@ -48,7 +49,7 @@ export const en = {
     checkEmail: 'Account created! Check your inbox for the verification email to activate it.',
     genericError: 'Something went wrong, please try again',
     tryDemo: 'Try the demo, no sign-up',
-    tryDemoHint: 'Opens a private guest account with a week of sample data. It is deleted after 3 days.',
+    tryDemoHint: 'Opens a private guest account with three weeks of sample data. It is deleted after 3 days.',
     startingDemo: 'Setting up your demo…',
   },
 
@@ -427,6 +428,22 @@ export const en = {
       undoing: 'Undoing…',
       done: 'Looks right',
       undoFailed: 'Could not undo everything',
+      /** Rows of the result that are below the edge of its list. */
+      more: (n: number) => `${n} more`,
+      moreAria: (n: number) => `Show ${n} more below`,
+    },
+    /** The typed line says "yesterday" or "last night", but it was logged to today. */
+    pastDay: {
+      ask: (day: string) => `Counted today. Was it ${day}?`,
+      askWhich: (day: string) => `Counted today. Tap what was ${day}.`,
+      move: 'Move to yesterday',
+      moveAll: 'Move all to yesterday',
+      moveOne: (name: string) => `Move ${name} to yesterday`,
+      moving: 'Moving…',
+      moveFailed: 'Could not move everything',
+      undoAlt: 'Move back to today',
+      movedBack: 'Back on today',
+      undoFailed: 'Could not move everything back',
     },
     /** A saved meal photo, in the same panel as a typed line. */
     photoResult: {
@@ -487,6 +504,24 @@ export const en = {
       saveConflict:
         'A different version of this workout was already saved. Your changes are still here.',
       inProgress: 'Workout in progress',
+      finishEarly: (left: number) => `${left} ${left === 1 ? 'set' : 'sets'} left. Finish anyway?`,
+      finishEarlyDesc: (done: number) =>
+        done === 1 ? 'Only the set you logged is saved.' : `Only the ${done} sets you logged are saved.`,
+      keepTraining: 'Keep training',
+      finishAnyway: 'Finish anyway',
+      savedTitle: (name: string) => `${name} saved`,
+      /** "13 sets in 52 min.", with what was left out and what was a best. */
+      summary: ({ done, left, minutes, best }: WorkoutSummary) =>
+        [
+          `${done} ${done === 1 ? 'set' : 'sets'}`,
+          minutes !== null && ` in ${minutes} min`,
+          left > 0 && `, ${left} skipped`,
+          '.',
+          best.length > 0 &&
+            ` Best yet: ${best.length > 2 ? `${best.length} exercises` : best.join(' and ')}.`,
+        ]
+          .filter(Boolean)
+          .join(''),
     },
   },
 
@@ -834,6 +869,15 @@ export const en = {
     streamError: 'Something went wrong. Please ask again.',
     busy: 'The coach is busy right now. Please ask again in a minute.',
     interrupted: 'The answer was cut off. Please ask again.',
+    timeout: 'The coach took too long to answer. Please ask again.',
+    stopped: 'You stopped this answer.',
+    /** What the coach is doing before the first word. */
+    step: {
+      planning: 'Reading your question…',
+      searching: 'Searching the research…',
+      writing: 'Writing the answer…',
+    },
+    researchUnavailable: 'The research could not be searched, so this answer has no sources.',
     citations: 'Sources',
     modeLabel: {
       knowledge: 'From research',
@@ -854,6 +898,7 @@ export const en = {
     inputPlaceholder: 'Ask a fitness question',
     followUpPlaceholder: 'Ask a follow-up',
     send: 'Send',
+    stop: 'Stop',
   },
 }
 

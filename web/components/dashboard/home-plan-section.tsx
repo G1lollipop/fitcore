@@ -28,6 +28,9 @@ import { cn } from '@/lib/utils'
 import { LoadFailed } from '@/components/ui/load-failed'
 import { ActiveSessionBanner } from '@/components/dashboard/active-session-banner'
 
+/** Longer than other messages: the summary of a finished workout is there to be read. */
+const SUMMARY_MS = 10_000
+
 interface HomePlanSectionProps {
   /** Today's workout slice from the dashboard payload (null → no active plan). */
   info: TodayWorkoutInfo
@@ -315,11 +318,12 @@ export function HomePlanSection({
                 onRetry?.()
               }
             }}
-            onFinish={() => {
+            onFinish={(summary) => {
               setTrainingOpen(false)
               toast({
-                title: 'Workout saved',
-                description: `${opened.day.name} is in today's Record.`,
+                title: t.training.mode.savedTitle(opened.day.name),
+                description: t.training.mode.summary(summary),
+                duration: SUMMARY_MS,
               })
               // The finished workout is a new log that only the server has.
               onLogged?.()

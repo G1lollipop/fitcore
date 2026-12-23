@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { buildGuestDemoData } from '@/lib/demo/guest-demo-data'
+import { calculateDailyTargets } from '@/lib/metrics/daily-targets'
+import { buildStrength } from '@/lib/metrics/strength'
+import { buildExerciseHistory, isBestYet, type StoredWorkout } from '@/lib/metrics/training-history'
+import { buildRecap } from '@/lib/metrics/weekly-recap'
 import { calculateTodayWorkout } from '@/lib/plans/today-workout'
 import { addDays, minutesOfDay, weekdayIndex } from '@/lib/utils/date'
 
 const NOON = 12 * 60
 const EARLY = 7 * 60
+const HISTORY_DAYS = 21
+
+/** The workouts as the training screen and Trends read them back. */
+const asStored = (data: ReturnType<typeof buildGuestDemoData>): StoredWorkout[] =>
+  data.workouts.map(({ date, loggedAt, sets }) => ({ date, logged_at: loggedAt, workout_set_logs: sets }))
 
 describe('buildGuestDemoData', () => {
   // Every weekday, including both sides of the November DST change.
@@ -25,11 +34,10 @@ describe('buildGuestDemoData', () => {
     expect(workout?.todayDay?.name).toBe(day.name)
   })
 
-  it.each(days)('logs the past six days on %s, workouts matching the plan', (today) => {
+  it.each(days)('logs the past three weeks on %s, workouts matching the plan', (today) => {
     const data = buildGuestDemoData(today, NOON)
-    for (let back = 1; back <= 6; back++) {
+    for (let back = 1; back <= HISTORY_DAYS; back++) {
       const date = addDays(today, -back)
-      expect(data.dates).toContain(date)
       expect(data.foods.filter((f) => f.date === date).length).toBeGreaterThanOrEqual(3)
       const planDay = data.plan.structure.days[weekdayIndex(date)]
       const workouts = data.workouts.filter((w) => w.date === date)
@@ -39,12 +47,61 @@ describe('buildGuestDemoData', () => {
     expect(data.workouts.some((w) => w.date === today)).toBe(false)
   })
 
+  it.each(days)("has a last time for every exercise of %s, and today's plan would beat it", (today) => {
+    const data = buildGuestDemoData(today, NOON)
+    const planned = data.plan.structure.days[weekdayIndex(today)].exercises
+    const history = buildExerciseHistory(planned.map((exercise) => exercise.name), asStored(data), true)
+    expect(history).toHaveLength(planned.length)
+    history.forEach(({ lastDate, bests }, i) => {
+      expect(lastDate).toBe(addDays(today, -7))
+      expect(isBestYet({ weightKg: planned[i].weight!, reps: planned[i].reps_min! }, bests!)).toBe(true)
+    })
+  })
+
+  it.each(days)('gives every exercise a rising strength line on %s', (today) => {
+    const data = buildGuestDemoData(today, NOON)
+    const lines = buildStrength(asStored(data))
+    const planned = data.plan.structure.days.flatMap((day) => day.exercises.map(({ name }) => name))
+    expect(lines.map((line) => line.name).sort()).toEqual([...planned].sort())
+    for (const { unit, points } of lines) {
+      const values = points.map((point) => point.value)
+      expect(values).toHaveLength(3)
+      expect(values).toEqual([...values].sort((a, b) => a - b))
+      expect(values[2]).toBeGreaterThan(values[0])
+      // A believable step, not a jump.
+      if (unit === 'kg') expect(values[2] / values[0]).toBeLessThan(1.2)
+    }
+  })
+
+  it.each(days)('fills the last full week for the sentence in Trends on %s', (today) => {
+    const data = buildGuestDemoData(today, NOON)
+    const recap = buildRecap(today, data.foods.map((food) => food.date), asStored(data), false)
+    expect(recap).toMatchObject({ loggedDays: 7, workouts: 5 })
+    expect(recap.gain).not.toBeNull()
+  })
+
+  it('has a goal, with the targets the app suggests for it and meals that fit them', () => {
+    const { profile, goal, targets, plan, foods } = buildGuestDemoData('2026-12-02', EARLY)
+    expect(goal).toBe('gain')
+    expect(plan.goal).toBe('muscle_gain')
+    expect(targets).toEqual(calculateDailyTargets(profile, goal))
+
+    const perDay = (key: 'calories' | 'protein') =>
+      foods.reduce((sum, food) => sum + food[key], 0) / HISTORY_DAYS
+    expect(Math.abs(perDay('calories') / targets.calories - 1)).toBeLessThan(0.06)
+    expect(perDay('protein')).toBeGreaterThan(targets.protein)
+    // Each meal's calories are those of its macros.
+    for (const { calories, protein, carbs, fat } of foods) {
+      expect(Math.abs(protein * 4 + carbs * 4 + fat * 9 - calories)).toBeLessThan(15)
+    }
+  })
+
   it('puts every entry on its own calendar day at a daytime clock time', () => {
     const data = buildGuestDemoData('2026-11-03', NOON)
     for (const entry of [...data.foods, ...data.workouts]) {
       const minutes = minutesOfDay(entry.loggedAt)
       expect(minutes).toBeGreaterThanOrEqual(7 * 60)
-      expect(minutes).toBeLessThanOrEqual(20 * 60)
+      expect(minutes).toBeLessThanOrEqual(21 * 60)
       expect(
         new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(
           new Date(entry.loggedAt)
@@ -56,11 +113,10 @@ describe('buildGuestDemoData', () => {
   it('adds today’s breakfast only once it is past breakfast time', () => {
     const today = '2026-12-02'
     expect(buildGuestDemoData(today, EARLY).foods.some((f) => f.date === today)).toBe(false)
-    expect(buildGuestDemoData(today, EARLY).dates).not.toContain(today)
     expect(buildGuestDemoData(today, NOON).foods.filter((f) => f.date === today)).toHaveLength(1)
   })
 
   it('starts the plan on the first day of history', () => {
-    expect(buildGuestDemoData('2026-12-02', NOON).plan.startDate).toBe('2026-11-26')
+    expect(buildGuestDemoData('2026-12-02', NOON).plan.startDate).toBe('2026-11-11')
   })
 })

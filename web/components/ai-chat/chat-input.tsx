@@ -1,7 +1,7 @@
 'use client'
 
 import { useId } from 'react'
-import { ArrowUp, Loader2 } from 'lucide-react'
+import { ArrowUp, Square } from 'lucide-react'
 import { COACH_MESSAGE_MAX_LENGTH } from '@/lib/ai/coach-limits'
 import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
@@ -10,12 +10,13 @@ interface ChatInputProps {
   input: string
   setInput: (v: string) => void
   onSend: (text: string) => void
+  onStop: () => void
   isTyping: boolean
   placeholder: string
 }
 
 /** The box to ask in, always at the bottom of the panel. */
-export function ChatInput({ input, setInput, onSend, isTyping, placeholder }: ChatInputProps) {
+export function ChatInput({ input, setInput, onSend, onStop, isTyping, placeholder }: ChatInputProps) {
   const t = useT()
   const noteId = useId()
   const length = input.trim().length
@@ -45,12 +46,16 @@ export function ChatInput({ input, setInput, onSend, isTyping, placeholder }: Ch
         />
         <button
           type="button"
-          onClick={() => onSend(input)}
-          disabled={!length || tooLong || isTyping}
+          onClick={(e) => {
+            if (!isTyping) onSend(input)
+            // The second click of a double-click on Send must not stop the answer.
+            else if (e.detail < 2) onStop()
+          }}
+          disabled={!isTyping && (!length || tooLong)}
           className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/85 disabled:bg-secondary disabled:text-muted-foreground"
-          aria-label={t.aiChat.send}
+          aria-label={isTyping ? t.aiChat.stop : t.aiChat.send}
         >
-          {isTyping ? <Loader2 size={18} className="animate-spin" /> : <ArrowUp size={20} strokeWidth={2.5} />}
+          {isTyping ? <Square size={16} fill="currentColor" /> : <ArrowUp size={20} strokeWidth={2.5} />}
         </button>
       </div>
       <p

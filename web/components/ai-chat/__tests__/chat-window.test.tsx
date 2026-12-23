@@ -26,6 +26,8 @@ const props: ComponentProps<typeof ChatWindow> = {
   onStartNewChat: () => {},
   onClearHistory: () => {},
   onSend: () => {},
+  onStop: () => {},
+  onRetry: () => {},
 }
 
 // jsdom has no layout, so it doesn't implement scrolling: record the targets.

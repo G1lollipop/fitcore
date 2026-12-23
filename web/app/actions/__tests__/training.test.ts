@@ -66,7 +66,14 @@ const otherTabSameRevision: FinishTrainingInput = {
   ],
 }
 
-const saved = (revision: number) => ({ success: true, workoutLogId: requestId, revision })
+const saved = (revision: number) => ({
+  success: true,
+  workoutLogId: requestId,
+  revision,
+  durationMinutes: expect.any(Number),
+})
+/** Stored by an earlier call, which also set the duration. */
+const unchanged = (revision: number) => ({ success: true, workoutLogId: requestId, revision })
 const conflict = { success: false, error: 'SAVE_CONFLICT' }
 
 type RpcArgs = {
@@ -179,7 +186,7 @@ describe('finishTrainingSession', () => {
   it('sends the summary and every set in one transactional call', async () => {
     const db = fakeDatabase()
 
-    expect(await finishTrainingSession(input)).toEqual(saved(3))
+    expect(await finishTrainingSession(input)).toEqual({ ...saved(3), durationMinutes: 45 })
 
     // One call carries everything: there is no second write that could fail
     // after the first has already been committed.
@@ -277,7 +284,7 @@ describe('finishTrainingSession', () => {
     // revision, same sets. It is confirmed as already stored.
     db.dropResponse(false)
     vi.setSystemTime(new Date('2026-07-08T04:55:00.000Z'))
-    expect(await finishTrainingSession(input)).toEqual(saved(3))
+    expect(await finishTrainingSession(input)).toEqual(unchanged(3))
 
     expect(mocks.rpc.mock.calls.map(([, args]) => [args.p_request_id, args.p_revision])).toEqual([
       [requestId, 3],
@@ -321,7 +328,7 @@ describe('finishTrainingSession', () => {
     ])
 
     // The first tab retrying its own snapshot is still confirmed.
-    expect(await finishTrainingSession(input)).toEqual(saved(3))
+    expect(await finishTrainingSession(input)).toEqual(unchanged(3))
   })
 
   it('does not let a delayed retry with an older snapshot overwrite a newer save', async () => {
@@ -526,6 +533,7 @@ describe('finishTrainingSession', () => {
         success: true,
         workoutLogId: id,
         revision: 3,
+        durationMinutes: expect.any(Number),
       })
     }
     for (const id of [

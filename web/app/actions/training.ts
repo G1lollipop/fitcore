@@ -84,8 +84,9 @@ async function readWeightKg(userId: string): Promise<number | null> {
  * `success: true` means exactly the snapshot passed to this call is what the
  * server stores — written now, or already stored by an earlier identical call
  * (a retry after a failure or a lost response never adds a second workout).
- * `revision` echoes the revision that was confirmed. `success: false` means
- * this call stored nothing.
+ * `revision` echoes the revision that was confirmed. `durationMinutes` is left
+ * out when an earlier call stored the workout, because its duration was kept.
+ * `success: false` means this call stored nothing.
  *
  * `SAVE_CONFLICT` means the server holds a different save of this session and
  * left it untouched: either a newer revision, or the same revision with
@@ -95,7 +96,7 @@ async function readWeightKg(userId: string): Promise<number | null> {
 export async function finishTrainingSession(
   input: FinishTrainingInput
 ): Promise<
-  | { success: true; workoutLogId: string; revision: number }
+  | { success: true; workoutLogId: string; revision: number; durationMinutes?: number }
   | { success: false; error: string }
 > {
   const a = await authedUserId()
@@ -167,5 +168,10 @@ export async function finishTrainingSession(
     return { success: false, error: ActionError.DB_INSERT_FAILED }
   }
 
-  return { success: true, workoutLogId: requestId, revision }
+  return {
+    success: true,
+    workoutLogId: requestId,
+    revision,
+    ...(reply.status === 'saved' && { durationMinutes }),
+  }
 }
