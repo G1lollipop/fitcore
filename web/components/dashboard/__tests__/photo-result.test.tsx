@@ -997,6 +997,8 @@ describe('telling the AI what it really is', () => {
   })
 
   it('closes only the box with Escape', async () => {
+    // As in a new Chrome.
+    HTMLElement.prototype.scrollIntoView = vi.fn(async () => {}) as never
     const user = await logPhoto()
     await findPanel()
     await user.click(button(tell.open))

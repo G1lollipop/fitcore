@@ -46,7 +46,10 @@ export function TellAi({ photo, about, onAsking, onAnswer, onClose }: TellAiProp
   })
   // In a food's row it can open under the main button.
   const form = useRef<HTMLFormElement>(null)
-  useEffect(() => form.current?.scrollIntoView?.({ block: 'nearest' }), [])
+  useEffect(() => {
+    // Without a `return`: new browsers answer with a promise, which is no cleanup.
+    form.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [])
   useEffect(
     () => () => {
       page.current?.onAsking(false)
