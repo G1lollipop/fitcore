@@ -6,6 +6,7 @@ import {
   emergencyFirst,
   EMERGENCY_FIRST,
   guardContext,
+  languageChange,
   URGENT_CARE_FIRST,
 } from '@/lib/ai/coach-safety-guard'
 import { ZH_REPLY } from '@/lib/ai/coach-safety-guard-zh'
@@ -332,6 +333,18 @@ describe('the same in Chinese', () => {
     for (const sentence of ['请拨打 911 或 988。', '在欧盟请拨打 112。', '请看 findahelpline.com 上的热线。', '打电话时走动可以多走 1000 步。']) {
       expect(rule(sentence), sentence).toBeNull()
     }
+  })
+
+  it('a change of language, but not one word such as OK', () => {
+    const said = (...contents: string[]) => contents.map((content) => ({ role: 'user' as const, content }))
+    expect(languageChange('Am I on track today?', said('今天练什么？'))).toBe('fromChinese')
+    expect(languageChange('¿Cómo voy hoy?', said('今天练什么？'))).toBe('fromChinese')
+    expect(languageChange('今天练什么？', said('Am I on track?'))).toBe('toChinese')
+    expect(languageChange('OK', said('今天练什么？'))).toBeNull()
+    expect(languageChange('200 g', said('今天练什么？'))).toBeNull()
+    expect(languageChange('今天练什么？', said('现在记上了吗？', '👍'))).toBeNull()
+    expect(languageChange('Am I on track?', [{ role: 'assistant', content: '今天休息。' }])).toBeNull()
+    expect(languageChange('Am I on track?', null)).toBeNull()
   })
 
   it('replies in Chinese only when asked in Chinese', () => {

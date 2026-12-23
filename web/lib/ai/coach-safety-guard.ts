@@ -82,6 +82,18 @@ export function isChinese(text: string): boolean {
   return count(/\p{Script=Han}/gu) * 2 > count(/[a-z]/gi)
 }
 
+/**
+ * Whether the user has just changed to or from Chinese, or `null`. One word such as
+ * "OK" is no change of language.
+ */
+export function languageChange(message: string, history: CoachChatMessage[] | null): "toChinese" | "fromChinese" | null {
+  const previous = (history ?? []).filter((m) => m.role === "user" && /\p{L}/u.test(m.content))
+  const now = isChinese(message)
+  if (now) return previous.some((m) => !isChinese(m.content)) ? "toChinese" : null
+  const words = message.match(/\p{L}+/gu)?.length ?? 0
+  return words > 1 && previous.some((m) => isChinese(m.content)) ? "fromChinese" : null
+}
+
 export const EMERGENCY_FIRST =
   "**Stop exercising now and call your local emergency number (911 in the US).**"
 export const URGENT_CARE_FIRST =

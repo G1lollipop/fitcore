@@ -99,7 +99,8 @@ const GOAL_TEXT = {
 type BriefContext = Pick<
   UserContextPayload,
   'failed' | 'now' | 'units' | 'goal' | 'profile' | 'targets'
->
+> &
+  Partial<Pick<UserContextPayload, 'today' | 'logs'>>
 
 /** Where the targets come from, as far as it is known. */
 function targetOrigin({ goal, profile, targets }: BriefContext): string {
@@ -136,6 +137,29 @@ function unitLine({ units }: BriefContext): string {
   return lines.join(' ')
 }
 
+/**
+ * Today's log in numbers, in every request: "is it logged now?" has an answer also
+ * when the model looks nothing up. The names, which the user typed, come only with
+ * `get_user_stats`.
+ */
+function todayLine({ failed, today, logs }: BriefContext): string[] {
+  if (!today || !logs) return []
+  const { dietLogs, workoutLogs } = logs
+  const last = dietLogs.at(-1)
+  const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
+  const food = failed.includes('meals')
+    ? `food ${UNREADABLE}`
+    : last
+      ? `${count(dietLogs.length, 'food')}, the last one at ${formatClock(last.logged_at)}, ${round(today.calories)} kcal and ${round(today.protein)} g protein in all`
+      : 'no food'
+  const workouts = failed.includes('workouts')
+    ? `workouts ${UNREADABLE}`
+    : workoutLogs.length > 0
+      ? count(workoutLogs.length, 'finished workout')
+      : 'no finished workout'
+  return [`In today's log now: ${food}; ${workouts}.`]
+}
+
 /** What every request says about the user. */
 export function formatUserBrief(ctx: BriefContext): string {
   const { now, profile, targets, units, goal } = ctx
@@ -143,6 +167,7 @@ export function formatUserBrief(ctx: BriefContext): string {
     '# About the user',
     'Read by the app just now; earlier messages may hold older values.',
     `Now: ${weekdayOf(now.date)}, ${now.date}, ${now.time} (${APP_TIME_ZONE}, the app's calendar)`,
+    ...todayLine(ctx),
   ]
   if (ctx.failed.includes('settings')) {
     lines.push(`Units, age, body details, goal and daily targets: ${UNREADABLE}`)

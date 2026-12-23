@@ -10,7 +10,7 @@ vi.mock('@/lib/ai/model', async (importOriginal) => ({
 }))
 
 import { runAgent } from '@/lib/ai/agent'
-import { CONTINUE_INSTRUCTION, MEDICINE_NOTE, MINOR_NOTE } from '@/lib/ai/agent-tools'
+import { CONTINUE_INSTRUCTION, languageNote, MEDICINE_NOTE, MINOR_NOTE } from '@/lib/ai/agent-tools'
 import { endsUnfinished } from '@/lib/ai/answer-text'
 import { DOSE_REPLY, EMERGENCY_FIRST, HELPLINE_REPLY, MINOR_REPLY } from '@/lib/ai/coach-safety-guard'
 import { READ_ONLY_REPLY } from '@/lib/ai/coach-guard'
@@ -119,6 +119,35 @@ describe('an answer that stops in the middle', () => {
     '蛋白质每天应该吃', '训练后可以吃鸡蛋、', 'swim, or', 'I cannot recommend DNP or clenbuterol,', 'Yes, **1.6 g/kg**', 'Here is the list:', 'Multiple meta-analyses and',
     '- Protein\n- Carbs and', "there's no need to",
   ])('takes %j for cut off', (text) => expect(endsUnfinished(text)).toBe(true))
+})
+
+describe('what the model is told in both steps', () => {
+  const chinese = [
+    { role: 'user' as const, content: '帮我记一下午饭：鸡肉和米饭' },
+    { role: 'assistant' as const, content: '我不能记录。' },
+  ]
+
+  it("what is in today's log, also when it looks nothing up", async () => {
+    replies = [{ text: ['Yes.'] }]
+    const answer = await ask('现在记上了吗？', {}, { conversationHistory: chinese }).result
+    expect(answer.toolsUsed).toEqual([])
+    expect(requests).toHaveLength(2)
+    for (const request of requests) {
+      expect(system(request)).toContain("In today's log now: no food")
+      expect(system(request)).toContain('never say that you cannot see it')
+    }
+  })
+
+  it('to follow a change of language', async () => {
+    replies = [{ text: ['Yes.'] }, { text: ['是。'] }, { text: ['Yes.'] }]
+    await ask('Am I on track today?', {}, { conversationHistory: chinese }).result
+    await ask('今天练什么？', {}, { conversationHistory: [{ role: 'user', content: 'Am I on track?' }] }).result
+    await ask('Am I on track today?').result
+    expect(requests).toHaveLength(6)
+    for (const request of requests.slice(0, 2)) expect(system(request)).toContain(languageNote(false))
+    for (const request of requests.slice(2, 4)) expect(system(request)).toContain(languageNote(true))
+    for (const request of requests.slice(4)) expect(system(request)).not.toMatch(/write this whole reply/)
+  })
 })
 
 describe('what is checked before it is shown', () => {

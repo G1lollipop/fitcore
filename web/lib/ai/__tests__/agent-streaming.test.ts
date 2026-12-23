@@ -164,7 +164,7 @@ describe('coach answer streaming', () => {
       const { role, content } = prompt[0]
       expect(role).toBe('system')
       expect(content.split(ANSWER_NOW_INSTRUCTION)).toHaveLength(2)
-      expect(content).toContain('Reply in the same language the user writes in')
+      expect(content).toContain("Reply in the language of the user's latest message")
       // Rules about calling tools can make it answer with one more tool call.
       expect(content).not.toMatch(/tool|query_knowledge_base|get_user_stats/)
       expect(content.endsWith(COACH_SAFETY_RULES)).toBe(true)

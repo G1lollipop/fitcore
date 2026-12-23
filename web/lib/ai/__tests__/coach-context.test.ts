@@ -40,6 +40,24 @@ describe('what every request says about the user', () => {
     expect(brief).toContain('Daily targets: 2080 kcal, protein 130 g')
   })
 
+  it("says in numbers what is in today's log, and what is not known", () => {
+    const line = (values: Partial<UserContextPayload>) =>
+      formatUserBrief(userContext(values)).split('\n').find((l) => l.startsWith("In today's log now"))
+    expect(line({})).toBe("In today's log now: no food; no finished workout.")
+    const food = (id: string, logged_at: string) => ({ id, food_name: 'Rice', calories: 200, protein: 17, carbs: 1, fat: 1, logged_at })
+    const logs = {
+      dietLogs: [food('1', `${TODAY}T18:00:00Z`), food('2', `${TODAY}T18:40:00Z`)],
+      workoutLogs: [],
+    } as unknown as UserContextPayload['logs']
+    const today = day(TODAY, { foods: 2, calories: 400, protein: 34 })
+    expect(line({ logs, today })).toMatch(
+      /^In today's log now: 2 foods, the last one at 12:40.*, 400 kcal and 34 g protein in all; no finished workout\.$/
+    )
+    expect(line({ logs, today })).not.toContain('Rice')
+    expect(line({ failed: ['meals', 'workouts'] })).not.toMatch(/no food|no finished/)
+    expect(formatUserBrief(userContext({ failed: ['settings'] }))).toContain("In today's log now")
+  })
+
   it('says pounds and feet to people who use them, and no kilos', () => {
     const ctx = userContext({ units: IMPERIAL })
     const brief = formatUserBrief(ctx)

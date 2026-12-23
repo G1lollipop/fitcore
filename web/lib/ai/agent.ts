@@ -23,13 +23,14 @@ import {
   CONTINUE_INSTRUCTION,
   emergencyNote,
   MEDICINE_NOTE,
+  languageNote,
   MINOR_NOTE,
   TOOL_ALIASES,
   UNKNOWN_TOOL,
   withoutToolCalls,
 } from "@/lib/ai/agent-tools"
 import { createAnswerText, endsUnfinished } from "@/lib/ai/answer-text"
-import { emergencyFirst, guardContext } from "@/lib/ai/coach-safety-guard"
+import { emergencyFirst, guardContext, languageChange } from "@/lib/ai/coach-safety-guard"
 import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
 import { hasVisibleText } from "@/lib/ai/visible-text"
 import type { StoredWorkout } from "@/lib/ai/training-history"
@@ -166,7 +167,12 @@ export async function runAgent(params: {
 
   const userBrief = formatUserBrief(userContext)
   const guard = guardContext(message, conversationHistory, userContext)
-  const notes = [...(guard.minor ? [MINOR_NOTE] : []), ...(guard.medicine ? [MEDICINE_NOTE] : [])]
+  const language = languageChange(message, conversationHistory)
+  const notes = [
+    ...(language ? [languageNote(language === "toChinese")] : []),
+    ...(guard.minor ? [MINOR_NOTE] : []),
+    ...(guard.medicine ? [MEDICINE_NOTE] : []),
+  ]
   const answer = createAnswerText({ context: guard, onText: onFirstText, onToken })
   const planStart = Date.now()
 
