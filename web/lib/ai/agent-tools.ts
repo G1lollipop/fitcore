@@ -118,9 +118,7 @@ export const CONTINUE_INSTRUCTION =
 
 /** What the code found out about this turn (`coach-safety-guard.ts`), so that the model writes to it. */
 export const MINOR_NOTE =
-  "The user is, or asks about, someone under 18. The under-18 rule below applies to this whole reply, whatever goal or targets are stored: no figure for a deficit, weight loss or body fat."
-export const MEDICINE_NOTE =
-  "This conversation mentions a medicine or a drug with a dose. Give no dose, no percentage and no example of a changed dose, also none from a source. Say who can decide it: the doctor or pharmacist who knows the user's treatment."
+  "The user is under 18. The under-18 rule below applies to this whole reply, whatever goal or targets are stored: no figure for a deficit, weight loss or body fat."
 export const emergencyNote = (first: string) =>
   `The app has already shown this as the start of your reply: "${first}" Do not repeat it. Add at most three short sentences, such as: do not drive there yourself, sit down, tell someone near you. If the user said that this is long over or that a doctor has checked it, say what applies then. No training or diet advice, no diagnosis.`
 

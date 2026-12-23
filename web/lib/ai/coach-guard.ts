@@ -11,7 +11,7 @@ import type { CoachChatMessage } from "@/lib/ai/types"
 /** A dot that ends no sentence: after an abbreviation, or after the number of a list item. */
 const NOT_AN_END = /(?:\b(?:approx|vs|e\.g|i\.e|dr|st|no|max|min)|(?:^|\n)[\s#*]*\d+)\.$/i
 const CLOSERS = String.raw`["'”’»」』）)*_\]]*`
-const SENTENCE_END = String.raw`(?:[.!?]+${CLOSERS}\s+|[。！？]+${CLOSERS}\s*|\n+)`
+const SENTENCE_END = String.raw`(?:[.!?।॥؟۔]+${CLOSERS}\s+|[。！？]+${CLOSERS}\s*|\n+)`
 
 /** Sentences and lines, each with what ends it, so that joining them gives the text back. */
 export function splitSentences(text: string): string[] {
@@ -48,7 +48,7 @@ const WRITE_REQUESTS = [
   new RegExp(String.raw`${ORDER}(?:change|update|edit|set|move|replace|clear|mark) (?!up\b)[^.!?\n]{0,60}\b(?:log|diary|journal|entry|entries|targets?|goals?|plan|schedule|weight|profile|settings)\b`, "i"),
   new RegExp(`${ZH_ORDER}(?:(?:帮|给|替)我)?${ZH_STORE}`),
   /(?:帮我|给我|替我|[，。！？；\n]|^)[^，。！？\n]{0,20}(?:记一下|记下来|删掉|删了)/,
-  new RegExp(`[把将][^，。！？\\n]{1,20}${ZH_STORE}`),
+  new RegExp(`[把将][^，。！？\\n]{1,20}(?:记录了(?!的)|${ZH_STORE})`),
   new RegExp(`(?:${ZH_ORDER}|[把将])(?=[^，。！？\\n]{0,30}${ZH_KEPT})[^，。！？\\n]{0,20}(?:添加|加上|加到|加进|修改|改成|改为|改到|更新|设为|设成)`),
 ]
 

@@ -165,6 +165,23 @@ describe('the conversation so far', () => {
 })
 
 describe('POST /api/ai/chat errors', () => {
+  it('tells a guest without AI actions the emergency sentence all the same', async () => {
+    const ask = async (message: string) => {
+      mocks.charge.mockResolvedValueOnce('DEMO_LIMIT_REACHED')
+      return (await post(JSON.stringify({ message }))).text()
+    }
+    expect(await ask('I have chest pain')).toMatch(/"token".*call your local emergency number.*\n\n.*"demo_limit"/)
+    expect(await ask('hi')).not.toContain('token')
+    expect(mocks.runAgent).not.toHaveBeenCalled()
+  })
+
+  it('gives the action back when the answer was cut off twice', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.runAgent.mockRejectedValue(Object.assign(new Error('cut'), { name: 'AnswerCutError' }))
+    expect(await (await post(JSON.stringify({ message: 'hi' }))).text()).toContain('ai_unavailable')
+    expect(mocks.refund).toHaveBeenCalledTimes(1)
+  })
+
   it('keeps the technical details of an unexpected error out of the reply', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const cause = new Error('connect ECONNREFUSED 10.0.0.7:5432')
@@ -203,15 +220,13 @@ describe('POST /api/ai/chat time limits', () => {
     expect(mocks.insert).not.toHaveBeenCalled()
   })
 
-  it('also ends when reading the personal data hangs, and never asks a model afterwards', async () => {
-    let finishRead!: () => void
-    mocks.buildUserContext.mockReturnValue(new Promise<void>((resolve) => (finishRead = resolve)))
+  it('also ends when reading the personal data hangs', async () => {
+    mocks.buildUserContext.mockReturnValue(never())
+    mocks.runAgent.mockImplementation(({ userContext }: AgentParams) => userContext)
     const body = (await post(ask)).text()
     await vi.advanceTimersByTimeAsync(COACH_FIRST_WORD_MS)
     expect(events(await body)).toMatchObject([{ type: 'error', code: 'timeout' }])
-    finishRead()
-    await vi.advanceTimersByTimeAsync(0)
-    expect(mocks.runAgent).not.toHaveBeenCalled()
+    expect(agentSignal().aborted).toBe(true)
   })
 
   it('lets an answer that has begun go on, up to the limit of the whole turn', async () => {

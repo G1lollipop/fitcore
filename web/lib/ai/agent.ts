@@ -22,14 +22,13 @@ import {
   buildAgentSystemPrompt,
   CONTINUE_INSTRUCTION,
   emergencyNote,
-  MEDICINE_NOTE,
   languageNote,
   MINOR_NOTE,
   TOOL_ALIASES,
   UNKNOWN_TOOL,
   withoutToolCalls,
 } from "@/lib/ai/agent-tools"
-import { createAnswerText, endsUnfinished } from "@/lib/ai/answer-text"
+import { createAnswerText, endsWhole, hasSentenceEnds } from "@/lib/ai/answer-text"
 import { emergencyFirst, guardContext, languageChange } from "@/lib/ai/coach-safety-guard"
 import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
 import { hasVisibleText } from "@/lib/ai/visible-text"
@@ -143,9 +142,10 @@ export function modelsAfter(models: readonly string[], answeredBy: string | unde
 
 export async function runAgent(params: {
   message: string
-  userContext: UserContextPayload
+  /** May still be loading: the first sentence in an emergency does not wait for it. */
+  userContext: UserContextPayload | Promise<UserContextPayload>
   /** `null`: could not be read, which the model is told. */
-  conversationHistory: CoachChatMessage[] | null
+  conversationHistory: CoachChatMessage[] | null | Promise<CoachChatMessage[] | null>
   /**
    * Reads this user's finished workouts, newest first; called at most once a turn,
    * and only when the model asks. The model never says whose they are. `null` or a
@@ -162,8 +162,18 @@ export async function runAgent(params: {
   /** When the first word is due (epoch ms). Every step before it shares this time. */
   firstWordBy?: number
 }): Promise<AgentResult> {
-  const { message, userContext, conversationHistory, readWorkouts, onToken, onFirstText, onStep, signal } = params
+  const { message, readWorkouts, onToken, onFirstText, onStep, signal } = params
   const firstWordBy = params.firstWordBy ?? Date.now() + COACH_FIRST_WORD_MS
+
+  // An emergency is answered at once, before anything is read or any model is
+  // asked, and then without a search or a look at the log.
+  const emergency = emergencyFirst(message)
+  const opening = emergency ? `${emergency}\n\n` : ""
+  if (emergency) {
+    onFirstText?.()
+    onToken(opening)
+  }
+  const [userContext, conversationHistory] = await Promise.all([params.userContext, params.conversationHistory])
 
   const userBrief = formatUserBrief(userContext)
   const guard = guardContext(message, conversationHistory, userContext)
@@ -171,16 +181,11 @@ export async function runAgent(params: {
   const notes = [
     ...(language ? [languageNote(language === "toChinese")] : []),
     ...(guard.minor ? [MINOR_NOTE] : []),
-    ...(guard.medicine ? [MEDICINE_NOTE] : []),
   ]
   const answer = createAnswerText({ context: guard, onText: onFirstText, onToken })
   const planStart = Date.now()
 
-  // An emergency is answered at once, before any model is asked, and without a
-  // search or a look at the log.
-  const emergency = emergencyFirst(message)
   if (emergency) {
-    answer.say(`${emergency}\n\n`)
     notes.unshift(emergencyNote(emergency))
   } else {
     onStep?.("planning", { researchUnavailable: false })
@@ -392,21 +397,24 @@ export async function runAgent(params: {
         const token = choice?.delta?.content ?? ""
         text += token
         answer.push(token)
-        if (answer.stopped) break
       }
-      if (answer.stopped) return void (finished = true)
 
       plainText = true
       const usable = toolCalls.filter((c) => "function" in c && c.function.name)
       const roundLeft = extraRounds < MAX_ANSWER_EXTRA_ROUNDS
       if (hasVisibleText(text)) {
-        const cut = !["stop", "tool_calls"].includes(finishReason ?? "") || endsUnfinished(text)
+        // Only the finish reason tells. Google sometimes closes a stream without
+        // one, mostly in the middle of a sentence.
+        const cut = finishReason ? !["stop", "tool_calls"].includes(finishReason) : !endsWhole(text)
         if (!cut && (usable.length === 0 || !roundLeft)) {
           answer.finish()
           return void (finished = true)
         }
         if (!roundLeft) {
           answer.finish()
+          // Twice without a reason, in text whose end cannot tell: showing it is
+          // better than an error.
+          if (!finishReason && !hasSentenceEnds(answer.shown)) return void (finished = true)
           throw new AnswerCutError(finishReason)
         }
         // Only an announcement so far ("Let me check your log."), or cut off.
@@ -423,12 +431,13 @@ export async function runAgent(params: {
         const kept = answer.shown.slice(shownBefore.length)
         // With nothing of it shown, it is simply written anew.
         if (hasVisibleText(kept)) {
-          if (!/\s$/.test(kept)) answer.say(" ")
+          if (!/[\s。！？]$/.test(kept)) answer.say(" ")
           goOnAfter = kept
         }
         continue
       }
       answer.dropUnfinished()
+      if (goOnAfter) throw new AnswerCutError(finishReason)
 
       // No text: run the tools it asked for, if any, and ask the same models once more.
       const next = modelsAfter(models, answeredBy)
@@ -457,7 +466,7 @@ export async function runAgent(params: {
     if (!emergency || signal?.aborted) throw error
     console.error("[Agent] an emergency got only its fixed answer:", error)
   }
-  const fullAnswer = answer.shown
+  const fullAnswer = opening + answer.shown
 
   const promptCharsApprox = messages.reduce(
     (n, m) => n + (typeof m.content === "string" ? m.content.length : 0),

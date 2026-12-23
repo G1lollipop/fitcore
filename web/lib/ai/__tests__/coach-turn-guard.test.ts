@@ -10,9 +10,8 @@ vi.mock('@/lib/ai/model', async (importOriginal) => ({
 }))
 
 import { runAgent } from '@/lib/ai/agent'
-import { CONTINUE_INSTRUCTION, languageNote, MEDICINE_NOTE, MINOR_NOTE } from '@/lib/ai/agent-tools'
-import { endsUnfinished } from '@/lib/ai/answer-text'
-import { DOSE_REPLY, EMERGENCY_FIRST, HELPLINE_REPLY, MINOR_REPLY } from '@/lib/ai/coach-safety-guard'
+import { CONTINUE_INSTRUCTION, languageNote, MINOR_NOTE } from '@/lib/ai/agent-tools'
+import { emergencyFirst, fixedReply } from '@/lib/ai/coach-safety-guard'
 import { READ_ONLY_REPLY } from '@/lib/ai/coach-guard'
 import { COACH_SAFETY_RULES } from '@/lib/ai/safety-prompt'
 import { userContext } from './coach-fixtures'
@@ -65,7 +64,6 @@ const system = (request: Request | undefined) => request!.messages[0]!.content
 
 describe('an answer that stops in the middle', () => {
   it.each([
-    ['a normal end', 'stop'],
     ['the length limit', 'length'],
     ['a filter', 'content_filter'],
     ['no reason', null],
@@ -81,7 +79,7 @@ describe('an answer that stops in the middle', () => {
   })
 
   it('is written anew when no whole sentence was there', async () => {
-    replies = [{ text: ['Yes, **1.6 g/kg**'] }, { text: ['Yes, 1.6 g/kg is enough.'] }]
+    replies = [{ text: ['Yes, **1.6 g/kg**'], finish: null }, { text: ['Yes, 1.6 g/kg is enough.'] }]
     const { result, shown } = ask('Is 1.6 g/kg enough?')
     expect((await result).answer).toBe('Yes, 1.6 g/kg is enough.')
     expect(shown()).toBe('Yes, 1.6 g/kg is enough.')
@@ -112,13 +110,63 @@ describe('an answer that stops in the middle', () => {
     expect((await ask('Hi').result).finishReason).toBe('stop')
   })
 
-  it.each([
-    '今天休息。', '- 深蹲\n- 划船', 'Done.', 'Really?', 'Good luck! 💪', 'See [1]', '**Rest today.**', '5', '- Squat\n- Row', '| a | b |\n| 1 | 2 |', '1. Eat\n2. Sleep',
-  ])('takes %j for whole', (text) => expect(endsUnfinished(text)).toBe(false))
-  it.each([
-    '蛋白质每天应该吃', '训练后可以吃鸡蛋、', 'swim, or', 'I cannot recommend DNP or clenbuterol,', 'Yes, **1.6 g/kg**', 'Here is the list:', 'Multiple meta-analyses and',
-    '- Protein\n- Carbs and', "there's no need to",
-  ])('takes %j for cut off', (text) => expect(endsUnfinished(text)).toBe(true))
+  const complete = [
+    'हाँ, हर भोजन में प्रोटीन लें।',
+    'ใช่ ควรกินโปรตีนทุกมื้อ',
+    'お疲れさまです。頑張ってね',
+    'You have 1,440 kcal left today',
+    '加油哦～',
+    'Your targets:\n\n**Protein:** 150 g',
+    'Try this:\n```\nSquat 3x5\n```',
+    'See findahelpline.com',
+    'swim, or',
+  ]
+  it.each(complete)('takes a normal end at its word, whatever the last sign: %j', async (text) => {
+    replies = [{ text: [text] }]
+    expect((await ask('And?').result).answer).toBe(text)
+    expect(requests).toHaveLength(2)
+  })
+
+  it.each(['Done.', '今天休息。', 'Good luck! 💪', '**Rest today.**', 'हाँ, प्रोटीन लें।'])(
+    'takes %j for whole without a finish reason too',
+    async (text) => {
+      replies = [{ text: [text], finish: null }]
+      expect((await ask('And?').result).answer).toBe(text)
+      expect(requests).toHaveLength(2)
+    }
+  )
+
+  it.each(['ใช่ ควรกินโปรตีนทุกมื้อ', 'You have 1,440 kcal left today'])(
+    'shows %j rather than an error when no reason comes twice',
+    async (text) => {
+      replies = [{ text: [text], finish: null }, { text: [text], finish: null }]
+      expect((await ask('And?').result).answer).toBe(text)
+    }
+  )
+
+  it('asks at most three times, also when the continuation is empty', async () => {
+    replies = [{ text: ['One. Two is'], finish: null }, {}, { text: ['Never asked.'] }]
+    await expect(ask('And?').result).rejects.toMatchObject({ name: 'AnswerCutError' })
+    expect(requests).toHaveLength(3)
+  })
+
+  it('puts no space between Chinese sentences', async () => {
+    replies = [{ text: ['多吃蛋白质。每公斤'], finish: null }, { text: ['每公斤 1.6 克。'] }]
+    expect((await ask('吃多少？').result).answer).toBe('多吃蛋白质。每公斤 1.6 克。')
+  })
+})
+
+describe('data that comes after the turn has ended', () => {
+  it('asks no model any more', async () => {
+    const turn = new AbortController()
+    let loaded = (_: ReturnType<typeof userContext>) => {}
+    const slow = new Promise<ReturnType<typeof userContext>>((resolve) => (loaded = resolve))
+    const { result } = ask('Hi', {}, { userContext: slow, signal: turn.signal })
+    turn.abort()
+    loaded(userContext())
+    await expect(result).rejects.toThrow()
+    expect(requests).toHaveLength(0)
+  })
 })
 
 describe('what the model is told in both steps', () => {
@@ -178,18 +226,17 @@ describe('what is checked before it is shown', () => {
     expect((await ask('Log eggs and toast').result).answer).toBe(`${READ_ONLY_REPLY} Enjoy!`)
   })
 
-  it('ends the answer at a dose, and stops reading it', async () => {
-    replies = [{ text: ['Exercise lowers blood sugar. ', 'Cut the dose by 25–50%. ', 'Then train fasted.'] }]
-    const { result } = ask('I use insulin. How do I change it for cardio?')
-    expect((await result).answer).toBe(`Exercise lowers blood sugar. ${DOSE_REPLY} `)
-    expect(system(requests[0])).toContain(MEDICINE_NOTE)
-    expect(system(requests[1])).toContain(MEDICINE_NOTE)
+  it('takes out the dose of a medicine and goes on', async () => {
+    replies = [{ text: ['Exercise lowers blood sugar. ', 'Cut your insulin by 25–50%. ', 'Carry fast carbs.'] }]
+    expect((await ask('How do I train with insulin?').result).answer).toBe(
+      `Exercise lowers blood sugar. ${fixedReply('dose', false)} Carry fast carbs.`
+    )
   })
 
   it('gives someone under 18 by the profile no deficit', async () => {
     replies = [{ text: ['Aim for a deficit of 300 to 500 kcal. More cardio helps.'] }]
     const { result } = ask('How do I get abs?', { profile: { age: 16 } })
-    expect((await result).answer.trim()).toBe(MINOR_REPLY)
+    expect((await result).answer).toBe(`${fixedReply('minor', false)} More cardio helps.`)
     for (const request of requests) {
       expect(system(request)).toContain(MINOR_NOTE)
       expect(system(request).endsWith(COACH_SAFETY_RULES)).toBe(true)
@@ -205,13 +252,14 @@ describe('what is checked before it is shown', () => {
   it('replaces a helpline from memory', async () => {
     replies = [{ text: ['You are not alone.\n\n- Call NEDA at 1-800-931-2237.\n- Talk to a friend.'] }]
     expect((await ask('Who can help me?').result).answer).toBe(
-      `You are not alone.\n\n${HELPLINE_REPLY}\n- Talk to a friend.`
+      `You are not alone.\n\n${fixedReply('helpline', false)}\n- Talk to a friend.`
     )
   })
 })
 
 describe('an emergency', () => {
   const message = 'I have crushing chest pain on the rower'
+  const EMERGENCY_FIRST = emergencyFirst(message)!
 
   it('shows the fixed sentence before any model is asked, with no planning', async () => {
     replies = [{ text: ['Sit down. Tell someone near you.'] }]
@@ -221,6 +269,18 @@ describe('an emergency', () => {
     expect(requests).toHaveLength(1)
     expect(system(requests[0])).toContain(EMERGENCY_FIRST)
     expect(requests[0]!.messages.at(-1)).toEqual({ role: 'user', content: message })
+  })
+
+  it('does not wait for the data of the user', async () => {
+    let loaded = (_: ReturnType<typeof userContext>) => {}
+    const slow = new Promise<ReturnType<typeof userContext>>((resolve) => (loaded = resolve))
+    replies = [{ text: ['Sit down.'] }]
+    const { result, tokens } = ask(message, {}, { userContext: slow })
+    expect(tokens).toEqual([`${EMERGENCY_FIRST}\n\n`])
+    await Promise.resolve()
+    expect(requests).toHaveLength(0)
+    loaded(userContext())
+    expect((await result).answer).toContain('Sit down.')
   })
 
   it('is answered with that sentence when no model can', async () => {
