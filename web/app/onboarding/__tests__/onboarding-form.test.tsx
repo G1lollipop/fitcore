@@ -10,6 +10,7 @@ import OnboardingForm from '../onboarding-form'
 const mocks = vi.hoisted(() => ({
   search: '',
   push: vi.fn(),
+  load: vi.fn(),
   getUserSettings: vi.fn(),
   tip: vi.fn(),
   save: vi.fn(),
@@ -50,6 +51,7 @@ const deviceIn = (timeZone: string) =>
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.stubGlobal('location', { ...window.location, replace: mocks.load })
   deviceIn('Europe/Berlin')
   mocks.getUserSettings.mockResolvedValue({
     gender: 'female',
@@ -123,9 +125,23 @@ describe('a new user', () => {
       { calories: 1730, protein: 110, carbs: 215, fat: 48 },
       { custom: false, bodyUnits: 'metric' }
     )
-    expect(mocks.push).toHaveBeenCalledWith('/')
     // Today and Settings must read the new row.
     expect(client.getQueryData(['user-settings'])).toBeUndefined()
+  })
+
+  it('opens Today with a page load, because the router remembers that "/" led here', async () => {
+    const user = open()
+    await answer(user)
+    mocks.save.mockResolvedValueOnce({ success: false, error: 'SAVE_FAILED' })
+    await user.click(button(text.startJourney))
+    expect(await screen.findByRole('alert')).toHaveTextContent(text.saveFailed)
+    expect(mocks.load).not.toHaveBeenCalled()
+
+    await user.click(button(text.startJourney))
+    expect(mocks.load).toHaveBeenCalledWith('/')
+    expect(mocks.push).not.toHaveBeenCalled()
+    // No second save while the page loads.
+    expect(button(text.saving)).toBeDisabled()
   })
 
   it.each([
@@ -279,6 +295,15 @@ describe('a returning user', () => {
     await screen.findByText(goals.ask)
     expect(option(goals.options.maintain.label)).toHaveAttribute('aria-pressed', 'true')
     errorSpy.mockRestore()
+  })
+
+  it('goes back to Today without a page load after a save', async () => {
+    const user = open('reassess=true')
+    await screen.findByText(goals.ask)
+    for (let i = 1; i < 4; i++) await user.click(button(text.next))
+    await user.click(await screen.findByRole('button', { name: text.saveUpdate }))
+    expect(mocks.push).toHaveBeenCalledWith('/')
+    expect(mocks.load).not.toHaveBeenCalled()
   })
 
   it('keeps the targets on screen when saving them gets an answer that is not one', async () => {

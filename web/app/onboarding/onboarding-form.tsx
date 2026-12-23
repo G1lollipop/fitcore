@@ -332,12 +332,20 @@ export default function OnboardingForm({ userName }: { userName: string }) {
         ...((!isReassess || bodyUnits !== storedUnits) && { bodyUnits }),
       })
     )
-    setIsLoading(false)
     if (result.success) {
       // Today and Settings must show the new profile and targets, not cached ones.
       queryClient.clear()
+      if (!isReassess) {
+        // Signing in opened "/" and proxy.ts sent this new user here. The router keeps
+        // that redirect for minutes and would follow it again without asking the server.
+        // The button stays locked until the page is replaced.
+        window.location.replace("/")
+        return
+      }
+      setIsLoading(false)
       router.push("/")
     } else {
+      setIsLoading(false)
       console.error("Failed to save:", result.error)
       // Without an answer it may have been stored all the same.
       if (isUnanswered(result)) queryClient.clear()
