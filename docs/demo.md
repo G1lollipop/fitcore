@@ -21,7 +21,7 @@ The walkthrough uses fixed examples to make failure paths repeatable. The [datab
 
 ## Try your own sentence
 
-1. Open the [live app](https://fitcore-web-eight.vercel.app/) in a signed-out browser and choose **Try the demo**. FitCore creates a temporary guest account with a week of [sample data](../web/lib/demo/guest-demo-data.ts).
+1. Open the [live app](https://fitcore-web-eight.vercel.app/) in a signed-out browser and choose **Try the demo**. FitCore creates a temporary guest account with three weeks of [sample data](../web/lib/demo/guest-demo-data.ts).
 2. On **Today**, enter “I ate two eggs and ran for 20 minutes.” The new entries appear on the same screen, marked until you check them. **Record** shows them too. Live model estimates can vary.
 3. Try “Remind me to run tomorrow.” The intended result is **Nothing to log**. Check that the totals stay the same.
 

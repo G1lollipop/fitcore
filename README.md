@@ -2,7 +2,7 @@
 
 **FitCore is a mobile fitness app: type a sentence or take a meal photo, and AI writes the log for you to correct.**
 
-[**Open the live app**](https://fitcore-web-eight.vercel.app/) and choose **Try the demo**. No sign-up: you get a guest account with a week of sample data, up to five AI actions, and it is deleted after three days.
+[**Open the live app**](https://fitcore-web-eight.vercel.app/) and choose **Try the demo**. No sign-up: you get a guest account with three weeks of sample data, up to five AI actions, and it is deleted after three days.
 
 <a href="https://fitcore-web-eight.vercel.app/"><img src="./docs/app-screens.png" alt="Three phone screens. A sentence is typed on Today, it becomes a food entry and a workout entry marked for checking, and Record shows the day with both." width="600"></a>
 
