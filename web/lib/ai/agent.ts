@@ -16,7 +16,9 @@ import {
   MAX_TOOL_CALLS,
   RESEARCH_MAX_CHARS,
 } from "@/lib/ai/coach-limits"
-import { AGENT_TOOLS, buildAgentSystemPrompt, TOOL_ALIASES, UNKNOWN_TOOL } from "@/lib/ai/agent-tools"
+import { AGENT_TOOLS, buildAgentSystemPrompt, TOOL_ALIASES, UNKNOWN_TOOL, withoutToolCalls } from "@/lib/ai/agent-tools"
+import { createAnswerText } from "@/lib/ai/answer-text"
+import { asksToWrite } from "@/lib/ai/coach-guard"
 import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
 import { hasVisibleText } from "@/lib/ai/visible-text"
 import type { StoredWorkout } from "@/lib/ai/training-history"
@@ -52,16 +54,10 @@ class EmptyAgentResponseError extends Error {
 }
 
 /**
- * Extra tool rounds the answer step may run. After reading a knowledge-base
- * result Gemini often wants a second, narrower search and replies with only
- * that tool call (no text, finish_reason "stop"); `tool_choice: "none"` is
- * ignored by its OpenAI-compatible endpoint, and an instruction not to call
- * tools only sometimes works. So the request is honoured, once.
- *
- * When the first model of the order writes nothing, it is asked again in place of
- * that round, so a turn never makes more requests than with it. Moving on at once
- * would spend the small daily quota of the backup models; for the same reason a
- * backup model that wrote nothing is not asked twice.
+ * How often the answer step asks again after a reply with no text. Often it was
+ * only a tool call: after reading a result Gemini likes to run a second, narrower
+ * search (`tool_choice: "none"` is ignored by its OpenAI-compatible endpoint). The
+ * call is honoured, and the next request shows the model no tools at all.
  */
 const MAX_ANSWER_EXTRA_ROUNDS = 1
 
@@ -299,28 +295,32 @@ export async function runAgent(params: {
   // still run one more round of tools if the model insists (see
   // MAX_ANSWER_EXTRA_ROUNDS). It takes the place of the planner's: a second
   // system message would replace the prompt instead of adding to it.
-  const answerSystem = (step: "answer" | "again"): ChatCompletionMessageParam => ({
+  const answerSystem: ChatCompletionMessageParam = {
     role: "system",
-    content: buildAgentSystemPrompt({ userBrief, historyUnread: !conversationHistory, step }),
-  })
+    content: buildAgentSystemPrompt({ userBrief, historyUnread: !conversationHistory, step: "answer" }),
+  }
 
   const genStart = Date.now()
-  let fullAnswer = ""
-  let hasVisibleContent = false
+  const answer = createAnswerText(asksToWrite(message), onToken)
+  let answered = false
   let extraRounds = 0
-  let emptyReply = false
+  let plainText = false
   // Moves to the next model only if the current one fails over (quota,
   // unavailable, too slow) or ends its reply with no text, before it has shown
   // any text; after that the reply is never switched.
   let models: readonly string[] = AI_CHAT_MODELS
   while (models.length > 0) {
-    const prompt = [answerSystem(emptyReply ? "again" : "answer"), ...messages.slice(1)]
+    const request = [answerSystem, ...messages.slice(1)]
+    // The first try keeps the model's own calls, so that it can still ask for a
+    // narrower search. After a reply without text the same model is asked at once
+    // for plain text, before any slower backup.
+    const prompt = plainText ? withoutToolCalls(request) : request
     const generationParams = AI_USES_GOOGLE
       ? { messages: prompt, max_tokens: 4096, reasoning_effort: "low" as const }
       : { messages: prompt, temperature: 0.7, max_tokens: 900 }
     let answeredBy: string | undefined
     const toolCalls: ToolCall[] = []
-    fullAnswer = ""
+    let text = ""
     onStep?.("writing", { researchUnavailable: researchUnavailable() })
     const limits = {
       attemptTimeoutMs: COACH_ANSWER_ATTEMPT_MS,
@@ -331,33 +331,25 @@ export async function runAgent(params: {
       const delta = chunk.choices[0]?.delta
       for (const call of delta?.tool_calls ?? []) addToolCallDelta(toolCalls, call, `answer-${extraRounds}`)
       const token = delta?.content ?? ""
-      if (token) {
-        fullAnswer += token
-        if (!hasVisibleContent) {
-          if (!hasVisibleText(fullAnswer)) continue
-          hasVisibleContent = true
-          onToken(fullAnswer)
-        } else {
-          onToken(token)
-        }
-      }
+      text += token
+      answer.push(token)
     }
-    if (hasVisibleContent) break
+    answer.finish()
+    answered = hasVisibleText(text)
+    if (answered) break
 
-    // No text: run the tools it asked for, if any, and ask the same models again.
-    const usable = toolCalls.filter((c) => "function" in c && c.function.name)
+    // No text: run the tools it asked for, if any, and ask the same models once more.
+    plainText = true
     const next = modelsAfter(models, answeredBy)
-    emptyReply = usable.length === 0
+    const usable = toolCalls.filter((c) => "function" in c && c.function.name)
     const firstAnswered = answeredBy !== undefined && next.length === AI_CHAT_MODELS.length - 1
-    if (emptyReply && firstAnswered && extraRounds < MAX_ANSWER_EXTRA_ROUNDS) {
+    if (extraRounds < MAX_ANSWER_EXTRA_ROUNDS && (usable.length > 0 || firstAnswered)) {
       extraRounds++
-      console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; asking once more`)
-      continue
-    }
-    if (!emptyReply && extraRounds < MAX_ANSWER_EXTRA_ROUNDS) {
-      extraRounds++
-      messages.push({ role: "assistant", content: null, tool_calls: usable })
-      messages.push(...(await runTools(usable)))
+      console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; asking once more, without tools`)
+      if (usable.length > 0) {
+        messages.push({ role: "assistant", content: null, tool_calls: usable })
+        messages.push(...(await runTools(usable)))
+      }
       continue
     }
 
@@ -366,7 +358,8 @@ export async function runAgent(params: {
       console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; trying ${models[0]}`)
     }
   }
-  if (!hasVisibleContent) throw new EmptyAgentResponseError()
+  if (!answered) throw new EmptyAgentResponseError()
+  const fullAnswer = answer.shown
 
   const promptCharsApprox = messages.reduce(
     (n, m) => n + (typeof m.content === "string" ? m.content.length : 0),

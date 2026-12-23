@@ -59,7 +59,7 @@ describe('safety sections in the prompts', () => {
   it('the coach is told to credit a source only with its own numbers, and never to offer to log', () => {
     const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
     expect(prompt).toMatch(/credit a source only with numbers that stand in its passage/i)
-    expect(prompt).toMatch(/cannot log[^\n]*never offer to[^\n]*Quick Log on Today[^\n]*the plan on Today/i)
+    expect(prompt).toMatch(/cannot log[^\n]*never offer to[^\n]*log bar on Today[^\n]*Record/i)
   })
 
   it('the coach is told of its real tools and no other', async () => {

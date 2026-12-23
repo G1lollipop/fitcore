@@ -99,7 +99,9 @@ function failureKindOf(error: unknown, reason: string | null): FailureKind {
 }
 
 function readTools(messages: Params['messages'], traffic: CaseTraffic): void {
-  // Each request repeats the whole conversation, so the latest one holds every tool call.
+  // Each request repeats the whole conversation, so the latest one holds every tool
+  // call. Only the coach's second try has none: it gets the results as plain text.
+  if (!messages.some((message) => message.role === 'tool')) return
   traffic.toolArgs = []
   traffic.toolResults = []
   const names = new Map<string, string>()
