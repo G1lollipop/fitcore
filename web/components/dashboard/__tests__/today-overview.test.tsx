@@ -22,18 +22,6 @@ vi.mock('@/lib/supabaseClient', () => ({
   },
 }))
 
-vi.mock('@/components/ui/sheet', () => ({
-  Sheet: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  SheetContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  SheetHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  SheetTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  SheetTrigger: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}))
-
-vi.mock('@/components/nutrition/meal-timeline', () => ({
-  MealTimeline: () => <div data-testid="meal-timeline">meal timeline stub</div>,
-}))
-
 vi.mock('@/app/actions/history', () => ({
   getNutritionByDate: vi.fn().mockResolvedValue({ dietLogs: [] }),
 }))
@@ -65,30 +53,12 @@ describe('TodayOverview', () => {
         logged_at: '2026-07-08T17:30:00.000Z', // 12:30 pm in Chicago
       },
     ],
-    kcalGoal: 2500,
-    protein: 95,
-    proteinGoal: 150,
-    carbs: 180,
-    carbsGoal: 300,
-    fat: 40,
-    fatGoal: 80,
+    goals: { calories: 2500, protein: 150, carbs: 300, fat: 80 },
   }
 
   it('renders without crashing with minimal props', () => {
     const { container } = renderWithQuery(<TodayOverview {...baseProps} />)
     expect(container).toBeTruthy()
-  })
-
-  it('states what was eaten, the goal, and what is left', () => {
-    renderWithQuery(<TodayOverview {...baseProps} />)
-    expect(screen.getByTestId('calories-eaten')).toHaveTextContent('1,200 eaten')
-    expect(screen.getByText('2,500')).toBeInTheDocument()
-    expect(screen.getByText('1,300 left')).toBeInTheDocument()
-  })
-
-  it('says how far over the goal the day is', () => {
-    renderWithQuery(<TodayOverview {...baseProps} kcalGoal={1000} />)
-    expect(screen.getByText('200 over')).toBeInTheDocument()
   })
 
   it('lists entries and says in words which ones are unchecked estimates', () => {
@@ -142,18 +112,5 @@ describe('TodayOverview', () => {
     vi.mocked(getNutritionByDate).mockClear()
     renderWithQuery(<TodayOverview {...baseProps} userId="user-1" date="2026-07-07" />)
     expect(getNutritionByDate).toHaveBeenCalledWith('2026-07-08')
-  })
-
-  it('renders macro labels Protein, Carbs, Fat (full words)', () => {
-    renderWithQuery(<TodayOverview {...baseProps} />)
-    expect(screen.getByText('Protein')).toBeInTheDocument()
-    expect(screen.getByText('Carbs')).toBeInTheDocument()
-    expect(screen.getByText('Fat')).toBeInTheDocument()
-  })
-
-  it('renders "Today\'s meals" button', () => {
-    renderWithQuery(<TodayOverview {...baseProps} />)
-    const meals = screen.getAllByText("Today's meals")
-    expect(meals.length).toBeGreaterThan(0)
   })
 })

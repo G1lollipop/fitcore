@@ -10,6 +10,10 @@
 /* Small phones (e.g. 375x667), where Today has to drop detail to stay one screen. */
 @custom-variant short-phone (@media (max-width: 767px) and (max-height: 700px));
 
+/* The total in the day panel has room for a number on a line of its own. */
+@custom-variant roomy (@container day (min-height: 15rem));
+@custom-variant tight (@container day (max-height: 7.5rem));
+
 /* ──────────────────────────────────────────────────────────────────────────
    "Panel" palette
    ──────────────────────────────────────────────────────────────────────────
@@ -38,6 +42,8 @@
   --popover-foreground: #3a1f1a;
   --panel: #ffd9c2;
   --panel-muted-foreground: #71463a;
+  --panel-track: #fff4ed;
+  --panel-chip: #ffebdf;
 
   --primary: #5c2c20;
   --primary-foreground: #ffffff;
@@ -87,6 +93,8 @@
   --popover-foreground: #fbece5;
   --panel: #432a22;
   --panel-muted-foreground: #dcbfb4;
+  --panel-track: #2d1c17;
+  --panel-chip: #573a30;
 
   --primary: #ffc3a8;
   --primary-foreground: #3a1710;
@@ -139,7 +147,7 @@
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-panel: var(--panel);
-  --color-panel-muted-foreground: var(--panel-muted-foreground);
+  --color-panel-track: var(--panel-track);
 
   --radius-sm: calc(var(--radius) - 8px);
   --radius-md: calc(var(--radius) - 4px);
@@ -240,6 +248,43 @@
   select,
   textarea {
     font-size: 16px;
+  }
+}
+
+/* Everything on the panel: the softer text and fills are tuned to its ground. */
+.on-panel {
+  --muted-foreground: var(--panel-muted-foreground);
+  --secondary: var(--panel-chip);
+}
+
+/* The total in the day panel. On phones it gets the height that is left, and the
+   number grows into it. */
+.day-number {
+  font-size: 8rem;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+@media (max-width: 767px) {
+  .day-total {
+    container: day / size;
+  }
+  .day-number {
+    font-size: clamp(2.625rem, 100cqh - 6.5rem, min(15cqw, 3.75rem));
+  }
+  @container day (min-height: 15rem) {
+    .day-number {
+      font-size: min(34cqw, 100cqh - 9.5rem, 8rem);
+    }
+  }
+}
+
+/* A part of the day bar grows from nothing, and moves to a new width. */
+.day-part {
+  transition: width 450ms ease-out;
+}
+@starting-style {
+  .day-part {
+    width: 0;
   }
 }
 

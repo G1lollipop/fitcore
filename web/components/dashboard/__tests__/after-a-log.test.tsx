@@ -1,16 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { DietLogItem } from '@/app/actions/types'
-import { buildDayLine } from '@/lib/metrics/day-line'
-import { DayLine } from '../day-line'
+import { DayBar } from '../day-bar'
 import { TodayOverview } from '../today-overview'
 
-const motion = vi.hoisted(() => ({ reduced: false }))
-vi.mock('framer-motion', async (original) => ({
-  ...(await original<typeof import('framer-motion')>()),
-  useReducedMotion: () => motion.reduced,
-}))
 vi.mock('@/hooks/use-now-minutes', () => ({ useNowMinutes: () => 12 * 60 }))
 vi.mock('@/app/actions/history', () => ({
   getNutritionByDate: vi.fn(async () => null),
@@ -24,90 +18,45 @@ vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), restoreW
 vi.mock('@/app/actions/training-history', () => ({ getWorkoutSets: vi.fn(), getProgress: vi.fn() }))
 vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
 
-const proto = HTMLElement.prototype as { checkVisibility?: () => boolean }
-const realCheck = proto.checkVisibility
-let hidden = false
-beforeEach(() => {
-  motion.reduced = false
-  hidden = false
-  proto.checkVisibility = () => !hidden
-})
-afterEach(() => {
-  if (realCheck) proto.checkVisibility = realCheck
-  else delete proto.checkVisibility
-})
+describe('the day bar', () => {
+  const before = [{ id: 'a', calories: 400 }]
+  const after = [...before, { id: 'b', calories: 600 }]
+  const parts = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>('[data-entry]')]
+  const widths = (box: HTMLElement) => parts(box).map((part) => part.style.width)
+  const words = () => screen.getByRole('img').getAttribute('aria-label')
 
-describe('the day line', () => {
-  const before = [{ id: 'a', minutes: 480, calories: 400 }]
-  const after = [...before, { id: 'b', minutes: 720, calories: 600 }]
-  const chart = (entries: typeof before, moves = true) => (
-    <DayLine entries={entries} goal={2000} moves={moves} />
-  )
-  /** Height of the line at "now", from the top. */
-  const level = (box: HTMLElement) =>
-    Number(box.querySelector('path[stroke-width="3"]')!.getAttribute('d')!.match(/V([\d.]+)H[\d.]+$/)![1])
-  const at = (entries: typeof before) => 100 - buildDayLine(entries, 2000, 720).nowY
-  const eaten = () => screen.getByTestId('calories-eaten').textContent
+  it('says the new total at once, adds a part for the entry and keeps the others', () => {
+    const { container, rerender } = render(<DayBar entries={before} goal={2000} />)
+    const first = parts(container)[0]
+    expect(widths(container)).toEqual(['20%'])
 
-  it('says the new total at once and moves the line up to it', async () => {
-    const { container, rerender } = render(chart(before))
-    expect(level(container)).toBeCloseTo(at(before))
-
-    const seen = new Set<number>()
-    rerender(chart(after))
-    expect(eaten()).toBe('1,000 eaten')
-    expect(level(container)).toBeCloseTo(at(before))
-
-    await waitFor(
-      () => {
-        seen.add(level(container))
-        expect(level(container)).toBeCloseTo(at(after))
-      },
-      { interval: 15 }
-    )
-    expect(seen.size).toBeGreaterThan(2)
+    rerender(<DayBar entries={after} goal={2000} />)
+    expect(words()).toMatch(/1,000/)
+    expect(widths(container)).toEqual(['20%', '30%'])
+    // The same element, or its width would jump instead of moving.
+    expect(parts(container)[0]).toBe(first)
   })
 
-  it('jumps with reduced motion, and where it was not asked to move', () => {
-    motion.reduced = true
-    const reduced = render(chart(before))
-    reduced.rerender(chart(after))
-    expect(level(reduced.container)).toBeCloseTo(at(after))
+  it('moves a corrected entry in place, and takes a removed one away', () => {
+    const { container, rerender } = render(<DayBar entries={after} goal={2000} />)
+    const second = parts(container)[1]
+    rerender(<DayBar entries={[before[0]!, { id: 'b', calories: 300 }]} goal={2000} />)
+    expect(parts(container)[1]).toBe(second)
+    expect(widths(container)).toEqual(['20%', '15%'])
 
-    motion.reduced = false
-    const plain = render(chart(before, false))
-    plain.rerender(chart(after, false))
-    expect(level(plain.container)).toBeCloseTo(at(after))
+    rerender(<DayBar entries={before} goal={2000} />)
+    expect(words()).toMatch(/400/)
+    expect(widths(container)).toEqual(['20%'])
   })
 
-  it('waits while it is hidden, and moves when it is back', async () => {
-    const { container, rerender } = render(chart(before))
-    hidden = true
-    rerender(chart(after))
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(level(container)).toBeCloseTo(at(before))
+  it('stands for what was eaten once over the goal, and marks where the goal was', () => {
+    const { container, rerender } = render(<DayBar entries={after} goal={1000} />)
+    expect(screen.queryByTestId('goal-line')).toBeNull()
 
-    hidden = false
-    rerender(chart([...after]))
-    await waitFor(() => expect(level(container)).toBeCloseTo(at(after)))
-  })
-
-  it('moves when a wider window brings it back without a render', async () => {
-    const { container, rerender } = render(chart(before))
-    hidden = true
-    rerender(chart(after))
-    hidden = false
-    fireEvent(window, new Event('resize'))
-    await waitFor(() => expect(level(container)).toBeCloseTo(at(after)))
-  })
-
-  it('goes back down when an entry is removed', async () => {
-    const { container, rerender } = render(chart(after))
-    rerender(chart(before))
-    expect(eaten()).toBe('400 eaten')
-    await waitFor(() => expect(level(container)).toBeCloseTo(at(before)))
-    // Its dot goes with the last frame, a moment after the line looks level.
-    await waitFor(() => expect(container.querySelectorAll('span.rounded-full')).toHaveLength(1))
+    rerender(<DayBar entries={after} goal={800} />)
+    expect(widths(container)).toEqual(['40%', '60%'])
+    expect(screen.getByTestId('goal-line')).toHaveStyle({ left: '80%' })
+    expect(words()).toMatch(/200 over/)
   })
 })
 
@@ -120,7 +69,7 @@ describe('a new entry in the list', () => {
     const client = new QueryClient()
     const page = (logs: DietLogItem[], result: string[] = []) => (
       <QueryClientProvider client={client}>
-        <TodayOverview dietLogs={logs} resultIds={new Set(result)} />
+        <TodayOverview dietLogs={logs} goals={null} resultIds={new Set(result)} />
       </QueryClientProvider>
     )
     const row = (name: string) => screen.getByRole('button', { name: new RegExp(`^Edit ${name}`) })

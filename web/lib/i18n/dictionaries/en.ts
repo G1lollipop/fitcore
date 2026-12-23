@@ -405,11 +405,21 @@ export const en = {
       title: 'Nutrition targets',
       subtitle: 'Your daily calorie and macro goals',
     },
+    /** The day's total, with the log bar under it. */
+    panel: {
+      title: 'Your day',
+      left: 'kcal left',
+      over: 'kcal over',
+      forToday: 'kcal for today',
+      eaten: 'kcal eaten',
+      goal: (kcal: string) => `Goal ${kcal}`,
+      ofGrams: (goal: string) => `of ${goal} g`,
+    },
     overview: {
       todaysMeals: "Today's meals",
-      noMeals: 'No meals yet',
+      /** The short name of the same, beside the date. */
+      meals: 'Meals',
       items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`,
-      empty: 'What you log shows up here.',
       pending: 'Working it out…',
       left: (kcal: string) => `${kcal} left`,
       over: (kcal: string) => `${kcal} over`,

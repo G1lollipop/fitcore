@@ -41,6 +41,8 @@ interface DietLogEditDialogProps {
   mode?: 'edit' | 'create'
   /** Controls visibility in create mode (edit mode derives it from `log`). */
   open?: boolean
+  /** The name a new entry starts with. */
+  startName?: string
   /** The AI estimated this entry and it has not been checked yet. Saving checks it. */
   marked?: boolean
   /** The day (YYYY-MM-DD) a new entry goes to, or the one an edited entry is on. */
@@ -71,7 +73,7 @@ const EMPTY_FIELDS: EditFields = { food_name: '', calories: 0, protein: 0, carbs
  *   behind it, and persists via `updateDietLog` (which recomputes the day's stats).
  *   A portion only fills the form: like a typed number it counts, and checks an AI
  *   estimate, once it is saved.
- * - Create mode starts empty and inserts a new `food_logs` row via `saveDietLog`
+ * - Create mode starts empty, or with `startName`, and inserts a new `food_logs` row via `saveDietLog`
  *   for the passed `dateStr` (so manual entries land on the day being viewed).
  *
  * Used by the meal timeline, the History diet/workout sections, and the home
@@ -81,6 +83,7 @@ export function DietLogEditDialog({
   log,
   mode = 'edit',
   open,
+  startName = '',
   marked = false,
   dateStr,
   onClose,
@@ -121,7 +124,7 @@ export function DietLogEditDialog({
     if (isOpen) {
       const start: EditFields =
         isCreate || !log
-          ? { ...EMPTY_FIELDS }
+          ? { ...EMPTY_FIELDS, food_name: startName }
           : {
               food_name: log.food_name,
               calories: log.calories,

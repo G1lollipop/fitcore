@@ -222,7 +222,7 @@ export function FrequentFoods({ userId, foods, onLogged, className }: FrequentFo
       role="group"
       aria-label={text.title}
       className={cn(
-        'flex gap-1.5 max-md:overflow-x-auto max-md:[scrollbar-width:none] md:flex-wrap max-md:[&::-webkit-scrollbar]:hidden',
+        'flex gap-1.5 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none] md:flex-wrap max-md:[&::-webkit-scrollbar]:hidden',
         className
       )}
     >
@@ -241,10 +241,10 @@ export function FrequentFoods({ userId, foods, onLogged, className }: FrequentFo
             onKeyDown={(e) => {
               if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault()
             }}
-            className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-border px-2.5 text-[13px] font-medium text-foreground outline-none transition-colors hover:bg-secondary focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            className="flex h-11 shrink-0 items-center gap-2 rounded-lg bg-secondary px-3.5 text-[15px] text-foreground outline-none transition-colors hover:bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           >
-            <bdi className="max-w-36 truncate">{food.food_name}</bdi>
-            <span className="relative text-muted-foreground">
+            <bdi className="max-w-44 truncate">{food.food_name}</bdi>
+            <span className="relative font-semibold text-muted-foreground">
               <span className={cn(saving && 'invisible')}>
                 {Math.round(food.calories).toLocaleString('en-US')}
               </span>

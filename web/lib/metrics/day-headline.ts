@@ -1,6 +1,6 @@
 /**
- * The sentence at the top of Today. Fixed rules, no model call: the same day
- * always reads the same way, and it costs nothing to show.
+ * How a day is going, in words, for Today and Record. Fixed rules, no model call:
+ * the same day always reads the same way, and it costs nothing to show.
  */
 
 export interface DayHeadlineInput {
@@ -29,6 +29,29 @@ const NEARLY_FULL = 0.95
 
 const n = (value: number) => Math.round(value).toLocaleString('en-US')
 
+type Pace = 'over' | 'full' | 'ahead' | 'behind' | 'on'
+
+/** Calories against the time of day. Only for a day with entries and a goal. */
+function paceOf({ calories, calorieGoal, nowMinutes }: DayHeadlineInput): Pace {
+  if (Math.round(calorieGoal - calories) < 0) return 'over'
+  const share = calories / calorieGoal
+  if (share >= NEARLY_FULL) return 'full'
+  const dayShare = Math.min(1, Math.max(0, (nowMinutes - EATING_START) / (EATING_END - EATING_START)))
+  if (share > dayShare + PACE_TOLERANCE) return 'ahead'
+  return share < dayShare - PACE_TOLERANCE ? 'behind' : 'on'
+}
+
+/**
+ * The same judgment as {@link dayHeadline} in two or three words, to stand beside the
+ * date on Today. `null` where the panel's number already says it all.
+ */
+export function dayVerdict(input: DayHeadlineInput): string | null {
+  if (input.calories <= 0 || input.calorieGoal <= 0) return null
+  return { over: null, full: 'About full', ahead: 'Ahead of pace', behind: 'Plenty left', on: 'On pace' }[
+    paceOf(input)
+  ]
+}
+
 export function dayHeadline(input: DayHeadlineInput): string {
   const { entryCount, calories, calorieGoal, protein, proteinGoal, nowMinutes } = input
 
@@ -45,21 +68,13 @@ export function dayHeadline(input: DayHeadlineInput): string {
   if (calorieGoal <= 0) return join(`${n(calories)} calories so far.`, proteinPart)
 
   const left = Math.round(calorieGoal - calories)
-  if (left < 0) return join(`${n(-left)} calories over today.`, proteinPart)
-
-  const share = calories / calorieGoal
-  if (share >= NEARLY_FULL) return join('Calories are about full.', proteinPart)
-
-  const dayShare = Math.min(1, Math.max(0, (nowMinutes - EATING_START) / (EATING_END - EATING_START)))
-  const pace =
-    share > dayShare + PACE_TOLERANCE
-      ? 'Ahead of pace.'
-      : share < dayShare - PACE_TOLERANCE
-        ? 'Plenty of room left.'
-        : 'On pace.'
+  const pace = paceOf(input)
+  if (pace === 'over') return join(`${n(-left)} calories over today.`, proteinPart)
+  if (pace === 'full') return join('Calories are about full.', proteinPart)
+  const sentence = { ahead: 'Ahead of pace.', behind: 'Plenty of room left.', on: 'On pace.' }[pace]
 
   // With protein still open, it is the more useful number; the chart shows calories.
-  return join(pace, proteinPart && proteinLeft > 0 ? proteinPart : `${n(left)} calories left.`)
+  return join(sentence, proteinPart && proteinLeft > 0 ? proteinPart : `${n(left)} calories left.`)
 }
 
 /** The same sentence for a day that is over: what it came to, not what is left. */

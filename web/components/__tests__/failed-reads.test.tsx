@@ -209,13 +209,13 @@ describe('Today', () => {
 
     expect(screen.getByText(en.common.loadFailed.targets)).toBeInTheDocument()
     expect(document.body).not.toHaveTextContent('2,500')
-    expect(document.body).not.toHaveTextContent('/150g')
-    expect(document.body).not.toHaveTextContent('/0g')
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('600 calories so far.')
+    expect(document.body).not.toHaveTextContent('of 150 g')
+    expect(document.body).not.toHaveTextContent('of 0 g')
+    expect(screen.getByRole('region', { name: en.dashboard.panel.title })).toHaveTextContent('600 kcal eaten')
 
     db.down.clear()
     await user.click(retryButtons()[0]!)
-    expect(await screen.findByText('/140g')).toBeInTheDocument()
+    expect(await screen.findByText(/of 140 g/)).toBeInTheDocument()
   })
 
   it('never offers a new plan when the plan cannot be read', async () => {
@@ -292,7 +292,7 @@ describe('Record', () => {
     expect(await screen.findByText('Rice bowl')).toBeInTheDocument()
     expect(screen.getByText(en.common.loadFailed.targets)).toBeInTheDocument()
     expect(document.body).not.toHaveTextContent('2,500')
-    expect(document.body).not.toHaveTextContent('/150g')
+    expect(document.body).not.toHaveTextContent('of 150 g')
   })
 
   it('keeps the days it has when a later read fails', async () => {

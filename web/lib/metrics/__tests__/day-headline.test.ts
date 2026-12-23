@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pastDayHeadline, dayHeadline } from '../day-headline'
+import { pastDayHeadline, dayHeadline, dayVerdict } from '../day-headline'
 
 const base = {
   entryCount: 3,
@@ -37,6 +37,19 @@ describe('dayHeadline', () => {
     )
     expect(dayHeadline({ ...base, calories: 2860, proteinGoal: 0 })).toBe('180 calories over today.')
   })
+})
+
+describe('dayVerdict', () => {
+  it.each([
+    [{}, 'On pace'],
+    [{ nowMinutes: 8 * 60 }, 'Ahead of pace'],
+    [{ nowMinutes: 20 * 60 }, 'Plenty left'],
+    [{ calories: 2600 }, 'About full'],
+    // The number in the panel already says these.
+    [{ calories: 2860 }, null],
+    [{ calories: 0 }, null],
+    [{ calorieGoal: 0 }, null],
+  ])('%o reads %s', (change, text) => expect(dayVerdict({ ...base, ...change })).toBe(text))
 })
 
 describe('pastDayHeadline', () => {

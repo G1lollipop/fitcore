@@ -8,6 +8,7 @@ import type { NutritionDayData } from '@/app/actions/history'
 import type { DashboardData } from '@/app/actions/types'
 import { HomeLogBar } from '@/components/dashboard/home-log-bar'
 import { en } from '@/lib/i18n/dictionaries/en'
+import { saveDietLog } from '@/app/actions/saveDietLog'
 import { DASHBOARD_KEY } from '@/lib/queries/dashboard'
 import { nutritionKey, nutritionRangeKey, workoutsRangeKey } from '@/lib/queries/history'
 import { getTodayDate } from '@/lib/utils/date'
@@ -153,6 +154,44 @@ afterEach(() => {
 })
 
 describe('Quick Log feedback, placeholder lifecycle, and telemetry', () => {
+  it.each(['AI_UNAVAILABLE', 'DEMO_LIMIT_REACHED'])(
+    'offers to add the entry by hand after %s, with the words already typed',
+    async (error) => {
+      mocks.quickLog.mockResolvedValueOnce({ success: false, error } as QuickLogResponse)
+      vi.mocked(saveDietLog).mockResolvedValueOnce({
+        success: true,
+        data: {
+          id: 'm1', food_name: 'chicken tacos', calories: 480, protein: 30, carbs: 40, fat: 20,
+          logged_at: new Date().toISOString(),
+        },
+      })
+      const { user, submitHome, homeInput, onLogged, dashboardToday } = setup()
+      await submitHome('chicken tacos')
+      const retry = await screen.findByRole('button', { name: text.retry })
+      await user.click(within(retry.parentElement!).getByRole('button', { name: text.manual }))
+
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByDisplayValue('chicken tacos')).toBeInTheDocument()
+      await user.type(within(dialog).getByLabelText(/calories/i), '480')
+      await user.click(within(dialog).getByRole('button', { name: /^(add|save)/i }))
+
+      await waitFor(() => expect(onLogged).toHaveBeenCalledTimes(1))
+      expect(dashboardToday()?.total_calories).toBe(480)
+      // It is logged now: the failed words are not waiting to be sent again.
+      expect(homeInput()).toHaveValue('')
+      expect(screen.queryByRole('button', { name: text.retry })).not.toBeInTheDocument()
+    }
+  )
+
+  it('gives focus back to the pencil when manual entry is closed', async () => {
+    const { user } = setup()
+    const pencil = screen.getByRole('button', { name: text.manual })
+    await user.click(pencil)
+    await screen.findByRole('dialog')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(pencil).toHaveFocus())
+  })
+
   it('home bar inserts a placeholder while pending, reconciles mixed save, and tracks exactly one outcome', async () => {
     let resolveCall!: (r: QuickLogResponse) => void
     mocks.quickLog.mockImplementationOnce(

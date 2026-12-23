@@ -1,60 +1,64 @@
 'use client'
 
-import { useState } from 'react'
-import { NutritionTargetsDialog } from '@/components/dashboard/nutrition-targets-dialog'
+import type { ReactNode } from 'react'
 import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { useT } from '@/lib/i18n/provider'
-import { dayHeadline, type DayHeadlineInput } from '@/lib/metrics/day-headline'
+import { dayHeadline, dayVerdict, type DayHeadlineInput } from '@/lib/metrics/day-headline'
 import { cn } from '@/lib/utils'
 import { formatCalendarDate, getTodayDate } from '@/lib/utils/date'
 
 interface TodayHeadlineProps extends Omit<DayHeadlineInput, 'nowMinutes'> {
-  /** Shown instead of the day's sentence, e.g. right after a Quick Log. */
-  override?: string
-  /** Refresh goals after the user edits nutrition targets. */
-  onTargetsSaved?: () => void
+  /** Takes the place of the date: the day could not be read. */
+  problem?: string
+  /** Right after a log: what to do with the result. It takes the date's place, too. */
+  result?: string
+  /** At the end of the line, e.g. the way to the meals. */
+  children?: ReactNode
   className?: string
 }
 
-/** The date and the one sentence that says where the day stands. */
-export function TodayHeadline({ override, onTargetsSaved, className, ...day }: TodayHeadlineProps) {
+/**
+ * The date and, beside it, how the day is going. The numbers are in the panel. A day
+ * with nothing to show says so in a sentence instead.
+ */
+export function TodayHeadline({
+  problem,
+  result,
+  children,
+  className,
+  ...day
+}: TodayHeadlineProps) {
   const t = useT()
   const nowMinutes = useNowMinutes()
-  const [targetsOpen, setTargetsOpen] = useState(false)
+  const date = formatCalendarDate(getTodayDate(), t.common.locale, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  })
+  const sentence =
+    problem ?? (!result && day.entryCount === 0 ? dayHeadline({ ...day, nowMinutes }) : null)
 
-  return (
-    <div className={className}>
-      <div className="flex items-center justify-between gap-3 text-sm">
-        <p className="truncate font-semibold text-foreground">
-          {formatCalendarDate(getTodayDate(), t.common.locale, {
-            weekday: 'long',
-            month: 'long',
-            day: 'numeric',
-          })}
-        </p>
-        {/* 44px tall target that takes only a line of layout. */}
-        <button
-          type="button"
-          onClick={() => setTargetsOpen(true)}
-          className="-my-2.5 h-11 shrink-0 font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
-        >
-          {t.dashboard.targets.edit}
-        </button>
+  if (sentence) {
+    return (
+      <div className={className}>
+        <p className="text-sm font-semibold text-muted-foreground">{date}</p>
+        <h1 className="font-display mt-1 max-w-[17em] text-[1.75rem] leading-[1.12] font-bold text-balance short-phone:text-2xl md:text-[2.25rem]">
+          {sentence}
+        </h1>
       </div>
-      <h1
-        className={cn(
-          'font-display mt-1.5 max-w-[17em] text-[1.9rem] leading-[1.08] font-bold text-balance text-foreground',
-          'short-phone:mt-0.5 short-phone:text-[1.6rem] max-[359px]:text-[1.6rem] md:mt-2 md:text-[2.75rem]'
-        )}
-      >
-        {override ?? dayHeadline({ ...day, nowMinutes })}
-      </h1>
+    )
+  }
 
-      <NutritionTargetsDialog
-        open={targetsOpen}
-        onOpenChange={setTargetsOpen}
-        onSaved={onTargetsSaved}
-      />
+  const verdict = result ? null : dayVerdict({ ...day, nowMinutes })
+  return (
+    <div className={cn('flex min-h-11 items-center justify-between gap-2', className)}>
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+        <h1 className="font-display text-xl leading-tight font-bold text-balance md:text-[1.75rem]">
+          {result ?? date}
+        </h1>
+        {verdict && <p className="text-[15px] text-muted-foreground md:text-lg">{verdict}</p>}
+      </div>
+      {children}
     </div>
   )
 }
