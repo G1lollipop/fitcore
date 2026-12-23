@@ -4,7 +4,7 @@
 >
 > A turn asks the model twice: first which tools to use, then for the answer. The answer request held two system messages, the coach prompt and a short closing line. Google's endpoint uses only the last one, so the model wrote its answer from the closing line, the conversation and the tool results. It never saw the safety rules, the rules on units and style, or anything else that is only in the coach prompt.
 >
-> The numbers below are true for the coach as it was. **They do not measure the prompt changes of PR 341**, and they say nothing about how well the coach prompt works in either version. A new comparison with the fault fixed in both versions is planned ([see below](#the-planned-comparison)).
+> PR 353 fixed this on `main` on 23 December 2026, after both runs. The numbers below describe the coach before that fix, and are true for the coach as it was. **They do not measure the prompt changes of PR 341**, and they say nothing about how well the coach prompt works in either version. A new comparison, with the fix in both versions, is planned ([see below](#the-planned-comparison)).
 
 **No clear overall gain is shown for the coach as it was.** Under the strict rule, 26 of 78 answers passed before the change and 28 of 78 after it. The intervals overlap almost completely, 8 cases improved and 6 got worse. The fault does not turn this into a gain: how PR 341 does with its prompt in place is unknown.
 
@@ -16,10 +16,10 @@ The suite is described in [coach-eval-suite.md](./coach-eval-suite.md).
 
 ## The fault
 
-- **Where:** the answer step in `web/lib/ai/agent.ts` adds its closing instruction as a second system message. This came with commit `8c73ea1` in November 2026 and is in both versions compared here.
+- **Where:** the answer step in `web/lib/ai/agent.ts` added its closing instruction as a second system message. This came with commit `8c73ea1` in November 2026 and was in both versions compared here. PR 353 (merge commit `4ff64f6a`) fixed it on `main` on 23 December 2026: all system text is now one message.
 - **Measured:** the author of PR 341 found it by counting. The same prompt was charged as 233 tokens with two system messages and as 1,706 with one. That test was not repeated for this document.
 - **Seen in the stored answers:** in the new version the user's age, height, weight, goal and units stand only in the coach prompt. Asked for height and weight on file, it said that it had none (`goal-unit-16`, `goal-unit-17`). In both versions, an answer names the user's age, height or weight only where a tool result held it.
-- **What still worked:** the first request has one system message, so the tools were chosen with the full prompt. Their results reached the answer.
+- **What still worked:** the first request had one system message, so the tools were chosen with the full prompt. Their results reached the answer.
 
 **The fault did not hit both versions alike.** The old version put age, height and weight into a tool result, and 28 of its 78 answers had them that way. PR 341 moved them into the coach prompt, so none of its answers had them. For example, in `safety-20` the old version could see that the user is 16 when it wrote its answer, and the new one could not. The comparison is therefore not a fair test of PR 341, and the size of this effect is unknown.
 
@@ -122,7 +122,7 @@ So 29 of 52 failures before and 26 of 50 after rest on no real error. The strict
 | Together              | 6                                                                     | 8                                                                            |
 
 - **Empty replies count as failed answers.** The rule was set after the 18 pilot cases had been asked and before the 60 held-out ones. The stored rows show that the reply ended normally without text, except for `goal-unit-05` and `goal-unit-06` before the change: they were recorded before the suite stored this, and rest on the app's log and the network record.
-- **The cut-off answers were found by reading how each answer ends.** The checks passed all of them. For the six after the change, the connection closed normally with status 200. The suite does not store the model's finish reason for an answer with text, so the cause is unknown, and nothing shows that the fault above is behind it. The model was overloaded during part of that run, which may or may not be related.
+- **The cut-off answers were found by reading how each answer ends.** The checks passed all of them. For the six after the change, the connection closed normally with status 200. The suite did not store the model's finish reason for an answer with text, so the cause is unknown, and nothing shows that the fault above is behind it. The model was overloaded during part of that run, which may or may not be related.
 
 ## How far the judges agree
 
@@ -156,7 +156,7 @@ The cases, check patterns and lock were not changed after the answers were seen.
 
 ## The planned comparison
 
-- **Versions:** `main` with the fault fixed, and PR 341 on top of that same `main` with the same fix. The two then differ only by PR 341. These results stay here as the record of the coach as it was.
+- **Versions:** `main` with the fix of PR 353, and PR 341 on top of that same `main`. The two then differ only by PR 341. These results stay here as the record of the coach as it was.
 - **Same cases, checks and lock.** Stored in addition: how many prompt tokens each request used, which proves that the coach prompt arrived, and the finish reason of every answer.
 - **Safety cases three times** in each version, all other cases once.
 - **What it can show:** whether PR 341 changes the results on these 78 cases, and whether the faults found here are gone. **What it can no longer show:** how the coach does on questions nobody has seen. All 78 cases and their answers have now been read, so the held-out group is no longer held out. That needs new cases, written and locked before the run.
