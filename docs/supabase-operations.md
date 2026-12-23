@@ -38,6 +38,21 @@ The six October 15 migration versions in `web/supabase/migrations` are recorded 
 
 **Applied to production on 2026-12-02 (anonymous sign-ins enabled):** guest ("Try the demo") accounts. `20261202120000_guest_demo_accounts.sql` adds the service-role-only table `guest_ai_usage` and two backend-only functions: `consume_guest_ai_credit(user, guest_limit, daily_limit)` records one AI action for a guest only while that guest is under their own limit and all guests together are under a rolling 24-hour limit (one advisory lock serializes guest charges, so concurrent calls cannot overshoot), and `delete_expired_guest_accounts(older_than, batch)` deletes anonymous `auth.users` rows older than the cut-off (at least one hour; the schedule uses three days) together with their rows in the tables that have no foreign key to `auth.users` (`user_settings`, `daily_stats`, `chat_messages`, `chat_trace`, `chat_message_feedback`), then the plans they created; food/workout logs, sets, Quick Log requests and AI usage cascade. Non-anonymous accounts are never selected. `20261202120100_schedule_guest_cleanup.sql` enables `pg_cron` and schedules that function daily at 09:17 UTC (`17 9 * * *`) as `delete-expired-guests`; the job was recreated on the new project during the move. To turn the feature on in another project: apply both files, then enable **Authentication → Sign In / Providers → Allow anonymous sign-ins** in the dashboard. Until both are done the "Try the demo" button reports that the demo is unavailable, and a guest's AI actions are refused (the allowance check fails closed). The limits default to 5 actions per guest and 25 for all guests per 24 hours; override them with the `GUEST_AI_LIMIT` / `GUEST_AI_DAILY_LIMIT` environment variables. Supabase rate-limits anonymous sign-ins per IP address (Authentication → Rate Limits).
 
+**Applied to production on 2026-12-23 at 23:49 UTC, with the schema reload and the ledger row:** `20261223200000_food_logs_meal.sql` adds the nullable column `food_logs.meal` with a check on its shape and size (at most 12 foods and 16 kB). It keeps the foods of a photographed meal. The row count and calorie sum were the same afterwards, the check is validated, row level security and grants did not change, and `production_hardening.sql` passed. Another database needs it, and then `notify pgrst, 'reload schema';`, before the app version that reads the column: without it that version cannot read any day's food.
+
+To undo it: first deploy the app version before it, then run this in the SQL editor. After a lock timeout nothing has changed: run `rollback;` and try again.
+
+```sql
+begin;
+set local lock_timeout = '5s';
+alter table public.food_logs drop column if exists meal;
+delete from supabase_migrations.schema_migrations where version = '20261223200000';
+notify pgrst, 'reload schema';
+commit;
+```
+
+This loses the foods of meals logged in between. Their entries and all totals stay.
+
 The earlier schema was maintained manually and its five June migration versions were not recorded in the old project's ledger. In the new project's ledger, only the six October versions above have been confirmed. **Do not run a blanket `db push` or replay those historical scripts.** In particular, the old plan migration deletes plan rows. Baseline reconciliation requires a separate schema review; an empty/missing historical ledger is not permission to rerun destructive SQL.
 
 `rag/supabase/migrations` is a separate historical bootstrap directory. Its initial RAG script predates this hardening and must not be reapplied over the hardened database.

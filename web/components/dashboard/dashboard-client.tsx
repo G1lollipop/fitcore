@@ -14,6 +14,7 @@ import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { emptyDayLine } from '@/lib/metrics/day-headline'
 import { LogHeading, TodayHeadline } from '@/components/dashboard/today-headline'
 import { PhotoMealPage, TypedMealPage } from '@/components/dashboard/meal-page'
+import { StoredMealPage } from '@/components/dashboard/stored-meal-page'
 import { PhotoRows } from '@/components/dashboard/photo-rows'
 import { QuickLogResultPanel } from '@/components/dashboard/quick-log-result'
 import { useDeleteEntry } from '@/hooks/use-delete-entry'
@@ -120,6 +121,8 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
     []
   )
   const openMeal = useCallback((id: string) => showMeal(id, true), [showMeal])
+  /** One from before the app was opened, whose foods were stored with it. */
+  const [earlierMeal, setEarlierMeal] = useState<string | null>(null)
   const [markedIds, setMarkedIds] = useState<ReadonlySet<string>>(new Set())
   const [editing, setEditing] = useState<DayEntry | null>(null)
   const [byHand, setByHand] = useState(false)
@@ -131,6 +134,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
   const openEntry = (entry: DayEntry) => {
     const meal = mealPages.find(({ ids }) => ids.includes(entry.log.id))
     if (meal) showMeal(meal.ids[0]!, true)
+    else if (entry.kind === 'food' && entry.log.meal) setEarlierMeal(entry.log.id)
     else edit(entry)
   }
   const { deleteEntry, confirmDialog } = useDeleteEntry(userId)
@@ -537,9 +541,22 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
           )
         })}
 
+        {earlierMeal && (
+          <StoredMealPage
+            key={earlierMeal}
+            log={today?.diet_logs.find((log) => log.id === earlierMeal)}
+            date={dashboardData?.date ?? getTodayDate()}
+            marked={markedIds.has(earlierMeal)}
+            onClose={() => setEarlierMeal(null)}
+            onChecked={() => unmark([earlierMeal])}
+            onEdit={(log, startByHand) => edit({ kind: 'food', log }, startByHand)}
+            onChanged={handleLogged}
+          />
+        )}
+
         <DietLogEditDialog
           startByHand={byHand}
-          quiet={mealPages.some((meal) => meal.open)}
+          quiet={!!earlierMeal || mealPages.some((meal) => meal.open)}
           log={editing?.kind === 'food' ? editing.log : null}
           marked={!!editing && markedIds.has(editing.log.id)}
           dateStr={dashboardData?.date}

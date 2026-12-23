@@ -4,12 +4,14 @@ import { Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { DietLogItem } from '@/app/actions/types'
 import { EntryRow } from '@/components/dashboard/entry-row'
+import { StoredMealPage } from '@/components/dashboard/stored-meal-page'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import type { EntryDays } from '@/components/log-form/when-fields'
 import { EmptyState } from '@/components/ui/empty-state'
 import { useDeleteEntry } from '@/hooks/use-delete-entry'
 import { useT } from '@/lib/i18n/provider'
 import { sumMacros } from '@/lib/metrics/macros'
+import { useLogChanges } from '@/lib/queries/log-changes'
 import { cn } from '@/lib/utils'
 import { MEAL_ORDER, groupByMealSlot } from '@/lib/utils/meal-slot'
 
@@ -39,6 +41,14 @@ export function MealTimeline({
 }: MealTimelineProps) {
   const t = useT()
   const [editing, setEditing] = useState<DietLogItem | null>(null)
+  const [byHand, setByHand] = useState(false)
+  /** The photographed meal whose foods are open. */
+  const [openMeal, setOpenMeal] = useState<string | null>(null)
+  const edit = (log: DietLogItem, startByHand: boolean) => {
+    setByHand(startByHand)
+    setEditing(log)
+  }
+  const { handleLogged } = useLogChanges()
   // Food is never asked about first, so there is no confirm dialog to render.
   const { deleteEntry } = useDeleteEntry(userId)
   const groups = useMemo(() => groupByMealSlot(logs), [logs])
@@ -78,7 +88,7 @@ export function MealTimeline({
                   <MealRow
                     key={log.id}
                     log={log}
-                    onEdit={setEditing}
+                    onEdit={() => (log.meal ? setOpenMeal(log.id) : edit(log, false))}
                     onDelete={userId ? () => deleteEntry({ kind: 'food', log }, dateStr) : undefined}
                   />
                 ))}
@@ -87,7 +97,24 @@ export function MealTimeline({
           )
         })}
       </div>
+      {openMeal && (
+        <StoredMealPage
+          key={openMeal}
+          log={logs.find((log) => log.id === openMeal)}
+          date={dateStr}
+          marked={!!markedIds?.has(openMeal)}
+          onClose={() => setOpenMeal(null)}
+          onChecked={() => {
+            const log = logs.find((log) => log.id === openMeal)
+            if (log && markedIds?.has(openMeal)) onChange?.(log)
+          }}
+          onEdit={edit}
+          onChanged={handleLogged}
+        />
+      )}
       <DietLogEditDialog
+        startByHand={byHand}
+        quiet={!!openMeal}
         log={editing}
         marked={!!editing && !!markedIds?.has(editing.id)}
         dateStr={dateStr}

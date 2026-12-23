@@ -68,7 +68,7 @@ export async function getNutritionByDate(dateStr: string): Promise<NutritionDayD
       .maybeSingle(),
     supabase
       .from('food_logs')
-      .select('id, food_name, calories, protein, carbs, fat, logged_at')
+      .select('id, food_name, calories, protein, carbs, fat, logged_at, meal')
       .eq('user_id', userId)
       .eq('date', dateStr)
       .order('logged_at', { ascending: true }),
@@ -110,7 +110,7 @@ export async function getNutritionRange(
       .maybeSingle(),
     supabase
       .from('food_logs')
-      .select('id, date, food_name, calories, protein, carbs, fat, logged_at')
+      .select('id, date, food_name, calories, protein, carbs, fat, logged_at, meal')
       .eq('user_id', userId)
       .gte('date', startStr)
       .lte('date', endStr)

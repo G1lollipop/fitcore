@@ -98,6 +98,16 @@ export function useHistoryActions() {
     [qc]
   )
 
+  /** A food as Record shows it now. */
+  const findFood = useCallback(
+    (dateStr: string, id: string) =>
+      qc
+        .getQueriesData<Record<string, NutritionDayData>>({ queryKey: nutritionRangeKey })
+        .flatMap(([, days]) => days?.[dateStr]?.dietLogs ?? [])
+        .find((log) => log.id === id),
+    [qc]
+  )
+
   /** Remove a food row (used to drop a failed placeholder). */
   const removeFood = useCallback(
     (dateStr: string, id: string) => {
@@ -182,6 +192,7 @@ export function useHistoryActions() {
 
   return {
     addPendingFood,
+    findFood,
     removeFood,
     addPendingWorkout,
     removeWorkout,

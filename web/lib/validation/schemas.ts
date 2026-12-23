@@ -1,3 +1,4 @@
+import { storedMealSchema } from '@/lib/validation/stored-meal';
 import { z } from 'zod';
 import { ActionError } from '@/lib/errors';
 import { GOALS, PROFILE_LIMITS, TYPED_CALORIES } from '@/lib/metrics/daily-targets';
@@ -31,6 +32,7 @@ export const dietLogInputSchema = z.object({
   carbs: macro,
   fat: macro,
   logged_at: z.string().max(64).optional(),
+  meal: storedMealSchema.nullish(),
 });
 
 /** Non-negative integer with a generous sanity ceiling (sets/minutes/kcal). */

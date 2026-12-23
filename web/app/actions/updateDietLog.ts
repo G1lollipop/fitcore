@@ -7,6 +7,7 @@ import { ActionError } from '@/lib/errors';
 import { recomputeDailyStats } from '@/lib/stats/recompute-daily-stats';
 import { isDateStr } from '@/lib/utils/date';
 import { resolveLogWhen, type LogMove } from '@/lib/utils/log-when';
+import type { Json } from '@/lib/database.types';
 import type { DietLogItem } from './types';
 
 /**
@@ -14,6 +15,9 @@ import type { DietLogItem } from './types';
  * recomputes the daily_stats aggregate cache for that row's date. With `move` the
  * entry also gets that day and time, and both days are added up again; without it
  * its time stays exactly as stored.
+ *
+ * `next.meal` replaces the foods of a photographed meal. Without it they stay, and are
+ * fitted to the new numbers when the meal is opened.
  *
  * Used by the food editor (Today, "Today's meals", Record) and by the portion
  * buttons of a meal photo's result.
@@ -61,6 +65,7 @@ export async function updateDietLog(
       protein: next.protein,
       carbs: next.carbs,
       fat: next.fat,
+      ...(parsed.data.meal && { meal: parsed.data.meal as unknown as Json }),
       ...(moved && { date: moved.date, logged_at: moved.loggedAt }),
     })
     .eq('id', originalId)

@@ -565,6 +565,8 @@ export const en = {
       },
       /** Beside the button that opens the day and time. */
       today: (time: string) => `Today, ${time}`,
+      onDay: (day: string, time: string) => `${day}, ${time}`,
+      undoAria: 'Undo the changes',
       changeTime: 'Change',
       changeTimeAria: 'Change the day or time',
       done: 'Done',

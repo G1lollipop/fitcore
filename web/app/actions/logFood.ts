@@ -7,7 +7,7 @@ import { recomputeDailyStats } from '@/lib/stats/recompute-daily-stats';
 import { restoreFoodSchema } from '@/lib/validation/restore';
 import type { DietLogItem } from './types';
 
-const FOOD_COLUMNS = 'id, date, food_name, calories, protein, carbs, fat, logged_at';
+const FOOD_COLUMNS = 'id, date, food_name, calories, protein, carbs, fat, logged_at, meal';
 
 /** `data` and `date` are the entry and its day as stored, which is what an Undo has to bring back. */
 export async function deleteDietLog(
@@ -39,7 +39,7 @@ export async function deleteDietLog(
   const { date, ...data } = deleted[0];
   await recomputeDailyStats(userId, date);
 
-  return { success: true, data, date };
+  return { success: true, data: data as DietLogItem, date };
 }
 
 /**
@@ -86,5 +86,5 @@ export async function restoreDietLog(
   if (!stored) return { success: false, error: ActionError.DB_INSERT_FAILED };
   const { date: day, ...data } = stored;
   await recomputeDailyStats(userId, day);
-  return { success: true, data };
+  return { success: true, data: data as DietLogItem };
 }

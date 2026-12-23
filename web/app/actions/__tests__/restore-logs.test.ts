@@ -43,6 +43,23 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
+const meal = { name: 'Soup', portion: 0.5, foods: [{ name: 'Soup', amount: '1 bowl', calories: 600, protein: 18, carbs: 80, fat: 22, portion: 1 }] }
+const soup = { id, food_name: 'Soup', calories: 300, protein: 9, carbs: 40, fat: 11, logged_at }
+
+describe('a deleted meal', () => {
+  it('comes back with its foods', async () => {
+    const back = { ...soup, meal } as Parameters<typeof restoreDietLog>[0]
+    expect(await restoreDietLog(back, day, 'user-1')).toEqual({ success: true, data: back })
+    expect(db.rows).toMatchObject([{ meal }])
+  })
+
+  it('comes back without foods the database would refuse', async () => {
+    const back = { ...soup, meal: { ...meal, foods: [] } } as unknown as Parameters<typeof restoreDietLog>[0]
+    expect(await restoreDietLog(back, day, 'user-1')).toMatchObject({ success: true })
+    expect(db.rows).toMatchObject([{ ...soup, meal: null }])
+  })
+})
+
 describe.each([
   ['restoreDietLog', restoreDietLog, 'food_name', { id, food_name: ' Soup ', calories: 300, protein: 9, carbs: 40, fat: 11, logged_at }],
   ['restoreWorkoutLog', restoreWorkoutLog, 'workout_name', { id, workout_name: ' Run ', sets: null, duration_minutes: 30, calories_burned: 280, logged_at }],

@@ -311,8 +311,9 @@ export function DietLogEditDialog({
         elapsed_ms: elapsedLoggingMs(editStartedAtRef.current ?? performance.now()),
       })
     }
-    // The edited row too, so callers show it before the next read returns.
-    onSuccess?.(next, days)
+    // The edited row too, so callers show it before the next read returns. Its foods are
+    // as they were, and are fitted to the numbers when the meal is opened.
+    onSuccess?.({ ...next, ...(log.meal && { meal: log.meal }) }, days)
     if (!quiet || moved) {
       toast({
         title: moved

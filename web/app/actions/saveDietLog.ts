@@ -7,6 +7,7 @@ import { authedUserId } from '@/lib/auth/require-user';
 import { dietLogInputSchema, firstZodError } from '@/lib/validation/schemas';
 import { ActionError } from '@/lib/errors';
 import { recomputeDailyStats } from '@/lib/stats/recompute-daily-stats';
+import type { Json } from '@/lib/database.types';
 import type { DietLogItem } from './types';
 
 /**
@@ -63,6 +64,7 @@ export async function saveDietLog(
     carbs: item.carbs,
     fat: item.fat,
     logged_at: loggedAt,
+    ...(parsed.data.meal && { meal: parsed.data.meal as unknown as Json }),
   });
 
   // The id is already stored: this repeats a save whose answer was lost. Confirm
@@ -70,7 +72,7 @@ export async function saveDietLog(
   if (insertError?.code === '23505') {
     const { data: stored } = await supabase
       .from('food_logs')
-      .select('id, date, food_name, calories, protein, carbs, fat, logged_at')
+      .select('id, date, food_name, calories, protein, carbs, fat, logged_at, meal')
       .eq('id', item.id)
       .eq('user_id', userId)
       .maybeSingle();
@@ -83,7 +85,7 @@ export async function saveDietLog(
     if (stored && same && sameTime) {
       const { date: storedDate, ...data } = stored;
       await recomputeDailyStats(userId, storedDate);
-      return { success: true, data };
+      return { success: true, data: data as DietLogItem };
     }
   }
 

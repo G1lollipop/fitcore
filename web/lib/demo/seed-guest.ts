@@ -54,6 +54,7 @@ export async function seedGuestDemo(userId: string, isNew = false): Promise<void
         protein: f.protein,
         carbs: f.carbs,
         fat: f.fat,
+        meal: (f.meal ?? null) as unknown as Json,
       }))
     ),
     supabase.from('daily_stats').insert(dailyStats(userId, data))

@@ -22,8 +22,9 @@ import { withoutNote } from '@/lib/utils/photo-note';
 import { isUnanswered, settle } from '@/lib/utils/settle';
 import { meanToSave } from '@/lib/utils/unsaved-meals';
 import type { MealPart } from '@/lib/metrics/meal-parts';
+import { asStoredMeal } from '@/lib/metrics/stored-meal';
 
-/** Only the entry itself is stored; the parse-only fields (confidence, parts…) are for the UI. */
+/** The entry and its foods are stored; the other parse-only fields (confidence…) are for the UI. */
 function toDietLogItem(parsed: ParsedMealPhoto, loggedAt: string): DietLogItem {
   return {
     id: parsed.id,
@@ -33,13 +34,14 @@ function toDietLogItem(parsed: ParsedMealPhoto, loggedAt: string): DietLogItem {
     carbs: parsed.carbs,
     fat: parsed.fat,
     logged_at: loggedAt,
+    meal: asStoredMeal(parsed.food_name, parsed.parts, [], 1),
   };
 }
 
 /** What the meal page shows about a photo. */
 export type PhotoResult = {
-  /** Object URL of the photo. Whoever receives the result revokes it. */
-  previewUrl: string;
+  /** Object URL of the photo. Whoever receives the result revokes it. Photos are not kept. */
+  previewUrl?: string;
   /** What was sent to the AI, to have it read again. */
   sent?: Blob;
   caption: string;
