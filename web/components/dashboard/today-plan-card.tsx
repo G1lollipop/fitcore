@@ -1,118 +1,147 @@
 'use client'
 
-import type { TodayWorkoutInfo } from '@/app/actions/types'
+import type { TodayWorkoutInfo, WorkoutLogItem } from '@/app/actions/types'
+import { TrainingBlock, type ExerciseLine } from '@/components/dashboard/training-block'
 import { Button } from '@/components/ui/button'
-import { useT } from '@/lib/i18n/provider'
 import { useGymUnit } from '@/components/units/units-context'
-import { plannedIn } from '@/lib/units'
-import { cn } from '@/lib/utils'
+import { useT } from '@/lib/i18n/provider'
+import type { NextWorkout } from '@/lib/plans/today-workout'
+import type { PlanExercise } from '@/lib/plans/types'
+import { plannedIn, type GymUnit } from '@/lib/units'
+import { addDays, formatCalendarDate, formatDayLabel, getTodayDate } from '@/lib/utils/date'
 
 interface TodayPlanCardProps {
   info: NonNullable<TodayWorkoutInfo>
-  /** Today's plan day already has a finished workout logged. */
-  doneToday?: boolean
+  /** Today's plan day is trained: its workout, for the result. */
+  done?: WorkoutLogItem
+  /** The next day of the plan with a workout, for a rest day and once today's is done. */
+  next?: NextWorkout | null
+  /** The same workout earlier this week, when that is already known. */
+  last?: { date: string; log: WorkoutLogItem } | null
   /** Open the active plan's full week. */
   onExpand?: () => void
   /** Launch the full-screen training mode for today's workout. */
   onStartTraining?: () => void
-  /** Another workout has to be finished first: says so in place of Start. */
-  startBlocked?: boolean
-  className?: string
 }
 
-type Exercise = NonNullable<TodayWorkoutInfo>['exercises'][number]
-
 /** "3 × 8–10", or whichever half is known. */
-function setsByReps({ sets, repsMin, repsMax }: Exercise): string {
-  const reps =
-    repsMin == null ? null : repsMax != null && repsMax !== repsMin ? `${repsMin}–${repsMax}` : `${repsMin}`
+function setsByReps({ sets, reps_min: min, reps_max: max }: PlanExercise): string {
+  const reps = min == null ? null : max != null && max !== min ? `${min}–${max}` : `${min}`
   return [sets, reps].filter((part) => part != null).join(' × ')
 }
 
-/**
- * Today's slice of the plan: one quiet row on phones and tablets, the full exercise
- * list in the desktop side column. The heading opens the week; Start is its
- * sibling, because controls cannot be nested.
- */
+const linesOf = (exercises: PlanExercise[], gym: GymUnit): ExerciseLine[] =>
+  exercises.map((exercise, i) => ({
+    key: `${i}`,
+    name: exercise.name,
+    sets: setsByReps(exercise),
+    weight: exercise.weight ? `${plannedIn(exercise.weight, gym)} ${gym}` : undefined,
+  }))
+
+/** Today's part of the plan: the workout, its result once it is done, or what comes after a rest day. */
 export function TodayPlanCard({
   info,
-  doneToday = false,
+  done,
+  next,
+  last,
   onExpand,
   onStartTraining,
-  startBlocked = false,
-  className,
 }: TodayPlanCardProps) {
   const t = useT()
   const gym = useGymUnit()
   const text = t.dashboard.todayPlan
   const isRest = info.todayDay?.isRestDay ?? false
-  const { exercises } = info
 
-  const title = isRest ? text.restTitle : info.todayDay?.name || text.trainToday
+  const today = getTodayDate()
+  const weekday =
+    next && formatCalendarDate(addDays(today, next.inDays), t.common.locale, { weekday: 'long' })
+  const nextLine = next && text.next(next.day.name, text.when(next.inDays, weekday!))
+  const nextLines = next ? linesOf(next.day.exercises, gym) : []
 
-  return (
-    <section
-      className={cn(
-        'flex items-center gap-3 lg:block',
-        className
-      )}
+  if (isRest) {
+    return (
+      <TrainingBlock
+        title={text.restTitle}
+        summary={() => nextLine ?? text.nothingNext}
+        onWeek={onExpand}
+        lines={nextLines}
+        quiet
+      />
+    )
+  }
+
+  const title = info.todayDay?.name || text.trainToday
+  const start = onStartTraining && (
+    <Button
+      variant={done ? 'outline' : 'default'}
+      onClick={onStartTraining}
+      className="h-12 px-6 text-base font-bold md:h-12"
     >
-      <button
-        type="button"
-        onClick={onExpand}
-        className="flex min-h-15 min-w-0 flex-1 items-center gap-2 text-left lg:block lg:min-h-0 lg:w-full"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="font-display block truncate text-[17px] leading-tight font-bold lg:text-2xl">
-            {title}
-          </span>
-          <span className="block truncate text-sm text-muted-foreground lg:mt-1.5 lg:text-[15px] lg:whitespace-normal">
-            {isRest ? (
-              <span className="max-lg:hidden">{text.restCopy} </span>
-            ) : (
-              <>
-                {doneToday && <span className="font-bold text-foreground">{text.done} · </span>}
-                {text.exercisesN(exercises.length)}
-                {' · '}
-              </>
-            )}
-            <span className="underline decoration-border underline-offset-4">{text.viewWeek}</span>
-          </span>
-        </span>
-      </button>
+      <span className="lg:hidden">{done ? text.again : text.start}</span>
+      <span className="max-lg:hidden">{done ? text.againLong : text.startLong}</span>
+    </Button>
+  )
 
-      {!isRest && exercises.length > 0 && (
-        <ul className="mt-3 hidden lg:block">
-          {exercises.map((exercise) => (
-            <li
-              key={exercise.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto_3.25rem] gap-3 py-2 text-[15px]"
-            >
-              <span>{exercise.exerciseName}</span>
-              <span className="text-muted-foreground">{setsByReps(exercise)}</span>
-              <span className="text-right text-muted-foreground">
-                {exercise.weight ? `${plannedIn(exercise.weight, gym)} ${gym}` : ''}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+  if (done) {
+    return (
+      <TrainingBlock
+        title={title}
+        summary={() => (
+          <>
+            <b className="text-foreground">{text.done}</b>
+            {' · '}
+            <span className="min-[360px]:hidden">
+              {done.sets ? text.setsN(done.sets) : text.result(null, done.duration_minutes)}
+            </span>
+            <span className="max-[359px]:hidden">
+              {text.result(done.sets, done.duration_minutes)}
+            </span>
+          </>
+        )}
+        onWeek={onExpand}
+        action={start}
+        lines={nextLines}
+        linesTitle={nextLine ?? undefined}
+        quiet
+      />
+    )
+  }
 
-      {!isRest && startBlocked && (
-        <p className="w-28 shrink-0 text-right text-[13px] leading-tight text-muted-foreground lg:mt-4 lg:w-auto lg:text-left lg:text-[15px]">
-          {text.startBlocked}
-        </p>
-      )}
-      {!isRest && !startBlocked && onStartTraining && (
-        <Button
-          variant={doneToday ? 'outline' : 'secondary'}
-          onClick={onStartTraining}
-          className="h-11 shrink-0 px-5 md:h-11 font-bold lg:mt-4 lg:h-12 lg:w-full"
-        >
-          <span className="lg:hidden">{doneToday ? text.again : text.start}</span>
-          <span className="max-lg:hidden">{doneToday ? text.againLong : text.startLong}</span>
-        </Button>
-      )}
-    </section>
+  const lines = linesOf(
+    info.exercises.map((exercise) => ({
+      name: exercise.exerciseName,
+      sets: exercise.sets,
+      reps_min: exercise.repsMin,
+      reps_max: exercise.repsMax,
+      weight: exercise.weight,
+    })),
+    gym
+  )
+  const sets = info.exercises.reduce((sum, exercise) => sum + (exercise.sets ?? 0), 0)
+  return (
+    <TrainingBlock
+      title={title}
+      summary={(shown) =>
+        // Names what is not in sight, unless none is: then the number alone says it.
+        shown > 0 && shown < lines.length ? (
+          text.shownOf(shown, lines.length)
+        ) : (
+          <>
+            {text.exercisesN(lines.length)}
+            {sets > 0 && <span className="max-[359px]:hidden"> · {text.setsN(sets)}</span>}
+          </>
+        )
+      }
+      onWeek={onExpand}
+      action={start}
+      lines={lines}
+      footnote={
+        last &&
+        text.lastTime(
+          formatDayLabel(last.date, t.common.locale),
+          text.result(last.log.sets, last.log.duration_minutes)
+        )
+      }
+    />
   )
 }

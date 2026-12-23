@@ -16,6 +16,8 @@ import {
   clearTrainingSessionIfSaved,
   type ExerciseProgress,
   type TrainingSession,
+  countDone,
+  targetSets,
 } from '@/lib/training/session-state'
 import { finishTrainingSession } from '@/app/actions/training'
 import { Button } from '@/components/ui/button'
@@ -53,16 +55,11 @@ interface TrainingModeProps {
   onFinish: (summary: WorkoutSummary) => void
 }
 
-/** Planned sets; an exercise saved without a count still gets one. */
-const targetSets = (ex: ExerciseProgress) => Math.max(1, ex.exercise.sets ?? 1)
 const isDone = (ex: ExerciseProgress) => ex.completedSets.length >= targetSets(ex)
 
-const count = (exercises: ExerciseProgress[], sets: (ex: ExerciseProgress) => number) =>
-  exercises.reduce((sum, ex) => sum + sets(ex), 0)
 /** Extra sets of one exercise do not make up for another's. */
 const countLeft = (exercises: ExerciseProgress[]) =>
-  count(exercises, (ex) => Math.max(0, targetSets(ex) - ex.completedSets.length))
-const countDone = (exercises: ExerciseProgress[]) => count(exercises, (ex) => ex.completedSets.length)
+  exercises.reduce((sum, ex) => sum + Math.max(0, targetSets(ex) - ex.completedSets.length), 0)
 
 /** The next exercise with sets left, looking forward from `from` and then around. */
 function nextOpen(exercises: ExerciseProgress[], from: number): number | null {

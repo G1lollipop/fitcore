@@ -34,6 +34,13 @@ export interface TrainingSession {
   exercises: ExerciseProgress[]
 }
 
+/** The sets to do of an exercise. One, where the plan does not say. */
+export const targetSets = (ex: ExerciseProgress) => Math.max(1, ex.exercise.sets ?? 1)
+
+/** Every set logged so far. */
+export const countDone = (exercises: ExerciseProgress[]) =>
+  exercises.reduce((sum, ex) => sum + ex.completedSets.length, 0)
+
 export function createTrainingSession(planId: string, day: PlanDay): TrainingSession {
   return {
     requestId: crypto.randomUUID(),

@@ -69,3 +69,19 @@ export function calculateTodayWorkout(
 
   return { todayDay: day, dayIndex: idx + 1, isRestDay, exercises }
 }
+
+export interface NextWorkout {
+  day: PlanDay
+  /** 1 is tomorrow, 7 the same weekday next week. */
+  inDays: number
+}
+
+/** The first day after today with a workout; the plan starts over each Monday. */
+export function findNextWorkout(structure: unknown, todayIndex: number): NextWorkout | null {
+  const { days } = normalizePlanStructure(structure)
+  for (let inDays = 1; inDays <= 7; inDays++) {
+    const day = days[(todayIndex + inDays) % 7]!
+    if (!day.rest_day) return { day, inDays }
+  }
+  return null
+}

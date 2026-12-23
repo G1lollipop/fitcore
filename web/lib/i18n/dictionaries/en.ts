@@ -383,15 +383,33 @@ export const en = {
     },
     weekdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     todayPlan: {
+      section: 'Training',
+      noPlan: 'No plan yet',
       trainToday: "Today's workout",
       restTitle: 'Rest day',
-      restCopy: 'Recovery day — stretch, hydrate, sleep well.',
       exercisesN: (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`,
+      setsN: (n: number) => `${n} ${n === 1 ? 'set' : 'sets'}`,
+      /** Where only the first ones fit. */
+      shownOf: (shown: number, all: number) => `${shown} of ${all} exercises`,
+      setsOf: (done: number, all: number) => `${done} of ${all} sets`,
+      /** The same for one exercise, in a column of its own. */
+      setsDone: (done: number, all: number) => `${done} of ${all}`,
       viewWeek: 'View week',
       done: 'Done',
+      /** "13 sets in 52 min", or whichever is known. */
+      result: (sets: number | null, minutes: number) =>
+        [sets && `${sets} ${sets === 1 ? 'set' : 'sets'}`, minutes > 0 && `${minutes} min`]
+          .filter(Boolean)
+          .join(' in '),
+      next: (name: string, when: string) => `Next: ${name}, ${when}`,
+      when: (inDays: number, weekday: string) =>
+        inDays === 1 ? 'tomorrow' : inDays === 7 ? `next ${weekday}` : weekday,
+      nothingNext: 'No workouts in this plan',
+      lastTime: (...parts: string[]) => `Last time ${parts.join(': ')}`,
       start: 'Start',
       startLong: 'Start training',
       startBlocked: 'Finish or discard your open workout first',
+      continue: 'Continue',
       again: 'Again',
       againLong: 'Train again',
     },
@@ -419,6 +437,8 @@ export const en = {
       todaysMeals: "Today's meals",
       /** The short name of the same, beside the date. */
       meals: 'Meals',
+      logged: 'Logged today',
+      earlier: (n: number) => `${n} earlier`,
       items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`,
       pending: 'Working it out…',
       left: (kcal: string) => `${kcal} left`,

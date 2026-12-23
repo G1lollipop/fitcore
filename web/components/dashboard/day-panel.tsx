@@ -25,10 +25,7 @@ const n = (value: number) => Math.round(value).toLocaleString('en-US')
 
 /**
  * Where the day stands, and where the next entry is written: one surface under the
- * thumb on phones, at the side on wide screens.
- *
- * On phones it takes the room the day's list does not need, so a day with few
- * entries has a larger number instead of a gap. The log bar stays where it is.
+ * thumb on phones, at the side on wide screens. It has the same size all day.
  */
 export function DayPanel({
   today,
@@ -77,26 +74,17 @@ export function DayPanel({
   return (
     <section
       aria-label={text.title}
-      className={cn(
-        'max-md:-mx-4 max-md:-mb-3 max-md:flex max-md:shrink-0',
-        today && 'max-md:grow',
-        className
-      )}
+      className={cn('shrink-0 max-md:-mx-4 max-md:-mb-3', className)}
     >
       <div
         className={cn(
-          'on-panel flex min-w-0 flex-1 flex-col gap-3 rounded-t-[2rem] bg-panel px-4 pt-4 short-phone:gap-2 short-phone:pt-3',
-          'md:gap-6 md:rounded-[2rem] md:p-8 lg:sticky lg:top-20 lg:min-h-[calc(100dvh-7.5rem)] lg:justify-center xl:p-10'
+          'on-panel flex flex-col gap-3 rounded-t-[1.75rem] bg-panel px-4 pt-4 short-phone:gap-2 short-phone:pt-3',
+          'md:gap-6 md:rounded-[2rem] md:p-8 lg:sticky lg:top-20'
         )}
       >
         {today ? (
-          <div
-            className={cn(
-              'day-total max-md:min-h-37 max-md:flex-1',
-              compact ? 'short-phone:min-h-20' : 'short-phone:min-h-31'
-            )}
-          >
-            <div className="flex h-full flex-col justify-center gap-2.5 short-phone:gap-1.5 roomy:gap-5 md:gap-6">
+          <div>
+            <div className="flex flex-col gap-2.5 short-phone:gap-1.5 md:gap-5">
               <div
                 className={cn(
                   'relative flex items-end justify-between gap-3',
@@ -104,15 +92,15 @@ export function DayPanel({
                   eaten === 0 && 'max-[359px]:flex-wrap max-[359px]:gap-y-1'
                 )}
               >
-                <p className="min-w-0 text-xl leading-tight font-semibold whitespace-nowrap max-[359px]:text-lg roomy:text-2xl md:text-3xl">
-                  <span className="day-number font-bold proportional-nums roomy:block md:block">
+                <p className="min-w-0 text-xl leading-tight font-semibold whitespace-nowrap max-[359px]:text-lg md:text-2xl">
+                  <span className="day-number font-bold proportional-nums md:block">
                     {n(amount)}
                   </span>{' '}
                   {unit}
                 </p>
                 <div
                   className={cn(
-                    'right-0 bottom-0 ml-auto flex shrink-0 flex-col items-end gap-1 pb-0.5 text-sm text-muted-foreground roomy:absolute md:absolute md:pb-1',
+                    'right-0 bottom-0 ml-auto flex shrink-0 flex-col items-end gap-1 pb-0.5 text-sm text-muted-foreground md:absolute md:pb-1',
                     eaten === 0 &&
                       'max-[359px]:flex-row max-[359px]:items-baseline max-[359px]:gap-3'
                   )}
@@ -126,7 +114,7 @@ export function DayPanel({
 
               {goal > 0 && <DayBar entries={today.diet_logs} goal={goal} />}
 
-              <dl className="flex justify-between gap-2 tight:hidden">
+              <dl className={cn('flex justify-between gap-2', compact && 'short-phone:hidden')}>
                 {(
                   [
                     [t.nutrition.rings.protein, today.total_protein, goals?.target_protein],

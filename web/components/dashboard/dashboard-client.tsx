@@ -10,7 +10,9 @@ import { CoachAskBar } from '@/components/dashboard/coach-ask-bar'
 import { DayPanel } from '@/components/dashboard/day-panel'
 import { TodayMeals } from '@/components/dashboard/today-meals'
 import { HomeLogBar } from '@/components/dashboard/home-log-bar'
-import { TodayHeadline } from '@/components/dashboard/today-headline'
+import { useNowMinutes } from '@/hooks/use-now-minutes'
+import { emptyDayLine } from '@/lib/metrics/day-headline'
+import { LogHeading, TodayHeadline } from '@/components/dashboard/today-headline'
 import { QuickLogResultPanel } from '@/components/dashboard/quick-log-result'
 import { useDeleteEntry } from '@/hooks/use-delete-entry'
 import { useMoveEntries } from '@/hooks/use-move-entries'
@@ -148,16 +150,14 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
   // user's own targets, or for having no plan.
   const failed = dashboardData?.failed ?? []
   const planFailed = !dashboardData || failed.includes('plan')
-  const problem = !today
-    ? t.common.loadFailed.todaySafe
-    : !goals
-      ? t.common.loadFailed.targets
-      : isError ||
-          failed.includes('today') ||
-          failed.includes('goals') ||
-          (planFailed && dashboardData?.todayWorkout)
-        ? t.common.loadFailed.stale
-        : null
+  const problem = !goals
+    ? t.common.loadFailed.targets
+    : isError ||
+        failed.includes('today') ||
+        failed.includes('goals') ||
+        (planFailed && dashboardData?.todayWorkout)
+      ? t.common.loadFailed.stale
+      : null
   const retry = () => void refetch()
   // Read back from today's logs, so an edit or delete anywhere shows here too.
   const resultEntries = useMemo(() => {
@@ -172,7 +172,8 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
     [resultEntries]
   )
   // Several results need the room of the day's list, which is one tap away.
-  const longResult = showResult && resultEntries.length > 2
+  const longResult =
+    showResult && (resultEntries.length > 2 || (lastLog.photo?.parts?.length ?? 0) > 2)
   const entryCount = (today?.diet_logs.length ?? 0) + (today?.workout_logs.length ?? 0)
 
   // Someone new: no plan and nothing logged, now or in the week before. The log
@@ -203,6 +204,16 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
     })
   }
 
+  const meals = today && today.diet_logs.length > 0 && (
+    <TodayMeals
+      userId={userId}
+      dietLogs={today.diet_logs}
+      markedIds={markedIds}
+      onDietChanged={handleEdited}
+    />
+  )
+  const emptyDay = emptyDayLine(useNowMinutes())
+
   return (
     <AppShell
       units={dashboardData?.units}
@@ -219,40 +230,31 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
         </>
       }
     >
-      {/* Phone: one screen. The day's list is on top and the panel with the total and
-          the log bar at the bottom, in thumb reach; `order` puts it there. From md it
-          follows the date, and from lg it stands at the left while the rest scrolls. */}
+      {/* Phone: one screen. Today's workout is on top, then what is logged, and at the
+          bottom, in thumb reach, the panel with the total and the log bar; `order` puts
+          it there. The log gets its height first and the workout what is left. From md
+          the panel follows the date, and from lg it stands at the left. A phone held
+          sideways gets the panel first too, with the log bar on top of it. Where the
+          browser can (`reading-flow`), Tab and screen readers follow the order in sight. */}
       <TabPanel
         active={activeNav === 'dashboard'}
-        className="relative flex min-h-(--page-h) flex-col md:min-h-0 lg:min-h-[calc(100dvh-7.5rem)] lg:pl-[calc(26rem+3rem)] xl:pl-[calc(30rem+4rem)]"
+        className="relative flex min-h-(--page-h) flex-col max-lg:[reading-flow:flex-visual] md:min-h-0 lg:min-h-[calc(100dvh-7.5rem)] lg:pl-[calc(26rem+3rem)] xl:pl-[calc(30rem+4rem)]"
       >
         <TodayHeadline
-          problem={!today ? t.common.loadFailed.today : undefined}
-          result={showResult ? t.dashboard.result.title : undefined}
           entryCount={entryCount}
           calories={today?.total_calories ?? 0}
           calorieGoal={goals?.target_calories ?? 0}
           protein={today?.total_protein ?? 0}
           proteinGoal={goals?.target_protein ?? 0}
-          className="shrink-0"
-        >
-          {today && today.diet_logs.length > 0 && (
-            <TodayMeals
-              userId={userId}
-              dietLogs={today.diet_logs}
-              markedIds={markedIds}
-              onDietChanged={handleEdited}
-            />
-          )}
-        </TodayHeadline>
+          className={cn('shrink-0', showResult && 'short-phone:hidden')}
+        />
 
-        {problem && (
+        {today && problem && (
           <LoadFailed
             message={problem}
             onRetry={retry}
             retrying={retrying}
-            // Without the day's list, this takes its place above the thumb zone.
-            className={cn('mt-3 short-phone:mt-1.5', !today && 'items-start max-md:flex-1')}
+            className="mb-2 shrink-0"
           />
         )}
 
@@ -261,7 +263,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
           compact={showResult}
           goals={goals ?? null}
           onTargetsSaved={handleTargetsSaved}
-          className="max-md:order-3 max-md:mt-2 md:mt-4 lg:absolute lg:inset-y-0 lg:left-0 lg:mt-0 lg:w-[26rem] xl:w-[30rem]"
+          className="max-md:order-4 max-md:mt-3 sideways:order-none! short-phone:mt-2 md:mt-4 lg:absolute lg:inset-y-0 lg:left-0 lg:mt-0 lg:w-[26rem] xl:w-[30rem]"
         >
           <HomeLogBar
             userId={userId}
@@ -275,88 +277,128 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
             // On a phone too small for the page it stays above the tab bar, in reach,
             // and the page scrolls behind it.
             className={cn(
-              'shrink-0 max-md:sticky max-md:bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] max-md:z-10 max-md:bg-panel max-md:pb-2',
+              'shrink-0 max-md:sticky max-md:bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] max-md:z-20 max-md:bg-panel max-md:pb-2',
+              'sideways:static! sideways:order-first',
               // A small phone has no room for the one-tap foods beside a result.
-              showResult && 'short-phone:[&>[role=group]]:hidden'
+              showResult && 'short-phone:[&>[role=group]]:hidden',
+              // Nor has any phone beside a photo with several parts.
+              longResult && lastLog.photo && 'max-md:[&>[role=group]]:hidden'
             )}
           />
         </DayPanel>
 
+        {/* Today's workout, or a way to a plan. */}
+        <HomePlanSection
+          info={dashboardData?.todayWorkout ?? null}
+          onRetry={planFailed ? retry : undefined}
+          retrying={retrying}
+          // Also until it is known, so the prompt never shows and goes away again.
+          quiet={isNew || (maybeNew && earlierLogs === 'loading')}
+          currentPlan={dashboardData?.currentPlan}
+          todayWorkoutLogs={today?.workout_logs}
+          userId={userId}
+          onLogged={refreshToday}
+          className={cn(
+            'max-md:order-1 md:mt-8 lg:mt-3',
+            // A result is what to look at now. Three of them fill a small phone.
+            showResult && 'md:order-1',
+            longResult && 'short-phone:hidden'
+          )}
+        />
+
         {showResult && (
-          <QuickLogResultPanel
-            // Portions belong to one result.
-            key={lastLog.ids[0]}
-            sentence={lastLog.sentence}
-            photo={lastLog.photo}
-            entries={resultEntries}
-            date={dashboardData?.date ?? getTodayDate()}
-            onMove={moveToDayBefore}
-            moving={moving}
-            markedIds={markedIds}
-            onEdit={setEditing}
-            onDone={() => {
-              // Only what the panel shows: one deleted before was not checked,
-              // and its own Undo may still bring it back.
-              unmark([...resultIds])
-              setLastLog(null)
-            }}
-            onChanged={handleLogged}
-            className={cn(
-              'max-md:order-1 max-md:mt-2 md:mt-6',
-              longResult && 'max-md:flex-[1000_1_auto]'
-            )}
-          />
+          <>
+            <LogHeading
+              title={t.dashboard.result.title}
+              className="mt-1 max-md:order-2 md:mt-6 lg:mt-3"
+            >
+              {meals}
+            </LogHeading>
+            <QuickLogResultPanel
+              // Portions belong to one result.
+              key={lastLog.ids[0]}
+              sentence={lastLog.sentence}
+              photo={lastLog.photo}
+              entries={resultEntries}
+              date={dashboardData?.date ?? getTodayDate()}
+              onMove={moveToDayBefore}
+              moving={moving}
+              markedIds={markedIds}
+              onEdit={setEditing}
+              onDone={() => {
+                // Only what the panel shows: one deleted before was not checked,
+                // and its own Undo may still bring it back.
+                unmark([...resultIds])
+                setLastLog(null)
+              }}
+              onChanged={handleLogged}
+              className={cn('mt-2 max-md:order-2', longResult && 'max-md:flex-[1000_1_auto]')}
+            />
+          </>
         )}
 
-        {today && (
-          <TodayOverview
-            userId={userId}
-            date={dashboardData?.date}
-            dietLogs={today.diet_logs}
-            workoutLogs={today.workout_logs}
-            goals={
-              goals
-                ? {
-                    calories: goals.target_calories,
-                    protein: goals.target_protein,
-                    carbs: goals.target_carbs,
-                    fat: goals.target_fat,
-                  }
-                : null
-            }
-            markedIds={markedIds}
-            resultIds={resultIds}
-            onEdit={setEditing}
-            className={cn(
-              'max-md:order-1 md:mt-3',
-              // The result needs the room; the rest of the day is one tap away.
-              longResult ? 'max-md:hidden' : showResult && 'max-md:mt-3 short-phone:hidden'
+        {!today ? (
+          <div className="mt-4 max-md:order-3 max-md:mt-auto max-md:pt-4 md:mt-8">
+            <LogHeading title={t.common.loadFailed.today} />
+            <LoadFailed
+              message={t.common.loadFailed.todaySafe}
+              onRetry={retry}
+              retrying={retrying}
+            />
+          </div>
+        ) : (
+          <>
+            {entryCount === 0 && (
+              <LogHeading
+                title={emptyDay}
+                className="max-md:order-3 max-md:mt-auto max-md:pt-3 md:mt-8"
+              />
             )}
-          />
+            <TodayOverview
+              userId={userId}
+              date={dashboardData?.date}
+              dietLogs={today.diet_logs}
+              workoutLogs={today.workout_logs}
+              goals={
+                goals
+                  ? {
+                      calories: goals.target_calories,
+                      protein: goals.target_protein,
+                      carbs: goals.target_carbs,
+                      fat: goals.target_fat,
+                    }
+                  : null
+              }
+              markedIds={markedIds}
+              resultIds={resultIds}
+              onEdit={setEditing}
+              headless={showResult || entryCount === 0}
+              className={cn(
+                // Next to the panel, where the next entry is written.
+                'max-md:order-3 max-md:mt-auto md:mt-8',
+                showResult && 'mt-3 md:mt-3',
+                // The result needs the room; the rest of the day is one tap away.
+                longResult ? 'max-md:hidden' : showResult && 'short-phone:hidden'
+              )}
+            >
+              {meals}
+            </TodayOverview>
+          </>
         )}
 
-        <aside className="contents md:mt-8 md:grid md:grid-cols-2 md:gap-x-10 md:gap-y-8">
-          {/* Today's slice of the active plan, or a way to create one. */}
-          <HomePlanSection
-            info={dashboardData?.todayWorkout ?? null}
-            onRetry={planFailed ? retry : undefined}
-            retrying={retrying}
-            // Also until it is known, so the prompt never shows and goes away again.
-            quiet={isNew || (maybeNew && earlierLogs === 'loading')}
-            currentPlan={dashboardData?.currentPlan}
-            todayWorkoutLogs={today?.workout_logs}
-            userId={userId}
-            onLogged={refreshToday}
-            className={cn('shrink-0 max-md:order-2 max-md:mt-2', showResult && 'max-md:hidden')}
-          />
-          {/* Secondary, so not on phones: Record has the week, and Coach is a tab. */}
+        {/* Secondary, so not on phones: Record has the week, and Coach is a tab. */}
+        <aside
+          className={cn(
+            'mt-10 hidden gap-x-10 gap-y-8 md:grid md:grid-cols-2',
+            showResult && 'md:order-1'
+          )}
+        >
           <WeeklyActivity
             data={dashboardData?.weeklyTrend}
             onRetry={!dashboardData || failed.includes('week') ? retry : undefined}
             retrying={retrying}
-            className="max-md:hidden"
           />
-          <CoachAskBar className="max-md:hidden md:col-span-2" />
+          <CoachAskBar />
         </aside>
 
         <DietLogEditDialog

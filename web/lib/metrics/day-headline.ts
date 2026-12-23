@@ -52,14 +52,17 @@ export function dayVerdict(input: DayHeadlineInput): string | null {
   ]
 }
 
+/** For a day without entries, by the time of day. */
+export function emptyDayLine(nowMinutes: number): string {
+  if (nowMinutes < 11 * 60) return 'Nothing logged yet. Start with breakfast.'
+  if (nowMinutes < 16 * 60) return 'Nothing logged yet. Start with lunch.'
+  return 'Nothing logged yet. Add what you remember.'
+}
+
 export function dayHeadline(input: DayHeadlineInput): string {
   const { entryCount, calories, calorieGoal, protein, proteinGoal, nowMinutes } = input
 
-  if (entryCount === 0) {
-    if (nowMinutes < 11 * 60) return 'Nothing logged yet. Start with breakfast.'
-    if (nowMinutes < 16 * 60) return 'Nothing logged yet. Start with lunch.'
-    return 'Nothing logged yet. Add what you remember.'
-  }
+  if (entryCount === 0) return emptyDayLine(nowMinutes)
 
   const proteinLeft = Math.round(proteinGoal - protein)
   const proteinPart =

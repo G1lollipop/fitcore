@@ -13,12 +13,13 @@ import { tError } from '@/lib/i18n'
 import { isUnanswered, settle } from '@/lib/utils/settle'
 import type { CurrentPlan, TodayWorkoutInfo, WorkoutLogItem } from '@/app/actions/types'
 import { TodayPlanCard } from '@/components/dashboard/today-plan-card'
+import { TrainingBlock } from '@/components/dashboard/training-block'
 import { PlanGeneratorCard } from '@/components/plans/plan-generator-card'
 import { PlanEditor } from '@/components/plans/plan-editor'
 import { PlanDetailSheet } from '@/components/plans/plan-detail-sheet'
 import { TrainingMode } from '@/components/training/training-mode'
 import { loadTrainingSession } from '@/lib/training/session-state'
-import { getTodayDate, toLocalDateStr } from '@/lib/utils/date'
+import { getTodayDate, toLocalDateStr, weekdayIndex } from '@/lib/utils/date'
 import {
   findTrainingDraft,
   moveTrainingDraft,
@@ -26,7 +27,10 @@ import {
 } from '@/lib/utils/training-draft-day'
 import { cn } from '@/lib/utils'
 import { LoadFailed } from '@/components/ui/load-failed'
-import { ActiveSessionBanner } from '@/components/dashboard/active-session-banner'
+import { RunningWorkout } from '@/components/dashboard/running-workout'
+import { Button } from '@/components/ui/button'
+import { useLastWorkout } from '@/lib/queries/earlier-logs'
+import { findNextWorkout } from '@/lib/plans/today-workout'
 
 /** Longer than other messages: the summary of a finished workout is there to be read. */
 const SUMMARY_MS = 10_000
@@ -41,7 +45,7 @@ interface HomePlanSectionProps {
    */
   onRetry?: () => void
   retrying?: boolean
-  /** Before the first log: creating a plan is only a link, so the log bar leads. */
+  /** Before the first log: creating a plan is only a button, so the log bar leads. */
   quiet?: boolean
   /** The whole active plan from the same payload, for the expanded sheet. */
   currentPlan?: CurrentPlan | null
@@ -54,21 +58,16 @@ interface HomePlanSectionProps {
 }
 
 /**
- * The single-plan surface on the home tab (folded in from the retired Plans tab).
+ * Training on Today, equal in rank to the day's log. One block, whatever the state:
  *
+ * - **A workout is going on** → how far it is, and Continue. Before anything else,
+ *   because its plan can be deleted or replaced while it is minimized.
+ * - **Has active plan** → today's workout with Start, its result once it is done, or
+ *   what comes next on a rest day ({@link TodayPlanCard}). A tap opens the week
+ *   ({@link PlanDetailSheet}: view, edit, "let AI adjust", delete).
  * - **Plan not read** → says so, with a way to try again.
- * - **No active plan** → a compact "create your plan" card: AI generate
- *   (auto-activates) with a manual-create fallback. Before the first log it is
- *   one link that opens the card.
- * - **Has active plan** → the compact today slice ({@link TodayPlanCard}); tapping
- *   it expands to the full-week {@link PlanDetailSheet} (view all 7 days, inline
- *   edit, "let AI adjust", and delete/replace).
- *
- * An unfinished workout is offered above any of these, because the plan it came
- * from can be deleted or replaced while it is minimized.
- *
- * The collapsed home view stays short (just today); the full week only appears
- * after the user taps to expand.
+ * - **No active plan** → AI builds one, or the user does. Before the first log it is
+ *   one button that opens this, so that the log bar leads.
  */
 export function HomePlanSection({
   info,
@@ -134,14 +133,13 @@ export function HomePlanSection({
     setTrainingOpen(true)
   }
   // A finished training session is logged under the plan with the day's name.
-  const doneToday = Boolean(
-    info?.plan &&
-      info.todayDay &&
-      !info.todayDay.isRestDay &&
-      todayWorkoutLogs?.some(
-        (log) => log.plan_id === info.plan?.id && log.workout_name === info.todayDay?.name
-      )
-  )
+  const doneLog =
+    info?.plan && info.todayDay && !info.todayDay.isRestDay
+      ? todayWorkoutLogs?.findLast(
+          (log) => log.plan_id === info.plan?.id && log.workout_name === info.todayDay?.name
+        )
+      : undefined
+  const lastWorkout = useLastWorkout(info?.todayDay?.name)
 
   // Detect an in-progress training session in localStorage (minimized workout).
   // Re-check whenever the training modal closes (user minimized) or plan data changes.
@@ -199,9 +197,7 @@ export function HomePlanSection({
           toast({
             variant: 'destructive',
             title: inactive ? t.resilience.planInactiveTitle : t.plans.detail.applyFailed,
-            description: inactive
-              ? t.resilience.planInactiveDesc
-              : tError(t, res.error),
+            description: inactive ? t.resilience.planInactiveDesc : tError(t, res.error),
           })
         }
       } finally {
@@ -219,87 +215,134 @@ export function HomePlanSection({
   const showCard = !info && !onRetry && (!quiet || planAsked || cardShown)
   if (showCard && !cardShown) setCardShown(true)
 
+  const text = t.dashboard.todayPlan
+  const openWeek = info ? () => setSheetOpen(true) : undefined
+
   const content = () => {
-    // ── Not read → never offer a new plan ─────────────────────────────────
-    if (!info && onRetry) {
+    // ── A workout is going on → it comes first, whatever became of its plan ──
+    if (activeSession && draft && !trainingOpen) {
       return (
-        <LoadFailed
-          message={t.common.loadFailed.plan}
-          onRetry={onRetry}
-          retrying={retrying}
-          className="py-2 lg:py-0"
-        />
-      )
-    }
-
-    // ── No active plan → create surface ───────────────────────────────────
-    if (!info) {
-      return (
-        // A running workout takes its place where there is no room for both.
-        <div className={cn(draft && 'mt-3 short-phone:hidden lg:mt-6')}>
-          {!showCard ? (
-            <button
-              type="button"
-              onClick={() => setPlanAsked(true)}
-              className={cn(
-                'h-11 text-[13px] font-medium text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground lg:text-[15px]',
-                !draft && 'lg:-mt-3'
-              )}
-            >
-              {t.dashboard.firstStep.plan}
-            </button>
-          ) : (
-            <PlanGeneratorCard
-              onGenerated={refreshPlan}
-              onManual={() => setEditorOpen(true)}
-              autoFocus={planAsked}
-            />
+        <>
+          <RunningWorkout
+            userId={userId ?? ''}
+            session={activeSession}
+            onResume={openTraining}
+            onExpand={openWeek}
+          />
+          {info && startBlocked && !info.todayDay?.isRestDay && (
+            <p className="mt-2 flex shrink-0 gap-2 text-sm text-muted-foreground">
+              <span className="font-display min-w-0 truncate font-bold text-foreground">
+                {info.todayDay?.name || text.trainToday}
+              </span>
+              <span className="shrink-0">{text.startBlocked}</span>
+            </p>
           )}
-        </div>
+          {!info &&
+            (onRetry ? (
+              <LoadFailed
+                message={t.common.loadFailed.plan}
+                onRetry={onRetry}
+                retrying={retrying}
+                className="mt-2 shrink-0"
+              />
+            ) : (
+              showCard && <div className="mt-3 shrink-0 short-phone:hidden">{generator}</div>
+            ))}
+        </>
       )
     }
 
-    // ── Has active plan → today slice + expandable full week ──────────────
-    return (
-      <>
+    // ── Has active plan → today, and the whole week a tap away ─────────────
+    if (info) {
+      return (
         <TodayPlanCard
           info={info}
-          doneToday={doneToday}
-          onExpand={() => setSheetOpen(true)}
-          // The same workout is already going on: the banner above goes back to it.
-          onStartTraining={activeSession ? undefined : openTraining}
-          startBlocked={startBlocked}
-          // A running workout takes the row's place where there is no room for both.
-          className={cn(draft && 'short-phone:hidden')}
+          done={doneLog}
+          next={currentPlan && findNextWorkout(currentPlan.structure, weekdayIndex(getTodayDate()))}
+          last={lastWorkout}
+          onExpand={openWeek}
+          onStartTraining={openTraining}
         />
+      )
+    }
 
-        <PlanDetailSheet
-          plan={sheetOpen ? currentPlan : null}
-          onOpenChange={setSheetOpen}
-          onSaved={(structure) => {
-            if (currentPlan) applyPlanStructure(currentPlan.id, structure)
-            refreshPlan()
-          }}
-          onDelete={handleDelete}
-          deleting={deleting}
-          onConfirm={handleConfirmPlan}
-          confirming={confirmingPlan}
-        />
-      </>
+    // ── Not read → never offer a new plan ─────────────────────────────────
+    if (onRetry) {
+      return (
+        <section aria-label={text.section}>
+          <h2 className="font-display text-xl leading-tight font-bold md:text-2xl">
+            {text.section}
+          </h2>
+          <LoadFailed message={t.common.loadFailed.plan} onRetry={onRetry} retrying={retrying} />
+        </section>
+      )
+    }
+
+    // ── No active plan → create one ───────────────────────────────────────
+    if (showCard) return generator
+    return (
+      <TrainingBlock
+        title={text.section}
+        summary={() => text.noPlan}
+        action={
+          <Button
+            variant="secondary"
+            onClick={() => setPlanAsked(true)}
+            className="h-11 px-4 font-bold md:h-11"
+          >
+            {t.dashboard.firstStep.plan}
+          </Button>
+        }
+      />
     )
   }
+  const generator = (
+    <PlanGeneratorCard
+      onGenerated={refreshPlan}
+      onManual={() => setEditorOpen(true)}
+      autoFocus={planAsked}
+    />
+  )
 
   return (
     <>
-      <div className={cn('flex flex-col', className)}>
-        {activeSession && !trainingOpen && (
-          <ActiveSessionBanner
-            startedAt={activeSession.startedAt}
-            dayName={activeSession.dayName}
-            onResume={openTraining}
+      <div
+        className={cn(
+          'flex flex-col',
+          // On phones a workout takes the height that the day's log leaves, down to its
+          // name, its short line and the button.
+          activeSession
+            ? cn(
+                'max-md:max-h-max max-md:flex-[1_1_0]',
+                info
+                  ? startBlocked
+                    ? 'min-h-26'
+                    : 'min-h-18'
+                  : onRetry
+                    ? 'min-h-32'
+                    : showCard && 'min-h-52 short-phone:min-h-18'
+              )
+            : info
+              ? 'min-h-13 max-md:max-h-max max-md:flex-[1_1_0]'
+              : 'shrink-0',
+          className
+        )}
+      >
+        {content()}
+        {info && (
+          <PlanDetailSheet
+            plan={sheetOpen ? currentPlan : null}
+            onOpenChange={setSheetOpen}
+            onSaved={(structure) => {
+              if (currentPlan) applyPlanStructure(currentPlan.id, structure)
+              refreshPlan()
+            }}
+            onDelete={handleDelete}
+            deleting={deleting}
+            onConfirm={handleConfirmPlan}
+            confirming={confirmingPlan}
           />
         )}
-        {content()}
         <PlanEditor open={editorOpen} onOpenChange={setEditorOpen} onCreated={refreshPlan} />
       </div>
 
@@ -314,7 +357,14 @@ export function HomePlanSection({
               setTrainingOpen(false)
               // Discarded: a plan that could not be read may have been kept only for it.
               const date = getTodayDate()
-              if (!loadTrainingSession({ userId: userId ?? '', planId: opened.planId, dayId: '', date })) {
+              if (
+                !loadTrainingSession({
+                  userId: userId ?? '',
+                  planId: opened.planId,
+                  dayId: '',
+                  date,
+                })
+              ) {
                 onRetry?.()
               }
             }}

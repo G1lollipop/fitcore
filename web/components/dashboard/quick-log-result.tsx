@@ -160,7 +160,7 @@ export function QuickLogResultPanel({
             ? 'max-md:min-h-44 max-md:flex-1 max-md:basis-0'
             : 'max-md:max-h-44 short-phone:max-h-41',
           // A small phone also has to fit the offer below.
-          entries.length > 2 && (hint ? 'short-phone:min-h-24' : 'short-phone:min-h-41')
+          entries.length > 2 && (hint ? 'max-md:min-h-28 short-phone:min-h-24' : 'short-phone:min-h-41')
         )}
       >
         {!photo && foods > 1 && (
@@ -198,7 +198,7 @@ export function QuickLogResultPanel({
 
       {/* Scrolls on its own, so the total above stays in sight while a part changes. */}
       {meal && photoParts.current && (
-        <div className="overflow-y-auto overscroll-contain max-md:max-h-41 short-phone:max-h-29">
+        <div className="overflow-y-auto overscroll-contain max-md:max-h-38 short-phone:max-h-27">
           <PhotoParts
             parts={photoParts.parts}
             portions={photoParts.portions}

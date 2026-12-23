@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { skipToken, useQuery, useQueryClient, type SkipToken } from '@tanstack/react-query'
 import { getExerciseHistory, getProgress, getWorkoutSets } from '@/app/actions/training-history'
+import type { ExerciseHistory } from '@/lib/metrics/training-history'
 import { isUnread } from './read-state'
 
 /** A failed read is an error here, so it is tried again and never looks like "never done". */
@@ -11,18 +12,29 @@ function read<T>(data: T | null): T {
   return data
 }
 
+const historyKey = (userId: string, sessionId: string) =>
+  ['training-history', userId, sessionId] as const
+
 /**
  * Earlier workouts for the exercises of the running session. Read once, when the
  * training screen opens: nothing it holds changes while the session runs.
  */
 export function useExerciseHistory(userId: string, sessionId: string, names: string[]) {
   const query = useQuery({
-    queryKey: ['training-history', userId, sessionId],
+    queryKey: historyKey(userId, sessionId),
     queryFn: async () => read(await getExerciseHistory(names, sessionId)),
     enabled: names.length > 0,
     staleTime: Infinity,
   })
   return { ...query, isUnread: isUnread(query) }
+}
+
+/** The same for a workout that is minimized. It only watches that read and starts none. */
+export function useLoadedExerciseHistory(userId: string, sessionId: string) {
+  return useQuery({
+    queryKey: historyKey(userId, sessionId),
+    queryFn: skipToken as SkipToken | (() => Promise<ExerciseHistory[]>),
+  }).data
 }
 
 /**

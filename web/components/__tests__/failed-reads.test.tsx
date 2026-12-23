@@ -141,7 +141,7 @@ describe('Today', () => {
       db.down.add(table)
       const { user } = await openToday()
 
-      expect(screen.getByRole('heading', { level: 1, name: en.common.loadFailed.today })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { level: 2, name: en.common.loadFailed.today })).toBeInTheDocument()
       expect(nothingLogged()).not.toBeInTheDocument()
       // The one-tap examples are for a day known to be empty.
       expect(screen.queryByRole('button', { name: '2 eggs' })).not.toBeInTheDocument()
@@ -160,7 +160,7 @@ describe('Today', () => {
     db.down.add('daily_stats')
     await openToday()
     expect(screen.getByRole('button', { name: /edit rice bowl/i })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent(en.common.loadFailed.today)
+    expect(screen.queryByText(en.common.loadFailed.today)).not.toBeInTheDocument()
     expect(screen.getByText(en.common.loadFailed.week)).toBeInTheDocument()
   })
 
