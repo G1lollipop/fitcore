@@ -147,6 +147,9 @@ export function formatUserBrief(ctx: UserContextPayload): string {
   return lines.join('\n')
 }
 
+/** A length nobody entered is left out, not told as zero. */
+const minutes = (value: number | null | undefined) => (value ? `, ${round(value)} min` : '')
+
 const macros = (day: Pick<CoachDay, 'calories' | 'protein' | 'carbs' | 'fat'>) =>
   `${round(day.calories)} kcal, protein ${round(day.protein)} g, carbs ${round(day.carbs)} g, fat ${round(day.fat)} g`
 
@@ -160,7 +163,7 @@ function foodToday({ failed, today, targets, logs }: UserContextPayload): string
     `Carbs: ${round(today.carbs)} / ${target(targets.carbs)} g`,
     `Fat: ${round(today.fat)} / ${target(targets.fat)} g`,
   ]
-  if (today.foods === 0) return [...lines, 'Food today: nothing logged yet']
+  if (logs.dietLogs.length === 0) return [...lines, 'Food today: nothing logged yet']
   const shown = logs.dietLogs.slice(-TODAY_MAX_ENTRIES)
   const left = logs.dietLogs.length - shown.length
   return [
@@ -179,10 +182,10 @@ function workoutsToday({ failed, today, logs }: UserContextPayload): string[] {
   if (failed.includes('workouts')) return [`Workouts today: ${UNREADABLE}`]
   if (today.workouts.length === 0) return ['Workouts today: none logged']
   return [
-    `Workouts today: ${round(today.minutes)} min, ${round(today.burned)} kcal burned`,
+    `Workouts today: ${round(today.burned)} kcal burned`,
     ...logs.workoutLogs
       .slice(-TODAY_MAX_ENTRIES)
-      .map((log) => `- ${quoted(log.workout_name)}: ${round(log.duration_minutes || 0)} min`),
+      .map((log) => `- ${quoted(log.workout_name)}${minutes(log.duration_minutes)}`),
   ]
 }
 
@@ -223,7 +226,7 @@ function earlierDays({ failed, today, earlierDays: days }: UserContextPayload): 
     const parts: string[] = []
     if (!noFood) parts.push(day.foods > 0 ? macros(day) : 'no food logged')
     if (!noWorkouts && day.workouts.length > 0) {
-      parts.push(`trained ${day.workouts.map(quoted).join(', ')} (${round(day.minutes)} min)`)
+      parts.push(`trained ${day.workouts.map(quoted).join(', ')}${minutes(day.minutes)}`)
     }
     if (parts.length > 0) lines.push(`- ${dayName(day.date)}: ${parts.join('; ')}`)
   }
@@ -434,4 +437,4 @@ export function formatTrainingHistory(
 }
 
 const workoutLine = (workout: StoredWorkout) =>
-  `- ${dayName(workout.date)}: ${quoted(workout.workout_name)}${workout.duration_minutes ? `, ${round(workout.duration_minutes)} min` : ''}`
+  `- ${dayName(workout.date)}: ${quoted(workout.workout_name)}${minutes(workout.duration_minutes)}`

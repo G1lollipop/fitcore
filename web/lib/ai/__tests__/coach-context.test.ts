@@ -191,8 +191,9 @@ describe('the answer of get_user_stats', () => {
       'Average of the 2 days with food logged, without today: 2100 kcal, protein 110 g'
     )
     expect(stats).toContain('Workouts in the last 7 days, today included: 3 on 2 days')
-    expect(stats).toContain('- Sun 2026-12-20: no food logged; trained "Push", "Run" (80 min)')
+    expect(stats).toContain('- Sun 2026-12-20: no food logged; trained "Push", "Run", 80 min')
     expect(stats).not.toContain('2026-12-18')
+    expect(stats).not.toContain(' 0 min')
   })
 
   it.each([
