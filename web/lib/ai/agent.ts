@@ -178,6 +178,8 @@ export async function runAgent(params: {
   userContext: UserContextPayload
   conversationHistory: CoachChatMessage[]
   onToken: (token: string) => void
+  /** The first text has arrived. It can be earlier than the first `onToken`, which may wait for a whole sentence. */
+  onFirstText?: () => void
   /** Told what starts now, so the user can see it while there is no text yet. */
   onStep?: (step: CoachStep, state: { researchUnavailable: boolean }) => void
   /** Aborted when the user goes away or the turn is out of time; stops the model calls without trying another model. */
@@ -185,7 +187,7 @@ export async function runAgent(params: {
   /** When the first word is due (epoch ms). Every step before it shares this time. */
   firstWordBy?: number
 }): Promise<AgentResult> {
-  const { message, userContext, conversationHistory, onToken, onStep, signal } = params
+  const { message, userContext, conversationHistory, onToken, onFirstText, onStep, signal } = params
   const firstWordBy = params.firstWordBy ?? Date.now() + COACH_FIRST_WORD_MS
 
   const planStart = Date.now()
@@ -315,7 +317,11 @@ export async function runAgent(params: {
   }
 
   const genStart = Date.now()
-  const answer = createAnswerText(asksToWrite(message), onToken)
+  const answer = createAnswerText({
+    checked: asksToWrite(message, conversationHistory),
+    onText: onFirstText,
+    onToken,
+  })
   let answered = false
   let extraRounds = 0
   let plainText = false

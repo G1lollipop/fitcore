@@ -1,31 +1,45 @@
-import { claimsToWrite, isWhole, READ_ONLY_REPLY, splitSentences } from "@/lib/ai/coach-guard"
+import { claimsToWrite, isWhole, readOnlyReply, splitSentences } from "@/lib/ai/coach-guard"
 import { hasVisibleText } from "@/lib/ai/visible-text"
 
 /**
- * The answer on its way to the user. It shows whole sentences only, each checked
- * before it is shown, because a word that is on the screen cannot be taken back.
+ * The answer on its way to the user. Text goes out as it comes. Only when the user
+ * asked for a change (`checked`) does it show whole sentences, each looked at
+ * before: a false "I've logged it" that is on the screen cannot be taken back.
  */
-export function createAnswerText(asksToWrite: boolean, onToken: (text: string) => void) {
+export function createAnswerText({
+  checked,
+  onText,
+  onToken,
+}: {
+  checked: boolean
+  /** The first visible text has arrived, though its sentence may still be held back. */
+  onText?: () => void
+  onToken: (text: string) => void
+}) {
   let shown = ""
   let held = ""
+  let started = false
   let corrected = false
 
-  const release = (sentences: string[]) => {
-    let out = ""
-    for (const sentence of sentences) {
-      if (!claimsToWrite(sentence, asksToWrite)) {
-        out += sentence
-        continue
-      }
-      console.warn("[coach] replaced a false claim to have changed data")
-      // Said once; every further claim is only left out.
-      if (!corrected) out += READ_ONLY_REPLY + (/\s+$/.exec(sentence)?.[0] ?? "")
-      corrected = true
-    }
-    if (!out) return
-    shown += out
-    onToken(out)
+  const show = (text: string) => {
+    if (!text) return
+    shown += text
+    onToken(text)
   }
+
+  const correct = (sentence: string): string => {
+    console.warn("[coach] replaced a false claim to have changed data")
+    // Said once; every further claim is only left out.
+    const reply = corrected ? "" : readOnlyReply(sentence)
+    corrected = true
+    // Bold that began or ends in this sentence still has its other half elsewhere.
+    const half = (sentence.split("**").length - 1) % 2 === 1
+    const opens = half && /^\s*\*\*/.test(sentence)
+    return (opens ? "**" : "") + reply + (half && !opens ? "**" : "") + (/\s+$/.exec(sentence)?.[0] ?? "")
+  }
+
+  const release = (sentences: string[]) =>
+    show(sentences.map((sentence) => (claimsToWrite(sentence) ? correct(sentence) : sentence)).join(""))
 
   return {
     get shown() {
@@ -33,15 +47,23 @@ export function createAnswerText(asksToWrite: boolean, onToken: (text: string) =
     },
     push(token: string) {
       held += token
-      if (!hasVisibleText(held)) return
+      if (!started && !hasVisibleText(held)) return
+      if (!started) onText?.()
+      started = true
+      if (!checked) {
+        show(held)
+        held = ""
+        return
+      }
       const sentences = splitSentences(held)
       held = isWhole(sentences.at(-1) ?? "") ? "" : (sentences.pop() ?? "")
       release(sentences)
     },
-    /** The reply has ended: show what is left of it, or forget it when nothing in it can be seen. */
+    /** The reply has ended: show what is left of it, or forget it when nothing of it can be seen. */
     finish() {
-      if (hasVisibleText(held)) release(splitSentences(held))
+      if (started) release(splitSentences(held))
       held = ""
+      started = false
     },
   }
 }
