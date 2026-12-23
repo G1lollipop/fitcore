@@ -332,12 +332,12 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     </button>
   )
   const mainButton =
-    'h-14 w-full truncate rounded-lg bg-primary px-4 text-lg font-bold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60'
+    'h-14 low-window:h-12 w-full truncate rounded-lg bg-primary px-4 text-lg font-bold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60'
 
   const renderList = (title: string, from: number, to: number) =>
     to > from && (
-      <section className="mt-5">
-        <h3 className="pb-1.5 text-sm text-muted-foreground">{title}</h3>
+      <section className="mt-6">
+        <h3 className="pb-1 text-sm text-muted-foreground">{title}</h3>
         <ul>
           {exercises.slice(from, to).map((ex, i) => {
             const reps = repsLabel(ex.exercise.reps_min, ex.exercise.reps_max)
@@ -347,7 +347,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
                 <button
                   type="button"
                   onClick={() => goTo(from + i)}
-                  className="flex min-h-11 w-full items-center justify-between gap-3 border-t border-border py-1.5 text-left text-[15px] transition-colors hover:bg-secondary/60"
+                  className="-mx-3 flex min-h-11 w-[calc(100%+1.5rem)] items-center justify-between gap-3 rounded-2xl px-3 py-1.5 text-left text-[15px] transition-colors hover:bg-secondary"
                 >
                   <span className="min-w-0 truncate">{ex.exercise.name}</span>
                   <span className="shrink-0 text-muted-foreground">
@@ -376,7 +376,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
       className="fixed inset-0 z-50 flex flex-col bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
     >
       {/* ── Header ── */}
-      <div className="shrink-0 border-b border-border">
+      <div className="shrink-0">
         <div className="mx-auto flex h-14 w-full max-w-xl items-center gap-1 px-5">
           <button
             type="button"
@@ -386,13 +386,6 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
             <ChevronDown size={16} aria-hidden className="max-[359px]:hidden" />
             {t.training.mode.minimize}
           </button>
-          <button
-            type="button"
-            onClick={handleDiscard}
-            className="h-11 rounded-lg px-3 text-sm font-medium text-destructive max-[359px]:px-2 underline-offset-4 hover:underline"
-          >
-            {t.training.mode.discard}
-          </button>
           {!finishIsMain &&
             finishButton(
               'h-11 rounded-lg border border-input px-3.5 text-sm font-bold whitespace-nowrap text-foreground transition-colors hover:bg-secondary disabled:opacity-60 max-[359px]:px-2.5'
@@ -401,7 +394,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
       </div>
 
       {/* ── The current exercise, then the rest of the day ── */}
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-4">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-4 low-window:pt-0">
         <div className="mx-auto w-full max-w-xl px-5">
           <div className="flex justify-between gap-4 text-sm font-semibold text-muted-foreground">
             <span className="min-w-0 truncate">
@@ -415,16 +408,16 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
             <>
               <h2
                 className={cn(
-                  'font-display mt-2 font-bold text-balance wrap-anywhere text-foreground',
+                  'font-display mt-2 font-bold low-window:mt-0 text-balance wrap-anywhere text-foreground',
                   active.exercise.name.length > 22
-                    ? 'text-[1.75rem] md:text-[2.25rem]'
-                    : 'text-[2.4rem] short-phone:text-[2rem] md:text-[3rem]',
+                    ? 'text-[1.75rem] md:text-[2.25rem] low-window:text-[1.25rem]'
+                    : 'text-[2.4rem] short-phone:text-[2rem] md:text-[3rem] low-window:text-[1.5rem]',
                   'leading-[1.05]'
                 )}
               >
                 {active.exercise.name}
               </h2>
-              <div className="mt-1 mb-3">
+              <div className="mt-1 mb-3 low-window:my-0">
                 <LastTime
                   history={history}
                   today={today}
@@ -453,19 +446,27 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
 
           {renderList('Then', current + 1, exercises.length)}
           {renderList('Earlier', 0, current)}
+          {/* Away from Finish, so that neither is tapped for the other. */}
+          <button
+            type="button"
+            onClick={handleDiscard}
+            className="mt-6 -ml-3 h-11 rounded-lg px-3 text-sm font-medium text-destructive underline-offset-4 hover:underline"
+          >
+            {t.training.mode.discard}
+          </button>
         </div>
       </div>
 
       {/* ── Rest, and the one main action ── */}
       <div className="shrink-0 border-t border-border">
-        <div className="mx-auto w-full max-w-xl px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="mx-auto w-full max-w-xl px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] low-window:pt-1.5 low-window:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
           <AnimatePresence>
             {rest && afterRest && (
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mb-4 short-phone:mb-2.5"
+                className="mb-4 short-phone:mb-2.5 low-window:mb-1.5"
               >
                 <RestTimer
                   endsAt={rest.endsAt}

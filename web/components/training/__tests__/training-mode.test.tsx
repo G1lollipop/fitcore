@@ -237,6 +237,14 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
     expect(screen.getByText('Discard')).toBeInTheDocument()
   })
 
+  it('keeps Discard away from Finish Training, after the last exercise', () => {
+    render(<TrainingMode {...baseProps} />)
+    const discard = screen.getByText('Discard')
+    const after = (el: HTMLElement) => el.compareDocumentPosition(discard) & Node.DOCUMENT_POSITION_FOLLOWING
+    expect(after(screen.getByText('Deadlift'))).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Finish Training' }).parentElement).not.toContainElement(discard)
+  })
+
   it('Minimize calls onClose without clearing localStorage', () => {
     const onClose = vi.fn()
     render(<TrainingMode {...baseProps} onClose={onClose} />)
