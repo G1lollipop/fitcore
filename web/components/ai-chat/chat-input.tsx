@@ -53,7 +53,7 @@ export function ChatInput({ input, setInput, onSend, onStop, isTyping, placehold
             else if (e.detail < 2) onStop()
           }}
           disabled={!isTyping && (!length || tooLong)}
-          className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-colors hover:bg-primary/85 disabled:bg-secondary disabled:text-muted-foreground"
+          className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary md:size-10 text-primary-foreground transition-colors hover:bg-primary/85 disabled:bg-secondary disabled:text-muted-foreground"
           aria-label={isTyping ? t.aiChat.stop : t.aiChat.send}
         >
           {isTyping ? <Square size={16} fill="currentColor" /> : <ArrowUp size={20} strokeWidth={2.5} />}

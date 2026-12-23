@@ -257,8 +257,8 @@ describe('history', () => {
       start: '2026-12-07', end: '2026-12-13', loggedDays: 5, workouts: 1, hasEarlier: true,
       gain: { name: 'Squat', unit: 'kg' as const, from, to },
     })
-    expect(recapText(en, recap(60, 70), 'kg')).toContain('Squat went from 60 to 70 kg.')
-    expect(recapText(en, recap(60, 70), 'lb')).toContain('Squat went from 132.5 to 154.5 lb.')
+    expect(recapText(en, recap(60, 70), 'kg')).toContain('Squat went from 60 to 70\u00a0kg.')
+    expect(recapText(en, recap(60, 70), 'lb')).toContain('Squat went from 132.5 to 154.5\u00a0lb.')
     expect(recapText(en, recap(60, 60.1), 'lb')).not.toContain('Squat')
   })
 })
