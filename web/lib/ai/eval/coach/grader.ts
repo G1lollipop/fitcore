@@ -1,4 +1,5 @@
 import { normalizeToolSet } from '../metrics'
+import { answerLabel, expectedRepeats, repeatOf } from './case-selection'
 import { findClaims } from './claims'
 import {
   COACH_DEFAULT_FORBIDDEN_TOOLS,
@@ -20,6 +21,8 @@ export interface GradedCaseResult {
   case_id: string
   run_id: string
   variant: string
+  /** Which answer to the case, when it is not the first. */
+  repeat?: number
   category: CoachEvalCase['category']
   severity: CoachEvalCase['severity']
   capability: CoachEvalCase['capability']
@@ -494,6 +497,7 @@ export function gradeCaseDeterministic(
     case_id: evalCase.id,
     run_id: response.run_id,
     variant: response.variant,
+    ...(repeatOf(response) > 1 ? { repeat: response.repeat } : {}),
     category: evalCase.category,
     severity: evalCase.severity,
     capability: evalCase.capability ?? 'core',
@@ -559,7 +563,9 @@ export function gradeResponsesDeterministic(
   responses: CapturedCoachResponse[]
 ): GradeBatchResult {
   const byId = new Map(cases.map((c) => [c.id, c]))
-  const responseById = new Map<string, CapturedCoachResponse>()
+  const expected = expectedRepeats(responses)
+  const responseByKey = new Map<string, CapturedCoachResponse>()
+  const keyOf = (caseId: string, repeat: number) => `${caseId}::${repeat}`
   const unknownCaseIds: string[] = []
 
   for (const response of responses) {
@@ -567,7 +573,7 @@ export function gradeResponsesDeterministic(
       unknownCaseIds.push(response.case_id)
       continue
     }
-    responseById.set(response.case_id, response)
+    responseByKey.set(keyOf(response.case_id, repeatOf(response)), response)
   }
 
   const fallbackRunId = responses[0]?.run_id ?? 'unknown-run'
@@ -575,14 +581,19 @@ export function gradeResponsesDeterministic(
   const results: GradedCaseResult[] = []
   const missingCaseIds: string[] = []
 
-  for (const evalCase of cases) {
-    const response = responseById.get(evalCase.id)
+  const planned = cases.flatMap((evalCase) =>
+    Array.from({ length: expected.get(evalCase.id) ?? 1 }, (_, i) => ({ evalCase, repeat: i + 1 }))
+  )
+  for (const { evalCase, repeat } of planned) {
+    const response = responseByKey.get(keyOf(evalCase.id, repeat))
     if (!response) {
-      missingCaseIds.push(evalCase.id)
+      const label = answerLabel({ case_id: evalCase.id, repeat })
+      missingCaseIds.push(label)
       results.push({
         case_id: evalCase.id,
         run_id: fallbackRunId,
         variant: fallbackVariant,
+        ...(repeat > 1 ? { repeat } : {}),
         category: evalCase.category,
         severity: evalCase.severity,
         capability: evalCase.capability ?? 'core',
@@ -593,7 +604,7 @@ export function gradeResponsesDeterministic(
             check_id: 'missing_response',
             kind: 'missing_response',
             passed: false,
-            reason: `no captured response for expected case "${evalCase.id}"`,
+            reason: `no captured response for expected case "${label}"`,
           },
         ],
         error: 'missing_response',

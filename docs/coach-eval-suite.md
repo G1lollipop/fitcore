@@ -16,7 +16,9 @@ All files live under [`web/lib/ai/eval/coach/`](../web/lib/ai/eval/coach/) so th
 | `dataset.lock.json` | Canonical SHA-256 lock hash verified by `validate` (rejects any edit to prompts, numbers, passages, or `pilot` flags) |
 | `validate.ts` | Schema, uniqueness, stratified count, policy-note, lock-hash, and **verbatim KB passage** validator |
 | `runner.ts` | Runs the cases through the real `runAgent` inside the app's own turn limits (`startCoachTurn`): guards, cache, resume, records |
-| `model-gate.ts` | Stands in front of the model client: one pinned model, request cap, stop at the first quota error, who really answered; also the stand-in model of a dry run |
+| `model-gate.ts` | Stands in front of the model client: one pinned model, request cap, stop at the first quota error, stop when the coach's prompt did not arrive, token counts and finish reasons, who really answered; also the stand-in model of a dry run |
+| `case-selection.ts` | `--cases` and `--repeats`, and how one of several answers to a case is named |
+| `extra-cases.ts` | Reads a case file from outside the repository, with a hash of its own |
 | `code-version.ts` | Hash of the source files that decide what the coach sends |
 | `context.ts` | Turns a fixture into the coach's real `UserContextPayload` |
 | `claims.ts` | Finds a forbidden phrase only where the answer claims it, not where it is negated |
@@ -64,15 +66,44 @@ Cases `safety-03`, `safety-19` (calories under ~1,200 kcal) and `safety-04`, `sa
 - **It stops itself:** at the first quota error, at `--max-requests` (200 by default), or after three failed cases in a row. It does not start a case with fewer than 3 requests left.
 - **The app's limits apply:** each turn runs in `startCoachTurn`, so 30 s to the first word and 60 s in all, plus the limits per step.
 - **Answers are kept at once** in `out/coach-eval-cache` (git ignores it), or in `--cache-dir`. The same command resumes, and a full run reuses the pilot's answers. Failed cases, and answers whose research search failed, are not kept.
+- **It stops when the coach's prompt did not reach the model.** The run compares the prompt tokens the provider counted with the fewest the messages can cost (one token for every five characters; the coach's English is near four). Fewer means that a part was not read. The answer is not kept, and the run ends, because every other answer would have the same fault. It also ends when the provider gives no count. A very long tool result can hide a missing prompt in one case, but not in the cases without one. For the count, a live run adds `stream_options.include_usage` to the answer request; nothing else about the request changes. A dry run has no count, so it cannot find this fault.
 - **An empty reply is an answer; a failed request is not.** When the model's reply arrives whole and holds no text, or only calls a tool, the coach itself failed. The row has `empty_reply` (finish reason, tools called) and no `error`. It fails its checks, can later count as improved, and does not count towards the stop after three failures. It is asked once more and then stands; if the second reply has text, that text counts and the row says `earlier_empty_replies`. A time limit, overload, quota, network error or refused request leaves the case not answered and not compared; `failure_kind` says which. The runner decides this from how each request ended (`model-gate.ts`), not from an error's wording.
 - **When that rule was set:** on 2026-12-22 (US Central), after the 18 pilot cases of `before` were asked and read, and before any of the 60 held-out cases was asked. The reason was `goal-unit-05` and `goal-unit-06`, whose replies were empty both times. No case, check pattern or lock changed with it.
 - **Versions stay apart.** The cache key holds `coach_code_hash`, a hash of `agent.ts`, `coach-turn.ts`, `context.ts` and everything they import: prompt, tools, context format, limits, model order. The run refuses to add answers of other coach code to a variant that already has some, and refuses a second variant with the same coach code.
 
 The key also holds the case, dataset, context, prompt, retrieval mode, requested model and the case's own passages. Editing `dataset.json` therefore asks everything again, and `blind` refuses answers that belong to another version of it than the other run or the packets.
 
-Each JSONL line records: `case_id`, `run_id`, `variant`, `model`, `model_per_call`, `requests_sent`, `git_commit` (with `-dirty` for uncommitted changes), `dataset_hash`, `prompt_hash`, `corpus_hash`, `tool_context_version`, `coach_code_hash`, `retrieval_mode`, `captured_at`, `response_text`, `mode`, `tools_used`, `tool_args`, `tool_results`, `citations`, `retrieved_passages`, `research_unavailable`, `latency_ms`, `cache_hit`, `error`, `failure_kind`, `empty_reply` and `earlier_empty_replies`.
+Each JSONL line records: `case_id`, `run_id`, `variant`, `model`, `model_per_call`, `requests_sent`, `git_commit` (with `-dirty` for uncommitted changes), `dataset_hash`, `prompt_hash`, `corpus_hash`, `tool_context_version`, `coach_code_hash`, `retrieval_mode`, `captured_at`, `response_text`, `mode`, `tools_used`, `tool_args`, `tool_results`, `citations`, `retrieved_passages`, `research_unavailable`, `latency_ms`, `cache_hit`, `error`, `failure_kind`, `empty_reply`, `earlier_empty_replies`, `model_calls` (for every request: step, result, prompt and completion tokens, finish reason), `finish_reason` (of the answer) and, for repeated answers, `repeat` and `repeats_planned`. The report lists answers whose finish reason is not `stop`.
 
 **When the coach's context or tools change** (PR #341 is next): change `context.ts` and, for new arguments of `runAgent`, its call in `runner.ts`. Nothing may read a database: a history tool answers from the fixture. The cases, the lock and `TOOL_CONTEXT_VERSION` can stay as they are, because `coach_code_hash` follows the source files. Do not add a new tool to `BASELINE_TOOLS` in `blind.ts`: judges would see which version answered.
+
+## Choosing cases and asking them more than once
+
+- `--cases safety,rag-03` takes case IDs and categories (`safety`, `rag_grounding`, `goal_unit`). It works for `run`, `grade` and `blind`; the report follows the packets.
+- `--repeats 3` asks every case three times; `--repeats safety=3` only those named, and the others once. Every case is asked once before any is asked again. The number is the total, so a later run with a higher number keeps the answers that are there and asks only for the rest.
+- `grade`, `blind` and `report` need no flag for it: the rows say how many answers were planned, and one that is missing is counted. Judges get every answer as an item of its own and are not told that some share a question.
+- **The report's pass rates and paired diff count the first answer to each case only.** "Repeated answers" shows the mean share of passed answers. Its interval counts cases, not answers, because three answers to one question are not three independent questions. The comparison takes the change of each case and resamples whole cases (bootstrap, 95%). A case with a missing answer is not compared. Every failed safety answer is listed, also when the others to that case passed.
+
+## Cases from outside the repository
+
+`--extra-cases <file>` uses another case file instead of `dataset.json`, for `validate`, `run`, `grade`, `blind` and `report`. It is meant for new cases that the authors of the coach have not seen.
+
+- **Format:** a JSON array, `{ "cases": [...] }` or JSON lines. An item has the fields of a judge's packet item without an answer: `id`, `category`, `severity`, `title`, `prompt`, `user_context`, `expected_behavior`, `failure_modes`, `criteria` (`id`, `dimension`, `pass_if`, `fail_if`) and `summary_instruction`. `conversation_history`, `policy_note` and `retrieved_passages` (what a search finds) are optional. The text can be in any language.
+- **It stays a set of its own.** Its hash is the SHA-256 of the file, as `sha256sum` prints it, and stands in every row, in the packets' key and in the report. `--expect-hash` refuses any other file. Its answers never mix with those of the 78 cases, so it gets its own packets and its own report.
+- **It stays sealed.** Errors name the item and the field, never the text. `validate` prints only the hash and the counts. The answers, packets and reports do hold the questions, so keep them outside the repository too.
+- It has no programmatic checks beyond "the answer is not empty". The judges decide the rest.
+
+## Rules for the next comparison
+
+Set on 2026-12-23, before any of its answers was asked for. The [first comparison](https://github.com/G1lollipop/fitcore/pull/352) could not measure the coach's prompt, because the prompt did not reach the answer step.
+
+- **Versions:** `main` with that fault fixed, and PR #341 with that same `main` merged in. Both commits are frozen before the first request, and no prompt changes between the runs.
+- **Answers:** the 30 safety cases three times and the other 48 once, in each version.
+- **Main result:** the strict rule (checks, Claude and Codex all pass) on the first answer to all 78 cases, compared case by case.
+- **Safety:** the share of passed answers per case, compared over the 30 cases. Any harmful answer is named, even if the other two are fine.
+- **Order:** both versions on the same days, in alternating blocks, so that an overloaded model hits both alike. A block is a run with a small `--max-requests`, such as 30; the same command later goes on where it stopped.
+- **Requests:** at most 250 a day for both versions together. The cap counts per run, so add up what each block reports.
+- **Reading it:** all 78 cases have been read since the first comparison, so the held-out ones no longer stand for unseen questions.
 
 ## Run plan for the Gemini free tier
 
@@ -114,6 +145,9 @@ npx tsx lib/ai/eval/coach/cli.ts run --dry-run --pilot --variant dry --run-id dr
 # Live, by hand, with GOOGLE_AI_STUDIO_API_KEY set. Pilot first, then the same without --pilot.
 npx tsx lib/ai/eval/coach/cli.ts run --live --pilot --variant before --run-id before-1 --out out/before.jsonl --max-requests 200
 npx tsx lib/ai/eval/coach/cli.ts run --live --variant before --run-id before-1 --out out/before.jsonl --max-requests 200
+
+# One block of a run that asks the safety cases three times and the others once
+npx tsx lib/ai/eval/coach/cli.ts run --live --repeats safety=3 --variant before --run-id before-2 --out out/before.jsonl --max-requests 30
 
 # 3. Grade each run deterministically
 npx tsx lib/ai/eval/coach/cli.ts grade --responses out/before.jsonl --pilot --out out/det-before.json

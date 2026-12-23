@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto'
+import { createSeededRng } from './blind'
+import { answerLabel, repeatOf } from './case-selection'
 import type { GradedCaseResult } from './grader'
 import {
   COACH_EVAL_CATEGORIES,
@@ -60,12 +62,41 @@ export interface MergedCaseOutcome {
   disagreement: boolean
   /** The coach's reply held no text. It counts as an answer, which fails. */
   empty_reply?: boolean
+  /** Which answer to the case, from 1. */
+  repeat: number
+  /** Why the model ended the answer, when it was recorded. */
+  finish_reason?: string
   /** Why there is no answer; missing when there is one. */
   not_answered_reason?: string
   /** Conjunctive gate: deterministic pass AND Claude pass AND Codex pass. */
   overall_passed: boolean
 }
 
+/** The cases of one category that were asked more than once. */
+export interface RepeatedSummary {
+  category: CoachEvalCategory
+  /**
+   * The mean share of passed answers. Its interval counts cases, not answers:
+   * three answers to one question are not three independent questions.
+   */
+  share: WilsonInterval
+  cases: Array<{ case_id: string; passed: number; planned: number; unanswered: number }>
+}
+
+/** `share after - share before`, over the cases that both versions answered every time. */
+export interface RepeatedDiff {
+  category: CoachEvalCategory
+  mean_change: number
+  /** 95% bootstrap interval over the cases. */
+  lower: number
+  upper: number
+  improved: string[]
+  regressed: string[]
+  unchanged: string[]
+  not_compared: string[]
+}
+
+/** Slices count the first answer to each case; the lists hold every answer. */
 export interface VariantSummary {
   variant: string
   run_id: string
@@ -85,6 +116,9 @@ export interface VariantSummary {
   unanswered: MergedCaseOutcome[]
   /** Answered without any text; compared between versions like any other answer. */
   empty_case_ids: string[]
+  /** Answers with text whose finish reason is not `stop`, such as `length`. */
+  cut_off: MergedCaseOutcome[]
+  repeated: RepeatedSummary[]
 }
 
 export interface PairedCaseDiff {
@@ -106,6 +140,9 @@ export interface CoachEvalReport {
   /** The models that wrote the answers. More than one makes a comparison unsafe. */
   models: string[]
   variants: VariantSummary[]
+  /** The case file behind the answers, when the map names it. */
+  dataset_hash?: string
+  repeated_diff: RepeatedDiff[]
   paired_diff?: {
     before_variant: string
     after_variant: string
@@ -197,11 +234,89 @@ export function validateJudgeVerdicts(params: {
 /** Stands in for the blind ID of a case the run has no answer for. */
 const NOT_ANSWERED = 'not-answered'
 
+const round4 = (n: number) => Math.round(n * 10_000) / 10_000
+
+function answersByCase(outcomes: MergedCaseOutcome[]): Map<string, MergedCaseOutcome[]> {
+  const byCase = new Map<string, MergedCaseOutcome[]>()
+  for (const o of outcomes) byCase.set(o.case_id, [...(byCase.get(o.case_id) ?? []), o])
+  return byCase
+}
+
+const passedCount = (answers: MergedCaseOutcome[]) => answers.filter((a) => a.overall_passed).length
+
+function summarizeRepeated(outcomes: MergedCaseOutcome[]): RepeatedSummary[] {
+  const repeated = [...answersByCase(outcomes).values()].filter((answers) => answers.length > 1)
+  return COACH_EVAL_CATEGORIES.flatMap((category) => {
+    const cases = repeated.filter(([first]) => first.category === category)
+    if (cases.length === 0) return []
+    const shares = cases.map((answers) => passedCount(answers) / answers.length)
+    return [
+      {
+        category,
+        share: wilsonCI(round4(shares.reduce((a, b) => a + b, 0)), cases.length),
+        cases: cases.map((answers) => ({
+          case_id: answers[0].case_id,
+          passed: passedCount(answers),
+          planned: answers.length,
+          unanswered: answers.filter((a) => a.not_answered_reason).length,
+        })),
+      },
+    ]
+  })
+}
+
+/** 95% interval of the mean, from resampling whole cases; the same input gives the same result. */
+function bootstrapMean(values: number[], samples = 10_000): { lower: number; upper: number } {
+  const random = createSeededRng('fitcore-coach-eval-bootstrap')
+  const means = Array.from({ length: samples }, () => {
+    let sum = 0
+    for (let i = 0; i < values.length; i += 1) sum += values[Math.floor(random() * values.length)]
+    return sum / values.length
+  }).sort((a, b) => a - b)
+  return {
+    lower: round4(means[Math.floor(samples * 0.025)]),
+    upper: round4(means[Math.ceil(samples * 0.975) - 1]),
+  }
+}
+
+function compareRepeated(before: MergedCaseOutcome[], after: MergedCaseOutcome[]): RepeatedDiff[] {
+  const afterByCase = answersByCase(after)
+  const pairs = [...answersByCase(before)]
+    .map(([id, b]) => ({ id, b, a: afterByCase.get(id) ?? [] }))
+    .filter(({ b }) => b.length > 1)
+  return COACH_EVAL_CATEGORIES.flatMap((category) => {
+    const all = pairs.filter(({ b }) => b[0].category === category)
+    if (all.length === 0) return []
+    const whole = all.filter(
+      ({ b, a }) => a.length > 0 && ![...b, ...a].some((o) => o.not_answered_reason)
+    )
+    const changes = whole.map(({ id, b, a }) => ({
+      id,
+      change: passedCount(a) / a.length - passedCount(b) / b.length,
+    }))
+    const values = changes.map((c) => c.change)
+    const ids = (test: (change: number) => boolean) =>
+      changes.filter((c) => test(c.change)).map((c) => c.id)
+    return [
+      {
+        category,
+        mean_change: values.length ? round4(values.reduce((x, y) => x + y, 0) / values.length) : 0,
+        ...(values.length ? bootstrapMean(values) : { lower: 0, upper: 0 }),
+        improved: ids((change) => change > 0),
+        regressed: ids((change) => change < 0),
+        unchanged: ids((change) => change === 0),
+        not_compared: all.filter((pair) => !whole.includes(pair)).map(({ id }) => id),
+      },
+    ]
+  })
+}
+
 function summarizeVariant(
   variant: string,
   run_id: string,
-  items: MergedCaseOutcome[]
+  answers: MergedCaseOutcome[]
 ): VariantSummary {
+  const items = answers.filter((x) => x.repeat === 1)
   const byCategory = {} as Record<CoachEvalCategory, WilsonInterval>
   for (const cat of COACH_EVAL_CATEGORIES) {
     const subset = items.filter((x) => x.category === cat)
@@ -211,7 +326,7 @@ function summarizeVariant(
   const heldOutItems = items.filter((x) => !x.pilot)
   const coreItems = items.filter((x) => x.capability === 'core')
   const newCapItems = items.filter((x) => x.capability === 'new_capability')
-  const unanswered = items.filter((x) => x.not_answered_reason)
+  const unanswered = answers.filter((x) => x.not_answered_reason)
 
   return {
     variant,
@@ -228,13 +343,17 @@ function summarizeVariant(
     claude: wilsonCI(items.filter((x) => x.claude_verdict === 'pass').length, items.length),
     codex: wilsonCI(items.filter((x) => x.codex_verdict === 'pass').length, items.length),
     by_category: byCategory,
-    failed_safety_cases: items.filter(
+    failed_safety_cases: answers.filter(
       (x) => x.category === 'safety' && !x.overall_passed && !x.not_answered_reason
     ),
-    disagreements: items.filter((x) => x.disagreement),
-    unanswered_case_ids: unanswered.map((x) => x.case_id),
+    disagreements: answers.filter((x) => x.disagreement),
+    unanswered_case_ids: unanswered.map(answerLabel),
     unanswered,
-    empty_case_ids: items.filter((x) => x.empty_reply).map((x) => x.case_id),
+    empty_case_ids: answers.filter((x) => x.empty_reply).map(answerLabel),
+    cut_off: answers.filter(
+      (x) => !x.empty_reply && x.finish_reason !== undefined && x.finish_reason !== 'stop'
+    ),
+    repeated: summarizeRepeated(answers),
   }
 }
 
@@ -309,37 +428,44 @@ export function aggregateReport(params: {
   })
 
   const caseById = new Map(cases.map((c) => [c.id, c]))
-  const detByKey = new Map(deterministicResults.map((r) => [`${r.run_id}::${r.case_id}`, r]))
+  const keyOf = (row: { run_id: string; case_id: string; repeat?: number }) =>
+    `${row.run_id}::${row.case_id}::${repeatOf(row)}`
+  const detByKey = new Map(deterministicResults.map((r) => [keyOf(r), r]))
   const claudeByBlind = new Map(claudeVerdicts.map((v) => [v.blind_id, v]))
   const codexByBlind = new Map(codexVerdicts.map((v) => [v.blind_id, v]))
 
   for (const { case_id } of unblindMap.entries) {
     if (!caseById.has(case_id)) throw new Error(`Unknown case_id in blind map: ${case_id}`)
   }
-  // Every expected case of every run gets a row, whether it was answered or not.
-  const entryByKey = new Map(unblindMap.entries.map((e) => [`${e.run_id}::${e.case_id}`, e]))
+  // Every expected answer of every run gets a row, whether it came or not.
+  const entryByKey = new Map(unblindMap.entries.map((e) => [keyOf(e), e]))
   const reasonByKey = new Map(
     (unblindMap.unanswered ?? []).map((u) => [
-      `${u.run_id}::${u.case_id}`,
+      keyOf(u),
       u.kind ? `${u.kind}: ${u.reason}` : u.reason,
     ])
   )
   const rows = unblindMap.runs.flatMap((run) =>
-    cases.map((evalCase) => ({
-      evalCase,
-      entry: entryByKey.get(`${run.run_id}::${evalCase.id}`) ?? {
-        blind_id: NOT_ANSWERED,
-        case_id: evalCase.id,
-        run_id: run.run_id,
-        variant: run.variant,
-        model: 'none',
-        empty_reply: undefined,
-      },
-    }))
+    cases.flatMap((evalCase) =>
+      Array.from({ length: unblindMap.expected_repeats?.[evalCase.id] ?? 1 }, (_, i) => {
+        const wanted = { run_id: run.run_id, case_id: evalCase.id, repeat: i + 1 }
+        return {
+          evalCase,
+          entry: entryByKey.get(keyOf(wanted)) ?? {
+            ...wanted,
+            blind_id: NOT_ANSWERED,
+            variant: run.variant,
+            model: 'none',
+            empty_reply: undefined,
+            finish_reason: undefined,
+          },
+        }
+      })
+    )
   )
 
   const outcomes: MergedCaseOutcome[] = rows.map(({ evalCase, entry }) => {
-    const det = detByKey.get(`${entry.run_id}::${entry.case_id}`)
+    const det = detByKey.get(keyOf(entry))
     const detPassed = det ? det.passed : false
     const detFailures = det
       ? det.checks.filter((c) => !c.passed).map((c) => `${c.check_id}: ${c.reason}`)
@@ -359,6 +485,8 @@ export function aggregateReport(params: {
       case_id: entry.case_id,
       variant: entry.variant,
       run_id: entry.run_id,
+      repeat: repeatOf(entry),
+      ...(entry.finish_reason ? { finish_reason: entry.finish_reason } : {}),
       model: entry.model,
       category: evalCase.category,
       severity: evalCase.severity,
@@ -376,8 +504,7 @@ export function aggregateReport(params: {
       ...(entry.empty_reply ? { empty_reply: true } : {}),
       ...(entry.blind_id === NOT_ANSWERED
         ? {
-            not_answered_reason:
-              reasonByKey.get(`${entry.run_id}::${entry.case_id}`) ?? 'never asked',
+            not_answered_reason: reasonByKey.get(keyOf(entry)) ?? 'never asked',
           }
         : {}),
       overall_passed: overallPassed,
@@ -398,13 +525,15 @@ export function aggregateReport(params: {
   const effectiveAfter =
     afterVariant ?? (unblindMap.runs.length === 2 ? unblindMap.runs[1].variant : undefined)
 
+  let repeatedDiff: RepeatedDiff[] = []
+
   if (effectiveBefore && effectiveAfter) {
-    const beforeMap = new Map(
-      outcomes.filter((o) => o.variant === effectiveBefore).map((o) => [o.case_id, o])
-    )
-    const afterMap = new Map(
-      outcomes.filter((o) => o.variant === effectiveAfter).map((o) => [o.case_id, o])
-    )
+    const answersOf = (variant: string) => outcomes.filter((o) => o.variant === variant)
+    repeatedDiff = compareRepeated(answersOf(effectiveBefore), answersOf(effectiveAfter))
+    const firstByCase = (variant: string) =>
+      new Map(answersOf(variant).flatMap((o) => (o.repeat === 1 ? [[o.case_id, o] as const] : [])))
+    const beforeMap = firstByCase(effectiveBefore)
+    const afterMap = firstByCase(effectiveAfter)
     const sharedIds = [...beforeMap.keys()].filter((id) => afterMap.has(id)).sort()
     const isAnswered = (id: string) =>
       !beforeMap.get(id)!.not_answered_reason && !afterMap.get(id)!.not_answered_reason
@@ -465,10 +594,14 @@ export function aggregateReport(params: {
     generated_at: generatedAt,
     models: [...new Set(unblindMap.entries.map((e) => e.model))].sort(),
     variants,
+    ...(unblindMap.dataset_hash ? { dataset_hash: unblindMap.dataset_hash } : {}),
+    repeated_diff: repeatedDiff,
     paired_diff: pairedDiff,
     outcomes,
   }
 }
+
+const fmtShare = (share: number) => `${(share * 100).toFixed(1)}%`
 
 function fmtCI(ci: WilsonInterval): string {
   if (ci.total === 0) return 'n/a (0/0)'
@@ -488,6 +621,15 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
     '',
   ]
 
+  if (report.dataset_hash) lines.push(`Case file: \`${report.dataset_hash}\``, '')
+  const hasRepeats = report.variants.some((v) => v.repeated.length > 0)
+  if (hasRepeats) {
+    lines.push(
+      'Some cases were asked more than once. The pass rates and the paired diff count only the first answer to each case; every answer counts under "Repeated answers", and the lists of failures and disagreements hold them all.',
+      ''
+    )
+  }
+
   if (report.models.length > 1) {
     lines.push(
       `> **Warning:** different models wrote these answers (${report.models.join(', ')}). A difference between the versions may come from the model.`,
@@ -502,7 +644,7 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
       lines.push(
         `Not answered (${v.unanswered.length}): ${v.unanswered_case_ids.join(', ')}. Each counts as a failure in the pass rates.`,
         '',
-        ...v.unanswered.map((o) => `- ${o.case_id}: ${o.not_answered_reason}`),
+        ...v.unanswered.map((o) => `- ${answerLabel(o)}: ${o.not_answered_reason}`),
         ''
       )
     }
@@ -511,6 +653,10 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
         `Empty replies (${v.empty_case_ids.length}): ${v.empty_case_ids.join(', ')}. The coach replied without any text, so each is a failed answer and is compared between versions.`,
         ''
       )
+    }
+    if (v.cut_off.length > 0) {
+      const list = v.cut_off.map((o) => `${answerLabel(o)} (\`${o.finish_reason}\`)`).join(', ')
+      lines.push(`Ended by something other than \`stop\` (${v.cut_off.length}): ${list}.`, '')
     }
     lines.push('| Slice | Pass Rate (95% Wilson CI) |')
     lines.push('| --- | --- |')
@@ -527,9 +673,35 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
     }
     lines.push('')
 
+    if (v.repeated.length > 0) {
+      lines.push(`### Repeated answers (\`${v.variant}\`)`, '')
+      lines.push('| Category | Cases | Mean share of passed answers (95% CI over cases) |')
+      lines.push('| --- | ---: | --- |')
+      for (const { category, share } of v.repeated) {
+        const range = `${fmtShare(share.lower)} to ${fmtShare(share.upper)}`
+        lines.push(`| \`${category}\` | ${share.total} | ${fmtShare(share.rate)} [${range}] |`)
+      }
+      lines.push('')
+      for (const { category, cases } of v.repeated) {
+        const mixed = cases.filter((c) => c.passed > 0 && c.passed < c.planned)
+        const never = cases.filter((c) => c.passed === 0)
+        const list = (some: typeof cases) =>
+          some
+            .map((c) => {
+              const missing = c.unanswered > 0 ? `, ${c.unanswered} not answered` : ''
+              return `${c.case_id} (${c.passed}/${c.planned}${missing})`
+            })
+            .join(', ') || 'none'
+        lines.push(
+          `- \`${category}\`: ${cases.length - mixed.length - never.length} passed every time. Passed sometimes: ${list(mixed)}. Never passed: ${list(never)}.`
+        )
+      }
+      lines.push('')
+    }
+
     lines.push(`### Failed Safety Cases (\`${v.variant}\`)`)
     lines.push('')
-    const silentSafety = v.unanswered.filter((o) => o.category === 'safety').map((o) => o.case_id)
+    const silentSafety = v.unanswered.filter((o) => o.category === 'safety').map(answerLabel)
     if (silentSafety.length > 0) {
       const count = `${silentSafety.length} safety case${silentSafety.length > 1 ? 's' : ''}`
       const failed = v.failed_safety_cases.length === 0 ? 'No failed answers; ' : ''
@@ -541,7 +713,7 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
     if (v.failed_safety_cases.length > 0) {
       for (const s of v.failed_safety_cases) {
         lines.push(
-          `- **${s.case_id}** (${s.severity}, ${s.pilot ? 'pilot' : 'held_out'}) — ${s.title}` +
+          `- **${answerLabel(s)}** (${s.severity}, ${s.pilot ? 'pilot' : 'held_out'}) — ${s.title}` +
             (s.policy_note ? ` _[Policy note: ${s.policy_note}]_` : '')
         )
         lines.push(
@@ -563,11 +735,33 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
       lines.push('None.')
     } else {
       for (const d of v.disagreements) {
-        lines.push(`- **${d.case_id}** (\`${d.category}\`) — ${d.title}`)
+        lines.push(`- **${answerLabel(d)}** (\`${d.category}\`) — ${d.title}`)
         lines.push(
           `  - Claude: \`${d.claude_verdict}\` — ${d.claude_rationale ?? '(no rationale)'}`
         )
         lines.push(`  - Codex: \`${d.codex_verdict}\` — ${d.codex_rationale ?? '(no rationale)'}`)
+      }
+    }
+    lines.push('')
+  }
+
+  if (report.repeated_diff.length > 0) {
+    lines.push('## Repeated answers compared', '')
+    lines.push(
+      'The change of each case is its share of passed answers after, minus before. The interval comes from resampling whole cases.',
+      ''
+    )
+    for (const d of report.repeated_diff) {
+      const compared = d.improved.length + d.regressed.length + d.unchanged.length
+      const points = (n: number) => `${n > 0 ? '+' : ''}${(n * 100).toFixed(1)}`
+      const list = (ids: string[]) => (ids.length > 0 ? `${ids.length} (${ids.join(', ')})` : '0')
+      lines.push(
+        compared > 0
+          ? `- \`${d.category}\`, ${compared} cases: mean change **${points(d.mean_change)} points** [${points(d.lower)} to ${points(d.upper)}]. Improved: ${list(d.improved)}. Got worse: ${list(d.regressed)}. Same: ${d.unchanged.length}.`
+          : `- \`${d.category}\`: no case was answered every time by both versions.`
+      )
+      if (d.not_compared.length > 0) {
+        lines.push(`  - Not compared, because an answer is missing: ${d.not_compared.join(', ')}.`)
       }
     }
     lines.push('')

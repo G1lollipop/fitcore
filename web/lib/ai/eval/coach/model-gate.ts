@@ -11,7 +11,7 @@ export const MAX_REQUESTS_PER_CASE = 3
 
 /** Why a run ended before every case was asked. Nothing more may be sent after it. */
 export interface RunStop {
-  kind: 'quota' | 'request_cap' | 'repeated_failures'
+  kind: 'quota' | 'request_cap' | 'repeated_failures' | 'prompt_missing'
   message: string
   /** Which limit a quota error named. */
   quotaPeriod?: QuotaPeriod
@@ -48,6 +48,25 @@ export interface RequestOutcome {
   hasText: boolean
   finishReason: string | null
   toolCalls: string[]
+  /** As the provider counted them; null until it says. */
+  promptTokens: number | null
+  completionTokens: number | null
+}
+
+/**
+ * More characters than one token holds on average in any prompt of the coach:
+ * its English is near 4, and Chinese or numbers are below that. A request of
+ * `n` characters therefore costs at least `n / 5` tokens when all of it is read.
+ */
+const MAX_CHARS_PER_TOKEN = 5
+
+/** The fewest prompt tokens the provider can count when it reads every message. */
+export function minPromptTokens(messages: Params['messages']): number {
+  const chars = messages.reduce(
+    (sum, { content }) => sum + (typeof content === 'string' ? content.length : 0),
+    0
+  )
+  return Math.floor(chars / MAX_CHARS_PER_TOKEN)
 }
 
 /** The model's last reply arrived whole and held no text, so the app would go to its next model. */
@@ -66,6 +85,7 @@ export interface CaseTraffic {
   modelPerCall: string[]
   toolArgs: CapturedCoachResponse['tool_args']
   toolResults: CapturedCoachResponse['tool_results']
+  calls: RequestOutcome[]
   /** The last request of the case. */
   last: RequestOutcome | null
 }
@@ -75,6 +95,7 @@ const newTraffic = (): CaseTraffic => ({
   modelPerCall: [],
   toolArgs: [],
   toolResults: [],
+  calls: [],
   last: null,
 })
 
@@ -129,6 +150,9 @@ function readTools(messages: Params['messages'], traffic: CaseTraffic): void {
  * Stands between the coach and the model client, where every text request of the
  * app passes. It lets only the pinned model through, counts requests against the
  * cap, ends the run at the first quota error, and notes who really answered.
+ * With `checkPrompt` it also ends the run when the provider counted fewer prompt
+ * tokens than the messages must cost: then a part of them, such as the coach's
+ * own prompt, never reached the model, and no answer of the run would count.
  * The app's own time limits and fallback code stay in charge above it.
  */
 export function createModelGate(options: {
@@ -136,8 +160,9 @@ export function createModelGate(options: {
   pinnedModel: string
   maxRequests: number
   failoverReason: (error: unknown) => string | null
+  checkPrompt?: boolean
 }) {
-  const { send, pinnedModel, maxRequests, failoverReason } = options
+  const { send, pinnedModel, maxRequests, failoverReason, checkPrompt = false } = options
   let sent = 0
   let stop: RunStop | null = null
   let lastFailure: string | null = null
@@ -161,14 +186,42 @@ export function createModelGate(options: {
     })
   }
 
+  const noteUsage = (outcome: RequestOutcome, usage: OpenAI.CompletionUsage | null | undefined) => {
+    outcome.promptTokens = usage?.prompt_tokens ?? outcome.promptTokens
+    outcome.completionTokens = usage?.completion_tokens ?? outcome.completionTokens
+  }
+
+  /** Throws when a whole reply shows that the model did not read the whole request. */
+  const refuseMissingPrompt = (messages: Params['messages'], outcome: RequestOutcome) => {
+    if (!checkPrompt || outcome.result !== 'complete') return
+    const step = outcome.streamed ? 'answer' : 'plan'
+    const least = minPromptTokens(messages)
+    if (outcome.promptTokens === null) {
+      throw halt({
+        kind: 'prompt_missing',
+        message: `${pinnedModel} did not say how many prompt tokens the ${step} request had, so nobody can tell whether it read the coach's prompt`,
+      })
+    }
+    if (outcome.promptTokens < least) {
+      throw halt({
+        kind: 'prompt_missing',
+        message: `The ${step} request had ${outcome.promptTokens} prompt tokens, but its messages need at least ${least}: the model did not read all of them, such as the coach's prompt`,
+      })
+    }
+  }
+
   async function* watch(
     stream: AsyncIterable<Chunk>,
     current: CaseTraffic,
-    outcome: RequestOutcome
+    outcome: RequestOutcome,
+    messages: Params['messages']
   ) {
     let noted = false
     try {
       for await (const chunk of stream) {
+        noteUsage(outcome, chunk.usage)
+        // Holds only the token count asked for here; the app never sees such a chunk.
+        if (!chunk.choices?.length) continue
         if (!noted && chunk.model) {
           noted = true
           current.modelPerCall.push(bareName(chunk.model))
@@ -186,6 +239,7 @@ export function createModelGate(options: {
     } catch (error) {
       throw failed(error, outcome)
     }
+    refuseMissingPrompt(messages, outcome)
   }
 
   const create = async (params: Params, requestOptions?: OpenAI.RequestOptions) => {
@@ -210,7 +264,10 @@ export function createModelGate(options: {
       hasText: false,
       finishReason: null,
       toolCalls: [],
+      promptTokens: null,
+      completionTokens: null,
     }
+    current.calls.push(outcome)
     current.last = outcome
     // Nobody presses Stop in a run, so only a time limit of the app cancels a request.
     requestOptions?.signal?.addEventListener(
@@ -220,17 +277,27 @@ export function createModelGate(options: {
       },
       { once: true }
     )
+    // The only change to what the app sends: a stream is also asked for its token count.
+    const asked = params.stream
+      ? { ...params, stream_options: { ...params.stream_options, include_usage: true } }
+      : params
+    let completion: Completion
     try {
       // Never let the client retry on its own: each call here is one request.
-      const result = await send(params, { ...requestOptions, maxRetries: 0 })
-      if (params.stream) return watch(result as AsyncIterable<Chunk>, current, outcome)
-      const completion = result as Completion
-      if (outcome.result === 'pending') outcome.result = 'complete'
-      if (completion.model) current.modelPerCall.push(bareName(completion.model))
-      return completion
+      const result = await send(asked, { ...requestOptions, maxRetries: 0 })
+      if (params.stream) {
+        return watch(result as AsyncIterable<Chunk>, current, outcome, params.messages)
+      }
+      completion = result as Completion
     } catch (error) {
       throw failed(error, outcome)
     }
+    if (outcome.result === 'pending') outcome.result = 'complete'
+    if (completion.model) current.modelPerCall.push(bareName(completion.model))
+    outcome.finishReason = completion.choices[0]?.finish_reason ?? null
+    noteUsage(outcome, completion.usage)
+    refuseMissingPrompt(params.messages, outcome)
+    return completion
   }
 
   return {
