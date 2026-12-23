@@ -1,3 +1,4 @@
+import { RESEARCH_WAIT_MS } from "@/lib/ai/coach-limits"
 import type { Citation } from "@/lib/ai/types"
 
 const DEFAULT_RAG_SERVICE_URL = "http://127.0.0.1:8000"
@@ -38,13 +39,23 @@ export interface RagPassage {
 /**
  * Pure retrieval: vector recall + reranking only, no LLM call — for use by Agent tools.
  * Sends the search query and nothing else about the user. Passages with no text are left out.
+ * Fails after `RESEARCH_WAIT_MS`, or as soon as `signal` is aborted.
  */
-export async function chatWithRagRetrieve(payload: {
-  query: string
-  topK?: number   // selected by query_knowledge_base; omit to let the backend choose automatically
-}): Promise<RagPassage[]> {
+export async function chatWithRagRetrieve(
+  payload: {
+    query: string
+    topK?: number   // selected by query_knowledge_base; omit to let the backend choose automatically
+  },
+  { signal }: { signal?: AbortSignal } = {}
+): Promise<RagPassage[]> {
   const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), 30_000)
+  const cancel = () => controller.abort(signal?.reason)
+  if (signal?.aborted) cancel()
+  signal?.addEventListener("abort", cancel, { once: true })
+  const timeoutId = setTimeout(
+    () => controller.abort(new Error(`No answer from the RAG service within ${RESEARCH_WAIT_MS} ms`)),
+    RESEARCH_WAIT_MS
+  )
   try {
     const response = await fetch(`${getRagServiceUrl()}/v1/retrieve`, {
       method: "POST",
@@ -72,5 +83,26 @@ export async function chatWithRagRetrieve(payload: {
       .filter((passage) => passage.text)
   } finally {
     clearTimeout(timeoutId)
+    signal?.removeEventListener("abort", cancel)
+  }
+}
+
+/** Long enough for the request to reach the host, which starts the service whether or not we wait. */
+const WAKE_WAIT_MS = 5_000
+
+/**
+ * Wakes the RAG service, whose free host puts it to sleep when idle, so that it
+ * is ready by the time a question needs it. Asks the public health check, which
+ * calls no model, and sends no key. Never fails: a sleeping service does not
+ * answer in time, and that is expected.
+ */
+export async function wakeRagService(): Promise<void> {
+  try {
+    await fetch(`${getRagServiceUrl()}/v1/health`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(WAKE_WAIT_MS),
+    })
+  } catch {
+    // Still starting, or not reachable: the next search finds out.
   }
 }

@@ -16,6 +16,8 @@ interface ChatBodyProps {
   input: string
   setInput: (v: string) => void
   onSend: (text: string) => void
+  onStop: () => void
+  onRetry: (msg: Message) => void
   bottomRef: RefObject<HTMLDivElement | null>
 }
 
@@ -25,6 +27,8 @@ export function ChatBody({
   input,
   setInput,
   onSend,
+  onStop,
+  onRetry,
   bottomRef,
 }: ChatBodyProps) {
   const t = useT()
@@ -35,8 +39,12 @@ export function ChatBody({
     <>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth px-5 py-5">
         <div className="space-y-4">
-          {messages.map((msg) => (
-            <ChatMessage key={msg.id} msg={msg} />
+          {messages.map((msg, i) => (
+            <ChatMessage
+              key={msg.id}
+              msg={msg}
+              onRetry={!isTyping && i === messages.length - 1 ? onRetry : undefined}
+            />
           ))}
 
           {showWaiting && (
@@ -77,6 +85,7 @@ export function ChatBody({
         input={input}
         setInput={setInput}
         onSend={onSend}
+        onStop={onStop}
         isTyping={isTyping}
         placeholder={hasQuestion ? t.aiChat.followUpPlaceholder : t.aiChat.inputPlaceholder}
       />

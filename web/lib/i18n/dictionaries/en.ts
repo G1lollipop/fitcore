@@ -834,6 +834,15 @@ export const en = {
     streamError: 'Something went wrong. Please ask again.',
     busy: 'The coach is busy right now. Please ask again in a minute.',
     interrupted: 'The answer was cut off. Please ask again.',
+    timeout: 'The coach took too long to answer. Please ask again.',
+    stopped: 'You stopped this answer.',
+    /** What the coach is doing before the first word. */
+    step: {
+      planning: 'Reading your question…',
+      searching: 'Searching the research…',
+      writing: 'Writing the answer…',
+    },
+    researchUnavailable: 'The research could not be searched, so this answer has no sources.',
     citations: 'Sources',
     modeLabel: {
       knowledge: 'From research',
@@ -854,6 +863,7 @@ export const en = {
     inputPlaceholder: 'Ask a fitness question',
     followUpPlaceholder: 'Ask a follow-up',
     send: 'Send',
+    stop: 'Stop',
   },
 }
 

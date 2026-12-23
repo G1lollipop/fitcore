@@ -1,6 +1,7 @@
 // @vitest-environment node
-import { afterEach, expect, it, vi } from 'vitest'
-import { chatWithRagRetrieve } from '@/lib/ai/rag-client'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { RESEARCH_WAIT_MS } from '@/lib/ai/coach-limits'
+import { chatWithRagRetrieve, wakeRagService } from '@/lib/ai/rag-client'
 
 function ragAnswers(chunks: unknown[]) {
   const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ chunks })))
@@ -38,4 +39,51 @@ it('falls back to the snippet with an older RAG service', async () => {
 it('drops a passage with no text', async () => {
   ragAnswers([{ ...chunk, snippet: '', content: '' }])
   expect(await chatWithRagRetrieve({ query: 'q' })).toEqual([])
+})
+
+describe('a RAG service that does not answer', () => {
+  /** Answers never, and fails like `fetch` when it is aborted. */
+  const neverAnswers = () => {
+    const fetchMock = vi.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((_, reject) =>
+          init.signal!.addEventListener('abort', () => reject(init.signal!.reason))
+        )
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+  afterEach(() => vi.useRealTimers())
+
+  it('is given up on after the search limit', async () => {
+    vi.useFakeTimers()
+    neverAnswers()
+    const failed = vi.fn()
+    chatWithRagRetrieve({ query: 'q' }).catch(failed)
+    await vi.advanceTimersByTimeAsync(RESEARCH_WAIT_MS - 1)
+    expect(failed).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(failed).toHaveBeenCalledOnce()
+  })
+
+  it('is given up on as soon as the turn ends', async () => {
+    neverAnswers()
+    const turn = new AbortController()
+    const search = chatWithRagRetrieve({ query: 'q' }, { signal: turn.signal })
+    turn.abort(new Error('stopped'))
+    await expect(search).rejects.toThrow('stopped')
+  })
+
+  it('is woken through its health check, without the key and without failing', async () => {
+    vi.stubEnv('RAG_API_KEY', 'secret')
+    const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => {
+      throw new DOMException('timed out', 'TimeoutError')
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(wakeRagService()).resolves.toBeUndefined()
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(url).toMatch(/\/v1\/health$/)
+    expect(JSON.stringify(init)).not.toContain('secret')
+    vi.unstubAllEnvs()
+  })
 })

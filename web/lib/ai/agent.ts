@@ -5,10 +5,16 @@ import type {
   ChatCompletionToolMessageParam,
 } from "openai/resources/chat/completions"
 import { streamChatCompletion } from "@/lib/ai/chat-completion"
-import { AI_CHAT_MODELS, AI_USES_GOOGLE } from "@/lib/ai/model"
+import { AI_CHAT_MODELS, AI_USES_GOOGLE, cancellationError } from "@/lib/ai/model"
 import { createAgentPlan } from "@/lib/ai/plan-step"
-import { RESEARCH_MAX_CHARS } from "@/lib/ai/coach-limits"
-import type { Citation, AgentMode, UserContextPayload, CoachChatMessage } from "@/lib/ai/types"
+import {
+  COACH_ANSWER_ATTEMPT_MS,
+  COACH_FIRST_WORD_MS,
+  COACH_PLAN_ATTEMPT_MS,
+  COACH_PLAN_MS,
+  RESEARCH_MAX_CHARS,
+} from "@/lib/ai/coach-limits"
+import type { Citation, CoachStep, AgentMode, UserContextPayload, CoachChatMessage } from "@/lib/ai/types"
 import { chatWithRagRetrieve, type RagPassage } from "@/lib/ai/rag-client"
 
 const UNREADABLE = "could not be read right now (unknown, not zero and not empty)"
@@ -76,6 +82,8 @@ export interface AgentResult {
   citations: Citation[]
   mode: AgentMode
   toolsUsed: string[]
+  /** A search failed and the answer has no sources. */
+  researchUnavailable: boolean
   retrievalK?: number
   timings?: { planMs: number; toolsMs: number; generationMs: number }
   usage?: {
@@ -105,9 +113,6 @@ export const ANSWER_NOW_INSTRUCTION =
  * tools only sometimes works. So the request is honoured, once.
  */
 const MAX_ANSWER_TOOL_ROUNDS = 1
-
-/** An empty reply after this long is not retried: the user has waited enough. */
-const EMPTY_REPLY_RETRY_WINDOW_MS = 45_000
 
 /** Same passage of the same source: by id when the store gives one. */
 function sameCitation(a: Citation, b: Citation): boolean {
@@ -171,16 +176,26 @@ export async function runAgent(params: {
   userContext: UserContextPayload
   conversationHistory: CoachChatMessage[]
   onToken: (token: string) => void
-  /** Aborted when the user goes away; stops the model calls without trying another model. */
+  /** Told what starts now, so the user can see it while there is no text yet. */
+  onStep?: (step: CoachStep, state: { researchUnavailable: boolean }) => void
+  /** Aborted when the user goes away or the turn is out of time; stops the model calls without trying another model. */
   signal?: AbortSignal
+  /** When the first word is due (epoch ms). Every step before it shares this time. */
+  firstWordBy?: number
 }): Promise<AgentResult> {
-  const { message, userContext, conversationHistory, onToken, signal } = params
+  const { message, userContext, conversationHistory, onToken, onStep, signal } = params
+  const firstWordBy = params.firstWordBy ?? Date.now() + COACH_FIRST_WORD_MS
 
   const planStart = Date.now()
+  onStep?.("planning", { researchUnavailable: false })
   const { messages, planChoice, parsed } = await createAgentPlan({
     message,
     conversationHistory,
     signal,
+    limits: {
+      attemptTimeoutMs: COACH_PLAN_ATTEMPT_MS,
+      totalTimeoutMs: Math.min(COACH_PLAN_MS, firstWordBy - planStart),
+    },
   })
   const planMs = Date.now() - planStart
 
@@ -189,6 +204,9 @@ export async function runAgent(params: {
   const retrievalK = parsed.retrievalK
   let toolsMs = 0
   let researchChars = 0
+  /** A search failed in this turn: do not make the user wait for another. */
+  let searchFailed = false
+  const researchUnavailable = () => searchFailed && citations.length === 0
   /** Passages already given to the model, with the number each was given under. */
   const given = new Map<string, number>()
 
@@ -246,8 +264,10 @@ export async function runAgent(params: {
             "The search did not run because it had no query. Search again with a short query about the topic, without the user's personal details, or answer from general fitness knowledge, say that you did not check the research, and do not cite a source."
         } else if (toolName === "query_knowledge_base") {
           try {
+            if (searchFailed) throw new Error("skipped, an earlier search in this turn failed")
+            onStep?.("searching", { researchUnavailable: false })
             const k = typeof args.k === "number" ? args.k : retrievalK
-            const passages = await chatWithRagRetrieve({ query, topK: k })
+            const passages = await chatWithRagRetrieve({ query, topK: k }, { signal })
             const shown = formatPassages(passages)
             if (passages.length === 0) {
               content = "No relevant content found in the knowledge base for this question. Say so, and do not cite a source for it."
@@ -257,6 +277,8 @@ export async function runAgent(params: {
               content = `Relevant content from the knowledge base for "${query}" (${shown.length} item(s)):\n\n${shown.join("\n\n")}`
             }
           } catch (err) {
+            if (signal?.aborted) throw cancellationError(signal)
+            searchFailed = true
             content =
               "The knowledge base could not be searched right now. Answer from general fitness knowledge, say that you could not check the research, and do not cite a source for it."
             console.error("[Agent] query_knowledge_base failed:", err)
@@ -301,7 +323,12 @@ export async function runAgent(params: {
     let answeredBy: string | undefined
     const toolCalls: ToolCall[] = []
     fullAnswer = ""
-    for await (const chunk of streamChatCompletion(models, generationParams, { signal })) {
+    onStep?.("writing", { researchUnavailable: researchUnavailable() })
+    const limits = {
+      attemptTimeoutMs: COACH_ANSWER_ATTEMPT_MS,
+      totalTimeoutMs: firstWordBy - Date.now(),
+    }
+    for await (const chunk of streamChatCompletion(models, generationParams, { ...limits, signal })) {
       answeredBy ??= chunk.model
       const delta = chunk.choices[0]?.delta
       for (const call of delta?.tool_calls ?? []) addToolCallDelta(toolCalls, call, `answer-${toolRounds}`)
@@ -328,7 +355,6 @@ export async function runAgent(params: {
       continue
     }
 
-    if (Date.now() - genStart > EMPTY_REPLY_RETRY_WINDOW_MS) break
     models = modelsAfter(models, answeredBy)
     if (models.length > 0) {
       console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; trying ${models[0]}`)
@@ -353,6 +379,7 @@ export async function runAgent(params: {
     citations,
     mode,
     toolsUsed,
+    researchUnavailable: researchUnavailable(),
     retrievalK,
     timings: { planMs, toolsMs, generationMs },
     usage: {

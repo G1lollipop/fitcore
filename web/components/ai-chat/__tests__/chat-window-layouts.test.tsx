@@ -24,6 +24,8 @@ const baseProps = (): ComponentProps<typeof ChatWindow> => ({
   onSwitchConversation: vi.fn(),
   onStartNewChat: vi.fn(),
   onClearHistory: vi.fn(),
+  onStop: vi.fn(),
+  onRetry: vi.fn(),
   onSend: vi.fn(),
 })
 

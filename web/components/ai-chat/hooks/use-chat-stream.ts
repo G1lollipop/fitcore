@@ -1,7 +1,7 @@
 'use client'
 
-import { useCallback, useState } from 'react'
-import { COACH_MESSAGE_MAX_LENGTH } from '@/lib/ai/coach-limits'
+import { useCallback, useRef, useState } from 'react'
+import { COACH_MESSAGE_MAX_LENGTH, COACH_SILENCE_MS } from '@/lib/ai/coach-limits'
 import type { AgentSSEEvent } from '@/lib/ai/types'
 import { useLanguage } from '@/lib/i18n/provider'
 import type { Dictionary } from '@/lib/i18n'
@@ -17,10 +17,22 @@ interface UseChatStreamArgs {
 export interface UseChatStreamResult {
   isTyping: boolean
   sendMessage: (text: string) => Promise<void>
+  /** Ends the answer being written; what already arrived stays. */
+  stop: () => void
+  /** Asks the question of a failed or stopped answer again, in its place. */
+  retry: (failed: Message) => Promise<void>
 }
 
 /** The server answered with an HTTP error; its message is already localized. */
-class RequestFailedError extends Error {}
+class RequestFailedError extends Error {
+  constructor(
+    message: string,
+    /** Whether asking the same again can help. */
+    readonly canRetry: boolean
+  ) {
+    super(message)
+  }
+}
 
 /**
  * One SSE block = `data: {json}\n\n`. Returns the parsed event, or `null`
@@ -41,11 +53,12 @@ function parseSSEBlock(block: string): AgentSSEEvent | null {
 /**
  * Apply one SSE event to the message list. Token events append to the
  * current streaming bubble; done events finalise it; error events replace
- * the content and stop streaming.
+ * the content and stop streaming, and `question` can then be asked again.
  */
 function applyEvent(
   event: AgentSSEEvent,
   aiMsgId: string,
+  question: string,
   setMessages: React.Dispatch<React.SetStateAction<Message[]>>,
   t: Dictionary,
   onAssistantDone?: () => void
@@ -59,6 +72,12 @@ function applyEvent(
     return
   }
 
+  if (event.type === 'status') {
+    const { step, researchUnavailable } = event
+    setMessages((prev) => prev.map((m) => (m.id === aiMsgId ? { ...m, step, researchUnavailable } : m)))
+    return
+  }
+
   if (event.type === 'done') {
     setMessages((prev) =>
       prev.map((m) =>
@@ -69,6 +88,7 @@ function applyEvent(
               mode: event.mode,
               citations: event.citations ?? [],
               toolsUsed: event.toolsUsed ?? [],
+              researchUnavailable: event.researchUnavailable,
               serverMessageId: event.meta?.assistantMessageId,
             }
           : m
@@ -82,43 +102,49 @@ function applyEvent(
     const text =
       event.code === 'ai_unavailable'
         ? t.aiChat.busy
-        : event.code === 'demo_limit'
-          ? t.errors.DEMO_LIMIT_REACHED
-          : event.code === 'demo_daily_limit'
-            ? t.errors.DEMO_DAILY_LIMIT
-            : // Never the event's own text, which could be a technical error.
-              t.aiChat.streamError
+        : event.code === 'timeout'
+          ? t.aiChat.timeout
+          : event.code === 'demo_limit'
+            ? t.errors.DEMO_LIMIT_REACHED
+            : event.code === 'demo_daily_limit'
+              ? t.errors.DEMO_DAILY_LIMIT
+              : // Never the event's own text, which could be a technical error.
+                t.aiChat.streamError
+    // The demo's allowance is used up: asking again would be refused too.
+    const retry =
+      event.code === 'demo_limit' || event.code === 'demo_daily_limit' ? undefined : question
     setMessages((prev) =>
       prev.map((m) => {
         if (m.id !== aiMsgId) return m
         // Text already shown stays: an error after the answer started means it
         // was cut off, not that the visible part is wrong.
         const content = m.content.trim() ? `${m.content}\n\n${t.aiChat.interrupted}` : text
-        return { ...m, content, isStreaming: false }
+        return { ...m, content, retry, isStreaming: false }
       })
     )
   }
 }
 
 /**
- * The stream closed without a `done` or `error` event (server crash, proxy
- * timeout, dropped connection). Stop the cursor and say the answer was cut
- * off, keeping any text that did arrive — otherwise the bubble blinks forever,
- * blank or half-written, with nothing telling the user to ask again.
+ * The answer ended without a `done` or `error` event: stopped by the user, or
+ * lost (server crash, proxy timeout, dropped or silent connection). Stop the
+ * cursor and say `reason`, keeping any text that did arrive. Otherwise the
+ * bubble blinks forever, blank or half-written, with nothing telling the user
+ * to ask again.
  */
-function finishInterrupted(
+function finishEarly(
   aiMsgId: string,
-  setMessages: React.Dispatch<React.SetStateAction<Message[]>>,
-  t: Dictionary
+  question: string,
+  reason: string,
+  setMessages: React.Dispatch<React.SetStateAction<Message[]>>
 ) {
   setMessages((prev) =>
     prev.map((m) =>
       m.id === aiMsgId && m.isStreaming
         ? {
             ...m,
-            content: m.content.trim()
-              ? `${m.content}\n\n${t.aiChat.interrupted}`
-              : t.aiChat.interrupted,
+            content: m.content.trim() ? `${m.content}\n\n${reason}` : reason,
+            retry: question,
             isStreaming: false,
           }
         : m
@@ -142,6 +168,14 @@ export function useChatStream({
 }: UseChatStreamArgs): UseChatStreamResult {
   const { t } = useLanguage()
   const [isTyping, setIsTyping] = useState(false)
+  /** The request being answered; aborting it also ends the work on the server. */
+  const request = useRef<AbortController | null>(null)
+  const stopped = useRef(false)
+
+  const stop = useCallback(() => {
+    stopped.current = true
+    request.current?.abort()
+  }, [])
 
   const sendMessage = useCallback(
     async (text: string) => {
@@ -157,6 +191,18 @@ export function useChatStream({
       }
       setMessages((prev) => [...prev, userMsg])
       setIsTyping(true)
+
+      const controller = new AbortController()
+      request.current = controller
+      stopped.current = false
+      // The server reports every step and keeps its own time limit, so a long
+      // silence means that the connection is gone.
+      let silence: ReturnType<typeof setTimeout> | undefined
+      const heard = () => {
+        clearTimeout(silence)
+        silence = setTimeout(() => controller.abort(), COACH_SILENCE_MS)
+      }
+      heard()
 
       // 2. Insert an empty streaming assistant bubble so the user sees
       //    immediate feedback while we wait for the first token.
@@ -180,6 +226,7 @@ export function useChatStream({
             message: trimmed,
             conversationId: conversationId || undefined,
           }),
+          signal: controller.signal,
         })
 
         if (!response.ok || !response.body) {
@@ -188,7 +235,8 @@ export function useChatStream({
               ? t.errors.UNAUTHORIZED
               : response.status === 400 && trimmed.length > COACH_MESSAGE_MAX_LENGTH
                 ? t.coachSafety.tooLong(trimmed.length, COACH_MESSAGE_MAX_LENGTH)
-                : t.aiChat.streamError
+                : t.aiChat.streamError,
+            response.status !== 401 && response.status !== 400
           )
         }
 
@@ -200,12 +248,13 @@ export function useChatStream({
         const handle = (event: AgentSSEEvent | null) => {
           if (!event) return
           if (event.type === 'done' || event.type === 'error') finished = true
-          applyEvent(event, aiMsgId, setMessages, t, onAssistantDone)
+          applyEvent(event, aiMsgId, trimmed, setMessages, t, onAssistantDone)
         }
 
         while (true) {
           const { done, value } = await reader.read()
           if (done) break
+          heard()
 
           buffer += decoder.decode(value, { stream: true })
           const blocks = buffer.split('\n\n')
@@ -219,27 +268,54 @@ export function useChatStream({
         // final `done`/`error` event on chunk boundaries) so we never drop it.
         const tail = buffer.trim()
         if (tail) handle(parseSSEBlock(tail))
-        if (!finished) finishInterrupted(aiMsgId, setMessages, t)
+        if (!finished) finishEarly(aiMsgId, trimmed, t.aiChat.interrupted, setMessages)
       } catch (error) {
         if (error instanceof RequestFailedError) {
           setMessages((prev) =>
             prev.map((m) =>
-              m.id === aiMsgId ? { ...m, content: error.message, isStreaming: false } : m
+              m.id === aiMsgId
+                ? {
+                    ...m,
+                    content: error.message,
+                    retry: error.canRetry ? trimmed : undefined,
+                    isStreaming: false,
+                  }
+                : m
             )
           )
         } else {
           // The connection failed (offline, dropped mid-answer): keep what
           // arrived and say it was cut off, rather than showing the browser's
           // raw "network error" in place of the answer.
-          finishInterrupted(aiMsgId, setMessages, t)
+          const reason = stopped.current
+            ? t.aiChat.stopped
+            : controller.signal.aborted
+              ? t.aiChat.timeout
+              : t.aiChat.interrupted
+          finishEarly(aiMsgId, trimmed, reason, setMessages)
         }
-        console.error('[useChatStream] error:', error)
+        if (!stopped.current) console.error('[useChatStream] error:', error)
       } finally {
+        clearTimeout(silence)
+        request.current = null
         setIsTyping(false)
       }
     },
     [conversationId, isTyping, setMessages, onAssistantDone, t]
   )
 
-  return { isTyping, sendMessage }
+  const retry = useCallback(
+    async (failed: Message) => {
+      if (!failed.retry || isTyping) return
+      setMessages((prev) => {
+        const at = prev.findIndex((m) => m.id === failed.id)
+        // The question stands right above its answer; both are shown anew.
+        return at < 1 ? prev : [...prev.slice(0, at - 1), ...prev.slice(at + 1)]
+      })
+      await sendMessage(failed.retry)
+    },
+    [isTyping, sendMessage, setMessages]
+  )
+
+  return { isTyping, sendMessage, stop, retry }
 }
