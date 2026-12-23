@@ -2,7 +2,7 @@
 'use client'
 
 import { Minus, Plus, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
 import { useGymUnit } from '@/components/units/units-context'
@@ -69,7 +69,12 @@ function Stepper({
 
   return (
     <div className="flex items-center justify-between">
-      <button type="button" onClick={() => shift(-step)} aria-label={`${label}: ${step} less`} className={button}>
+      <button
+        type="button"
+        onClick={() => shift(-step)}
+        aria-label={`${label}: ${step} less`}
+        className={button}
+      >
         <Minus size={20} strokeWidth={3} aria-hidden />
       </button>
       <label className="flex min-w-0 cursor-text items-baseline justify-center gap-1">
@@ -91,12 +96,25 @@ function Stepper({
             // `!`: a phone's 16px minimum for fields is a rule of its own.
             value.length > 4 || !value
               ? 'text-[2.6rem]! max-[359px]:text-[2rem]!'
-              : 'text-[3.9rem]! max-[359px]:text-[2.9rem]!'
+              : // Four characters and the unit do not fit a narrow phone at full size.
+                cn(
+                  'text-[3.9rem]! max-[359px]:text-[2.9rem]!',
+                  value.length > 3 && 'max-[389px]:text-[3.2rem]! max-[359px]:text-[2.5rem]!'
+                )
           )}
         />
-        {value && <span className="text-lg font-semibold text-muted-foreground">{unit}</span>}
+        {value && (
+          <span className="text-lg font-semibold text-muted-foreground max-[389px]:text-base">
+            {unit}
+          </span>
+        )}
       </label>
-      <button type="button" onClick={() => shift(step)} aria-label={`${label}: ${step} more`} className={button}>
+      <button
+        type="button"
+        onClick={() => shift(step)}
+        aria-label={`${label}: ${step} more`}
+        className={button}
+      >
         <Plus size={20} strokeWidth={3} aria-hidden />
       </button>
     </div>
@@ -146,13 +164,13 @@ function SetForm({
         if (e.target instanceof HTMLInputElement) setOwn(values)
       }}
       data-set-number={setNumber}
-      className="mt-3 rounded-2xl border-[1.5px] border-input bg-card p-4"
+      className="on-panel mt-3 rounded-[1.75rem] bg-panel p-4 low-window:mt-1 low-window:py-2"
     >
       <p className="text-sm text-muted-foreground">
         {setNumber > targetSets ? `Set ${setNumber}, extra` : `Set ${setNumber} of ${targetSets}`}
         {aim && `, aim for ${aim}`}
       </p>
-      <div className="mt-2 space-y-3">
+      <div className="mt-2 space-y-3 low-window:mt-0 low-window:space-y-1">
         <Stepper
           label={`Set ${setNumber} weight in ${gym}`}
           unit={gym}
@@ -175,7 +193,7 @@ function SetForm({
   )
 }
 
-/** The sets of one exercise: finished ones as ruled lines, then the one to log next. */
+/** The sets of one exercise: finished ones as lines, then the one to log next, on the panel. */
 export function SetLogger({
   formId,
   targetSets,
@@ -193,6 +211,14 @@ export function SetLogger({
   const t = useT()
   const gym = useGymUnit()
   const next = completedSets.length + 1
+  // Each logged set pushes the next one down, in a low window under the main button.
+  const logged = useRef(completedSets.length)
+  useEffect(() => {
+    if (completedSets.length > logged.current) {
+      document.getElementById(formId)?.scrollIntoView?.({ block: 'nearest' })
+    }
+    logged.current = completedSets.length
+  }, [completedSets.length, formId])
   // What was just lifted is the best guess for the next set, then what was
   // lifted last time, then the plan.
   const last = completedSets.at(-1)
@@ -215,9 +241,9 @@ export function SetLogger({
   return (
     <div>
       {completedSets.length > 0 && (
-        <ol className="border-b border-border">
+        <ol>
           {completedSets.map((set) => (
-            <li key={set.setNumber} className="flex min-h-11 items-center gap-3 border-t border-border">
+            <li key={set.setNumber} className="flex min-h-11 items-center gap-3">
               <span className="w-4 shrink-0 text-sm text-muted-foreground">{set.setNumber}</span>
               <span className="min-w-0 flex-1 text-base font-bold text-foreground">
                 {set.weightKg != null && `${liftedIn(set.weightKg, gym)}${gym}`}

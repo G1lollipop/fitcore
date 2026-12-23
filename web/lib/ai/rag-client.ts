@@ -2,6 +2,7 @@ import { RESEARCH_WAIT_MS } from "@/lib/ai/coach-limits"
 import { EMBEDDING_DIM, EMBEDDING_MODEL, loadResearchIndex, searchIndex } from "@/lib/ai/research-index"
 import { adaptiveK } from "@/lib/ai/retrieval-k"
 import type { Citation } from "@/lib/ai/types"
+import titles from "@/research-index/titles.json"
 
 const DEFAULT_RAG_SERVICE_URL = "http://127.0.0.1:8000"
 const EMBEDDING_URL = `https://generativelanguage.googleapis.com/v1beta/models/${EMBEDDING_MODEL}:embedContent`
@@ -41,6 +42,11 @@ export interface RagPassage {
   citation: Citation
 }
 
+/** The title of a work, from its publisher's record. Works are stored under file names. */
+function titleOf(source: string): string {
+  return (titles as Record<string, string>)[source] ?? source
+}
+
 /** Only the search query leaves the app, to Google's embedding model. */
 async function embedQuery(query: string, signal: AbortSignal): Promise<number[]> {
   const response = await fetch(EMBEDDING_URL, {
@@ -65,7 +71,7 @@ async function searchBuiltIn(query: string, topK: number, signal: AbortSignal): 
   const k = topK >= 1 && topK <= 20 ? topK : adaptiveK(query)
   return searchIndex(index, query, vector, k).map(({ id, source, text, score }) => ({
     id,
-    title: source,
+    title: titleOf(source),
     source,
     snippet: text.trim().split(/\s+/).join(" ").slice(0, SNIPPET_CHARS),
     content: text,

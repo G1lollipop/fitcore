@@ -652,6 +652,13 @@ export const en = {
       failed: 'Generation failed',
       tryLater: 'Please try again or rephrase',
       orManual: 'or create manually',
+      starts: 'Start from a goal',
+      /** Shown as they are, and written into the request as they are. */
+      startGoals: [
+        'Build muscle, 3 days a week',
+        'Get stronger, 4 days a week',
+        'Start easy at home, no equipment',
+      ],
     },
     editor: {
       title: 'Create plan',

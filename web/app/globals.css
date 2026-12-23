@@ -7,8 +7,15 @@
    enough, because tablets are wide but have no hover. */
 @custom-variant can-hover (@media (hover: hover) and (pointer: fine));
 
+/* Phones without the height for a list of goals above the log (up to 412x829). */
+@custom-variant low-phone (@media (max-width: 767px) and (max-height: 829px));
+
 /* Small phones (e.g. 375x667), where Today has to drop detail to stay one screen. */
 @custom-variant short-phone (@media (max-width: 767px) and (max-height: 700px));
+
+/* Low enough that a phone's keyboard is probably open: training mode keeps both fields
+   of the set in sight. */
+@custom-variant low-window (@media (max-height: 559px));
 
 /* A phone held sideways, or a very low window: the log bar has to be in the little that
    is in sight. */

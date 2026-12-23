@@ -367,6 +367,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
           retrying={retrying}
           // Also until it is known, so the prompt never shows and goes away again.
           quiet={isNew || (maybeNew && earlierLogs === 'loading')}
+          roomy={!!today && entryCount === 0}
           currentPlan={dashboardData?.currentPlan}
           todayWorkoutLogs={today?.workout_logs}
           userId={userId}

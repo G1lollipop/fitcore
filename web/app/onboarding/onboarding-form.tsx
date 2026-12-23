@@ -120,7 +120,7 @@ function ChoiceList<T extends string>({
   onChange: (value: T) => void
 }) {
   return (
-    <div role="group" aria-label={label} className="border-b border-border">
+    <div role="group" aria-label={label} className="space-y-1.5 short-phone:space-y-1">
       {options.map((option) => {
         const selected = value === option.value
         return (
@@ -129,7 +129,10 @@ function ChoiceList<T extends string>({
             type="button"
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
-            className="flex min-h-14 w-full items-center justify-between gap-3 border-t border-border py-2 short-phone:py-1.5 text-left transition-colors hover:bg-secondary/60"
+            className={cn(
+              "flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl px-4 py-2 text-left transition-colors short-phone:py-1",
+              selected ? "on-panel bg-panel" : "bg-secondary hover:bg-accent"
+            )}
           >
             <span>
               <span className={cn("block text-base", selected && "font-bold")}>{option.label}</span>
@@ -364,7 +367,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
             setIsLoadingSettings(true)
             setSettingsRead((n) => n + 1)
           }}
-          className="border-y border-border py-4"
+          className="py-4"
         />
         <Button type="button" variant="link" onClick={() => router.push("/")} className="self-start px-0">
           {t.resilience.backToToday}
@@ -539,7 +542,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                 }}
               />
             ) : suggested ? (
-              <>
+              <div className="on-panel space-y-4 rounded-[2rem] bg-panel p-5">
                 <p className="flex items-baseline gap-2">
                   <span className="font-display text-[3.9rem] leading-none font-bold">
                     {suggested.calories.toLocaleString("en-US")}
@@ -554,7 +557,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                     )}
                   </span>
                 </p>
-                <dl className="grid grid-cols-3 border-y border-border py-3">
+                <dl className="grid grid-cols-3 gap-2">
                   {(["protein", "carbs", "fat"] as const).map((key) => (
                     <div key={key}>
                       <dt className="text-sm text-muted-foreground">{text[key]}</dt>
@@ -567,7 +570,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
                     </div>
                   ))}
                 </dl>
-              </>
+              </div>
             ) : null}
             {warned && <BelowFloorNotice floor={calorieFloor(formData.gender)} />}
             {suggested && !typed && <TargetNotes targets={suggested} exercise />}

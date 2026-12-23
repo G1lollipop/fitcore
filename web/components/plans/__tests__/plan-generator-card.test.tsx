@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '@/lib/i18n/dictionaries/en'
 
 const { generate, toast } = vi.hoisted(() => ({ generate: vi.fn(), toast: vi.fn() }))
@@ -20,6 +20,15 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   generate.mockResolvedValue({ success: true, data: { id: 'p1', name: 'Strong', frequency_per_week: 3 } })
 })
+
+/** The clock of the card, so that a test decides how much later a tap comes. */
+let now: number
+const later = (ms: number) => (now += ms)
+beforeEach(() => {
+  now = Date.now()
+  vi.spyOn(Date, 'now').mockImplementation(() => now)
+})
+afterEach(() => vi.restoreAllMocks())
 
 async function ask() {
   const user = userEvent.setup({ delay: null })
@@ -51,6 +60,8 @@ describe('PlanGeneratorCard', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive', title })))
     await user.click(submit())
     await waitFor(() => expect(goal()).toHaveValue(''))
+    // The field opens again a moment after it is emptied.
+    await waitFor(() => expect(goal()).toBeEnabled())
     await user.type(goal(), 'get fast')
     await user.click(submit())
     await waitFor(() => expect(generate).toHaveBeenCalledTimes(3))
@@ -77,6 +88,82 @@ describe('PlanGeneratorCard', () => {
     expect(second.id).not.toBe(first.id)
     expect(second.replaces).toEqual([first.id])
     expect(third).toEqual({ goalText: 'get strong', id: first.id, replaces: [second.id] })
+  })
+
+  it('writes a goal that is tapped into the request, and asks the AI only on Generate', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<PlanGeneratorCard onGenerated={onGenerated} onManual={vi.fn()} />)
+    const [first, second] = text.startGoals
+    await user.click(screen.getByRole('button', { name: first }))
+    expect(goal()).toHaveValue(first)
+    await waitFor(() => expect(submit()).toHaveFocus())
+    await user.click(screen.getByRole('button', { name: second }))
+    expect(goal()).toHaveValue(second)
+    expect(generate).not.toHaveBeenCalled()
+    await user.type(goal(), ', dumbbells')
+    later(1000)
+    await user.click(submit())
+    expect(generate).toHaveBeenCalledWith(expect.objectContaining({ goalText: `${second}, dumbbells` }))
+  })
+
+  it('opens with the goal picked before it, ready to generate', () => {
+    render(<PlanGeneratorCard autoFocus initialGoal="Run far" onGenerated={onGenerated} onManual={vi.fn()} />)
+    expect(goal()).toHaveValue('Run far')
+    expect(submit()).toHaveFocus()
+    expect(generate).not.toHaveBeenCalled()
+  })
+
+  it('does not take the taps that follow picking a goal for Generate or for the manual editor', async () => {
+    const user = userEvent.setup({ delay: null })
+    const onManual = vi.fn()
+    render(<PlanGeneratorCard autoFocus initialGoal="Run far" onGenerated={onGenerated} onManual={onManual} />)
+    // Each tap of a burst counts from the one before.
+    for (const gap of [80, 300, 300]) {
+      later(gap)
+      await user.click(submit())
+      await user.click(screen.getByRole('button', { name: text.orManual }))
+    }
+    expect(generate).not.toHaveBeenCalled()
+    expect(onManual).not.toHaveBeenCalled()
+
+    later(600)
+    await user.click(submit())
+    expect(generate).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ goalText: 'Run far' }))
+  })
+
+  it('does not take a second tap on a goal in the card for Generate', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<PlanGeneratorCard onGenerated={onGenerated} onManual={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: text.startGoals[0] }))
+    later(200)
+    await user.click(submit())
+    await user.type(goal(), '{Enter}')
+    expect(generate).not.toHaveBeenCalled()
+  })
+
+  it('does not take a held Enter for a press, however long it is held', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<PlanGeneratorCard autoFocus initialGoal="Run far" onGenerated={onGenerated} onManual={vi.fn()} />)
+    later(5000)
+    // `false`: the browser does not turn the key into a click on the button.
+    expect(fireEvent.keyDown(submit(), { key: 'Enter', repeat: true })).toBe(false)
+    fireEvent.keyDown(goal(), { key: 'Enter', repeat: true })
+    expect(generate).not.toHaveBeenCalled()
+    await user.type(goal(), '{Enter}')
+    expect(generate).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers its goals only while they replace nothing the user wrote, and shows the chosen one', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<PlanGeneratorCard onGenerated={onGenerated} onManual={vi.fn()} />)
+    const start = (n: number) => screen.queryByRole('button', { name: text.startGoals[n] })
+    await user.click(start(0)!)
+    expect(start(0)).toHaveAttribute('aria-pressed', 'true')
+    expect(start(1)).toHaveAttribute('aria-pressed', 'false')
+    await user.type(goal(), ', bad knee')
+    expect(start(0)).not.toBeInTheDocument()
+    await user.clear(goal())
+    expect(start(0)).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('says how much too long a goal is instead of sending it', async () => {

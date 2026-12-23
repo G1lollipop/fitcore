@@ -16,7 +16,7 @@ interface ChatMessageProps {
   onRetry?: (msg: Message) => void
 }
 
-/** One turn's half: the question as a headline, or the answer set as plain text. */
+/** One turn's half: the question on the panel, or the answer set as plain text. */
 export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
   const t = useT()
 
@@ -25,8 +25,8 @@ export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
       <h3
         className={cn(
           // wrap-anywhere: an unbroken URL must not widen the page.
-          'font-display border-t border-border pt-5 font-bold whitespace-pre-line wrap-anywhere first:border-t-0 first:pt-0',
-          msg.content.length > 90 ? 'text-lg leading-snug' : 'text-2xl leading-[1.15] text-balance'
+          'font-display mt-8 rounded-3xl bg-panel px-4 py-3 font-bold whitespace-pre-line wrap-anywhere first:mt-0',
+          msg.content.length > 90 ? 'text-[17px] leading-snug' : 'text-xl leading-tight text-balance'
         )}
       >
         {msg.content}
