@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
+import { isComposing } from '@/lib/utils/composing'
 import { settle } from '@/lib/utils/settle'
 import { updatePlanStructure } from '@/app/actions/plans'
 import { getTodayDate, weekdayIndex } from '@/lib/utils/date'
@@ -308,7 +309,7 @@ export function PlanDetailSheet({
                 value={instruction}
                 onChange={(e) => setInstruction(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleAdjust()
+                  if (e.key === 'Enter' && !isComposing(e)) handleAdjust()
                 }}
                 disabled={busy}
                 placeholder={t.plans.detail.aiPlaceholder}
