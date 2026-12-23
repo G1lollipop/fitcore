@@ -97,6 +97,41 @@ export function mealTotal(
   return { calories, protein: Math.round(protein), carbs: Math.round(carbs), fat: Math.round(fat) }
 }
 
+/**
+ * The parts for a total that was typed by hand: each keeps its share, and with the same
+ * amounts they add up to it exactly. `null` when that cannot be, for example when nothing
+ * had any calories: then only the meal as a whole is known.
+ */
+export function fitParts(
+  parts: readonly MealPart[],
+  portions: readonly Portion[],
+  whole: Portion,
+  total: Nutrition
+): MealPart[] | null {
+  const amounts = parts.map((_, i) => whole * (portions[i] ?? 1))
+  const eaten = parts.map((_, i) => i).filter((i) => amounts[i]! > 0)
+  if (eaten.length === 0) return null
+  const fitted = parts.map((part) => ({ ...part }))
+  const largest = eaten.reduce((a, b) => (parts[b]!.calories > parts[a]!.calories ? b : a))
+  for (const field of NUTRITION_FIELDS) {
+    const before = eaten.reduce((sum, i) => sum + parts[i]![field] * amounts[i]!, 0)
+    const factor = before > 0 ? total[field] / before : 0
+    // What is left out keeps up with the rest, for when it is put back.
+    fitted.forEach((part, i) => {
+      if (amounts[i] === 0 && before > 0) part[field] = Math.round(part[field] * factor)
+    })
+    const shares = eaten.map((i) => Math.round(parts[i]![field] * amounts[i]! * factor))
+    const gap = total[field] - shares.reduce((sum, share) => sum + share, 0)
+    eaten.forEach((i, n) => {
+      const share = shares[n]! + (i === largest ? gap : 0)
+      fitted[i]![field] = share / amounts[i]!
+    })
+    if (fitted[largest]![field] < 0) return null
+  }
+  const sum = mealTotal(fitted, portions, whole)
+  return NUTRITION_FIELDS.every((field) => sum[field] === total[field]) ? fitted : null
+}
+
 /** Words that say how a food was made, where it is from or which meal it is, not which food. */
 const DESCRIBING_WORDS = new Set(
   (

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DietLogEditDialog } from './diet-log-edit-dialog';
 import { PhotoMealPage } from '@/components/dashboard/meal-page';
+import { ToastAction } from '@/components/ui/toast';
 import { useToast } from '@/hooks/use-toast';
 import { useT } from '@/lib/i18n/provider';
 import { tError } from '@/lib/i18n';
@@ -15,6 +16,8 @@ import { useMealPhoto, type NoteSource } from './meal-photo-context';
 import type { DietLogItem } from '@/app/actions/types';
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events';
 import { ActionError } from '@/lib/errors';
+import { pageIsFree } from '@/lib/utils/page-free';
+import { withoutNote } from '@/lib/utils/photo-note';
 import { isUnanswered, settle } from '@/lib/utils/settle';
 import type { MealPart } from '@/lib/metrics/meal-parts';
 
@@ -53,6 +56,8 @@ type Props = {
    * it is on screen; otherwise a message here confirms the save.
    */
   onSaved?: (log: DietLogItem, photo?: PhotoResult, inSight?: boolean) => boolean;
+  /** Opens the page of a meal that was saved without it. */
+  onOpen?: (id: string) => void;
   /** Today is on screen, and shows the photos on their way. */
   onToday?: boolean;
 };
@@ -75,6 +80,8 @@ const NOT_RETRYABLE: ReadonlySet<string> = new Set([
 
 /** A meal the user has to look at before it is stored. */
 type Review = {
+  /** False while it waits in today's list until the user has time for it. */
+  open: boolean;
   parsed: ParsedMealPhoto;
   /** The meal with what the user has changed so far. */
   log: DietLogItem;
@@ -131,9 +138,9 @@ async function compressImage(
  *   ├─ otherwise → the same page, but nothing is saved before its Save
  *   └─ failure → the row offers Retry, which reuses the photo (or, if it was read, only saves again)
  */
-export function MealPhotoUpload({ onSaved, onToday = true }: Props) {
+export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
   const t = useT();
-  const { registerOpener, setNoteInUse, setInProgress } = useMealPhoto();
+  const { registerOpener, setNoteInUse, setInProgress, barRef } = useMealPhoto();
   const { isOpen: coachOpen } = useCoach();
   // Each has a page; they come up one after the other (`useMealTurn`).
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -146,10 +153,48 @@ export function MealPhotoUpload({ onSaved, onToday = true }: Props) {
   const failedPhotos = useRef(new Set<Photo>());
   // An answer arrives seconds after the photo was sent; what the page shows may
   // have changed by then.
-  const page = useRef({ onSaved, inSight: true });
+  const page = useRef({ onSaved, onOpen, inSight: true });
   useEffect(() => {
-    page.current = { onSaved, inSight: onToday && !coachOpen };
-  }, [onSaved, onToday, coachOpen]);
+    page.current = { onSaved, onOpen, inSight: onToday && !coachOpen };
+  }, [onSaved, onOpen, onToday, coachOpen]);
+
+  /** Whether the page of this photo may open by itself now. */
+  const mayOpen = useCallback(
+    (photo: Photo) => {
+      const bar = barRef.current;
+      const text = bar?.value ?? '';
+      // Its own note stays in the log bar until the meal is saved.
+      const writing =
+        !!(withoutNote(text, photo.note) ?? text).trim() ||
+        (!!bar && document.activeElement === bar);
+      return page.current.inSight && pageIsFree(writing);
+    },
+    [barRef]
+  );
+
+  // Until it is saved, an unsure meal is only here. Browsers ask before they leave.
+  const unsaved = reviews.length > 0;
+  useEffect(() => {
+    if (!unsaved) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [unsaved]);
+
+  /** Says it in a message, with a way to the page: the user is busy with something else. */
+  const sayQuietly = useCallback(
+    (title: string, description: string, name: string, open?: () => void) =>
+      toast({
+        title,
+        description,
+        action: open && (
+          <ToastAction altText={t.logForm.photo.check.openAria(name)} onClick={open}>
+            {t.logForm.photo.check.open}
+          </ToastAction>
+        ),
+      }),
+    [toast, t]
+  );
 
   const changeReview = useCallback((id: string, change: Partial<Review>) => {
     setReviews((prev) =>
@@ -209,17 +254,19 @@ export function MealPhotoUpload({ onSaved, onToday = true }: Props) {
   /** The meal is stored: show it, and free the log bar of the note it was sent with. */
   const finish = useCallback(
     (log: DietLogItem, photo: Photo, result?: PhotoResult) => {
+      const free = mayOpen(photo);
       if (photo.note) photo.source?.onUsed();
       setNoteInUse(photo, null);
       setInProgress(photo, null);
-      const { onSaved, inSight } = page.current;
-      if (onSaved?.(log, result, inSight)) return;
-      toast({
-        title: t.logForm.photo.logged,
-        description: t.logForm.photo.loggedDesc(log.food_name, log.calories),
-      });
+      if (page.current.onSaved?.(log, result, free)) return;
+      sayQuietly(
+        t.logForm.photo.logged,
+        t.logForm.photo.loggedDesc(log.food_name, log.calories),
+        log.food_name,
+        result && page.current.onOpen && (() => page.current.onOpen?.(log.id))
+      );
     },
-    [setInProgress, setNoteInUse, toast, t]
+    [mayOpen, setInProgress, setNoteInUse, sayQuietly, t]
   );
 
   /** Save a confident result, then hand it over to be checked. */
@@ -326,8 +373,19 @@ export function MealPhotoUpload({ onSaved, onToday = true }: Props) {
         confidence_band: sure ? 'high' : 'low',
         elapsed_ms: elapsedLoggingMs(startedAt),
       });
-      setInProgress(sent, null);
+      const open = mayOpen(sent);
+      const { id, food_name: name } = parsed;
+      const check = () => {
+        setInProgress(sent, null);
+        changeReview(id, { open: true });
+      };
+      setInProgress(
+        sent,
+        open ? null : { previewUrl: sent.previewUrl, note: sent.note, unsure: { name, check } }
+      );
+      if (!open) sayQuietly(t.logForm.photo.notSaved, name, name, check);
       const review: Review = {
+        open,
         parsed,
         log: toDietLogItem(parsed, parsed.logged_at),
         photo: sent,
@@ -336,7 +394,7 @@ export function MealPhotoUpload({ onSaved, onToday = true }: Props) {
       };
       setReviews((prev) => [...prev, review]);
     },
-    [showReading, showFailure, saveParsed, setInProgress, t]
+    [showReading, showFailure, saveParsed, setInProgress, mayOpen, sayQuietly, changeReview, t]
   );
 
   const onFileSelected = useCallback(
@@ -409,7 +467,10 @@ export function MealPhotoUpload({ onSaved, onToday = true }: Props) {
       });
       changeReview(next.id, {
         saving: false,
-        error: `${t.logForm.photo.saveFailed}. ${tError(t, result.error)}`,
+        error:
+          result.error === ActionError.DB_INSERT_FAILED
+            ? tError(t, result.error)
+            : `${t.logForm.photo.saveFailed}. ${tError(t, result.error)}`,
         unanswered: review.unanswered || isUnanswered(result),
       });
       return;
@@ -454,7 +515,7 @@ export function MealPhotoUpload({ onSaved, onToday = true }: Props) {
         return (
           <PhotoMealPage
             key={parsed.id}
-            open
+            open={review.open}
             photo={{
               previewUrl: photo.previewUrl,
               caption: photo.note,

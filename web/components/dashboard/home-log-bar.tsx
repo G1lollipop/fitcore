@@ -36,8 +36,9 @@ interface HomeLogBarProps {
   /**
    * Receives the typed line and the entries it became. A page that shows them
    * replaces this bar's own one-line confirmation.
+   * `writing`: there are new words in the log bar by now.
    */
-  onSaved?: (text: string, items: QuickLogResult[]) => void
+  onSaved?: (text: string, items: QuickLogResult[], writing: boolean) => void
   /**
    * One-tap examples, for a day with nothing in it yet. The user's own frequent
    * foods take their place, and stay for the whole day.
@@ -85,12 +86,11 @@ export function HomeLogBar({
   const t = useT()
   const { applyQuickLogItems, applyDietLog } = useDashboardActions()
   const history = useHistoryActions()
-  const { openPicker, notesInUse } = useMealPhoto()
+  const { openPicker, notesInUse, barRef: inputRef } = useMealPhoto()
   const noteHintId = useId()
   const cameraHintId = useId()
   const nowMinutes = useNowMinutes()
   const { foods: frequent, loading: frequentLoading } = useFrequentFoods(userId)
-  const inputRef = useRef<HTMLTextAreaElement>(null)
   const speechBaseRef = useRef('')
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -144,6 +144,9 @@ export function HomeLogBar({
       current.text.trim() ? current : { text: failedText, failedId: requestId }
     )
   }, [])
+
+  /** Words that were typed while an entry was being read. */
+  const writing = useCallback(() => !!inputRef.current?.value.trim(), [inputRef])
 
   const submit = useCallback(
     (raw: string, retryRequestId?: string) => {
@@ -231,7 +234,7 @@ export function HomeLogBar({
           }
           const exact = dashboardPatched && historyPatched && stamp?.date === today
           runSafely('onLogged callback', () => onLogged?.(exact ? today : undefined))
-          if (onSaved && runSafely('result view', () => onSaved(trimmed, outcome.items))) return
+          if (onSaved && runSafely('result view', () => onSaved(trimmed, outcome.items, writing()))) return
           let feedbackText = t.logForm.quick.logged
           runSafely('summary formatting', () => {
             const summary = summarizeQuickLogItems(outcome.items, t)
@@ -243,7 +246,7 @@ export function HomeLogBar({
         }
       })()
     },
-    [userId, applyQuickLogItems, history, onLogged, onSaved, showFeedback, restoreInput, t]
+    [userId, applyQuickLogItems, history, onLogged, onSaved, writing, showFeedback, restoreInput, t]
   )
 
   // Safari and Firefox before `field-sizing`.
@@ -290,7 +293,9 @@ export function HomeLogBar({
   }
 
   // The note is what the user saw when tapping, not what is here once a photo is picked.
-  const openCamera = () =>
+  const openCamera = () => {
+    // Safari leaves the field focused, and the user has finished writing.
+    inputRef.current?.blur()
     openPicker({
       note: unsent,
       onUsed: () =>
@@ -305,6 +310,7 @@ export function HomeLogBar({
         return true
       },
     })
+  }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !isComposing(e)) {

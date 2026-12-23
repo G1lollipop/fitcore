@@ -31,9 +31,12 @@ import { useEarlierLogs } from '@/lib/queries/earlier-logs'
 import { useLogChanges } from '@/lib/queries/log-changes'
 import type { DashboardData, DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
+import { ToastAction } from '@/components/ui/toast'
+import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
 import { getTodayDate } from '@/lib/utils/date'
+import { pageIsFree } from '@/lib/utils/page-free'
 
 /**
  * AI chat is opened on demand — defer its bundle until after first paint.
@@ -98,6 +101,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
 
   const displayName = userName || t.greeting.defaultUserName
 
+  const { toast } = useToast()
   const { applyDietLog } = useDashboardActions()
   const { addPendingFood } = useHistoryActions()
 
@@ -107,8 +111,12 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
   const [lastLog, setLastLog] = useState<{ sentence: string; ids: string[] } | null>(null)
   // Meals with a page, for as long as the app is open: a tap on the entry opens it again.
   const [mealPages, setMealPages] = useState<MealResult[]>([])
-  const showMeal = (id: string, open: boolean) =>
-    setMealPages((prev) => prev.map((meal) => (meal.ids[0] === id ? { ...meal, open } : meal)))
+  const showMeal = useCallback(
+    (id: string, open: boolean) =>
+      setMealPages((prev) => prev.map((meal) => (meal.ids[0] === id ? { ...meal, open } : meal))),
+    []
+  )
+  const openMeal = useCallback((id: string) => showMeal(id, true), [showMeal])
   const [markedIds, setMarkedIds] = useState<ReadonlySet<string>>(new Set())
   const [editing, setEditing] = useState<DayEntry | null>(null)
   const [byHand, setByHand] = useState(false)
@@ -134,15 +142,30 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
   }, [])
 
   const handleQuickLogSaved = useCallback(
-    (sentence: string, items: QuickLogResult[]) => {
+    (sentence: string, items: QuickLogResult[], writing = false) => {
       const ids = items.map((item) => item.id)
       if (needsPage(items)) {
+        const open = pageIsFree(writing)
         setLastLog(null)
-        setMealPages((prev) => [...prev, { sentence, ids, open: true }])
+        setMealPages((prev) => [...prev, { sentence, ids, open }])
+        if (!open) {
+          toast({
+            title: t.logForm.photo.logged,
+            description: sentence,
+            action: (
+              <ToastAction
+                altText={t.logForm.photo.check.openAria(sentence)}
+                onClick={() => showMeal(ids[0]!, true)}
+              >
+                {t.logForm.photo.check.open}
+              </ToastAction>
+            ),
+          })
+        }
       } else setLastLog({ sentence, ids })
       mark(ids)
     },
-    [mark]
+    [mark, showMeal, toast, t]
   )
 
   const shownDate = dashboardData?.today ? dashboardData.date : null
@@ -252,7 +275,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
       overlay={
         <>
           <AIChatWidget userId={userId} />
-          <MealPhotoUpload userId={userId} onSaved={handlePhotoSaved} onToday={onToday} />
+          <MealPhotoUpload userId={userId} onSaved={handlePhotoSaved} onOpen={openMeal} onToday={onToday} />
         </>
       }
     >

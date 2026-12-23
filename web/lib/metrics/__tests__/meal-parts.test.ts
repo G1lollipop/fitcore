@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mealName, mealTotal, readMealParts, type MealPart, type Portion } from '../meal-parts'
+import { fitParts, mealName, mealTotal, readMealParts, type MealPart, type Portion } from '../meal-parts'
 
 const chicken: MealPart = { name: 'Chicken', calories: 285, protein: 43, carbs: 1, fat: 11 }
 const rice: MealPart = { name: 'Rice', calories: 235, protein: 5, carbs: 51, fat: 1 }
@@ -103,5 +103,34 @@ describe('correcting a meal by its parts', () => {
     ['Grilled salmon plate', [part('Grilled salmon', 300), part('Grilled tomatoes', 30)], 'Grilled tomatoes', 'Grilled salmon plate'],
   ])('still names "%s" rightly with a food left out', (original, foods, gone, name) => {
     expect(without(original, foods, gone)).toBe(name)
+  })
+})
+
+describe('a total typed by hand', () => {
+  const foods: MealPart[] = [
+    { name: 'Egg', calories: 90, protein: 7, carbs: 1, fat: 7 },
+    { name: 'Bacon', calories: 180, protein: 12, carbs: 0, fat: 14 },
+    { name: 'Toast', calories: 110, protein: 4, carbs: 20, fat: 1 },
+  ]
+  it.each<[string, Portion[], Portion]>([
+    ['all of it', [1, 1, 1], 1],
+    ['half', [1, 1, 1], 0.5],
+    ['a food left out and others changed', [0, 0.75, 2], 0.25],
+  ])('is shared out among the foods exactly: %s', (_, portions, whole) => {
+    for (const calories of [1, 37, 333, 900, 1201.5]) {
+      const total = { calories, protein: 31, carbs: 47, fat: 13 }
+      const fitted = fitParts(foods, portions, whole, total)
+      // Or not at all. Never something near it.
+      if (fitted) expect(mealTotal(fitted, portions, whole)).toEqual(total)
+      if (calories >= 37 && Number.isInteger(calories)) expect(fitted).not.toBeNull()
+    }
+  })
+  it('keeps the shares', () => {
+    const total = { calories: 760, protein: 23, carbs: 21, fat: 22 }
+    expect(fitParts(foods, [1, 1, 1], 1, total)!.map((part) => part.calories)).toEqual([180, 360, 220])
+  })
+  it('is only known as a whole when no food had any', () => {
+    const none = foods.map((food) => ({ ...food, calories: 0, protein: 0, carbs: 0, fat: 0 }))
+    expect(fitParts(none, [0, 0, 0], 1, foods[0]!)).toBeNull()
   })
 })
