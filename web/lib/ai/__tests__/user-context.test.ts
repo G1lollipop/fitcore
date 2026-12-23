@@ -35,6 +35,7 @@ vi.mock('@/lib/supabaseClient', () => ({
   },
 }))
 
+import { CONTEXT_WAIT_MS } from '@/lib/ai/coach-limits'
 import { readWorkouts } from '@/lib/ai/training-history'
 import { buildUserContext } from '@/lib/ai/user-context'
 
@@ -98,6 +99,29 @@ it('passes on the goal, units, custom targets, plan and local time, but no other
     plan: { name: 'PPL' },
   })
   expect(JSON.stringify(context)).not.toContain('secret')
+})
+
+it('reads exactly today and the six days before', async () => {
+  await buildUserContext('user-1')
+  const logs = db.calls.filter(({ table }) => table !== 'user_settings')
+  expect(logs).toHaveLength(2)
+  for (const { steps } of logs) {
+    expect(steps).toContainEqual(['gte', 'date', '2026-12-16'])
+    expect(steps).toContainEqual(['lte', 'date', '2026-12-22'])
+  }
+})
+
+it('puts one time limit on all three reads', async () => {
+  const limit = new AbortController().signal
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit)
+  await buildUserContext('user-1')
+  expect(timeout.mock.calls).toEqual([[CONTEXT_WAIT_MS]])
+  for (const { steps } of db.calls) expect(steps).toContainEqual(['abortSignal', limit])
+})
+
+it('does not take a plan without its days for a week of rest', async () => {
+  db.tables.user_settings.data = { workout_plans: { ...ownPlan, structure: null } }
+  expect((await buildUserContext('user-1')).plan).toEqual({ name: 'PPL', structure: null })
 })
 
 it('adds up each day from its own entries', async () => {

@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabaseClient'
 
+import { CONTEXT_WAIT_MS } from '@/lib/ai/coach-limits'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { CoachDay, UserContextPart, UserContextPayload } from '@/lib/ai/types'
 import type { Database } from '@/lib/database.types'
@@ -45,12 +46,15 @@ export async function buildUserContext(userId: string): Promise<UserContextPaylo
   const now = new Date()
   const today = toLocalDateStr(now)
   const since = addDays(today, -EARLIER_DAYS)
+  // A read that hangs becomes a failed one, so the turn can go on without it.
+  const limit = AbortSignal.timeout(CONTEXT_WAIT_MS)
 
   const [settingsResult, foodResult, workoutResult] = await Promise.all([
     supabase
       .from('user_settings')
       .select('*, workout_plans!current_plan_id(name, creator_id, structure)')
       .eq('user_id', userId)
+      .abortSignal(limit)
       .maybeSingle(),
     supabase
       .from('food_logs')
@@ -58,14 +62,16 @@ export async function buildUserContext(userId: string): Promise<UserContextPaylo
       .eq('user_id', userId)
       .gte('date', since)
       .lte('date', today)
-      .order('logged_at', { ascending: true }),
+      .order('logged_at', { ascending: true })
+      .abortSignal(limit),
     supabase
       .from('workout_logs')
       .select('id, date, workout_name, sets, duration_minutes, calories_burned, logged_at')
       .eq('user_id', userId)
       .gte('date', since)
       .lte('date', today)
-      .order('logged_at', { ascending: true }),
+      .order('logged_at', { ascending: true })
+      .abortSignal(limit),
   ])
 
   // A failed read must reach the coach as "could not read", not as "no meals".
@@ -113,7 +119,13 @@ export async function buildUserContext(userId: string): Promise<UserContextPaylo
       fat: settings?.target_fat ?? null,
       custom: hasCustomTargets(settings?.preferences),
     },
-    plan: plan && { name: plan.name, structure: normalizePlanStructure(plan.structure) },
+    plan: plan && {
+      name: plan.name,
+      // Without its days a plan would read as a week of rest.
+      structure: Array.isArray((plan.structure as { days?: unknown } | null)?.days)
+        ? normalizePlanStructure(plan.structure)
+        : null,
+    },
     today: dayOf(today, foods, workouts),
     earlierDays: Array.from({ length: EARLIER_DAYS }, (_, i) =>
       dayOf(addDays(today, -1 - i), foods, workouts)

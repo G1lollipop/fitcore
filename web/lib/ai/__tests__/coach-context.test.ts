@@ -6,7 +6,7 @@ import {
   matchExercises,
   quoted,
 } from '@/lib/ai/coach-context'
-import { HISTORY_MAX_WORKOUTS } from '@/lib/ai/coach-limits'
+import { HISTORY_MAX_WORKOUTS, TOOL_RESULT_MAX_CHARS } from '@/lib/ai/coach-limits'
 import type { UserContextPayload } from '@/lib/ai/types'
 import { calculateDailyTargets } from '@/lib/metrics/daily-targets'
 import { normalizePlanStructure } from '@/lib/plans/types'
@@ -175,6 +175,34 @@ describe('the answer of get_user_stats', () => {
     expect(stats).not.toContain('kg')
   })
 
+  it('tells a rest day, and a plan whose days are not known', () => {
+    const wednesday = userContext({ plan: plan(), now: { date: '2026-12-23', time: '09:00' } })
+    expect(formatUserStats(wednesday)).toContain('Planned for today (Wednesday): rest day')
+
+    const stats = formatUserStats(userContext({ plan: { name: 'PPL', structure: null } }))
+    expect(stats).toContain('Name: "PPL"\nIts days and exercises: could not be read')
+    expect(stats).not.toMatch(/rest|No active/)
+  })
+
+  it('leaves out calories nobody entered, and says that a running workout is not visible', () => {
+    const log = {
+      id: '1',
+      workout_name: 'Yoga',
+      sets: null,
+      duration_minutes: 0,
+      calories_burned: 0,
+      logged_at: `${TODAY}T18:00:00Z`,
+    }
+    const stats = formatUserStats(
+      userContext({
+        today: day(TODAY, { workouts: ['Yoga'] }),
+        logs: { dietLogs: [], workoutLogs: [log] },
+      })
+    )
+    expect(stats).toMatch(/Workouts today \(a workout still in progress[^\n]*\n- "Yoga"\n/)
+    expect(formatUserStats(userContext())).toContain('none logged (a workout still in progress')
+  })
+
   it('works out the average over days with food, without today, and counts the workouts', () => {
     const stats = formatUserStats(
       userContext({
@@ -205,6 +233,128 @@ describe('the answer of get_user_stats', () => {
     const stats = formatUserStats(userContext({ failed: [part] }))
     expect(stats).toMatch(unknown)
     expect(stats).toMatch(known)
+  })
+})
+
+describe('size limits', () => {
+  const times = <T>(n: number, make: (i: number) => T) =>
+    Array.from({ length: n }, (_, i) => make(i))
+  const LONG = 'x'.repeat(200)
+  const entry = (i: number) => ({
+    id: `${i}`,
+    food_name: `Food ${i}`,
+    calories: 1,
+    protein: 1,
+    carbs: 1,
+    fat: 1,
+    logged_at: `${TODAY}T18:00:00Z`,
+  })
+  const session = (i: number) => ({
+    id: `${i}`,
+    workout_name: `Workout ${i}`,
+    sets: 1,
+    duration_minutes: 5,
+    calories_burned: 1,
+    logged_at: `${TODAY}T18:00:00Z`,
+  })
+  const bigPlan = (n: number, name: (i: number) => string) => ({
+    name: 'Big',
+    structure: normalizePlanStructure({
+      days: times(7, () => ({
+        name: 'Day',
+        rest_day: false,
+        exercises: times(n, (i) => ({ name: name(i), sets: 3 })),
+      })),
+    }),
+  })
+
+  it('caps each list of get_user_stats and says how many are left out', () => {
+    const stats = formatUserStats(
+      userContext({
+        plan: bigPlan(15, (i) => `Lift ${i}`),
+        today: day(TODAY, { foods: 20, workouts: times(20, (i) => `Workout ${i}`) }),
+        earlierDays: [day('2026-12-21', { workouts: times(150, (i) => `Run ${i}`) })],
+        logs: { dietLogs: times(20, entry), workoutLogs: times(20, session) },
+      })
+    )
+    expect(stats).toContain('Food today (the last 12 of 20 entries):')
+    expect(stats.match(/"Food \d+"/g)).toHaveLength(12)
+    expect(stats).toContain('Workouts today (the last 12 of 20)')
+    expect(stats.match(/"Workout \d+"/g)).toHaveLength(12)
+    expect(stats.match(/"Run \d+"/g)).toHaveLength(5)
+    expect(stats).toContain('and 145 more workouts not shown')
+    expect(stats.match(/"Lift \d+"/g)).toHaveLength(12 * 7)
+    expect(stats.match(/and 3 more exercises not shown/g)).toHaveLength(7)
+  })
+
+  it('caps the exercises, sessions and sets of a history, and says so', () => {
+    const history = times(10, (i) =>
+      workout(
+        `2026-12-${20 - i}`,
+        `Workout ${i}`,
+        times(20, (n): [string, number, number] => [`Press ${n % 10}`, 50, 5])
+      )
+    )
+    history.push(
+      workout(
+        '2026-12-01',
+        'Long',
+        times(200, () => ['Row', 50, 5])
+      )
+    )
+    const some = formatTrainingHistory(history, 'press', userContext())
+    expect(some.match(/^"Press \d"/gm)).toHaveLength(4)
+    expect(some).toContain('6 more similar exercises not shown')
+    expect(some.match(/Latest 6 sessions:/g)).toHaveLength(4)
+    expect(some.match(/^- /gm)).toHaveLength(4 * 6)
+    const row = formatTrainingHistory(history, 'row', userContext())
+    expect(row).toContain(`50kg × ${times(12, () => 5).join(', ')}, and 188 more sets not shown`)
+  })
+
+  it('caps the overview and the names it offers', () => {
+    const history = times(10, (i) =>
+      workout(
+        `2026-12-${20 - i}`,
+        `Workout ${i}`,
+        times(20, (n) => [`Lift ${n}`, 50, 5])
+      )
+    )
+    const overview = formatTrainingHistory(history, '', userContext())
+    expect(overview.match(/^- "Lift/gm)).toHaveLength(12)
+    expect(overview).toContain('8 more exercises not shown')
+    expect(overview).toContain('[Latest workouts, 8 of 10]')
+    expect(overview.match(/"Workout \d"/g)).toHaveLength(8)
+    const none = formatTrainingHistory(history, 'deadlift', userContext())
+    expect(none.match(/"Lift \d+"/g)).toHaveLength(12)
+    expect(none).toContain('and 8 more exercises not shown')
+  })
+
+  it('never gives more than the limit, keeps today, and says that the rest was cut', () => {
+    const stats = formatUserStats(
+      userContext({
+        plan: bigPlan(500, () => LONG),
+        earlierDays: times(6, (i) =>
+          day(`2026-12-${21 - i}`, { workouts: times(150, () => LONG) })
+        ),
+        logs: {
+          dietLogs: times(20, (i) => ({ ...entry(i), food_name: LONG })),
+          workoutLogs: times(20, (i) => ({ ...session(i), workout_name: LONG })),
+        },
+      })
+    )
+    expect(stats.length).toBeLessThan(TOOL_RESULT_MAX_CHARS + 100)
+    expect(stats).toMatch(/\n- Tuesday "Day": "x/)
+    expect(stats).toMatch(/\n[^\n]*The rest was cut here and is not known to you\.$/)
+    // Whole lines only, so no quotation mark is left open.
+    expect(stats.match(/"/g)!.length % 2).toBe(0)
+  })
+
+  it('uses only the start of a long exercise name, and says so', () => {
+    const history = [workout('2026-12-20', 'Push', [['Bench Press', 70, 8]])]
+    const text = formatTrainingHistory(history, `${'word '.repeat(3000)}bench press`, userContext())
+    expect(text).toContain('Only the first 100 characters')
+    expect(text).toContain('No sets are recorded for "word')
+    expect(text.length).toBeLessThan(700)
   })
 })
 
@@ -241,6 +391,42 @@ describe('the answer of get_training_history', () => {
     const text = formatTrainingHistory(history, 'deadlift', userContext())
     expect(text).toContain('No sets are recorded for "deadlift".')
     expect(text).toContain('Exercises with sets: "Back Squat", "Bench Press"')
+  })
+
+  it('takes a weight typed again in pounds as the same weight', () => {
+    const ctx = userContext({ units: IMPERIAL })
+    const text = (...kilos: [number, number]) =>
+      formatTrainingHistory(
+        [
+          workout('2026-12-20', 'Push', [['Bench Press', kilos[1], 5]]),
+          workout('2026-12-13', 'Push', [['Bench Press', kilos[0], 8]]),
+        ],
+        'bench press',
+        ctx
+      )
+    // 60.1 kg is 60 kg typed in again as the 132.5 lb it reads.
+    expect(text(60, 60.1)).toContain('Best set: 132.5lb × 8 on Sun 2026-12-13')
+    expect(text(60.1, 60)).toContain('Best set: 132.5lb × 8 on Sun 2026-12-13')
+    expect(text(60, 62.5)).toContain('Best set: 138lb × 5 on Sun 2026-12-20')
+  })
+
+  it('does not count an attempt without a rep as the best set', () => {
+    const text = formatTrainingHistory(
+      [
+        workout('2026-12-20', 'Push', [
+          ['Bench Press', 100, 0],
+          ['Bench Press', 70, 8],
+        ]),
+      ],
+      'bench press',
+      userContext()
+    )
+    expect(text).toContain('Best set: 70kg × 8')
+  })
+
+  it('says when the user’s unit is not known', () => {
+    const text = formatTrainingHistory(history, '', userContext({ failed: ['settings', 'plan'] }))
+    expect(text).toContain('kg may not be theirs')
   })
 
   it('tells unknown, never trained and not all read apart', () => {

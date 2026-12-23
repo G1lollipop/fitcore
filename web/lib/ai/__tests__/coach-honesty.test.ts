@@ -6,7 +6,7 @@ vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completi
 vi.mock('@/lib/ai/rag-client', () => ({ chatWithRagRetrieve: mocks.rag }))
 
 import { runAgent } from '@/lib/ai/agent'
-import { HISTORY_WAIT_MS, RESEARCH_MAX_CHARS } from '@/lib/ai/coach-limits'
+import { HISTORY_WAIT_MS, MAX_TOOL_CALLS, RESEARCH_MAX_CHARS } from '@/lib/ai/coach-limits'
 import type { StoredWorkout } from '@/lib/ai/training-history'
 import type { UserContextPart } from '@/lib/ai/types'
 import { userContext, workout } from './coach-fixtures'
@@ -62,8 +62,8 @@ beforeEach(() => {
 })
 afterEach(() => vi.restoreAllMocks())
 
-const ask = (userContext = context(), readWorkouts = history) =>
-  runAgent({ message: 'Should I take creatine?', userContext, readWorkouts, conversationHistory: [], onToken: () => {} })
+const ask = (userContext = context(), readWorkouts = history, signal?: AbortSignal) =>
+  runAgent({ message: 'Should I take creatine?', userContext, readWorkouts, signal, conversationHistory: [], onToken: () => {} })
 const toolResults = () => answerPrompt.filter((m) => m.role === 'tool').map((m) => m.content)
 
 describe('research given to the model', () => {
@@ -206,6 +206,24 @@ describe('training history', () => {
     expect(result.mode).toBe('direct')
   })
 
+  it('is given up when the user stops, without another request to the model', async () => {
+    const stop = new AbortController()
+    // The read's own limit never comes, so only the stop can end it.
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(new AbortController().signal)
+    planTools = ['get_training_history']
+    let given: AbortSignal | undefined
+    history.mockImplementation((signal) => {
+      given = signal
+      queueMicrotask(() => stop.abort(new Error('stopped')))
+      return new Promise(() => {})
+    })
+    await expect(ask(context(), history, stop.signal)).rejects.toThrow()
+    expect(given!.aborted).toBe(true)
+    // Not a failed read: that would be logged, and told to the model as unknown.
+    expect(console.error).not.toHaveBeenCalled()
+    expect(mocks.create).toHaveBeenCalledTimes(1)
+  })
+
   it('does not hold up the answer when the database hangs', async () => {
     const limit = new AbortController()
     const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal)
@@ -218,6 +236,14 @@ describe('training history', () => {
     expect(timeout).toHaveBeenCalledWith(HISTORY_WAIT_MS)
     expect(toolResults()[0]).toContain('could not be read right now')
   })
+})
+
+it('runs only the first tool calls of a round, and answers every one', async () => {
+  planTools = Array.from({ length: 30 }, () => 'get_user_stats')
+  const { toolsUsed } = await ask()
+  expect(toolsUsed).toHaveLength(MAX_TOOL_CALLS)
+  expect(toolResults()).toHaveLength(30)
+  expect(toolResults().filter((text) => text.startsWith('Not run'))).toHaveLength(30 - MAX_TOOL_CALLS)
 })
 
 it('names the real tools when the model calls one that does not exist', async () => {

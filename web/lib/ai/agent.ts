@@ -13,6 +13,7 @@ import {
   COACH_PLAN_ATTEMPT_MS,
   COACH_PLAN_MS,
   HISTORY_WAIT_MS,
+  MAX_TOOL_CALLS,
   RESEARCH_MAX_CHARS,
 } from "@/lib/ai/coach-limits"
 import { AGENT_TOOLS } from "@/lib/ai/agent-tools"
@@ -211,7 +212,11 @@ export async function runAgent(params: {
   const runTools = async (toolCalls: ToolCall[]): Promise<ChatCompletionToolMessageParam[]> => {
     const toolsStart = Date.now()
     const results = await Promise.all(
-      toolCalls.map(async (toolCall): Promise<ChatCompletionToolMessageParam> => {
+      toolCalls.map(async (toolCall, i): Promise<ChatCompletionToolMessageParam> => {
+        if (i >= MAX_TOOL_CALLS) {
+          const content = `Not run: only the first ${MAX_TOOL_CALLS} tool calls at once are. Use their results.`
+          return { role: "tool", tool_call_id: toolCall.id, content }
+        }
         if (!("function" in toolCall)) {
           return { role: "tool", tool_call_id: toolCall.id, content: "unsupported tool type" }
         }

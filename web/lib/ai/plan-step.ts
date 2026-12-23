@@ -69,12 +69,14 @@ function parsePlanChoice(planChoice: {
 export async function planAgentStep(params: {
   message: string
   conversationHistory?: CoachChatMessage[]
+  userBrief?: string
   model?: string
   signal?: AbortSignal
 }): Promise<AgentPlanResult> {
   const messages = buildAgentPlanMessages({
     message: params.message,
     conversationHistory: params.conversationHistory,
+    userBrief: params.userBrief,
   })
 
   const planResponse = await createChatCompletion(modelsFor(params.model), {

@@ -100,8 +100,8 @@ export interface UserContextPayload {
     /** Typed by hand. Not known for targets from before the app kept this. */
     custom: boolean
   }
-  /** The active plan; `null` when there is none. */
-  plan: { name: string; structure: PlanStructure } | null
+  /** The active plan; `null` when there is none. `structure` is `null` when its days are unknown. */
+  plan: { name: string; structure: PlanStructure | null } | null
   /** Added up from today's entries. */
   today: CoachDay
   /** The six days before today, newest first, also those without entries. */

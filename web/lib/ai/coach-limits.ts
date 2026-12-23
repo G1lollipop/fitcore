@@ -5,8 +5,9 @@ export const COACH_MESSAGE_MAX_LENGTH = 2000
 
 /**
  * Most research text one answer may be given, in characters, over all its
- * searches. Passages average about 720 characters and are at most 1,000 with the
- * RAG service's default settings, so the largest usual search (8) fits whole.
+ * searches. The passages in production average about 2,700 characters and are at
+ * most 3,500 (4,112 passages, December 2026), so about four fit: a default search
+ * (5) usually loses its last passage, and one for 8 loses half.
  */
 export const RESEARCH_MAX_CHARS = 12_000
 
@@ -33,6 +34,15 @@ export const COACH_ANSWER_ATTEMPT_MS = 10_000
 export const RESEARCH_WAIT_MS = 8_000
 /** Reading earlier training, when the model asks for it. An indexed read of the user's own rows. */
 export const HISTORY_WAIT_MS = 4_000
+/** The reads about the user before the first request; one that is later counts as failed. */
+export const CONTEXT_WAIT_MS = 5_000
+/**
+ * Longest answer of a personal tool, in characters. The lists in it have their own
+ * limits, so only long names on every line come near it.
+ */
+export const TOOL_RESULT_MAX_CHARS = 12_000
+/** Tool calls run in one round; the model rarely asks for more than two. */
+export const MAX_TOOL_CALLS = 5
 /** The most workouts that read brings back (the API's own limit per request). */
 export const HISTORY_MAX_WORKOUTS = 1000
 /**
