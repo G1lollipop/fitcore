@@ -336,8 +336,8 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
 
   const renderList = (title: string, from: number, to: number) =>
     to > from && (
-      <section className="mt-5">
-        <h3 className="pb-1.5 text-sm text-muted-foreground">{title}</h3>
+      <section className="mt-6">
+        <h3 className="pb-1 text-sm text-muted-foreground">{title}</h3>
         <ul>
           {exercises.slice(from, to).map((ex, i) => {
             const reps = repsLabel(ex.exercise.reps_min, ex.exercise.reps_max)
@@ -347,7 +347,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
                 <button
                   type="button"
                   onClick={() => goTo(from + i)}
-                  className="flex min-h-11 w-full items-center justify-between gap-3 border-t border-border py-1.5 text-left text-[15px] transition-colors hover:bg-secondary/60"
+                  className="-mx-3 flex min-h-11 w-[calc(100%+1.5rem)] items-center justify-between gap-3 rounded-2xl px-3 py-1.5 text-left text-[15px] transition-colors hover:bg-secondary"
                 >
                   <span className="min-w-0 truncate">{ex.exercise.name}</span>
                   <span className="shrink-0 text-muted-foreground">
@@ -376,7 +376,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
       className="fixed inset-0 z-50 flex flex-col bg-background pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
     >
       {/* ── Header ── */}
-      <div className="shrink-0 border-b border-border">
+      <div className="shrink-0">
         <div className="mx-auto flex h-14 w-full max-w-xl items-center gap-1 px-5">
           <button
             type="button"

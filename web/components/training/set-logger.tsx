@@ -146,7 +146,7 @@ function SetForm({
         if (e.target instanceof HTMLInputElement) setOwn(values)
       }}
       data-set-number={setNumber}
-      className="mt-3 rounded-2xl border-[1.5px] border-input bg-card p-4"
+      className="on-panel mt-3 rounded-[1.75rem] bg-panel p-4"
     >
       <p className="text-sm text-muted-foreground">
         {setNumber > targetSets ? `Set ${setNumber}, extra` : `Set ${setNumber} of ${targetSets}`}
@@ -175,7 +175,7 @@ function SetForm({
   )
 }
 
-/** The sets of one exercise: finished ones as ruled lines, then the one to log next. */
+/** The sets of one exercise: finished ones as lines, then the one to log next, on the panel. */
 export function SetLogger({
   formId,
   targetSets,
@@ -215,9 +215,9 @@ export function SetLogger({
   return (
     <div>
       {completedSets.length > 0 && (
-        <ol className="border-b border-border">
+        <ol>
           {completedSets.map((set) => (
-            <li key={set.setNumber} className="flex min-h-11 items-center gap-3 border-t border-border">
+            <li key={set.setNumber} className="flex min-h-11 items-center gap-3">
               <span className="w-4 shrink-0 text-sm text-muted-foreground">{set.setNumber}</span>
               <span className="min-w-0 flex-1 text-base font-bold text-foreground">
                 {set.weightKg != null && `${liftedIn(set.weightKg, gym)}${gym}`}
