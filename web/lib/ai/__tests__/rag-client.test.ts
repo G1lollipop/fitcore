@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RESEARCH_WAIT_MS } from '@/lib/ai/coach-limits'
 import { chatWithRagRetrieve } from '@/lib/ai/rag-client'
+import { loadResearchIndex } from '@/lib/ai/research-index'
+import titles from '@/research-index/titles.json'
 
 function ragAnswers(chunks: unknown[]) {
   const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ chunks })))
@@ -107,10 +109,16 @@ describe('the search in the app', () => {
     expect(passages).toHaveLength(3)
     for (const { text, citation } of passages) {
       expect(citation.source).toMatch(/^auto_.+\.txt$/)
-      expect(citation.title).toBe(citation.source)
+      expect(citation.title).toMatch(/^[A-Z].* .*[^.]$/)
+      expect(citation.title).not.toMatch(/_|\.txt/)
       expect(citation.snippet.length).toBeLessThanOrEqual(180)
       expect(text.replace(/\s+/g, ' ')).toContain(citation.snippet)
     }
+  })
+
+  it('has the title of every work in the index', async () => {
+    const { sources } = (await loadResearchIndex()).file
+    expect(Object.keys(titles).sort()).toEqual([...sources].sort())
   })
 
   it('chooses the number of passages when none is named', async () => {

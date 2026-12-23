@@ -52,14 +52,14 @@ export function ConversationPicker({
         <ChevronDown size={14} className="shrink-0" aria-hidden />
       </SheetTrigger>
       <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-[420px]">
-        <SheetHeader className="border-b border-border px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-4">
+        <SheetHeader className="px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-4">
           <SheetTitle className="font-display text-2xl leading-tight font-bold">
             {t.aiChat.conversations}
           </SheetTitle>
           <SheetDescription className="sr-only">{t.aiChat.conversationsHint}</SheetDescription>
         </SheetHeader>
         <SheetBody className="pb-[env(safe-area-inset-bottom)]">
-          <ul className="divide-y divide-border">
+          <ul className="space-y-1 px-2">
             {conversations.map((c) => {
               const isCurrent = c.conversationId === conversationId
               return (
@@ -71,7 +71,7 @@ export function ConversationPicker({
                       setOpen(false)
                       if (!isCurrent) onSwitch(c.conversationId)
                     }}
-                    className="flex min-h-14 w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+                    className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-secondary aria-current:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
                   >
                     <span className="min-w-0 flex-1">
                       <span

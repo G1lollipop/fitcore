@@ -2,6 +2,7 @@
 //
 //   node scripts/build-research-index.mjs <rag_kb_chunks.jsonl> [out-dir]
 //   node scripts/build-research-index.mjs --download <rag_kb_chunks.jsonl>
+//   node scripts/build-research-index.mjs --titles     (only titles.json, for the works already in the index)
 //
 // --download first saves the rows to that file. It only reads from Supabase and needs
 // NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (node --env-file=.env.local ...).
@@ -10,13 +11,29 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { gzipSync } from 'node:zlib'
+import { gunzipSync, gzipSync } from 'node:zlib'
 
 const DIM = 768
 const webDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 const ragData = join(webDir, '..', 'rag', 'data')
 
+/** Title, authors, licence and link of every work, from its publisher's record (rag/scripts/fetch_credits.py). */
+const credits = JSON.parse(readFileSync(join(ragData, 'credits.json'), 'utf8'))
+
+/** What the coach calls each work, by the file name it is stored under. */
+const writeTitles = (dir, sources) =>
+  writeFileSync(
+    join(dir, 'titles.json'),
+    JSON.stringify(Object.fromEntries(sources.map((s) => [s, credits[s].title])), null, 1) + '\n'
+  )
+
 const args = process.argv.slice(2)
+if (args[0] === '--titles') {
+  const dir = join(webDir, 'research-index')
+  const { sources } = JSON.parse(gunzipSync(readFileSync(join(dir, 'passages.json.gz'))).toString('utf8'))
+  writeTitles(dir, sources)
+  process.exit()
+}
 const download = args[0] === '--download' && args.shift()
 const [rowsFile, outDir = join(webDir, 'research-index')] = args
 if (!rowsFile) throw new Error('Usage: build-research-index.mjs [--download] <rag_kb_chunks.jsonl> [out-dir]')
@@ -35,9 +52,6 @@ if (download) {
   }
   writeFileSync(rowsFile, lines.join('\n') + '\n')
 }
-
-/** Title, authors, licence and link of every work, from its publisher's record (rag/scripts/fetch_credits.py). */
-const credits = JSON.parse(readFileSync(join(ragData, 'credits.json'), 'utf8'))
 
 // This repository is public, so works whose licence forbids commercial use or changes are not shipped.
 const mayShip = ({ license }) => /^CC BY(-SA)? \d\.\d$/.test(license)
@@ -92,6 +106,7 @@ const json = JSON.stringify({
 })
 writeFileSync(join(outDir, 'passages.json.gz'), gzipSync(json, { level: 9 }))
 writeFileSync(join(outDir, 'vectors.bin'), vectors)
+writeTitles(outDir, sources)
 
 const line = (s) => {
   const { title, authors, year, url, license, license_url } = credits[s]
