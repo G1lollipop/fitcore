@@ -8,6 +8,7 @@ import type { DashboardData, DietLogItem } from '@/app/actions/types'
 import { DashboardClient } from '@/components/dashboard/dashboard-client'
 import { MealPhotoProvider } from '@/components/log-form/meal-photo-context'
 import type { PlanDay } from '@/lib/plans/types'
+import { finishTraining } from '@/components/training/__tests__/render-with-queries'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { createTrainingSession, loadTrainingSession, logSet, saveTrainingSession } from '@/lib/training/session-state'
 import { DASHBOARD_KEY } from '@/lib/queries/dashboard'
@@ -328,9 +329,10 @@ describe('a workout in progress at midnight', () => {
     await returnToPage()
     await screen.findByText('Pull')
     await user.click(resume())
-    await user.click(screen.getByRole('button', { name: 'Finish Training' }))
+    await screen.findByRole('button', { name: 'Finish Training' })
+    finishTraining()
     await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: "Push is in today's Record." }))
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: "1 set, 2 skipped." }))
     )
   })
 
@@ -365,7 +367,8 @@ describe('a workout in progress at midnight', () => {
     await returnToPage()
     await waitFor(() => expect(eaten()).toHaveTextContent('300'))
     await user.click(resume())
-    await user.click(screen.getByRole('button', { name: 'Finish Training' }))
+    await screen.findByRole('button', { name: 'Finish Training' })
+    finishTraining()
     expect(await screen.findByText(en.common.loadFailed.plan)).toBeInTheDocument()
     expect(screen.queryByText('Push')).not.toBeInTheDocument()
   })
@@ -580,7 +583,8 @@ describe('a workout left unfinished, after the page is loaded anew', () => {
     expect(draft(MONDAY)).toBeNull()
     await user.click(banner()!)
     expect(await screen.findByText(/62\.5kg × 8 reps/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Finish Training' }))
+    await screen.findByRole('button', { name: 'Finish Training' })
+    finishTraining()
     await waitFor(() => expect(stored()).toEqual([]))
   })
 
@@ -598,7 +602,8 @@ describe('a workout left unfinished, after the page is loaded anew', () => {
       await waitFor(() => expect(banner()).toBeInTheDocument())
       await user.click(banner()!)
       expect(await screen.findByText(new RegExp(`${kg.replace('.', '\\.')}kg × 8 reps`))).toBeInTheDocument()
-      await user.click(screen.getByRole('button', { name: 'Finish Training' }))
+      await screen.findByRole('button', { name: 'Finish Training' })
+      finishTraining()
       await waitFor(() => expect(screen.queryByRole('button', { name: 'Finish Training' })).not.toBeInTheDocument())
     }
     expect(stored()).toHaveLength(weight === null ? 1 : 0)
