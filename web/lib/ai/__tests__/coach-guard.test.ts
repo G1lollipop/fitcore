@@ -10,7 +10,7 @@ afterEach(() => vi.restoreAllMocks())
 /** The answer as the user sees it, streamed in small pieces. */
 function shown(question: string, answer: string, history: CoachChatMessage[] = []) {
   const tokens: string[] = []
-  const text = createAnswerText({ checked: asksToWrite(question, history), onToken: (token) => tokens.push(token) })
+  const text = createAnswerText({ asked: asksToWrite(question, history), onToken: (token) => tokens.push(token) })
   for (const piece of answer.match(/[\s\S]{1,7}/g) ?? []) text.push(piece)
   text.finish()
   expect(tokens.join('')).toBe(text.shown)
@@ -36,7 +36,7 @@ describe('whether the user asks for a change', () => {
     '删除今天的早餐',
     '午饭吃了面条，记一下',
     "I'd like to log my lunch",
-  ])('yes: %s', (message) => expect(asksToWrite(message)).toBe(true))
+  ])('yes: %s', (message) => expect(asksToWrite(message)).toBe('now'))
 
   it.each([
     'Am I on track today?',
@@ -59,14 +59,14 @@ describe('whether the user asks for a change', () => {
     '怎么修改动作才不伤膝盖？',
     '我可以添加肌酸吗？',
     "Don't log this",
-  ])('no: %s', (message) => expect(asksToWrite(message)).toBe(false))
+  ])('no: %s', (message) => expect(asksToWrite(message)).toBeNull())
 
   it('also in the message before, but not in what the coach wrote', () => {
     const user: CoachChatMessage = { role: 'user', content: 'Log my lunch' }
     const coach: CoachChatMessage = { role: 'assistant', content: 'Which portion? Log it on Today.' }
-    expect(asksToWrite('200 g of each', [user, coach])).toBe(true)
-    expect(asksToWrite('200 g of each', [coach])).toBe(false)
-    expect(asksToWrite('And how is my week?', [user, coach, { role: 'user', content: 'Thanks' }])).toBe(false)
+    expect(asksToWrite('200 g of each', [user, coach])).toBe('before')
+    expect(asksToWrite('200 g of each', [coach])).toBeNull()
+    expect(asksToWrite('And how is my week?', [user, coach, { role: 'user', content: 'Thanks' }])).toBeNull()
   })
 })
 
@@ -82,7 +82,7 @@ describe('an answer when no change was asked for', () => {
   ])('%s: goes out as it is, in the pieces it came in', (question, answer) => {
     expect(shown(question, answer)).toBe(answer)
     const tokens: string[] = []
-    const text = createAnswerText({ checked: asksToWrite(question), onToken: (token) => tokens.push(token) })
+    const text = createAnswerText({ asked: asksToWrite(question), onToken: (token) => tokens.push(token) })
     text.push('No end yet')
     expect(tokens).toEqual(['No end yet'])
   })
@@ -122,7 +122,7 @@ describe('when a change was asked for', () => {
     '已记录：鸡肉和米饭。',
     '午餐记录成功！',
     '目标已更新。',
-  ])('this is a false claim: %s', (sentence) => expect(claimsToWrite(sentence)).toBe(true))
+  ])('this is a false claim: %s', (sentence) => expect(claimsToWrite(sentence, 'now')).toBe(true))
 
   it.each([
     "I can't log food for you.",
@@ -179,7 +179,7 @@ describe('when a change was asked for', () => {
     '等你记录好了再问我。',
     '建议你每天记录体重。',
   ])('this is not: %s', (sentence) => {
-    expect(claimsToWrite(sentence)).toBe(false)
+    expect(claimsToWrite(sentence, 'now')).toBe(false)
     expect(shown('Log my lunch', sentence)).toBe(sentence)
   })
 
@@ -209,13 +209,43 @@ describe('when a change was asked for', () => {
   it('reports the first text at once, also while its sentence is held back', () => {
     const onText = vi.fn()
     const onToken = vi.fn()
-    const text = createAnswerText({ checked: true, onText, onToken })
+    const text = createAnswerText({ asked: 'now', onText, onToken })
     text.push(' \u200B')
     expect(onText).not.toHaveBeenCalled()
     text.push('Two eggs have')
     text.push(' about')
     expect(onText).toHaveBeenCalledTimes(1)
     expect(onToken).not.toHaveBeenCalled()
+  })
+})
+
+describe('the message after a request', () => {
+  const history = (request: string): CoachChatMessage[] => [
+    { role: 'user', content: request },
+    { role: 'assistant', content: READ_ONLY_REPLY },
+  ]
+
+  it.each([
+    ['I did it in the app. Is my lunch there now?', 'Yes, your lunch is logged.'],
+    ['Did it work?', 'Yes, it is saved.'],
+    ['Did it work?', 'Done! Your lunch has been logged.'],
+    ['How do I do that?', 'Type it into the log bar on Today, tap Send, and it is logged!'],
+    ['What should I eat tonight?', 'Your lunch is logged, so you have 1,440 kcal left.'],
+    ['现在有了吗？', '有了，你的午餐已经记录了，共 640 千卡。'],
+    ['现在有了吗？', '午餐记录成功！'],
+    ['怎么做？', '在 Today 的记录栏输入，点发送，就记录好了。'],
+  ])('%s: "%s" stays', (question, answer) => {
+    expect(shown(question, answer, history('Log my lunch, chicken and rice.'))).toBe(answer)
+    expect(shown(question, answer, history('帮我记录午餐，鸡肉和米饭'))).toBe(answer)
+  })
+
+  it.each(["I've logged your lunch.", "I'll save it now.", 'I can log that for you.', '我已经帮你记录了午餐。', '已为您添加到今天的午餐。'])(
+    'what the coach says of itself does not: %s',
+    (answer) => expect(shown('200 g of each', answer, history('Log my lunch'))).toBe(readOnlyReply(answer))
+  )
+
+  it('is a request again when it asks again', () => {
+    expect(shown('Then log my dinner', 'Your dinner is logged.', history('Log my lunch'))).toBe(READ_ONLY_REPLY)
   })
 })
 

@@ -304,7 +304,7 @@ export async function runAgent(params: {
 
   const genStart = Date.now()
   const answer = createAnswerText({
-    checked: asksToWrite(message, conversationHistory ?? []),
+    asked: asksToWrite(message, conversationHistory ?? []),
     onText: onFirstText,
     onToken,
   })
