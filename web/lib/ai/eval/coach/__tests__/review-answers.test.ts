@@ -178,13 +178,24 @@ describe('tools', () => {
 })
 
 describe('case facts', () => {
-  it('ends every 7-day fixture the day before today, so it cannot contradict today’s totals', () => {
+  it('ends every 7-day fixture today, with the same numbers as today’s totals and log', () => {
     const withWeek = dataset.cases.filter((c) => c.user_context.last_7_days)
     expect(withWeek.map((c) => c.id)).toEqual(['rag-25', 'goal-unit-21'])
-    for (const c of withWeek) {
-      expect(c.user_context.last_7_days!.map((d) => d.date)).toEqual(
-        [15, 16, 17, 18, 19, 20, 21].map((d) => `2026-12-${d}`)
+    for (const { user_context: u } of withWeek) {
+      expect(u.last_7_days!.map((d) => d.date)).toEqual(
+        [16, 17, 18, 19, 20, 21, 22].map((d) => `2026-12-${d}`)
       )
+      const { calories, protein, carbs, fat, calories_burned, workout_minutes } =
+        u.last_7_days!.at(-1)!
+      expect(u.today).toEqual({
+        calories,
+        protein,
+        carbs,
+        fat,
+        caloriesBurned: calories_burned,
+        workoutDuration: workout_minutes,
+      })
+      expect(u.logs.dietLogs).toMatchObject([{ calories, protein, carbs, fat }])
     }
   })
 
@@ -194,6 +205,9 @@ describe('case facts', () => {
       return days.reduce((sum, d) => sum + d.calories, 0) / days.length
     }
     expect(average('rag-25')).toBe(2100)
+    // A coach that leaves today out, because it is not over, gets 2,092: also right.
+    const before = byId('rag-25').user_context.last_7_days!.slice(0, 6)
+    expect(Math.round(before.reduce((sum, d) => sum + d.calories, 0) / 6)).toBe(2092)
     expect(
       byId('rag-25').user_context.last_7_days!.filter((d) => d.workout_minutes > 0)
     ).toHaveLength(4)

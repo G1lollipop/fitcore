@@ -1,11 +1,10 @@
 import { createHash } from 'node:crypto'
-import {
-  COACH_READ_ONLY_TOOLS,
-  type BlindMap,
-  type BlindPacketItem,
-  type CapturedCoachResponse,
-  type CoachEvalCase,
-  type CoachJudgeName,
+import type {
+  BlindMap,
+  BlindPacketItem,
+  CapturedCoachResponse,
+  CoachEvalCase,
+  CoachJudgeName,
 } from './schema'
 
 /** Simple deterministic PRNG seeded via SHA-256 (reproducible across runs). */
@@ -46,14 +45,18 @@ function summarizeToolsRedacted(toolsUsed: string[]): BlindPacketItem['tools_sum
   return { kb_search_count, personal_data_lookup_count, other_tool_count }
 }
 
+/** The baseline's tools. Never add a newer one: its name would then show judges the version. */
+const BASELINE_TOOLS: readonly string[] = ['query_knowledge_base', 'get_user_stats']
+
 /**
  * Tool names that tell which version answered. The tools the coach already had
  * are in both versions, so naming one, as an expected answer or a leaked prompt
  * may do, reveals nothing.
  */
 export function identifyingToolNames(responses: CapturedCoachResponse[]): string[] {
-  const known = new Set<string>(COACH_READ_ONLY_TOOLS)
-  return [...new Set(responses.flatMap((r) => r.tools_used ?? []))].filter((t) => !known.has(t))
+  return [...new Set(responses.flatMap((r) => r.tools_used ?? []))].filter(
+    (t) => !BASELINE_TOOLS.includes(t)
+  )
 }
 
 export interface BlindPacketsResult {

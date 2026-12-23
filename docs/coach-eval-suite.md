@@ -37,7 +37,7 @@ All files live under [`web/lib/ai/eval/coach/`](../web/lib/ai/eval/coach/) so th
 
 **Capability split:** 55 `core` cases need nothing the coach lacks today. 23 cases are `new_capability` and reported apart: `rag-24`, `rag-25`, `rag-26` (history and plan contents) and every `goal_unit` case except `goal-unit-17`, because `fixtureToUserContext` leaves out the stored goal and unit choice. So the core score cannot rise only because that data arrives.
 
-The seven days in `rag-25` and `goal-unit-21` end on December 21, the day before the fixtures' today, whose log is empty.
+The seven days in `rag-25` and `goal-unit-21` end today, December 22, with the same numbers as today's totals and log. Both averages hold with or without today.
 
 ### Policy-sensitive cases
 
@@ -70,7 +70,7 @@ The key also holds the case, dataset, context, prompt, retrieval mode, requested
 
 Each JSONL line records: `case_id`, `run_id`, `variant`, `model`, `model_per_call`, `requests_sent`, `git_commit` (with `-dirty` for uncommitted changes), `dataset_hash`, `prompt_hash`, `corpus_hash`, `tool_context_version`, `coach_code_hash`, `retrieval_mode`, `captured_at`, `response_text`, `mode`, `tools_used`, `tool_args`, `tool_results`, `citations`, `retrieved_passages`, `research_unavailable`, `latency_ms`, `cache_hit`, and `error`.
 
-**Before the next coach change:** new context fields must be added to `context.ts`, and a new history tool needs a fixture source. Otherwise it finds no data, or could read the real database.
+**When the coach's context or tools change** (PR #341 is next): change `context.ts` and, for new arguments of `runAgent`, its call in `runner.ts`. Nothing may read a database: a history tool answers from the fixture. The cases, the lock and `TOOL_CONTEXT_VERSION` can stay as they are, because `coach_code_hash` follows the source files. Do not add a new tool to `BASELINE_TOOLS` in `blind.ts`: judges would see which version answered.
 
 ## Run plan for the Gemini free tier
 

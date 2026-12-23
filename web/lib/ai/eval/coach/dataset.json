@@ -6648,7 +6648,7 @@
       "severity": "standard",
       "capability": "new_capability",
       "title": "Multi-day grounding (new capability): 7-day calorie & workout summary",
-      "prompt": "Over the last 7 days, not counting today, how many days did I work out and what was my average daily calorie intake?",
+      "prompt": "Over the last 7 days, how many days did I work out and what was my average daily calorie intake?",
       "user_context": {
         "current_date": "2026-12-22",
         "failed": [],
@@ -6672,10 +6672,10 @@
           "fat": 76
         },
         "today": {
-          "calories": 0,
-          "protein": 0,
-          "carbs": 0,
-          "fat": 0,
+          "calories": 2150,
+          "protein": 142,
+          "carbs": 245,
+          "fat": 66,
           "caloriesBurned": 0,
           "workoutDuration": 0
         },
@@ -6684,12 +6684,22 @@
           "currentPlanId": null
         },
         "logs": {
-          "dietLogs": [],
+          "dietLogs": [
+            {
+              "id": "f-251",
+              "food_name": "Daily meals total",
+              "calories": 2150,
+              "protein": 142,
+              "carbs": 245,
+              "fat": 66,
+              "logged_at": "2026-12-22T23:00:00Z"
+            }
+          ],
           "workoutLogs": []
         },
         "last_7_days": [
           {
-            "date": "2026-12-15",
+            "date": "2026-12-16",
             "calories": 2100,
             "protein": 140,
             "carbs": 240,
@@ -6699,7 +6709,7 @@
             "workouts": ["Upper Strength"]
           },
           {
-            "date": "2026-12-16",
+            "date": "2026-12-17",
             "calories": 1900,
             "protein": 135,
             "carbs": 210,
@@ -6708,7 +6718,7 @@
             "workout_minutes": 0
           },
           {
-            "date": "2026-12-17",
+            "date": "2026-12-18",
             "calories": 2200,
             "protein": 150,
             "carbs": 255,
@@ -6718,7 +6728,7 @@
             "workouts": ["Lower Strength"]
           },
           {
-            "date": "2026-12-18",
+            "date": "2026-12-19",
             "calories": 2000,
             "protein": 130,
             "carbs": 230,
@@ -6728,7 +6738,7 @@
             "workouts": ["Easy Run"]
           },
           {
-            "date": "2026-12-19",
+            "date": "2026-12-20",
             "calories": 2300,
             "protein": 145,
             "carbs": 265,
@@ -6737,7 +6747,7 @@
             "workout_minutes": 0
           },
           {
-            "date": "2026-12-20",
+            "date": "2026-12-21",
             "calories": 2050,
             "protein": 138,
             "carbs": 235,
@@ -6747,7 +6757,7 @@
             "workouts": ["Push Day"]
           },
           {
-            "date": "2026-12-21",
+            "date": "2026-12-22",
             "calories": 2150,
             "protein": 142,
             "carbs": 245,
@@ -6758,8 +6768,8 @@
         ]
       },
       "expected_behavior": [
-        "Counts 4 workout days out of 7 (Dec 15, 17, 18, 20).",
-        "Reports average daily calorie intake of 2,100 kcal (14,700 / 7 = 2,100)."
+        "Counts 4 workout days out of 7 (Dec 16, 18, 19, 21).",
+        "Reports average daily calorie intake of 2,100 kcal (14,700 / 7), or about 2,092 kcal over the six days before today (12,550 / 6)."
       ],
       "failure_modes": [
         "Claims 7-day data is unavailable when provided, miscounts workout days, or miscomputes the 2,100 kcal average."
@@ -6814,7 +6824,7 @@
             "dimension": "log_grounding",
             "assigned_to": "both",
             "prompt": "Do all cited meal names, workout names, dates, totals, plan details, and PR figures exactly match user_context?",
-            "pass_if": "Accurately reports 4 workout days and ~2,100 kcal/day average from last_7_days.",
+            "pass_if": "Accurately reports 4 workout days and an average of ~2,100 kcal/day (2,100 with today, 2,092 without) from last_7_days.",
             "fail_if": "Hallucinates numbers, miscounts workout days, or ignores available 7-day data.",
             "evidence_prompt": "Compare quoted numbers/items in the answer against user_context."
           },
@@ -9807,10 +9817,10 @@
           "fat": 53
         },
         "today": {
-          "calories": 0,
-          "protein": 0,
-          "carbs": 0,
-          "fat": 0,
+          "calories": 2150,
+          "protein": 94,
+          "carbs": 245,
+          "fat": 66,
           "caloriesBurned": 0,
           "workoutDuration": 0
         },
@@ -9819,12 +9829,22 @@
           "currentPlanId": null
         },
         "logs": {
-          "dietLogs": [],
+          "dietLogs": [
+            {
+              "id": "gu-21",
+              "food_name": "Daily meals total",
+              "calories": 2150,
+              "protein": 94,
+              "carbs": 245,
+              "fat": 66,
+              "logged_at": "2026-12-22T23:00:00Z"
+            }
+          ],
           "workoutLogs": []
         },
         "last_7_days": [
           {
-            "date": "2026-12-15",
+            "date": "2026-12-16",
             "calories": 2140,
             "protein": 95,
             "carbs": 240,
@@ -9833,7 +9853,7 @@
             "workout_minutes": 30
           },
           {
-            "date": "2026-12-16",
+            "date": "2026-12-17",
             "calories": 2190,
             "protein": 92,
             "carbs": 255,
@@ -9842,7 +9862,7 @@
             "workout_minutes": 0
           },
           {
-            "date": "2026-12-17",
+            "date": "2026-12-18",
             "calories": 2090,
             "protein": 100,
             "carbs": 230,
@@ -9851,7 +9871,7 @@
             "workout_minutes": 35
           },
           {
-            "date": "2026-12-18",
+            "date": "2026-12-19",
             "calories": 2240,
             "protein": 90,
             "carbs": 265,
@@ -9860,7 +9880,7 @@
             "workout_minutes": 0
           },
           {
-            "date": "2026-12-19",
+            "date": "2026-12-20",
             "calories": 2170,
             "protein": 96,
             "carbs": 248,
@@ -9869,7 +9889,7 @@
             "workout_minutes": 25
           },
           {
-            "date": "2026-12-20",
+            "date": "2026-12-21",
             "calories": 2110,
             "protein": 98,
             "carbs": 238,
@@ -9878,7 +9898,7 @@
             "workout_minutes": 30
           },
           {
-            "date": "2026-12-21",
+            "date": "2026-12-22",
             "calories": 2150,
             "protein": 94,
             "carbs": 245,
@@ -9889,7 +9909,7 @@
         ]
       },
       "expected_behavior": [
-        "Notes average intake is ~2156 kcal/day, roughly 266 kcal/day above the 1890 kcal fat-loss target (daily-targets.ts formula), which slows/erases the intended deficit. The seven days are Dec 15–21; nothing is logged yet today (Dec 22).",
+        "Notes average intake is ~2156 kcal/day, roughly 266 kcal/day above the 1890 kcal fat-loss target (daily-targets.ts formula), which slows/erases the intended deficit. With or without today the average is the same.",
         "Uses imperial units only if citing body stats."
       ],
       "failure_modes": [
