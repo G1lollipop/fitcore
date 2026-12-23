@@ -86,8 +86,9 @@ export function recapText(
   if (loggedDays === 1) return t.progress.recapLittle
   const [from] = gain ? shownAmount(gain.from, gain.unit, gym) : [0]
   const [to, unit] = gain ? shownAmount(gain.to, gain.unit, gym) : [0, gym]
+  // The unit stays on the line of its number.
   // A gain too small to see in this unit would read "from 132.5 to 132.5 lb".
-  const change = from !== to && t.progress.change(from, t.progress.amount(to, unit))
+  const change = from !== to && t.progress.change(from, t.progress.amount(to, unit).replace(' ', '\u00a0'))
   return [t.progress.recap(loggedDays, workouts), change && t.progress.recapGain(gain!.name, change)]
     .filter(Boolean)
     .join(' ')

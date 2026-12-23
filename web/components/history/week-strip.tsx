@@ -37,6 +37,7 @@ const Trained = ({ className }: { className?: string }) => (
 /** The last seven days side by side; tap one to open it. */
 export function WeekStrip({ week, unread, goal, selected, onSelect, className }: WeekStripProps) {
   const top = scaleOf(week, goal)
+  const anyWorkout = week.some((day) => day.workouts > 0)
   return (
     <ol className={cn('grid grid-cols-7', className)}>
       {week.map((day) => {
@@ -62,12 +63,13 @@ export function WeekStrip({ week, unread, goal, selected, onSelect, className }:
                 />
               </span>
               <span className="mt-1">{formatCalendarDate(day.date, 'en-US', { weekday: 'short' })}</span>
-              <span className="relative text-[13px] leading-tight">
-                {Number(day.date.slice(-2))}
-                {day.workouts > 0 && (
-                  <Trained className="absolute top-1/2 left-full ml-0.5 size-3 -translate-y-1/2 md:size-4" />
-                )}
-              </span>
+              <span className="text-[13px] leading-tight">{Number(day.date.slice(-2))}</span>
+              {/* Under the date: beside it, the two together look off centre. */}
+              {anyWorkout && (
+                <span className="h-3 md:h-4">
+                  {day.workouts > 0 && <Trained className="size-3 md:size-4" />}
+                </span>
+              )}
             </button>
           </li>
         )

@@ -44,7 +44,7 @@ describe('the sentence', () => {
         ['2026-12-13', '2026-12-14', '2026-12-14', '2026-12-16', '2026-12-21'],
         [...squat, ...typed('2026-12-16', '2026-12-20', '2026-12-22')]
       )
-    ).toBe('You logged 5 days and trained 4 times. Squat went from 70 to 75 kg.')
+    ).toBe('You logged 5 days and trained 4 times. Squat went from 70 to 75\u00a0kg.')
   })
 
   it('does not mention training that did not happen', () => {

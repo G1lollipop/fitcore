@@ -496,11 +496,23 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                 </div>
                 {demo?.isGuest && (
                   <p className="px-3 py-3 text-sm text-muted-foreground">
-                    You&apos;re using the demo. AI actions left:{' '}
-                    <strong className="text-foreground">
-                      {demo.aiLeft} of {demo.aiLimit}
-                    </strong>
-                    . This guest account and its data are deleted after three days, or when you sign
+                    You&apos;re using the demo.{' '}
+                    {demo.ai === 'used-up' ? (
+                      <strong className="text-foreground">
+                        Its AI allowance for today is used up.{' '}
+                      </strong>
+                    ) : (
+                      demo.ai && (
+                        <>
+                          AI actions left:{' '}
+                          <strong className="text-foreground">
+                            {demo.ai.left} of {demo.ai.limit}
+                          </strong>
+                          .{' '}
+                        </>
+                      )
+                    )}
+                    This guest account and its data are deleted after three days, or when you sign
                     out.
                   </p>
                 )}
