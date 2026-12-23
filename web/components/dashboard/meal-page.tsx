@@ -365,9 +365,22 @@ export function PhotoMealPage({
   const entries: DayEntry[] = log ? [{ kind: 'food', log }] : []
   const { undoing, takeBack } = useTakeBack(entries, stored?.onChanged ?? NOTHING)
   const [failed, setFailed] = useState<string>()
+  // A failure is about what was done while the page was open, not the next time it is.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    setFailed(undefined)
+  }
+  const inSight = useRef(open)
+  useEffect(() => {
+    inSight.current = open
+  }, [open])
   const meal = useMealParts(photo, log, stored?.onChanged ?? NOTHING, {
     onDraft: draft?.onChange,
-    onFailed: setFailed,
+    onFailed: (title, description) => {
+      if (inSight.current) setFailed(`${title}. ${description}`)
+      else toast({ variant: 'destructive', title, description })
+    },
   })
   const row = useOpenRow<number>()
   /** Closing would throw the meal away: the footer asks. */

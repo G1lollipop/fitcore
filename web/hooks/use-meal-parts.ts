@@ -71,7 +71,7 @@ interface Options {
   /** The meal is not stored yet: hand its new values back instead of saving them. */
   onDraft?: (row: DietLogItem) => void
   /** Says why a change was not saved, where the page has a place for it. Default: a message. */
-  onFailed?: (reason: string) => void
+  onFailed?: (title: string, description: string) => void
 }
 
 /**
@@ -155,7 +155,7 @@ export function useMealParts(
         setUnconfirmed((old) => [...old, target])
         const title = t.dashboard.photoResult.saveFailed
         const description = res ? tError(t, res.error) : t.dashboard.photoResult.saveFailedDesc
-        if (onFailed) onFailed(`${title}. ${description}`)
+        if (onFailed) onFailed(title, description)
         else toast({ variant: 'destructive', title, description })
         setBusy(false)
         onChanged()

@@ -91,6 +91,14 @@ describe('correcting a meal by its parts', () => {
     ['Full English breakfast', breakfast, 'Black pudding', 'Full English breakfast'],
     ['Eggs, bacon and toast', breakfast, 'Fried egg', 'Sausage, Bacon and 2 more'],
     ['Ramen with pork, egg and green onions', ramen, 'Soft boiled eggs', 'Ramen noodles, Chashu pork slices'],
+    // A word for the kind of meal, or where it is from, is not the food.
+    ['Full English breakfast', [part('Eggs', 180), part('English muffin', 130)], 'English muffin', 'Full English breakfast'],
+    ['Full English breakfast', [part('Eggs', 180), part('Breakfast sausage', 220)], 'Breakfast sausage', 'Full English breakfast'],
+    ['Sunday roast', [part('Roast beef', 400), part('Roast potatoes', 200)], 'Roast potatoes', 'Sunday roast'],
+    ['Korean dinner plate', [part('Rice', 200), part('Korean fried chicken', 400)], 'Korean fried chicken', 'Korean dinner plate'],
+    // Unless the food has no other name.
+    ['Roast with potatoes', [part('Roast', 400), part('Potatoes', 200)], 'Roast', 'Potatoes'],
+    ['English breakfast with sausages', [part('Eggs', 180), part('Breakfast sausage', 220)], 'Breakfast sausage', 'Eggs'],
     // How it was made does not make it the same food.
     ['Grilled salmon plate', [part('Grilled salmon', 300), part('Grilled tomatoes', 30)], 'Grilled tomatoes', 'Grilled salmon plate'],
   ])('still names "%s" rightly with a food left out', (original, foods, gone, name) => {
