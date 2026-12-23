@@ -11,7 +11,8 @@ vi.mock('@/lib/ai/model', async (importOriginal) => ({
 }))
 
 import { ANSWER_NOW_INSTRUCTION, modelsAfter, runAgent } from '@/lib/ai/agent'
-import { GEMINI_GENERATION_MODELS } from '@/lib/ai/model'
+import { COACH_PLAN_ATTEMPT_MS, COACH_PLAN_MS } from '@/lib/ai/coach-limits'
+import { AttemptTimeoutError, GEMINI_GENERATION_MODELS } from '@/lib/ai/model'
 import type { UserContextPayload } from '@/lib/ai/types'
 
 const [FIRST, SECOND, THIRD, FOURTH] = GEMINI_GENERATION_MODELS
@@ -273,7 +274,7 @@ describe('coach answer streaming', () => {
     expect(tokens).toEqual(['Take ', '3–5 g a day.'])
     expect(answer.toolsUsed).toEqual(['query_knowledge_base'])
     expect(answer.citations).toEqual([{ title: 'ISSN creatine', source: 'issn.txt', snippet: '3–5 g a day' }])
-    expect(rag).toHaveBeenCalledWith(expect.objectContaining({ query: 'creatine loading dose', topK: 8 }))
+    expect(rag).toHaveBeenCalledWith(expect.objectContaining({ query: 'creatine loading dose', topK: 8 }), expect.anything())
 
     // The second request carries the whole call (reassembled, signature kept),
     // its result, and still ends with the answer-now instruction.
@@ -345,5 +346,107 @@ describe('coach answer streaming', () => {
       { model: SECOND, kind: 'plan' },
       { model: FIRST, kind: 'stream' },
     ])
+  })
+})
+
+describe('a coach turn in time', () => {
+  type Step = [string, { researchUnavailable: boolean }]
+  function askWithSteps(options: { signal?: AbortSignal; firstWordBy?: number } = {}) {
+    const steps: Step[] = []
+    const result = runAgent({
+      message: 'How much creatine?',
+      userContext: {} as UserContextPayload,
+      conversationHistory: [],
+      onToken: () => {},
+      onStep: (step, state) => steps.push([step, state]),
+      ...options,
+    })
+    result.catch(() => {})
+    return { steps, result }
+  }
+  const search = (query: string) => ({ toolCall: { name: 'query_knowledge_base', arguments: JSON.stringify({ query }) } })
+  /** Models that take the request and never answer. */
+  function hang(models: readonly string[]) {
+    const answer = mocks.create.getMockImplementation()!
+    mocks.create.mockImplementation((params: { model: string }, options: unknown) =>
+      models.includes(params.model)
+        ? (asked.push({ model: params.model, kind: 'plan' }), new Promise(() => {}))
+        : answer(params, options)
+    )
+  }
+  beforeEach(() => void vi.spyOn(console, 'error').mockImplementation(() => {}))
+  afterEach(() => vi.useRealTimers())
+
+  it('reports planning, searching and writing as they start', async () => {
+    planSearch = 'creatine dose'
+    streams = { [FIRST]: ['3 to 5 g.'] }
+    const { steps, result } = askWithSteps()
+    expect((await result).researchUnavailable).toBe(false)
+    expect(steps.map(([step]) => step)).toEqual(['planning', 'searching', 'writing'])
+  })
+
+  it('does not claim a search when there was none', async () => {
+    streams = { [FIRST]: ['Hello.'] }
+    const { steps, result } = askWithSteps()
+    await result
+    expect(steps.map(([step]) => step)).toEqual(['planning', 'writing'])
+  })
+
+  it('reports failed research itself, and does not wait for a second search', async () => {
+    rag.mockRejectedValue(new Error('asleep'))
+    planSearch = 'creatine dose'
+    streams = { [FIRST]: [[search('creatine loading')], ['3 to 5 g.']] }
+    const { steps, result } = askWithSteps()
+    expect(await result).toMatchObject({ answer: '3 to 5 g.', researchUnavailable: true, citations: [] })
+    expect(rag).toHaveBeenCalledTimes(1)
+    expect(steps).toEqual([
+      ['planning', { researchUnavailable: false }],
+      ['searching', { researchUnavailable: false }],
+      ['writing', { researchUnavailable: true }],
+      ['writing', { researchUnavailable: true }],
+    ])
+    // The model is still told in the words it always was.
+    expect(JSON.stringify(answerPrompts.at(-1)).match(/The knowledge base could not be searched right now\. Answer from general fitness knowledge, say that you could not check the research, and do not cite a source for it\./g)).toHaveLength(2)
+  })
+
+  it('does not call research unavailable when an earlier search found sources', async () => {
+    planSearch = 'creatine dose'
+    rag.mockResolvedValueOnce([{ text: '3–5 g', citation: { title: 'ISSN', source: 'i', snippet: '3–5 g' } }])
+    rag.mockRejectedValue(new Error('asleep'))
+    streams = { [FIRST]: [[search('creatine loading')], ['3 to 5 g.']] }
+    expect((await askWithSteps().result).researchUnavailable).toBe(false)
+  })
+
+  it('moves planning to the next model after its short limit, and gives up on it in time', async () => {
+    vi.useFakeTimers()
+    hang([FIRST])
+    streams = { [FIRST]: ['unused'], [SECOND]: ['Hello.'] }
+    askWithSteps()
+    await vi.advanceTimersByTimeAsync(COACH_PLAN_ATTEMPT_MS)
+    expect(asked.slice(0, 2)).toEqual([{ model: FIRST, kind: 'plan' }, { model: SECOND, kind: 'plan' }])
+
+    hang(GEMINI_GENERATION_MODELS)
+    const failed = vi.fn()
+    askWithSteps().result.catch(failed)
+    await vi.advanceTimersByTimeAsync(COACH_PLAN_MS)
+    expect(failed).toHaveBeenCalledWith(expect.any(AttemptTimeoutError))
+  })
+
+  it('gives the answer only what is left until the first word is due', async () => {
+    vi.useFakeTimers()
+    const { result } = askWithSteps({ firstWordBy: Date.now() })
+    await expect(result).rejects.toBeInstanceOf(AttemptTimeoutError)
+    expect(asked).toEqual([])
+  })
+
+  it('ends during a search when the turn ends, without asking a model again', async () => {
+    const turn = new AbortController()
+    rag.mockImplementation(async () => {
+      turn.abort(new Error('stopped'))
+      throw new Error('aborted')
+    })
+    planSearch = 'creatine dose'
+    await expect(askWithSteps({ signal: turn.signal }).result).rejects.toThrow('stopped')
+    expect(asked).toHaveLength(1)
   })
 })

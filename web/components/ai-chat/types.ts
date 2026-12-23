@@ -1,4 +1,4 @@
-import type { AgentMode, Citation } from '@/lib/ai/types'
+import type { AgentMode, Citation, CoachStep } from '@/lib/ai/types'
 
 export interface Message {
   id: string
@@ -9,5 +9,11 @@ export interface Message {
   citations?: Citation[]
   toolsUsed?: string[]
   isStreaming?: boolean
+  /** What the coach is doing, as the server last said. */
+  step?: CoachStep
+  /** A search failed and the answer has no sources. */
+  researchUnavailable?: boolean
+  /** The question, on an answer that failed or was stopped and can be asked for again. */
+  retry?: string
   serverMessageId?: string
 }

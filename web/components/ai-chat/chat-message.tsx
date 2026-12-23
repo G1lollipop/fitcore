@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
 import { submitMessageFeedback } from '@/app/actions/chat'
@@ -11,10 +12,12 @@ import { type Message } from './types'
 
 interface ChatMessageProps {
   msg: Message
+  /** Asks the question of a failed or stopped answer again. */
+  onRetry?: (msg: Message) => void
 }
 
 /** One turn's half: the question as a headline, or the answer set as plain text. */
-export function ChatMessage({ msg }: ChatMessageProps) {
+export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
   const t = useT()
 
   if (msg.role === 'user') {
@@ -43,9 +46,19 @@ export function ChatMessage({ msg }: ChatMessageProps) {
           (msg.content ? (
             <span aria-hidden className="mt-1 inline-block h-4 w-2 animate-pulse bg-foreground" />
           ) : (
-            <span className="animate-pulse text-muted-foreground">{t.aiChat.thinking}</span>
+            <span className="animate-pulse text-muted-foreground">
+              {msg.step ? t.aiChat.step[msg.step] : t.aiChat.thinking}
+            </span>
           ))}
+        {msg.researchUnavailable && !msg.retry && (
+          <p className="mt-2 text-[13px] text-muted-foreground">{t.aiChat.researchUnavailable}</p>
+        )}
       </div>
+      {msg.retry && onRetry && (
+        <Button type="button" variant="outline" onClick={() => onRetry(msg)} className="mt-3 h-11 md:h-11">
+          {t.common.tryAgain}
+        </Button>
+      )}
       <CitationsList citations={msg.citations ?? []} />
       <div className="mt-1 flex min-h-11 items-center gap-2 text-[13px] text-muted-foreground">
         {msg.mode && (

@@ -4,7 +4,7 @@
  */
 
 import { createChatCompletion } from "@/lib/ai/chat-completion"
-import { AI_CHAT_MODELS } from "@/lib/ai/model"
+import { AI_CHAT_MODELS, type FallbackOptions } from "@/lib/ai/model"
 
 /** An explicitly requested model is used on its own (evals compare models). */
 const modelsFor = (model?: string) => (model ? [model] : AI_CHAT_MODELS)
@@ -95,6 +95,8 @@ export async function createAgentPlan(params: {
   model?: string
   /** Cancels the call (the user closed the chat); no other model is tried. */
   signal?: AbortSignal
+  /** Time limits of the call; the shared defaults when left out. */
+  limits?: Pick<FallbackOptions, "attemptTimeoutMs" | "totalTimeoutMs">
 }) {
   const messages = buildAgentPlanMessages({
     message: params.message,
@@ -107,7 +109,7 @@ export async function createAgentPlan(params: {
     tool_choice: "auto",
     temperature: 0.2,
     max_tokens: 300,
-  }, { signal: params.signal })
+  }, { ...params.limits, signal: params.signal })
 
   const planChoice = planResponse.choices[0]
   return {

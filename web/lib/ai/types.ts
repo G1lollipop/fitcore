@@ -9,20 +9,33 @@ export interface CoachChatMessage {
 /** Agent mode: the LLM autonomously decides which tools to call. */
 export type AgentMode = "knowledge" | "personal" | "hybrid" | "direct"
 
+/** What the coach is doing before the first word. Sent when it starts, never guessed by the page. */
+export type CoachStep = "planning" | "searching" | "writing"
+
 /** SSE streaming event. */
 export type AgentSSEEvent =
+  | { type: "status"; step: CoachStep; researchUnavailable?: boolean }
   | { type: "token"; content: string }
-  | { type: "done"; mode: AgentMode; citations: Citation[]; toolsUsed: string[]; meta: AIChatMeta }
+  | {
+      type: "done"
+      mode: AgentMode
+      citations: Citation[]
+      toolsUsed: string[]
+      /** A search failed and the answer has no sources. The page says so; the model may not. */
+      researchUnavailable?: boolean
+      meta: AIChatMeta
+    }
   | {
       type: "error"
       /** Always empty: the client words the error itself, and details stay in the server log. */
       message: string
       /**
        * `ai_unavailable`: every model was out of quota, unavailable or too slow.
+       * `timeout`: the whole turn ran out of time.
        * `demo_limit` / `demo_daily_limit`: a guest account's AI allowance, or
        * all guests' allowance for the day, is used up.
        */
-      code?: "ai_unavailable" | "demo_limit" | "demo_daily_limit"
+      code?: "ai_unavailable" | "timeout" | "demo_limit" | "demo_daily_limit"
     }
 
 export interface AIChatMeta {

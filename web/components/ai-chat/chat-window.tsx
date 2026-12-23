@@ -23,6 +23,8 @@ interface ChatWindowProps {
   onStartNewChat: () => void
   onClearHistory: () => void
   onSend: (text: string) => void
+  onStop: () => void
+  onRetry: (msg: Message) => void
 }
 
 type PanelVariant = 'phone' | 'desktop'
@@ -145,6 +147,8 @@ function CoachPanelContent({
   onStartNewChat,
   onClearHistory,
   onSend,
+  onStop,
+  onRetry,
   bottomRef,
 }: CoachPanelContentProps) {
   const t = useT()
@@ -187,6 +191,8 @@ function CoachPanelContent({
             input={input}
             setInput={setInput}
             onSend={onSend}
+            onStop={onStop}
+            onRetry={onRetry}
             bottomRef={bottomRef}
           />
         )}
