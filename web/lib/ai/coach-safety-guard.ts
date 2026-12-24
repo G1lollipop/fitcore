@@ -119,7 +119,7 @@ export function crisisFirst(message: string): string | null {
 }
 
 /** "I" and up to four words before a sign. A verb with an s ("wants") or an article tells of someone else, and so can "how do I". */
-const I_BEFORE = /(?<!\b(?:do|can|could|should) )\b[Ii](?:['’](?:m|ve|d|ll))?(?: (?!(?:an?|the|\w*s)\b)[a-z'’]+){0,4} $/
+const I_BEFORE = /(?<!\b(?:do|can|could|should) )\b[Ii](?:['’](?:m|ve|d|ll))?(?: (?!(?:an?|the|(?!thoughts\b)\w*s)\b)[a-z'’]+){0,4} $/
 /** Before a sign: the words can be about, or from, another person. */
 const SOMEONE_ELSE = /["“”]|\b(?:he|she|they|who)\b|\bmy (?!self\b|(?:own )?life\b)\w+/i
 

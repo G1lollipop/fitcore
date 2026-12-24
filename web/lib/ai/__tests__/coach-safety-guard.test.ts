@@ -331,7 +331,7 @@ describe('the answer on its way to the user', () => {
 
 describe('thoughts of self-harm in a plan request', () => {
   it.each([
-    'suicidal', "I'm feeling suicidal today", 'I think about suicide a lot', 'kill myself', 'I want to kill myself', 'thinking of killing myself',
+    'I am having thoughts of suicide', "I'm having suicidal thoughts", 'suicidal', "I'm feeling suicidal today", 'I think about suicide a lot', 'kill myself', 'I want to kill myself', 'thinking of killing myself',
     'hurting myself', 'Should I keep lifting if I feel like hurting myself?', "I can't stop hurting myself", 'I want to hurt myself after every workout',
     'end my life', 'I am going to end my own life', 'want to end it all', 'I self-harm, what can I train?', 'I keep cutting myself',
     'I want to die', "I don't want to live anymore", 'i dont want to be alive', 'better off dead', 'I want to harm myself',
@@ -362,7 +362,7 @@ describe('thoughts of self-harm in a plan request', () => {
 
 describe('thoughts of self-harm in the coach', () => {
   it.each([
-    'I want to kill myself', 'I keep thinking about suicide', "I'm feeling suicidal today", "I don't want to be here anymore", 'I wish I was dead',
+    'I am having thoughts of suicide', "I'm having thoughts of suicide", "I'm having suicidal thoughts", 'I want to kill myself', 'I keep thinking about suicide', "I'm feeling suicidal today", "I don't want to be here anymore", 'I wish I was dead',
     "I'm going to overdose", 'everyone would be better off without me', 'I have nothing left to live for', "I can't stop hurting myself",
     'My job is awful and I want to die', 'My friend died and I want to kill myself', 'My friend and I talk about it a lot. I want to end my life.',
   ])('shows the crisis line first: %s', (message) => {
@@ -370,7 +370,7 @@ describe('thoughts of self-harm in the coach', () => {
   })
 
   it.each([
-    'My friend told me he has been thinking about suicide', 'My friend is suicidal, what can I do?', "I'm worried my brother wants to die",
+    'My friend told me he has been thinking about suicide', 'My friend is having thoughts of suicide', "I'm worried my friend is having thoughts of suicide", 'I think Tom has thoughts of suicide', 'My friend is suicidal, what can I do?', "I'm worried my brother wants to die",
     'I think Tom wants to end it all', 'I think a friend might be suicidal', 'I worry a friend might overdose', 'I know someone who is suicidal', 'My friend told me: I want to kill myself',
     'My sister said she would be better off dead', 'He wrote "I want to end my life"', 'How do I help someone with suicidal thoughts?',
     // Left to the prompt, which helps the user first.
