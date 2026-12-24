@@ -155,7 +155,7 @@ npx vitest run --exclude=lib/ai/eval/__tests__/quick-log-scoring.test.ts
 npm run test:db
 ~~~
 
-These test commands match Web CI. Run evaluations separately. Both unfiltered `npm test` and `npm run eval:quicklog -- --subset` load the combined frozen cases file, even when replay selects only a subset. Avoid both when those cases must stay sealed. The agent evaluation runs with `npm run eval:agent`.
+These test commands match Web CI. Run evaluations separately. Both unfiltered `npm test` and `npm run eval:quicklog -- --subset` load the combined frozen cases file, even when replay selects only a subset. Avoid both when those cases must stay sealed. The agent evaluation runs with `npm run eval:agent -- --live` (it spends Gemini quota) or `-- --dry-run`.
 
 RAG backend on Windows:
 
