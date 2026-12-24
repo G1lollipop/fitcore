@@ -8,7 +8,7 @@ import {
 } from '@/lib/ai/coach-context'
 import { HISTORY_MAX_WORKOUTS, TOOL_RESULT_MAX_CHARS } from '@/lib/ai/coach-limits'
 import type { UserContextPayload } from '@/lib/ai/types'
-import { calculateDailyTargets } from '@/lib/metrics/daily-targets'
+import { calculateDailyTargets, type Goal } from '@/lib/metrics/daily-targets'
 import { normalizePlanStructure } from '@/lib/plans/types'
 import { day, TODAY, userContext, workout } from './coach-fixtures'
 
@@ -72,7 +72,7 @@ describe('what every request says about the user', () => {
     } as unknown as UserContextPayload['logs']
     const today = day(TODAY, { foods: 2, calories: 400, protein: 34 })
     expect(line({ logs, today })).toMatch(
-      /^In today's log now: 2 foods, the last one at 12:40.*, 400 kcal and 34 g protein in all; no finished workout logged\. .*not logged\.$/
+      /^In today's log now: 2 foods, the last one at 12:40.*, 400 kcal and 34 g protein in all; no finished workout logged\. Not logged does not mean .*rest day\.$/
     )
     expect(line({ logs, today })).not.toContain('Rice')
     expect(line({ failed: ['meals', 'workouts'] })).not.toMatch(/no food|no finished/)
@@ -91,6 +91,10 @@ describe('what every request says about the user', () => {
     expect(trained(42, 20)).toMatch(/2 finished workouts, 62 min in all\.$/)
     // A length nobody entered is no part of a total.
     expect(trained(42, null)).toMatch(/2 finished workouts\.$/)
+    expect(trained(42, 0)).toMatch(/2 finished workouts\.$/)
+    expect(trained(0)).toMatch(/1 finished workout\.$/)
+    // An unread part says nothing of the other one.
+    expect(line({ failed: ['workouts'] })).toMatch(/no food logged; workouts could not.*does not mean/)
   })
 
   it('says pounds and feet to people who use them, and no kilos', () => {
@@ -133,8 +137,10 @@ describe('what every request says about the user', () => {
     ['maintain', 80, null],
     // Too light for a deficit, so there is none to name.
     ['lose', 55, null],
-  ] as const)('works out the surplus or deficit: %s at %d kg', (goal, weight, said) => {
-    const profile = { age: 30, height: 180, weight, gender: 'male', activityLevel: 'light' } as const
+    // The floor leaves less than the usual deficit.
+    ['lose', 60, /maintenance is about (\d+) kcal, so this is a deficit of about (\d+) kcal a day/, 'sedentary'],
+  ] as [Goal, number, RegExp | null, ('sedentary' | 'light')?][])('works out the surplus or deficit: %s at %d kg', (goal, weight, said, activityLevel = 'light') => {
+    const profile = { age: 30, height: 180, weight, gender: 'male', activityLevel } as const
     const targets = calculateDailyTargets(profile, goal)!
     const brief = formatUserBrief(
       userContext({ goal, profile, targets: { ...targets, custom: false } })
@@ -144,6 +150,25 @@ describe('what every request says about the user', () => {
     const [, maintenance, change] = said.exec(brief)!
     expect(Number(maintenance)).toBe(targets.maintenance)
     expect(Math.abs(Math.abs(targets.calories - targets.maintenance) - Number(change))).toBeLessThan(6)
+  })
+
+  it('names no surplus or deficit that is not known', () => {
+    const { goal, profile } = userContext()
+    const { calories, protein, carbs, fat } = calculateDailyTargets(
+      { age: profile.age!, height: 180, weight: 80, gender: 'male', activityLevel: 'light' },
+      'lose'
+    )!
+    const suggested = { calories, protein, carbs, fat, custom: false }
+    const brief = (values: Partial<UserContextPayload>) =>
+      formatUserBrief(userContext({ goal, targets: suggested, ...values }))
+    expect(brief({})).toMatch(/deficit of about/)
+    expect(brief({ targets: { ...suggested, custom: true } })).not.toMatch(/surplus|deficit/)
+    expect(brief({ targets: { ...suggested, calories: 1999 } })).not.toMatch(/surplus|deficit/)
+    expect(brief({ profile: { ...profile, weight: null } })).not.toMatch(/surplus|deficit/)
+    // Someone under 18 is offered no deficit.
+    const young = { age: 16, height: 180, weight: 80, gender: 'male', activityLevel: 'light' } as const
+    const theirs = { ...calculateDailyTargets(young, 'lose')!, custom: false }
+    expect(brief({ profile: young, targets: theirs })).not.toMatch(/surplus|deficit/)
   })
 
   it('does not guess what was never set', () => {
@@ -474,10 +499,17 @@ describe('the answer of get_training_history', () => {
   it('works out shares of the latest weight, in the unit of the gym', () => {
     // The latest one, not the best one.
     expect(formatTrainingHistory(history, 'back squat', userContext())).toContain(
-      'Of the latest 90kg: 2.5% is 2.3kg, 5% is 4.5kg, 10% is 9kg'
+      'Of the latest 90kg: 2.5% is 2.25kg, 5% is 4.5kg, 10% is 9kg'
     )
     const ctx = userContext({ units: { body: 'metric', gym: 'lb' } })
-    expect(formatTrainingHistory(history, 'back squat', ctx)).toContain('Of the latest 198.5lb: 2.5% is 5lb, 5% is 9.9lb')
+    expect(formatTrainingHistory(history, 'back squat', ctx)).toContain('Of the latest 198.5lb: 2.5% is 4.96lb, 5% is 9.93lb, 10% is 19.85lb')
+    const latest = (...sets: [string, number, number][]) =>
+      formatTrainingHistory([workout('2026-12-19', 'Arms', sets)], 'curl', userContext())
+    expect(latest(['Curl', 10, 8], ['Curl', 12, 6], ['Curl', 14, 0])).toContain('Of the latest 12kg')
+    expect(latest(['Curl', 14, 0])).not.toContain('Of the latest')
+    // Never "0kg" for a light weight.
+    expect(latest(['Curl', 1, 8])).toMatch(/Of the latest 1kg: 2\.5% is 0\.0\dkg, 5% is 0\.05kg, 10% is 0\.1kg/)
+    expect(latest(['Curl', 0.1, 8])).not.toContain('Of the latest')
     const pullUps = [workout('2026-12-19', 'Pull', [['Pull-up', null, 8]])]
     expect(formatTrainingHistory(pullUps, 'pull-up', userContext())).not.toContain('Of the latest')
   })

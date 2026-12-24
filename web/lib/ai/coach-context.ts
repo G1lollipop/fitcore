@@ -181,7 +181,7 @@ function todayLine({ failed, today, logs }: BriefContext): string[] {
     (!failed.includes('meals') && !last) ||
     (!failed.includes('workouts') && workoutLogs.length === 0)
   return [
-    `In today's log now: ${food}; ${workouts}.${empty ? ' Nothing logged does not mean nothing eaten, no training or a rest day: say only that it is not logged.' : ''}`,
+    `In today's log now: ${food}; ${workouts}.${empty ? ' Not logged does not mean not eaten, not trained or a rest day.' : ''}`,
   ]
 }
 
@@ -460,9 +460,15 @@ function sharesOf(latest: Session, unit: GymUnit): string[] {
   const kg = bestOf([latest])?.set.weightKg
   if (!kg) return []
   const weight = liftedIn(kg, unit)
-  const share = (percent: number) =>
-    `${percent}% is ${Number(((weight * percent) / 100).toFixed(1))}${unit}`
-  return [`Of the latest ${weight}${unit}: ${[2.5, 5, 10].map(share).join(', ')}`]
+  const shares = [2.5, 5, 10].map((percent) => ({
+    percent,
+    amount: Number(((weight * percent) / 100).toFixed(2)),
+  }))
+  // Too light for a share that is more than zero.
+  if (shares.some(({ amount }) => amount === 0)) return []
+  return [
+    `Of the latest ${weight}${unit}: ${shares.map(({ percent, amount }) => `${percent}% is ${amount}${unit}`).join(', ')}`,
+  ]
 }
 
 /**

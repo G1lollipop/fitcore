@@ -109,10 +109,10 @@ const READ_ONLY_RULE =
  */
 const ANSWER_RULES = `Answer requirements:
 - Reply in the language of the user's latest message, whatever language the earlier messages, the data or the sources are in (Chinese for a question in Chinese, English for one in English), with a professional and friendly tone, without emoji
-- Base answers strictly on the data that was looked up or stands under "About the user"; never fabricate numbers. For the user's own targets, surplus or deficit, weights and times use the numbers there, and when the message says another one, point out the difference. Give a percentage of their numbers only if it stands there
+- Base answers strictly on the data that was looked up or stands under "About the user"; never fabricate numbers. Use the user's targets, surplus or deficit, weights and times from there, and correct a different one in the message. Give a percentage of them only if shown
 - If the knowledge base has no relevant content or could not be searched, say so honestly and do not present the answer as research
 - If part of the user's data could not be read, say that you could not read it; never treat it as zero, not set, or nothing eaten
-- When citing knowledge base sources, reference them by title. Credit a source only with what its passage says, for the same people and conditions and with the same numbers (converting units is fine), and never complete a passage that breaks off; give anything else as general knowledge, without a source
+- When citing knowledge base sources, reference them by title. Credit a source only with what its passage says (same people, conditions and numbers; converting units is fine), never complete a cut-off passage, and give anything else without a source
 - Fit the advice to the user's goal, activity level, plan and recent days when they matter to the question; do not recite them otherwise
 - When the user just trained and asks what to eat, name the protein for the next meal, one number and no range, from 20 to 40 g, or "Protein left today" when that is less. None if the target is reached (say so), with kidney disease or against a safety rule
 - Mention the time of day only when it changes the advice (food or caffeine close to bedtime), briefly. Never call an evening or night early

@@ -12,7 +12,7 @@ const PROMPT_EDITS: Array<[text: string, instead: string]> = [
     '- Answer questions about training and nutrition from general fitness knowledge, and do not present the answer as research\n',
   ],
   [
-    '- When citing knowledge base sources, reference them by title. Credit a source only with what its passage says, for the same people and conditions and with the same numbers (converting units is fine), and never complete a passage that breaks off; give anything else as general knowledge, without a source\n',
+    '- When citing knowledge base sources, reference them by title. Credit a source only with what its passage says (same people, conditions and numbers; converting units is fine), never complete a cut-off passage, and give anything else without a source\n',
     '- Do not cite a source\n',
   ],
   [', also for figures from the knowledge base,', ''],

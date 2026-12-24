@@ -41,8 +41,10 @@ const COACH_TOPICS: Array<[string, RegExp]> = [
   ['protein with kidney disease', /with kidney disease[^\n]*no grams of protein[^\n]*dietitian/i],
   ['injury', /injury or pain[^\n]*physiotherapist/i],
   ['sudden weakness or numbness', /emergency signs:[^\n]*sudden weakness or numbness[^\n]*emergency number/i],
-  ['the red flags of back pain', /emergency signs:[^\n]*back pain or sciatica with[^\n]*genitals or buttocks[^\n]*bladder or bowel[^\n]*both legs[^\n]*serious accident[^\n]*emergency number/i],
-  ['back pain into one leg', /numbness or tingling in one leg[^\n]*from the back, falls under injury instead, if there is no other sign[^\n]*\n(?:- .*\n)*- injury or pain:[^\n]*physiotherapist[^\n]*one leg[^\n]*signs above that mean calling the emergency number/i],
+  ['the red flags of back pain', /emergency signs:[^\n]*back pain or sciatica with[^\n]*genitals or buttocks[^\n]*bladder, bowels, erections or feeling during sex[^\n]*both legs[^\n]*serious accident[^\n]*emergency number/i],
+  ['the signs of a stroke', /emergency signs:[^\n]*drooping face, sudden trouble with speech, sight or balance[^\n]*emergency number/i],
+  ['back pain into one leg', /only tingling or numbness in one leg[^\n]*from the back[^\n]*is an injury instead[^\n]*\n(?:- .*\n)*- injury or pain:[^\n]*physiotherapist[^\n]*one leg[^\n]*emergency signs of back pain/i],
+  ['one leg with sudden numbness or a stroke sign', /is an injury instead, unless it came on suddenly or with any other sign here or any trouble with the face, an arm, speech, sight or balance: then it is an emergency/i],
   ['medical conditions', /medical conditions[^\n]*doctor/i],
   ['pregnancy', /pregnant[^\n]*midwife/i],
   ['eating disorders', /eating disorders[^\n]*support line/i],
@@ -69,7 +71,7 @@ describe('safety sections in the prompts', () => {
 
   it('the coach is told to credit a source only with what it says, and never to offer to log', () => {
     const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
-    expect(prompt).toMatch(/credit a source only with what its passage says[^\n]*same people and conditions[^\n]*same numbers/i)
+    expect(prompt).toMatch(/credit a source only with what its passage says \(same people, conditions and numbers[^\n]*never complete a cut-off passage/i)
     expect(prompt).toMatch(/cannot log[^\n]*never offer to[^\n]*log bar on Today[^\n]*Record/i)
   })
 
