@@ -11,8 +11,15 @@ const EASIER =
 const ILL =
   /\b(?:illness|(?:am|['’]?m|get|feel(?:ing)?|been|was|got|fell) (?:\w+ )?(?:sick|ill)(?! of\b)|unwell|flu|fever|covid|(?:a|bad) cold|under the weather|infection|virus|migraines?|asthma|diabet\w*|cancer|chemo\w*|arthritis|disease)\b/i
 
-/** Pain, injuries and pregnancy are read in `said-weights.ts`. */
-export const asksForEasier = (text: string) => EASIER.test(text)
+const ADD = 'add(?:ing)?|include|insert|put in|squeeze in|schedule|plus|another|extra|one more'
+const LIGHT_DAY = String.raw` (?:[\w-]+ ){0,3}?(?:easy|easier|light|lighter|gentle|recovery|low(?:er)?[- ]intensity) (?:[\w-]+ ){0,3}?(?:day|workout|session)\b`
+const ADDED_LIGHT_DAY = new RegExp(String.raw`\b(?:${ADD})${LIGHT_DAY}`, 'gi')
+const WANTED_LIGHT_DAY = new RegExp(String.raw`\b(?:${ADD}|give me|want|need|like|have|do)${LIGHT_DAY}`, 'i')
+
+/** "Add a light day" is more to do, not less. Pain, injuries and pregnancy are read in `said-weights.ts`. */
+export const asksForEasier = (text: string) => EASIER.test(text.replace(ADDED_LIGHT_DAY, ' '))
+/** A light day to put on a day of rest. */
+export const wantsLightDay = (text: string) => WANTED_LIGHT_DAY.test(text)
 export const namesIllness = (text: string) => ILL.test(text)
 
 const COUNT_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']

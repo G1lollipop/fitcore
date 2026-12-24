@@ -658,6 +658,28 @@ describe('the review of 77539a6', () => {
     expect(days[MON]).toEqual(BASE[MON])
     expect(notes!.weights).toEqual([{ exercise: 'Plank', why: 'sameSets' }, { exercise: 'Leg Curl', why: 'sameSets' }])
   })
+  const lightDay = (d: number) => reply((days) =>
+    Object.assign(days[d]!, { rest_day: false, name: 'Light', exercises: [extra('Bodyweight Squats', 2), extra('Push-ups', 2), extra('Plank', 2)] }))
+  it.each([
+    ['add a light day on Wednesday', WED], ['add an easy workout on Saturday', SAT], ['Add an easier full body day on sunday please', SUN],
+    ['one more recovery session on Wednesday', WED], ['I want an easy workout on Saturday', SAT], ['make monday easier and add a light day on wednesday', WED],
+  ])('adds a light day: %s', async (text, d) => {
+    const { days, notes } = await adjusted(text, lightDay(d))
+    expect(days[d]!.exercises.map(({ name, sets: n }) => [name, n])).toEqual([['Bodyweight Squats', 2], ['Push-ups', 2], ['Plank', 2]])
+    only(days, d)
+    expect(notes!.weights).toEqual([])
+  })
+  it.each(['my knee hurts, add a light day on Wednesday', 'I am pregnant, add an easy workout on Wednesday', 'I have the flu, add a light day on Wednesday', 'make it lighter', 'easy week please'])(
+    'adds no day: %s', async (text) => {
+      const { days, notes } = await adjusted(text, lightDay(WED))
+      expect(days[WED]!.rest_day).toBe(true)
+      expect(notes!.weights).toContainEqual({ exercise: 'Plank', why: 'sameSets' })
+    })
+  it('with a light day added, the rest that should be easier still gets no harder', async () => {
+    const { days } = await adjusted('make monday easier and add a light day on wednesday', harder)
+    expect(find(days, 'Bench Press')).toEqual(ex('Bench Press', 4, 6, 8, 70))
+  })
+
   it('a day that moves keeps its sets, and a new exercise in it too', async () => {
     const { days } = await adjusted('my knee hurts, legs on saturday', reply((d) => {
       swapReply(d, THU, SAT)

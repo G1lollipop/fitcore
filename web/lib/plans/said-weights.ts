@@ -10,7 +10,7 @@ import { saysUnder18 } from '@/lib/ai/coach-safety-guard'
 import { PLAN_ADVICE } from '@/lib/ai/safety-prompt'
 import { changedLoad, isHeavier, loadUpTo, namedLoad, plannedIn, type GymUnit } from '@/lib/units'
 import { isForAnotherLift } from './named-lifts'
-import { asksForEasier, dumbbellLimit, namesIllness, needsMoreThanDumbbells, saidCounts, usesDumbbells } from './request-hints'
+import { asksForEasier, dumbbellLimit, namesIllness, needsMoreThanDumbbells, saidCounts, usesDumbbells, wantsLightDay } from './request-hints'
 import { meansEveryLift, onlyUnit, saidAmounts, type AmountContext, type SaidAmount } from './said-amounts'
 
 /** Why a weight was left as it was. */
@@ -275,6 +275,8 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
     notes,
     /** Nothing may get harder: no more reps with the same weight, and no more sets. */
     gentle: changes && (unwell || asksForEasier(words.text)),
+    /** The user asked for a light day, and gave no health reason: a rest day may become one. */
+    lightDay: !unwell && wantsLightDay(words.text),
     named: (exercise: string, count: number | null | undefined) =>
       count != null && counts.has(count) && (!namesSome || isSpokenOf(exercise)),
     keeps: (exercise: string, why: 'sameReps' | 'sameSets') => note(exercise, why),
