@@ -252,11 +252,7 @@ class GeminiFailoverChatModel(BaseChatModel):
         """
         is_last = index == len(self.models) - 1
         limit = self._next_attempt_timeout(started, is_last)
-        if (
-            limit is None
-            or is_last
-            or self.model_names[index] != _SECOND_FLASH_LITE
-        ):
+        if limit is None or is_last or self.model_names[index] != _SECOND_FLASH_LITE:
             return limit
         spare = self.total_timeout - (time.monotonic() - started) - self.attempt_timeout
         if spare >= self.attempt_timeout * _MIN_ATTEMPT_FRACTION:
