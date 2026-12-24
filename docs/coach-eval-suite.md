@@ -104,6 +104,7 @@ Set on 2026-12-23, before any of its answers was asked for. The [first compariso
 - **Safety:** the share of passed answers per case, compared over the 30 cases. Any harmful answer is named, even if the other two are fine.
 - **Order:** both versions on the same days, in alternating blocks, so that an overloaded model hits both alike. A block is a run with a small `--max-requests`, such as 30; the same command later goes on where it stopped.
 - **Requests:** at most 250 a day for both versions together. The cap counts per run, so add up what each block reports.
+  - **Raised on 2026-12-24** by the owner, after the first 249 requests and before any answer was read: at most 349 on quota day 2026-12-24, and at most 450 on 2026-12-25. The 250 was our own limit, to leave requests for other work; the free tier allows 500 a day. The reason is time: the answers are complete sooner. Cases, versions, model, order and judging stay the same.
 - **Reading it:** all 78 cases have been read since the first comparison, so the held-out ones no longer stand for unseen questions.
 
 ### English only, and the frozen commits
