@@ -1,13 +1,12 @@
 import { RESEARCH_WAIT_MS } from "@/lib/ai/coach-limits"
 import { EMBEDDING_DIM, EMBEDDING_MODEL, loadResearchIndex, searchIndex } from "@/lib/ai/research-index"
+import { passageExcerpt } from "@/lib/ai/markdown"
 import { adaptiveK } from "@/lib/ai/retrieval-k"
 import type { Citation } from "@/lib/ai/types"
 import titles from "@/research-index/titles.json"
 
 const DEFAULT_RAG_SERVICE_URL = "http://127.0.0.1:8000"
 const EMBEDDING_URL = `https://generativelanguage.googleapis.com/v1beta/models/${EMBEDDING_MODEL}:embedContent`
-/** Length of the text shown to the user. */
-const SNIPPET_CHARS = 180
 
 function getRagServiceUrl(): string {
   return process.env.RAG_SERVICE_URL || DEFAULT_RAG_SERVICE_URL
@@ -29,8 +28,8 @@ export interface RagRetrieveChunk {
   id?: string | null
   title: string
   source: string
-  /** The start of the passage, for display. */
-  snippet: string
+  /** The start of the passage. */
+  snippet?: string
   /** The whole passage. Missing from a RAG service older than this field. */
   content?: string | null
   score?: number | null
@@ -73,7 +72,6 @@ async function searchBuiltIn(query: string, topK: number, signal: AbortSignal): 
     id,
     title: titleOf(source),
     source,
-    snippet: text.trim().split(/\s+/).join(" ").slice(0, SNIPPET_CHARS),
     content: text,
     score,
   }))
@@ -127,7 +125,8 @@ export async function chatWithRagRetrieve(
           id: c.id ?? null,
           title: c.title,
           source: c.source,
-          snippet: c.snippet,
+          // A sentence of the whole passage: its start is often a table or a title.
+          snippet: c.content?.trim() ? passageExcerpt(c.content) : (c.snippet ?? ""),
           score: c.score ?? null,
         },
       }))

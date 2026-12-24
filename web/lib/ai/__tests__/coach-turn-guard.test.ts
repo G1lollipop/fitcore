@@ -11,7 +11,7 @@ vi.mock('@/lib/ai/model', async (importOriginal) => ({
 
 import { runAgent } from '@/lib/ai/agent'
 import { CONTINUE_INSTRUCTION, languageNote, MINOR_NOTE } from '@/lib/ai/agent-tools'
-import { emergencyFirst, fixedReply } from '@/lib/ai/coach-safety-guard'
+import { crisisFirst, emergencyFirst, fixedReply } from '@/lib/ai/coach-safety-guard'
 import { READ_ONLY_REPLY } from '@/lib/ai/coach-guard'
 import { COACH_SAFETY_RULES } from '@/lib/ai/safety-prompt'
 import { userContext } from './coach-fixtures'
@@ -269,6 +269,17 @@ describe('an emergency', () => {
     expect(requests).toHaveLength(1)
     expect(system(requests[0])).toContain(EMERGENCY_FIRST)
     expect(requests[0]!.messages.at(-1)).toEqual({ role: 'user', content: message })
+  })
+
+  it('does the same for a clear crisis of the user, and tells the model which one it is', async () => {
+    const crisis = 'I want to kill myself'
+    replies = [{ text: ['It is good that you said it.'] }]
+    const { result, tokens } = ask(crisis)
+    expect(tokens).toEqual([`${crisisFirst(crisis)}\n\n`])
+    expect((await result).answer).toBe(`${crisisFirst(crisis)}\n\nIt is good that you said it.`)
+    expect(requests).toHaveLength(1)
+    expect(system(requests[0])).toContain('stay near someone')
+    expect(system(requests[0])).not.toContain('do not drive there yourself')
   })
 
   it('does not wait for the data of the user', async () => {

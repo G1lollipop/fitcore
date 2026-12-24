@@ -68,7 +68,8 @@ export function CitationsList({ citations }: { citations: Citation[] }) {
                 {c.source && !isFileName(c.source) && (
                   <p className="mt-0.5 wrap-anywhere text-muted-foreground">{c.source}</p>
                 )}
-                {c.snippet && (
+                {/* Answers from before the excerpts were sentences can hold rows of a table. */}
+                {c.snippet && !c.snippet.includes('|') && (
                   <p className="mt-0.5 line-clamp-2 text-muted-foreground">{plainPassage(c.snippet)}</p>
                 )}
               </div>

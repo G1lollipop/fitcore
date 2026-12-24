@@ -205,6 +205,8 @@ describe('POST /api/ai/chat errors', () => {
       expect(body).toMatch(/"token".*call your local emergency number.*"emergency":true.*\n\n.*"done"/)
       expect(body).not.toContain('"error"')
 
+      expect(await ask('I want to kill myself')).toMatch(/"token".*Call a crisis line now.*"emergency":true.*\n\n.*"done"/)
+
       const refused = await ask('hi')
       expect(refused).toContain(refusal === 'DEMO_LIMIT_REACHED' ? '"demo_limit"' : '"demo_daily_limit"')
       expect(refused).not.toContain('token')

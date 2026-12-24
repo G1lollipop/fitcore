@@ -35,7 +35,7 @@ describe('with RESEARCH_BACKEND=service', () => {
   it('reads the whole passage from a RAG service that sends it, and keeps it out of the citation', async () => {
     ragAnswers([{ ...chunk, content: 'Take 3 to 5 g a day, with or without food.' }])
     expect(await chatWithRagRetrieve({ query: 'q' })).toEqual([
-      { text: 'Take 3 to 5 g a day, with or without food.', citation: chunk },
+      { text: 'Take 3 to 5 g a day, with or without food.', citation: { ...chunk, snippet: 'Take 3 to 5 g a day, with or without food.' } },
     ])
   })
 
@@ -112,7 +112,8 @@ describe('the search in the app', () => {
       expect(citation.title).toMatch(/^[A-Z].* .*[^.]$/)
       expect(citation.title).not.toMatch(/_|\.txt/)
       expect(citation.snippet.length).toBeLessThanOrEqual(180)
-      expect(text.replace(/\s+/g, ' ')).toContain(citation.snippet)
+      expect(text.replace(/\s+/g, ' ')).toContain(citation.snippet.replace(/…$/, ''))
+      expect(citation.snippet).toMatch(/^[A-Z].*[.!?…]$/)
     }
   })
 

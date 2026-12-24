@@ -6,7 +6,7 @@ import { z } from "zod"
 
 import type { AgentSSEEvent, CoachChatMessage } from "@/lib/ai/types"
 import { runAgent, type AgentResult } from "@/lib/ai/agent"
-import { emergencyFirst } from "@/lib/ai/coach-safety-guard"
+import { coachFirst } from "@/lib/ai/coach-safety-guard"
 import { COACH_MESSAGE_MAX_LENGTH, CONTEXT_WAIT_MS } from "@/lib/ai/coach-limits"
 import { CoachTurnStoppedError, CoachTurnTimeoutError, startCoachTurn } from "@/lib/ai/coach-turn"
 import { failoverReason } from "@/lib/ai/model"
@@ -169,7 +169,7 @@ export async function POST(request: Request) {
 
   // Once this sentence is shown it is a whole answer, whatever fails after it: it ends
   // with `done`, never with an error that draws attention from the call.
-  const emergency = emergencyFirst(message)
+  const emergency = coachFirst(message)?.text
   const tokenEvent = (content: string): AgentSSEEvent => ({
     type: "token",
     content,

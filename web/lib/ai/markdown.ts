@@ -99,20 +99,67 @@ export function stripMarkdown(source: string): string {
 }
 
 /**
- * The start of a passage as plain text, for the preview of a source. A preview is one line,
- * cut at any place, so headings and table rows are found in the middle of it too.
+ * Text of a passage without its markup, for the preview of a source. A stored preview is one
+ * line, cut at any place, so headings are found in the middle of it too.
  */
 export function plainPassage(passage: string): string {
   const text = passage
     .replace(/<\/?(?:i|b|em|strong|sub|sup)>/gi, '')
     .replace(/\[([^\]]*)\]\([^)\s]*\)/g, '$1')
     .replace(/^\s*(?:#{1,6}|[>*+-])\s+|(?<=\s)#{2,6}\s+/g, '')
-    // The rule under a table's head, then the walls between its cells.
-    .replace(/\|?(?:\s*:?-{3,}:?\s*\|)+/g, ' ')
-    .replace(/\s*\|[\s|]*/g, ' ')
   return parseInline(text)
     .map((node) => node.text)
     .join('')
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+/** What the files put above a work's text. */
+const FILE_HEAD = /^(?:Title|Source URL|License|Tags):/
+/** What a publisher adds says nothing about the work. */
+const PUBLISHER_NOTE = /\b(?:competing interests?|publisher|this journal)\b/i
+const EXCERPT_CHARS = 180
+/** A full stop after these ends no sentence: "Smith et al. found". */
+const ABBREVIATION = /(?:\b(?:al|vs|cf|ca|approx|no|figs?|eq|refs?|dr|e\.g|i\.e|[A-Z])\.)$/i
+
+/** The sentences of one line. What is left at its end without a full stop is none. */
+function sentencesOf(line: string): string[] {
+  const sentences: string[] = []
+  let start = 0
+  for (const end of line.matchAll(/[.!?]["”')\]]*(?=\s+["“'([]*[A-Z]|\s*$)/g)) {
+    if (ABBREVIATION.test(line.slice(start, end.index + 1))) continue
+    sentences.push(line.slice(start, end.index + end[0].length).trim())
+    start = end.index + end[0].length
+  }
+  return sentences
+}
+
+/** Starts like a sentence (a passage can begin in the middle of one) and is made of words, not of numbers. */
+function readsWell(sentence: string): boolean {
+  // The key under a table: "RT: resistance training; ET: endurance training".
+  if ((sentence.match(/[:=;] /g)?.length ?? 0) > 2) return false
+  const parts = sentence.split(' ')
+  const words = parts.filter((part) => /^["“'([]*\p{L}[\p{L}'’-]+[\])"”',.;:!?]*$/u.test(part))
+  return /^["“'([]*\p{Lu}/u.test(sentence) && words.length >= 6 && words.length >= parts.length * 0.6
+}
+
+/**
+ * What the user is shown of a whole passage: its first readable sentence and what follows in
+ * the same paragraph. Tables with their captions, headings and references are skipped; empty when nothing is left.
+ */
+export function passageExcerpt(passage: string): string {
+  let afterTable = false
+  for (const line of passage.split(/\r?\n/)) {
+    // The line right below a table is its caption.
+    const caption = afterTable
+    afterTable = line.includes('|')
+    if (caption || afterTable || FILE_HEAD.test(line) || HEADING.test(line) || PUBLISHER_NOTE.test(line)) continue
+    const sentences = sentencesOf(plainPassage(line))
+    const first = sentences.findIndex(readsWell)
+    if (first < 0) continue
+    const text = sentences.slice(first).join(' ')
+    if (text.length <= EXCERPT_CHARS) return text
+    return `${text.slice(0, text.lastIndexOf(' ', EXCERPT_CHARS - 1))}…`
+  }
+  return ''
 }
