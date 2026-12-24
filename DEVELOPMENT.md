@@ -124,7 +124,7 @@ The retrieve schemas under `rag/app/schemas/` are **LOCKED** and require front/b
 
 ## Model fallback
 
-For Google generation, the default order is `gemini-3.5-flash-lite`, `gemini-4-hydrogen`, `gemini-3.8-flash`, then `gemini-3.6-flash`. Calls advance on quota exhaustion, service unavailability, or timeout; other errors stop the call. Streaming can switch models only before any text is visible. Normal calls allow 30 seconds per model attempt and 75 seconds total; plan generation allows 60 seconds per attempt and 120 seconds total. Configured non-Google providers use their configured model without this fallback. RAG embeddings have no fallback.
+For Google generation, the default order is `gemini-3.5-flash-lite`, `gemini-4-hydrogen`, `gemini-3.8-flash`, then `gemini-3.6-flash`. Calls advance on quota exhaustion, service unavailability, or timeout; other errors stop the call. Streaming can switch models only before any text is visible. Normal calls allow 30 seconds per model attempt and 75 seconds total; plan generation allows 60 seconds per attempt and 120 seconds total. Configured non-Google providers use their configured model without this fallback. RAG embeddings have no fallback. Quick Log text and new meal photos have one more model at the end, `gemma-4-26b-a4b-it`: it gets one retry after a 503, inside the same total time, and a photo it read is always checked by the user before it is saved.
 
 Routing and model defaults live in [web/lib/ai/model.ts](web/lib/ai/model.ts), [web/lib/ai/chat-completion.ts](web/lib/ai/chat-completion.ts), [web/lib/ai/gemini-client.ts](web/lib/ai/gemini-client.ts), and [rag/app/infra/llm_routing.py](rag/app/infra/llm_routing.py).
 

@@ -97,6 +97,9 @@ describe('unified quick logging', () => {
       .mockRejectedValueOnce(Object.assign(new Error('503 status code (no body)'), { status: 503 }))
       .mockRejectedValueOnce(Object.assign(new Error('503 status code (no body)'), { status: 503 }))
       .mockRejectedValueOnce(Object.assign(new Error('503 status code (no body)'), { status: 503 }))
+      // The last resort and its one retry.
+      .mockRejectedValueOnce(Object.assign(new Error('503 status code (no body)'), { status: 503 }))
+      .mockRejectedValueOnce(Object.assign(new Error('503 status code (no body)'), { status: 503 }))
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.spyOn(console, 'error').mockImplementation(() => {})
 

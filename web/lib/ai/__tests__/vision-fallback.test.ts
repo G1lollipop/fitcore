@@ -12,7 +12,12 @@ vi.mock('@google/generative-ai', () => ({
 }))
 
 import { generateVisionJson } from '@/lib/ai/gemini-client'
-import { AttemptTimeoutError, GEMINI_GENERATION_MODELS } from '@/lib/ai/model'
+import {
+  AttemptTimeoutError,
+  GEMINI_GENERATION_MODELS,
+  LAST_RESORT_MODEL,
+  MEAL_PHOTO_MODELS,
+} from '@/lib/ai/model'
 
 const [FIRST, SECOND, THIRD, FOURTH] = GEMINI_GENERATION_MODELS
 const parts = ['Describe the meal as JSON.', { inlineData: { data: 'aGVsbG8=', mimeType: 'image/jpeg' } }]
@@ -113,6 +118,23 @@ describe('generateVisionJson', () => {
 
     expect(modelsAsked()).toEqual([FIRST, SECOND])
     expect(Date.now() - startedAt).toBeLessThan(1_000)
+  })
+
+  it('asks the last resort after all four, with minimal thinking', async () => {
+    mocks.generateContent.mockImplementation(async (model: string) => {
+      if (model !== LAST_RESORT_MODEL) throw rateLimited()
+      return answer(meal)
+    })
+    const result = await generateVisionJson(parts, MEAL_PHOTO_MODELS, QUICK)
+
+    expect(result.model).toBe(LAST_RESORT_MODEL)
+    expect(modelsAsked()).toEqual([FIRST, SECOND, THIRD, FOURTH, LAST_RESORT_MODEL])
+    const settings = mocks.getGenerativeModel.mock.calls.map(([config]) => config.generationConfig)
+    const json = { responseMimeType: 'application/json' }
+    expect(settings).toEqual([
+      json, json, json, json,
+      { ...json, thinkingConfig: { thinkingLevel: 'minimal' } },
+    ])
   })
 
   it('reports the last error when every model has failed over', async () => {

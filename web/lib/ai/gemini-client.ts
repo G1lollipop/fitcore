@@ -11,8 +11,13 @@
  * Never import from client components.
  */
 
-import { GoogleGenerativeAI, type Part } from '@google/generative-ai';
-import { GEMINI_VISION_MODELS, withModelFallback, type FallbackOptions } from '@/lib/ai/model';
+import { GoogleGenerativeAI, type GenerationConfig, type Part } from '@google/generative-ai';
+import {
+  GEMINI_VISION_MODELS,
+  LAST_RESORT_MODEL,
+  withModelFallback,
+  type FallbackOptions,
+} from '@/lib/ai/model';
 
 let _client: GoogleGenerativeAI | null = null;
 
@@ -35,7 +40,8 @@ function getClient(): GoogleGenerativeAI {
  * set, then gemini-3.5-flash-lite → gemini-4-hydrogen → gemini-3.8-flash →
  * gemini-3.6-flash); the next
  * one is used when the current one is out of quota, unavailable, or does not
- * answer in time. Every model gets the same request, with JSON output forced,
+ * answer in time. A new meal photo passes `MEAL_PHOTO_MODELS`, which has one more
+ * model at the end. Every model gets the same request, with JSON output forced,
  * so the caller parses the reply the same way whichever model produced it.
  */
 export async function generateVisionJson(
@@ -50,7 +56,11 @@ export async function generateVisionJson(
         .getGenerativeModel({
           model,
           // Force JSON output. Less prompt-engineering, no markdown-fence stripping.
-          generationConfig: { responseMimeType: 'application/json' },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            // This SDK version has no type for the thinking level.
+            ...(model === LAST_RESORT_MODEL ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}),
+          } as GenerationConfig,
         })
         // The signal cancels the request when the attempt is given up on.
         .generateContent(parts, { signal: attempt.signal, timeout: attempt.timeoutMs });
