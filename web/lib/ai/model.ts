@@ -225,8 +225,8 @@ export function nextAttemptTimeout(
 
 /**
  * {@link nextAttemptTimeout} for the model at `index`. {@link SECOND_FLASH_LITE}
- * gets only what leaves the next model a whole attempt; 0 means that this is
- * nothing, and that it is passed over.
+ * gets only what leaves the next model a whole attempt, wherever it stands in the
+ * list; 0 means that this is nothing, and that it is passed over.
  */
 export function attemptTimeout(
   models: readonly string[],
@@ -236,8 +236,7 @@ export function attemptTimeout(
 ): number | null {
   const isLast = index === models.length - 1
   const limit = nextAttemptTimeout(startedAt, options, isLast)
-  // Chosen in the settings, it comes first and is treated like any first model.
-  if (limit === null || isLast || index === 0 || models[index] !== SECOND_FLASH_LITE) return limit
+  if (limit === null || isLast || models[index] !== SECOND_FLASH_LITE) return limit
   const attempt = options.attemptTimeoutMs ?? AI_ATTEMPT_TIMEOUT_MS
   const total = options.totalTimeoutMs ?? AI_TOTAL_TIMEOUT_MS
   const spare = total - (Date.now() - startedAt) - attempt

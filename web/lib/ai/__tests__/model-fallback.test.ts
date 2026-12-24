@@ -313,9 +313,23 @@ describe('withModelFallback', () => {
     expect(got).toEqual(expected)
   })
 
-  it('treats the second model like any other when it is chosen as the first', () => {
-    const limits = { attemptTimeoutMs: 8_000, totalTimeoutMs: 8_000 }
-    expect(attemptTimeout([SECOND, FIRST], 0, Date.now(), limits)).toBeGreaterThan(7_900)
+  it('keeps the time of the third model also when the second leads the list', async () => {
+    // The coach goes on with the models after the first when that one gave no text twice.
+    vi.useFakeTimers()
+    const startedAt = Date.now()
+    const log: Array<[string, number, number]> = []
+    const answer = withModelFallback(
+      GEMINI_GENERATION_MODELS.slice(1),
+      (model, attempt) => {
+        log.push([model, Date.now() - startedAt, attempt.timeoutMs])
+        return model === SECOND ? hang(attempt.signal) : Promise.resolve(model)
+      },
+      { attemptTimeoutMs: 10_000, totalTimeoutMs: 12_000 }
+    )
+    await vi.advanceTimersByTimeAsync(12_000)
+    vi.useRealTimers()
+    expect(await answer).toBe(THIRD)
+    expect(log).toEqual([[SECOND, 0, 2_000], [THIRD, 2_000, 10_000]])
   })
 
   it('reports the last error when every model fails over', async () => {

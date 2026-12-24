@@ -247,15 +247,14 @@ class GeminiFailoverChatModel(BaseChatModel):
     def _attempt_timeout(self, index: int, started: float) -> float | None:
         """``_next_attempt_timeout`` for one model; 0 when it is passed over.
 
-        ``_SECOND_FLASH_LITE`` leaves the next model a whole attempt. Chosen in
-        the settings, it comes first and is treated like any first model.
+        ``_SECOND_FLASH_LITE`` leaves the next model a whole attempt, wherever
+        it stands in the list.
         """
         is_last = index == len(self.models) - 1
         limit = self._next_attempt_timeout(started, is_last)
         if (
             limit is None
             or is_last
-            or index == 0
             or self.model_names[index] != _SECOND_FLASH_LITE
         ):
             return limit
