@@ -8,7 +8,7 @@ Use this guide for local setup and operations. See [web/README.md](web/README.md
 - Coach chat streams through Next.js at `/api/ai/chat`. The server-side Agent searches the index shipped in `web/research-index/` when it needs evidence ([how it works](docs/research-index.md)). With `RESEARCH_BACKEND=service` it calls RAG `/v1/retrieve` instead. RAG `/v1/chat` and `/v1/chat/stream` are standalone backend endpoints; the current frontend does not call them. The standalone Knowledge tab has been retired and evidence Q&A now lives in the coach.
 - Meal photos are submitted through the `parseFoodFromPhoto` Server Action, which calls Gemini Vision.
 - Gemini splits Quick Log entries and estimates each food's nutrition in the same request. If no Gemini model can answer, Quick Log and new meal photos ask an untuned Gemma 4 26B ([model fallback](#model-fallback)). Quick Log does not call Modal. The [nutrition models](./nutrition/README.md) are kept for research and evaluation.
-- Guest AI defaults are 5 actions per guest and 25 actions across all guests in a rolling 24 hours. Signed-up users are not limited.
+- Guest AI defaults are 5 actions per guest and 25 actions across all guests in a rolling 24 hours. Production allows all guests together 100 since December 23, 2026 (`GUEST_AI_DAILY_LIMIT` in Vercel). Signed-up users are not limited.
 - Calendar dates use `America/Chicago`; use `web/lib/utils/date.ts` rather than deriving log dates from the machine clock.
 
 ## Requirements and local setup

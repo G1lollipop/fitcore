@@ -2,7 +2,7 @@
 
 **A phone-first fitness app. Type one sentence or photograph a meal, and AI writes the log for you to correct.**
 
-[**Try the live app**](https://fitcore-web-eight.vercel.app/): choose **Try the demo, no sign-up**. You get a private guest account with three weeks of sample data and five AI actions. It is deleted after three days. All guests share 25 AI actions in 24 hours; everything else works without them. [What to try in one minute](./docs/demo.md)
+[**Try the live app**](https://fitcore-web-eight.vercel.app/): choose **Try the demo, no sign-up**. You get a private guest account with three weeks of sample data and five AI actions. It is deleted after three days. All guests share 100 AI actions in 24 hours; everything else works without them. [What to try in one minute](./docs/demo.md)
 
 <table>
 <tr>

@@ -16,7 +16,7 @@ Each of the first four uses one of your five AI actions. Live answers vary.
 
 ## Limits
 
-- Five AI actions for each guest, and 25 for all guests together in 24 hours. When they are used up, everything that needs no AI still works.
+- Five AI actions for each guest, and 100 for all guests together in 24 hours. When they are used up, everything that needs no AI still works.
 - Guest accounts are deleted after three days. Use fictional entries.
 
 ## Pictures in the README
