@@ -4,10 +4,26 @@
 
 [**Try the live app**](https://fitcore-web-eight.vercel.app/): choose **Try the demo, no sign-up**. You get a private guest account with three weeks of sample data and five AI actions. It is deleted after three days. All guests share 25 AI actions in 24 hours; everything else works without them. [What to try in one minute](./docs/demo.md)
 
-| Today | Meal photo | Plan change | Coach |
-| :---: | :---: | :---: | :---: |
-| <img src="./docs/images/today.webp" width="195" alt="The Today screen: a Push workout with a Start button, five entries logged from breakfast to dinner, 1,070 kcal left of 2,940, and one bar for typing or photographing the next entry."> | <img src="./docs/images/meal-photo.webp" width="195" alt="The page of a photographed salmon plate: 785 kcal marked as an estimate, buttons for how much was eaten, and five foods, each with its own calories and a button to take it out."> | <img src="./docs/images/plan-change.webp" width="195" alt="Preview of a plan change: bench press goes from 70 to 72.5 kg and dips replace triceps pushdowns. Under Not done, the app explains why it keeps a rest day. Buttons: Discard and Apply plan."> | <img src="./docs/images/coach-answer.webp" width="195" alt="The coach answers a question about protein with 1.6 g per kg, says that this is 120 g for the user, and lists the papers it used under numbered sources."> |
-| Workout, food and what is left | Correct one food, or tell the AI what it got wrong | Ask in plain words, see what changes and why, apply or undo | Answers from your log and from papers you can open |
+<table>
+<tr>
+<th width="25%">Today</th>
+<th width="25%">Meal photo</th>
+<th width="25%">Plan change</th>
+<th width="25%">Coach</th>
+</tr>
+<tr>
+<td><img src="./docs/images/today.webp" width="100%" alt="The Today screen: a Push workout with a Start button, five entries logged from breakfast to dinner, 1,070 kcal left of 2,940, and one bar for typing or photographing the next entry."></td>
+<td><img src="./docs/images/meal-photo.webp" width="100%" alt="The page of a photographed salmon plate: 785 kcal marked as an estimate, buttons for how much was eaten, and five foods, each with its own calories and a button to take it out."></td>
+<td><img src="./docs/images/plan-change.webp" width="100%" alt="Preview of a plan change: bench press goes from 70 to 72.5 kg and dips replace triceps pushdowns. Under Not done, the app explains why it keeps a rest day. Buttons: Discard and Apply plan."></td>
+<td><img src="./docs/images/coach-answer.webp" width="100%" alt="The coach answers a question about protein with 1.6 g per kg, says that this is 120 g for the user, and lists the papers it used under numbered sources."></td>
+</tr>
+<tr>
+<td valign="top">Workout, food and what is left</td>
+<td valign="top">Correct one food, or tell the AI what it got wrong</td>
+<td valign="top">Ask in plain words, see what changes and why, apply or undo</td>
+<td valign="top">Answers from your log and from papers you can open</td>
+</tr>
+</table>
 
 *Real app, fictional data. The AI replies in these pictures are fixed examples; the coach's sources come from the app's own search.*
 
