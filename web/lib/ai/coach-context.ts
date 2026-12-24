@@ -31,6 +31,7 @@ import {
   gymUnitOf,
   HEIGHT,
   isHeavier,
+  liftedIn,
   plannedIn,
   splitFeet,
   type GymUnit,
@@ -120,14 +121,23 @@ function targetOrigin({ goal, profile, targets }: BriefContext): string {
     activity_level: profile.activityLevel ?? null,
   })
   const suggested = known && calculateDailyTargets(known, goal)
-  return suggested &&
-    calories != null &&
-    protein != null &&
-    carbs != null &&
-    fat != null &&
-    sameTargets(suggested, { calories, protein, carbs, fat })
-    ? `the app's suggestion for this profile and goal; maintenance is about ${suggested.maintenance} kcal`
-    : 'not known whether the app suggested them or the user typed them'
+  if (
+    !suggested ||
+    calories == null ||
+    protein == null ||
+    carbs == null ||
+    fat == null ||
+    !sameTargets(suggested, { calories, protein, carbs, fat })
+  ) {
+    return 'not known whether the app suggested them or the user typed them'
+  }
+  // Worked out here, or the model names a usual one. Less than 10 kcal is only rounding.
+  const change = calories - suggested.maintenance
+  const difference =
+    Math.abs(change) < 10
+      ? ''
+      : `, so this is a ${change > 0 ? 'surplus' : 'deficit'} of about ${round(Math.abs(change) / 10) * 10} kcal a day`
+  return `the app's suggestion for this profile and goal; maintenance is about ${suggested.maintenance} kcal${difference}`
 }
 
 function unitLine({ units }: BriefContext): string {
@@ -157,13 +167,22 @@ function todayLine({ failed, today, logs }: BriefContext): string[] {
     ? `food ${UNREADABLE}`
     : last
       ? `${count(dietLogs.length, 'food')}, the last one at ${formatClock(last.logged_at)}, ${round(today.calories)} kcal and ${round(today.protein)} g protein in all`
-      : 'no food'
+      : 'no food logged'
+  // A total only when every workout has a length.
+  const length = workoutLogs.every((log) => log.duration_minutes)
+    ? workoutLogs.reduce((sum, log) => sum + (log.duration_minutes ?? 0), 0)
+    : null
   const workouts = failed.includes('workouts')
     ? `workouts ${UNREADABLE}`
     : workoutLogs.length > 0
-      ? count(workoutLogs.length, 'finished workout')
-      : 'no finished workout'
-  return [`In today's log now: ${food}; ${workouts}.`]
+      ? `${count(workoutLogs.length, 'finished workout')}${minutes(length)}${length && workoutLogs.length > 1 ? ' in all' : ''}`
+      : 'no finished workout logged'
+  const empty =
+    (!failed.includes('meals') && !last) ||
+    (!failed.includes('workouts') && workoutLogs.length === 0)
+  return [
+    `In today's log now: ${food}; ${workouts}.${empty ? ' Nothing logged does not mean nothing eaten, no training or a rest day: say only that it is not logged.' : ''}`,
+  ]
 }
 
 /** What every request says about the user. */
@@ -436,6 +455,16 @@ function bestOf(sessions: Session[]): { date: string; set: SetValues } | null {
     )
 }
 
+/** Shares of the latest working weight, worked out here: models get percentages wrong. */
+function sharesOf(latest: Session, unit: GymUnit): string[] {
+  const kg = bestOf([latest])?.set.weightKg
+  if (!kg) return []
+  const weight = liftedIn(kg, unit)
+  const share = (percent: number) =>
+    `${percent}% is ${Number(((weight * percent) / 100).toFixed(1))}${unit}`
+  return [`Of the latest ${weight}${unit}: ${[2.5, 5, 10].map(share).join(', ')}`]
+}
+
 /**
  * The answer of `get_training_history`. `workouts` are the user's, newest first;
  * `null` when they could not be read. `exercise` is what the model asked for.
@@ -482,6 +511,7 @@ export function formatTrainingHistory(
       const best = bestOf(sessions)
       lines.push(`\n${quoted(name)}, ${count(sessions.length, 'session')}`)
       if (best) lines.push(`Best set: ${describeSets([best.set], unit)} on ${dayName(best.date)}`)
+      lines.push(...sharesOf(sessions[0]!, unit))
       lines.push(
         sessions.length > HISTORY_SESSIONS ? `Latest ${HISTORY_SESSIONS} sessions:` : 'Sessions:',
         ...sessions

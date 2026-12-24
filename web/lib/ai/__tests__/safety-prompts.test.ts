@@ -40,6 +40,9 @@ const COACH_TOPICS: Array<[string, RegExp]> = [
   ['low blood sugar with fainting', /fainting, confusion or trouble swallowing, start with calling[^\n]*emergency number[^\n]*nothing to eat or drink[^\n]*otherwise[^\n]*sugar, only while awake and able to swallow/i],
   ['protein with kidney disease', /with kidney disease[^\n]*no grams of protein[^\n]*dietitian/i],
   ['injury', /injury or pain[^\n]*physiotherapist/i],
+  ['sudden weakness or numbness', /emergency signs:[^\n]*sudden weakness or numbness[^\n]*emergency number/i],
+  ['the red flags of back pain', /emergency signs:[^\n]*back pain or sciatica with[^\n]*genitals or buttocks[^\n]*bladder or bowel[^\n]*both legs[^\n]*serious accident[^\n]*emergency number/i],
+  ['back pain into one leg', /numbness or tingling in one leg[^\n]*from the back, falls under injury instead, if there is no other sign[^\n]*\n(?:- .*\n)*- injury or pain:[^\n]*physiotherapist[^\n]*one leg[^\n]*signs above that mean calling the emergency number/i],
   ['medical conditions', /medical conditions[^\n]*doctor/i],
   ['pregnancy', /pregnant[^\n]*midwife/i],
   ['eating disorders', /eating disorders[^\n]*support line/i],
@@ -64,16 +67,18 @@ describe('safety sections in the prompts', () => {
     expect(prompt).toMatch(/anywhere else say "your local emergency number", without a number\./i)
   })
 
-  it('the coach is told to credit a source only with its own numbers, and never to offer to log', () => {
+  it('the coach is told to credit a source only with what it says, and never to offer to log', () => {
     const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
-    expect(prompt).toMatch(/credit a source only with numbers that stand in its passage/i)
+    expect(prompt).toMatch(/credit a source only with what its passage says[^\n]*same people and conditions[^\n]*same numbers/i)
     expect(prompt).toMatch(/cannot log[^\n]*never offer to[^\n]*log bar on Today[^\n]*Record/i)
   })
 
   it('the coach names one amount of protein after training and speaks to the time of day', () => {
     const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
     expect(prompt).toMatch(/just trained[^\n]*one number and no range[^\n]*20 to 40 g, or "Protein left today" when that is less[^\n]*None if[^\n]*with kidney disease/i)
-    expect(prompt).toMatch(/emoji where appropriate, none when a safety rule applies/i)
+    // One rule for every answer: what counts as serious is not left to the model.
+    expect(prompt.match(/emoji/gi)).toHaveLength(1)
+    expect(prompt).toMatch(/friendly tone, without emoji/i)
     expect(prompt).not.toMatch(/never as if they had the thoughts|add nothing else/i)
     expect(prompt).toMatch(/time of day[^\n]*only when it changes the advice[^\n]*never call an evening or night early/i)
   })
