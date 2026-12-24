@@ -22,7 +22,7 @@ This repository is public. By default the 21 works (349 passages) whose licence 
 
 ## Changing the knowledge base
 
-Give a new work its `pmcid` or `doi` in `rag/data/sources.yaml` (harvested works have one) and its file name in `cloud_keep.txt`, and run [`rag/scripts/fetch_credits.py`](../rag/scripts/fetch_credits.py). The id must be that of the very edition the text comes from. The script refuses a work whose record states two licences. Ingest into Supabase with [`rag/scripts/ingest_seed_kb.py`](../rag/scripts/ingest_seed_kb.py), then from `web/`:
+Give a new work its `pmcid` or `doi` in `rag/data/sources.yaml` (harvested works have one) and its file name in `cloud_keep.txt`, and run [`rag/scripts/fetch_credits.py`](../rag/scripts/fetch_credits.py). The id must be that of the very edition the text comes from. The script compares the licence with the one at Crossref; when they differ it records the stricter one, which keeps the work out of the index, and ends with an error. Ingest into Supabase with [`rag/scripts/ingest_seed_kb.py`](../rag/scripts/ingest_seed_kb.py), then from `web/`:
 
 ```sh
 node --env-file=.env.local scripts/build-research-index.mjs --download <file outside the repository>.jsonl

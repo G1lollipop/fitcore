@@ -244,16 +244,17 @@ sources:
     fetch: false
     curated_file: auto_weight_loss_muscle_retention.txt
 
-  - id: glp1_nutrition_advisory
-    # The published correction (PMC13652196) is applied: one sentence, on reference 156.
-    pmcid: PMC12304835
-    title: "Nutritional priorities to support GLP-1 therapy for obesity: A joint Advisory from the American College of Lifestyle Medicine, the American Society for Nutrition, the Obesity Medicine Association, and The Obesity Society (Mozaffarian et al., 2025)"
-    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC12304835/
+  - id: glp1_muscle_loss
+    # In place of PMC12304835: Crossref gives CC BY-NC-ND 4.0 for all four editions of that advisory.
+    # Paid for by Abbott Nutrition, which sells the supplement drinks it also recommends.
+    pmcid: PMC11611443
+    title: "Strategies for minimizing muscle loss during use of incretin-mimetic drugs for treatment of obesity (Mechanick et al., 2024)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC11611443/
     type: html
     license: CC BY 4.0
-    tags: [GLP-1, obesity medication, nutrition, side effects, muscle loss, protein, weight loss]
+    tags: [GLP-1, obesity medication, muscle loss, protein, resistance training, weight loss]
     fetch: false
-    curated_file: auto_glp1_nutrition_advisory.txt
+    curated_file: auto_glp1_muscle_loss.txt
 
   - id: weight_regain_after_medication
     pmcid: PMC12776922

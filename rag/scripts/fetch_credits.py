@@ -9,6 +9,10 @@ Crossref by `doi`. web/scripts/build-research-index.mjs reads the result to deci
 may be shipped and to credit them, and stops when one is missing here. Asks for no key and
 sends nothing but the ids.
 
+PubMed Central can say CC BY where the publisher says CC BY-NC-ND, so every licence is compared
+with the one the publisher gave Crossref. When they differ, the stricter one is written, which
+keeps the work out of the index, and the script ends with an error.
+
 An id must belong to the very text in data/, not to an earlier edition of the same work:
 position stands are updated under nearly the same title, by other authors and sometimes
 under another licence.
@@ -102,6 +106,41 @@ def credit_from_pmc(article: ET.Element) -> tuple[str, dict[str, Any]]:
     }
 
 
+def stricter(ours: str, theirs: set[tuple[str, str]]) -> tuple[str, str] | None:
+    """The strictest licence of all, or None when Crossref names no other than ours."""
+    kind, version = ours.removeprefix("CC ").lower().split()
+    if not theirs - {(kind, version)}:
+        return None
+    # sorted: the same answer on every run when two are equally strict
+    return max(
+        sorted({(kind, version), *theirs}),
+        key=lambda found: ("nd" in found[0], "nc" in found[0], "sa" in found[0]),
+    )
+
+
+def crossref_licenses(dois: list[str]) -> dict[str, set[tuple[str, str]]]:
+    """The Creative Commons licences Crossref has for each work; empty when it names none."""
+    known: dict[str, set[tuple[str, str]]] = {}
+    for start in range(0, len(dois), BATCH):
+        response = requests.get(
+            "https://api.crossref.org/works",
+            params={
+                "filter": ",".join(f"doi:{d}" for d in dois[start : start + BATCH]),
+                "select": "DOI,license",
+                "rows": BATCH,
+            },
+            timeout=60,
+        )
+        response.raise_for_status()
+        for work in response.json()["message"]["items"]:
+            known[work["DOI"].lower()] = {
+                (kind.lower(), version)
+                for entry in work.get("license", [])
+                for kind, version in _LICENSE.findall(entry["URL"])
+            }
+    return known
+
+
 def credit_from_crossref(doi: str) -> dict[str, Any]:
     response = requests.get(f"https://api.crossref.org/works/{doi}", timeout=60)
     response.raise_for_status()
@@ -174,6 +213,22 @@ def main() -> int:
             continue
         # The page the text was taken from.
         credits[file] = {**credit, "url": work["url"]}
+
+    known = crossref_licenses([credit["doi"] for credit in credits.values()])
+    for file, credit in credits.items():
+        theirs = known.get(credit["doi"].lower())
+        if theirs is None:
+            failed += 1
+            print(f"[credits] {file}: Crossref does not know {credit['doi']}")
+        elif not theirs:
+            print(f"[credits] {file}: {credit['license']}, Crossref names no licence")
+        elif strictest := stricter(credit["license"], theirs):
+            failed += 1
+            print(
+                f"[credits] {file}: LICENCE CONFLICT, {credit['license']} here, "
+                f"{sorted(theirs)} at Crossref"
+            )
+            credit.update(_license({strictest}, file))
 
     (DATA / "credits.json").write_text(
         json.dumps(credits, ensure_ascii=False, indent=1) + "\n",
