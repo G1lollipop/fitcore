@@ -8,9 +8,10 @@
 
 import { saysUnder18 } from '@/lib/ai/coach-safety-guard'
 import { PLAN_ADVICE } from '@/lib/ai/safety-prompt'
-import { changedLoad, isHeavier, namedLoad, plannedIn, type GymUnit } from '@/lib/units'
+import { changedLoad, isHeavier, loadUpTo, namedLoad, plannedIn, type GymUnit } from '@/lib/units'
 import { isForAnotherLift } from './named-lifts'
-import { onlyUnit, saidAmounts, type AmountContext, type SaidAmount } from './said-amounts'
+import { asksForEasier, dumbbellLimit, needsMoreThanDumbbells, usesDumbbells } from './request-hints'
+import { meansEveryLift, onlyUnit, saidAmounts, type AmountContext, type SaidAmount } from './said-amounts'
 
 /** Why a weight was left as it was. */
 export type WeightLeft =
@@ -32,9 +33,15 @@ export type WeightLeft =
   | 'limit'
   /** The weight that is shown would stay the same. */
   | 'tooSmall'
+  /** Not a weight: the reps would go up in a request for easier work, with the weight as it is. */
+  | 'sameReps'
+  /** The named weight is what is shown already. */
+  | 'already'
+  /** It stays, but it cannot be done with the dumbbells that are there. */
+  | 'equipment'
 
 export interface WeightNote {
-  /** For an amount that belongs to no exercise, that amount: "5 kg". */
+  /** For an amount that belongs to no exercise, that amount: "5 kg". For `already`, with the weight. */
   exercise: string
   why: WeightLeft
 }
@@ -85,15 +92,20 @@ export interface WeightWords {
   gym: GymUnit
 }
 
-/** Whether no weight may go up: see {@link WeightLeft} `careful`. */
-export function mustNotRaise({ text, earlier = [], goal, about = [], minor }: WeightWords): boolean {
+/** Pain, an injury or a condition, in the words or by the advice in the plan. */
+function isUnwell({ text, earlier = [], goal, about = [] }: WeightWords): boolean {
   const review = [text, ...earlier]
   return (
-    !!minor ||
     review.some((said) => PAIN.test(said) || BAD_PART.test(said)) ||
-    [...review, goal ?? ''].some((said) => CONDITION.test(said) || YOUNG.test(said) || saysUnder18(said)) ||
+    [...review, goal ?? ''].some((said) => CONDITION.test(said)) ||
     about.some((said) => holdsAdvice(said ?? ''))
   )
+}
+
+/** Whether no weight may go up: see {@link WeightLeft} `careful`. */
+export function mustNotRaise(words: WeightWords): boolean {
+  const { text, earlier = [], goal, minor } = words
+  return !!minor || isUnwell(words) || [text, ...earlier, goal ?? ''].some((said) => YOUNG.test(said) || saysUnder18(said))
 }
 
 /** Heavier than any lift, so a slip of the keyboard. */
@@ -116,6 +128,10 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
   const context: AmountContext = { changes, exercises: words.exercises, earlier: words.earlier }
   const said = saidAmounts(words.text, context)
   const careful = mustNotRaise(words)
+  const limit = changes ? dumbbellLimit(words.text) : null
+  const most = limit && loadUpTo(limit.value, limit.unit ?? words.gym, words.gym)
+  const everyLift = changes && !careful && meansEveryLift(words.text)
+  const withoutWeight: string[] = []
   const notes: WeightNote[] = []
   const used = new Set<SaidAmount>()
   const unitOf = (amount: SaidAmount): GymUnit => {
@@ -213,25 +229,53 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
     if (!notes.some((one) => one.exercise === exercise && one.why === why)) notes.push({ exercise, why })
   }
 
+  const weighed = (exercise: string, change: unknown, was: number | null, before: number | null): number | null => {
+    if (!change || typeof change !== 'object') {
+      if (!was) withoutWeight.push(exercise)
+      return was
+    }
+    // The heaviest dumbbell there is, not a weight to train with.
+    if (limit && Number((change as Record<string, unknown>).value) === limit.value && !said.some(({ value }) => value === limit.value)) {
+      return was
+    }
+    const result = work(exercise, change as Record<string, unknown>, was, before)
+    // Named by its amount already.
+    if (result === null) return was
+    if (typeof result === 'number') {
+      if (was && result === was) {
+        note(`${exercise} is already ${plannedIn(was, words.gym)} ${words.gym}`, 'already')
+        return was
+      }
+      if (careful && (!was || isHeavier(result, was))) {
+        note(exercise, 'careful')
+        return was
+      }
+      if (!was || plannedIn(result, words.gym) !== plannedIn(was, words.gym)) return result
+    }
+    note(exercise, typeof result === 'string' ? result : 'tooSmall')
+    return was
+  }
+
   return {
     notes,
+    /** Reps may not go up on a lift that keeps its weight. */
+    gentle: changes && (asksForEasier(words.text) || isUnwell(words)),
+    keepsReps: (exercise: string) => note(exercise, 'sameReps'),
     weigh(exercise: string, change: unknown, was: number | null, before: number | null = null): number | null {
-      if (!change || typeof change !== 'object') return was
-      const result = work(exercise, change as Record<string, unknown>, was, before)
-      // Named by its amount already.
-      if (result === null) return was
-      if (typeof result === 'number') {
-        if (careful && (!was || isHeavier(result, was))) {
-          note(exercise, 'careful')
-          return was
-        }
-        if (!was || result === was || plannedIn(result, words.gym) !== plannedIn(was, words.gym)) return result
+      const kg = weighed(exercise, change, was, before)
+      if (!limit || !most) return kg
+      if (limit.only && needsMoreThanDumbbells(exercise)) {
+        note(exercise, 'equipment')
+        return kg
       }
-      note(exercise, typeof result === 'string' ? result : 'tooSmall')
-      return was
+      return kg && kg > most + 0.01 && (limit.only || usesDumbbells(exercise)) ? most : kg
     },
     /** To call once every exercise is weighed: names the amounts that nothing came of. */
     finish(reasons: string[] = []) {
+      // "Add 5 to everything": what has no weight is left out, also when the reply does not say so.
+      if (everyLift && [...used].some(({ kind, unit }) => kind === 'by' || unit === 'percent')) {
+        for (const exercise of withoutWeight) note(exercise, 'noWeight')
+      }
       for (const amount of said) {
         const { tied, refused, unit, kind, rangeFrom } = amount
         if (amount.notNow) {

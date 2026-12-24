@@ -52,10 +52,11 @@ export function useTakenLine(): (notes: Notes | undefined) => string | null {
 export function PlanNotes({ notes, className }: { notes: Notes | undefined; className?: string }) {
   const text = useT().planAdjust
   const lines = useNotDoneLines()(notes)
-  if (!lines.length) return null
+  if (!lines.length && !notes?.stays) return null
   return (
     <div className={className}>
-      <p className="font-bold">{text.notDone}</p>
+      {notes?.stays && <p>{text.stays}</p>}
+      {lines.length > 0 && <p className="font-bold">{text.notDone}</p>}
       <ul>
         {lines.map((line, i) => (
           <li key={i} className="wrap-anywhere">

@@ -207,6 +207,7 @@ export const en = {
     noChange: 'AI changed nothing',
     noChangeDesc: 'Name the day or the exercise, such as "move legs to Saturday" or "bench 60 kg".',
     notDone: 'Not done',
+    stays: 'This is not only for this week: it stays until you change it back or tap Undo after applying it.',
     /** After a new plan, which has no preview: every weight it starts with. */
     taken: (weights: string[]) => `Weights you named: ${weights.join('; ')}.`,
     takenAt: (names: string, weight: string) => `${names} at ${weight}`,
@@ -228,6 +229,9 @@ export const en = {
       unused: (amounts: string) => `${amounts}: not used. Say which exercise it is for.`,
       limit: (names: string) => `${names}: that weight is not possible.`,
       tooSmall: (names: string) => `${names}: too small a change to load.`,
+      sameReps: (names: string) => `${names}: no extra reps, because the weight stays the same.`,
+      already: (names: string) => `${names}.`,
+      equipment: (names: string) => `${names}: needs more than the dumbbells you have there.`,
     },
     /** A request that asks for no plan: nothing was made or changed. */
     noPlan: {

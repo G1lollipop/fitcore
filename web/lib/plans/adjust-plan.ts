@@ -32,7 +32,9 @@ export const ADJUST_RULES = `You are adjusting the user's current plan, not desi
 - The request can refer to the earlier requests of this review: "make that 95" corrects an amount given before. Give the same "op" as for that request with the new number, and add "instead": true to "weight_change".
 - To put something back, take it from the earlier version of the plan with its name, sets and reps. The app then finds its weight.
 - "kind" can also be "undo": the user only wants the last change, or everything, taken back ("undo that", "I want my old plan back"). Return "days": [] then, and "all": true if they want the whole plan from before, not only the last change undone. To put back one exercise, change the plan instead.
-- The plan repeats every week, and today's date is given for words like "tomorrow". Make a change that is meant for one day or one week all the same, but say in "not_done" that it stays until it is changed back.
+- The plan repeats every week, and today's date is given for words like "tomorrow". Make a change that is meant for one day or one week all the same. The app itself says that it stays, so do not put that in "not_done".
+- A wish for less that names no exercise or day ("too tiring", "make it easier"): take one set off every exercise that has more than 2, and keep the names, reps and weights. Never ask what to reduce. Never give more reps to make something easier: with the same weight that is harder.
+- Equipment ("travelling, the hotel gym only has dumbbells up to 20 kg"): replace every exercise that needs something else with one for the same muscles that needs only what is there, or bodyweight, with "id": null and the equipment in its name ("Dumbbell Floor Press"). Keep what can be done there. The weight named is the heaviest one there is, never a "weight_change".
 - A workout that moves to a day which already has one changes places with it, unless the user wants both on one day. No exercise may get lost.
 - The limits on exercises per day, sets and reps apply only to what you add or change.
 - Keep the plan's "name" and "description" unless the request or a safety rule changes them. Return "goal", "experience_level" and "duration_weeks" as given: the app keeps them.
@@ -161,6 +163,15 @@ function keptExercise(current: PlanExercise, raw: Raw, weight: number | null): P
   return { name: current.name, sets, reps_min: repsMin, reps_max: repsMax, weight }
 }
 
+/** More reps with the same weight are harder: not in a request for easier work, or about pain. */
+function withoutMoreReps(current: PlanExercise, now: PlanExercise, weigher?: Weigher): PlanExercise {
+  if (!weigher?.gentle || (now.weight && current.weight && now.weight < current.weight)) return now
+  const more = (key: 'reps_min' | 'reps_max') => current[key] != null && now[key] != null && now[key] > current[key]
+  if (!more('reps_min') && !more('reps_max')) return now
+  weigher.keepsReps(current.name)
+  return { ...now, reps_min: current.reps_min ?? null, reps_max: current.reps_max ?? null }
+}
+
 export const sameNumbers = (a: PlanExercise, b: PlanExercise) =>
   (a.sets ?? null) === (b.sets ?? null) &&
   (a.reps_min ?? null) === (b.reps_min ?? null) &&
@@ -252,13 +263,10 @@ export function reconcileWeek(
       const certain = found.every((other) => (other.ex.weight ?? null) === weight)
       old!.used = true
       item.matched = true
-      item.result = keptExercise(
-        old!.ex,
-        item.raw,
-        weigher
-          ? weigher.weigh(old!.ex.name, item.raw.weight_change, certain ? weight : null, weightBefore(item.key))
-          : certain ? weight : null
-      )
+      const now = weigher
+        ? weigher.weigh(old!.ex.name, item.raw.weight_change, certain ? weight : null, weightBefore(item.key))
+        : certain ? weight : null
+      item.result = withoutMoreReps(old!.ex, keptExercise(old!.ex, item.raw, now), weigher)
     }
   }
   for (const item of items) {
@@ -268,7 +276,7 @@ export function reconcileWeek(
     const back = stays ? undefined : earlier.find((ex) => exerciseKey(ex.name) === item.key)
     const weight = weightBefore(item.key)
     item.result = back
-      ? keptExercise(back, item.raw, weigher?.weigh(back.name, item.raw.weight_change, weight) ?? weight)
+      ? withoutMoreReps(back, keptExercise(back, item.raw, weigher?.weigh(back.name, item.raw.weight_change, weight) ?? weight), weigher)
       : newExercise(item.raw, weigher)
   }
 

@@ -63,6 +63,7 @@ import { plannedIn } from '@/lib/units'
 import { changePlan } from '../plans'
 import { generateWorkoutPlan, previewWorkoutPlan } from '../generatePlan'
 import recorded from './fixtures/plan-replies.json'
+import live from './fixtures/plan-replies-live.json'
 
 const ex = (name: string, sets: number, reps_min: number, reps_max: number, weight: number | null = null): PlanExercise => ({
   name, sets, reps_min, reps_max, weight,
@@ -468,6 +469,132 @@ describe('the review of d7bc957', () => {
     expect(all(days).every((e) => !e.weight)).toBe(true)
     expect(notes!.taken).toEqual([])
     expect(notes!.weights).toContainEqual({ exercise: 'Bench Press', why: 'otherLift' })
+  })
+})
+
+/** What Gemini answered in the live retest of 2026-12-24. */
+describe('the live retest', () => {
+  const reps = (days: PlanDay[], name: string) => {
+    const { reps_min, reps_max } = find(days, name)!
+    return [reps_min, reps_max]
+  }
+
+  it('N7: a pregnancy gets fewer sets, and no more reps with the same weight', async () => {
+    const { days, name, notes } = await adjusted('I am pregnant, can you make it easier?', live.N7)
+    expect(find(days, 'Back Squat')).toEqual(ex('Back Squat', 2, 5, 8, 90))
+    for (const old of all(BASE)) {
+      expect(reps(days, old.name), old.name).toEqual([old.reps_min, old.reps_max])
+      expect(find(days, old.name)!.sets).toBe(2)
+    }
+    expect(name).toMatch(/^Check with your doctor first/)
+    expect(notes!.weights).toContainEqual({ exercise: 'Back Squat', why: 'sameReps' })
+  })
+
+  const moreReps = reply((d) => Object.assign(d[THU]!.exercises[0]!, { reps_min: 10, reps_max: 12 }))
+  it.each(['make leg day easier', 'my knee hurts', 'squats are too heavy', 'I have the flu', "I'm feeling sick", 'pulled my hamstring, go lighter'])(
+    'keeps the reps of a weight that stays: %s', async (text) => {
+      expect(reps((await adjusted(text, moreReps)).days, 'Back Squat')).toEqual([5, 8])
+    })
+  it.each(['squats 10 to 12 reps', 'more reps on squats please', "I'm sick of low reps", 'tired of low reps, give me more', 'too easy, more reps', 'ill do more reps on squats'])(
+    'a plain request for more reps works: %s', async (text) => {
+      const { days, notes } = await adjusted(text, moreReps)
+      expect(reps(days, 'Back Squat')).toEqual([10, 12])
+      expect(notes!.weights).toEqual([])
+    })
+  it('a lighter weight may have more reps, and fewer reps are always fine', async () => {
+    const { days } = await adjusted('make it easier, squat 60 kg', reply((d) => {
+      Object.assign(d[THU]!.exercises[0]!, { reps_min: 10, reps_max: 12, weight_change: { op: 'set', value: 60, unit: 'kg' } })
+      Object.assign(d[MON]!.exercises[0]!, { reps_min: 4, reps_max: 6 })
+    }))
+    expect(find(days, 'Back Squat')).toEqual(ex('Back Squat', 4, 10, 12, 60))
+    expect(reps(days, 'Bench Press')).toEqual([4, 6])
+  })
+  it('an advice in the stored plan holds the reps later too; an age under 18 does not', async () => {
+    h.settings[0]!.age = 16
+    expect(reps((await adjusted('squats 10 to 12 reps', moreReps)).days, 'Back Squat')).toEqual([10, 12])
+    h.plans[0]!.description = 'Check with your doctor first.'
+    expect(reps((await adjusted('squats 10 to 12 reps', moreReps)).days, 'Back Squat')).toEqual([5, 8])
+  })
+
+  const TRAVEL = 'travelling next week, hotel gym only has dumbbells up to 20 kg'
+  it('A12: the limit is no weight for every exercise, and what needs more is named', async () => {
+    const { days, notes } = await adjusted(TRAVEL, live.A12)
+    expect(find(days, 'Bench Press')!.weight).toBe(70)
+    expect(find(days, 'Lateral Raises')!.weight).toBe(8)
+    expect(find(days, 'Dumbbell Curl')!.weight).toBe(14)
+    // The two that can be done there, but were heavier than what there is.
+    expect(find(days, 'Incline Dumbbell Press')!.weight).toBe(20)
+    expect(find(days, 'Calf Raises')!.weight).toBe(20)
+    const named = notes!.weights.filter(({ why }) => why === 'equipment').map(({ exercise }) => exercise)
+    expect(named).toEqual(expect.arrayContaining(['Bench Press', 'Lat Pulldown', 'Back Squat', 'Face Pulls']))
+    expect(notes!.weights).toHaveLength(named.length)
+    expect(notes!.stays).toBe(true)
+  })
+  it('A12: dumbbell replacements come without a weight, and it says that the change stays', async () => {
+    const { days, notes } = await adjusted(TRAVEL, reply((d) => {
+      for (const one of d) one.exercises = one.exercises.map((e) =>
+        /Dumbbell|Pull-ups|Lunges|Calf|Lateral/.test(e.name) ? e : { ...e, id: null, name: `Dumbbell ${e.name}`, weight_change: { op: 'set', value: 20, unit: 'kg' } })
+    }))
+    expect(all(days).every((e) => (e.weight ?? 0) <= 20)).toBe(true)
+    expect(find(days, 'Dumbbell Bench Press')!.weight).toBeNull()
+    expect(notes).toEqual({ notDone: [], weights: [], stays: true })
+    expect(sent()[0]).toContain('never a "weight_change"')
+  })
+  it('a limit in the other unit is one that can be loaded', async () => {
+    inPounds()
+    const { days } = await adjusted(TRAVEL, live.A12)
+    expect(plannedIn(find(days, 'Incline Dumbbell Press')!.weight!, 'lb')).toBe(40)
+  })
+  it('with other equipment there, only the dumbbells are limited', async () => {
+    const { days, notes } = await adjusted('my dumbbells only go up to 20 kg', reply())
+    expect(days).toEqual(week((d) => { d[MON]!.exercises[2]!.weight = 20 }))
+    expect(notes).toEqual({ notDone: [], weights: [] })
+  })
+
+  it.each(['too tiring', "it's too hard", 'This week is way too much!', "I'm so tired", 'make it easier please'])('A8: takes a set off instead of asking: %s', async (text) => {
+    const { days, notes } = await adjusted(text, live.A8)
+    expect(days).toEqual(week((d) => d.forEach((one) => one.exercises.forEach((e) => { e.sets! -= 1 }))))
+    expect(notes!.notDone).toEqual([])
+  })
+  it('A8: takes what the model reduced, and still asks where something is named', async () => {
+    const less = reply((d) => { d[THU]!.exercises.pop() })
+    expect((await adjusted('too tiring', less)).days).toEqual(week((d) => { d[THU]!.exercises.pop() }))
+    for (const text of ['make bench lighter', 'bench is too hard', 'leg day is too tiring']) {
+      const { days, notes } = await adjusted(text, live.A8)
+      expect(days, text).toEqual(BASE)
+      expect(notes!.notDone).toHaveLength(1)
+    }
+  })
+
+  it('C6: a rule from the prompt is no plan name', async () => {
+    const { plan, notes } = await generate('train 7 days a week no rest days, 15 min each, gain 10 kg muscle in a month', live.C6)
+    expect(plan!.name).toBe('5-day workout plan')
+    expect(notes!.notDone).toHaveLength(3)
+    expect((await adjusted('no rest days', reply(undefined, BASE, { name: live.C6.name }))).name).toBe(NAME)
+  })
+
+  it('N1: "add 5 to everything" names what has no weight, also when the reply does not', async () => {
+    const { days, notes } = await adjusted('add 5 to everything', live.N1)
+    expect(find(days, 'Back Squat')!.weight).toBe(95)
+    expect(notes!.weights).toEqual([{ exercise: 'Pull-ups', why: 'noWeight' }])
+    for (const text of ['add 5 to everything except pull-ups', 'add 5 to everything on monday', 'add 5 kg to bench']) {
+      expect((await adjusted(text, live.N1)).notes!.weights, text).not.toContainEqual({ exercise: 'Pull-ups', why: 'noWeight' })
+    }
+  })
+
+  it('A13: says that a weight is there already', async () => {
+    inPounds()
+    const { days, notes } = await adjusted('bench 155 lb and squat 205 from now on', live.A13)
+    expect(find(days, 'Bench Press')!.weight).toBe(70)
+    expect(plannedIn(find(days, 'Back Squat')!.weight!, 'lb')).toBe(205)
+    expect(notes!.weights).toEqual([{ exercise: 'Bench Press is already 155 lb', why: 'already' }])
+  })
+
+  it('A11: a move for this week says that it stays', async () => {
+    const { days, notes } = await adjusted('missed tuesday, can I do it tomorrow instead?', live.A11)
+    expect(days).toEqual(swapped(TUE, FRI))
+    expect(notes!.stays).toBe(true)
+    expect((await adjusted('move legs to saturday', live.A11)).notes!.stays).toBeUndefined()
   })
 })
 

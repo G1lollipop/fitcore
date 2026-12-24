@@ -71,6 +71,15 @@ function loadable(value: number, unit: GymUnit): number {
   return nearest(value, value < 20 ? light : heavy)
 }
 
+/** The heaviest weight up to `value` that is shown and loaded in the gym's unit, in kilos. */
+export function loadUpTo(value: number, unit: GymUnit, gym: GymUnit): number {
+  if (unit === gym) return kgOf(value, unit)
+  const most = kgOf(value, unit) / kgOf(1, gym)
+  const [light, heavy] = gym === 'lb' ? [2.5, 5] : [1, 2.5]
+  const step = most < 20 ? light : heavy
+  return kgOf(Math.floor(most / step) * step, gym)
+}
+
 const kgOf = (value: number, unit: GymUnit) => (unit === 'lb' ? value * KG_PER_LB : value)
 
 /**

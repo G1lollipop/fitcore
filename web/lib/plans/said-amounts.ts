@@ -181,6 +181,11 @@ function namesPattern(names: string[]): string {
     .join('|')
 }
 
+/** "Everything", for the whole week and without an exception. */
+export const meansEveryLift = (text: string) =>
+  new RegExp(ALL_LIFTS, 'i').test(text) &&
+  !/\b(?:except|besides|but not|other than|apart from|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|today|tomorrow)\b/i.test(text)
+
 /** Every number that can be an amount of weight or a percentage, with what is said about it. */
 export function saidAmounts(text: string, { changes, exercises = [], earlier = [] }: AmountContext): SaidAmount[] {
   const said = withDigits(text)

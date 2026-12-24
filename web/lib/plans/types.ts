@@ -72,6 +72,8 @@ export interface PlanNotes {
   weights: WeightNote[]
   /** The weights of a new plan, all from the user's words: it is stored without a preview. */
   taken?: PlannedWeight[]
+  /** It was asked for a while, such as next week, but stays in the plan. */
+  stays?: boolean
 }
 
 export interface PlannedWeight {

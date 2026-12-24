@@ -266,7 +266,7 @@ describe('the weight that is shown', () => {
     expect(weigh('add 1 kg to deadlift', add(1, { unit: 'kg' }), 110, { gym: 'lb' })).toEqual([110, 'tooSmall'])
     expect(weigh('deadlift 111 kg', set(111, 'kg'), 110, { gym: 'lb' })).toEqual([110, 'tooSmall'])
     expect(weigh('add 1 kg to deadlift', add(1, { unit: 'kg' }), 110)).toEqual([111, null])
-    expect(weigh('deadlift 245', set(245), 110, { gym: 'lb' })).toEqual([110, null])
+    expect(weigh('deadlift 245', set(245), 110, { gym: 'lb' })).toEqual([110, 'already'])
     expect(weigh('add 5 lb to deadlift', add(5, { unit: 'lb' }), 110, { gym: 'lb' })).toEqual([lb(250), null])
   })
 })

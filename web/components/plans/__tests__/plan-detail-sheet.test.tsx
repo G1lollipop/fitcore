@@ -449,6 +449,15 @@ describe('reviewing an adjustment', () => {
     expect(within(status).getByText(weights)).toBeInTheDocument()
   })
 
+  it('says that a change for next week stays, without calling it "not done"', async () => {
+    mocks.previewWorkoutPlan.mockResolvedValue({ ...adjusted(swapRow), notes: { notDone: [], weights: [], stays: true } })
+    const { adjust } = open()
+    await adjust('travelling next week')
+    const status = screen.getByRole('status')
+    await waitFor(() => expect(status).toHaveTextContent(review.stays))
+    expect(status).not.toHaveTextContent(review.notDone)
+  })
+
   it('A19: sends a question on to the coach, and leaves the plan', async () => {
     mocks.previewWorkoutPlan.mockResolvedValue({ success: true, noPlan: { kind: 'question' } })
     const user = userEvent.setup({ delay: null })

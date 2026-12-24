@@ -23,6 +23,8 @@ import {
   todayLine,
   type AdjustContext,
 } from '@/lib/plans/adjust-plan';
+import { planName } from '@/lib/plans/plan-name';
+import { isForShortTime, onlyAsksForEasier, withFewerSets } from '@/lib/plans/request-hints';
 import { createWeigher, holdsAdvice, type Weigher } from '@/lib/plans/said-weights';
 import { readCurrentPlanId, readOwnPlan, type StoredPlan } from '@/lib/plans/store-plan';
 import {
@@ -57,7 +59,7 @@ const SYSTEM_PROMPT = `You are FitCore's professional personal trainer. Based on
 Return JSON strictly:
 {
   "kind": "plan" | "question" | "log",
-  "name": string,                  // plan name (concise, e.g. "Upper/Lower Hypertrophy Split")
+  "name": string,                  // plan name, 2 to 6 words, e.g. "Upper/Lower Hypertrophy Split"; never a rule or a sentence
   "description": string,           // one-line description
   "goal": "general" | "strength" | "muscle_gain" | "fat_loss" | "endurance",
   "experience_level": "beginner" | "intermediate" | "advanced",
@@ -222,8 +224,9 @@ function toPreview(
   current?: AdjustContext
 ): PlanPreviewPayload {
   const weeks = reply.duration_weeks;
+  const frequency = days.filter((d) => !d.rest_day).length;
   // The longest name that can be stored.
-  const name = (asText(reply.name) || current?.name || 'AI workout plan').slice(0, 100);
+  const name = planName(asText(reply.name), current?.name || `${frequency}-day workout plan`).slice(0, 100);
   const description = asText(reply.description) || null;
   const about = current
     ? {
@@ -245,7 +248,7 @@ function toPreview(
     id: randomUUID(),
     name,
     ...about,
-    frequency_per_week: days.filter((d) => !d.rest_day).length,
+    frequency_per_week: frequency,
     days,
     aiPrompt,
     isAiGenerated: true,
@@ -395,14 +398,20 @@ async function previewAdjustment(
     exercises: exerciseNames(plan.days, before, reply.days),
     ...lifter,
   });
-  const days = reconcileWeek(plan.days, reply.days, { weigher, before });
-  const left = notDone(reply);
+  let days = reconcileWeek(plan.days, reply.days, { weigher, before });
+  let left = notDone(reply);
+  const same = (week: PlanDay[] | null) => JSON.stringify(week) === JSON.stringify(plan.days);
+  // "Too tiring" gets less to do, not a question back.
+  if (same(days) && onlyAsksForEasier(instruction)) {
+    days = withFewerSets(plan.days);
+    if (!same(days)) left = [];
+  }
   weigher.finish(left.flatMap(({ what, why }) => [what, why]));
   return days
     ? {
         success: true,
         data: toPreview(reply, days, plan.aiPrompt ?? null, plan),
-        notes: { notDone: left, weights: weigher.notes },
+        notes: { notDone: left, weights: weigher.notes, ...(isForShortTime(instruction) && !same(days) && { stays: true }) },
       }
     : failure(ActionError.AI_PARSE_EMPTY);
 }
