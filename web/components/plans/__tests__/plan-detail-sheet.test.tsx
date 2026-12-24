@@ -449,6 +449,17 @@ describe('reviewing an adjustment', () => {
     expect(within(status).getByText(weights)).toBeInTheDocument()
   })
 
+  it('says what pounds became in a plan in kg, in one line each and not as "not done"', async () => {
+    const rounded = [{ said: '5 lb', as: 2.5 }, { said: '5 lb', as: 2 }, { said: '185 lb', as: 85 }]
+    mocks.previewWorkoutPlan.mockResolvedValue({ ...adjusted(swapRow), notes: { notDone: [], weights: [], rounded } })
+    const { adjust } = open()
+    await adjust('add 5 lb to everything')
+    const status = screen.getByRole('status')
+    expect(await within(status).findByText('5 lb became 2 to 2.5 kg, rounded to a weight you can load.')).toBeInTheDocument()
+    expect(within(status).getByText('185 lb became 85 kg, rounded to a weight you can load.')).toBeInTheDocument()
+    expect(status).not.toHaveTextContent(review.notDone)
+  })
+
   it('says that a change for next week stays, without calling it "not done"', async () => {
     mocks.previewWorkoutPlan.mockResolvedValue({ ...adjusted(swapRow), notes: { notDone: [], weights: [], stays: true } })
     const { adjust } = open()

@@ -48,6 +48,14 @@ export interface WeightNote {
   why: WeightLeft
 }
 
+/** An amount the user named in the other unit than the gym's, and what it became there. */
+export interface RoundedAmount {
+  /** "5 lb" */
+  said: string
+  /** 2.5, in the gym's unit. An amount to add can come out differently for each lift. */
+  as: number
+}
+
 const PAIN =
   /\b(?:pain(?:s|ful)?|hurt(?:s|ing)?|ach(?:e|es|ing|y)|sore(?:ness)?|discomfort|uncomfortable|numb(?:ness)?|tingling|injur(?:y|ed|ies)|sprain(?:ed)?|strain(?:ed)?|torn|tore|tweaked|twinge|tend[io]nitis|(?:slipped|bulging|herniated) dis[ck]s?|herniated|sciatica|swollen|swell(?:s|ed|ing)?|dislocated|hernia|inflamed|fractured?|broken|surgery|rehab|pulled (?:my|a|the) (?:\w+ )?(?:muscles?|hamstrings?|groin|back|calf|calves|quads?|shoulder|neck|pec|chest|lats?|biceps?|triceps?|glutes?|hip|something)|broke (?:my|a|the) (?:\w+ )?(?:hand|wrist|arm|elbow|finger|toe|foot|ankle|leg|knee|hip|ribs?|collarbone|nose|back)(?! \w+ (?:pr|record))|(?:bad|bum|dodgy) (?:knee|back|shoulder|hip|wrist|elbow|neck|ankle)s?)\b|疼|痛|酸|受伤|伤了|旧伤|扭伤|扭到|扭了|拉伤|拉到|闪了|劳损|突出|骨折|手术|发炎|炎|肿|不舒服|不适|发麻/i
 /** A part of the body and, in the same breath, what is wrong with it: "knee problems", "a bad back". */
@@ -148,6 +156,16 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
   // "Bench 5 sets" is not about rows; "5 sets" is about all.
   const namesSome = (words.exercises ?? []).some(isSpokenOf)
   const notes: WeightNote[] = []
+  const rounded: RoundedAmount[] = []
+  /** What the amount in hand becomes in the gym's unit, until it is clear that it is used. */
+  let converted: RoundedAmount | null = null
+  const convert = (value: number, unit: GymUnit, shown: number) => {
+    converted = unit === words.gym ? null : { said: `${value} ${unit}`, as: Number(shown.toFixed(2)) }
+  }
+  const noteRounded = () => {
+    const now = converted
+    if (now && !rounded.some((one) => one.said === now.said && one.as === now.as)) rounded.push(now)
+  }
   const used = new Set<SaidAmount>()
   const unitOf = (amount: SaidAmount): GymUnit => {
     if (amount.unit && amount.unit !== 'percent') return amount.unit
@@ -183,6 +201,7 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
       const unit = unitOf(amount)
       const kg = namedLoad(amount.value, unit, words.gym)
       if (kg > MAX_KG) return 'limit'
+      convert(amount.value, unit, plannedIn(kg, words.gym))
       // "Bench 155" where 155 lb is shown already: there is nothing to do.
       if (was && unit === words.gym && plannedIn(kg, words.gym) === plannedIn(was, words.gym)) return was
       return corrects?.kind === 'by' && (!was || kg < was / 2) ? 'unclear' : kg
@@ -197,6 +216,7 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
       words.gym
     )
     if (kg <= 0 || kg > MAX_KG) return 'limit'
+    if (!percent) convert(amount.value, unitOf(amount), Math.abs(plannedIn(kg, words.gym) - plannedIn(base, words.gym)))
     return plannedIn(kg, words.gym) === plannedIn(base, words.gym) ? 'tooSmall' : kg
   }
 
@@ -253,11 +273,13 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
     if (limit && Number((change as Record<string, unknown>).value) === limit.value && !said.some(({ value }) => value === limit.value)) {
       return was
     }
+    converted = null
     const result = work(exercise, change as Record<string, unknown>, was, before)
     // Named by its amount already.
     if (result === null) return was
     if (typeof result === 'number') {
       if (was && result === was) {
+        noteRounded()
         note(`${exercise} is already ${plannedIn(was, words.gym)} ${words.gym}`, 'already')
         return was
       }
@@ -265,7 +287,10 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
         note(exercise, 'careful')
         return was
       }
-      if (!was || plannedIn(result, words.gym) !== plannedIn(was, words.gym)) return result
+      if (!was || plannedIn(result, words.gym) !== plannedIn(was, words.gym)) {
+        noteRounded()
+        return result
+      }
     }
     note(exercise, typeof result === 'string' ? result : 'tooSmall')
     return was
@@ -273,6 +298,7 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
 
   return {
     notes,
+    rounded,
     /** Nothing may get harder: no more reps with the same weight, and no more sets. */
     gentle: changes && (unwell || asksForEasier(words.text)),
     /** The user asked for a light day, and gave no health reason: a rest day may become one. */
@@ -287,7 +313,10 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
         note(exercise, 'equipment')
         return kg
       }
-      return kg && kg > most + 0.01 && (limit.only || usesDumbbells(exercise)) ? most : kg
+      if (!kg || kg <= most + 0.01 || !(limit.only || usesDumbbells(exercise))) return kg
+      convert(limit.value, limit.unit ?? words.gym, plannedIn(most, words.gym))
+      noteRounded()
+      return most
     },
     /** To call once every exercise is weighed: names the amounts that nothing came of. */
     finish(reasons: string[] = []) {

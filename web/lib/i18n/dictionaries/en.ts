@@ -207,6 +207,9 @@ export const en = {
     noChange: 'AI changed nothing',
     noChangeDesc: 'Name the day or the exercise, such as "move legs to Saturday" or "bench 60 kg".',
     notDone: 'Not done',
+    /** "5 lb became 2.5 kg", or "2 to 3.5 kg" where it came out differently for each lift. */
+    rounded: (said: string, least: number, most: number, unit: string) =>
+      `${said} became ${least === most ? '' : `${least} to `}${most} ${unit}, rounded to a weight you can load.`,
     stays: 'This is not only for this week: it stays until you change it back or tap Undo after applying it.',
     /** After a new plan, which has no preview: every weight it starts with. */
     taken: (weights: string[]) => `Weights you named: ${weights.join('; ')}.`,

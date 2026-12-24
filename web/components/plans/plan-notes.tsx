@@ -51,10 +51,16 @@ export function useTakenLine(): (notes: Notes | undefined) => string | null {
 
 export function PlanNotes({ notes, className }: { notes: Notes | undefined; className?: string }) {
   const text = useT().planAdjust
+  const gym = useGymUnit()
   const lines = useNotDoneLines()(notes)
-  if (!lines.length && !notes?.stays) return null
+  const rounded = new Map<string, number[]>()
+  for (const { said, as } of notes?.rounded ?? []) rounded.set(said, [...(rounded.get(said) ?? []), as])
+  if (!lines.length && !rounded.size && !notes?.stays) return null
   return (
     <div className={className}>
+      {[...rounded].map(([said, all]) => (
+        <p key={said}>{text.rounded(said, Math.min(...all), Math.max(...all), gym)}</p>
+      ))}
       {notes?.stays && <p>{text.stays}</p>}
       {lines.length > 0 && <p className="font-bold">{text.notDone}</p>}
       <ul>
