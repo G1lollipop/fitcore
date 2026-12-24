@@ -7,7 +7,7 @@
  * empty `exercises` list.
  */
 
-import type { WeightNote } from './said-weights'
+import type { RoundedAmount, WeightNote } from './said-weights'
 
 export interface PlanExercise {
   /** Free-text exercise name, e.g. "Bench Press". */
@@ -70,6 +70,8 @@ export interface NotDone {
 export interface PlanNotes {
   notDone: NotDone[]
   weights: WeightNote[]
+  /** Amounts named in pounds for a plan in kg, or the other way. */
+  rounded?: RoundedAmount[]
   /** The weights of a new plan, all from the user's words: it is stored without a preview. */
   taken?: PlannedWeight[]
   /** It was asked for a while, such as next week, but stays in the plan. */

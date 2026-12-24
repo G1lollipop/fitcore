@@ -7,12 +7,22 @@ import type { GymUnit } from '@/lib/units'
 import type { PlanDay } from './types'
 
 const EASIER =
-  /\b(?:(?<!\b(?:feels|felt|getting|is|got) )easier|easier(?! (?:now|already|lately|these days)\b)|gentler|lighter|less (?:intense|hard|tiring|demanding|exhausting)|too (?:hard|tiring|heavy|much|difficult|intense|exhausting|demanding)|(?:so|very|really|always|too|i['’]?m|i am|feel(?:ing)?) (?:tired|exhausted|worn out|burn(?:ed|t) out)(?! of\b)|exhausted|(?:low(?:er)?|reduced?|decrease|less|drop|cut)(?: (?:the|my|its|overall))* intensity|(?<!too )(?:easy|light|gentle|recovery) (?:week|day|workout|session)|(?:take|make|keep) it (?:easy|light)|go (?:easy|light)|ease (?:up|off)|(?:scale|cut) (?:it )?back|tone (?:it )?down|dial (?:it )?back|deload)\b/i
+  /\b(?:(?<!\b(?:feels|felt|getting|is|got) )easier|easier(?! (?:now|already|lately|these days)\b)|gentler|lighter|lighten|less (?:intense|hard|tiring|demanding|exhausting)|too (?:hard|tiring|heavy|much|difficult|intense|exhausting|demanding)|(?:so|very|really|always|too|i['’]?m|i am|feel(?:ing)?) (?:tired|exhausted|worn out|burn(?:ed|t) out)(?! of\b)|exhausted|(?:low(?:er)?|reduced?|decrease|less|drop|cut)(?: (?:the|my|its|overall))* intensity|(?<!too )(?:easy|light|gentle|recovery) (?:week|day|workout|session)|(?:take|make|keep) it (?:easy|light)|go (?:easy|light)|ease (?:up|off)|(?:scale|cut) (?:it )?back|tone (?:it )?down|dial (?:it )?back|deload)\b/i
 const ILL =
   /\b(?:illness|(?:am|['’]?m|get|feel(?:ing)?|been|was|got|fell) (?:\w+ )?(?:sick|ill)(?! of\b)|unwell|flu|fever|covid|(?:a|bad) cold|under the weather|infection|virus|migraines?|asthma|diabet\w*|cancer|chemo\w*|arthritis|disease)\b/i
 
-/** Pain, injuries and pregnancy are read in `said-weights.ts`. */
+const LIGHT_DAY = String.raw`(?:easy|easier|light|lighter|gentle|recovery)(?: (?:full[- ]body|upper[- ]body|lower[- ]body|upper|lower|push|pull|leg|cardio|recovery|training))? (?:days?|workouts?|sessions?)\b`
+const WANTED_LIGHT_DAY = new RegExp(
+  [
+    String.raw`\b(?:add(?:ing)?|put|include|schedule) (?:(?:in|an?|one|two|more|another|extra|very|really|short) )*${LIGHT_DAY}`,
+    String.raw`\bmake (?:mon|tues|wednes|thurs|fri|satur|sun)day (?:into )?an? ${LIGHT_DAY}`,
+  ].join('|'),
+  'i'
+)
+
 export const asksForEasier = (text: string) => EASIER.test(text)
+/** Clearly asks to put a light day in the week, which a day of rest may then become. */
+export const wantsLightDay = (text: string) => WANTED_LIGHT_DAY.test(text)
 export const namesIllness = (text: string) => ILL.test(text)
 
 const COUNT_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']

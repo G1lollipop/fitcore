@@ -155,11 +155,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('weights in words', () => {
-  const weight = (name: string, change: object) => (days: ReplyDay[]) => {
-    for (const e of days.flatMap((d) => d.exercises)) if (e.name === name) e.weight_change = change
-  }
+const weight = (name: string, change: object) => (days: ReplyDay[]) => {
+  for (const e of days.flatMap((d) => d.exercises)) if (e.name === name) e.weight_change = change
+}
 
+describe('weights in words', () => {
   it('A4: add 2.5 kg to squats', async () => {
     const { days, notes } = await adjusted('add 2.5 kg to squats', reply(weight('Back Squat', { op: 'add', value: 2.5, unit: 'kg' })))
     expect(days).toEqual(week((w) => (w[THU]!.exercises[0]!.weight = 92.5)))
@@ -658,6 +658,51 @@ describe('the review of 77539a6', () => {
     expect(days[MON]).toEqual(BASE[MON])
     expect(notes!.weights).toEqual([{ exercise: 'Plank', why: 'sameSets' }, { exercise: 'Leg Curl', why: 'sameSets' }])
   })
+  const lightDay = (d: number) => reply((days) =>
+    Object.assign(days[d]!, { rest_day: false, name: 'Light', exercises: [extra('Bodyweight Squats', 2), extra('Push-ups', 2), extra('Plank', 2)] }))
+  it.each([
+    ['add a light day on Wednesday', WED], ['add an easy workout on Saturday', SAT], ['Add an easier full body day on sunday please', SUN],
+    ['make Wednesday a light day', WED], ['put in a short recovery session on Saturday', SAT], ['schedule an easy workout on Saturday', SAT], ['make monday easier and add a light day on wednesday', WED],
+  ])('adds a light day: %s', async (text, d) => {
+    const { days, notes } = await adjusted(text, lightDay(d))
+    expect(days[d]!.exercises.map(({ name, sets: n }) => [name, n])).toEqual([['Bodyweight Squats', 2], ['Push-ups', 2], ['Plank', 2]])
+    only(days, d)
+    expect(notes!.weights).toEqual([])
+  })
+  it.each(['my knee hurts, add a light day on Wednesday', 'I am pregnant, add an easy workout on Wednesday', 'I have the flu, add a light day on Wednesday', 'make it lighter', 'easy week please',
+    'I need an easy day, this is too hard', 'I don\'t want a light day on Wednesday', 'lighten the week', 'add easy sets to my light day'])(
+    'adds no day: %s', async (text) => {
+      const { days, notes } = await adjusted(text, lightDay(WED))
+      expect(days[WED]!.rest_day).toBe(true)
+      expect(notes!.weights).toContainEqual({ exercise: 'Plank', why: 'sameSets' })
+    })
+  it('with a light day added, the rest that should be easier still gets no harder', async () => {
+    const { days } = await adjusted('make monday easier and add a light day on wednesday', harder)
+    expect(find(days, 'Bench Press')).toEqual(ex('Bench Press', 4, 6, 8, 70))
+  })
+
+  it.each<[string, number, string, string, 'kg' | 'lb', number, number]>([
+    ['bench 5 lb more', 5, 'add', 'lb', 'kg', 72.5, 2.5],
+    ['bench 185 lb', 185, 'set', 'lb', 'kg', 85, 85],
+    ['bench 5 kg more', 5, 'add', 'kg', 'lb', 165, 10],
+    ['bench 80 kg', 80, 'set', 'kg', 'lb', 175, 175],
+  ])('says what an amount in the other unit became: %s', async (text, value, op, unit, gym, shown, as) => {
+    if (gym === 'lb') inPounds()
+    const { days, notes } = await adjusted(text, reply(weight('Bench Press', { op, value, unit })))
+    expect(plannedIn(find(days, 'Bench Press')!.weight!, gym)).toBe(shown)
+    expect(notes!.rounded).toEqual([{ said: `${value} ${unit}`, as }])
+  })
+  it('says it for a limit, once for each result, and not for an amount that was not used', async () => {
+    const limit = await adjusted('the hotel only has dumbbells up to 45 lb', reply())
+    expect(find(limit.days, 'Incline Dumbbell Press')!.weight).toBe(20)
+    expect(limit.notes!.rounded).toEqual([{ said: '45 lb', as: 20 }])
+    const every = await adjusted('add 5 lb to everything', reply((d) => d.forEach((x) => x.exercises.forEach((e) => (e.weight_change = { op: 'add', value: 5, unit: 'lb' })))))
+    expect(every.notes!.rounded).toEqual([2.5, 3.5, 2].map((as) => ({ said: '5 lb', as })))
+    const hurt = await adjusted('my elbow hurts, bench 5 lb more', reply(weight('Bench Press', { op: 'add', value: 5, unit: 'lb' })))
+    expect(hurt.notes!.rounded).toBeUndefined()
+    expect((await adjusted('bench 5 kg more', reply(weight('Bench Press', { op: 'add', value: 5, unit: 'kg' })))).notes!.rounded).toBeUndefined()
+  })
+
   it('a day that moves keeps its sets, and a new exercise in it too', async () => {
     const { days } = await adjusted('my knee hurts, legs on saturday', reply((d) => {
       swapReply(d, THU, SAT)

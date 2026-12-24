@@ -294,6 +294,7 @@ export function reconcileWeek(
 
   /** What is new on a day may only take the place of something: fewer sets of it, or none. */
   const withinSets = (d: number, listed: Item[]): PlanExercise[] => {
+    if (current[d]!.rest_day && weigher!.lightDay) return listed.map((item) => item.result!)
     // A day that moved brings its own sets, and what was there before this review may come back.
     const days = new Set([d, ...listed.map((item) => item.from)])
     const most = Math.max(...[...days].flatMap((from) => [current[from], before?.[from]]).map((day) => setsOf(day?.exercises ?? [])))

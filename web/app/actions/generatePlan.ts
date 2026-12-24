@@ -412,7 +412,7 @@ async function previewAdjustment(
     ? {
         success: true,
         data: toPreview(reply, days, plan.aiPrompt ?? null, adviceFor(instruction, ...earlier), plan),
-        notes: { notDone: left, weights: weigher.notes, ...(isForShortTime(instruction) && !same(days) && { stays: true }) },
+        notes: { notDone: left, weights: weigher.notes, ...(weigher.rounded.length && { rounded: weigher.rounded }), ...(isForShortTime(instruction) && !same(days) && { stays: true }) },
       }
     : failure(ActionError.AI_PARSE_EMPTY);
 }
