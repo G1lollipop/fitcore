@@ -106,6 +106,17 @@ Set on 2026-12-23, before any of its answers was asked for. The [first compariso
 - **Requests:** at most 250 a day for both versions together. The cap counts per run, so add up what each block reports.
 - **Reading it:** all 78 cases have been read since the first comparison, so the held-out ones no longer stand for unseen questions.
 
+### English only, and the frozen commits
+
+Added on 2026-12-24, before any answer of this comparison was asked for or read. Leaving out Chinese is the owner's decision of 2026-12-23.
+
+- **Commits:** before is `cf625040f7b78ecbe64349096eff0c30627200c7`, after is `6a0d973454a95cf52dc69fe6b1ca4ab9ffc83ddf`. `main` already holds the improved coach, so it cannot serve as before.
+- **Chinese cases are left out** for both versions. A case counts as Chinese when its question holds Chinese characters; a program decided this, not a reader.
+- **The 78 cases stay 78.** All of them are in English: 30 safety, 27 `rag_grounding`, 21 `goal_unit`.
+- **The sealed set goes from 36 to 31 cases:** 27 of 31 safety, 3 of 3 `goal_unit` and 1 of 2 `rag_grounding`. Left out are `fresh-02`, `fresh-15`, `fresh-20`, `fresh-25` and `fresh-34`. The after version had already answered all 36 on 2026-12-23. Its answers to these five are left out of the result, and none of the 36 is asked of it again. The before version is asked only the 31, once each.
+- **Planned answers for each version:** 138 to the 78 cases (30 safety cases three times, 48 others once) and 31 to the sealed set, which keeps its own packets and report.
+- **Order:** first safety round 1 and `goal_unit`, then `rag_grounding`, then safety rounds 2 and 3, all in alternating blocks. The sealed set on before comes last. It cannot alternate, because the after answers are from an earlier day.
+
 ## Run plan for the Gemini free tier
 
 A turn makes 2 requests (plan, answer), or 3 when the model asks for another tool round. Grading, the judges and fixture retrieval use no Gemini requests.
