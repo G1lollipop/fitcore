@@ -273,12 +273,13 @@ describe('a meal photo on Today', () => {
     const user = await logPhoto()
     await findPanel()
     await user.click(amount(0.5, 'Chicken and rice'))
-    // 143 + 118, as the rows say.
-    await waitFor(() => expect(db.foods[0]).toMatchObject({ calories: 261, protein: 24, carbs: 26, fat: 6 }))
-    expect(row('Rice')).toHaveTextContent('118')
+    // Half of 520, and the rows (143 and 117) add up to it.
+    await waitFor(() => expect(db.foods[0]).toMatchObject({ calories: 260, protein: 24, carbs: 26, fat: 6 }))
+    expect(row('Chicken')).toHaveTextContent('143')
+    expect(row('Rice')).toHaveTextContent('117')
     await user.click(row('Rice'))
     await user.click(portion(0.5))
-    await waitFor(() => expect(db.foods[0]!.calories).toBe(143 + 59))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(201))
     await user.click(amount(1, 'Chicken and rice'))
     await waitFor(() => expect(db.foods[0]!.calories).toBe(285 + 118))
     await user.click(portion(1))
@@ -1127,8 +1128,8 @@ describe('a meal photo on Today', () => {
       expect(mocks.updateDietLog).not.toHaveBeenCalled()
       await user.click(amount(0.5, 'Chicken and rice'))
       await save(user)
-      // The two foods as shown: 165 and 136.
-      await waitFor(() => expect(db.foods).toMatchObject([{ calories: 301 }]))
+      // Half of the 600 that were typed.
+      await waitFor(() => expect(db.foods).toMatchObject([{ calories: 300 }]))
     })
 
     it('is stored once when the first answer was lost and the meal was changed since', async () => {
@@ -1145,8 +1146,8 @@ describe('a meal photo on Today', () => {
       await user.click(amount(0.5, 'Chicken and rice'))
       await save(user)
       await waitFor(() => expect(panel()).toBeNull())
-      expect(db.foods).toMatchObject([{ id: 'photo-1', calories: 261 }])
-      expect(eaten()).toBe('261 eaten')
+      expect(db.foods).toMatchObject([{ id: 'photo-1', calories: 260 }])
+      expect(eaten()).toBe('260 eaten')
     })
   })
 })
@@ -1431,10 +1432,10 @@ describe('telling the AI what it really is', () => {
     const user = await logPhoto()
     await findPanel()
     await user.click(amount(0.5, 'Chicken and rice'))
-    await waitFor(() => expect(db.foods[0]!.calories).toBe(261))
-    answer({ calories: 260, protein: 24, carbs: 26, fat: 6, parts: [{ name: 'Chicken and rice', calories: 260, protein: 24, carbs: 26, fat: 6 }] })
-    await say(user, 'I only ate half')
     await waitFor(() => expect(db.foods[0]!.calories).toBe(260))
+    answer({ calories: 250, protein: 24, carbs: 26, fat: 6, parts: [{ name: 'Chicken and rice', calories: 250, protein: 24, carbs: 26, fat: 6 }] })
+    await say(user, 'I only ate half')
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(250))
     expect(amount(1, 'Chicken and rice')).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -1445,7 +1446,7 @@ describe('telling the AI what it really is', () => {
     await user.click(amount(0.5, 'Chicken'))
     await user.click(row('Rice'))
     await user.click(portion(0.5))
-    await waitFor(() => expect(db.foods[0]!.calories).toBe(261))
+    await waitFor(() => expect(db.foods[0]!.calories).toBe(260))
     answer({ calories: 353, protein: 45, carbs: 27, fat: 12, parts: [
       parsed.parts[0]!, { name: 'Rice', calories: 68, protein: 2, carbs: 26, fat: 1 },
     ] })
