@@ -6,6 +6,7 @@
  * Pure: the weekday is passed in, so callers decide which calendar "today" is.
  */
 
+import { exerciseKey } from './adjust-plan'
 import {
   formatPlanExercise,
   normalizePlanStructure,
@@ -86,6 +87,24 @@ export function isNameUnique(structure: unknown, todayIndex: number): boolean {
   return days.every(
     (day) => day.rest_day || day.name !== today.name || content(day) === content(today)
   )
+}
+
+/**
+ * Whether a workout of this plan that was trained today is today's one. By name; or,
+ * when no day has its name any more, by its exercises: with at least half of them in
+ * today's workout the day was renamed after, or during, the workout. With others it
+ * was replaced, and so it counts when the exercises are not known.
+ */
+export function isTodaysWorkout(
+  trained: { name: string; exercises?: string[] },
+  today: { name: string; exercises: string[] },
+  structure: unknown
+): boolean {
+  if (trained.name === today.name) return true
+  if (!structure || normalizePlanStructure(structure).days.some((day) => day.name === trained.name)) return false
+  const planned = new Set(today.exercises.map(exerciseKey))
+  const done = new Set(trained.exercises?.map(exerciseKey))
+  return done.size > 0 && [...done].filter((key) => planned.has(key)).length * 2 >= done.size
 }
 
 export interface NextWorkout {

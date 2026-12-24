@@ -1,7 +1,8 @@
 import 'server-only'
 
 import { supabase } from '@/lib/supabaseClient'
-import type { Database } from '@/lib/database.types'
+import type { Database, Json } from '@/lib/database.types'
+import { isSameVersion, normalizePlanStructure, type PlanVersion } from '@/lib/plans/types'
 import { createModuleLogger } from '@/lib/logger'
 
 const planLogger = createModuleLogger('PlanStore')
@@ -73,6 +74,62 @@ export async function readCurrentPlanId(userId: string): Promise<string | null |
     return undefined
   }
   return data?.current_plan_id ?? null
+}
+
+/** Something else may be saved between the read and the write; then it is read once more. */
+const REPLACE_TRIES = 3
+
+/**
+ * Put `to` in the place of `from` in one of the user's own plans, in the same row, so
+ * that its workouts, start date and session count stay with it. Refused when the plan
+ * is not `from` any more: it was changed since, here or on another device. Repeating
+ * it after a lost answer finds the plan as `to` already, and that is a success.
+ */
+export async function replaceInPlan(
+  userId: string,
+  id: string,
+  from: PlanVersion,
+  to: PlanVersion
+): Promise<'done' | 'changed' | 'gone' | 'failed'> {
+  for (let i = 0; i < REPLACE_TRIES; i++) {
+    const { data: stored, error } = await supabase
+      .from('workout_plans')
+      .select('name, structure, updated_at')
+      .eq('id', id)
+      .eq('creator_id', userId)
+      .maybeSingle()
+    if (error) {
+      planLogger.error('Failed to read plan', { error: error.message, planId: id })
+      return 'failed'
+    }
+    if (!stored) return 'gone'
+    const now = { name: stored.name, days: normalizePlanStructure(stored.structure).days }
+    if (isSameVersion(now, to)) return 'done'
+    if (!isSameVersion(now, from)) return 'changed'
+
+    const structure = normalizePlanStructure({ days: to.days })
+    const { data: written, error: writeError } = await supabase
+      .from('workout_plans')
+      .update({
+        name: to.name.trim(),
+        description: to.description ?? null,
+        structure: structure as unknown as Json,
+        frequency_per_week: structure.days.filter((day) => !day.rest_day).length || 1,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', id)
+      .eq('creator_id', userId)
+      // Only the row that was just compared.
+      .eq('updated_at', stored.updated_at)
+      .select('id')
+      .maybeSingle()
+    if (writeError) {
+      planLogger.error('Failed to change plan', { error: writeError.message, planId: id })
+      return 'failed'
+    }
+    if (written) return 'done'
+  }
+  return 'changed'
 }
 
 /**

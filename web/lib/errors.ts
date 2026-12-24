@@ -38,6 +38,8 @@ export const ActionError = {
   PLAN_NOT_ACTIVE: 'PLAN_NOT_ACTIVE',
   /** A slow request finished after another plan became current; nothing was stored. */
   PLAN_SUPERSEDED: 'PLAN_SUPERSEDED',
+  /** It is not the plan any more that the change was made for. */
+  PLAN_CHANGED: 'PLAN_CHANGED',
   PLAN_REQUEST_TOO_LONG: 'PLAN_REQUEST_TOO_LONG',
   /** The current week is too long to send to the AI. */
   PLAN_WEEK_TOO_LONG: 'PLAN_WEEK_TOO_LONG',
@@ -46,6 +48,8 @@ export const ActionError = {
   /** The day and time chosen for an entry have not come yet. */
   LOG_TIME_FUTURE: 'LOG_TIME_FUTURE',
   SAVE_FAILED: 'SAVE_FAILED',
+  /** The user's units could not be read; nothing was sent to the AI. */
+  SETTINGS_READ_FAILED: 'SETTINGS_READ_FAILED',
   /** The accepted targets are not what the profile and goal give; nothing was saved. */
   TARGETS_OUTDATED: 'TARGETS_OUTDATED',
   /** A weight-loss goal for someone who is not offered a deficit; nothing was saved. */

@@ -108,8 +108,9 @@ const ToastDescription = React.forwardRef<
   <ToastPrimitives.Description
     ref={ref}
     className={cn(
-      // One line on phones, so that it ends above Start. An error has to be readable.
-      'text-sm max-sm:text-[13px] max-sm:leading-[1.125rem] max-sm:group-[:not(.destructive)]:line-clamp-1 max-sm:group-[:not(.destructive)]:[&_bdi]:line-clamp-1',
+      // One line on phones, so that it ends above Start. An error has to be readable,
+      // and so has a message with the class `whole`.
+      'text-sm max-sm:text-[13px] max-sm:leading-[1.125rem] max-sm:group-[:not(.destructive,.whole)]:line-clamp-1 max-sm:group-[:not(.destructive,.whole)]:[&_bdi]:line-clamp-1',
       className
     )}
     {...props}

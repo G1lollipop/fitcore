@@ -14,8 +14,9 @@ import {
   emptyPlanStructure,
   normalizePlanStructure,
   type PlanStructure,
+  type PlanVersion,
 } from '@/lib/plans/types';
-import { PLAN_COLUMNS, storePlan, type StoredPlan } from '@/lib/plans/store-plan';
+import { PLAN_COLUMNS, replaceInPlan, storePlan, type StoredPlan } from '@/lib/plans/store-plan';
 
 const planLogger = createModuleLogger('PlanAPI');
 
@@ -80,6 +81,33 @@ export async function updatePlanStructure(planId: string, structure: PlanStructu
     planLogger.error('Error updating plan structure', { error: String(error), planId });
     return { success: false, error: ActionError.DB_UPDATE_FAILED };
   }
+}
+
+/**
+ * Apply an adjustment, or take one back: `to` takes the place of `from` in the same
+ * plan. Refused with `PLAN_CHANGED` when the plan is not `from` any more. Safe to repeat.
+ */
+export async function changePlan(
+  planId: string,
+  from: PlanVersion,
+  to: PlanVersion
+): Promise<{ success: true } | { success: false; error: string }> {
+  const a = await authedUserId();
+  if (!a.ok) return a.result;
+  if (!planId || !Array.isArray(from?.days) || !Array.isArray(to?.days) || !to.days.length) {
+    return { success: false, error: ActionError.MISSING_PARAMS };
+  }
+  const named = planMetaSchema.pick({ name: true }).safeParse(to);
+  if (!named.success) return { success: false, error: firstZodError(named.error) };
+
+  const result = await replaceInPlan(a.userId, planId, from, to);
+  if (result === 'done') return { success: true };
+  const errors = {
+    changed: ActionError.PLAN_CHANGED,
+    gone: ActionError.PLAN_NOT_FOUND,
+    failed: ActionError.DB_UPDATE_FAILED,
+  };
+  return { success: false, error: errors[result] };
 }
 
 export async function deletePlan(planId: string) {

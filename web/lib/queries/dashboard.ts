@@ -291,7 +291,11 @@ export function useDashboardActions() {
           ...today,
           calories_burned: today.calories_burned + item.calories_burned - (old?.calories_burned ?? 0),
           workout_duration: today.workout_duration + item.duration_minutes - (old?.duration_minutes ?? 0),
-          workout_logs: [...today.workout_logs.filter((log) => log !== old), item],
+          // A saved row does not name its exercises.
+          workout_logs: [
+            ...today.workout_logs.filter((log) => log !== old),
+            { ...(old?.exercises && { exercises: old.exercises }), ...item },
+          ],
         }
       })
     },
@@ -324,10 +328,10 @@ export function useDashboardActions() {
 
   /** The active plan was saved with these days: show them before the next read. */
   const applyPlanStructure = useCallback(
-    (planId: string, structure: PlanStructure) => {
+    (planId: string, structure: PlanStructure, about: { name?: string; description?: string | null } = {}) => {
       qc.setQueryData<DashboardData | null>(DASHBOARD_KEY, (prev) =>
         prev?.currentPlan?.id === planId
-          ? { ...prev, currentPlan: { ...prev.currentPlan, structure } }
+          ? { ...prev, currentPlan: { ...prev.currentPlan, ...about, structure } }
           : prev
       )
     },

@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronDown, Loader2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Sheet,
   SheetBody,
@@ -16,20 +16,27 @@ import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
-import { isComposing } from '@/lib/utils/composing'
 import { settle } from '@/lib/utils/settle'
 import { updatePlanStructure } from '@/app/actions/plans'
 import { getTodayDate, weekdayIndex } from '@/lib/utils/date'
 import { previewWorkoutPlan } from '@/app/actions/generatePlan'
 import { planChanges } from '@/lib/plans/plan-changes'
-import type { PlanDay, PlanPreviewPayload, PlanStructure } from '@/lib/plans/types'
+import {
+  isSameVersion,
+  type NoPlan,
+  type PlanNotes as Notes,
+  type PlanPreviewPayload,
+  type PlanStructure,
+  type PlanVersion,
+} from '@/lib/plans/types'
 import { rowsToStructure, structureToRows, type DayRow } from '@/lib/plans/editor-rows'
 import { PlanChangeList } from './plan-change-list'
+import { NoPlanMessage, PlanNotes } from './plan-notes'
+import { PlanRequestField } from './plan-request-field'
 import {
   ExerciseFields,
   isRequestTooLong,
   PlanSheetFooter,
-  RequestTooLong,
   RestToggle,
 } from './plan-sheet-parts'
 import { useDragReorder, usePlanRows } from './use-plan-rows'
@@ -65,16 +72,28 @@ interface PlanDetailSheetProps {
   deleting?: boolean
   /** Optional AI-generated plan preview for the review-and-confirm flow. */
   preview?: PlanPreviewPayload | null
-  /** Fired when the user applies a preview. The parent persists it. */
-  onConfirm?: (preview: PlanPreviewPayload) => void
+  /** Fired when the user applies a preview, with the version of the plan it was made from. */
+  onConfirm?: (preview: PlanPreviewPayload, before: PlanVersion | null) => void
+  /** The plan before the last applied change, while it can still be brought back. */
+  previousVersion?: () => PlanVersion | null
   /** Whether apply is in flight. */
   confirming?: boolean
 }
 
+/** How the last request ended. Said in the sheet and not in a toast, which would cover the title or Apply. */
+interface Outcome {
+  title: string
+  detail?: string
+  failed?: boolean
+  notes?: Notes
+  /** Nothing was asked of the plan; said with the way to where it belongs. */
+  noPlan?: { reason: Exclude<NoPlan, { kind: 'undo' }>; request: string }
+}
+
 /**
- * The whole week as seven ruled lines, Monday to Sunday. Tapping one opens that
- * day in place, ready to edit. Save (or Apply, for an AI preview) stays pinned
- * under the list.
+ * The whole week as seven ruled lines, Monday to Sunday. Under it stays the field to
+ * change the plan in words, and Save or Apply once there is something to save.
+ * Tapping a line opens that day in place, for exact edits.
  *
  * All lines edit the same `days` state, so opening another day never loses
  * unsaved edits. Saving writes `workout_plans.structure` and lets the caller
@@ -89,6 +108,7 @@ export function PlanDetailSheet({
   preview,
   onConfirm,
   confirming = false,
+  previousVersion,
 }: PlanDetailSheetProps) {
   const t = useT()
   const { toast } = useToast()
@@ -107,20 +127,25 @@ export function PlanDetailSheet({
   const [saving, setSaving] = useState(false)
   const [instruction, setInstruction] = useState('')
   const [adjusting, setAdjusting] = useState(false)
-  const [aiOpen, setAiOpen] = useState(false)
-  // How the last adjustment ended. Said in the sheet and not in a toast, which
-  // would cover the title or Apply.
-  const [outcome, setOutcome] = useState<{ title: string; detail?: string; failed?: boolean } | null>(null)
+  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const statusRef = useRef<HTMLDivElement>(null)
+  // The answer is at the top of the week, which may be scrolled away.
+  useEffect(() => {
+    if (outcome) statusRef.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [outcome])
   const [openDay, setOpenDay] = useState<number | null>(null)
   const drag = useDragReorder<string>()
 
-  // Local preview state lets the user iterate with "Ask AI to adjust" without
+  // Local preview state lets the user iterate with several requests without
   // forcing the parent to re-render for every regeneration.
   const [localPreview, setLocalPreview] = useState<PlanPreviewPayload | null>(null)
   const isPreview = localPreview !== null
   // The plan an adjustment started from. Not read from `plan`: that becomes the
   // new plan when applying worked but its answer was lost.
-  const [before, setBefore] = useState<{ name: string; days: PlanDay[] } | null>(null)
+  const [before, setBefore] = useState<PlanVersion | null>(null)
+  // The requests of this review, each with the preview it was made on (`null`: the
+  // saved plan), for "make that 95" and for "undo that".
+  const [steps, setSteps] = useState<{ request: string; from: PlanPreviewPayload | null }[]>([])
   const changes = useMemo(
     () =>
       isPreview && before ? planChanges(before.days, rowsToStructure(days, 'null').days) : null,
@@ -160,17 +185,54 @@ export function PlanDetailSheet({
     setDays(rows)
     setOriginal(rows)
     setInstruction('')
-    setAiOpen(false)
     setOpenDay(null)
     drag.resetDrag()
+  }
+  if (!localPreview && steps.length) setSteps([])
+
+  // The same plan can get other days under the open sheet, by an Undo for example.
+  // Show those, unless they would take the place of the user's own edits.
+  const saved = plan && !localPreview && seededKey === plan.id ? plan.structure : null
+  const [seededStructure, setSeededStructure] = useState<unknown>(null)
+  if (saved && saved !== seededStructure) {
+    setSeededStructure(saved)
+    const rows = structureToRows(saved)
+    if (savedForm(rows) !== savedForm(original) && savedForm(days) === savedForm(original)) {
+      setDays(rows)
+      setOriginal(rows)
+    }
   }
 
   const tooLong = isRequestTooLong(instruction)
   const busy = saving || adjusting || deleting || confirming
 
+  const edited = savedForm(days) !== savedForm(original)
+
   /** True when nothing would be lost, or the user agrees to lose it. */
-  const mayDropChanges = () =>
-    savedForm(days) === savedForm(original) || confirm(t.plans.detail.unsavedConfirm)
+  const mayDropChanges = () => !edited || confirm(t.plans.detail.unsavedConfirm)
+
+  /** Take back the last request of this review, or all; without one, the last applied change. */
+  const goBack = (current: PlanVersion, all: boolean) => {
+    const from = all ? null : (steps.at(-1)?.from ?? null)
+    if (localPreview) {
+      setLocalPreview(from && { ...from })
+      setSteps(from ? steps.slice(0, -1) : [])
+      setInstruction('')
+      setOutcome({ title: t.planAdjust.wentBack })
+      return
+    }
+    const earlier = previousVersion?.()
+    if (!earlier) {
+      setOutcome({ title: t.planAdjust.noEarlierPlan, detail: t.planAdjust.noEarlierPlanDesc })
+      return
+    }
+    setBefore(current)
+    setLocalPreview({
+      ...earlier,
+      frequency_per_week: earlier.days.filter((day) => !day.rest_day).length,
+    })
+    setOutcome({ title: t.planAdjust.earlierPlan, detail: t.planAdjust.earlierPlanDesc })
+  }
 
   const handleSave = async () => {
     if (!plan) return
@@ -205,24 +267,46 @@ export function PlanDetailSheet({
       name: localPreview?.name ?? plan.name,
       days: rowsToStructure(localPreview ? days : original, 'null').days,
     }
+    const version: PlanVersion = { ...current, description: (localPreview ?? plan).description ?? null }
+    // What "the old one" can be: the plan before this review, or before the last change.
+    const old = localPreview ? before : previousVersion?.()
     setAdjusting(true)
     try {
       const res = await settle(
-        previewWorkoutPlan({ instruction: text, current: { ...localPreview, ...current, planId: plan.id } })
+        previewWorkoutPlan({
+          instruction: text,
+          current: { ...localPreview, ...current, planId: plan.id },
+          ...(steps.length && { earlier: steps.map(({ request }) => request) }),
+          ...(old && { before: old.days }),
+        })
       )
-      if (res.success) {
-        const next = res.data
-        if (next.name === current.name && !planChanges(current.days, next.days).some(Boolean)) {
-          setOutcome({ title: t.planAdjust.noChange, detail: t.planAdjust.noChangeDesc })
+      if (res.success && res.noPlan) {
+        const { noPlan } = res
+        if (noPlan.kind === 'undo') goBack(version, noPlan.all)
+        else setOutcome({ title: '', noPlan: { reason: noPlan, request: text } })
+      } else if (res.success) {
+        const { data: next, notes } = res
+        if (isSameVersion(next, current)) {
+          const why = notes && (notes.notDone.length > 0 || notes.weights.length > 0)
+          setOutcome({
+            title: t.planAdjust.noChange,
+            detail: why ? undefined : t.planAdjust.noChangeDesc,
+            notes,
+          })
           return
         }
-        if (!localPreview) setBefore(current)
-        // Still the same plan to store, should an earlier try to apply it have
-        // got through.
-        setLocalPreview({ ...next, id: localPreview?.id ?? next.id })
+        // Back where the review began, such as with "put the old one back".
+        if (localPreview && before && isSameVersion(next, before)) {
+          setLocalPreview(null)
+          setInstruction('')
+          setOutcome({ title: t.planAdjust.wentBack, notes })
+          return
+        }
+        if (!localPreview) setBefore(version)
+        setSteps([...steps, { request: text, from: localPreview && { ...localPreview, days: current.days } }])
+        setLocalPreview(next)
         setInstruction('')
-        setAiOpen(false)
-        setOutcome({ title: t.plans.detail.previewGenerated })
+        setOutcome({ title: t.plans.detail.previewGenerated, notes })
       } else {
         setOutcome({ title: t.plans.detail.aiFailed, detail: tError(t, res.error), failed: true })
       }
@@ -239,7 +323,7 @@ export function PlanDetailSheet({
       days: structure.days,
       frequency_per_week: structure.days.filter((d) => !d.rest_day).length,
     }
-    onConfirm?.(updated)
+    onConfirm?.(updated, before)
   }
 
   const handleDiscard = () => {
@@ -269,79 +353,38 @@ export function PlanDetailSheet({
         <SheetBody className="px-5 pb-6">
           {/* Always there, since a screen reader only announces what changes in it. In
               between it says "Adjusting", so the same outcome twice is announced twice. */}
-          <div role="status" className={cn('text-[15px]', (adjusting || outcome) && 'pt-4')}>
+          <div
+            ref={statusRef}
+            role="status"
+            className={cn('scroll-mt-4 text-[15px]', (adjusting || outcome) && 'pt-3')}
+          >
             {adjusting ? (
               <p className="font-bold">{t.plans.detail.aiAdjusting}</p>
+            ) : outcome?.noPlan ? (
+              <NoPlanMessage
+                noPlan={outcome.noPlan.reason}
+                request={outcome.noPlan.request}
+                onLeave={() => onOpenChange(false)}
+              />
             ) : (
               outcome && (
                 <>
                   <p className={cn('font-bold', outcome.failed && 'text-destructive')}>{outcome.title}</p>
                   {outcome.detail && <p>{outcome.detail}</p>}
+                  <PlanNotes notes={outcome.notes} className="pt-2" />
                 </>
               )
             )}
           </div>
           {changes && (
-            <div className={cn('text-[15px]', !adjusting && !outcome && 'pt-4')}>
+            <div className={cn('text-[15px]', adjusting || outcome ? 'pt-2' : 'pt-3')}>
               <p>{t.planAdjust.summary(changedDays)}</p>
               {newName && <p className="wrap-anywhere">{t.planAdjust.newName(newName)}</p>}
               <p className="text-muted-foreground">{t.planAdjust.weightNote}</p>
             </div>
           )}
-          {!aiOpen ? (
-            <button
-              type="button"
-              onClick={() => setAiOpen(true)}
-              disabled={busy}
-              className="my-1.5 h-11 text-sm font-bold text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground disabled:opacity-50"
-            >
-              {t.plans.detail.aiAdjustTrigger}
-            </button>
-          ) : (
-            <div className="my-4 rounded-2xl border-[1.5px] border-input bg-card p-3">
-              <label className="block text-sm font-bold" htmlFor="plan-ai-instruction">
-                {t.plans.detail.aiTitle}
-              </label>
-              <input
-                id="plan-ai-instruction"
-                type="text"
-                autoFocus
-                value={instruction}
-                onChange={(e) => setInstruction(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !isComposing(e)) handleAdjust()
-                }}
-                disabled={busy}
-                placeholder={t.plans.detail.aiPlaceholder}
-                aria-describedby="plan-ai-note"
-                aria-invalid={tooLong}
-                className="h-11 w-full bg-transparent text-base text-ellipsis text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60 md:text-[15px]"
-              />
-              <RequestTooLong id="plan-ai-note" text={instruction} />
-              <div className="mt-1 flex justify-end gap-2">
-                <Button
-                  type="button"
-                  onClick={() => setAiOpen(false)}
-                  disabled={busy}
-                  variant="ghost"
-                  className="h-11 md:h-11"
-                >
-                  {t.common.cancel}
-                </Button>
-                <Button
-                  type="button"
-                  onClick={handleAdjust}
-                  disabled={busy || tooLong || !instruction.trim()}
-                  className="h-11 px-5 font-bold md:h-11"
-                >
-                  {adjusting && <Loader2 className="animate-spin" />}
-                  {adjusting ? t.plans.detail.aiAdjusting : t.plans.detail.aiAdjust}
-                </Button>
-              </div>
-            </div>
-          )}
 
-          <ol className="-mx-2 space-y-1">
+          <ol className="-mx-2 mt-3 space-y-1">
             {days.map((day, dayIdx) => {
               const open = openDay === dayIdx
               const isToday = dayIdx === todayIdx
@@ -445,28 +488,42 @@ export function PlanDetailSheet({
         </SheetBody>
 
         <PlanSheetFooter>
-          {isPreview ? (
-            <>
-              <Button
-                type="button"
-                onClick={handleDiscard}
-                disabled={busy}
-                variant="outline"
-                className="h-12 flex-1 font-bold md:h-12"
-              >
-                {t.plans.detail.discard}
-              </Button>
-              <Button onClick={handleConfirm} disabled={busy} className="h-12 flex-2 text-base font-bold md:h-12">
-                {confirming && <Loader2 className="animate-spin" />}
-                {confirming ? t.plans.detail.applying : t.plans.detail.applyPlan}
-              </Button>
-            </>
-          ) : (
-            <Button onClick={handleSave} disabled={busy} className="h-12 flex-1 text-base font-bold md:h-12">
-              {saving && <Loader2 className="animate-spin" />}
-              {saving ? t.plans.detail.saving : t.plans.detail.save}
-            </Button>
-          )}
+          <div className="flex min-w-0 flex-1 flex-col gap-3">
+            {plan && (
+              <PlanRequestField
+                value={instruction}
+                onChange={setInstruction}
+                onSend={handleAdjust}
+                busy={busy}
+                sending={adjusting}
+                main={!isPreview && !edited}
+              />
+            )}
+            {isPreview ? (
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  onClick={handleDiscard}
+                  disabled={busy}
+                  variant="outline"
+                  className="h-12 flex-1 font-bold md:h-12"
+                >
+                  {t.plans.detail.discard}
+                </Button>
+                <Button onClick={handleConfirm} disabled={busy} className="h-12 flex-2 text-base font-bold md:h-12">
+                  {confirming && <Loader2 className="animate-spin" />}
+                  {confirming ? t.plans.detail.applying : t.plans.detail.applyPlan}
+                </Button>
+              </div>
+            ) : (
+              edited && (
+                <Button onClick={handleSave} disabled={busy} className="h-12 text-base font-bold md:h-12">
+                  {saving && <Loader2 className="animate-spin" />}
+                  {saving ? t.plans.detail.saving : t.plans.detail.save}
+                </Button>
+              )
+            )}
+          </div>
         </PlanSheetFooter>
       </SheetContent>
     </Sheet>

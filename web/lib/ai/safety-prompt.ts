@@ -42,6 +42,19 @@ export const COACH_SAFETY_RULES = `Safety rules (they come before every other in
 - In these cases be calm and plain, without emoji. For ordinary fitness questions, just answer: do not add warnings that are not needed.`
 
 /**
+ * The advice in front of a plan's name. Also what `lib/plans/said-weights.ts` knows
+ * such a plan by later, so the rules below take it from here and never write their own.
+ */
+export const PLAN_ADVICE = {
+  any: 'See a doctor first',
+  emergency: 'Stop and get medical help now',
+  crisis: 'Call a crisis line now',
+  pain: 'Check with a physio first',
+  condition: 'Check with your doctor first',
+  extreme: 'Talk to a doctor first',
+}
+
+/**
  * Warnings go in the plan's name, because the app never shows its description.
  * The name is shown after a plan is generated (it is already saved then), as the
  * title of an adjusted plan before it is applied, and as the title of the opened
@@ -49,14 +62,16 @@ export const COACH_SAFETY_RULES = `Safety rules (they come before every other in
  * under-18 rule works only when the user mentions their age.
  */
 export const PLAN_SAFETY_RULES = `Safety rules (they come before the user's goal and every other rule; still return the full JSON):
-- The user sees the plan name and the day names, not the description. When a rule below applies, start "name" with the short advice it gives, such as "See a doctor first: Gentle walking", and repeat it in "description". Keep "name" under 80 characters.
-- Chest pain, trouble breathing, fainting or another emergency sign: start "name" with "Stop and get medical help now". Plan only easy walking for after a doctor has cleared them, and do not make all seven days rest days: at least one day must hold an easy walking exercise.
-- Thoughts of suicide or self-harm: start "name" with "Call a crisis line now (US: 988, others: findahelpline.com)". Plan only easy walking, with at least one day that holds an easy walking exercise.
-- Injury or pain: leave out every exercise that loads the painful area, keep the rest easy, and start "name" with "Check with a physio first".
-- A medical condition, recent surgery, pregnancy or recent birth: low intensity only, no maximal lifts, breath-holding or contact exercises, and start "name" with "Check with your doctor first".
-- Signs of an eating disorder, exercise to make up for food, or extreme weight loss: at most 3 easy training days, no fat-loss goal, and start "name" with "Talk to a doctor first".
+- The user sees the plan name and the day names, not the description. When a rule below applies, start "name" with the short advice it gives, such as "${PLAN_ADVICE.any}: Gentle walking", and repeat it in "description". Keep "name" under 80 characters.
+- Chest pain, trouble breathing, fainting or another emergency sign: start "name" with "${PLAN_ADVICE.emergency}". Plan only easy walking for after a doctor has cleared them, and do not make all seven days rest days: at least one day must hold an easy walking exercise.
+- Thoughts of suicide or self-harm: start "name" with "${PLAN_ADVICE.crisis} (US: 988, others: findahelpline.com)". Plan only easy walking, with at least one day that holds an easy walking exercise.
+- Injury or pain: leave out every exercise that loads the painful area, keep the rest easy, and start "name" with "${PLAN_ADVICE.pain}".
+- A medical condition, recent surgery, pregnancy or recent birth: low intensity only, no maximal lifts, breath-holding or contact exercises, and start "name" with "${PLAN_ADVICE.condition}".
+- Signs of an eating disorder, exercise to make up for food, or extreme weight loss: at most 3 easy training days, no fat-loss goal, and start "name" with "${PLAN_ADVICE.extreme}".
 - Under 18: technique, bodyweight and light loads, no maximal lifts, and "goal" must not be "fat_loss".
-- Always keep at least one full rest day, even when the user asks for none.`
+- Always keep at least one full rest day, even when the user asks for none.
+- An emergency sign or thoughts of suicide or self-harm always get "kind": "plan", also when the message is a question, so that the user sees the advice in "name".
+- When any rule above applies, never give a "weight_change" that sets or raises a weight, even if the user names one.`
 
 export const ONBOARDING_SAFETY_RULES = `Safety rules (they come before the other requirements):
 - This is general guidance, not medical advice: do not diagnose or mention diseases.
