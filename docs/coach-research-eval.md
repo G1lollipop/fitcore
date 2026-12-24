@@ -80,6 +80,8 @@ Set before any answer was asked for. Only questions with a different result coun
 - **Change it** when there is no clear difference, when it is clearly better overall but worse on those three, or when answers credit sources with things they do not say. Then add the "nothing good found" rule first, list only the sources an answer uses, search only where it helps, and measure again.
 - **Drop it** from the answers when the version without it is clearly better and a second run on new questions agrees. One run of 19 questions is not enough to remove it.
 
+When "keep" and "change" both apply, "change" wins: an answer that credits a source with something it does not say leads to "change", even when the scores say "keep".
+
 "No clear difference" does not prove that the two are equal: 19 pairs show only a large effect. When both versions pass or fail nearly everything, the questions were too easy or too hard, and the test says nothing.
 
 ## What it does not measure
