@@ -1,6 +1,6 @@
 # Model card: FitCore nutrition model
 
-**Runtime status (December 2026):** Quick Log runs entirely on Gemini and calls none of these models.
+**Runtime status (December 2026):** Quick Log runs on Gemini and calls none of these models. Its last resort is an untuned Gemma 4 26B on Google's API.
 The fine-tuned v1 weights are in the Hugging Face repository `G1lollipop/qwen2.5-3b-nutrition-final`.
 The owner can open it, but it is not publicly visible: an anonymous request returned HTTP 401 on
 December 22, 2026. Modal is not needed for Quick Log.

@@ -1,74 +1,64 @@
 # FitCore
 
-**FitCore is a mobile fitness app: type a sentence or take a meal photo, and AI writes the log for you to correct.**
+**A phone-first fitness app. Type one sentence or photograph a meal, and AI writes the log for you to correct.**
 
-[**Open the live app**](https://fitcore-web-eight.vercel.app/) and choose **Try the demo**. No sign-up: you get a guest account with three weeks of sample data, up to five AI actions, and it is deleted after three days.
+[**Try the live app**](https://fitcore-web-eight.vercel.app/): choose **Try the demo, no sign-up**. You get a private guest account with three weeks of sample data and five AI actions. It is deleted after three days. All guests share 25 AI actions in 24 hours; everything else works without them. [What to try in one minute](./docs/demo.md)
 
-<a href="https://fitcore-web-eight.vercel.app/"><img src="./docs/app-screens.png" alt="Three phone screens. A sentence is typed on Today, it becomes a food entry and a workout entry marked for checking, and Record shows the day with both." width="600"></a>
+| Today | Meal photo | Plan change | Coach |
+| :---: | :---: | :---: | :---: |
+| <img src="./docs/images/today.webp" width="195" alt="The Today screen: a Push workout with a Start button, five entries logged from breakfast to dinner, 1,070 kcal left of 2,940, and one bar for typing or photographing the next entry."> | <img src="./docs/images/meal-photo.webp" width="195" alt="The page of a photographed salmon plate: 785 kcal marked as an estimate, buttons for how much was eaten, and five foods, each with its own calories and a button to take it out."> | <img src="./docs/images/plan-change.webp" width="195" alt="Preview of a plan change: bench press goes from 70 to 72.5 kg and dips replace triceps pushdowns. Under Not done, the app explains why it keeps a rest day. Buttons: Discard and Apply plan."> | <img src="./docs/images/coach-answer.webp" width="195" alt="The coach answers a question about protein with 1.6 g per kg, says that this is 120 g for the user, and lists the papers it used under numbered sources."> |
+| Workout, food and what is left | Correct one food, or tell the AI what it got wrong | Ask in plain words, see what changes and why, apply or undo | Answers from your log and from papers you can open |
 
-*The current app with its sample data. The AI reply in this picture is a fixed example.*
+*Real app, fictional data. The AI replies in these pictures are fixed examples; the coach's sources come from the app's own search.*
 
-## Results
+## What is interesting for an AI engineer
 
-- **Redesigning the task more than doubled in-range calorie estimates, from 39.1% to 87.2%.** An untuned open model now picks a USDA food and code computes the nutrients. This replaced a fine-tuned Qwen2.5-3B that wrote the numbers itself. The 87.2% includes a Gemini fallback; without it the score is 85.3%. The gain is 48.1 points on 156 held-out phrases (95% CI 39.1 to 57.1). The whole method changed, not only the model. [Pre-registered test](./nutrition/eval/results/r6-5-test.md)
-- **A controlled comparison showed that fine-tuning the selector was not clearly worth it.** With the prompts matched, the better of two LoRA adapters added 2.9 points on 138 development phrases (95% CI −2.2 to +8.0), so I kept the untuned model. [Comparison](./nutrition/eval/results/r7a-controls.md)
-- **I served the pipeline on my own GPU endpoint, then chose Gemini for production.** Warm requests took about a second, but the first one after scaling down took 134 seconds. Gemini scored 78.8% on the same phrases. [Endpoint test](./nutrition/serve/README.md#isolated-l40s-check-december-13-2026)
-- **The app stopped saving things that are not logs.** In 7 test inputs such as questions and skipped meals, false saves fell from 4 to 0, and none of 6 real entries was missed. The set is small and each input ran once. [Parser evaluation](./docs/quick-log-eval.md#non-log-input-old-parser-vs-revised)
+**Evaluation that changed decisions.** Each number links to its report, with its limits.
 
-## What runs in production, and what is research
+| Question | Result | Sample and date |
+| --- | --- | --- |
+| Is calorie estimation better when code does the arithmetic? | In range: **39.1%** for my fine-tuned model, **87.2%** for an untuned model that picks a USDA food (3 phrases fell back to Gemini), 78.8% for Gemini alone. The test set [favors the USDA method](./nutrition/eval/results/r6-5-test.md#caveat-the-set-favors-a-catalog-based-pipeline-more-than-the-dev-set-did). | 156 held-out phrases, December 10–11, 2026 |
+| Does fine-tuning the food picker help? | [Not clearly](./nutrition/eval/results/r7a-controls.md): +2.9 points (95% CI −2.2 to +8.0) | 138 development phrases, December 12, 2026 |
+| Does Quick Log save things that are not logs? | [False saves fell from 4 to 0](./docs/quick-log-eval.md#acceptance-pass-on-gemini-flash-lite-live-november-28-12211236-cst) | 7 inputs, one run each, November 28, 2026 |
+| Does research search find the right paper? | [An expected source in the first five passages for 81%](./docs/research-index.md#compared-with-the-rag-service-december-22-2026) | 37 questions, December 22, 2026 |
+| Did more personal data make the coach better? | [No clear gain](./docs/coach-eval-results.md): 26, then 28 of 78 answers passed a strict rule. In both versions a fault kept the coach's prompt from the answer step. It was found afterwards and is fixed; a second comparison is running. | 78 questions in English, December 22–23, 2026 |
 
-| In production | Research, not called by the app |
-| --- | --- |
-| Gemini reads sentences and meal photos, estimates nutrition and answers in the coach | Fine-tuned Qwen2.5-3B (v1, called by the app until December 2026) |
-| Next.js server actions save the entries to Supabase Postgres | Gemma 4 with USDA retrieval (v2, connected to the app for about a week in December 2026) |
-| A FastAPI service retrieves sources for the coach with vector search and BM25 | LoRA training, vLLM benchmarks and a reranker |
+**Not measured:** the app has had no trial users, and no person graded the coach's answers. Fixed checks and two AI judges did.
 
-## The fine-tuning story, decision by decision
+- **Fallback chain.** Calls start with `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite` and three more Gemini models. They move on only when a model is [out of quota, unavailable or too slow](./web/lib/ai/model.ts), within a time limit. Typed logs and new meal photos have one last resort, Gemma 4 26B, and a photo it read must be checked before it is saved.
+- **Safety rules in code, below the prompt.** Clear emergencies get [a fixed first sentence](./web/lib/ai/coach-safety-guard.ts) before any model is asked. Code replaces sentences with a prescription dose, an unchecked US helpline number, or [a claim to have saved something](./web/lib/ai/coach-guard.ts). These are narrow nets, not proof of safety.
+- **The model proposes, code decides.** A plan weight changes only when [the user's own words name the amount](./web/lib/plans/said-weights.ts), and code does the arithmetic. Every estimate is range-checked before it is saved.
+- **Retrieval without a server.** The coach searches [4,112 passages from 229 works](./docs/research-index.md) with vectors and BM25 inside the Vercel app. This replaced a Python service on Render, where a search took over 8 seconds.
+- **A fine-tuned model I took out again.** My Qwen2.5-3B ran in production, but returned [the same calories for one, two and three eggs](./docs/quick-log-eval.md#1-did-fitcore-understand-the-entry-live-replayable). The better USDA pipeline ran on my own GPU endpoint, where [a cold request took 134 seconds](./nutrition/serve/README.md#isolated-l40s-check-december-13-2026) and a warm one about one. I chose Gemini, with a lower offline score, for its speed when the app is quiet. [Model card](./nutrition/MODEL_CARD.md) · [Full research](./nutrition/README.md)
 
-The task: turn a phrase such as "two eggs" into calories and macros. "In range" means that the calorie estimate falls inside a reference range computed from USDA data.
-
-1. **Fine-tune a small model to output the numbers (v1).** Qwen2.5-3B ran in production, but it returned [71.5 kcal for one, two and three eggs](./docs/quick-log-eval.md#1-did-fitcore-understand-the-entry-live-replayable). Its training notebook is lost and its weights are not public, so the [model card](./nutrition/MODEL_CARD.md#v1-fine-tuned-qwen25-3b-in-production-from-july-2026-no-longer-called) records only what could be recovered.
-2. **Try better data with the same idea.** A LoRA for Gemma 4 E2B, trained on 15,447 examples with USDA labels, scored 55.7% on 88 development phrases. The untuned model with examples in its prompt scored 64.8%. That gap was not significant, but training had made [calories per gram worse](./nutrition/eval/results/phase4-first-runs.md#where-the-errors-come-from).
-3. **Let the model choose and let code calculate.** Search finds eight candidate USDA foods, and the model picks a food and a portion. [Python computes the nutrients](./nutrition/pipeline/inference.py).
-4. **Train the selector.** A LoRA on 4,091 synthetic examples raised accuracy on its own validation set [from 66% to 87%](./nutrition/eval/results/r4-selector-pilot.md#r4-conclusion). On 138 test phrases it scored 63.0% without a fallback, against 63.8% untuned, and it was weakest on [wording unlike its training data](./nutrition/eval/results/r5-test.md#seen-and-unseen-mentions).
-5. **Question my own comparison.** Two later LoRA pilots on Gemma 4 E4B had used a different prompt from the untuned model. With [prompts and candidates matched](./nutrition/eval/results/r7a-controls.md), one gained 2.9 points, within noise, and the other gained nothing. A last E2B pilot [missed both gates set in advance](./nutrition/eval/results/r7b-retry1.md), so I stopped.
-6. **Choose the untuned model and test it once.** Gemma 4 E4B with retrieval and computed nutrients reached 87.2% with the fallback on new phrases. Its lead over Gemini alone was 8.3 points (95% CI 0.6 to 16.0), but it depends on how well the test phrases match the USDA catalog: [read the caveat](./nutrition/eval/results/r6-5-test.md#caveat-the-set-favors-a-catalog-based-pipeline-more-than-the-dev-set-did).
-7. **Serve it, then take it out of the app.** The pipeline ran on [vLLM and an L40S GPU at Modal](./nutrition/serve/p6_modal.py). To avoid its cold starts, [typed logging](./web/lib/ai/quick-log-parser.ts) now uses Gemini alone, at the cost of a lower offline score.
-
-**More post-training work.** [LLM-Post-Training-Lab](https://github.com/G1lollipop/LLM-Post-Training-Lab) is a separate project where I compare SFT, DPO and GRPO on math problems with Qwen3.5-0.8B. On the official GSM8K test split, 64 GRPO updates added 6.3 points to the SFT model (95% interval 4.1 to 8.6, mean of five runs).
-
-## Retrieval for the coach
-
-The coach can read your log and search a fitness knowledge base, and it cites the passages it used. It cannot change your data. I also tried a trained reranker, which is [switched off in production](./rag/eval/README.md#fine-tuned-domain-reranker-training).
-
-## How the app works
+## Architecture
 
 ```mermaid
 flowchart LR
-    Browser["Next.js app"] -->|"sentence or photo"| Actions["Server actions"]
-    Browser -->|"question"| Chat["Coach API · streaming"]
-    Actions --> Gemini["Gemini"]
+    Browser["Next.js app on Vercel"] -->|"sentence, photo, plan request"| Actions["Server actions"]
+    Browser -->|"question"| Chat["Coach API, streaming"]
+    Actions --> Models["Gemini, then the fallback chain"]
     Actions --> DB[("Supabase Postgres")]
-    Chat --> Gemini
+    Chat --> Models
     Chat -->|"your log, read-only"| DB
-    Chat --> RAG["Vector + BM25 search in the app"]
-    RAG --> KB[("Prebuilt index · knowledge base")]
+    Chat --> Search["Vector + BM25 search, index shipped with the app"]
 ```
 
-- **One request per sentence.** Gemini splits the text and estimates each food. The server [checks every estimate](./web/lib/ai/quick-log-parser.ts) and refuses the whole entry if one is unusable.
-- **Safe retries.** Entries and daily totals are saved in [one database transaction](./web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql) with a request ID, so a retry cannot store a meal twice. [Tests on real PostgreSQL](./web/supabase/tests/quick-log/quick-log-integrity.db.test.ts) cover repeated and simultaneous requests.
-- **Model fallback.** If a Gemini model is out of quota, unavailable or slow, the call moves to [the next one](./web/lib/ai/model.ts) within a time limit.
-- **Easy to correct.** New AI estimates stay marked until you check them. You can edit or undo any of them, or log a missed meal to an earlier day.
+A typed entry and its daily totals are saved in [one transaction with a request ID](./web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql), so a retry cannot store a meal twice. [Tests on real PostgreSQL](./web/supabase/tests/quick-log/quick-log-integrity.db.test.ts) cover it.
 
-## Check it yourself
+`web/` is the app. `rag/` builds and evaluates the knowledge base, and `nutrition/` holds the model research; the live app calls neither.
 
-- **Recompute the main result** from saved predictions, without model calls: run `python -m eval.r65_report` in [`nutrition/`](./nutrition/README.md#setup). The [saved output](./nutrition/eval/results/r6-5-report.txt) is in the repository.
-- **Test the write path** on a temporary PostgreSQL: `npm ci`, then `npm run test:db` in [`web/`](./web/README.md).
-- **Read the [evaluation guide](./docs/evaluation.md)** for sample sizes, limits and what each test covers.
-- **Read the [inference case study](./nutrition/eval/results/r8-systems-review.md)** for the vLLM benchmark. It includes the control that showed my first speed numbers depended on repeated prompts.
+## Run it
 
-**Not measured:** use by real users, response times in production, and the safety of the coach's answers.
+You need Node.js 24, a Supabase project and a Google AI Studio key. A new Supabase project needs its tables first: [the repository cannot create all of them](./docs/supabase-operations.md).
 
-## More
+```sh
+cd web
+npm ci
+cp .env.local.example .env.local   # add your keys
+npm run dev
+```
 
-[Development setup](./DEVELOPMENT.md) · [Web app](./web/README.md) · [Retrieval service](./rag/README.md) · [Nutrition research](./nutrition/README.md) · [Demo guide](./docs/demo.md) · [All documentation](./docs/README.md)
+Without any keys, `npm run test:db` checks the write path on a temporary PostgreSQL.
+
+[Development guide](./DEVELOPMENT.md) · [Evaluation guide](./docs/evaluation.md) · [All documentation](./docs/README.md)

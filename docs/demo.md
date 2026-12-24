@@ -1,32 +1,26 @@
 # A minute with FitCore
 
-[Run the demo](https://fitcore-web-eight.vercel.app/quick-log-demo.html) · [Download the offline walkthrough](https://github.com/G1lollipop/fitcore/raw/refs/heads/main/web/public/quick-log-demo.html) · [Read the source](../web/public/quick-log-demo.html)
+Open the [live app](https://fitcore-web-eight.vercel.app/) signed out and choose **Try the demo, no sign-up**. You get a private guest account with three weeks of [sample data](../web/lib/demo/guest-demo-data.ts).
 
-## Try the walkthrough
+## What to try
 
-The walkthrough uses fixed examples from the earlier Qwen service and shows the design from before the December 2026 redesign. The [README](../README.md) has a picture of the current app. The [hosted app](https://fitcore-web-eight.vercel.app/) now uses Gemini alone for text-based food logging, so the Qwen budget and fallback below are historical.
+Each of the first four uses one of your five AI actions. Live answers vary.
 
-Open `web/public/quick-log-demo.html` directly in a browser. No install, API key or account is required. The sample dashboard and trace run entirely in memory. Refreshing the page starts over.
+1. **Type a log.** On Today, enter "two eggs and toast, then a 20 minute run". Food and workout appear as separate entries. The yellow mark means that nobody has checked the estimate.
+2. **Photograph a meal.** Tap the camera. The meal gets its own page: say how much you ate, take out a food, or tap **Tell the AI** to correct it (a correction is another AI action).
+3. **Change the plan.** Tap **Change plan** and write "add 2.5 kg to bench and swap pushdowns for dips". You see what changes, and what was not done and why. Nothing is stored before **Apply plan**, and you can undo it.
+4. **Ask the coach** "How much protein do I need to build muscle?" The answer lists its sources, and each opens the paper. The coach reads your log and cannot change it.
+5. **Without AI:** start the workout, tap a frequent food, or open Trends in Record.
 
-![Sample Quick Log dashboard and processing trace](./quick-log-demo.png)
+"Remind me to run tomorrow" is worth an action too: the intended result is "Nothing to log", with nothing saved.
 
-| Try this | Watch for | Where the app implements it |
-| --- | --- | --- |
-| Select **Meal + workout** and press **Log sample** | The salmon bowl and walk take the timeline from 3 to 5 entries. Intake rises from 1,260 to 1,770 kcal. Calories burned rise from 310 to 442. | [Parse and convert segments](../web/lib/ai/quick-log-parser.ts) |
-| Press **Retry same request** | The original result returns. The timeline stays at 5 entries and the totals stay unchanged. | [Request lookup](../web/app/actions/quickLog.ts) and [atomic database write](../web/supabase/migrations/20261015140111_quick_log_atomic_idempotency.sql) |
-| Press **Reset**, then log **Nutrition timeout fallback** | Qwen misses its eight-second budget. The sandwich keeps Gemini’s validated 495 kcal estimate. The simulation shows this immediately. | Historical. The app now [validates Gemini's estimate](../web/lib/ai/quick-log-parser.ts) with no second model. |
-| Choose **Nothing to log** and run the example | The reminder leaves all totals unchanged. No food, workout or request record is saved. | [No-op and retry tests](../web/supabase/tests/quick-log/quick-log-integrity.db.test.ts) |
+## Limits
 
-The walkthrough uses fixed examples to make failure paths repeatable. The [database tests](../web/vitest.db.config.ts) exercise real PostgreSQL transactions with model calls stubbed. For measured results, see the [evaluation guide](./evaluation.md).
+- Five AI actions for each guest, and 25 for all guests together in 24 hours. When they are used up, everything that needs no AI still works.
+- Guest accounts are deleted after three days. Use fictional entries.
 
-## Try your own sentence
+## Pictures in the README
 
-1. Open the [live app](https://fitcore-web-eight.vercel.app/) in a signed-out browser and choose **Try the demo**. FitCore creates a temporary guest account with three weeks of [sample data](../web/lib/demo/guest-demo-data.ts).
-2. On **Today**, enter “I ate two eggs and ran for 20 minutes.” The new entries appear on the same screen, marked until you check them. **Record** shows them too. Live model estimates can vary.
-3. Try “Remind me to run tomorrow.” The intended result is **Nothing to log**. Check that the totals stay the same.
+Taken on December 24, 2026 from the real app, started from the demo button, with a temporary local database. The AI replies were fixed examples written for the pictures, not model output. The coach's sources were found by the app's own search over the shipped index; its query vector was a stored one. The meal photo is by [Daderot on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Salmon,_tomato,_mashed_potato,_broccoli,_mushrooms,_and_corn_-_Massachusetts.jpg) (CC0).
 
-Live actions can write to the guest account and consume its allowance of five AI actions. Guest accounts expire after three days. Use fictional inputs. All guests also share a daily limit. If it is used up, the offline walkthrough remains available.
-
-## What runs where
-
-The app uses Gemini for typed food and workout entries and does not call Modal. [Meal photos](../web/app/actions/parseFoodFromPhoto.ts) use a separate vision path. The [coach](../web/app/api/ai/chat/route.ts) can retrieve evidence and answer questions without writing logs. The [offline benchmarks](../nutrition/README.md) run separately from both demos.
+An [older offline walkthrough](https://fitcore-web-eight.vercel.app/quick-log-demo.html) still shows the design and the Qwen step from before December 2026.

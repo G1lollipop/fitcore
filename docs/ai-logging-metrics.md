@@ -2,6 +2,8 @@
 
 This is an initial measurement plan for the home and floating text loggers, meal-photo flow, and Record corrections. The targets below are provisional hypotheses; set a baseline with real usage before treating them as release gates.
 
+> **Status on December 24, 2026: nothing is recorded.** The site's analytics script answers 404, because Web Analytics is not on for the deployed project. Turning it on records page views. The custom events below also need a paid Vercel plan ([limits](https://vercel.com/docs/analytics/limits-and-pricing)).
+
 ## Events
 
 The client emits Vercel custom events through the existing `@vercel/analytics` integration, using the documented `track(name, properties)` API ([Vercel custom events](https://vercel.com/docs/analytics/custom-events)). Event names and allowed properties are defined in `lib/analytics/logging-events.ts`.

@@ -15,7 +15,7 @@ Reranker training helpers live under `training/`. They include a hard-negative m
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/v1/health` | Health check |
-| POST | `/v1/retrieve` | Retrieval only. Used by the current web coach. |
+| POST | `/v1/retrieve` | Retrieval only. Used by the web coach with `RESEARCH_BACKEND=service`. |
 | POST | `/v1/chat` | Retrieval plus generated answer for service clients. |
 | POST | `/v1/chat/stream` | Streaming RAG answer for service clients. |
 

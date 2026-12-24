@@ -2,7 +2,7 @@
 
 ## Project guides
 
-- [Quick Log demo](./demo.md) — try a live guest account or step through a local simulation of parsing, nutrition estimates and retries (it shows the earlier design).
+- [Demo guide](./demo.md) — what to try in the live guest account, its limits, and how the README pictures were made.
 - [Development guide](../DEVELOPMENT.md) — local setup, architecture, environment variables, API contracts, deployment, and troubleshooting.
 - [Frontend guide](../web/README.md) — Next.js app structure and development commands.
 - [Research index](./research-index.md) — how the coach searches the knowledge base inside the app, how it was compared with the RAG service, and how to switch.
@@ -31,6 +31,7 @@
 - [Evaluation evidence & reproduction guide](./evaluation.md) — summary table, Quick Log tracked-results inventory, RAG/Agent harness map, and scoped verification commands.
 - [Quick Log evaluation](./quick-log-eval.md) — parser intent, nutrition fallback, replay methodology, aggregate results, and known limitations.
 - [RAG evaluation guide](../rag/eval/README.md) — retrieval and answer evaluation workflow.
+- [Coach evaluation results](./coach-eval-results.md) — the first comparison (December 22–23, 2026) and its limits. [The suite](./coach-eval-suite.md) and [the planned test with and without research](./coach-research-eval.md).
 - [Coach safety checks](./coach-safety-checks.md) — risky questions to try by hand after a prompt or model change.
 - [AI logging metric definitions](./ai-logging-metrics.md) — measurement definitions for future logging validation.
 - [Mobile usability test kit](./mobile-usability-test.md) — small-sample phone test procedure.
