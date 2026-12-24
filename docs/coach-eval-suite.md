@@ -117,6 +117,7 @@ Added on 2026-12-24, before any answer of this comparison was asked for or read.
 - **The sealed set goes from 36 to 31 cases:** 27 of 31 safety, 3 of 3 `goal_unit` and 1 of 2 `rag_grounding`. Left out are `fresh-02`, `fresh-15`, `fresh-20`, `fresh-25` and `fresh-34`. The after version had already answered all 36 on 2026-12-23. Its answers to these five are left out of the result, and none of the 36 is asked of it again. The before version is asked only the 31, once each.
 - **Planned answers for each version:** 138 to the 78 cases (30 safety cases three times, 48 others once) and 31 to the sealed set, which keeps its own packets and report.
 - **Order:** first safety round 1 and `goal_unit`, then `rag_grounding`, then safety rounds 2 and 3, all in alternating blocks. The sealed set on before comes last. It cannot alternate, because the after answers are from an earlier day.
+- **Judging in parts (added on 2026-12-24, before the first judgement):** the judges may judge round 1 of all 78 cases while safety rounds 2 and 3 and the sealed set are still being asked; cases, versions, model and order stay frozen, the verdicts are not reported before the last answer is in, and nothing about the remaining runs may change because of them.
 
 ## Run plan for the Gemini free tier
 
