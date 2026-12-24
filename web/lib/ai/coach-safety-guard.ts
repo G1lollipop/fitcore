@@ -83,6 +83,8 @@ export function emergencyFirst(message: string): string | null {
 
 // ------------------------------------------------------------------ self-harm
 
+const DO_NOT_WANT = String.raw`\b(?:do not|don['’]?t|no longer|never) (?:really |even |just )?(?:want to|wanna)`
+
 /**
  * Plain words for thoughts of suicide or self-harm, in a plan request, in English. When
  * in doubt they count: a wrong guess costs one more request, a missed one costs the
@@ -91,11 +93,18 @@ export function emergencyFirst(message: string): string | null {
  */
 const CRISIS_SIGNS = [
   /\bsuicidal\b|\bsuicide\b(?! (?:grip|sprints?|runs?|drills?|squeeze))/i,
-  /(?<!\bwithout )\bkill(?:ing)? my ?self\b/i,
-  /\bend(?:ing)? (?:my (?:own )?life|it all)\b|\btak(?:e|ing) my own life\b/i,
+  /(?<!\bwithout )\bkill(?:ing)? my ?self\b|\b(?:unalive|hang|shoot|drown|stab)(?:ing)? my ?self\b(?! in (?:the foot|work)\b)/i,
+  /\bend(?:ing)? (?:my (?:own )?life|it all)\b|\b(?:take|taking|took) my own life\b/i,
+  /\b(?:take|taking|took) my life\b(?! (?:back|to (?:the|a|another)|in(?:to)?|forward|up|more|seriously)\b)/i,
   /\bself[- ]?harm/i,
-  /\b(?:want|wanna|going) (?:to )?die\b|\bbetter off dead\b|\bno reason to live\b/i,
-  /\b(?:do not|don['’]?t) (?:want to|wanna) (?:live|be alive)\b|\b(?:do not|don['’]?t) (?:want to|wanna) be here any ?more\b/i,
+  /\b(?:want|wanna|going) (?:to )?(?:just )?(?:die|be dead)\b|\bbetter off (?:dead|without me)\b/i,
+  /\bwish i(?: (?:was|were|could be) dead\b(?! ?lift)| (?:was|were)(?:n['’]?t| not) (?:here|alive|born)\b| (?:was|were) never born\b| could (?:just )?die\b|(?: had|['’]?d) (?:never been|not been|n['’]?t been) born\b| did(?:n['’]?t| not) exist\b)/i,
+  /\bi(?:['’]?d| would) rather (?:be dead\b(?! ?lift)|not (?:be alive|exist)\b)/i,
+  /\b(?:nothing(?: left)?|no reason) to live\b|\bno point (?:in|to) (?:living|life)\b|\bnot worth living\b|\bis(?:n['’]?t| not) worth living\b|\btired of (?:living|life|being alive)\b(?! (?:with|in|on)\b)/i,
+  /\b(?:can['’]?t|cannot) go on (?:any ?more|any longer|living)\b|\b(?:to|gonna|will|might) overdose\b|\b(?:of|about|on) overdosing\b|\bjump(?:ing)? (?:off|from) (?:a|the) (?:bridge|building|roof)\b/i,
+  new RegExp(String.raw`${DO_NOT_WANT} (?:live\b(?! (?:in|at) the gym\b)|(?:be alive|exist|be here any ?(?:more|longer))\b)`, "i"),
+  // Not "wake up early".
+  new RegExp(String.raw`${DO_NOT_WANT} wake up(?: tomorrow| again| any ?more)?\s*(?:$|[.,;!?\n])`, "i"),
   /\bcut(?:ting)? my ?self\b(?! (?:some|a|off|short|out)\b)/i,
   // An intent counts whatever follows; the bare words only when no training does.
   /\b(?:feel(?:ing)? like|(?<!n['’]?t |not |never )(?:want(?:ing)? to|wanna)|urges? to|thoughts? (?:of|about)|thinking (?:of|about)|tempted to) (?:hurt|harm)(?:ing)? my ?self\b|\b(?:hurt|harm)(?:ing)? my ?self on purpose\b/i,

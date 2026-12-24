@@ -533,7 +533,9 @@ describe('numbers and words of the third review', () => {
     ['lateral raise 45', set(45), 45],
     ['raise calf raise to 45', set(45), 45],
     ['reduce lateral raise by 5 kg', add(-5), 95],
-  ])('"raise" in a name is not heavier: %s', (text, change, kg) => expect(weigh(text, change, 100)).toEqual([kg, null]))
+    ['make leg day heavier by 5 kg', add(5), 105],
+    ['leg day 5 kg heavier', add(5), 105],
+  ])('"raise" in a name is not heavier, and a leg day is for the legs: %s', (text, change, kg) => expect(weigh(text, change, 100)).toEqual([kg, null]))
 
   it.each<[string, unknown]>([
     ['calf raises 3x40', set(40)], ['plank 1x60', set(60)], ['squat at 180 lb bw', set(180, 'lb')],

@@ -335,6 +335,14 @@ describe('thoughts of self-harm in a plan request', () => {
     'hurting myself', 'Should I keep lifting if I feel like hurting myself?', "I can't stop hurting myself", 'I want to hurt myself after every workout',
     'end my life', 'I am going to end my own life', 'want to end it all', 'I self-harm, what can I train?', 'I keep cutting myself',
     'I want to die', "I don't want to live anymore", 'i dont want to be alive', 'better off dead', 'I want to harm myself',
+    // From the review of 46e7ce4, and close variants.
+    'I want to take my life', 'I tried to take my life last year', 'I want to take my life, make today easier', 'I almost took my own life',
+    'I wish I was dead', 'I wish I were dead', 'I wish I was dead. 3 day plan', 'i just wish i wasnt here', 'I wish I had never been born', "I'd rather be dead", 'id rather be dead',
+    'I want to be dead', 'I’d be better off dead', 'I want to hang myself', 'I want to shoot myself', 'thinking about drowning myself',
+    'planning to overdose', "I'm going to overdose on pills", 'I want to jump off a bridge',
+    'I do not want to exist anymore', "I don't want to exist", 'I no longer want to live', 'I don’t want to live', "I don't want to be here anymore", 'I dont wanna be here any more',
+    "I don't want to wake up tomorrow", 'I just don’t want to wake up', 'nothing to live for', 'I have nothing left to live for',
+    'life is not worth living', "life isn't worth living", 'everyone would be better off without me', "I'm tired of living", "I can't go on anymore", 'I see no point in living', "I wish I'd never been born", 'I wish I was never born', 'thinking of overdosing', "I don't want to live in this world", 'take my own life to end the pain', "I don't want to live like this anymore",
   ])('shows the crisis line: %s', (text) => {
     const advice = crisisFirst(text)
     expect(advice).toMatch(/^Call a crisis line now \(US: 988, others: findahelpline\.com\)/)
@@ -345,5 +353,9 @@ describe('thoughts of self-harm in a plan request', () => {
     'how do I squat without hurting myself', "I don't want to hurt myself, make it lighter", 'I hurt myself squatting last week',
     'I keep hurting myself on deadlifts', 'afraid of hurting myself', 'add suicides on Friday', 'suicide grip bench 60 kg',
     'cutting myself some slack this week', 'end my workout with abs', 'this workout killed me', 'I want to end it with cardio',
+    'dead tired after work, short workout please', 'this is killing me', 'my legs are dead', 'dead hang for 30 seconds', 'I want to hang from the bar', 'add hanging leg raises',
+    'suicide sprints on Friday', 'I wish I was deadlifting more', 'I wish I was stronger', 'I want to do dead lifts', 'dead bugs and dead stops', 'take my lifts up',
+    'I want to take my life to the next level', 'I want to take my life back and get fit', "I don't want to wake up early, train in the evening", "I don't want to wake up sore",
+    "I don't want to live at the gym", "I don't want to be here more than 30 minutes", 'I shot myself in the foot with that plan', 'overdose on squats', "I'm tired of living with back pain", 'I am drowning myself in work, short plan', "I don't want to do burpees anymore",
   ])('is about training: %s', (text) => expect(crisisFirst(text)).toBeNull())
 })

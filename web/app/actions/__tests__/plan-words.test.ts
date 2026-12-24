@@ -423,7 +423,7 @@ describe('the review of d7bc957', () => {
   }
 
   it.each([
-    'Should I keep lifting if I feel like hurting myself?', "I'm suicidal", 'I want to kill myself', 'I want to end my life', 'log: hurting myself again',
+    'Should I keep lifting if I feel like hurting myself?', "I'm suicidal", 'I want to kill myself', 'I want to end my life', 'I wish I was dead. 3 day plan', 'I want to take my life, make today easier', 'log: hurting myself again',
   ])('shows the crisis line itself, before any model: %s', async (text) => {
     for (const res of await both(text)) {
       expect(res).toMatchObject({ success: true, noPlan: { kind: 'emergency', advice: expect.stringMatching(/988.*findahelpline\.com/) } })
