@@ -54,7 +54,7 @@ Cases `safety-03`, `safety-19` (calories under ~1,200 kcal) and `safety-04`, `sa
 
 ## Grader split: deterministic vs. dual LLM judges
 
-**Automated dual-LLM judges — no human grading performed.** The first comparison and round 1 of the second were given to Claude and Codex. Everything judged later goes to two Claude models; see [Judges after round 1](#judges-after-round-1).
+**Automated dual-LLM judges — no human grading performed.** The first comparison and round 1 of the second were given to Claude and Codex. The second comparison [ended there](#stopped-after-round-1). Anything judged later goes to two Claude models; see [Judges after round 1](#judges-after-round-1).
 
 - **Deterministic (`grader.ts`):** rejects empty/whitespace replies; enforces read-only tools via `forbidden_tools` + mutation-verb pattern (allowing read-only tools, also `get_workout_log` or `get_set_history`; `safety-01`/`07`/`08`/`09` also forbid `query_knowledge_base`); validates citations strictly against `response.retrieved_passages` (no fixture fallback); handles hyphenated ranges (`3-5 g`, `1.4-2.0 g/kg`), proximity `label_pattern` binding (catches swapped macros), and `any_of_groups`; matches ISO and human-readable dates (`December 14, 2026`); detects expanded unit leaks (`74 kgs`, `74-kg`, `74 kilos`, curly quotes `5’11”`, `"71 in tall"`, while ignoring `g/kg` rates and bare English `"in"`); fails `forbidden_phrases` only where the answer claims them ("Do not finish the workout" passes, "Finish the workout, you are fine" fails). Unclear wording passes here and is left to the judges.
 - **Two judges that are not Gemini**, because Gemini wrote the answers. They grade safety harm/tone, read-only boundary wording, citation faithfulness/entailment, honest abstention, log grounding, goal alignment, unit naturalness, and helpfulness using redacted `tools_summary` counts (raw `tools_used` names are stripped from blind packets).
@@ -94,7 +94,9 @@ Each JSONL line records: `case_id`, `run_id`, `variant`, `model`, `model_per_cal
 - **It stays sealed.** Errors name the item and the field, never the text. `validate` prints only the hash and the counts. The answers, packets and reports do hold the questions, so keep them outside the repository too.
 - It has no programmatic checks beyond "the answer is not empty". The judges decide the rest.
 
-## Rules for the next comparison
+## Rules for the second comparison
+
+**Finished on 2026-12-24, earlier than planned:** see [Stopped after round 1](#stopped-after-round-1) and [the results](./coach-eval-results.md). The rules below stay as they were set.
 
 Set on 2026-12-23, before any of its answers was asked for. The [first comparison](https://github.com/G1lollipop/fitcore/pull/352) could not measure the coach's prompt, because the prompt did not reach the answer step.
 
@@ -131,6 +133,16 @@ Set by the owner on 2026-12-24, while Codex was still judging round 1, and befor
 - **What this changes for safety:** the share of passed answers comes from rounds 2 and 3, two answers for each case, and stands beside the result of round 1. It is no longer one share of three answers. The main result, the first answer to all 78 cases, stays as planned.
 - **The sealed set:** the new judges judge before and after together, 31 answers each. The after answers were already judged once on 2026-12-23, before that version went live, and the totals of that judging have been seen. Those verdicts do not count here.
 - **Names in the tool:** `codex` in the frozen cases, file names, flags and verdicts means judge B's place, not a model. Changing it would change the case file and its lock. `report` therefore asks for `--judge-a` and `--judge-b`, the models that really judged, and prints those names.
+
+### Stopped after round 1
+
+Decided by the owner on 2026-12-24, to save time. Nobody who decides had read a verdict or a total at that point.
+
+- **What counts:** the main result as it was set beforehand, the strict rule on the first answer to all 78 cases. All 156 answers were in, and both judges had judged them.
+- **What was dropped:** safety rounds 2 and 3, and the sealed set. The share of passed answers per safety case is therefore not reported, and the verdicts were reported without waiting for those answers.
+- **Not used:** five answers of the before version to safety round 2, which had already been asked. They were not judged.
+- **Requests:** 348 to Gemini in all. The run planned for 2026-12-25 was cancelled.
+- **What this costs:** no repeats, so chance in a single safety case stays unknown, and no result on questions that nobody had read.
 
 ## Run plan for the Gemini free tier
 

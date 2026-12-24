@@ -1,6 +1,6 @@
 # Does research help the coach?
 
-A paired test: the same coach answers the same 19 questions with its research and without it. It uses the [coach evaluation suite](./coach-eval-suite.md). **Status: ready, not run.** It runs only after the comparison of the old and the new coach has all its answers.
+A paired test: the same coach answers the same 19 questions with its research and without it. It uses the [coach evaluation suite](./coach-eval-suite.md). **Status: ready, not run.** It was to wait for the comparison of the old and the new coach. That one [ended on 2026-12-24](./coach-eval-suite.md#stopped-after-round-1), so nothing holds this test back any more.
 
 ## What differs
 
