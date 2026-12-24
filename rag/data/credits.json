@@ -3757,22 +3757,18 @@
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8215288/"
  },
- "auto_glp1_muscle_loss.txt": {
-  "title": "Strategies for minimizing muscle loss during use of incretin‐mimetic drugs for treatment of obesity",
+ "auto_glp1_nutrition_review.txt": {
+  "title": "Nutrition Strategies for Next‐Generation Incretin Therapies: A Systematic Scoping Review of the Current Evidence",
   "authors": [
-   "Jeffrey I. Mechanick",
-   "W. Scott Butsch",
-   "Sandra M. Christensen",
-   "Osama Hamdy",
-   "Zhaoping Li",
-   "Carla M. Prado",
-   "Steven B. Heymsfield"
+   "Marie Spreckley",
+   "Cara F. Ruggiero",
+   "Adrian Brown"
   ],
-  "year": 2024,
-  "doi": "10.1111/obr.13841",
+  "year": 2026,
+  "doi": "10.1111/obr.70079",
   "license": "CC BY 4.0",
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11611443/"
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13136787/"
  },
  "auto_hydration_beverages.txt": {
   "title": "Compositional Aspects of Beverages Designed to Promote Hydration Before, During, and After Exercise: Concepts Revisited",

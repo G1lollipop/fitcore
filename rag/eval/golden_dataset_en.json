@@ -1807,7 +1807,7 @@
     "in_scope": true,
     "relevant_sources": [
       {
-        "source": "auto_glp1_muscle_loss.txt",
+        "source": "auto_glp1_nutrition_review.txt",
         "grade": 3
       }
     ],
@@ -1828,10 +1828,6 @@
       {
         "source": "auto_weight_regain_after_medication.txt",
         "grade": 3
-      },
-      {
-        "source": "auto_glp1_muscle_loss.txt",
-        "grade": 2
       }
     ],
     "expected_keywords": [

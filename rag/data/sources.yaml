@@ -244,17 +244,17 @@ sources:
     fetch: false
     curated_file: auto_weight_loss_muscle_retention.txt
 
-  - id: glp1_muscle_loss
-    # In place of PMC12304835: Crossref gives CC BY-NC-ND 4.0 for all four editions of that advisory.
-    # Paid for by Abbott Nutrition, which sells the supplement drinks it also recommends.
-    pmcid: PMC11611443
-    title: "Strategies for minimizing muscle loss during use of incretin-mimetic drugs for treatment of obesity (Mechanick et al., 2024)"
-    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC11611443/
+  - id: glp1_nutrition_review
+    # In place of PMC12304835 (not CC BY at Crossref). Paid for by public UK research funds.
+    # One author has ties to Novo Nordisk, Eli Lilly and a weight clinic (Reset Health).
+    pmcid: PMC13136787
+    title: "Nutrition Strategies for Next-Generation Incretin Therapies: A Systematic Scoping Review of the Current Evidence (Spreckley et al., 2026)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC13136787/
     type: html
     license: CC BY 4.0
-    tags: [GLP-1, obesity medication, muscle loss, protein, resistance training, weight loss]
+    tags: [GLP-1, obesity medication, nutrition, protein, lean mass, weight loss]
     fetch: false
-    curated_file: auto_glp1_muscle_loss.txt
+    curated_file: auto_glp1_nutrition_review.txt
 
   - id: weight_regain_after_medication
     pmcid: PMC12776922

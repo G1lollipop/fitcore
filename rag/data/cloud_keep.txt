@@ -235,7 +235,7 @@ auto_epmc_PMC9956823.txt
 auto_epmc_PMC9960616.txt
 auto_epmc_PMC9965375.txt
 auto_exercise_sleep_insomnia.txt
-auto_glp1_muscle_loss.txt
+auto_glp1_nutrition_review.txt
 auto_hydration_beverages.txt
 auto_issn_beta_alanine.txt
 auto_issn_caffeine.txt
