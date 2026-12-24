@@ -14,12 +14,21 @@
  */
 export const GEMINI_GENERATION_MODELS = [
   // Default: the free tier gives it far more requests per day (500) than the
-  // models behind it (20 each), which are kept as fallbacks.
+  // last three (20 each), which are kept as fallbacks.
   "gemini-3.5-flash-lite",
+  // Has 500 a day of its own; see SECOND_FLASH_LITE.
+  "gemini-3.1-flash-lite",
   "gemini-4-hydrogen",
   "gemini-3.8-flash",
   "gemini-3.6-flash",
 ] as const
+
+/**
+ * Usually quick, but often overloaded, and sometimes slow to say so. It never
+ * takes the time of the model behind it ({@link attemptTimeout}). Google lists it
+ * until at least 7 May 2027.
+ */
+const SECOND_FLASH_LITE = "gemini-3.1-flash-lite"
 
 /**
  * Asked after every Gemini model, and only for Quick Log text and new meal
@@ -214,6 +223,28 @@ export function nextAttemptTimeout(
   return isLastModel ? remaining : Math.min(attempt, remaining)
 }
 
+/**
+ * {@link nextAttemptTimeout} for the model at `index`. {@link SECOND_FLASH_LITE}
+ * gets only what leaves the next model a whole attempt, wherever it stands in the
+ * list; 0 means that this is nothing, and that it is passed over.
+ */
+export function attemptTimeout(
+  models: readonly string[],
+  index: number,
+  startedAt: number,
+  options: FallbackOptions = {}
+): number | null {
+  const isLast = index === models.length - 1
+  const limit = nextAttemptTimeout(startedAt, options, isLast)
+  if (limit === null || isLast || models[index] !== SECOND_FLASH_LITE) return limit
+  const attempt = options.attemptTimeoutMs ?? AI_ATTEMPT_TIMEOUT_MS
+  const total = options.totalTimeoutMs ?? AI_TOTAL_TIMEOUT_MS
+  const spare = total - (Date.now() - startedAt) - attempt
+  if (spare >= attempt * MIN_ATTEMPT_FRACTION) return Math.min(limit, spare)
+  console.warn(`[ai] no time for ${models[index]}; trying ${models[index + 1]}`)
+  return 0
+}
+
 /** The error a cancelled call ends with: the caller's own reason when it gave one. */
 export function cancellationError(signal: AbortSignal): unknown {
   return signal.reason instanceof Error
@@ -249,9 +280,10 @@ export async function withModelFallback<T>(
   for (let i = 0; ; i++) {
     const model = models[i]
     if (userSignal?.aborted) throw cancellationError(userSignal)
-    let timeoutMs = nextAttemptTimeout(startedAt, options, i === models.length - 1)
+    let timeoutMs = attemptTimeout(models, i, startedAt, options)
     // Only reachable after a failed attempt used up the rest of the time.
     if (timeoutMs === null) throw new AttemptTimeoutError(models[i - 1] ?? model, 0)
+    if (timeoutMs === 0) continue
     if (models[i + 1] === LAST_RESORT_MODEL) {
       // The last Gemini model may still be slow: it leaves one attempt's time for the last resort.
       const total = options.totalTimeoutMs ?? AI_TOTAL_TIMEOUT_MS
@@ -326,7 +358,7 @@ const SAMPLING_PARAMETERS = ["temperature", "top_p", "frequency_penalty", "prese
  * Drop the sampling parameters for the models that no longer take them.
  * Gemini 4 and 3.6+ run at fixed sampling settings: today they ignore
  * `temperature` / `top_p` (with a deprecation warning), and Google has said a
- * later release will reject them. 3.5 Flash Lite is left on its defaults too,
+ * later release will reject them. The two Flash Lites are left on their defaults too,
  * so every model in the order gets the same request. Other models keep
  * whatever was passed.
  */

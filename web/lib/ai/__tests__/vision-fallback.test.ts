@@ -19,7 +19,7 @@ import {
   MEAL_PHOTO_MODELS,
 } from '@/lib/ai/model'
 
-const [FIRST, SECOND, THIRD, FOURTH] = GEMINI_GENERATION_MODELS
+const [FIRST, SECOND, THIRD, FOURTH, FIFTH] = GEMINI_GENERATION_MODELS
 const parts = ['Describe the meal as JSON.', { inlineData: { data: 'aGVsbG8=', mimeType: 'image/jpeg' } }]
 const meal = { food_name: 'Chicken salad', calories: 420, protein: 35, carbs: 12, fat: 24 }
 const QUICK = { attemptTimeoutMs: 40, totalTimeoutMs: 2_000 }
@@ -116,11 +116,11 @@ describe('generateVisionJson', () => {
       generateVisionJson(parts, GEMINI_GENERATION_MODELS, { attemptTimeoutMs: 40, totalTimeoutMs: 60 })
     ).rejects.toBeInstanceOf(AttemptTimeoutError)
 
-    expect(modelsAsked()).toEqual([FIRST, SECOND])
+    expect(modelsAsked()).toEqual([FIRST, THIRD])
     expect(Date.now() - startedAt).toBeLessThan(1_000)
   })
 
-  it('asks the last resort after all four, with minimal thinking', async () => {
+  it('asks the last resort after all the others, with minimal thinking', async () => {
     mocks.generateContent.mockImplementation(async (model: string) => {
       if (model !== LAST_RESORT_MODEL) throw rateLimited()
       return answer(meal)
@@ -128,11 +128,11 @@ describe('generateVisionJson', () => {
     const result = await generateVisionJson(parts, MEAL_PHOTO_MODELS, QUICK)
 
     expect(result.model).toBe(LAST_RESORT_MODEL)
-    expect(modelsAsked()).toEqual([FIRST, SECOND, THIRD, FOURTH, LAST_RESORT_MODEL])
+    expect(modelsAsked()).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH, LAST_RESORT_MODEL])
     const settings = mocks.getGenerativeModel.mock.calls.map(([config]) => config.generationConfig)
     const json = { responseMimeType: 'application/json' }
     expect(settings).toEqual([
-      json, json, json, json,
+      json, json, json, json, json,
       { ...json, thinkingConfig: { thinkingLevel: 'minimal' } },
     ])
   })
@@ -141,6 +141,6 @@ describe('generateVisionJson', () => {
     mocks.generateContent.mockRejectedValue(rateLimited())
 
     await expect(generateVisionJson(parts, GEMINI_GENERATION_MODELS, QUICK)).rejects.toMatchObject({ status: 429 })
-    expect(modelsAsked()).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(modelsAsked()).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
   })
 })

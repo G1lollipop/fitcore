@@ -9,7 +9,7 @@ import { parseModelJson } from '../model-json'
 import { addNutrition, isTransientAiFailure, splitQuickLog } from '../quick-log-parser'
 
 const GEMINI = [...GEMINI_GENERATION_MODELS]
-const FOURTH = GEMINI[3]
+const FIFTH = GEMINI[4]
 const status = (code: number) => Object.assign(new Error(`${code}`), { status: code })
 const egg = { kind: 'food', food_name: 'an egg', calories: 72, protein: 6, carbs: 0, fat: 5 }
 const fenced = '```json\n' + JSON.stringify({ items: [egg] }) + '\n```'
@@ -34,12 +34,12 @@ afterEach(() => {
 })
 
 describe('the last resort of Quick Log', () => {
-  it('answers after all four Gemini models, with minimal thinking, and is recorded', async () => {
+  it('answers after all Gemini models, with minimal thinking, and is recorded', async () => {
     const { asked, chatClient } = client([fenced])
     const split = await splitQuickLog('an egg', { chatClient, models: QUICK_LOG_MODELS })
 
     expect(asked.map((p) => p.model)).toEqual([...GEMINI, LAST_RESORT_MODEL])
-    expect(asked.map((p) => p.reasoning_effort)).toEqual([undefined, undefined, undefined, undefined, 'minimal'])
+    expect(asked.map((p) => p.reasoning_effort)).toEqual([...GEMINI.map(() => undefined), 'minimal'])
     expect(split.model).toBe(LAST_RESORT_MODEL)
     expect(addNutrition(split.segments)).toEqual([{ ...egg, nutrition_source: 'gemma-4' }])
   })
@@ -91,13 +91,13 @@ describe('the time limit with the last resort', () => {
     return { log, done }
   }
 
-  it('lets a slow fourth model finish, but keeps one attempt for the last resort', async () => {
-    const slow = start({ [FOURTH]: 16_000 })
+  it('lets a slow fifth model finish, but keeps one attempt for the last resort', async () => {
+    const slow = start({ [FIFTH]: 16_000 })
     await vi.advanceTimersByTimeAsync(25_000)
-    expect(await slow.done).toEqual({ value: FOURTH, at: 16_000 })
+    expect(await slow.done).toEqual({ value: FIFTH, at: 16_000 })
     vi.useRealTimers()
 
-    const stuck = start({ [FOURTH]: 60_000, [LAST_RESORT_MODEL]: 60_000 })
+    const stuck = start({ [FIFTH]: 60_000, [LAST_RESORT_MODEL]: 60_000 })
     await vi.advanceTimersByTimeAsync(60_000)
     expect(stuck.log.at(-1)).toEqual([LAST_RESORT_MODEL, 17_000])
     expect((await stuck.done).at).toBe(25_000)
@@ -106,7 +106,7 @@ describe('the time limit with the last resort', () => {
   it('has its retry inside the total too', async () => {
     const { log, done } = start({ [LAST_RESORT_MODEL]: 15_000 })
     await vi.advanceTimersByTimeAsync(60_000)
-    expect(log.slice(4)).toEqual([[LAST_RESORT_MODEL, 0], [LAST_RESORT_MODEL, 15_000]])
+    expect(log.slice(GEMINI.length)).toEqual([[LAST_RESORT_MODEL, 0], [LAST_RESORT_MODEL, 15_000]])
     expect((await done).at).toBe(25_000)
   })
 })
@@ -116,6 +116,7 @@ describe('parseModelJson', () => {
     ['plain', '{"a":1}', { a: 1 }],
     ['in a fence', '```json\n{"a":1}\n```\n', { a: 1 }],
     ['in a fence without a language', '```\n{"a":1}```', { a: 1 }],
+    ['with only the end of a fence', '{"a":"`b`"}\n``', { a: '`b`' }],
     ['in a list', '[{"a":1}]', { a: 1 }],
     ['in both', '```json\n[{"a":1}]\n```', { a: 1 }],
     ['a list of Quick Log items', '[{"kind":"food"}]', [{ kind: 'food' }]],
