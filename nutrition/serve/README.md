@@ -1,6 +1,6 @@
 # Nutrition v2 serving
 
-> **Not in the Quick Log path.** Quick Log runs entirely on Gemini and never calls Modal, so no Modal app or `NUTRITION_*` setting is needed for it. The fine-tuned v1 model is in a Hugging Face repository that is not publicly visible ([model card](../MODEL_CARD.md)). This guide is kept to redeploy the service for research; statements about the web app below describe the December 2026 rollout.
+> **Not in the Quick Log path.** Quick Log runs on Google's API and never calls Modal, so no Modal app or `NUTRITION_*` setting is needed for it. The fine-tuned v1 model is in a Hugging Face repository that is not publicly visible ([model card](../MODEL_CARD.md)). This guide is kept to redeploy the service for research; statements about the web app below describe the December 2026 rollout.
 
 The service runs the [R6.5 P6 pipeline](../eval/results/r6-5-test.md) on a dedicated Modal app. The Vercel production deployment of [f406bdd](https://github.com/G1lollipop/fitcore/commit/f406bdd) was verified on December 13, 2026 with all three v2 settings scoped to Production. The production domain served the login page and demo. The endpoint check below used synthetic inputs. A signed-in save through the deployed web app remains unverified.
 

@@ -2,7 +2,7 @@
 
 The web app is a mobile-first Next.js application. Today prioritizes AI logging; Record combines nutrition and training history. The coach is a read-only, evidence-grounded assistant.
 
-[Live guest app](https://fitcore-web-eight.vercel.app/) · [Quick Log walkthrough](../docs/demo.md)
+[Live guest app](https://fitcore-web-eight.vercel.app/) · [Demo guide](../docs/demo.md)
 
 Open [`public/quick-log-demo.html`](./public/quick-log-demo.html) directly in a browser or visit `/quick-log-demo.html` on a running web server. The standalone page uses fixed samples, no credentials and no database. It shows the design and the Qwen step from before December 2026. The live app uses [anonymous sign-in and sample data](./app/actions/demo.ts).
 
@@ -19,7 +19,6 @@ flowchart LR
     Chat --> Context["Personal context · Supabase"]
     Chat --> Agent["Read-only coach agent"]
     Agent --> Retrieve["Research index · research-index/"]
-    Retrieve --> KB[("Chroma or Supabase pgvector")]
 ```
 
 The sign-in form connects to Supabase Auth in the browser. Business data reads and writes go through server actions, which resolve the signed-in user on the server. The meal-photo action parses food photos. It is separate from Quick Log, which accepts natural-language food and workout entries.
@@ -28,7 +27,7 @@ The coach can read personal context and retrieve evidence. It cannot write logs 
 
 ## Nutrition pipeline
 
-Quick Log runs entirely on Gemini. One request structures the input and estimates each food's nutrition; the server validates the estimates before saving. It never calls Modal. The [nutrition models](../nutrition/README.md) are kept for research. Meal photos use Gemini vision.
+Quick Log runs on Gemini, with an untuned Gemma 4 26B on the same Google API as the last resort when no Gemini model can answer. One request structures the input and estimates each food's nutrition; the server validates the estimates before saving. It never calls Modal. The [nutrition models](../nutrition/README.md) are kept for research. Meal photos use Gemini vision, with the same last resort for a new photo.
 
 ## Local development
 
@@ -56,7 +55,7 @@ npm run eval:quicklog -- --subset
 
 Quick Log needs only Gemini credentials. The former `NUTRITION_*` and `QUICK_LOG_QWEN_BUDGET_MS` settings are ignored. The standalone walkthrough always uses fixed v1 examples.
 
-- The frontend deploys from the `web/` root directory on Vercel. The RAG service deploys independently from `rag/`. See the [development guide](../DEVELOPMENT.md).
+- The frontend deploys from the `web/` root directory on Vercel. The RAG service in `rag/` is not needed in production. See the [development guide](../DEVELOPMENT.md).
 - A research search is given up after **8 seconds**. If `RAG_API_KEY` is enabled, configure the same value on the Next.js server and RAG server.
 - Supabase migrations are incremental operational changes. An empty database is not a supported way to replay the migration history into a production-equivalent project. Do not replay migration history against a deployed database. Follow [Supabase operations](../docs/supabase-operations.md).
 
