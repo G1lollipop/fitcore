@@ -47,6 +47,7 @@ describe('the excerpt of a passage', () => {
     ['the head of a table without walls', `Group Time T1 T2 pre post 2 h 24 h\n${sentence}`],
     ['the key of a table', `RT: resistance training; ET: endurance training; CT: concurrent training for all groups.\n${sentence}`],
     ['the head of the file and a heading', `Title: A study of protein in adults.\nSource URL: https://example.org\nLicense: CC BY\n\n## 3.2. Results\n${sentence}`],
+    ['a note of the publisher', `All published articles of this journal are available on ScienceDirect.\nCompeting interests: The authors have declared that no competing interests exist.\n${sentence}`],
     ['the end of a sentence', `. and so on for all of the other groups. ${sentence}`],
   ])('skips %s', (_what, passage) => {
     expect(passageExcerpt(passage)).toBe(sentence)

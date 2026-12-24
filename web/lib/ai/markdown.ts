@@ -116,6 +116,8 @@ export function plainPassage(passage: string): string {
 
 /** What the files put above a work's text. */
 const FILE_HEAD = /^(?:Title|Source URL|License|Tags):/
+/** What a publisher adds says nothing about the work. */
+const PUBLISHER_NOTE = /\b(?:competing interests?|publisher|this journal)\b/i
 const EXCERPT_CHARS = 180
 /** A full stop after these ends no sentence: "Smith et al. found". */
 const ABBREVIATION = /(?:\b(?:al|vs|cf|ca|approx|no|figs?|eq|refs?|dr|e\.g|i\.e|[A-Z])\.)$/i
@@ -151,7 +153,7 @@ export function passageExcerpt(passage: string): string {
     // The line right below a table is its caption.
     const caption = afterTable
     afterTable = line.includes('|')
-    if (caption || afterTable || FILE_HEAD.test(line) || HEADING.test(line)) continue
+    if (caption || afterTable || FILE_HEAD.test(line) || HEADING.test(line) || PUBLISHER_NOTE.test(line)) continue
     const sentences = sentencesOf(plainPassage(line))
     const first = sentences.findIndex(readsWell)
     if (first < 0) continue
