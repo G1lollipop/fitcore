@@ -37,7 +37,7 @@
 | Does fine-tuning the food picker help? | [Not clearly](./nutrition/eval/results/r7a-controls.md): +2.9 points (95% CI −2.2 to +8.0) | 138 development phrases, December 12, 2026 |
 | Does Quick Log save things that are not logs? | [False saves fell from 4 to 0](./docs/quick-log-eval.md#acceptance-pass-on-gemini-flash-lite-live-november-28-12211236-cst) | 7 inputs, one run each, November 28, 2026 |
 | Does research search find the right paper? | [An expected source in the first five passages for 81%](./docs/research-index.md#compared-with-the-rag-service-december-22-2026) | 37 questions, December 22, 2026 |
-| Did more personal data make the coach better? | [No clear gain](./docs/coach-eval-results.md): 26, then 28 of 78 answers passed a strict rule. In both versions a fault kept the coach's prompt from the answer step. It was found afterwards and is fixed; a second comparison is running. | 78 questions in English, December 22–23, 2026 |
+| Did more personal data make the coach better? | [Where a question needs that data, yes](./docs/coach-eval-results.md): 3, then 17 of 23 answers passed a strict rule. The other 55 show no clear difference (42, then 39), nor do the 30 on safety among them (26, then 24). All together: 45, then 56 of 78 (p = 0.052). | 78 questions in English, one answer each, December 24, 2026 |
 
 **Not measured:** the app has had no trial users, and no person graded the coach's answers. Fixed checks and two AI judges did.
 
