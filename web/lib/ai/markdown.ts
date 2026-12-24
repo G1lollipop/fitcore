@@ -97,3 +97,22 @@ export function stripMarkdown(source: string): string {
     .replace(/\s+/g, ' ')
     .trim()
 }
+
+/**
+ * The start of a passage as plain text, for the preview of a source. A preview is one line,
+ * cut at any place, so headings and table rows are found in the middle of it too.
+ */
+export function plainPassage(passage: string): string {
+  const text = passage
+    .replace(/<\/?(?:i|b|em|strong|sub|sup)>/gi, '')
+    .replace(/\[([^\]]*)\]\([^)\s]*\)/g, '$1')
+    .replace(/^\s*(?:#{1,6}|[>*+-])\s+|(?<=\s)#{2,6}\s+/g, '')
+    // The rule under a table's head, then the walls between its cells.
+    .replace(/\|?(?:\s*:?-{3,}:?\s*\|)+/g, ' ')
+    .replace(/\s*\|[\s|]*/g, ' ')
+  return parseInline(text)
+    .map((node) => node.text)
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim()
+}

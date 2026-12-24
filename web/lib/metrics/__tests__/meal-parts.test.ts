@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { NUTRITION_FIELDS } from '@/lib/validation/nutrition-check'
 import {
-  caloriesOf, fitParts, mealName, mealTotal, PORTIONS, readMealParts, type MealPart, type Portion,
+  fitParts, mealName, mealTotal, PORTIONS, readMealParts, shownCalories, type MealPart, type Portion,
 } from '../meal-parts'
 import { asStoredMeal } from '../stored-meal'
 
@@ -93,6 +93,14 @@ describe('correcting a meal by its parts', () => {
     expect(mealTotal([chicken, rice], [1, 1])).toEqual(total)
   })
 
+  it('halves a meal once, not food by food, and the rows still add up', () => {
+    const foods = [125, 235, 250].map((calories) => ({ ...rice, calories }))
+    expect(mealTotal(foods, [1, 1, 1], 0.5).calories).toBe(305)
+    expect(shownCalories(foods, [1, 1, 1], 0.5)).toEqual([63, 117, 125])
+    // A food that is not changed keeps its number.
+    expect(shownCalories(foods, [0.5, 0.5, 1])).toEqual([63, 117, 250])
+  })
+
   it('takes a removed food out of the total and the name', () => {
     expect(mealTotal([chicken, rice], [1, 0])).toEqual({ calories: 285, protein: 43, carbs: 1, fat: 11 })
     expect(mealName('Chicken and rice', [chicken, rice], [1, 0])).toBe('Chicken')
@@ -102,7 +110,7 @@ describe('correcting a meal by its parts', () => {
   it('multiplies the amount of the whole meal with that of each food, and rounds once', () => {
     // 95 x 0.5 x 0.5 is 23.75; rounding in between would make it 24 of 48.
     const odd: MealPart = { name: 'Bar', calories: 95, protein: 3, carbs: 5, fat: 1 }
-    expect(mealTotal([odd, odd], [0.5, 1], 0.5)).toEqual({ calories: 24 + 48, protein: 2, carbs: 4, fat: 1 })
+    expect(mealTotal([odd, odd], [0.5, 1], 0.5)).toEqual({ calories: 71, protein: 2, carbs: 4, fat: 1 })
     expect(mealTotal([chicken, rice], [1, 0], 0.25).calories).toBe(71)
   })
 
@@ -118,8 +126,11 @@ describe('correcting a meal by its parts', () => {
   const ramen = [part('Ramen noodles', 460), part('Chashu pork slices', 120), part('Soft boiled eggs', 70)]
   it.each([
     ['Full English breakfast', breakfast, 'Black pudding', 'Full English breakfast'],
-    ['Eggs, bacon and toast', breakfast, 'Fried egg', 'Sausage, Bacon and 2 more'],
+    ['Eggs, bacon and toast', breakfast, 'Fried egg', 'Sausage, bacon and 2 more'],
     ['Ramen with pork, egg and green onions', ramen, 'Soft boiled eggs', 'Ramen noodles, Chashu pork slices'],
+    // A brand keeps its capital, and so does a word the list does not know.
+    ['Snack with yogurt', [part('Cheerios', 200), part('Oreo', 150), part('Yogurt', 100)], 'Yogurt', 'Cheerios, Oreo'],
+    ['Lunch with rice', [part('Fries', 400), part('Big Mac', 300), part('Rice', 100)], 'Rice', 'Fries, Big Mac'],
     // A word for the kind of meal, or where it is from, is not the food.
     ['Full English breakfast', [part('Eggs', 180), part('English muffin', 130)], 'English muffin', 'Full English breakfast'],
     ['Full English breakfast', [part('Eggs', 180), part('Breakfast sausage', 220)], 'Breakfast sausage', 'Full English breakfast'],
@@ -174,7 +185,7 @@ describe('a total typed by hand', () => {
       }))
       const check = (portions: Portion[], whole: Portion) => {
         const sum = mealTotal(parts, portions, whole)
-        const shown = parts.map((part, i) => caloriesOf(part, whole * portions[i]!))
+        const shown = shownCalories(parts, portions, whole)
         const right =
           NUTRITION_FIELDS.every((field) => Number.isInteger(sum[field]) && sum[field] >= 0) &&
           shown.every((calories) => Number.isInteger(calories) && calories >= 0) &&

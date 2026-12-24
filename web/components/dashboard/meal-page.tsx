@@ -25,7 +25,7 @@ import { useToast } from '@/hooks/use-toast'
 import { useTakeBack } from '@/hooks/use-undo-log'
 import { useT } from '@/lib/i18n/provider'
 import { clockLabel } from '@/lib/metrics/day-line'
-import { caloriesOf, type Portion } from '@/lib/metrics/meal-parts'
+import { shownCalories, type Portion } from '@/lib/metrics/meal-parts'
 import { cn } from '@/lib/utils'
 import { holdTaps } from '@/lib/utils/hold-taps'
 import { addDays, formatDayLabel, getTodayDate, minutesOfDay } from '@/lib/utils/date'
@@ -466,6 +466,7 @@ export function PhotoMealPage({
   const busy = saving || asked
   const error = failed ?? draft?.error
   const left = portions.filter((portion) => portion !== 0).length
+  const calories = shownCalories(parts, portions, whole)
   const change = (step: () => void) => {
     setFailed(undefined)
     step()
@@ -707,7 +708,7 @@ export function PhotoMealPage({
                   detail={[part.amount, portion !== 1 && t.amounts.portions[portion]]
                     .filter(Boolean)
                     .join(' · ')}
-                  calories={caloriesOf(part, whole * portion)}
+                  calories={calories[i]!}
                   removed={portion === 0}
                   disabled={busy}
                   open={row.open === i}

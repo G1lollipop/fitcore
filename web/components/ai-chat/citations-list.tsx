@@ -3,6 +3,7 @@
 import { ArrowUpRight } from 'lucide-react'
 import type { Citation } from '@/lib/ai/types'
 import { useT } from '@/lib/i18n/provider'
+import { plainPassage } from '@/lib/ai/markdown'
 import links from '@/research-index/links.json'
 import { isHttpUrl } from './utils'
 
@@ -19,6 +20,21 @@ function linkOf(source: string): string | undefined {
   return Object.hasOwn(links, name) ? (links as Record<string, string>)[name] : undefined
 }
 
+/**
+ * One entry for each work. The answer's "[n]" counts passages, so an entry keeps the
+ * number of every passage of its work, and shows the first of them.
+ */
+function byWork(citations: Citation[]) {
+  const works = new Map<string, Citation & { numbers: number[] }>()
+  citations.forEach((citation, i) => {
+    const key = JSON.stringify([citation.source, citation.title])
+    const work = works.get(key)
+    if (work) work.numbers.push(i + 1)
+    else works.set(key, { ...citation, numbers: [i + 1] })
+  })
+  return [...works]
+}
+
 export function CitationsList({ citations }: { citations: Citation[] }) {
   const t = useT()
   if (citations.length === 0) return null
@@ -26,14 +42,14 @@ export function CitationsList({ citations }: { citations: Citation[] }) {
     <section className="mt-5">
       <h4 className="pb-1.5 text-sm text-muted-foreground">{t.aiChat.citations}</h4>
       <ol className="space-y-1.5">
-        {citations.map((c, i) => {
+        {byWork(citations).map(([key, c]) => {
           const link = linkOf(c.source ?? '')
           return (
             <li
-              key={c.id ?? `${c.source}-${i}`}
+              key={key}
               className="relative flex min-h-11 gap-2 rounded-2xl bg-secondary px-4 py-3 text-sm transition-colors has-[a:hover]:bg-accent"
             >
-              <span className="w-4 shrink-0 text-muted-foreground">{i + 1}</span>
+              <span className="max-w-14 min-w-4 shrink-0 text-muted-foreground">{c.numbers.join(', ')}</span>
               <div className="min-w-0 flex-1">
                 {link ? (
                   <a
@@ -52,7 +68,9 @@ export function CitationsList({ citations }: { citations: Citation[] }) {
                 {c.source && !isFileName(c.source) && (
                   <p className="mt-0.5 wrap-anywhere text-muted-foreground">{c.source}</p>
                 )}
-                {c.snippet && <p className="mt-0.5 line-clamp-2 text-muted-foreground">{c.snippet}</p>}
+                {c.snippet && (
+                  <p className="mt-0.5 line-clamp-2 text-muted-foreground">{plainPassage(c.snippet)}</p>
+                )}
               </div>
               {link && <ArrowUpRight size={16} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden />}
             </li>

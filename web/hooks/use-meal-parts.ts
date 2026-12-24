@@ -31,6 +31,8 @@ import { NUTRITION_FIELDS, type Nutrition } from '@/lib/validation/nutrition-che
 
 const sameNutrition = (a: Nutrition, b: Nutrition) =>
   NUTRITION_FIELDS.every((field) => a[field] === b[field])
+/** Names made before foods lost their capital in the middle are the same names. */
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 const sameRow = (a: DietLogItem, b: DietLogItem) =>
   a.food_name === b.food_name && sameNutrition(a, b)
 
@@ -103,7 +105,7 @@ function fitTo(log: DietLogItem, meal: Meal, amounts: Amounts): Beginning {
   const fitted = parts.length > 1 ? fitParts(parts, amounts.portions, amounts.whole, log) : null
   if (fitted) return { meal: { ...meal, parts: fitted }, amounts }
   // The AI's name stays known beside a typed one, so that a correction keeps what was typed.
-  const typedName = log.food_name !== mealName(meal.foodName, parts, amounts.portions)
+  const typedName = !sameName(log.food_name, mealName(meal.foodName, parts, amounts.portions))
   const whole = wholeMeal(log)
   return {
     meal: { ...whole, foodName: typedName ? meal.foodName : log.food_name },
@@ -300,7 +302,7 @@ export function useMealParts(
       // Follows the parts, unless the user has given the meal a name.
       food_name:
         name ??
-        (now.food_name === mealName(meal.foodName, parts, amounts.portions)
+        (sameName(now.food_name, mealName(meal.foodName, parts, amounts.portions))
           ? mealName(of.foodName, of.parts, next.portions)
           : now.food_name),
       // Typed foods are entries of their own, and have none.

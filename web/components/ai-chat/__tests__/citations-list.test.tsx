@@ -38,6 +38,33 @@ describe('the sources under an answer', () => {
     }
   )
 
+  it('lists a work once, under the number of each of its passages', () => {
+    const [[source, title], [other, otherTitle]] = works as [[string, string], [string, string]]
+    const passage = (source: string, title: string, snippet: string) => ({ source, title, snippet })
+    render(
+      <CitationsList
+        citations={[
+          passage(source, title, 'First'),
+          passage(other, otherTitle, 'Other'),
+          passage(source, title, 'Again'),
+        ]}
+      />
+    )
+    expect(screen.getAllByRole('listitem').map((item) => item.firstChild?.textContent)).toEqual(['1, 3', '2'])
+    expect(screen.getAllByRole('link')).toHaveLength(2)
+    expect(screen.queryByText('Again')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['## Protein timing Thanks to **a lot** of work', 'Protein timing Thanks to a lot of work'],
+    ['end of it. ### 3.2. Carbohydrates The _addition_', 'end of it. 3.2. Carbohydrates The addition'],
+    ['| Isoleucine | 1.3 | |---|---| | [Tyrosine](https://example.org) | 0.9 |', 'Isoleucine 1.3 Tyrosine 0.9'],
+    ['Effects of <i>Withania</i>, p < 0.05, # = different, vitamin_b_12', 'Effects of Withania, p < 0.05, # = different, vitamin_b_12'],
+  ])('shows the preview "%s" as plain text', (snippet, shown) => {
+    render(<CitationsList citations={[{ title: 'Protein', source: 'a', snippet }]} />)
+    expect(screen.getByText(shown)).toBeInTheDocument()
+  })
+
   it('opens a source that is an address itself', () => {
     render(<CitationsList citations={[{ title: 'Protein', source: ' https://example.org/a ', snippet: '' }]} />)
     expect(screen.getByRole('link')).toHaveAttribute('href', 'https://example.org/a')

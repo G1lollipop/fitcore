@@ -93,14 +93,28 @@ export function scalePart(part: Nutrition, amount: number): Nutrition {
   }
 }
 
-/** A food's calories, as its row shows them. */
-export const caloriesOf = (part: Nutrition, amount: number) => Math.round(part.calories * amount)
+/**
+ * Each food's calories, as its row shows them. The meal is rounded once, and the calories
+ * that rounding down leaves over go to the foods that lost the most, so the rows add up.
+ */
+export function shownCalories(
+  parts: readonly MealPart[],
+  portions: readonly Portion[],
+  whole: Portion = 1
+): number[] {
+  const exact = parts.map((part, i) => part.calories * (whole * (portions[i] ?? 1)))
+  const shown = exact.map(Math.floor)
+  let over = Math.round(exact.reduce((a, b) => a + b, 0)) - shown.reduce((a, b) => a + b, 0)
+  const byLoss = [...exact.keys()].sort((a, b) => exact[b]! - shown[b]! - (exact[a]! - shown[a]!))
+  for (const i of byLoss) if (over-- > 0) shown[i]! += 1
+  return shown
+}
 
 /**
  * The meal's total. `whole` is how much of the meal was eaten, on top of the portion of
- * each part. Calories are the sum of the parts as shown, so the list always adds up;
- * the macros are not shown for each part, and are rounded once. Always whole numbers, as
- * the database only takes those: after `fitParts` a part can have a fraction.
+ * each part. Everything is rounded once: half of 610 kcal is 305, however many foods it
+ * has (`shownCalories` makes the list add up to that). Always whole numbers, as the
+ * database only takes those: after `fitParts` a part can have a fraction.
  */
 export function mealTotal(
   parts: readonly MealPart[],
@@ -114,13 +128,18 @@ export function mealTotal(
   const total: Nutrition = { calories: 0, protein: 0, carbs: 0, fat: 0 }
   parts.forEach((part, i) => {
     const amount = whole * (portions[i] ?? 1)
-    total.calories += caloriesOf(part, amount)
+    total.calories += part.calories * amount
     total.protein += part.protein * amount
     total.carbs += part.carbs * amount
     total.fat += part.fat * amount
   })
   const { calories, protein, carbs, fat } = total
-  return { calories, protein: Math.round(protein), carbs: Math.round(carbs), fat: Math.round(fat) }
+  return {
+    calories: Math.round(calories),
+    protein: Math.round(protein),
+    carbs: Math.round(carbs),
+    fat: Math.round(fat),
+  }
 }
 
 /**
@@ -188,6 +207,34 @@ function isNamed(meal: string, food: string): boolean {
 }
 
 /**
+ * Words a food's name can start with that lose their capital in the middle of a sentence.
+ * A list, because nothing in "Oreo" says that it is a brand and "Bacon" is not.
+ */
+const COMMON_WORDS = new Set(
+  (
+    'mixed assorted fresh plain homemade small large half side ' +
+    'grilled fried boiled soft hard baked roast roasted steamed scrambled poached smoked ' +
+    'toasted cooked raw sliced chopped shredded mashed hot cold green red white black brown ' +
+    'almond apple avocado bacon bagel banana bean beans beef berries black blueberries bread ' +
+    'broccoli butter cabbage cake carrot carrots cheese chicken chips chocolate coffee cookie ' +
+    'corn cream croissant cucumber dumplings egg eggs fish fries fruit garlic granola grapes ' +
+    'gravy ham hash honey hummus juice kimchi lamb lentils lettuce mango mayonnaise meat milk ' +
+    'muffin mushroom mushrooms noodles nuts oatmeal oats oil olive onion onions orange pancakes ' +
+    'pasta peanut peas pepper peppers pickles pineapple pizza pork potato potatoes pudding ' +
+    'quinoa ramen rice salad salmon salsa sandwich sauce sausage sausages seaweed shrimp soup ' +
+    'spinach steak strawberries sugar sushi syrup toast tofu tomato tomatoes tortilla tuna ' +
+    'turkey vegetable vegetables waffle water yogurt'
+  ).split(' ')
+)
+
+/** A food that is not first in a list. A name with another capital stays as it is. */
+function midSentence(name: string): string {
+  const [first = ''] = name.split(/[\s,]/)
+  const common = COMMON_WORDS.has(first.toLowerCase()) && !/\p{Lu}/u.test(name.slice(1))
+  return common ? name.charAt(0).toLowerCase() + name.slice(1) : name
+}
+
+/**
  * A meal keeps its name when a food is left out, unless the name says that food. Then
  * it is called after the largest ones that are left.
  */
@@ -201,7 +248,7 @@ export function mealName(
   const left = parts
     .filter((_, i) => portions[i] !== 0)
     .sort((a, b) => b.calories - a.calories)
-    .map((part) => part.name)
+    .map((part, i) => (i === 0 ? part.name : midSentence(part.name)))
   const more = left.length - 2
   return cutText(left.slice(0, 2).join(', ') + (more > 0 ? ` and ${more} more` : ''), 200)
 }
