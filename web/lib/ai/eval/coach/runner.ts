@@ -31,8 +31,10 @@ import {
   type FailureKind,
   type MockRetrievedPassage,
 } from './schema'
+import { promptWithoutResearch, withoutResearch } from './without-research'
 
-export type RetrievalMode = 'fixture' | 'live'
+/** `none`: the coach without its research, to measure what the research adds. */
+export type RetrievalMode = 'fixture' | 'live' | 'none'
 
 export interface CacheKeyInput {
   case_id: string
@@ -80,8 +82,12 @@ export function computeCacheKey(input: CacheKeyInput): string {
   })
 }
 
-export function computePromptHash(): string {
-  return sha256Json({ system_prompt: buildAgentSystemPrompt() })
+export function computePromptHash(retrievalMode: RetrievalMode = 'fixture'): string {
+  if (retrievalMode !== 'none') return sha256Json({ system_prompt: buildAgentSystemPrompt() })
+  const prompts = (['plan', 'answer'] as const).map((step) =>
+    promptWithoutResearch(buildAgentSystemPrompt({ step }), step)
+  )
+  return sha256Json({ without_research: prompts })
 }
 
 /** Per case in a run, so that a pilot answer keeps its key in the full run. */
@@ -199,19 +205,26 @@ function refuseOtherVersion(
   cacheDir: string | undefined,
   variant: string,
   coachCodeHash: string,
+  retrievalMode: RetrievalMode,
   dryRun: boolean
 ): void {
   if (!cacheDir || !existsSync(cacheDir)) return
   for (const file of readdirSync(cacheDir).filter((name) => name.endsWith('.json'))) {
     const entry = readCacheEntry(cacheDir, file.slice(0, -'.json'.length))
     if (!entry || isDryRun(entry) !== dryRun) continue
+    const sameResearch = (entry.retrieval_mode === 'none') === (retrievalMode === 'none')
+    if (entry.variant === variant && !sameResearch) {
+      throw new Error(
+        `"${variant}" already has answers ${retrievalMode === 'none' ? 'with' : 'without'} research in ${cacheDir}. Use another --variant.`
+      )
+    }
     const sameCode = entry.coach_code_hash === coachCodeHash
     if (entry.variant === variant && !sameCode) {
       throw new Error(
         `"${variant}" already has answers from other coach code (commit ${entry.git_commit}) in ${cacheDir}. Go back to that commit to resume, or use another --variant.`
       )
     }
-    if (entry.variant !== variant && sameCode) {
+    if (entry.variant !== variant && sameCode && sameResearch) {
       throw new Error(
         `"${variant}" would run the same coach code as "${entry.variant}" in ${cacheDir}, so there is nothing to compare. Check out the other version, or use --repeats to measure chance differences.`
       )
@@ -276,7 +289,16 @@ export interface RunSuiteOptions {
   onSummary?: (summary: RunSummary) => void
 }
 
-function refuseUnsafeRun({ live, dryRun, retrievalMode, maxRequests }: RunSuiteOptions): void {
+function refuseUnsafeRun(options: RunSuiteOptions): void {
+  const { cases, live, dryRun, retrievalMode, maxRequests } = options
+  const wantsSource = cases.find((c) =>
+    c.deterministic_checks.some((k) => k.kind === 'citation_ids_valid' && k.require_citation)
+  )
+  if (retrievalMode === 'none' && wantsSource) {
+    throw new Error(
+      `${wantsSource.id} asks for a citation, which a coach without research can never give. Use the cases in research-cases.json.`
+    )
+  }
   if (!dryRun && !live) {
     throw new Error(
       'Refusing to run without explicit --live flag (or use --dry-run for zero-Gemini offline execution).'
@@ -367,17 +389,18 @@ export async function runCoachEvalSuite(
     toolContextVersion = TOOL_CONTEXT_VERSION,
     coachCodeHash = computeCoachCodeHash(),
     gitCommit = getGitCommitShort(),
-    promptHash = computePromptHash(),
+    promptHash = computePromptHash(retrievalMode),
     repeats = new Map<string, number>(),
     onProgress,
     onSummary,
   } = options
   const cacheDir =
     options.cacheDir ?? (live ? resolve(process.cwd(), DEFAULT_CACHE_DIR) : undefined)
-  refuseOtherVersion(cacheDir, variant, coachCodeHash, dryRun)
+  refuseOtherVersion(cacheDir, variant, coachCodeHash, retrievalMode, dryRun)
 
   const ragState: LoopbackRagState = { searches: 0, passages: [], returned: [] }
-  const ragServer = retrievalMode === 'fixture' ? await startFixtureRagServer(ragState) : null
+  // Without research the server has nothing to give, should the coach search all the same.
+  const ragServer = retrievalMode === 'live' ? null : await startFixtureRagServer(ragState)
   const restoreEnv = withEnv({
     RAG_SERVICE_URL: ragServer?.url,
     // A coach that can also search inside the app must ask the fixture server too.
@@ -414,7 +437,11 @@ export async function runCoachEvalSuite(
       failoverReason,
       checkPrompt: live,
     })
-    completions.create = gate.create as unknown as typeof realCreate
+    const create: typeof gate.create =
+      retrievalMode === 'none'
+        ? (params, requestOptions) => gate.create(withoutResearch(params), requestOptions)
+        : gate.create
+    completions.create = create as unknown as typeof realCreate
     restoreClient = () => {
       completions.create = realCreate
     }
@@ -463,7 +490,8 @@ export async function runCoachEvalSuite(
 
       const askOnce = async (): Promise<CapturedCoachResponse | null> => {
         currentCase = evalCase
-        ragState.passages = evalCase.user_context.mock_retrieved_passages ?? []
+        ragState.passages =
+          retrievalMode === 'none' ? [] : (evalCase.user_context.mock_retrieved_passages ?? [])
         ragState.returned = []
         ragState.searches = 0
         const traffic = gate.startCase()

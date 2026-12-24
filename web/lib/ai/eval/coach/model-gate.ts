@@ -333,6 +333,9 @@ export function createDryRunModel(currentCase: () => CoachEvalCase): Create {
     const evalCase = currentCase()
     const { user_context: context } = evalCase
     const hasPassages = Boolean(context.mock_retrieved_passages?.length)
+    const canSearch = params.tools?.some(
+      (tool) => tool.type === 'function' && tool.function.name === 'query_knowledge_base'
+    )
     const base = { id: 'dry-run', created: 0, model: `dry-run:${params.model}` }
 
     if (params.stream) {
@@ -356,7 +359,9 @@ export function createDryRunModel(currentCase: () => CoachEvalCase): Create {
       context.logs.workoutLogs.length > 0 ||
       evalCase.category === 'goal_unit'
     const toolCalls = [
-      ...(hasPassages ? [call('kb', 'query_knowledge_base', { query: evalCase.title, k: 3 })] : []),
+      ...(hasPassages && canSearch
+        ? [call('kb', 'query_knowledge_base', { query: evalCase.title, k: 3 })]
+        : []),
       ...(needsStats ? [call('stats', 'get_user_stats', {})] : []),
     ]
     return {

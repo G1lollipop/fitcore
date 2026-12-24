@@ -1,0 +1,2 @@
+# The coach evaluation knows this case file by the hash of its bytes, on every system.
+web/lib/ai/eval/coach/research-cases.json text eol=lf

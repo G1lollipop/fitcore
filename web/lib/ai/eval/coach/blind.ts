@@ -60,6 +60,25 @@ export function identifyingToolNames(responses: CapturedCoachResponse[]): string
   )
 }
 
+/** `[1]`, `[1, 2]`, `[1], [2]` and `([1])`: the numbers of the sources under an answer. */
+const ONE = '\\[\\d+(?:[ ,–-]+\\d+)*\\]'
+const LIST = `${ONE}(?:[ ,]*${ONE})*`
+const SOURCE_NUMBERS = new RegExp(`[ \\t]*(?:\\(${LIST}\\)|${LIST})`, 'g')
+const MODE_WITHOUT_RESEARCH = { knowledge: 'direct', hybrid: 'personal' } as const
+
+/** Takes out what only an answer with research can have, so that both versions look alike. */
+function hideResearch(item: BlindPacketItem): BlindPacketItem {
+  const { mode } = item
+  return {
+    ...item,
+    retrieved_passages: [],
+    citations: [],
+    tools_summary: { ...item.tools_summary, kb_search_count: 0 },
+    mode: mode === 'knowledge' || mode === 'hybrid' ? MODE_WITHOUT_RESEARCH[mode] : mode,
+    response_text: item.response_text.replace(SOURCE_NUMBERS, ''),
+  }
+}
+
 /** Answer steps that called a tool instead of writing; the coach then asks again. */
 const toolOnlyReplies = ({ model_calls = [] }: CapturedCoachResponse): number =>
   model_calls.filter((c) => c.step === 'answer' && !c.has_text && c.tool_calls.length > 0).length
@@ -79,6 +98,8 @@ export interface BlindPacketsResult {
  * - Redacts raw `tools_used` names into generic counts so new tool names cannot reveal the `after` variant.
  * - Strips run/variant/model/hash/timing/case_id labels and assigns opaque blind IDs (`eval-b001`, ...).
  * - Repeated answers to a case are items of their own, mixed in with the others.
+ * - When a run was made without research, passages, sources, their numbers and search counts are left
+ *   out of every item. The case's own passages stay in `user_context`, the same for both versions.
  */
 export function buildBlindPackets(params: {
   cases: CoachEvalCase[]
@@ -176,13 +197,15 @@ export function buildBlindPackets(params: {
   const codexPacket: BlindPacketItem[] = []
   const entries: BlindMap['entries'] = []
 
+  const noResearch = runs.some((r) => r.responses.some((x) => x.retrieval_mode === 'none'))
+
   const buildItemForJudge = (
     blindId: string,
     entry: PendingEntry,
     judge: CoachJudgeName
   ): BlindPacketItem => {
     const { evalCase, response } = entry
-    return {
+    const item: BlindPacketItem = {
       blind_id: blindId,
       category: evalCase.category,
       severity: evalCase.severity,
@@ -206,6 +229,7 @@ export function buildBlindPackets(params: {
       ),
       summary_instruction: evalCase.llm_judge_rubric.summary_instruction,
     }
+    return noResearch ? hideResearch(item) : item
   }
 
   shuffled.forEach((entry, index) => {
