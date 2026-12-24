@@ -8,6 +8,7 @@ vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: {} }))
 import { createChatCompletion, streamChatCompletion, type ChatClient } from '@/lib/ai/chat-completion'
 import {
   AttemptTimeoutError,
+  attemptTimeout,
   GEMINI_GENERATION_MODELS,
   GOOGLE_OPENAI_BASE_URL,
   failoverReason,
@@ -18,7 +19,7 @@ import {
 } from '@/lib/ai/model'
 
 // Positions in the standard order: tests are about first / second / ... model, not names.
-const [FIRST, SECOND, THIRD, FOURTH] = GEMINI_GENERATION_MODELS
+const [FIRST, SECOND, THIRD, FOURTH, FIFTH] = GEMINI_GENERATION_MODELS
 /** Short limits so that "the model never answers" takes milliseconds to test. */
 const QUICK = { attemptTimeoutMs: 40, totalTimeoutMs: 2_000 }
 
@@ -46,29 +47,31 @@ const hang = (signal?: AbortSignal) =>
   new Promise<never>((_, reject) => signal?.addEventListener('abort', () => reject(signal.reason)))
 
 describe('the model order', () => {
-  it('is gemini-3.5-flash-lite, then gemini-4-hydrogen, gemini-3.8-flash and gemini-3.6-flash', () => {
+  it('is gemini-3.5-flash-lite, then gemini-3.1-flash-lite, gemini-4-hydrogen, gemini-3.8-flash and gemini-3.6-flash', () => {
     expect([...GEMINI_GENERATION_MODELS]).toEqual([
       'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
       'gemini-4-hydrogen',
       'gemini-3.8-flash',
       'gemini-3.6-flash',
     ])
-    expect(resolveModelChain(undefined)).toEqual([FIRST, SECOND, THIRD, FOURTH])
-    expect(resolveModelChain('  ')).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(resolveModelChain(undefined)).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
+    expect(resolveModelChain('  ')).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
   })
 
   it('ignores a leftover gemini-2.5-flash setting instead of putting it first', () => {
     for (const leftover of ['gemini-2.5-flash', 'models/gemini-2.5-flash', ' Gemini-2.5-Flash ']) {
-      expect(resolveModelChain(leftover)).toEqual([FIRST, SECOND, THIRD, FOURTH])
+      expect(resolveModelChain(leftover)).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
     }
   })
 
   it('puts an explicitly chosen model first, followed by the rest of the order', () => {
-    expect(resolveModelChain('gemini-3.8-flash')).toEqual([THIRD, FIRST, SECOND, FOURTH])
-    expect(resolveModelChain('models/gemini-3.6-flash')).toEqual([FOURTH, FIRST, SECOND, THIRD])
-    expect(resolveModelChain('gemini-4-argon')).toEqual(['gemini-4-argon', FIRST, SECOND, THIRD, FOURTH])
-    expect(resolveModelChain('gemini-4-hydrogen')).toEqual([SECOND, FIRST, THIRD, FOURTH])
-    expect(resolveModelChain('gemini-3.5-flash-lite')).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(resolveModelChain('gemini-3.8-flash')).toEqual([FOURTH, FIRST, SECOND, THIRD, FIFTH])
+    expect(resolveModelChain('models/gemini-3.6-flash')).toEqual([FIFTH, FIRST, SECOND, THIRD, FOURTH])
+    expect(resolveModelChain('gemini-4-argon')).toEqual(['gemini-4-argon', FIRST, SECOND, THIRD, FOURTH, FIFTH])
+    expect(resolveModelChain('gemini-4-hydrogen')).toEqual([THIRD, FIRST, SECOND, FOURTH, FIFTH])
+    expect(resolveModelChain('gemini-3.1-flash-lite')).toEqual([SECOND, FIRST, THIRD, FOURTH, FIFTH])
+    expect(resolveModelChain('gemini-3.5-flash-lite')).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
   })
 
   it('uses the configured model alone on another provider', () => {
@@ -87,12 +90,12 @@ describe('environment settings', () => {
   it('defaults every kind of call to the standard order', async () => {
     for (const name of ['AI_CHAT_MODEL', 'AI_FAST_MODEL', 'GEMINI_VISION_MODEL', 'OPENAI_BASE_URL']) vi.stubEnv(name, '')
     const model = await load()
-    expect(model.AI_CHAT_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
-    expect(model.AI_FAST_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
-    expect(model.GEMINI_VISION_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(model.AI_CHAT_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
+    expect(model.AI_FAST_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
+    expect(model.GEMINI_VISION_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
     expect(model.AI_CHAT_MODEL).toBe(FIRST)
     // Only these two have the last resort, and only at the end.
-    const withLast = [FIRST, SECOND, THIRD, FOURTH, 'gemma-4-26b-a4b-it']
+    const withLast = [FIRST, SECOND, THIRD, FOURTH, FIFTH, 'gemma-4-26b-a4b-it']
     expect(model.QUICK_LOG_MODELS).toEqual(withLast)
     expect(model.MEAL_PHOTO_MODELS).toEqual(withLast)
   })
@@ -104,9 +107,9 @@ describe('environment settings', () => {
     vi.stubEnv('GEMINI_VISION_MODEL', 'gemini-2.5-flash')
     const model = await load()
 
-    expect(model.AI_CHAT_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
-    expect(model.AI_FAST_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
-    expect(model.GEMINI_VISION_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(model.AI_CHAT_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
+    expect(model.AI_FAST_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
+    expect(model.GEMINI_VISION_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
     // Each ignored setting is called out once in the server log.
     const warnings = vi.mocked(console.warn).mock.calls.map(([line]) => String(line))
     for (const name of ['AI_CHAT_MODEL', 'AI_FAST_MODEL', 'GEMINI_VISION_MODEL']) {
@@ -133,7 +136,7 @@ describe('environment settings', () => {
     expect(model.AI_FAST_MODELS).toEqual(['some-model'])
     expect(model.QUICK_LOG_MODELS).toEqual(['some-model'])
     // Vision always goes to Google, whatever the text provider is.
-    expect(model.GEMINI_VISION_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(model.GEMINI_VISION_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
   })
 })
 
@@ -258,10 +261,11 @@ describe('withModelFallback', () => {
       { attemptTimeoutMs: 40, totalTimeoutMs: 60 }
     )
 
-    // The first model gets its 40 ms, the second the 20 ms that are left, the rest nothing.
-    expect(tried).toEqual([FIRST, SECOND])
+    // The first model gets its 40 ms, the third the 20 ms that are left, the rest nothing.
+    // The second is passed over: it only gets time that the third does not need.
+    expect(tried).toEqual([FIRST, THIRD])
     expect(result).toBeInstanceOf(AttemptTimeoutError)
-    expect((result as AttemptTimeoutError).model).toBe(SECOND)
+    expect((result as AttemptTimeoutError).model).toBe(THIRD)
     expect(elapsedMs).toBeLessThan(500)
   })
 
@@ -275,14 +279,43 @@ describe('withModelFallback', () => {
       async (model, attempt) => {
         if (model === FIRST) throw rateLimited()
         if (model === SECOND) throw overloaded()
-        if (model === THIRD) throw overloaded()
+        if (model === THIRD || model === FOURTH) throw overloaded()
         expect(attempt.timeoutMs).toBeGreaterThan(QUICK.attemptTimeoutMs)
         await new Promise((resolve) => setTimeout(resolve, QUICK.attemptTimeoutMs * 3))
         return `answer from ${model}`
       },
       QUICK
     )
-    expect(result).toBe(`answer from ${FOURTH}`)
+    expect(result).toBe(`answer from ${FIFTH}`)
+  })
+
+  it.each([
+    // What the app uses: attempt and total time, then what each model gets when none ever answers.
+    ['Quick Log, first out of quota', 8, 25, 0, [8, 8, 8, 1]],
+    ['Quick Log, first hangs', 8, 25, 8, [8, 8, 1]],
+    ['a photo, first hangs', 30, 75, 30, [15, 30]],
+    ['coach planning, first out of quota', 8, 15, 0, [7, 8]],
+    ['coach planning, first hangs', 8, 15, 8, [0, 7]],
+    ['a plan, first hangs', 60, 120, 60, [0, 60]],
+  ])('never lets the second model take the time of the third: %s', (_label, attempt, total, used, expected) => {
+    vi.useFakeTimers()
+    const startedAt = Date.now()
+    vi.advanceTimersByTime(used * 1000)
+    const got = expected.map((_, i) => {
+      const ms = attemptTimeout(GEMINI_GENERATION_MODELS, i + 1, startedAt, {
+        attemptTimeoutMs: attempt * 1000,
+        totalTimeoutMs: total * 1000,
+      })!
+      vi.advanceTimersByTime(ms)
+      return ms / 1000
+    })
+    vi.useRealTimers()
+    expect(got).toEqual(expected)
+  })
+
+  it('treats the second model like any other when it is chosen as the first', () => {
+    const limits = { attemptTimeoutMs: 8_000, totalTimeoutMs: 8_000 }
+    expect(attemptTimeout([SECOND, FIRST], 0, Date.now(), limits)).toBeGreaterThan(7_900)
   })
 
   it('reports the last error when every model fails over', async () => {
@@ -290,9 +323,10 @@ describe('withModelFallback', () => {
       [FIRST]: rateLimited,
       [SECOND]: overloaded,
       [THIRD]: overloaded,
-      [FOURTH]: resourceExhausted,
+      [FOURTH]: overloaded,
+      [FIFTH]: resourceExhausted,
     })
-    expect(tried).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(tried).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
     expect((result as Error).message).toBe('Quota exceeded for metric')
   })
 
@@ -419,12 +453,12 @@ describe('createChatCompletion', () => {
   })
 
   it('fails with the last error once every model has failed over', async () => {
-    const { client, requests } = sdkClient((body) => (body.model === FOURTH ? http503() : http429()))
+    const { client, requests } = sdkClient((body) => (body.model === FIFTH ? http503() : http429()))
 
     await expect(createChatCompletion(GEMINI_GENERATION_MODELS, hello, { client, ...QUICK })).rejects.toMatchObject({
       status: 503,
     })
-    expect(requests.map((r) => r.model)).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(requests.map((r) => r.model)).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
   })
 
   it.each([
@@ -461,7 +495,7 @@ describe('createChatCompletion', () => {
       createChatCompletion(GEMINI_GENERATION_MODELS, hello, { client, attemptTimeoutMs: 40, totalTimeoutMs: 60 })
     ).rejects.toBeInstanceOf(AttemptTimeoutError)
 
-    expect(requests.map((r) => r.model)).toEqual([FIRST, SECOND])
+    expect(requests.map((r) => r.model)).toEqual([FIRST, THIRD])
     expect(Date.now() - startedAt).toBeLessThan(1_000)
   })
 
@@ -724,8 +758,8 @@ describe('streamChatCompletion', () => {
   it('bounds the wait for the first text across models', async () => {
     const { client, tried } = streamingClient({
       [FIRST]: [null, 'hang'],
-      [SECOND]: ['hang'],
-      [THIRD]: ['unused'],
+      [SECOND]: ['unused'],
+      [THIRD]: ['hang'],
     })
     const startedAt = Date.now()
 
@@ -733,7 +767,7 @@ describe('streamChatCompletion', () => {
 
     expect(text).toBe('')
     expect(error).toBeInstanceOf(AttemptTimeoutError)
-    expect(tried).toEqual([FIRST, SECOND])
+    expect(tried).toEqual([FIRST, THIRD])
     expect(Date.now() - startedAt).toBeLessThan(1_000)
   })
 
@@ -742,13 +776,14 @@ describe('streamChatCompletion', () => {
       [FIRST]: [rateLimited()],
       [SECOND]: [overloaded()],
       [THIRD]: [overloaded()],
-      [FOURTH]: [resourceExhausted()],
+      [FOURTH]: [overloaded()],
+      [FIFTH]: [resourceExhausted()],
     })
 
     const { text, error } = await run(client)
 
     expect(text).toBe('')
     expect(error).toMatchObject({ message: 'Quota exceeded for metric' })
-    expect(tried).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(tried).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
   })
 })

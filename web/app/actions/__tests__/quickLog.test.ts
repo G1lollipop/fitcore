@@ -63,8 +63,8 @@ describe('unified quick logging', () => {
     const requests = mocks.completion.mock.calls.map(([params]) => params)
     expect(requests.map((params) => params.model)).toEqual([
       'gemini-3.5-flash-lite',
+      'gemini-3.1-flash-lite',
       'gemini-4-hydrogen',
-      'gemini-3.8-flash',
     ])
     // The SDK's own retries are off, so a failing model is left at once.
     for (const [, options] of mocks.completion.mock.calls) expect(options.maxRetries).toBe(0)
@@ -94,6 +94,7 @@ describe('unified quick logging', () => {
     // reach the screen as "503 status code (no body)".
     mocks.completion
       .mockRejectedValueOnce(Object.assign(new Error('429 status code (no body)'), { status: 429 }))
+      .mockRejectedValueOnce(Object.assign(new Error('503 status code (no body)'), { status: 503 }))
       .mockRejectedValueOnce(Object.assign(new Error('503 status code (no body)'), { status: 503 }))
       .mockRejectedValueOnce(Object.assign(new Error('503 status code (no body)'), { status: 503 }))
       .mockRejectedValueOnce(Object.assign(new Error('503 status code (no body)'), { status: 503 }))

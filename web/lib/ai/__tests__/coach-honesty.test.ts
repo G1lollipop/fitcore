@@ -143,8 +143,8 @@ describe('a search without a usable query', () => {
 
     await expect(ask()).rejects.toMatchObject({ name: 'EmptyAgentResponseError' })
 
-    // One plan, one extra round, then each model once: the four in the order.
-    expect(mocks.create.mock.calls.length).toBeLessThanOrEqual(6)
+    // One plan, one extra round, then each model once: the five in the order.
+    expect(mocks.create.mock.calls.length).toBeLessThanOrEqual(7)
     expect(mocks.rag).not.toHaveBeenCalled()
   })
 })

@@ -12,6 +12,7 @@ import type OpenAI from "openai"
 import { openai } from "@/lib/ai/openai-compatible-client"
 import {
   AttemptTimeoutError,
+  attemptTimeout,
   cancellationError,
   failoverReason,
   LAST_RESORT_MODEL,
@@ -128,10 +129,9 @@ export async function* streamChatCompletion(
   for (let i = 0; ; i++) {
     const model = models[i]
     if (userSignal?.aborted) throw cancellationError(userSignal)
-    const timeoutMs = failover
-      ? nextAttemptTimeout(startedAt, options, i === models.length - 1)
-      : null
+    const timeoutMs = failover ? attemptTimeout(models, i, startedAt, options) : null
     if (failover && timeoutMs === null) throw new AttemptTimeoutError(models[i - 1] ?? model, 0)
+    if (timeoutMs === 0) continue
 
     // Aborted when this attempt runs out of time or the caller cancels.
     const controller = new AbortController()

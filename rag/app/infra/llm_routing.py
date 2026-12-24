@@ -27,15 +27,20 @@ from pydantic import PrivateAttr
 
 GEMINI_GENERATION_MODELS = (
     # Default: the free tier gives it far more requests per day (500) than the
-    # models behind it (20 each), which are kept as fallbacks.
+    # last three (20 each), which are kept as fallbacks.
     "gemini-3.5-flash-lite",
+    # Has 500 a day of its own; see _SECOND_FLASH_LITE.
+    "gemini-3.1-flash-lite",
     "gemini-4-hydrogen",
     "gemini-3.8-flash",
     "gemini-3.6-flash",
 )
+# Often overloaded, and sometimes slow to say so: it gets only the time that
+# leaves the next model a whole attempt.
+_SECOND_FLASH_LITE = "gemini-3.1-flash-lite"
 # Gemini 4 and 3.6+ run at fixed sampling settings: they ignore temperature /
 # top_p / top_k today and Google has said a later release will reject them.
-# 3.5 Flash Lite is left on its defaults too, so every model in the order gets
+# The two Flash Lites are left on their defaults too, so every model in the order gets
 # the same request.
 _GEMINI_MODELS_WITHOUT_SAMPLING = frozenset(GEMINI_GENERATION_MODELS)
 # Former defaults. Environments still carry them from when the example env
@@ -239,6 +244,30 @@ class GeminiFailoverChatModel(BaseChatModel):
             return None
         return remaining if is_last_model else min(self.attempt_timeout, remaining)
 
+    def _attempt_timeout(self, index: int, started: float) -> float | None:
+        """``_next_attempt_timeout`` for one model; 0 when it is passed over.
+
+        ``_SECOND_FLASH_LITE`` leaves the next model a whole attempt. Chosen in
+        the settings, it comes first and is treated like any first model.
+        """
+        is_last = index == len(self.models) - 1
+        limit = self._next_attempt_timeout(started, is_last)
+        if (
+            limit is None
+            or is_last
+            or index == 0
+            or self.model_names[index] != _SECOND_FLASH_LITE
+        ):
+            return limit
+        spare = self.total_timeout - (time.monotonic() - started) - self.attempt_timeout
+        if spare >= self.attempt_timeout * _MIN_ATTEMPT_FRACTION:
+            return min(limit, spare)
+        print(
+            f"[LLM] no time for {self.model_names[index]}; "
+            f"trying {self.model_names[index + 1]}"
+        )
+        return 0.0
+
     def _should_try_next(self, exc: Exception, index: int, started: float) -> bool:
         """Decide whether to go on after a failed attempt; log it if so."""
         reason = failover_reason(exc)
@@ -262,11 +291,12 @@ class GeminiFailoverChatModel(BaseChatModel):
     ) -> ChatResult:
         del run_manager  # The outer model emits callbacks for the returned result.
         started = time.monotonic()
-        last = len(self.models) - 1
         for index, (model, model_name) in enumerate(zip(self.models, self.model_names)):
-            timeout = self._next_attempt_timeout(started, index == last)
+            timeout = self._attempt_timeout(index, started)
             if timeout is None:  # Only possible when total_timeout is not positive.
                 raise AttemptTimeoutError(model_name, 0.0)
+            if timeout == 0:
+                continue
             try:
                 result = model._generate(
                     messages,
@@ -292,11 +322,12 @@ class GeminiFailoverChatModel(BaseChatModel):
     ) -> Iterator[ChatGenerationChunk]:
         del run_manager  # Avoid double-emitting callbacks from nested chat models.
         started = time.monotonic()
-        last = len(self.models) - 1
         for index, (model, model_name) in enumerate(zip(self.models, self.model_names)):
-            timeout = self._next_attempt_timeout(started, index == last)
+            timeout = self._attempt_timeout(index, started)
             if timeout is None:  # Only possible when total_timeout is not positive.
                 raise AttemptTimeoutError(model_name, 0.0)
+            if timeout == 0:
+                continue
             attempt_started = time.monotonic()
             text_started = False
             held: list[ChatGenerationChunk] = []

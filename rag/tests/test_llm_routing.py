@@ -27,7 +27,7 @@ from app.infra.llm_routing import (
 GOOGLE = "https://generativelanguage.googleapis.com/v1beta/openai/"
 OTHER = "https://llm.example.com/v1"
 # Positions in the standard order: tests are about the first / second / ... model.
-FIRST, SECOND, THIRD, FOURTH = GEMINI_GENERATION_MODELS
+FIRST, SECOND, THIRD, FOURTH, FIFTH = GEMINI_GENERATION_MODELS
 
 
 class ApiError(Exception):
@@ -125,28 +125,36 @@ def tried(log) -> list[str]:
 def test_standard_order():
     assert GEMINI_GENERATION_MODELS == (
         "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
         "gemini-4-hydrogen",
         "gemini-3.8-flash",
         "gemini-3.6-flash",
     )
-    assert resolve_model_chain(None, GOOGLE) == [FIRST, SECOND, THIRD, FOURTH]
-    assert resolve_model_chain("  ", GOOGLE) == [FIRST, SECOND, THIRD, FOURTH]
+    assert resolve_model_chain(None, GOOGLE) == [FIRST, SECOND, THIRD, FOURTH, FIFTH]
+    assert resolve_model_chain("  ", GOOGLE) == [FIRST, SECOND, THIRD, FOURTH, FIFTH]
 
 
 @pytest.mark.parametrize(
     "leftover", ["gemini-2.5-flash", "models/gemini-2.5-flash", " Gemini-2.5-Flash "]
 )
 def test_leftover_default_does_not_override_the_new_one(leftover):
-    assert resolve_model_chain(leftover, GOOGLE) == [FIRST, SECOND, THIRD, FOURTH]
+    assert resolve_model_chain(leftover, GOOGLE) == [
+        FIRST,
+        SECOND,
+        THIRD,
+        FOURTH,
+        FIFTH,
+    ]
     assert primary_model_name(leftover, GOOGLE) == FIRST
 
 
 def test_explicit_model_goes_first_then_the_rest_of_the_order():
     assert resolve_model_chain("gemini-3.8-flash", GOOGLE) == [
-        THIRD,
+        FOURTH,
         FIRST,
         SECOND,
-        FOURTH,
+        THIRD,
+        FIFTH,
     ]
     assert resolve_model_chain("gemini-4-argon", GOOGLE) == [
         "gemini-4-argon",
@@ -154,18 +162,21 @@ def test_explicit_model_goes_first_then_the_rest_of_the_order():
         SECOND,
         THIRD,
         FOURTH,
+        FIFTH,
     ]
     assert resolve_model_chain("gemini-4-hydrogen", GOOGLE) == [
-        SECOND,
-        FIRST,
         THIRD,
+        FIRST,
+        SECOND,
         FOURTH,
+        FIFTH,
     ]
     assert resolve_model_chain("gemini-3.5-flash-lite", GOOGLE) == [
         FIRST,
         SECOND,
         THIRD,
         FOURTH,
+        FIFTH,
     ]
 
 
@@ -187,7 +198,7 @@ def test_build_chat_model_on_google_wraps_the_order(capsys):
         model="gemini-2.5-flash", api_key="k", base_url=GOOGLE, temperature=0
     )
     assert isinstance(model, GeminiFailoverChatModel)
-    assert model.model_names == [FIRST, SECOND, THIRD, FOURTH]
+    assert model.model_names == [FIRST, SECOND, THIRD, FOURTH, FIFTH]
     assert [provider.model_name for provider in model.models] == model.model_names
     # The ignored setting is called out in the service log.
     assert "gemini-2.5-flash" in capsys.readouterr().out
@@ -354,7 +365,8 @@ def test_the_last_model_gets_the_rest_of_the_total_time():
             FIRST: [rate_limited()],
             SECOND: [overloaded()],
             THIRD: [overloaded()],
-            FOURTH: ["ok"],
+            FOURTH: [overloaded()],
+            FIFTH: ["ok"],
         },
         attempt_timeout=0.1,
         total_timeout=1.0,
@@ -365,12 +377,35 @@ def test_the_last_model_gets_the_rest_of_the_total_time():
     assert last["timeout"] > 0.5
 
 
+def test_the_second_model_never_takes_the_time_of_the_third():
+    # Out of quota: the second gets what is over, and the third a whole attempt.
+    model, log = failover_model(
+        {FIRST: [rate_limited()], SECOND: [timed_out()], THIRD: ["ok"]},
+        attempt_timeout=0.8,
+        total_timeout=1.5,
+    )
+    assert model.invoke("hi").content == "ok"
+    assert [kwargs["timeout"] for _, kwargs in log] == pytest.approx(
+        [0.8, 0.7, 1.5], abs=0.05
+    )
+
+    # The first used its time up: the second is passed over.
+    model, log = failover_model(
+        {FIRST: [0.1, timed_out()], SECOND: ["unused"], THIRD: ["ok"]},
+        attempt_timeout=0.1,
+        total_timeout=0.2,
+    )
+    assert model.invoke("hi").content == "ok"
+    assert tried(log) == [FIRST, THIRD]
+
+
 def test_no_attempt_starts_once_the_total_time_is_used_up():
     model, log = failover_model(
         {
             FIRST: [0.08, timed_out()],
-            SECOND: [0.08, timed_out()],
-            THIRD: ["unused"],
+            SECOND: ["unused"],
+            THIRD: [0.08, timed_out()],
+            FOURTH: ["unused"],
         },
         attempt_timeout=0.1,
         total_timeout=0.12,
@@ -378,7 +413,7 @@ def test_no_attempt_starts_once_the_total_time_is_used_up():
     started = time.monotonic()
     with pytest.raises(openai.APITimeoutError):
         model.invoke("hi")
-    assert tried(log) == [FIRST, SECOND]
+    assert tried(log) == [FIRST, THIRD]
     assert time.monotonic() - started < 1.0
 
 
@@ -573,7 +608,7 @@ def test_real_sdk_reaches_the_last_model_when_the_others_fail(second, capsys):
             if second == "timeout":
                 raise httpx.ReadTimeout("no answer in time")
             return http_error(503, "UNAVAILABLE")
-        if model == THIRD:
+        if model in (THIRD, FOURTH):
             return http_error(503, "UNAVAILABLE")
         return http_answer(model, "from the last model")
 
@@ -583,15 +618,15 @@ def test_real_sdk_reaches_the_last_model_when_the_others_fail(second, capsys):
     assert model.invoke("hi").content == "from the last model"
 
     # One request per model: the SDK retried neither the 429 nor the 503 / timeout.
-    assert [name for name, _ in requests] == [FIRST, SECOND, THIRD, FOURTH]
-    assert model.last_model_used == FOURTH
+    assert [name for name, _ in requests] == [FIRST, SECOND, THIRD, FOURTH, FIFTH]
+    assert model.last_model_used == FIFTH
     assert time.monotonic() - started < 5.0
     # Each request carried its own time limit down to the HTTP client: the
     # attempt limit, or what is left of the total for the last model.
     *earlier, (_, last) = requests
     assert all(0 < timeout["read"] <= 7.0 for _, timeout in earlier)
     assert 7.0 < last["read"] <= 20.0
-    assert f"trying {FOURTH}" in capsys.readouterr().out
+    assert f"trying {FIFTH}" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(

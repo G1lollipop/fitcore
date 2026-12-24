@@ -19,7 +19,7 @@ import { AttemptTimeoutError, GEMINI_GENERATION_MODELS } from '@/lib/ai/model'
 import { COACH_SAFETY_RULES } from '@/lib/ai/safety-prompt'
 import { userContext } from './coach-fixtures'
 
-const [FIRST, SECOND, THIRD, FOURTH] = GEMINI_GENERATION_MODELS
+const [FIRST, SECOND, THIRD, FOURTH, FIFTH] = GEMINI_GENERATION_MODELS
 const rateLimited = () => Object.assign(new Error('429 Too Many Requests'), { status: 429 })
 const overloaded = () => Object.assign(new Error('503 high demand'), { status: 503 })
 
@@ -192,7 +192,7 @@ describe('coach answer streaming', () => {
     { label: 'whitespace only', chunks: ['  ', '\n\t'] },
     { label: 'invisible characters only', chunks: ['\u200B\u00AD', ' \u2060\uFEFF', '\u200E\u3164\u2800'] },
   ])('rejects when every model gives a clean $label response, without emitting blank tokens', async ({ chunks }) => {
-    streams = { [FIRST]: chunks, [SECOND]: chunks, [THIRD]: chunks, [FOURTH]: chunks }
+    streams = { [FIRST]: chunks, [SECOND]: chunks, [THIRD]: chunks, [FOURTH]: chunks, [FIFTH]: chunks }
     const { tokens, result } = ask()
 
     await expect(result).rejects.toMatchObject({ name: 'EmptyAgentResponseError', message: '' })
@@ -204,6 +204,7 @@ describe('coach answer streaming', () => {
       SECOND,
       THIRD,
       FOURTH,
+      FIFTH,
     ])
   })
 
@@ -214,9 +215,9 @@ describe('coach answer streaming', () => {
   })
 
   it('never asks a backup model twice for an empty reply', async () => {
-    streams = { [FIRST]: [rateLimited()], [SECOND]: [], [THIRD]: [], [FOURTH]: ['Done.'] }
+    streams = { [FIRST]: [rateLimited()], [SECOND]: [], [THIRD]: [], [FOURTH]: [], [FIFTH]: ['Done.'] }
     expect((await ask().result).answer).toBe('Done.')
-    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, SECOND, THIRD, FOURTH])
+    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
   })
 
   it.each(['5', '…', '👍', '好'])('takes %s for an answer', async (text) => {
@@ -480,10 +481,10 @@ describe('a coach turn in time', () => {
   it('moves planning to the next model after its short limit, and gives up on it in time', async () => {
     vi.useFakeTimers()
     hang([FIRST])
-    streams = { [FIRST]: ['unused'], [SECOND]: ['Hello.'] }
+    streams = { [FIRST]: ['unused'], [THIRD]: ['Hello.'] }
     askWithSteps()
     await vi.advanceTimersByTimeAsync(COACH_PLAN_ATTEMPT_MS)
-    expect(asked.slice(0, 2)).toEqual([{ model: FIRST, kind: 'plan' }, { model: SECOND, kind: 'plan' }])
+    expect(asked.slice(0, 2)).toEqual([{ model: FIRST, kind: 'plan' }, { model: THIRD, kind: 'plan' }])
 
     hang(GEMINI_GENERATION_MODELS)
     const failed = vi.fn()
