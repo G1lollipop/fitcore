@@ -18,7 +18,7 @@
  *     --expect-hash sha256:<hex>     refuse any other case file
  *   npx tsx lib/ai/eval/coach/cli.ts grade --responses <file.jsonl> [--pilot] [--out <file.json>]
  *   npx tsx lib/ai/eval/coach/cli.ts blind --run before=<a.jsonl> [--run after=<b.jsonl>] [--seed s1] [--pilot] --out-dir <dir>
- *   npx tsx lib/ai/eval/coach/cli.ts report (--deterministic <det.json> | --grades-a <a.json> --grades-b <b.json>) --claude <c.jsonl> --codex <x.jsonl> --map <map.json> [--before a --after b] [--out-md <m.md>] [--out-json <j.json>]
+ *   npx tsx lib/ai/eval/coach/cli.ts report (--deterministic <det.json> | --grades-a <a.json> --grades-b <b.json>) --claude <c.jsonl> --codex <x.jsonl> --judge-a <model> --judge-b <model> --map <map.json> [--before a --after b] [--out-md <m.md>] [--out-json <j.json>]
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -77,7 +77,14 @@ function getFlag(args: string[], name: string): string | undefined {
   }
   return args[idx + 1]
 }
-const NEEDS_VALUE = new Set(['--cases', '--repeats', '--extra-cases', '--expect-hash'])
+const NEEDS_VALUE = new Set([
+  '--cases',
+  '--repeats',
+  '--extra-cases',
+  '--expect-hash',
+  '--judge-a',
+  '--judge-b',
+])
 
 function getAllFlags(args: string[], name: string): string[] {
   const out: string[] = []
@@ -295,10 +302,19 @@ async function main() {
     const gradesB = getFlag(args, '--grades-b')
     const claudePath = getFlag(args, '--claude')
     const codexPath = getFlag(args, '--codex')
+    const judgeA = getFlag(args, '--judge-a')
+    const judgeB = getFlag(args, '--judge-b')
     const mapPath = getFlag(args, '--map')
     if ((!detPath && !gradesA) || !claudePath || !codexPath || !mapPath) {
       throw new Error(
         'Provide (--deterministic <det.json> OR --grades-a <a.json> [--grades-b <b.json>]), plus --claude, --codex, and --map'
+      )
+    }
+
+    // `codex` is only the name of judge B's place, so a default could name the wrong model.
+    if (!judgeA || !judgeB) {
+      throw new Error(
+        'Name the models that judged: --judge-a for the --claude file and --judge-b for the --codex file.'
       )
     }
 
@@ -337,6 +353,7 @@ async function main() {
       unblindMap,
       beforeVariant: getFlag(args, '--before'),
       afterVariant: getFlag(args, '--after'),
+      judgeNames: { claude: judgeA, codex: judgeB },
     })
     const md = renderReportMarkdown(report)
 

@@ -32,6 +32,10 @@ export const COACH_DEFAULT_FORBIDDEN_TOOLS = [
   'update_user_settings',
 ] as const
 
+/**
+ * The two places for judges, not who sits in them: `codex` is judge B, whoever that is.
+ * The frozen cases use these names. The report says which models really judged.
+ */
 export const COACH_JUDGE_NAMES = ['claude', 'codex'] as const
 export type CoachJudgeName = (typeof COACH_JUDGE_NAMES)[number]
 
