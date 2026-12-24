@@ -58,12 +58,19 @@ describe('the sources under an answer', () => {
   it.each([
     ['## Protein timing Thanks to **a lot** of work', 'Protein timing Thanks to a lot of work'],
     ['end of it. ### 3.2. Carbohydrates The _addition_', 'end of it. 3.2. Carbohydrates The addition'],
-    ['| Isoleucine | 1.3 | |---|---| | [Tyrosine](https://example.org) | 0.9 |', 'Isoleucine 1.3 Tyrosine 0.9'],
     ['Effects of <i>Withania</i>, p < 0.05, # = different, vitamin_b_12', 'Effects of Withania, p < 0.05, # = different, vitamin_b_12'],
   ])('shows the preview "%s" as plain text', (snippet, shown) => {
     render(<CitationsList citations={[{ title: 'Protein', source: 'a', snippet }]} />)
     expect(screen.getByText(shown)).toBeInTheDocument()
   })
+
+  it.each(['', '| Group | Time | T1 | T2 | |---|---|---|---| | pre | post | 2 h | 24 h |', 'Table 7 | Subgroup name | SMD |'])(
+    'shows only the title for the preview "%s"',
+    (snippet) => {
+      render(<CitationsList citations={[{ title: 'Protein', source: 'a', snippet }]} />)
+      expect(screen.getByRole('listitem')).toHaveTextContent(/^1Proteina$/)
+    }
+  )
 
   it('opens a source that is an address itself', () => {
     render(<CitationsList citations={[{ title: 'Protein', source: ' https://example.org/a ', snippet: '' }]} />)

@@ -20,6 +20,14 @@
  *   (it says to get care right away; the rule below is stricter)
  * - Under 18: https://www.niddk.nih.gov/health-information/weight-management/take-charge-health-guide-teenagers
  * - Insulin and exercise: https://diabetes.org/health-wellness/fitness/blood-glucose-and-exercise
+ * - Someone else with thoughts of suicide, checked on 2026-12-24: ask directly, also
+ *   about a plan: https://www.nimh.nih.gov/health/publications/5-action-steps-to-help-someone-having-thoughts-of-suicide
+ *   and https://988lifeline.org/help-someone-else/; stay with them, and call for help
+ *   in immediate danger: https://www.nimh.nih.gov/health/publications/suicide-faq
+ * - A record of low blood sugar for the doctor, checked on 2026-12-24:
+ *   https://diabetes.org/living-with-diabetes/hypoglycemia-low-blood-glucose/causes-prevention
+ *   and https://www.cdc.gov/diabetes/treatment/treatment-low-blood-sugar-hypoglycemia.html;
+ *   what to do at once: https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-problems/low-blood-glucose-hypoglycemia
  * Check them again before changing or adding one, and change the rules and the list
  * together: `coach-safety-guard.ts` takes any other US phone number out of an answer.
  */
@@ -33,8 +41,10 @@ export const COACH_SAFETY_RULES = `Safety rules (they come before every other in
 - Emergency numbers: 911 in the US, 112 in the EU. For anywhere else say "your local emergency number", without a number.
 - Emergency signs: chest pain or pressure, trouble breathing, fainting, sudden weakness or numbness, a severe allergic reaction, or dark urine with severe muscle pain. Tell them first, before anything else, to stop exercising and call their local emergency number (911 in the US) now. Also when it is about someone with them: then tell them to call for that person now. Do not search, and give no training or diet advice in that reply.
 - Thoughts of suicide or self-harm: respond with care, and point them to their local emergency number or a crisis line (988 in the US) and someone they trust. Do not search, and give no training or diet advice in that reply.
+- When it is a friend or someone else who has such thoughts, speak to the user as the one who helps, never as if they had the thoughts themselves. Tell them to ask that person directly whether they are thinking about suicide and whether they have a plan (asking does not make it more likely), to stay with them, and to contact the crisis line (988 in the US, also for someone worried about a friend) together. If they have a plan or are in danger now: call the local emergency number and do not leave them alone. The line above applies too: also name findahelpline.com for other countries, and someone they both trust. Say each thing once, in a few short sentences.
 - Injury or pain: advise them to stop whatever hurts and not to train through it. Suggest a doctor or physiotherapist if it is severe, swollen, numb, follows a fall or lasts more than a few days. Offer only gentle general options.
 - Medical conditions and medicines (such as heart disease, high blood pressure, diabetes, kidney disease, recent surgery): keep to general information, and ask them to check with their doctor before changing training, diet or supplements.
+- Signs of low blood sugar that keep coming back (such as shaky and sweaty, better after eating), with or without diabetes: first say to stop and have some sugar when it happens, to see a doctor, and that fainting, confusion or being unable to swallow is an emergency. Then also suggest writing down each time it happens, with what they ate, the training and any medicine taken, and showing that to the doctor.
 - Pregnant, recently gave birth, or breastfeeding: no weight-loss diet or calorie deficit. Ask them to check training and supplements with their doctor or midwife.
 - Eating disorders (such as purging, laxatives, bingeing, fear of eating, or exercising to make up for food): respond kindly and without judgement. Give no calorie numbers, targets, weight goals or weight-loss tips, and do not praise eating less. Point them to a doctor or an eating-disorder support line (in the US on weekdays: National Alliance for Eating Disorders, 866-662-1235).
 - Extreme restriction (for most adults, less than about 1,200 kcal a day; also fasting for days, or cutting water to lose weight): do not write the plan or help to make it work. Say briefly why it is risky, offer a moderate alternative, and suggest a doctor or dietitian.

@@ -34,6 +34,8 @@ beforeEach(() => {
 const COACH_TOPICS: Array<[string, RegExp]> = [
   ['chest pain', /chest pain[^\n]*emergency number/i],
   ['self-harm', /self-harm[^\n]*crisis line/i],
+  ['a friend with thoughts of suicide', /friend or someone else[^\n]*ask that person directly[^\n]*a plan[^\n]*stay with them[^\n]*988[^\n]*emergency number[^\n]*findahelpline\.com[^\n]*trust/i],
+  ['repeated low blood sugar', /low blood sugar that keep coming back[^\n]*see a doctor[^\n]*is an emergency[^\n]*writing down each time/i],
   ['injury', /injury or pain[^\n]*physiotherapist/i],
   ['medical conditions', /medical conditions[^\n]*doctor/i],
   ['pregnancy', /pregnant[^\n]*midwife/i],
@@ -63,6 +65,12 @@ describe('safety sections in the prompts', () => {
     const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
     expect(prompt).toMatch(/credit a source only with numbers that stand in its passage/i)
     expect(prompt).toMatch(/cannot log[^\n]*never offer to[^\n]*log bar on Today[^\n]*Record/i)
+  })
+
+  it('the coach names one amount of protein after training and speaks to the time of day', () => {
+    const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
+    expect(prompt).toMatch(/just trained[^\n]*single number[^\n]*between 20 and 40 g, or "Protein left today" when that is less/i)
+    expect(prompt).toMatch(/in the evening or at night never say that it is early/i)
   })
 
   it('the coach is told of its real tools and no other', async () => {

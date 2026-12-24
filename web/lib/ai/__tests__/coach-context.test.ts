@@ -33,11 +33,30 @@ const plan = (name = 'PPL', exercise = bench): UserContextPayload['plan'] => ({
 describe('what every request says about the user', () => {
   it('holds the day, units, body, goal and targets', () => {
     const brief = formatUserBrief(userContext())
-    expect(brief).toContain('Now: Tuesday, 2026-12-22, 18:05')
+    expect(brief).toContain('Now: Tuesday, 2026-12-22, 18:05, evening (America/Chicago')
     expect(brief).toContain('body weight in kg, height in cm, lifted weights in kg')
     expect(brief).toContain('Height: 180 cm. Weight: 80 kg. Activity level: light.')
     expect(brief).toContain('Goal: lose weight')
     expect(brief).toContain('Daily targets: 2080 kcal, protein 130 g')
+  })
+
+  it.each([
+    ['04:59', 'night'], ['05:00', 'morning'], ['12:00', 'afternoon'], ['17:00', 'evening'],
+    ['19:00', 'evening'], ['21:59', 'evening'], ['22:00', 'night'],
+  ])('calls %s %s, also in the log', (time, part) => {
+    const ctx = userContext({ now: { date: TODAY, time } })
+    expect(formatUserBrief(ctx)).toContain(`${time}, ${part} (`)
+    expect(formatUserStats(ctx)).toContain(`now ${time}, ${part}]`)
+  })
+
+  it('works out the protein left today, and only from what is known', () => {
+    const left = (values: Partial<UserContextPayload>) =>
+      formatUserBrief(userContext(values)).split('\n').find((l) => l.startsWith('Protein left today'))
+    expect(left({ today: day(TODAY, { protein: 67.4 }) })).toBe('Protein left today: 63 g')
+    expect(left({ today: day(TODAY, { protein: 131 }) })).toBe('Protein left today: none, the target is reached')
+    expect(left({ failed: ['meals'] })).toBeUndefined()
+    expect(left({ failed: ['settings'] })).toBeUndefined()
+    expect(left({ targets: { calories: null, protein: null, carbs: null, fat: null, custom: false } })).toBeUndefined()
   })
 
   it("says in numbers what is in today's log, and what is not known", () => {

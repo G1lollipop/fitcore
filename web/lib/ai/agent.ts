@@ -86,7 +86,8 @@ const MAX_ANSWER_EXTRA_ROUNDS = 1
 /** Same passage of the same source: by id when the store gives one. */
 function sameCitation(a: Citation, b: Citation): boolean {
   if (a.id && b.id) return a.id === b.id
-  return a.source === b.source && a.snippet === b.snippet
+  // Without an excerpt nothing tells two passages of a work apart.
+  return a.source === b.source && a.snippet !== "" && a.snippet === b.snippet
 }
 
 /**

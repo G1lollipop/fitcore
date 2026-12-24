@@ -75,6 +75,12 @@ export function quoted(name: string | null | undefined): string {
 const round = (value: number) => Math.round(value)
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 const weekdayOf = (date: string) => formatCalendarDate(date, 'en-US', { weekday: 'long' })
+/** In words, because a model reads "19:04" and still says that it is early. */
+function partOfDay(time: string): string {
+  const hour = Number(time.slice(0, 2))
+  if (hour < 5 || hour >= 22) return 'night'
+  return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'
+}
 const dayName = (date: string) =>
   `${formatCalendarDate(date, 'en-US', { weekday: 'short' })} ${date}`
 
@@ -166,7 +172,7 @@ export function formatUserBrief(ctx: BriefContext): string {
   const lines = [
     '# About the user',
     'Read by the app just now; earlier messages may hold older values.',
-    `Now: ${weekdayOf(now.date)}, ${now.date}, ${now.time} (${APP_TIME_ZONE}, the app's calendar)`,
+    `Now: ${weekdayOf(now.date)}, ${now.date}, ${now.time}, ${partOfDay(now.time)} (${APP_TIME_ZONE}, the app's calendar)`,
     ...todayLine(ctx),
   ]
   if (ctx.failed.includes('settings')) {
@@ -195,6 +201,11 @@ export function formatUserBrief(ctx: BriefContext): string {
     `Goal: ${goal ? GOAL_TEXT[goal] : 'not set (do not assume one)'}`
   )
   const { calories, protein, carbs, fat } = targets
+  // Worked out here: models subtract badly.
+  if (protein != null && ctx.today && !ctx.failed.includes('meals')) {
+    const left = round(protein) - round(ctx.today.protein)
+    lines.push(`Protein left today: ${left > 0 ? `${left} g` : 'none, the target is reached'}`)
+  }
   lines.push(
     [calories, protein, carbs, fat].every((value) => value == null)
       ? `Daily targets: ${unset}`
@@ -335,7 +346,7 @@ function planLines({ failed, plan, units, now }: UserContextPayload): string[] {
 export function formatUserStats(ctx: UserContextPayload): string {
   return limited([
     TYPED_TEXT,
-    `\n[Today, ${dayName(ctx.now.date)}, not over yet]`,
+    `\n[Today, ${dayName(ctx.now.date)}, so far; now ${ctx.now.time}, ${partOfDay(ctx.now.time)}]`,
     ...foodToday(ctx),
     ...workoutsToday(ctx),
     '\n[The six days before today]',
