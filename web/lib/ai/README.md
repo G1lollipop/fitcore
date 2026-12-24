@@ -7,6 +7,7 @@ Production server-side AI modules for FitCore's web app live directly in this di
 | Module | Responsibility |
 | --- | --- |
 | `model.ts` | Pure Gemini model fallback ordering, timeout limits, error classification, and sampling compatibility helpers (no SDK client created). |
+| `model-json.ts` | Reads a model's JSON reply, also from a code fence or a list of one. Pure. |
 | `openai-compatible-client.ts` | Shared OpenAI SDK client pointed at Gemini's OpenAI-compatible endpoint (`GOOGLE_AI_STUDIO_API_KEY` by default; `OPENAI_API_KEY` / `OPENAI_BASE_URL` override when set). Server-only. *(A temporary re-export remains at `web/lib/openaiClient.ts` until `eval/eval-quick-log.ts` updates its relative import.)* |
 | `chat-completion.ts` | `createChatCompletion` and `streamChatCompletion` wrappers applying fallback order, attempt/total timeouts, and pre-text-only streaming failover. |
 | `gemini-client.ts` | Native `@google/generative-ai` client for meal-photo vision JSON (`generateVisionJson`) with the same fallback contract. Server-only. |
@@ -33,6 +34,6 @@ Production server-side AI modules for FitCore's web app live directly in this di
 ## Contracts and boundaries
 
 - **One system message:** Put all system text in one message at the start of a request. Google's OpenAI-compatible endpoint keeps only the last system message and drops the others silently; `chat-completion.ts` refuses a request with a second one.
-- **Fallback order:** Do not call `openai.chat.completions.create` or the Gemini SDK with a single model directly. Use `createChatCompletion`, `streamChatCompletion`, or `generateVisionJson` so model order and timeout guards stay centralized in `model.ts`.
+- **Fallback order:** Do not call `openai.chat.completions.create` or the Gemini SDK with a single model directly. Use `createChatCompletion`, `streamChatCompletion`, or `generateVisionJson` so model order and timeout guards stay centralized in `model.ts`. Only Quick Log and new meal photos may use the last resort there (`LAST_RESORT_MODEL`).
 - **Server-only credentials:** `openai-compatible-client.ts`, `gemini-client.ts`, `rag-client.ts`, `training-history.ts`, and `user-context.ts` must never be imported from Client Components.
 - **Evaluation isolation:** `web/lib/ai/eval/` holds offline evaluation tooling and frozen cases. `.github/workflows/web-ci.yml` still type-checks evaluation source files; its Vitest step excludes `lib/ai/eval/__tests__/quick-log-scoring.test.ts` because it reads the combined frozen cases file before split filtering. See [`docs/evaluation.md`](../../../docs/evaluation.md) for evidence boundaries.

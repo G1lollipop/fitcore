@@ -22,6 +22,14 @@ export const GEMINI_GENERATION_MODELS = [
 ] as const
 
 /**
+ * Asked after every Gemini model, and only for Quick Log text and new meal
+ * photos ({@link QUICK_LOG_MODELS}, {@link MEAL_PHOTO_MODELS}). It is often
+ * overloaded, so a 503 gets one more try. It needs minimal thinking: with more,
+ * its thoughts come in front of the JSON.
+ */
+export const LAST_RESORT_MODEL = "gemma-4-26b-a4b-it"
+
+/**
  * Former defaults. Environments still carry them from when the example env
  * files spelled the default out (`AI_CHAT_MODEL=gemini-2.5-flash`), so a value
  * from this list means "nobody chose a model", not "use this model" — it must
@@ -235,13 +243,21 @@ export async function withModelFallback<T>(
   if (models.length === 0) throw new Error("No model configured")
   const startedAt = Date.now()
   const userSignal = options.signal
+  let retried = false
+  let geminiError: unknown
 
   for (let i = 0; ; i++) {
     const model = models[i]
     if (userSignal?.aborted) throw cancellationError(userSignal)
-    const timeoutMs = nextAttemptTimeout(startedAt, options, i === models.length - 1)
+    let timeoutMs = nextAttemptTimeout(startedAt, options, i === models.length - 1)
     // Only reachable after a failed attempt used up the rest of the time.
     if (timeoutMs === null) throw new AttemptTimeoutError(models[i - 1] ?? model, 0)
+    if (models[i + 1] === LAST_RESORT_MODEL) {
+      // The last Gemini model may still be slow: it leaves one attempt's time for the last resort.
+      const total = options.totalTimeoutMs ?? AI_TOTAL_TIMEOUT_MS
+      const attemptMs = options.attemptTimeoutMs ?? AI_ATTEMPT_TIMEOUT_MS
+      timeoutMs = Math.max(timeoutMs, total - (Date.now() - startedAt) - attemptMs)
+    }
 
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -271,9 +287,21 @@ export async function withModelFallback<T>(
     } catch (error) {
       if (userSignal?.aborted) throw cancellationError(userSignal)
       const reason = failoverReason(error)
-      if (reason === null || i === models.length - 1) throw error
+      const again = model === LAST_RESORT_MODEL && reason === "unavailable" && !retried
+      if (model === LAST_RESORT_MODEL && !again && geminiError) {
+        // The answer to the user stays the one from before the last resort was asked.
+        console.warn(`[ai] ${model} could not help either:`, error)
+        throw geminiError
+      }
+      if (reason === null || (i === models.length - 1 && !again)) throw error
       // No time left for another model: report what stopped this one.
       if (nextAttemptTimeout(startedAt, options) === null) throw error
+      if (again) {
+        retried = true
+        i--
+      } else {
+        geminiError = error
+      }
       logFallback(model, models[i + 1], reason)
     } finally {
       clearTimeout(timer)
@@ -325,10 +353,19 @@ const fastSetting =
 
 /** Coach chat, planning and plan generation. */
 export const AI_CHAT_MODELS = resolveModelChain(chatSetting, { googleEndpoint: AI_USES_GOOGLE })
-/** Quick Log parsing and onboarding advice. */
+/** Onboarding advice and new numbers for a renamed food; Quick Log adds the last resort. */
 export const AI_FAST_MODELS = resolveModelChain(fastSetting, { googleEndpoint: AI_USES_GOOGLE })
 /** Meal-photo recognition (always Google: it uses the native Gemini SDK). */
 export const GEMINI_VISION_MODELS = resolveModelChain(process.env.GEMINI_VISION_MODEL)
+
+const withLastResort = (models: readonly string[]) => [
+  ...models.filter((model) => model !== LAST_RESORT_MODEL),
+  LAST_RESORT_MODEL,
+]
+/** One Quick Log entry. */
+export const QUICK_LOG_MODELS = AI_USES_GOOGLE ? withLastResort(AI_FAST_MODELS) : AI_FAST_MODELS
+/** A new meal photo. Corrections use {@link GEMINI_VISION_MODELS}: they can change a saved entry unseen. */
+export const MEAL_PHOTO_MODELS = withLastResort(GEMINI_VISION_MODELS)
 
 /** The model tried first for each kind of call (for labels and logs). */
 export const AI_CHAT_MODEL = AI_CHAT_MODELS[0]

@@ -15,6 +15,7 @@ vi.mock('@/lib/auth/guest-ai-credit', () => ({
   refundGuestAiCredit: mocks.refund,
 }))
 
+import { GEMINI_VISION_MODELS, LAST_RESORT_MODEL, MEAL_PHOTO_MODELS } from '@/lib/ai/model'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { parseFoodFromPhoto } from '../parseFoodFromPhoto'
 
@@ -177,6 +178,28 @@ describe('parseFoodFromPhoto', () => {
       expect((await send({ ...reply, confidence })).data!.confidence).toBe(0)
     }
   )
+
+  it('never lets a photo read by the last resort be saved unseen, however sure it is', async () => {
+    const read = async (confidence: number, model: string) => {
+      const fd = new FormData()
+      fd.append('photo', new File(['jpeg'], 'meal.jpg', { type: 'image/jpeg' }))
+      const text = '```json\n' + JSON.stringify([{ ...reply, confidence }]) + '\n```'
+      mocks.generate.mockResolvedValue({ text, model })
+      return (await parseFoodFromPhoto(fd)).data!
+    }
+    // The page saves a photo unseen from 0.75.
+    expect(await read(1, LAST_RESORT_MODEL)).toMatchObject({ calories: 520, confidence: 0.5 })
+    expect((await read(0.2, LAST_RESORT_MODEL)).confidence).toBe(0.2)
+    expect((await read(1, 'gemini')).confidence).toBe(1)
+  })
+
+  it('uses the last resort for a new photo, not for a correction', async () => {
+    await send(reply)
+    expect(mocks.generate.mock.calls[0]![1]).toBe(MEAL_PHOTO_MODELS)
+    mocks.generate.mockClear()
+    await send(reply, undefined, { correction: 'turkey' })
+    expect(mocks.generate.mock.calls[0]![1]).toBe(GEMINI_VISION_MODELS)
+  })
 
   it('has a named food reviewed when both its numbers and its confidence are unusable', async () => {
     const { data } = await send({ food_name: 'Stew' })

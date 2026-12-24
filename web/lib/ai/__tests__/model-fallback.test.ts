@@ -91,6 +91,10 @@ describe('environment settings', () => {
     expect(model.AI_FAST_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
     expect(model.GEMINI_VISION_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
     expect(model.AI_CHAT_MODEL).toBe(FIRST)
+    // Only these two have the last resort, and only at the end.
+    const withLast = [FIRST, SECOND, THIRD, FOURTH, 'gemma-4-26b-a4b-it']
+    expect(model.QUICK_LOG_MODELS).toEqual(withLast)
+    expect(model.MEAL_PHOTO_MODELS).toEqual(withLast)
   })
 
   it('does not let existing gemini-2.5-flash settings override the new default', async () => {
@@ -127,6 +131,7 @@ describe('environment settings', () => {
     expect(model.AI_USES_GOOGLE).toBe(false)
     expect(model.AI_CHAT_MODELS).toEqual(['some-model'])
     expect(model.AI_FAST_MODELS).toEqual(['some-model'])
+    expect(model.QUICK_LOG_MODELS).toEqual(['some-model'])
     // Vision always goes to Google, whatever the text provider is.
     expect(model.GEMINI_VISION_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH])
   })

@@ -14,6 +14,7 @@ import {
   AttemptTimeoutError,
   cancellationError,
   failoverReason,
+  LAST_RESORT_MODEL,
   logFallback,
   nextAttemptTimeout,
   withModelFallback,
@@ -55,7 +56,8 @@ function assertOneSystemMessage(messages: CreateParams["messages"]): void {
  * current one is out of quota, unavailable, or does not answer in time; the
  * SDK's own retries are switched off for these calls, because retrying the
  * same model only delays the move. The request — messages, `response_format`,
- * tools — is sent unchanged to whichever model answers; `completion.model`
+ * tools — is sent unchanged to whichever model answers (the last resort is also
+ * told to think as little as it can); `completion.model`
  * says which one that was.
  *
  * A single model (another provider, or a model asked for explicitly) is called
@@ -77,10 +79,13 @@ export async function createChatCompletion(
   return withModelFallback(
     models,
     (model, attempt) =>
-      client.chat.completions.create(withoutUnsupportedSampling(model, { ...params, model }), {
-        signal: attempt.signal,
-        maxRetries: 0,
-      }),
+      client.chat.completions.create(
+        {
+          ...withoutUnsupportedSampling(model, { ...params, model }),
+          ...(model === LAST_RESORT_MODEL ? { reasoning_effort: "minimal" as const } : {}),
+        },
+        { signal: attempt.signal, maxRetries: 0 }
+      ),
     options
   )
 }

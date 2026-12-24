@@ -2,7 +2,7 @@
 
 Baseline of the home Quick Log path ("I ate two eggs and a bowl of rice, then ran three miles.") on November 19, 2026, against the code on `main` at `8c73ea1` (the parser was moved into `web/lib/ai/quick-log-parser.ts` without changing its prompt, model order or normalization). It answers three questions: did FitCore understand the entry, did it save the result correctly, and how long did the user wait. The [nutrition fallback comparison](#nutrition-fallback-baseline-vs-candidate) tests the change this baseline recommends, and the [non-log input](#non-log-input-old-parser-vs-revised) section at the end tests the runner-up.
 
-> **Current behavior:** Quick Log now runs entirely on Gemini and never calls Modal. The Qwen and Modal results below are historical; they describe the versions measured in November 2026.
+> **Current behavior:** Quick Log now runs on Gemini and never calls Modal. Only when no Gemini model can answer, it asks `gemma-4-26b-a4b-it` on the same Google API, which this evaluation does not cover. The Qwen and Modal results below are historical; they describe the versions measured in November 2026.
 
 Every number below says where it came from: **live** (real Gemini and Modal calls), **replay** (recorded live responses fed back through the same parser and failover code), or **stub** (deterministic test doubles).
 

@@ -15,6 +15,7 @@ import { Database, Json } from '@/lib/database.types';
 import { getTodayDate } from '@/lib/utils/date';
 import { resolveLogWhen, type LogWhen } from '@/lib/utils/log-when';
 import { authedUserId } from '@/lib/auth/require-user';
+import { QUICK_LOG_MODELS } from '@/lib/ai/model';
 import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import { ActionError } from '@/lib/errors';
 import { QUICK_LOG_MAX_CHARS } from '@/lib/validation/schemas';
@@ -150,7 +151,7 @@ export async function quickLog(
   let segments: ParsedSegment[];
   let nothingToLog = false;
   try {
-    const split = await splitQuickLog(trimmed);
+    const split = await splitQuickLog(trimmed, { models: QUICK_LOG_MODELS });
     timing.mark('split');
     timing.set('model', split.model);
     nothingToLog = split.nothingToLog;

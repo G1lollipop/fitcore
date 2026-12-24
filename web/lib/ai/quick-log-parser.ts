@@ -13,23 +13,25 @@
  * validates those estimates, and every workout's numbers → `toQuickLogItems`
  * normalizes the segments into the rows and results the action commits.
  *
- * Gemini is the only model Quick Log calls. The FitCore nutrition models in
+ * Only when no Gemini model can answer, `quickLog` has Gemma 4 asked the same
+ * (`QUICK_LOG_MODELS`). The FitCore nutrition models in
  * `nutrition/` (Modal) are not part of this path, whatever the environment says.
  */
 
 import { randomUUID } from 'crypto'
 import { createChatCompletion, type ChatClient } from '@/lib/ai/chat-completion'
-import { AI_FAST_MODELS, failoverReason } from '@/lib/ai/model'
+import { AI_FAST_MODELS, failoverReason, LAST_RESORT_MODEL } from '@/lib/ai/model'
+import { parseModelJson } from '@/lib/ai/model-json'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import { aiWorkoutSchema } from '@/lib/validation/schemas'
 import { z } from 'zod'
 
 /**
- * Where a saved food's calories and macros came from. New entries are always
- * `gemini`; the others appear on results saved while Quick Log called the
- * FitCore nutrition models.
+ * Where a saved food's calories and macros came from. New entries are `gemini`, or
+ * `gemma-4` when only the last resort answered; the others appear on results saved
+ * while Quick Log called the FitCore nutrition models.
  */
-export type NutritionSource = 'qwen' | 'gemma-v2' | 'gemini'
+export type NutritionSource = 'qwen' | 'gemma-v2' | 'gemini' | 'gemma-4'
 
 export type QuickLogFoodResult = {
   kind: 'food'
@@ -115,6 +117,8 @@ export const QUICK_LOG_TIMEOUTS = { attemptTimeoutMs: 8_000, totalTimeoutMs: 25_
 export interface QuickLogParserOptions {
   /** Chat client for the split step; defaults to the app's Gemini client. Lets the eval record or replay replies. */
   chatClient?: ChatClient
+  /** Models in order; Quick Log itself passes `QUICK_LOG_MODELS`. */
+  models?: readonly string[]
 }
 
 export interface NutritionEstimate {
@@ -169,7 +173,7 @@ export async function splitQuickLog(
   options: QuickLogParserOptions = {}
 ): Promise<QuickLogSplit> {
   const response = await createChatCompletion(
-    AI_FAST_MODELS,
+    options.models ?? AI_FAST_MODELS,
     {
       messages: [
         { role: 'system', content: QUICK_LOG_SYSTEM_PROMPT },
@@ -186,7 +190,7 @@ export async function splitQuickLog(
 
   let parsed: unknown
   try {
-    parsed = JSON.parse(content)
+    parsed = parseModelJson(content)
   } catch {
     return { segments: [], model, nothingToLog: false }
   }
@@ -206,7 +210,11 @@ export async function splitQuickLog(
   }
 
   return {
-    segments: (items ?? []).filter((it) => it && (it.kind === 'food' || it.kind === 'workout')),
+    segments: (items ?? [])
+      .filter((it) => it && (it.kind === 'food' || it.kind === 'workout'))
+      .map((it) =>
+        model === LAST_RESORT_MODEL && it.kind === 'food' ? { ...it, nutrition_source: 'gemma-4' } : it
+      ),
     model,
     nothingToLog: items !== null && items.length === 0,
   }
@@ -236,7 +244,8 @@ export function addNutrition(segments: ParsedSegment[]): ParsedSegment[] {
     if (!segment.food_name?.trim()) throw new Error('Food segment is missing its description')
     const estimate = usableGeminiEstimate(segment)
     if (!estimate) throw new Error('Gemini gave no usable nutrition estimate for a food segment')
-    return { ...segment, ...estimate, nutrition_source: 'gemini' }
+    const source = segment.nutrition_source === 'gemma-4' ? 'gemma-4' : 'gemini'
+    return { ...segment, ...estimate, nutrition_source: source }
   })
 }
 

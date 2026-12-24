@@ -4,7 +4,13 @@ import { randomUUID } from 'crypto';
 import { generateVisionJson } from '@/lib/ai/gemini-client';
 import { authedUserId } from '@/lib/auth/require-user';
 import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
-import { failoverReason } from '@/lib/ai/model';
+import {
+  failoverReason,
+  GEMINI_VISION_MODELS,
+  LAST_RESORT_MODEL,
+  MEAL_PHOTO_MODELS,
+} from '@/lib/ai/model';
+import { parseModelJson } from '@/lib/ai/model-json';
 import { ActionError } from '@/lib/errors';
 import { readMealParts, type MealPart } from '@/lib/metrics/meal-parts';
 import { cutText } from '@/lib/utils/cut-text';
@@ -72,6 +78,9 @@ const correctionPrompt = (correction: string, about: string, first: string) =>
     about ? `About the food you called ${JSON.stringify(about)}, the user says` : 'The user says'
   } what it really is: ${JSON.stringify(correction)}. Believe this about which food it is, how it was made and how much there is, even if the photo looks different. Correct the name, the totals and every part it changes. Keep the other foods with the numbers they had.`;
 
+/** Below what the app saves unseen, so a photo read by the last resort is always checked. */
+const LAST_RESORT_CONFIDENCE = 0.5;
+
 const MAX_CAPTION_LENGTH = 500;
 const MAX_CORRECTION_LENGTH = 300;
 const MAX_FIRST_ANSWER_LENGTH = 4000;
@@ -125,14 +134,17 @@ export async function parseFoodFromPhoto(
   const base64 = Buffer.from(arrayBuffer).toString('base64');
 
   let raw: string;
+  let model: string;
   try {
-    const result = await generateVisionJson([
-      PROMPT,
-      ...(caption ? [captionPrompt(caption)] : []),
-      ...(correction ? [correctionPrompt(correction, about, first)] : []),
-      { inlineData: { data: base64, mimeType } },
-    ]);
-    raw = result.text;
+    ({ text: raw, model } = await generateVisionJson(
+      [
+        PROMPT,
+        ...(caption ? [captionPrompt(caption)] : []),
+        ...(correction ? [correctionPrompt(correction, about, first)] : []),
+        { inlineData: { data: base64, mimeType } },
+      ],
+      correction ? GEMINI_VISION_MODELS : MEAL_PHOTO_MODELS
+    ));
   } catch (error) {
     console.error('[parseFoodFromPhoto] Gemini call failed:', error);
     // The SDK's own text is only for the log above. Out of quota, unavailable or
@@ -151,7 +163,7 @@ export async function parseFoodFromPhoto(
 
   let parsed: Record<string, unknown> | null = null;
   try {
-    const reply: unknown = JSON.parse(raw);
+    const reply: unknown = parseModelJson(raw);
     if (typeof reply === 'object' && !Array.isArray(reply)) {
       parsed = reply as Record<string, unknown> | null;
     }
@@ -185,7 +197,7 @@ export async function parseFoodFromPhoto(
     food_name: foodName,
     ...values,
     logged_at: new Date().toISOString(),
-    confidence,
+    confidence: model === LAST_RESORT_MODEL ? Math.min(confidence, LAST_RESORT_CONFIDENCE) : confidence,
     notes: notes || undefined,
     parts: readMealParts(parsed.parts, foodName, values),
     fromLabel: parsed.from_label === true,
