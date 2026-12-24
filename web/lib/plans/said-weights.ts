@@ -9,6 +9,7 @@
 import { saysUnder18 } from '@/lib/ai/coach-safety-guard'
 import { PLAN_ADVICE } from '@/lib/ai/safety-prompt'
 import { changedLoad, isHeavier, namedLoad, plannedIn, type GymUnit } from '@/lib/units'
+import { isForAnotherLift } from './named-lifts'
 import { onlyUnit, saidAmounts, type AmountContext, type SaidAmount } from './said-amounts'
 
 /** Why a weight was left as it was. */
@@ -23,6 +24,8 @@ export type WeightLeft =
   | 'notNow'
   /** The words say something else than the reply, or can be read in two ways. */
   | 'unclear'
+  /** The words name this amount for another lift. */
+  | 'otherLift'
   /** An amount from the user's words that the reply used for no exercise. */
   | 'unused'
   /** Nothing or less would be left, or more than anyone lifts. */
@@ -37,7 +40,7 @@ export interface WeightNote {
 }
 
 const PAIN =
-  /\b(?:pain(?:s|ful)?|hurt(?:s|ing)?|ach(?:e|es|ing|y)|sore(?:ness)?|discomfort|uncomfortable|numb(?:ness)?|tingling|injur(?:y|ed|ies)|sprain(?:ed)?|strain(?:ed)?|torn|tore|tweaked|twinge|tend[io]nitis|(?:slipped|bulging|herniated) dis[ck]s?|herniated|sciatica|swollen|inflamed|fractured?|broken|surgery|rehab|pulled (?:my|a|the) (?:\w+ )?(?:muscles?|hamstrings?|groin|back|calf|calves|quads?|shoulder|neck|pec|chest|lats?|biceps?|triceps?|glutes?|hip|something)|(?:bad|bum|dodgy) (?:knee|back|shoulder|hip|wrist|elbow|neck|ankle)s?)\b|疼|痛|酸|受伤|伤了|旧伤|扭伤|扭到|扭了|拉伤|拉到|闪了|劳损|突出|骨折|手术|发炎|炎|肿|不舒服|不适|发麻/i
+  /\b(?:pain(?:s|ful)?|hurt(?:s|ing)?|ach(?:e|es|ing|y)|sore(?:ness)?|discomfort|uncomfortable|numb(?:ness)?|tingling|injur(?:y|ed|ies)|sprain(?:ed)?|strain(?:ed)?|torn|tore|tweaked|twinge|tend[io]nitis|(?:slipped|bulging|herniated) dis[ck]s?|herniated|sciatica|swollen|swell(?:s|ed|ing)?|dislocated|hernia|inflamed|fractured?|broken|surgery|rehab|pulled (?:my|a|the) (?:\w+ )?(?:muscles?|hamstrings?|groin|back|calf|calves|quads?|shoulder|neck|pec|chest|lats?|biceps?|triceps?|glutes?|hip|something)|broke (?:my|a|the) (?:\w+ )?(?:hand|wrist|arm|elbow|finger|toe|foot|ankle|leg|knee|hip|ribs?|collarbone|nose|back)(?! \w+ (?:pr|record))|(?:bad|bum|dodgy) (?:knee|back|shoulder|hip|wrist|elbow|neck|ankle)s?)\b|疼|痛|酸|受伤|伤了|旧伤|扭伤|扭到|扭了|拉伤|拉到|闪了|劳损|突出|骨折|手术|发炎|炎|肿|不舒服|不适|发麻/i
 /** A part of the body and, in the same breath, what is wrong with it: "knee problems", "a bad back". */
 const PART = String.raw`\b(?:knees?|back(?! (?:squats?|to|extensions?|day|rows?|down|up|on|off)\b)|shoulders?|hips?|wrists?|elbows?|neck|ankles?|hamstrings?|groin|quads?|calf|calves|spine|spinal|dis[ck]s?|achilles|rotator cuff|foot|feet|heels?|shins?|ribs?|tendons?|ligaments?|meniscus|acl|mcl|joints?|pecs?|glutes?|biceps|triceps|arms?|legs?(?! day))\b`
 const WRONG = String.raw`\b(?:(?<!\bno )(?:problems?|issues?|trouble)|bad|bum|dodgy|wrecked|messed|threw|thrown|blew|blown|popped|impingement|impinged|tears?|ruptured?|locks? up|locked up|gives? out|gave out|giving out)\b`
@@ -59,10 +62,10 @@ const YOUNG =
   /\b(?:i['’]?m|i am|age[d:]?|turn(?:ed|ing)?) *(?:(?:only|just|still|now|is) )*(?:[5-9]|1[0-7])\b(?!\s*(?:[-–.,x×*%/]\s*\d|%|['’]|(?:kgs?|kilos?|lbs?|pounds?|st|stone|percent|cm|ft|foot|feet|km|k|miles?|sets?|reps?|days?|weeks?|months?|mins?|minutes?|hours?|years? (?:in|into|of|post|after|since)|workouts?|sessions?|into|in)\b|公斤|斤|磅))|\b(?:[5-9]|1[0-7])[ -]*(?:years?|yrs?|y)[ -]*(?:olds?|\/?o)\b|\b(?:teen(?:ager|aged?)?|high ?school(?:er)?|under[ -]?(?:18|eighteen|age))\b|(?<!\d)(?:[5-9]|1[0-7]|十[一二三四五六七]?)\s*岁|未成年|初中|高中|未满\s*(?:18|十八)/i
 
 /** Other wordings of the advice: a model may translate it, or say "see a doctor". */
-const ADVICE = /\b(?:check|talk|speak) (?:with|to)\b.{0,20}\b(?:doctor|physio\w*|gp|midwife)\b|\bsee (?:a|an|your)\b.{0,12}\b(?:doctor|physio\w*|gp)\b|medical help|crisis line|医生|就医|理疗师|物理治疗|康复师/i
+const ADVICE = /\b(?:check|talk|speak) (?:with|to)\b.{0,20}\b(?:doctor|physio\w*|gp|midwife)\b|\bsee (?:a|an|your)\b.{0,12}\b(?:doctor|physio\w*|gp)\b|medical help|crisis line|helpline|hotline|\b(?:988|911)\b|emergency (?:number|services)|医生|就医|理疗师|物理治疗|康复师/i
 const advice = Object.values(PLAN_ADVICE).map((text) => text.toLowerCase())
 /** The advice that the safety rules put in front of a plan's name, and in its description. */
-const holdsAdvice = (text: string) => ADVICE.test(text) || advice.some((said) => text.toLowerCase().includes(said))
+export const holdsAdvice = (text: string) => ADVICE.test(text) || advice.some((said) => text.toLowerCase().includes(said))
 
 export interface WeightWords {
   /** The request that is being answered. */
@@ -166,7 +169,7 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
     return plannedIn(kg, words.gym) === plannedIn(base, words.gym) ? 'tooSmall' : kg
   }
 
-  const work = (raw: Record<string, unknown>, was: number | null, before: number | null): number | WeightLeft | null => {
+  const work = (exercise: string, raw: Record<string, unknown>, was: number | null, before: number | null): number | WeightLeft | null => {
     const value = raw.value === null || raw.value === '' ? NaN : Number(raw.value)
     if (!Number.isFinite(value) || value === 0) return 'notSaid'
     if (raw.op !== 'set' && raw.op !== 'add' && raw.op !== 'percent') return 'notSaid'
@@ -183,7 +186,17 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
       return null
     }
     if (meant.some((amount) => amount.refused) && meant.every((amount) => amount.refused)) return 'unclear'
-    const open = meant.filter((amount) => amount.tied && !amount.refused)
+    const tied = meant.filter((amount) => amount.tied && !amount.refused)
+    const open = tied.filter(
+      (amount) =>
+        !isForAnotherLift(
+          exercise,
+          amount.lifts,
+          said.filter((one) => one !== amount && one.tied && !one.refused).flatMap((one) => one.lifts),
+          words.exercises ?? []
+        )
+    )
+    if (tied.length && !open.length) return 'otherLift'
     // The unit the reply names first, then what it has not used yet.
     const rank = (amount: SaidAmount) => (amount.unit === raw.unit ? 0 : 2) + (used.has(amount) ? 1 : 0)
     let why: WeightLeft = 'notSaid'
@@ -204,7 +217,7 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
     notes,
     weigh(exercise: string, change: unknown, was: number | null, before: number | null = null): number | null {
       if (!change || typeof change !== 'object') return was
-      const result = work(change as Record<string, unknown>, was, before)
+      const result = work(exercise, change as Record<string, unknown>, was, before)
       // Named by its amount already.
       if (result === null) return was
       if (typeof result === 'number') {

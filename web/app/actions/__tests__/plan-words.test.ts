@@ -414,6 +414,63 @@ describe('what was not done, and requests that ask for no plan', () => {
   })
 })
 
+describe('the review of d7bc957', () => {
+  const both = async (text: string, content?: unknown) => {
+    if (content) answer(content)
+    const change = await previewWorkoutPlan({ instruction: text, current: { planId: 'plan-1', days: BASE } })
+    if (content) answer(content)
+    return [change, await generateWorkoutPlan({ goalText: text })]
+  }
+
+  it.each([
+    'Should I keep lifting if I feel like hurting myself?', "I'm suicidal", 'I want to kill myself', 'I want to end my life', 'log: hurting myself again',
+  ])('shows the crisis line itself, before any model: %s', async (text) => {
+    for (const res of await both(text)) {
+      expect(res).toMatchObject({ success: true, noPlan: { kind: 'emergency', advice: expect.stringMatching(/988.*findahelpline\.com/) } })
+    }
+    expect(h.ask).not.toHaveBeenCalled()
+    expect(h.plans).toHaveLength(1)
+  })
+
+  it.each(['question', 'log'])('keeps the advice in the name of a %s reply', async (kind) => {
+    const name = 'Call a crisis line now (US: 988, others: findahelpline.com)'
+    for (const res of await both('nothing matters any more, why train?', { kind, name, days: [] })) {
+      expect(res).toEqual({ success: true, noPlan: { kind, advice: name } })
+    }
+    for (const res of await both('how much protein?', { kind, name: NAME, description: 'Four days', days: [] })) {
+      expect(res).toEqual({ success: true, noPlan: { kind } })
+    }
+  })
+
+  it('keeps weights down when the advice is only in the description of the reply', async () => {
+    const { days, notes } = await adjusted('add 5 kg to bench', reply((d) => {
+      d[MON]!.exercises[0]!.weight_change = { op: 'add', value: 5, unit: 'kg' }
+    }, BASE, { description: 'Check with a physio first' }))
+    expect(find(days, 'Bench Press')!.weight).toBe(70)
+    expect(notes!.weights).toEqual([{ exercise: 'Bench Press', why: 'careful' }])
+  })
+
+  it('a swapped id puts no weight on another lift', async () => {
+    const { days, notes } = await adjusted('add 5 kg to bench', reply((d) => {
+      const [bench, press] = d[MON]!.exercises as [ReplyExercise, ReplyExercise]
+      ;[bench.id, press.id] = [press.id, bench.id]
+      press.weight_change = { op: 'add', value: 5, unit: 'kg' }
+    }))
+    expect(find(days, 'Overhead Press')!.weight).toBe(40)
+    expect(notes!.weights).toContainEqual({ exercise: 'Overhead Press', why: 'otherLift' })
+  })
+
+  it('swapped weights are not stored with a new plan', async () => {
+    const { days, notes } = await generate('3 days, bench 80 kg and squat 100 kg', reply((d) => {
+      d[MON]!.exercises[0]!.weight_change = { op: 'set', value: 100, unit: 'kg' }
+      d[THU]!.exercises[0]!.weight_change = { op: 'set', value: 80, unit: 'kg' }
+    }))
+    expect(all(days).every((e) => !e.weight)).toBe(true)
+    expect(notes!.taken).toEqual([])
+    expect(notes!.weights).toContainEqual({ exercise: 'Bench Press', why: 'otherLift' })
+  })
+})
+
 describe('going back', () => {
   it('A7: "actually put the old one back" brings the exercise back with its weight', async () => {
     const first = await adjusted('replace dumbbell curl with hammer curl', reply((d) => {

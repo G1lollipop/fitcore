@@ -7,6 +7,7 @@
  */
 
 import type { GymUnit } from '@/lib/units'
+import { liftsBeside, type NamedLift } from './named-lifts'
 import { statedNow } from './stated-weights'
 
 type Unit = GymUnit | 'percent' | null
@@ -59,7 +60,7 @@ const MORE = String.raw`^[\s-]*(?:(?:more|extra|additional)\s+)?`
 const UNIT_AFTER = UNITS.map(([unit, words]) => [unit, new RegExp(MORE + `(?:${words})`)] as const)
 
 /** Where one thing that is said ends. */
-const CLAUSE = String.raw`[.;,!?\n](?!\d)|\b(?:and|but|then|so)\b`
+const CLAUSE = String.raw`[.;,!?\n](?!\d)|\b(?:and|but|(?<!\bback )then|so)\b`
 const CLAUSE_END = new RegExp(CLAUSE)
 
 /** What a number counts when it is no weight. */
@@ -71,13 +72,15 @@ const ABOUT_COUNT = /(?<!\d\s?|\d-)\b(?:reps?|repetitions|sets)\b/
 const WEIGHT_MARK = /(?:\b(?:at|with)|@)\s*$/
 const TIMES_AFTER = /^\s*[x×*]\s*\d/
 const TIMES_BEFORE = /\d\s*[x×*]\s*$/
+/** "3x40": few sets, so any number after them is reps or seconds. */
+const SETS_BEFORE = /(?<![\d.x×*]\s*)\d\s*[x×*]\s*$/
 const RANGE = /^\s*(?:-|–|—|~|to|or)\s*$/
 
 /** Only English is read. An amount among other words is left alone, not guessed. */
 const ANOTHER_LANGUAGE = /(?!\p{Script=Latin})\p{L}/u
 /** A weight that is no training weight: the body's, the heaviest at hand, or a record. */
 const BODY =
-  /\b(?:i weigh|weigh(?:ing|s)?|body ?weight|body ?fat|my (?:current )?weight(?! (?:on|for)\b)|weight is|los(?:e|ing)|gain(?:ing)?|muscle|fat)\b|\bweight:|\b(?:i['’]?m|i am) (?:(?:about|around|only|just|now|currently|roughly|a) )*\d/
+  /\b(?:i weigh|weigh(?:ing|s)?|body ?weight|bw|body ?fat|my (?:current )?weight(?! (?:on|for)\b)|weight is|los(?:e|ing)|gain(?:ing)?|muscle|fat)\b|\bweight:|\b(?:i['’]?m|i am) (?:(?:about|around|only|just|now|currently|roughly|a) )*\d/
 const BODY_AFTER = /^\s*(?:guy|man|woman|girl|boy|male|female|person|beginner|lifter|body)\b/
 const AT_HAND =
   /\b(?:have(?! me| to)|has|got|owns?)\b.*(?:dumbbell|kettlebell|plate|weights\b)|\b(?:dumbbells|kettlebells|plates|weights) (?:only )?(?:up to|max|maximum|at most|go(?:es)? (?:up )?to)\b/
@@ -85,7 +88,10 @@ const RECORD = /\b(?:1 ?rm|max(?! out)|prs?|pb|personal best)\b/
 /** What the user can or wants to lift one day. In a new plan nothing says that it is for now. */
 const ONE_DAY = /\b(?:can|could|able to|want to|like to|goal|target|reach|hit|one day)\b/
 
-const LIFTS = String.raw`\b(?:bench(?:es|ing)?|squats?|squatting|dead ?lift(?:s|ing)?|dedlifts?|rdls?|ohp|press(?:es|ing)?|(?<!in a )rows?|curls?|pull[ -]?downs?|push[ -]?downs?|pull[ -]?ups?|chin[ -]?ups?|push[ -]?ups?|dips?|lunges?|fly|flys|flies|flyes|raises|extensions?|crunch(?:es)?|shrugs?|thrusts?|snatch(?:es)?|cleans?|jerks?|kickbacks?|good ?mornings?|step[ -]?ups?|swings?|carry|carries|planks?|skull ?crushers?|face ?pulls?|pull ?overs?)\b`
+/** "Calf raise" is a name, not "raise it". */
+const BEFORE_RAISE = String.raw`(?<=\b(?:calf|calves|lateral|side|front|rear|delt|leg|knee|heel|toe|hip|arm)[ -])`
+const NAME_RAISE = `${BEFORE_RAISE}raise`
+const LIFTS = String.raw`\b(?:bench(?:es|ing)?|squats?|squatting|dead ?lift(?:s|ing)?|dedlifts?|rdls?|ohp|press(?:es|ing)?|(?<!in a )rows?|curls?|pull[ -]?downs?|push[ -]?downs?|pull[ -]?ups?|chin[ -]?ups?|push[ -]?ups?|dips?|lunges?|fly|flys|flies|flyes|raises|${NAME_RAISE}|extensions?|crunch(?:es)?|shrugs?|thrusts?|snatch(?:es)?|cleans?|jerks?|kickbacks?|good ?mornings?|step[ -]?ups?|swings?|carry|carries|planks?|skull ?crushers?|face ?pulls?|pull ?overs?)\b`
 const ALL_LIFTS = String.raw`\b(?:everything|(?:all|each|every)(?: (?:the|my|other))? (?:lifts?|exercises?|weights?|sets?))\b`
 /** Enough only where a plan is there to be changed. */
 const IN_A_PLAN = String.raw`\b(?:all|each|every|the weights?|(?<!my |body )weights|working weight|(?<!my |body ?)weight(?= (?:to|by|up|down)\b)|legs?|chest|shoulders?|arms?|triceps?|biceps?|calf|calves)\b`
@@ -106,7 +112,9 @@ const ABOUT = String.raw`(?:\s|\b(?:about|around|only|just|exactly|roughly|like|
 const TO = new RegExp(String.raw`(?:\b(?:to|at|is|be|make (?:it|that))|[@=])` + ABOUT)
 const WITH = new RegExp(String.raw`\b(?:with|use|using)` + ABOUT)
 const BY = new RegExp(String.raw`\bby` + ABOUT)
-const UP_VERB = /\b(?:increas(?:e|ed|ing)|rais(?:e|ed|ing)|bump(?:ed|ing)?)\b|(?<!\b(?:push|pull|step|chin|sit|warm)[ -]?)\bup\b/
+const UP_VERB = new RegExp(
+  String.raw`\b(?:increas(?:e|ed|ing)|${BEFORE_RAISE.replace('<=', '<!')}rais(?:e|ed|ing)|bump(?:ed|ing)?)\b|(?<!\b(?:push|pull|step|chin|sit|warm)[ -]?)\bup\b`
+)
 const UP_RIGHT_BEFORE = new RegExp(String.raw`(?:\b(?:add|adding|added|another|extra|additional|more|plus|put|heavier(?: by)?|higher(?: by)?)|\+)` + ABOUT)
 const UP_AFTER = /^\s*(?:more|heavier|extra|additional|higher|up)\b/
 const DOWN_VERB =
@@ -146,6 +154,8 @@ export interface SaidAmount {
   corrects: SaidAmount | null
   /** The other end of "60-65 kg", when this is the second one. */
   rangeFrom: SaidAmount | null
+  /** The lifts it was named for; none when the words name no lift, or all of them. */
+  lifts: NamedLift[]
 }
 
 export interface AmountContext {
@@ -179,7 +189,7 @@ export function saidAmounts(text: string, { changes, exercises = [], earlier = [
   const TIED_AFTER = new RegExp(`^(?:${GAP_AFTER})*(?:${targets})`)
   const prior = changes ? lastAmount(earlier, exercises) : null
 
-  type Found = SaidAmount & { from: number; end: number; other: boolean; beside: boolean }
+  type Found = SaidAmount & { from: number; end: number; other: boolean; beside: boolean; sameAsLast: boolean }
   const found: Found[] = []
   // A comma is a decimal sign only right before a unit: "3, 5" can be two numbers.
   for (const match of said.matchAll(/\d+(?:\.\d+|,\d{1,2}(?=\s*(?:kg|kilo|lb)))?/g)) {
@@ -201,7 +211,8 @@ export function saidAmounts(text: string, { changes, exercises = [], earlier = [
         COUNTED_BEFORE.test(before) ||
         (ABOUT_COUNT.test(clause) && !WEIGHT_MARK.test(before)) ||
         (TIMES_AFTER.test(rest) && value <= 20) ||
-        (TIMES_BEFORE.test(said.slice(0, from)) && value <= 30))
+        (TIMES_BEFORE.test(said.slice(0, from)) && value <= 30) ||
+        SETS_BEFORE.test(said.slice(0, from)))
     const notToTrain =
       ANOTHER_LANGUAGE.test(clause) ||
       BODY.test(clause) || BODY_AFTER.test(after) || RECORD.test(clause) || AT_HAND.test(clause) ||
@@ -267,6 +278,7 @@ export function saidAmounts(text: string, { changes, exercises = [], earlier = [
 
     found.push({
       value, unit, kind, up: direction, tied, corrects, from, end, notNow: false,
+      lifts: [], sameAsLast: range || instead || TIED_BEFORE.test(before),
       // Worth a word when nothing comes of it. "I'm 80 kg" is not.
       beside:
         !counted && unit !== 'percent' && (TIED_BEFORE.test(before) || !(BODY.test(clause) || BODY_AFTER.test(after))) &&
@@ -276,6 +288,10 @@ export function saidAmounts(text: string, { changes, exercises = [], earlier = [
       other: counted || notToTrain || (range && last!.other && unit === null),
     })
   }
+  const weights = found.filter((amount) => !amount.other)
+  const patterns = { lifts: LIFTS, targets: [LIFTS, namesPattern(exercises)].filter(Boolean).join('|'), before: GAP, after: GAP_AFTER }
+  const lifts = liftsBeside(said, patterns, weights)
+  weights.forEach((amount, i) => (amount.lifts = amount.corrects?.lifts ?? lifts[i]!))
   if (!changes) {
     const beside = found.filter((amount) => amount.beside)
     const stated = statedNow(said, targets, CLAUSE, beside.map(({ from }) => from))

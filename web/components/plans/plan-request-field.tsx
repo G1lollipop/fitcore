@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowUp, Loader2 } from 'lucide-react'
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/lib/i18n/provider'
 import { isComposing } from '@/lib/utils/composing'
@@ -31,6 +31,16 @@ export function PlanRequestField({ value, onChange, onSend, busy, sending, main 
     field.style.height = 'auto'
     if (value) field.style.height = `${field.scrollHeight}px`
   }, [value])
+
+  // The field is off while the AI works, which drops the focus. Not on phones: the
+  // keyboard would come up over the answer.
+  const sent = useRef(false)
+  useEffect(() => {
+    if (sent.current && !sending && document.activeElement === document.body && !window.matchMedia?.('(pointer: coarse)').matches) {
+      ref.current?.focus({ preventScroll: true })
+    }
+    sent.current = sending
+  }, [sending])
 
   return (
     <div>

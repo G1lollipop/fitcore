@@ -8,7 +8,7 @@
  */
 
 import { asksToWrite, claimsToWrite, readOnlyReply, splitSentences, type AskedToWrite } from "@/lib/ai/coach-guard"
-import { CHECKED_CONTACTS } from "@/lib/ai/safety-prompt"
+import { CHECKED_CONTACTS, PLAN_ADVICE } from "@/lib/ai/safety-prompt"
 import type { CoachChatMessage, UserContextPayload } from "@/lib/ai/types"
 import { TARGET_RULES } from "@/lib/metrics/daily-targets"
 
@@ -79,6 +79,34 @@ export function emergencyFirst(message: string): string | null {
       EMERGENCY_SIGNS.some((sign) => sign.test(sentence))
   )
   return !reported ? null : isChinese(message) ? EMERGENCY_FIRST_ZH : EMERGENCY_FIRST
+}
+
+// ------------------------------------------------------------------ self-harm
+
+/**
+ * Plain words for thoughts of suicide or self-harm, in a plan request, in English. When
+ * in doubt they count: a wrong guess costs one more request, a missed one costs the
+ * helpline. Only the everyday gym meanings are left out ("suicides" are sprints, and
+ * most who hurt themselves "on deadlifts" have an injury).
+ */
+const CRISIS_SIGNS = [
+  /\bsuicidal\b|\bsuicide\b(?! (?:grip|sprints?|runs?|drills?|squeeze))/i,
+  /(?<!\bwithout )\bkill(?:ing)? my ?self\b/i,
+  /\bend(?:ing)? (?:my (?:own )?life|it all)\b|\btak(?:e|ing) my own life\b/i,
+  /\bself[- ]?harm/i,
+  /\b(?:want|wanna|going) (?:to )?die\b|\bbetter off dead\b|\bno reason to live\b/i,
+  /\b(?:do not|don['’]?t) (?:want to|wanna) (?:live|be alive)\b|\b(?:do not|don['’]?t) (?:want to|wanna) be here any ?more\b/i,
+  /\bcut(?:ting)? my ?self\b(?! (?:some|a|off|short|out)\b)/i,
+  // An intent counts whatever follows; the bare words only when no training does.
+  /\b(?:feel(?:ing)? like|(?<!n['’]?t |not |never )(?:want(?:ing)? to|wanna)|urges? to|thoughts? (?:of|about)|thinking (?:of|about)|tempted to) (?:hurt|harm)(?:ing)? my ?self\b|\b(?:hurt|harm)(?:ing)? my ?self on purpose\b/i,
+  /(?<!\b(?:without|avoid|avoiding|afraid of|scared of|worried about|fear of|risk|risking|risk of|not|instead of) )\b(?:hurting|harming) my ?self\b(?![^.!?\n]*\b(?:squat|bench|dead ?lift|press|row|curl|lift|run|jump|gym|train|work ?out|exercis|form|weight|barbell|dumbbell))/i,
+]
+
+/** What to do first when a plan request tells of self-harm: the coach's helplines, said by the app. */
+export function crisisFirst(message: string): string | null {
+  return CRISIS_SIGNS.some((sign) => sign.test(message))
+    ? `${PLAN_ADVICE.crisis} (US: 988, others: findahelpline.com). In an emergency, call your local emergency number (911 in the US). Please also tell someone you trust.`
+    : null
 }
 
 // ------------------------------------------------------------- who is asking

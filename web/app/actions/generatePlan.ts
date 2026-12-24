@@ -4,7 +4,7 @@ import { randomUUID } from 'crypto';
 import { z } from 'zod';
 import { createChatCompletion } from '@/lib/ai/chat-completion';
 import { AI_CHAT_MODEL, AI_CHAT_MODELS } from '@/lib/ai/model';
-import { emergencyFirst } from '@/lib/ai/coach-safety-guard';
+import { crisisFirst, emergencyFirst } from '@/lib/ai/coach-safety-guard';
 import { PLAN_SAFETY_RULES } from '@/lib/ai/safety-prompt';
 import { authedUserId } from '@/lib/auth/require-user';
 import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
@@ -23,7 +23,7 @@ import {
   todayLine,
   type AdjustContext,
 } from '@/lib/plans/adjust-plan';
-import { createWeigher, type Weigher } from '@/lib/plans/said-weights';
+import { createWeigher, holdsAdvice, type Weigher } from '@/lib/plans/said-weights';
 import { readCurrentPlanId, readOwnPlan, type StoredPlan } from '@/lib/plans/store-plan';
 import {
   normalizePlanStructure,
@@ -113,8 +113,12 @@ const asksForNoPlan = (reply: Reply): reply is { noPlan: NoPlan } => !('days' in
 /** A message that asks for no plan gets none, whatever else the reply holds. */
 function parsePlan(content: string | null | undefined): Reply | null {
   try {
-    const parsed = JSON.parse(content ?? '') as { days?: unknown; kind?: unknown; all?: unknown } | null;
-    if (parsed?.kind === 'question' || parsed?.kind === 'log') return { noPlan: { kind: parsed.kind } };
+    const parsed = JSON.parse(content ?? '') as Record<string, unknown> | null;
+    if (parsed?.kind === 'question' || parsed?.kind === 'log') {
+      // The safety rules put their advice in the name, whatever the message is.
+      const advice = [parsed.name, parsed.description].map(asText).find(holdsAdvice)?.slice(0, 200);
+      return { noPlan: { kind: parsed.kind, ...(advice && { advice }) } };
+    }
     if (parsed?.kind === 'undo') return { noPlan: { kind: 'undo', all: parsed.all === true } };
     return parsed && Array.isArray(parsed.days) && parsed.days.length > 0
       ? (parsed as GeneratedPlan)
@@ -387,7 +391,7 @@ async function previewAdjustment(
     earlier,
     goal: plan.aiPrompt,
     // The stored plan too, so that the advice in it holds whatever the page sends.
-    about: [plan.name, plan.description, stored.plan.name, stored.plan.description, asText(reply.name)],
+    about: [plan.name, plan.description, stored.plan.name, stored.plan.description, asText(reply.name), asText(reply.description)],
     exercises: exerciseNames(plan.days, before, reply.days),
     ...lifter,
   });
@@ -419,8 +423,8 @@ export async function previewWorkoutPlan(input: PreviewPlanInput): Promise<Previ
   if (request.length > PLAN_REQUEST_MAX_LENGTH) return failure(ActionError.PLAN_REQUEST_TOO_LONG);
 
   // Said by the app itself, at once: this does not wait for a model, nor depend on it.
-  const advice = emergencyFirst(request);
-  if (advice) return { success: true, noPlan: { kind: 'emergency', advice: advice.replaceAll('**', '') } };
+  const advice = [emergencyFirst(request)?.replaceAll('**', ''), crisisFirst(request)].filter(Boolean).join(' ');
+  if (advice) return { success: true, noPlan: { kind: 'emergency', advice } };
 
   if (instruction) return previewAdjustment(a, instruction, input);
 

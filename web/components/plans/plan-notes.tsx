@@ -84,6 +84,7 @@ export function NoPlanMessage({
   if (noPlan.kind === 'emergency') return <p className={cn('font-bold', className)}>{noPlan.advice}</p>
   return (
     <div className={className}>
+      {noPlan.advice && <p className="pb-2 font-bold wrap-anywhere">{noPlan.advice}</p>}
       <p className="font-bold">{text.noPlan[noPlan.kind].title}</p>
       <p>{text.noPlan[noPlan.kind].detail}</p>
       {noPlan.kind === 'question' && <AskCoach question={request} onLeave={onLeave} />}

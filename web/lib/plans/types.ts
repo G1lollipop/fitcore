@@ -95,7 +95,8 @@ export function plannedWeights(days: PlanDay[]): PlannedWeight[] {
  * knows the plan from before. In an `emergency` there is only the advice to show.
  */
 export type NoPlan =
-  | { kind: 'question' | 'log' }
+  /** `advice`: for the user's safety, from the AI. It is shown first. */
+  | { kind: 'question' | 'log'; advice?: string }
   /** `all`: everything, not only the last change. */
   | { kind: 'undo'; all: boolean }
   | { kind: 'emergency'; advice: string }

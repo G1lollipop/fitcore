@@ -224,6 +224,7 @@ export const en = {
         `${amounts}: not used as a weight. Only what you lift now counts, such as "I squat 60 kg".`,
       unclear: (names: string) =>
         `${names}: left as it was, because the amount was not clear. Write it like "bench 60 kg" or "squat 10% less".`,
+      otherLift: (names: string) => `${names}: not changed, because you named that weight for another exercise.`,
       unused: (amounts: string) => `${amounts}: not used. Say which exercise it is for.`,
       limit: (names: string) => `${names}: that weight is not possible.`,
       tooSmall: (names: string) => `${names}: too small a change to load.`,

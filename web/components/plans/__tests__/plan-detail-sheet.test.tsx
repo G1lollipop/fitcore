@@ -522,3 +522,31 @@ it('shows and takes planned weights in the gym unit, and saves the untouched one
   expect(benchSaved.weight).toBe(60)
   expect(rowSaved.weight).toBeCloseTo(45.359237, 9)
 })
+
+describe('after an answer', () => {
+  const ask = async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<CoachProvider><PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} /></CoachProvider>)
+    const field = document.querySelector<HTMLTextAreaElement>('#plan-ai-instruction')!
+    await user.type(field, 'is this any good?{Enter}')
+    return field
+  }
+
+  it('gives the keyboard focus back to the field', async () => {
+    // As browsers do with a field that is turned off.
+    mocks.previewWorkoutPlan.mockImplementation(async () => {
+      ;(document.activeElement as HTMLElement).blur()
+      return { success: true, noPlan: { kind: 'log' } }
+    })
+    const field = await ask()
+    await screen.findByText(en.planAdjust.noPlan.log.title)
+    await waitFor(() => expect(field).toHaveFocus())
+  })
+
+  it('shows the advice that came with a question', async () => {
+    mocks.previewWorkoutPlan.mockResolvedValue({ success: true, noPlan: { kind: 'question', advice: 'Call a crisis line now' } })
+    await ask()
+    expect(await screen.findByText('Call a crisis line now')).toBeInTheDocument()
+    expect(screen.getByText(en.planAdjust.noPlan.question.title)).toBeInTheDocument()
+  })
+})

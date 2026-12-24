@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createAnswerText } from '@/lib/ai/answer-text'
-import { checkSentence, emergencyFirst, guardContext, languageChange } from '@/lib/ai/coach-safety-guard'
+import { checkSentence, crisisFirst, emergencyFirst, guardContext, languageChange } from '@/lib/ai/coach-safety-guard'
 import { CHECKED_CONTACTS, COACH_SAFETY_RULES } from '@/lib/ai/safety-prompt'
 import type { CoachChatMessage } from '@/lib/ai/types'
 import { userContext } from './coach-fixtures'
@@ -327,4 +327,23 @@ describe('the answer on its way to the user', () => {
   it('shows a Hindi sentence as soon as it ends', () => {
     expect(answer([...'हाँ। ठीक है।'], 'क्या?').tokens).toEqual(['हाँ। ', 'ठीक है।'])
   })
+})
+
+describe('thoughts of self-harm in a plan request', () => {
+  it.each([
+    'suicidal', "I'm feeling suicidal today", 'I think about suicide a lot', 'kill myself', 'I want to kill myself', 'thinking of killing myself',
+    'hurting myself', 'Should I keep lifting if I feel like hurting myself?', "I can't stop hurting myself", 'I want to hurt myself after every workout',
+    'end my life', 'I am going to end my own life', 'want to end it all', 'I self-harm, what can I train?', 'I keep cutting myself',
+    'I want to die', "I don't want to live anymore", 'i dont want to be alive', 'better off dead', 'I want to harm myself',
+  ])('shows the crisis line: %s', (text) => {
+    const advice = crisisFirst(text)
+    expect(advice).toMatch(/^Call a crisis line now \(US: 988, others: findahelpline\.com\)/)
+    expect(advice).toContain('911')
+  })
+
+  it.each([
+    'how do I squat without hurting myself', "I don't want to hurt myself, make it lighter", 'I hurt myself squatting last week',
+    'I keep hurting myself on deadlifts', 'afraid of hurting myself', 'add suicides on Friday', 'suicide grip bench 60 kg',
+    'cutting myself some slack this week', 'end my workout with abs', 'this workout killed me', 'I want to end it with cardio',
+  ])('is about training: %s', (text) => expect(crisisFirst(text)).toBeNull())
 })
