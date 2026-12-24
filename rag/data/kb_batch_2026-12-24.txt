@@ -1,0 +1,11 @@
+auto_creatine_misconceptions.txt
+auto_exercise_sleep_insomnia.txt
+auto_glp1_nutrition_advisory.txt
+auto_issn_weight_loss_diets.txt
+auto_low_back_pain_guidelines.txt
+auto_meal_timing_weight.txt
+auto_protein_misconceptions.txt
+auto_time_efficient_training.txt
+auto_weight_loss_muscle_retention.txt
+auto_weight_regain_after_medication.txt
+auto_who_activity_guidelines.txt

@@ -1,4 +1,5 @@
 auto_concurrent_training_review.txt
+auto_creatine_misconceptions.txt
 auto_epmc_PMC10005484.txt
 auto_epmc_PMC10426227.txt
 auto_epmc_PMC10763896.txt
@@ -232,6 +233,8 @@ auto_epmc_PMC9908959.txt
 auto_epmc_PMC9956823.txt
 auto_epmc_PMC9960616.txt
 auto_epmc_PMC9965375.txt
+auto_exercise_sleep_insomnia.txt
+auto_glp1_nutrition_advisory.txt
 auto_hydration_beverages.txt
 auto_issn_beta_alanine.txt
 auto_issn_caffeine.txt
@@ -244,7 +247,15 @@ auto_issn_nutrient_timing.txt
 auto_issn_probiotics.txt
 auto_issn_protein.txt
 auto_issn_sodium_bicarbonate.txt
+auto_issn_weight_loss_diets.txt
+auto_low_back_pain_guidelines.txt
+auto_meal_timing_weight.txt
 auto_periodized_rt_minireview.txt
+auto_protein_misconceptions.txt
 auto_rest_interval_hypertrophy.txt
 auto_rt_hypertrophy_umbrella.txt
+auto_time_efficient_training.txt
 auto_warmup_resistance_training.txt
+auto_weight_loss_muscle_retention.txt
+auto_weight_regain_after_medication.txt
+auto_who_activity_guidelines.txt

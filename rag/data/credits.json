@@ -16,6 +16,27 @@
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
   "url": "https://researchonline.jcu.edu.au/71546/1/Schumann2021_Article_CompatibilityOfConcurrentAerob.pdf"
  },
+ "auto_creatine_misconceptions.txt": {
+  "title": "Common questions and misconceptions about creatine supplementation: what does the scientific evidence really show?",
+  "authors": [
+   "Jose Antonio",
+   "Darren G. Candow",
+   "Scott C. Forbes",
+   "Bruno Gualano",
+   "Andrew R. Jagim",
+   "Richard B. Kreider",
+   "Eric S. Rawson",
+   "Abbie E. Smith-Ryan",
+   "Trisha A. VanDusseldorp",
+   "Darryn S. Willoughby",
+   "Tim N. Ziegenfuss"
+  ],
+  "year": 2021,
+  "doi": "10.1186/s12970-021-00412-w",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7871530/"
+ },
  "auto_epmc_PMC10005484.txt": {
   "title": "Dietary Arginine and Citrulline Supplements for Cardiovascular Health and Athletic Performance: A Narrative Review",
   "authors": [
@@ -3695,6 +3716,50 @@
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9965375/"
  },
+ "auto_exercise_sleep_insomnia.txt": {
+  "title": "Effects of Exercise on Sleep Quality and Insomnia in Adults: A Systematic Review and Meta-Analysis of Randomized Controlled Trials",
+  "authors": [
+   "Yi Xie",
+   "Shuai Liu",
+   "Xue-Jiao Chen",
+   "Hai-Han Yu",
+   "Yuan Yang",
+   "Wei Wang"
+  ],
+  "year": 2021,
+  "doi": "10.3389/fpsyt.2021.664499",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8215288/"
+ },
+ "auto_glp1_nutrition_advisory.txt": {
+  "title": "Nutritional priorities to support GLP‐1 therapy for obesity: A joint Advisory from the American College of Lifestyle Medicine, the American Society for Nutrition, the Obesity Medicine Association, and The Obesity Society",
+  "authors": [
+   "Dariush Mozaffarian",
+   "Monica Agarwal",
+   "Monica Aggarwal",
+   "Lydia Alexander",
+   "Caroline M. Apovian",
+   "Shagun Bindlish",
+   "Jonathan Bonnet",
+   "W. Scott Butsch",
+   "Sandra Christensen",
+   "Eugenia Gianos",
+   "Mahima Gulati",
+   "Alka Gupta",
+   "Debbie Horn",
+   "Ryan M. Kane",
+   "Jasdeep Saluja",
+   "Deepa Sannidhi",
+   "Fatima Cody Stanford",
+   "Emily A. Callahan"
+  ],
+  "year": 2025,
+  "doi": "10.1002/oby.24336",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12304835/"
+ },
  "auto_hydration_beverages.txt": {
   "title": "Compositional Aspects of Beverages Designed to Promote Hydration Before, During, and After Exercise: Concepts Revisited",
   "authors": [
@@ -3999,6 +4064,64 @@
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
   "url": "https://jissn.biomedcentral.com/articles/10.1186/s12970-021-00458-w"
  },
+ "auto_issn_weight_loss_diets.txt": {
+  "title": "International Society of Sports Nutrition position stand: diets for body weight reduction",
+  "authors": [
+   "Alan A. Aragon",
+   "Bill I. Campbell",
+   "Brad J. Schoenfeld",
+   "Jeffrey R. Stout",
+   "Douglas Kalman",
+   "Paul J. Arciero",
+   "Shawn M. Arent",
+   "Richard B. Kreider",
+   "Lem W. Taylor",
+   "Laurent Bannock",
+   "Robert E.C. Wildman",
+   "Chad M. Kerksick",
+   "Jose Antonio"
+  ],
+  "year": 2026,
+  "doi": "10.1080/15502783.2026.2740266",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13665703/"
+ },
+ "auto_low_back_pain_guidelines.txt": {
+  "title": "Chronic Low Back Pain: A Narrative Review of Recent International Guidelines for Diagnosis and Conservative Treatment",
+  "authors": [
+   "Vanina Nicol",
+   "Claire Verdaguer",
+   "Camille Daste",
+   "Hélène Bisseriex",
+   "Éric Lapeyre",
+   "Marie-Martine Lefèvre-Colau",
+   "François Rannou",
+   "Alexandra Rören",
+   "Julia Facione",
+   "Christelle Nguyen"
+  ],
+  "year": 2023,
+  "doi": "10.3390/jcm12041685",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9964474/"
+ },
+ "auto_meal_timing_weight.txt": {
+  "title": "Meal Timing and Anthropometric and Metabolic Outcomes",
+  "authors": [
+   "Hiu Yee Liu",
+   "Ashley A. Eso",
+   "Nathan Cook",
+   "Hayley M. O’Neill",
+   "Loai Albarqouni"
+  ],
+  "year": 2024,
+  "doi": "10.1001/jamanetworkopen.2024.42163",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11530941/"
+ },
  "auto_periodized_rt_minireview.txt": {
   "title": "Periodized Resistance Training for Enhancing Skeletal Muscle Hypertrophy and Strength: A Mini-Review",
   "authors": [
@@ -4009,6 +4132,30 @@
   "license": "CC BY 4.0",
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
   "url": "https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2019.00013/full"
+ },
+ "auto_protein_misconceptions.txt": {
+  "title": "Common questions and misconceptions about protein supplementation: what does the scientific evidence really show?",
+  "authors": [
+   "Jose Antonio",
+   "Cassandra Evans",
+   "Arny A. Ferrando",
+   "Jeffrey R. Stout",
+   "Brandi Antonio",
+   "Harry Cinteo",
+   "Patrick Harty",
+   "Shawn M. Arent",
+   "Darren G. Candow",
+   "Scott C. Forbes",
+   "Chad M. Kerksick",
+   "Flavia Pereira",
+   "Drew Gonzalez",
+   "Richard B. Kreider"
+  ],
+  "year": 2024,
+  "doi": "10.1080/15502783.2024.2341903",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11022925/"
  },
  "auto_rest_interval_hypertrophy.txt": {
   "title": "Give it a rest: a systematic review with Bayesian meta-analysis on the effect of inter-set rest interval duration on muscle hypertrophy",
@@ -4045,6 +4192,20 @@
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
   "url": "https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2022.949021/full"
  },
+ "auto_time_efficient_training.txt": {
+  "title": "No Time to Lift? Designing Time-Efficient Training Programs for Strength and Hypertrophy: A Narrative Review",
+  "authors": [
+   "Vegard M. Iversen",
+   "Martin Norum",
+   "Brad J. Schoenfeld",
+   "Marius S. Fimland"
+  ],
+  "year": 2021,
+  "doi": "10.1007/s40279-021-01490-1",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772/"
+ },
  "auto_warmup_resistance_training.txt": {
   "title": "Warm-up and Re-warm-up Insights into Resistance Training: Usual Practices among Strength and Conditioning Coaches and Athletes",
   "authors": [
@@ -4063,5 +4224,82 @@
   "license": "CC BY 4.0",
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
   "url": "https://opensportssciencesjournal.com/VOLUME/18/ELOCATOR/e1875399X429130/FULLTEXT/"
+ },
+ "auto_weight_loss_muscle_retention.txt": {
+  "title": "Effects of exercise training and dietary supplement on fat free mass and bone mass density during weight loss – a systematic review and meta-analysis.",
+  "authors": [
+   "Anja Roth",
+   "Martin Sattelmayer",
+   "Chloé Schorderet",
+   "Simone Gafner",
+   "Lara Allet"
+  ],
+  "year": 2022,
+  "doi": "10.12688/f1000research.75539.3",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9396077/"
+ },
+ "auto_weight_regain_after_medication.txt": {
+  "title": "Weight regain after cessation of medication for weight management: systematic review and meta-analysis",
+  "authors": [
+   "Sam West",
+   "Jadine Scragg",
+   "Paul Aveyard",
+   "Jason L Oke",
+   "Lia Willis",
+   "Stella J P Haffner",
+   "Heather Knight",
+   "Danni Wang",
+   "Sarah Morrow",
+   "Laura Heath",
+   "Susan A Jebb",
+   "Dimitrios A Koutoukidis"
+  ],
+  "year": 2026,
+  "doi": "10.1136/bmj-2025-085304",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12776922/"
+ },
+ "auto_who_activity_guidelines.txt": {
+  "title": "World Health Organization 2020 guidelines on physical activity and sedentary behaviour",
+  "authors": [
+   "Fiona C Bull",
+   "Salih S Al-Ansari",
+   "Stuart Biddle",
+   "Katja Borodulin",
+   "Matthew P Buman",
+   "Greet Cardon",
+   "Catherine Carty",
+   "Jean-Philippe Chaput",
+   "Sebastien Chastin",
+   "Roger Chou",
+   "Paddy C Dempsey",
+   "Loretta DiPietro",
+   "Ulf Ekelund",
+   "Joseph Firth",
+   "Christine M Friedenreich",
+   "Leandro Garcia",
+   "Muthoni Gichu",
+   "Russell Jago",
+   "Peter T Katzmarzyk",
+   "Estelle Lambert",
+   "Michael Leitzmann",
+   "Karen Milton",
+   "Francisco B Ortega",
+   "Chathuranga Ranasinghe",
+   "Emmanuel Stamatakis",
+   "Anne Tiedemann",
+   "Richard P Troiano",
+   "Hidde P van der Ploeg",
+   "Vicky Wari",
+   "Juana F Willumsen"
+  ],
+  "year": 2020,
+  "doi": "10.1136/bjsports-2020-102955",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/"
  }
 }

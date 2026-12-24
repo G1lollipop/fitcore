@@ -20,6 +20,9 @@ const ragData = join(webDir, '..', 'rag', 'data')
 /** Title, authors, licence and link of every work, from its publisher's record (rag/scripts/fetch_credits.py). */
 const credits = JSON.parse(readFileSync(join(ragData, 'credits.json'), 'utf8'))
 
+/** Works with no use for this app, and why. They stay in the knowledge base and are only not shipped. */
+const offTopic = JSON.parse(readFileSync(join(ragData, 'index_exclude.json'), 'utf8'))
+
 /** What the coach calls each work, by the file name it is stored under. */
 const writeTitles = (dir, sources) =>
   writeFileSync(
@@ -77,10 +80,17 @@ const all = readFileSync(rowsFile, 'utf8').trimEnd().split('\n').map((line) => J
 const works = [...new Set(all.map((r) => r.source))]
 const uncredited = works.filter((s) => !credits[s])
 if (uncredited.length) throw new Error(`Not in rag/data/credits.json: ${uncredited.join(', ')}`)
+// A misspelled name would ship the work without a word.
+const unknown = Object.keys(offTopic).filter((s) => !works.includes(s))
+if (unknown.length) throw new Error(`In rag/data/index_exclude.json but not in the rows: ${unknown.join(', ')}`)
 const keepAll = process.env.INDEX_ALL_LICENSES === '1' // For comparisons only, never to commit.
-const rows = all.filter((r) => keepAll || mayShip(credits[r.source]))
+const rows = all.filter((r) => keepAll || (mayShip(credits[r.source]) && !offTopic[r.source]))
 const sources = [...new Set(rows.map((r) => r.source))]
 const leftOut = works.filter((s) => !sources.includes(s))
+const leftOutFor = {
+  license: leftOut.filter((s) => !mayShip(credits[s])),
+  topic: leftOut.filter((s) => mayShip(credits[s])),
+}
 
 /** The first passage starts with the file's own header, which can name the wrong licence. */
 const withLicense = ({ source, content }) =>
@@ -142,10 +152,14 @@ ${sources.map(line).join('\n')}
 
 ## Left out
 
-These ${leftOut.length} works are in the RAG service's database but not here, because their licence limits
+These ${leftOutFor.license.length} works are in the RAG service's database but not here, because their licence limits
 commercial use or changed versions.
 
-${leftOut.map(line).join('\n')}
+${leftOutFor.license.map(line).join('\n')}
+
+These ${leftOutFor.topic.length} are not here because they are of no use to this app.
+
+${leftOutFor.topic.map((s) => `${line(s)}: ${offTopic[s]}`).join('\n')}
 `
 )
 console.info(`${rows.length} passages from ${sources.length} sources; left out ${all.length - rows.length} from ${leftOut.length}`)

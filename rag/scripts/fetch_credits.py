@@ -30,6 +30,9 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 EFETCH = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
 BATCH = 25
 _LICENSE = re.compile(r"creativecommons\.org/licenses/([a-z-]+)/(\d\.\d)", re.I)
+# Also the name in words: an author manuscript can carry a CC BY tag for text mining
+# beside "under the CC BY-NC-ND 4.0 license", and then it is not ours to ship.
+_LICENSE_NAME = re.compile(r"\bCC[ -](BY(?:-NC)?(?:-ND|-SA)?)[ -](\d\.\d)\b", re.I)
 
 
 def _text(node: ET.Element | None) -> str:
@@ -81,7 +84,13 @@ def credit_from_pmc(article: ET.Element) -> tuple[str, dict[str, Any]]:
     permissions = "".join(
         ET.tostring(p, encoding="unicode") for p in meta.findall("permissions")
     )
-    found = {(k.lower(), v) for k, v in _LICENSE.findall(permissions)}
+    found = {
+        (k.lower(), v)
+        for k, v in (
+            *_LICENSE.findall(permissions),
+            *_LICENSE_NAME.findall(permissions),
+        )
+    }
     doi = meta.find("article-id[@pub-id-type='doi']")
     years = [int(y.text) for y in meta.findall("./pub-date/year") if y.text]
     return pmcid, {

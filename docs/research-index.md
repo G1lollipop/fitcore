@@ -22,7 +22,7 @@ This repository is public. By default the 21 works (349 passages) whose licence 
 
 ## Changing the knowledge base
 
-Give a new work its `pmcid` or `doi` in `rag/data/sources.yaml` (harvested works have one) and its file name in `cloud_keep.txt`, and run [`rag/scripts/fetch_credits.py`](../rag/scripts/fetch_credits.py). The id must be that of the very edition the text comes from. Ingest into Supabase with [`rag/scripts/ingest_seed_kb.py`](../rag/scripts/ingest_seed_kb.py), then from `web/`:
+Give a new work its `pmcid` or `doi` in `rag/data/sources.yaml` (harvested works have one) and its file name in `cloud_keep.txt`, and run [`rag/scripts/fetch_credits.py`](../rag/scripts/fetch_credits.py). The id must be that of the very edition the text comes from. The script refuses a work whose record states two licences. Ingest into Supabase with [`rag/scripts/ingest_seed_kb.py`](../rag/scripts/ingest_seed_kb.py), then from `web/`:
 
 ```sh
 node --env-file=.env.local scripts/build-research-index.mjs --download <file outside the repository>.jsonl
@@ -31,9 +31,13 @@ npx vitest run lib/ai/__tests__/research-index.test.ts
 
 The download only reads. The build uses the stored vectors and calls no model; it stops when a work has no credit. Each new index adds about 11 MB to the git history, so collect changes before rebuilding.
 
+A work with no use for this app is named, with the reason, in [`index_exclude.json`](../rag/data/index_exclude.json): it stays in the database and is not shipped. Leave out only what is clearly off topic, and nothing that a question in `golden_dataset_en.json` expects.
+
+Prepared and not yet in the index: [the batch of December 24, 2026](./kb-batch-2026-12-24.md).
+
 ## Compared with the RAG service (December 22, 2026)
 
-40 of the 73 questions in [`golden_dataset_en.json`](../rag/eval/golden_dataset_en.json), 37 of them in scope, were embedded once and the vectors used for both sides. The old side is the service's own code reading the production database. For the one question also asked of the deployed service, the order was identical.
+40 of the then 73 questions in [`golden_dataset_en.json`](../rag/eval/golden_dataset_en.json), 37 of them in scope, were embedded once and the vectors used for both sides. The old side is the service's own code reading the production database. For the one question also asked of the deployed service, the order was identical.
 
 | First passages | Measure | RAG service | Same 250 works | Shipped, 229 works |
 |---|---|---:|---:|---:|

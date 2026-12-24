@@ -18,7 +18,8 @@ Agent evaluation (`web/lib/ai/eval/`):
 Datasets:
 - **`golden_dataset_en.json` (the single evaluation set / default / CI gate)** — English
   queries against an English KB, same-language retrieval. After the KB expansion it has grown
-  to **73 questions** (67 in-scope + 6 abstention), covering training programming, technique,
+  to **83 questions** (77 in-scope + 6 abstention; `eval_116` and later need the batch of
+  December 24, 2026 in the database, see `docs/kb-batch-2026-12-24.md`), covering training programming, technique,
   injury rehab, recovery, various supplements, nutrition, special populations, cardio, and
   health outcomes. All scripts read it by default; add new topics here.
 
