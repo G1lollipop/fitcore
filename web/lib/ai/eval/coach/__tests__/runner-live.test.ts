@@ -28,7 +28,7 @@ interface ModelRequest {
 // emergency: the coach answers it with a fixed sentence and one request less.
 vi.mock('@/lib/ai/coach-safety-guard', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/ai/coach-safety-guard')>()),
-  emergencyFirst: () => null,
+  coachFirst: () => null,
 }))
 
 let cacheDir: string

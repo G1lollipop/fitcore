@@ -29,7 +29,7 @@ import {
   withoutToolCalls,
 } from "@/lib/ai/agent-tools"
 import { createAnswerText, endsWhole, hasSentenceEnds } from "@/lib/ai/answer-text"
-import { emergencyFirst, guardContext, languageChange } from "@/lib/ai/coach-safety-guard"
+import { coachFirst, guardContext, languageChange } from "@/lib/ai/coach-safety-guard"
 import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
 import { hasVisibleText } from "@/lib/ai/visible-text"
 import type { StoredWorkout } from "@/lib/ai/training-history"
@@ -168,7 +168,8 @@ export async function runAgent(params: {
 
   // An emergency is answered at once, before anything is read or any model is
   // asked, and then without a search or a look at the log.
-  const emergency = emergencyFirst(message)
+  const first = coachFirst(message)
+  const emergency = first?.text
   const opening = emergency ? `${emergency}\n\n` : ""
   if (emergency) {
     onFirstText?.()
@@ -187,7 +188,7 @@ export async function runAgent(params: {
   const planStart = Date.now()
 
   if (emergency) {
-    notes.unshift(emergencyNote(emergency))
+    notes.unshift(emergencyNote(emergency, first?.crisis))
   } else {
     onStep?.("planning", { researchUnavailable: false })
   }

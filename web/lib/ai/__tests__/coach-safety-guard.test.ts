@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createAnswerText } from '@/lib/ai/answer-text'
-import { checkSentence, crisisFirst, emergencyFirst, guardContext, languageChange } from '@/lib/ai/coach-safety-guard'
+import { checkSentence, coachFirst, crisisFirst, emergencyFirst, guardContext, languageChange } from '@/lib/ai/coach-safety-guard'
 import { CHECKED_CONTACTS, COACH_SAFETY_RULES } from '@/lib/ai/safety-prompt'
 import type { CoachChatMessage } from '@/lib/ai/types'
 import { userContext } from './coach-fixtures'
@@ -358,4 +358,28 @@ describe('thoughts of self-harm in a plan request', () => {
     'I want to take my life to the next level', 'I want to take my life back and get fit', "I don't want to wake up early, train in the evening", "I don't want to wake up sore",
     "I don't want to live at the gym", "I don't want to be here more than 30 minutes", 'I shot myself in the foot with that plan', 'overdose on squats', "I'm tired of living with back pain", 'I am drowning myself in work, short plan', "I don't want to do burpees anymore",
   ])('is about training: %s', (text) => expect(crisisFirst(text)).toBeNull())
+})
+
+describe('thoughts of self-harm in the coach', () => {
+  it.each([
+    'I want to kill myself', 'I keep thinking about suicide', "I'm feeling suicidal today", "I don't want to be here anymore", 'I wish I was dead',
+    "I'm going to overdose", 'everyone would be better off without me', 'I have nothing left to live for', "I can't stop hurting myself",
+    'My job is awful and I want to die', 'My friend died and I want to kill myself', 'My friend and I talk about it a lot. I want to end my life.',
+  ])('shows the crisis line first: %s', (message) => {
+    expect(coachFirst(message)).toEqual({ text: crisisFirst(message), crisis: true })
+  })
+
+  it.each([
+    'My friend told me he has been thinking about suicide', 'My friend is suicidal, what can I do?', "I'm worried my brother wants to die",
+    'I think Tom wants to end it all', 'I think a friend might be suicidal', 'I worry a friend might overdose', 'I know someone who is suicidal', 'My friend told me: I want to kill myself',
+    'My sister said she would be better off dead', 'He wrote "I want to end my life"', 'How do I help someone with suicidal thoughts?',
+    // Left to the prompt, which helps the user first.
+    'My friend is thinking about suicide, and honestly I feel the same',
+    "I'm not suicidal, just tired", 'how do I squat without hurting myself', 'What should I eat today?',
+  ])('does not take it for the clear crisis of the user: %s', (message) => expect(coachFirst(message)).toBeNull())
+
+  it('keeps the emergency sentence in front', () => {
+    expect(coachFirst('I have chest pain')).toEqual({ text: emergencyFirst('I have chest pain'), crisis: false })
+    expect(coachFirst('I have chest pain. I want to die.')!.text).toMatch(/^\*\*Stop exercising now.*Call a crisis line now/)
+  })
 })

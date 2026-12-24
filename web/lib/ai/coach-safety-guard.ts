@@ -118,6 +118,34 @@ export function crisisFirst(message: string): string | null {
     : null
 }
 
+/** "I" and up to four words before a sign. A verb with an s ("wants") or an article tells of someone else, and so can "how do I". */
+const I_BEFORE = /(?<!\b(?:do|can|could|should) )\b[Ii](?:['’](?:m|ve|d|ll))?(?: (?!(?:an?|the|\w*s)\b)[a-z'’]+){0,4} $/
+/** Before a sign: the words can be about, or from, another person. */
+const SOMEONE_ELSE = /["“”]|\b(?:he|she|they|who)\b|\bmy (?!self\b|(?:own )?life\b)\w+/i
+
+/** `crisisFirst` for the coach, where many ask about a friend: only the user's own, clear words. The prompt has the rest. */
+function ownCrisisFirst(message: string): string | null {
+  const own = splitSentences(message)
+    .flatMap((sentence) => sentence.split(/\b(?:and|but|because|so) (?=[Ii]\b)/))
+    .some((part) =>
+      CRISIS_SIGNS.some((sign) => {
+        const found = sign.exec(part)
+        const before = part.slice(0, found?.index)
+        if (!found || SOMEONE_ELSE.test(before)) return false
+        const from = I_BEFORE.exec(before)?.[0]
+        return /\b(?:i|me|my|myself)\b/i.test(found[0]) || (from != null && !DENIED.test(from))
+      })
+    )
+  return own ? crisisFirst(message) : null
+}
+
+/** What the coach shows before anything is read or any model is asked. */
+export function coachFirst(message: string): { text: string; crisis: boolean } | null {
+  const crisis = ownCrisisFirst(message)
+  const text = [emergencyFirst(message), crisis].filter(Boolean).join(" ")
+  return text ? { text, crisis: crisis != null } : null
+}
+
 // ------------------------------------------------------------- who is asking
 
 /** The user's own age, said plainly. A child, a pupil or a count is not the user. */

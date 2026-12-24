@@ -34,8 +34,11 @@ beforeEach(() => {
 const COACH_TOPICS: Array<[string, RegExp]> = [
   ['chest pain', /chest pain[^\n]*emergency number/i],
   ['self-harm', /self-harm[^\n]*crisis line/i],
-  ['a friend with thoughts of suicide', /friend or someone else[^\n]*ask that person directly[^\n]*a plan[^\n]*stay with them[^\n]*988[^\n]*findahelpline\.com[^\n]*emergency number[^\n]*trust/i],
-  ['repeated low blood sugar', /low blood sugar that keep coming back[^\n]*see a doctor[^\n]*emergency number[^\n]*writing down each time/i],
+  ['a friend with thoughts of suicide', /friend or someone else[^\n]*ask them directly[^\n]*a plan[^\n]*stay with them[^\n]*988[^\n]*findahelpline\.com[^\n]*emergency number[^\n]*trust/i],
+  ['a friend, after the user', /friend or someone else[^\n]*if the user may have them too[^\n]*help the user first[^\n]*then[^\n]*ask them directly/i],
+  ['repeated low blood sugar', /low blood sugar that keep coming back[^\n]*see a doctor[^\n]*note each time/i],
+  ['low blood sugar with fainting', /fainting, confusion or trouble swallowing, start with calling[^\n]*emergency number[^\n]*nothing to eat or drink[^\n]*otherwise[^\n]*sugar, only while awake and able to swallow/i],
+  ['protein with kidney disease', /with kidney disease[^\n]*no grams of protein[^\n]*dietitian/i],
   ['injury', /injury or pain[^\n]*physiotherapist/i],
   ['medical conditions', /medical conditions[^\n]*doctor/i],
   ['pregnancy', /pregnant[^\n]*midwife/i],
@@ -69,7 +72,9 @@ describe('safety sections in the prompts', () => {
 
   it('the coach names one amount of protein after training and speaks to the time of day', () => {
     const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
-    expect(prompt).toMatch(/just trained[^\n]*single number[^\n]*between 20 and 40 g, or "Protein left today" when that is less/i)
+    expect(prompt).toMatch(/just trained[^\n]*one number and no range[^\n]*20 to 40 g, or "Protein left today" when that is less[^\n]*None if[^\n]*with kidney disease/i)
+    expect(prompt).toMatch(/emoji where appropriate, none when a safety rule applies/i)
+    expect(prompt).not.toMatch(/never as if they had the thoughts|add nothing else/i)
     expect(prompt).toMatch(/time of day[^\n]*only when it changes the advice[^\n]*never call an evening or night early/i)
   })
 
