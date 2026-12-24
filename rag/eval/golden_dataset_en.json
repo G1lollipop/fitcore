@@ -1979,5 +1979,24 @@
     ],
     "topic": "fat_loss",
     "difficulty": "medium"
+  },
+  {
+    "id": "eval_126",
+    "question": "Do I really need 10,000 steps a day?",
+    "in_scope": true,
+    "relevant_sources": [
+      {
+        "source": "auto_daily_steps_review.txt",
+        "grade": 3
+      }
+    ],
+    "expected_keywords": [
+      "steps",
+      "10,000",
+      "mortality",
+      "1000"
+    ],
+    "topic": "health",
+    "difficulty": "easy"
   }
 ]

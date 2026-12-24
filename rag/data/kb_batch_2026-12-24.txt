@@ -1,4 +1,5 @@
 auto_creatine_misconceptions.txt
+auto_daily_steps_review.txt
 auto_exercise_sleep_insomnia.txt
 auto_glp1_nutrition_advisory.txt
 auto_issn_weight_loss_diets.txt

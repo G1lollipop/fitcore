@@ -37,6 +37,31 @@
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7871530/"
  },
+ "auto_daily_steps_review.txt": {
+  "title": "Systematic review of the prospective association of daily step counts with risk of mortality, cardiovascular disease, and dysglycemia",
+  "authors": [
+   "Katherine S. Hall",
+   "Eric T. Hyde",
+   "David R. Bassett",
+   "Susan A. Carlson",
+   "Mercedes R. Carnethon",
+   "Ulf Ekelund",
+   "Kelly R. Evenson",
+   "Deborah A. Galuska",
+   "William E. Kraus",
+   "I-Min Lee",
+   "Charles E. Matthews",
+   "John D. Omura",
+   "Amanda E. Paluch",
+   "William I. Thomas",
+   "Janet E. Fulton"
+  ],
+  "year": 2020,
+  "doi": "10.1186/s12966-020-00978-9",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7305604/"
+ },
  "auto_epmc_PMC10005484.txt": {
   "title": "Dietary Arginine and Citrulline Supplements for Cardiovascular Health and Athletic Performance: A Narrative Review",
   "authors": [

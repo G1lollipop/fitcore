@@ -1,5 +1,6 @@
 # Line endings change where a text is cut into passages, so these are the same on every system.
 auto_creatine_misconceptions.txt text eol=lf
+auto_daily_steps_review.txt text eol=lf
 auto_exercise_sleep_insomnia.txt text eol=lf
 auto_glp1_nutrition_advisory.txt text eol=lf
 auto_issn_weight_loss_diets.txt text eol=lf

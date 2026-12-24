@@ -6,7 +6,7 @@ The RAG service is a FastAPI retrieval backend for the read-only coach. The web 
 
 The ingestion pipeline creates Gemini embeddings and indexes them in Chroma or Supabase pgvector. Retrieval combines vector search with BM25. A CrossEncoder reranker is optional.
 
-The current loader matches `data/auto_*.txt` only. Git tracks 28 such corpus files and no `kb_*.txt` files. `sources.yaml` and `cloud_keep.txt` describe source selection. `scripts/fetch_sources.py` and `scripts/harvest_kb.py` fetch and build harvested material. New harvest outputs are generated locally and are not automatically committed. Refresh the Chroma or pgvector index after changing the tracked corpus.
+The current loader matches `data/auto_*.txt` only. Git tracks 29 such corpus files and no `kb_*.txt` files. `sources.yaml` and `cloud_keep.txt` describe source selection. `scripts/fetch_sources.py` and `scripts/harvest_kb.py` fetch and build harvested material. New harvest outputs are generated locally and are not automatically committed. Refresh the Chroma or pgvector index after changing the tracked corpus.
 
 Reranker training helpers live under `training/`. They include a hard-negative mining script. The script is a workflow entry point, not a packaged hard-negative dataset.
 

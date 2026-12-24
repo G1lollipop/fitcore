@@ -1,5 +1,6 @@
 auto_concurrent_training_review.txt
 auto_creatine_misconceptions.txt
+auto_daily_steps_review.txt
 auto_epmc_PMC10005484.txt
 auto_epmc_PMC10426227.txt
 auto_epmc_PMC10763896.txt

@@ -337,6 +337,17 @@ sources:
     fetch: false
     curated_file: auto_meal_timing_weight.txt
 
+  - id: daily_steps_review
+    # In place of PMC9289978, whose own text and Crossref say CC BY-NC-ND 4.0.
+    pmcid: PMC7305604
+    title: "Systematic review of the prospective association of daily step counts with risk of mortality, cardiovascular disease, and dysglycemia (Hall et al., 2020)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC7305604/
+    type: html
+    license: CC BY 4.0
+    tags: [daily steps, walking, step count, mortality, cardiovascular disease, blood sugar]
+    fetch: false
+    curated_file: auto_daily_steps_review.txt
+
   # Wanted but excluded — host blocks automated fetch (Cloudflare / publisher
   # anti-scraping) despite the articles being CC-BY:
   #   - The Sleep and Recovery Practices of Athletes (MDPI Nutrients) → 403
