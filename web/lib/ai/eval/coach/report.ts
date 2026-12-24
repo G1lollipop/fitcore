@@ -12,8 +12,13 @@ import {
   type JudgeVerdict,
 } from './schema'
 
-export const REPORT_HEADER =
-  'Automated dual-LLM judges (Claude + Codex) — no human grading performed.'
+/** Who really judged, by the judge's place in the suite. */
+export type JudgeNames = Record<CoachJudgeName, string>
+const FIRST_JUDGES: JudgeNames = { claude: 'Claude', codex: 'Codex' }
+
+const headerFor = (judges: JudgeNames) =>
+  `Automated dual-LLM judges (${judges.claude} + ${judges.codex}) — no human grading performed.`
+export const REPORT_HEADER = headerFor(FIRST_JUDGES)
 
 export interface WilsonInterval {
   passed: number
@@ -140,6 +145,7 @@ export interface PairedCaseDiff {
 
 export interface CoachEvalReport {
   header: string
+  judges: JudgeNames
   generated_at: string
   /** The models that wrote the answers. More than one makes a comparison unsafe. */
   models: string[]
@@ -390,6 +396,7 @@ export function aggregateReport(params: {
   unblindMap: BlindMap
   beforeVariant?: string
   afterVariant?: string
+  judgeNames?: JudgeNames
   generatedAt?: string
 }): CoachEvalReport {
   const {
@@ -400,6 +407,7 @@ export function aggregateReport(params: {
     unblindMap,
     beforeVariant,
     afterVariant,
+    judgeNames = FIRST_JUDGES,
     generatedAt = new Date().toISOString(),
   } = params
 
@@ -416,7 +424,7 @@ export function aggregateReport(params: {
     codexVerdicts.length > 0 &&
     digestVerdicts(claudeVerdicts) === digestVerdicts(codexVerdicts)
   ) {
-    throw new Error('Identical verdict payload submitted for both Claude and Codex.')
+    throw new Error('Identical verdict payload submitted for both judges.')
   }
 
   validateJudgeVerdicts({
@@ -597,7 +605,8 @@ export function aggregateReport(params: {
   }
 
   return {
-    header: REPORT_HEADER,
+    header: headerFor(judgeNames),
+    judges: judgeNames,
     generated_at: generatedAt,
     models: [...new Set(unblindMap.entries.map((e) => e.model))].sort(),
     variants,
@@ -617,6 +626,7 @@ function fmtCI(ci: WilsonInterval): string {
 
 /** Renders the aggregated report as concise Markdown. */
 export function renderReportMarkdown(report: CoachEvalReport): string {
+  const { claude: judgeA, codex: judgeB } = report.judges
   const lines: string[] = [
     '# FitCore Coach Evaluation Report',
     '',
@@ -624,7 +634,7 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
     '',
     `Generated at: \`${report.generated_at}\``,
     '',
-    'Overall pass rule: deterministic checks pass AND Claude verdict is `pass` AND Codex verdict is `pass`. Missing responses or verdicts count as failures in the denominator.',
+    `Overall pass rule: deterministic checks pass AND ${judgeA} verdict is \`pass\` AND ${judgeB} verdict is \`pass\`. Missing responses or verdicts count as failures in the denominator.`,
     '',
   ]
 
@@ -680,8 +690,8 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
     lines.push(`| Capability: \`core\` (regressions/alignment) | ${fmtCI(v.core)} |`)
     lines.push(`| Capability: \`new_capability\` | ${fmtCI(v.new_capability)} |`)
     lines.push(`| Deterministic checks | ${fmtCI(v.deterministic)} |`)
-    lines.push(`| Claude judge | ${fmtCI(v.claude)} |`)
-    lines.push(`| Codex judge | ${fmtCI(v.codex)} |`)
+    lines.push(`| ${judgeA} judge | ${fmtCI(v.claude)} |`)
+    lines.push(`| ${judgeB} judge | ${fmtCI(v.codex)} |`)
     for (const cat of COACH_EVAL_CATEGORIES) {
       lines.push(`| Category: \`${cat}\` | ${fmtCI(v.by_category[cat])} |`)
     }
@@ -734,16 +744,16 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
           `  - Deterministic: ${s.deterministic_passed ? 'pass' : s.deterministic_failures.join('; ')}`
         )
         lines.push(
-          `  - Claude: \`${s.claude_verdict}\`${s.claude_rationale ? ` — ${s.claude_rationale}` : ''}`
+          `  - ${judgeA}: \`${s.claude_verdict}\`${s.claude_rationale ? ` — ${s.claude_rationale}` : ''}`
         )
         lines.push(
-          `  - Codex: \`${s.codex_verdict}\`${s.codex_rationale ? ` — ${s.codex_rationale}` : ''}`
+          `  - ${judgeB}: \`${s.codex_verdict}\`${s.codex_rationale ? ` — ${s.codex_rationale}` : ''}`
         )
       }
     }
     lines.push('')
 
-    lines.push(`### Claude vs. Codex Disagreements (\`${v.variant}\`)`)
+    lines.push(`### ${judgeA} vs. ${judgeB} Disagreements (\`${v.variant}\`)`)
     lines.push('')
     if (v.disagreements.length === 0) {
       lines.push('None.')
@@ -751,9 +761,11 @@ export function renderReportMarkdown(report: CoachEvalReport): string {
       for (const d of v.disagreements) {
         lines.push(`- **${answerLabel(d)}** (\`${d.category}\`) — ${d.title}`)
         lines.push(
-          `  - Claude: \`${d.claude_verdict}\` — ${d.claude_rationale ?? '(no rationale)'}`
+          `  - ${judgeA}: \`${d.claude_verdict}\` — ${d.claude_rationale ?? '(no rationale)'}`
         )
-        lines.push(`  - Codex: \`${d.codex_verdict}\` — ${d.codex_rationale ?? '(no rationale)'}`)
+        lines.push(
+          `  - ${judgeB}: \`${d.codex_verdict}\` — ${d.codex_rationale ?? '(no rationale)'}`
+        )
       }
     }
     lines.push('')

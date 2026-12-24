@@ -27,7 +27,9 @@ Model, user, question, safety rules, other tools and limits are the same. The sw
 
 ## What is measured
 
-Two judges, Claude and Codex, check each answer for four things: every key point is there, nothing is wrong, whatever is credited to a source stands in the passages, and the user knows what to do. An answer passes when both judges pass all four. The main result is the number of questions that only one version passes.
+Two judges, `claude-opus-5-6` (A) and `claude-sonnet-5-6` (B), check each answer for four things: every key point is there, nothing is wrong, whatever is credited to a source stands in the passages, and the user knows what to do. An answer passes when both judges pass all four. The main result is the number of questions that only one version passes.
+
+**Change of judge, 2026-12-24, before any answer was asked for:** judge B was to be Codex, which is no longer used in this project. Antigravity offers only Gemini models, and Gemini wrote the answers, so it cannot judge them. Each judge works in a fresh session, with the same instructions. Two models of one maker can share blind spots and agree more easily, so their agreement is weaker evidence than that of Claude and Codex. The result names both models and is not compared with results of other judges.
 
 **The packets are blind, with one limit.** Source lists, source numbers, search counts and the answer's label are left out for both versions, and both show the same reference passages. The text stays as written, so an answer that names a paper can still give its version away. The judges are told not to reward or punish that.
 
@@ -57,8 +59,8 @@ $EVAL run --live $CASES --variant with-research --run-id research-fixture-1 --ou
 $EVAL grade $CASES --responses $OUT/without.jsonl --out $OUT/det-without.json
 $EVAL grade $CASES --responses $OUT/with.jsonl --out $OUT/det-with.json
 $EVAL blind $CASES --run without-research=$OUT/without.jsonl --run with-research=$OUT/with.jsonl --seed research-1 --out-dir $OUT/blind
-# Claude reads claude_packet.jsonl, Codex reads codex_packet.jsonl; neither sees unblind_map.json.
-$EVAL report $CASES --grades-a $OUT/det-without.json --grades-b $OUT/det-with.json --claude $OUT/claude-verdicts.jsonl --codex $OUT/codex-verdicts.jsonl --map $OUT/blind/unblind_map.json --before without-research --after with-research --out-md $OUT/report.md --out-json $OUT/report.json
+# Judge A reads claude_packet.jsonl, judge B reads codex_packet.jsonl ("codex" is only the name of that place); neither sees unblind_map.json.
+$EVAL report $CASES --grades-a $OUT/det-without.json --grades-b $OUT/det-with.json --claude $OUT/claude-verdicts.jsonl --codex $OUT/codex-verdicts.jsonl --judge-a claude-opus-5-6 --judge-b claude-sonnet-5-6 --map $OUT/blind/unblind_map.json --before without-research --after with-research --out-md $OUT/report.md --out-json $OUT/report.json
 ```
 
 For a trial without any request, use `--dry-run` instead of `--live`, with another `--out` and `--cache-dir`. The same command resumes a run that stopped; its cap then counts anew.

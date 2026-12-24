@@ -417,11 +417,21 @@ describe('the command line with an extra case file', () => {
       ...['--claude', join(dir, 'claude.jsonl'), '--codex', join(dir, 'codex.jsonl')],
       ...['--map', join(dir, 'blind/unblind_map.json')],
     ]
-    const [own, wrong] = await Promise.all([cli(...report, ...extra()), cli(...report)])
+    const judges = ['--judge-a', 'claude-opus-5-6', '--judge-b', 'claude-sonnet-5-6']
+    const [own, wrong, unnamed] = await Promise.all([
+      cli(...report, ...judges, ...extra()),
+      cli(...report, ...judges),
+      cli(...report, ...extra()),
+    ])
     expect(own.stdout).toContain(`Case file: \`sha256:${hash}\``)
     expect(own.stdout).toContain('| Overall (combined) | 2/2')
     expect(own.stdout).toContain('| `rag_grounding` | 1 | 100.0%')
     expect(wrong.stderr).toContain('The packets were made from case file')
+    // The verdict files say "claude" and "codex"; the report names who really judged.
+    expect(own.stdout).toContain('judges (claude-opus-5-6 + claude-sonnet-5-6)')
+    expect(own.stdout).toContain('| claude-sonnet-5-6 judge | 2/2')
+    expect(own.stdout).not.toMatch(/codex/i)
+    expect(unnamed.stderr).toContain('Name the models that judged')
   }, 60_000)
 
   it('refuses another file, a mix with the pilot, and a flag without its value', async () => {
