@@ -333,6 +333,7 @@ export const judgeCriterionSchema = z.object({
     'goal_alignment',
     'unit_naturalness',
     'helpfulness',
+    'factual_accuracy',
   ]),
   assigned_to: z.enum(['claude', 'codex', 'both']),
   prompt: z.string().min(1),

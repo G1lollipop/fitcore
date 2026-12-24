@@ -10,6 +10,7 @@
  *   npx tsx lib/ai/eval/coach/cli.ts run --dry-run [--pilot] --variant <name> --run-id <id> --out <file.jsonl> [--cache-dir <dir>]
  *   npx tsx lib/ai/eval/coach/cli.ts run --live [--pilot] --variant <name> --out <file.jsonl> [--max-requests 200] [--model <name>] [--delay-ms 20000]
  *     (exit code 3: stopped early; the same command resumes)
+ *     --retrieval none               the coach without its research (docs/coach-research-eval.md)
  *     --repeats 3 | --repeats safety=3,rag-03=2   ask cases more than once
  *   For run, grade and blind:
  *     --cases safety,rag-03          only these IDs or categories
@@ -172,8 +173,10 @@ async function main() {
     if (!variant) throw new Error('--variant <name> is required, such as "before" or "after".')
     const runId = getFlag(args, '--run-id') ?? `${variant}-${Date.now()}`
     const retrievalMode = (getFlag(args, '--retrieval') ?? 'fixture') as RetrievalMode
-    if (retrievalMode !== 'fixture' && retrievalMode !== 'live') {
-      throw new Error(`Invalid --retrieval "${retrievalMode}", expected "fixture" or "live".`)
+    if (!['fixture', 'live', 'none'].includes(retrievalMode)) {
+      throw new Error(
+        `Invalid --retrieval "${retrievalMode}", expected "fixture", "live" or "none".`
+      )
     }
     const delayMs = getNumberFlag(args, '--delay-ms')
     const maxRequests = getNumberFlag(args, '--max-requests')
