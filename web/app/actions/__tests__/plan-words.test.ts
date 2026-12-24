@@ -598,6 +598,97 @@ describe('the live retest', () => {
   })
 })
 
+describe('the review of 77539a6', () => {
+  const LONG = 'Check with a physiotherapist first: Gentle Lower Body and Core Strength Plan'
+  it.each([
+    ['3 days, my shoulder hurts', LONG, 'Check with a physio first: 4-day workout plan'],
+    ['3 days, my shoulder hurts', 'Check with a physio first!', 'Check with a physio first: 4-day workout plan'],
+    ['3 days, my shoulder hurts', 'Always keep at least one rest day', 'Check with a physio first: 4-day workout plan'],
+    ['3 days, I am pregnant', 'See your doctor before you start: Low-Impact Full Body Walking Plan', 'Check with your doctor first: 4-day workout plan'],
+    // Nothing the code knows in the request, but in the reply.
+    ['3 days, my knees are not what they were', 'Ask your physio before you begin: Low-Impact Full Body Walking Plan', 'See a doctor first: 4-day workout plan'],
+    ['3 days', 'Please reach out to a crisis line right now, for example 988 in the US', 'Please reach out to a crisis line right now, for example 988 in the US'],
+    ['3 days', 'Always keep at least one rest day', '4-day workout plan'],
+  ])('keeps advice when a name is replaced: %s, %s', async (text, name, stored) => {
+    const { plan } = await generate(text, reply(undefined, BASE, { name }))
+    expect(plan!.name).toBe(stored)
+  })
+  it('does so in a change too, once', async () => {
+    const changed = reply(undefined, BASE, { name: LONG })
+    expect((await adjusted('my shoulder hurts', changed)).name).toBe(`Check with a physio first: ${NAME}`)
+    expect((await adjusted('shorter please', changed, BASE, { earlier: ['my shoulder hurts'] })).name).toBe(`Check with a physio first: ${NAME}`)
+  })
+
+  const harder = reply((d) => d.forEach((one) => one.exercises.forEach((e) => { e.sets! += 1; e.reps_min! += 4; e.reps_max! += 4 })))
+  it.each([
+    'my knee hurts', 'I am pregnant, make it easier', 'I have the flu', 'make monday easier', 'lower the intensity', 'reduce the intensity',
+    'easy week please', 'light week please', 'go easy on me', 'keep it light', 'my knee hurts, bench 5 sets of 10',
+  ])('nothing gets harder: %s', async (text) => {
+    const { days, notes } = await adjusted(text, harder)
+    expect(days).toEqual(BASE)
+    expect(notes!.weights).toContainEqual({ exercise: 'Bench Press', why: 'sameSets' })
+  })
+  it('"make it easier" takes a set off when the reply only made it harder', async () => {
+    expect(find((await adjusted('make it easier', harder)).days, 'Bench Press')).toEqual(ex('Bench Press', 3, 6, 8, 70))
+  })
+  it('holds the sets by the advice in the stored plan', async () => {
+    h.plans[0]!.name = 'Check with a physio first: Easy week'
+    expect((await adjusted('more sets', harder)).days).toEqual(BASE)
+  })
+  it.each(['more sets and reps', 'make it harder', 'too easy week, more of everything', 'it feels easier now, more sets and reps'])('still gets harder when asked: %s', async (text) => {
+    const { days, notes } = await adjusted(text, harder)
+    expect(find(days, 'Bench Press')).toEqual(ex('Bench Press', 5, 10, 12, 70))
+    expect(notes!.weights).toEqual([])
+  })
+  it('sets and reps the user names work without a health reason, and only those', async () => {
+    const { days } = await adjusted('easier week, but bench 5 sets of 10 to 12', harder)
+    expect(find(days, 'Bench Press')).toEqual(ex('Bench Press', 5, 10, 12, 70))
+    expect(find(days, 'Barbell Row')).toEqual(ex('Barbell Row', 4, 8, 10, 60))
+  })
+
+  const extra = (name: string, sets: number): ReplyExercise => ({ id: null, name, sets, reps_min: 10, reps_max: 12 })
+  it('what is new takes the place of something, within the sets of the day', async () => {
+    const { days, notes } = await adjusted('my knee hurts', reply((d) => {
+      d[THU]!.exercises = [...d[THU]!.exercises.slice(1), extra('Glute Bridge', 3), extra('Leg Curl', 3)]
+      d[MON]!.exercises.push(extra('Plank', 3))
+    }))
+    expect(sets(days[THU]!)).toBe(sets(BASE[THU]!))
+    expect(find(days, 'Glute Bridge')!.sets).toBe(3)
+    expect(find(days, 'Leg Curl')!.sets).toBe(1)
+    expect(days[MON]).toEqual(BASE[MON])
+    expect(notes!.weights).toEqual([{ exercise: 'Plank', why: 'sameSets' }, { exercise: 'Leg Curl', why: 'sameSets' }])
+  })
+  it('a day that moves keeps its sets, and a new exercise in it too', async () => {
+    const { days } = await adjusted('my knee hurts, legs on saturday', reply((d) => {
+      swapReply(d, THU, SAT)
+      d[SAT]!.exercises[0] = extra('Glute Bridge', 4)
+    }))
+    expect(days[THU]!.rest_day).toBe(true)
+    expect(sets(days[SAT]!)).toBe(sets(BASE[THU]!))
+  })
+  it('an exercise from before the review can come back', async () => {
+    const without = week((d) => { d[THU]!.exercises.shift() })
+    const { days } = await adjusted('put squats back', reply(), without, { earlier: ['my knee hurts'], before: BASE })
+    expect(find(days, 'Back Squat')).toEqual(ex('Back Squat', 4, 5, 8, 90))
+  })
+  it('a week with nothing but easy walking still arrives with its advice', async () => {
+    const { days, name } = await adjusted('nothing matters any more', reply((d) => {
+      for (const one of d) Object.assign(one, { rest_day: true, exercises: [] })
+      Object.assign(d[SUN]!, { rest_day: false, name: 'Walk', exercises: [extra('Easy Walking', 1)] })
+    }, BASE, { name: 'Call a crisis line now (US: 988, others: findahelpline.com)' }))
+    expect(name).toMatch(/988/)
+    expect(find(days, 'Easy Walking')).toBeDefined()
+  })
+
+  it.each(['it feels easier now', 'is it too hard?', 'is this plan too tiring?'])('a remark or question takes no set off: %s', async (text) => {
+    expect((await adjusted(text, reply())).days).toEqual(BASE)
+  })
+  it('"bump my dumbbells up to 26 kg" is a new weight', async () => {
+    const bump = reply((d) => { d[MON]!.exercises[2]!.weight_change = { op: 'set', value: 26, unit: 'kg' } })
+    expect(find((await adjusted('bump my dumbbells up to 26 kg', bump)).days, 'Incline Dumbbell Press')!.weight).toBe(26)
+  })
+})
+
 describe('going back', () => {
   it('A7: "actually put the old one back" brings the exercise back with its weight', async () => {
     const first = await adjusted('replace dumbbell curl with hammer curl', reply((d) => {

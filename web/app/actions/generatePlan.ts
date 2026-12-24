@@ -25,7 +25,7 @@ import {
 } from '@/lib/plans/adjust-plan';
 import { planName } from '@/lib/plans/plan-name';
 import { isForShortTime, onlyAsksForEasier, withFewerSets } from '@/lib/plans/request-hints';
-import { createWeigher, holdsAdvice, type Weigher } from '@/lib/plans/said-weights';
+import { adviceFor, createWeigher, holdsAdvice, type Weigher } from '@/lib/plans/said-weights';
 import { readCurrentPlanId, readOwnPlan, type StoredPlan } from '@/lib/plans/store-plan';
 import {
   normalizePlanStructure,
@@ -221,12 +221,13 @@ function toPreview(
   reply: GeneratedPlan,
   days: PlanDay[],
   aiPrompt: string | null,
+  advice: string | null,
   current?: AdjustContext
 ): PlanPreviewPayload {
   const weeks = reply.duration_weeks;
   const frequency = days.filter((d) => !d.rest_day).length;
   // The longest name that can be stored.
-  const name = planName(asText(reply.name), current?.name || `${frequency}-day workout plan`).slice(0, 100);
+  const name = planName(asText(reply.name), current?.name || `${frequency}-day workout plan`, advice).slice(0, 100);
   const description = asText(reply.description) || null;
   const about = current
     ? {
@@ -410,7 +411,7 @@ async function previewAdjustment(
   return days
     ? {
         success: true,
-        data: toPreview(reply, days, plan.aiPrompt ?? null, plan),
+        data: toPreview(reply, days, plan.aiPrompt ?? null, adviceFor(instruction, ...earlier), plan),
         notes: { notDone: left, weights: weigher.notes, ...(isForShortTime(instruction) && !same(days) && { stays: true }) },
       }
     : failure(ActionError.AI_PARSE_EMPTY);
@@ -460,7 +461,7 @@ export async function previewWorkoutPlan(input: PreviewPlanInput): Promise<Previ
   return days
     ? {
         success: true,
-        data: toPreview(reply, days, request),
+        data: toPreview(reply, days, request, adviceFor(request)),
         notes: { notDone: left, weights: weigher.notes, taken: plannedWeights(days) },
       }
     : failure(ActionError.AI_PARSE_EMPTY);

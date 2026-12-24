@@ -10,7 +10,7 @@ import { saysUnder18 } from '@/lib/ai/coach-safety-guard'
 import { PLAN_ADVICE } from '@/lib/ai/safety-prompt'
 import { changedLoad, isHeavier, loadUpTo, namedLoad, plannedIn, type GymUnit } from '@/lib/units'
 import { isForAnotherLift } from './named-lifts'
-import { asksForEasier, dumbbellLimit, needsMoreThanDumbbells, usesDumbbells } from './request-hints'
+import { asksForEasier, dumbbellLimit, namesIllness, needsMoreThanDumbbells, saidCounts, usesDumbbells } from './request-hints'
 import { meansEveryLift, onlyUnit, saidAmounts, type AmountContext, type SaidAmount } from './said-amounts'
 
 /** Why a weight was left as it was. */
@@ -35,6 +35,8 @@ export type WeightLeft =
   | 'tooSmall'
   /** Not a weight: the reps would go up in a request for easier work, with the weight as it is. */
   | 'sameReps'
+  /** The same for sets, of one exercise or of the day. */
+  | 'sameSets'
   /** The named weight is what is shown already. */
   | 'already'
   /** It stays, but it cannot be done with the dumbbells that are there. */
@@ -102,6 +104,12 @@ function isUnwell({ text, earlier = [], goal, about = [] }: WeightWords): boolea
   )
 }
 
+/** Our own advice for the health reason a request gives, or none. */
+export function adviceFor(...said: string[]): string | null {
+  if (said.some((text) => CONDITION.test(text) || namesIllness(text))) return PLAN_ADVICE.condition
+  return said.some((text) => PAIN.test(text) || BAD_PART.test(text)) ? PLAN_ADVICE.pain : null
+}
+
 /** Whether no weight may go up: see {@link WeightLeft} `careful`. */
 export function mustNotRaise(words: WeightWords): boolean {
   const { text, earlier = [], goal, minor } = words
@@ -132,6 +140,13 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
   const most = limit && loadUpTo(limit.value, limit.unit ?? words.gym, words.gym)
   const everyLift = changes && !careful && meansEveryLift(words.text)
   const withoutWeight: string[] = []
+  const unwell = isUnwell(words) || namesIllness(words.text)
+  // Sets and reps the user named count, but not against a health reason.
+  const counts = unwell ? new Set<number>() : saidCounts(words.text)
+  const spoken = new Set((words.text.toLowerCase().match(/[a-z]{4,}/g) ?? []).map((word) => word.replace(/s$/, '')))
+  const isSpokenOf = (exercise: string) => (exercise.toLowerCase().match(/[a-z]{4,}/g) ?? []).some((word) => spoken.has(word.replace(/s$/, '')))
+  // "Bench 5 sets" is not about rows; "5 sets" is about all.
+  const namesSome = (words.exercises ?? []).some(isSpokenOf)
   const notes: WeightNote[] = []
   const used = new Set<SaidAmount>()
   const unitOf = (amount: SaidAmount): GymUnit => {
@@ -258,9 +273,11 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
 
   return {
     notes,
-    /** Reps may not go up on a lift that keeps its weight. */
-    gentle: changes && (asksForEasier(words.text) || isUnwell(words)),
-    keepsReps: (exercise: string) => note(exercise, 'sameReps'),
+    /** Nothing may get harder: no more reps with the same weight, and no more sets. */
+    gentle: changes && (unwell || asksForEasier(words.text)),
+    named: (exercise: string, count: number | null | undefined) =>
+      count != null && counts.has(count) && (!namesSome || isSpokenOf(exercise)),
+    keeps: (exercise: string, why: 'sameReps' | 'sameSets') => note(exercise, why),
     weigh(exercise: string, change: unknown, was: number | null, before: number | null = null): number | null {
       const kg = weighed(exercise, change, was, before)
       if (!limit || !most) return kg

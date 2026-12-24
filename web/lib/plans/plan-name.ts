@@ -12,12 +12,18 @@ const isName = (text: string) =>
 
 /** Safety advice, with the helplines it may hold, in front of a name. */
 const ADVICE_FIRST = new RegExp(`^((?:${Object.values(PLAN_ADVICE).join('|')})(?: \\([^)]*\\))?)(?:\\s*[:.,–—-]\\s*(.*))?$`, 'i')
+/** Help that is needed now: such a name is never touched. */
+const URGENT = /\b(?:988|911|112|crisis|suicid\w*|helplines?|hotlines?|emergency|medical (?:help|care|attention)|urgent\w*)\b/i
+const MENTIONS_CARE = /\b(?:doctors?|physio\w*|physical therap\w*|gp|midwife|physician|clinician|medical\w*|health ?care)\b/i
 
-/** `said` when it is a name, else `plain`. Safety advice in front always stays. */
-export function planName(said: string, plain: string): string {
-  if (said === plain) return said
-  const [, advice, rest] = ADVICE_FIRST.exec(said) ?? []
-  if (!advice) return isName(said) ? said : plain
-  if (!rest || isName(rest)) return said
-  return ADVICE_FIRST.test(plain) ? plain : `${advice}: ${plain}`
+/**
+ * `said` when it is a name, else `plain`, with safety advice in front: the one that the
+ * request calls for (`advice`), or a general one when the reply had some in other words.
+ */
+export function planName(said: string, plain: string, advice: string | null = null): string {
+  if (said === plain || URGENT.test(said)) return said
+  const [, exact, rest] = ADVICE_FIRST.exec(said) ?? []
+  if (exact ? !rest || isName(rest) : isName(said)) return said
+  const first = exact ?? advice ?? (MENTIONS_CARE.test(said) ? PLAN_ADVICE.any : null)
+  return !first || ADVICE_FIRST.test(plain) ? plain : `${first}: ${plain}`
 }

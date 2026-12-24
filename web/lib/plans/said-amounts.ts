@@ -8,6 +8,7 @@
 
 import type { GymUnit } from '@/lib/units'
 import { liftsBeside, type NamedLift } from './named-lifts'
+import { NOT_RAISED } from './request-hints'
 import { statedNow } from './stated-weights'
 
 type Unit = GymUnit | 'percent' | null
@@ -82,8 +83,9 @@ const ANOTHER_LANGUAGE = /(?!\p{Script=Latin})\p{L}/u
 const BODY =
   /\b(?:i weigh|weigh(?:ing|s)?|body ?weight|bw|body ?fat|my (?:current )?weight(?! (?:on|for)\b)|weight is|los(?:e|ing)|gain(?:ing)?|muscle|fat)\b|\bweight:|\b(?:i['’]?m|i am) (?:(?:about|around|only|just|now|currently|roughly|a) )*\d/
 const BODY_AFTER = /^\s*(?:guy|man|woman|girl|boy|male|female|person|beginner|lifter|body)\b/
-const AT_HAND =
-  /\b(?:have(?! me| to)|has|got|owns?)\b.*(?:dumbbell|kettlebell|plate|weights\b)|\b(?:dumbbells|kettlebells|plates|weights) (?:only )?(?:up to|max|maximum|at most|go(?:es)? (?:up )?to)\b/
+const AT_HAND = new RegExp(
+  String.raw`\b(?:have(?! me| to)|has|got|owns?)\b.*(?:dumbbell|kettlebell|plate|weights\b)|${NOT_RAISED}\b(?:dumbbells|kettlebells|plates|weights) (?:only )?(?:up to|max|maximum|at most|go(?:es)? (?:up )?to)\b`
+)
 const RECORD = /\b(?:1 ?rm|max(?! out)|prs?|pb|personal best)\b/
 /** What the user can or wants to lift one day. In a new plan nothing says that it is for now. */
 const ONE_DAY = /\b(?:can|could|able to|want to|like to|goal|target|reach|hit|one day)\b/
@@ -127,7 +129,7 @@ const TAKEN = /^[^.;,]*?\b(?:off|from|away)\b/
 /** A load change without an exercise: "add 5 kg", "5 kg lighter", "take 5 off". */
 const PLEASE = String.raw`^(?:\s|\b(?:please|also|now|ok|okay|just|can|could|you|i|want|let['’]?s|lets|to|this|week)\b)*`
 const LOAD_CHANGE = new RegExp(
-  PLEASE + String.raw`\b(?:add|increase|raise|reduce|decrease|lower|deload|take|take off|minus|go (?:up|to)|use|start (?:with|at)|start)\b`
+  PLEASE + String.raw`\b(?:add|increase|raise|bump|reduce|decrease|lower|deload|take|take off|minus|go (?:up|to)|use|start (?:with|at)|start)\b`
 )
 /** "Make that 95", "no, 95", "95 instead": about the amount given before. */
 const CORRECTION =

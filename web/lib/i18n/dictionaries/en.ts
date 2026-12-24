@@ -230,6 +230,7 @@ export const en = {
       limit: (names: string) => `${names}: that weight is not possible.`,
       tooSmall: (names: string) => `${names}: too small a change to load.`,
       sameReps: (names: string) => `${names}: no extra reps, because the weight stays the same.`,
+      sameSets: (names: string) => `${names}: no extra sets, so that it does not get harder.`,
       already: (names: string) => `${names}.`,
       equipment: (names: string) => `${names}: needs more than the dumbbells you have there.`,
     },
