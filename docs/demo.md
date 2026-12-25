@@ -21,6 +21,4 @@ Each of the first four uses one of your five AI actions. Live answers vary.
 
 ## Pictures in the README
 
-Taken on December 24, 2026 from the real app, started from the demo button, with a temporary local database. The AI replies were fixed examples written for the pictures, not model output. The coach's sources were found by the app's own search over the shipped index; its query vector was a stored one. The meal photo is by [Daderot on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Salmon,_tomato,_mashed_potato,_broccoli,_mushrooms,_and_corn_-_Massachusetts.jpg) (CC0).
-
-An [older offline walkthrough](https://fitcore-web-eight.vercel.app/quick-log-demo.html) still shows the design and the Qwen step from before December 2026.
+The [README pictures](../README.md) were taken on December 24, 2026 from the real app, started from the demo button, with a temporary local database. The AI replies were fixed examples written for the pictures, not model output. The coach's sources were found by the app's own search over the shipped index; its query vector was a stored one. The meal photo is by [Daderot on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Salmon,_tomato,_mashed_potato,_broccoli,_mushrooms,_and_corn_-_Massachusetts.jpg) (CC0).

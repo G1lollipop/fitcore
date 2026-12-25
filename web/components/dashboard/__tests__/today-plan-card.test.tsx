@@ -181,16 +181,19 @@ describe('training on Today', () => {
     expect(show(rest, { week: [] }).getByText('No workouts in this plan')).toBeInTheDocument()
   })
 
-  it('says how many exercises are in sight when not all of them fit', () => {
-    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-      // The second row has wrapped out of the list.
-      const index = this.tagName === 'LI' ? [...this.parentElement!.children].indexOf(this) : 0
-      return { left: index * 300, right: (index + 1) * 300 } as DOMRect
-    })
-    try {
-      expect(show(push).getByText('1 of 2 exercises')).toBeInTheDocument()
-    } finally {
-      box.mockRestore()
-    }
+  it.each([1, 4, 8, 12])('names every exercise and says how many there are: %s', (n) => {
+    const exercises = Array.from({ length: n }, (_, i) => ({ ...push.exercises[0]!, name: `Exercise ${i + 1}` }))
+    const block = show({ ...push, exercises })
+    expect(block.getByText(new RegExp(`^${n} exercise`))).toBeInTheDocument()
+    expect(block.getAllByRole('listitem')).toHaveLength(n)
+  })
+
+  it('has today with sets, reps and weights in the week, one tap away', async () => {
+    const block = show(push)
+    await userEvent.click(block.getByRole('button', { name: 'Change plan' }))
+    const today = (await screen.findByRole('button', { name: 'Edit Push' })).closest('li')!
+    const [bench, dips] = within(today).getAllByRole('listitem')
+    expect(bench).toHaveTextContent('Bench press4 × 6–8 · 70 kg')
+    expect(dips).toHaveTextContent('Dips3 × 10')
   })
 })

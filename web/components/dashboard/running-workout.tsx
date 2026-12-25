@@ -51,7 +51,7 @@ export function RunningWorkout({ userId, session, onResume, onExpand }: RunningW
     <TrainingBlock
       title={session.dayName}
       status={t.training.mode.inProgress}
-      summary={() => (
+      summary={
         <>
           {text.setsOf(countDone(session.exercises), planned)}
           <span className="max-[359px]:hidden">
@@ -59,7 +59,7 @@ export function RunningWorkout({ userId, session, onResume, onExpand }: RunningW
             <Elapsed since={session.startedAt} />
           </span>
         </>
-      )}
+      }
       onWeek={onExpand}
       weekLinkOnly
       action={
@@ -82,7 +82,6 @@ export function RunningWorkout({ userId, session, onResume, onExpand }: RunningW
           before: history && text.lastTime(describeSets(history.lastSets, gym)),
         }
       })}
-      className="min-h-18"
     />
   )
 }

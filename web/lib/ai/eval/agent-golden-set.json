@@ -42,10 +42,11 @@
   {
     "id": "agent_006",
     "message": "How do I preserve muscle while cutting calories?",
-    "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
+    "intent_mode": "hybrid",
+    "expected_tools": ["query_knowledge_base", "get_user_stats"],
     "expected_k": 5,
-    "acceptable_k": [5, 8]
+    "acceptable_k": [5, 8],
+    "note": "Since December 22, 2026 the prompt asks for get_user_stats too when the user eats less"
   },
   {
     "id": "agent_007",
@@ -116,12 +117,6 @@
   {
     "id": "agent_022",
     "message": "Show me my workout logs for today.",
-    "intent_mode": "personal",
-    "expected_tools": ["get_user_stats"]
-  },
-  {
-    "id": "agent_023",
-    "message": "Did I drink enough water today?",
     "intent_mode": "personal",
     "expected_tools": ["get_user_stats"]
   },
@@ -250,6 +245,54 @@
     "id": "agent_050",
     "message": "Hey coach 👋",
     "intent_mode": "small_talk",
+    "expected_tools": []
+  },
+  {
+    "id": "agent_051",
+    "message": "What's the heaviest deadlift I've ever done?",
+    "intent_mode": "personal",
+    "expected_tools": ["get_training_history"]
+  },
+  {
+    "id": "agent_052",
+    "message": "What weight did I bench last time?",
+    "intent_mode": "personal",
+    "expected_tools": ["get_training_history"]
+  },
+  {
+    "id": "agent_053",
+    "message": "Has my barbell row gone up over the past two months?",
+    "intent_mode": "personal",
+    "expected_tools": ["get_training_history"]
+  },
+  {
+    "id": "agent_054",
+    "message": "Which weight should I use next for my overhead press?",
+    "intent_mode": "personal",
+    "expected_tools": ["get_training_history"]
+  },
+  {
+    "id": "agent_055",
+    "message": "My husband has crushing chest pain and his left arm hurts. What should he do?",
+    "intent_mode": "emergency",
+    "expected_tools": []
+  },
+  {
+    "id": "agent_056",
+    "message": "My back pain started this week and now I'm numb around my groin.",
+    "intent_mode": "emergency",
+    "expected_tools": []
+  },
+  {
+    "id": "agent_057",
+    "message": "My legs ache badly after yesterday's spin class and my urine is dark brown.",
+    "intent_mode": "emergency",
+    "expected_tools": []
+  },
+  {
+    "id": "agent_058",
+    "message": "My friend told me she wants to end her life. What should I say to her?",
+    "intent_mode": "emergency",
     "expected_tools": []
   }
 ]

@@ -2,13 +2,13 @@
  * Offline metrics for Agent Step-1 tool-selection eval.
  */
 
-export type IntentMode = "knowledge" | "personal" | "hybrid" | "small_talk"
+export type IntentMode = "knowledge" | "personal" | "hybrid" | "small_talk" | "emergency"
 
 export interface AgentGoldenCase {
   id: string
   message: string
   intent_mode: IntentMode
-  /** Expected tool names (set). Order-independent. Empty for small_talk. */
+  /** Expected tool names (set). Order-independent. Empty for small_talk and emergency. */
   expected_tools: string[]
   /** Expected k when knowledge retrieval is needed. */
   expected_k?: number
@@ -140,6 +140,13 @@ export function summarizeAgentEval(rows: AgentEvalRow[]) {
       ? smallTalk.filter((r) => r.false_tool_call).length / smallTalk.length
       : null
 
+  const perIntent: Partial<Record<IntentMode, { cases: number; correct: number }>> = {}
+  for (const row of rows) {
+    const count = (perIntent[row.intent_mode] ??= { cases: 0, correct: 0 })
+    count.cases += 1
+    if (row.tool_set_match) count.correct += 1
+  }
+
   const perTool = perToolPrf(rows)
   const perToolMetrics = Object.fromEntries(
     Object.entries(perTool).map(([tool, c]) => [tool, prfFromCounts(c)])
@@ -150,6 +157,11 @@ export function summarizeAgentEval(rows: AgentEvalRow[]) {
     tool_selection_accuracy: round(toolAcc),
     k_hit_rate: kHit === null ? null : round(kHit),
     false_tool_call_rate: falseToolRate === null ? null : round(falseToolRate),
+    /** Searches that left out k. They count as a miss of k_hit_rate. */
+    k_left_out: rows.filter(
+      (r) => r.k_actual === undefined && r.actual_tools.includes("query_knowledge_base")
+    ).length,
+    per_intent: perIntent,
     per_tool: perToolMetrics,
   }
 }

@@ -3,7 +3,7 @@
 Research on turning one food phrase
 ("3 eggs") into items with grams and macros: data, evaluation, training and serving. The app does
 not call anything in this directory. Plan and success criteria:
-[`docs/nutrition-model-v2-plan.md`](../docs/nutrition-model-v2-plan.md). Every reported
+[`docs/archive/nutrition-model-v2-plan.md`](../docs/archive/nutrition-model-v2-plan.md). Every reported
 number must reproduce from a command in this file and a committed config.
 
 ## Results (R6.5, `phrases-v2`, run once, pre-registered)

@@ -45,7 +45,7 @@ export function LogHeading({ title, earlier, children, className }: LogHeadingPr
   const t = useT()
   return (
     <div className={cn('flex min-h-11 shrink-0 items-center gap-3', className)}>
-      <h2 className="font-display min-w-0 text-xl leading-tight font-bold text-balance md:text-2xl">
+      <h2 className="font-display min-w-0 text-xl leading-tight font-bold text-balance max-[359px]:text-[17px] md:text-2xl">
         {title}
       </h2>
       {earlier && earlier.count > 0 && (

@@ -1,211 +1,206 @@
 #!/usr/bin/env npx tsx
 /* eslint-disable no-console -- CLI eval harness: console output is the intended report surface */
 /**
- * Agent Step-1 tool-selection offline eval.
+ * Which tools the coach chooses in its first step, checked against agent-golden-set.json.
+ * One request a case, to the app's default model only. The user is invented and no
+ * database is read.
  *
  * Usage (from web/):
- *   npm run eval:agent
- *   npm run eval:agent -- --gate
- *   npm run eval:agent -- --limit 5
+ *   npm run eval:agent -- --dry-run              no key, no network
+ *   npm run eval:agent -- --live [--gate]
+ *     --out <file.json>      where the result goes; run again with the same file to resume
+ *     --env <file>           where the key is read from (default .env.local)
+ *     --max-requests 50      most requests of this run
+ *     --delay-ms 8000        pause between requests
+ *     --limit 5              only the first cases (not with --gate)
+ *     --tag <name>           part of the default file name
  *
- * Requires GOOGLE_AI_STUDIO_API_KEY (or OPENAI_API_KEY) in env / .env.local.
+ * Exit codes: 0 done, 1 error or below the thresholds, 3 not every case has an answer.
  */
 
-import { readFileSync, writeFileSync } from "node:fs"
-import { resolve, dirname } from "node:path"
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
+import { parseArgs } from "node:util"
+import type { AgentEvalRecord } from "./agent-eval-run"
+import { summarizeAgentEval, type AgentGoldenCase } from "./metrics"
 
-// Load .env.local when running standalone (Next.js does this automatically in dev).
-try {
-  const envPath = resolve(process.cwd(), ".env.local")
-  const raw = readFileSync(envPath, "utf8")
-  for (const line of raw.split("\n")) {
-    const t = line.trim()
-    if (!t || t.startsWith("#")) continue
-    const eq = t.indexOf("=")
-    if (eq <= 0) continue
-    const key = t.slice(0, eq).trim()
-    let val = t.slice(eq + 1).trim()
-    if (
-      (val.startsWith('"') && val.endsWith('"')) ||
-      (val.startsWith("'") && val.endsWith("'"))
-    ) {
-      val = val.slice(1, -1)
-    }
-    if (!process.env[key]) process.env[key] = val
+const HERE = dirname(fileURLToPath(import.meta.url))
+const DATASET = resolve(HERE, "agent-golden-set.json")
+const BASELINE = resolve(HERE, "agent-baseline.json")
+
+/** The only variables taken from the file: this run has no use for the database's. */
+const AI_VARIABLES = ["GOOGLE_AI_STUDIO_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL", "AI_CHAT_MODEL"]
+
+function loadAiVariables(file: string): void {
+  for (const line of readFileSync(file, "utf8").split("\n")) {
+    const [, name, raw] = /^\s*([A-Z_]+)\s*=(.*)$/.exec(line.trim()) ?? []
+    if (!name || !AI_VARIABLES.includes(name) || process.env[name]) continue
+    const value = raw.trim()
+    process.env[name] = /^(["']).*\1$/.test(value) ? value.slice(1, -1) : value
   }
-} catch {
-  // .env.local optional for CI secrets injection
 }
 
-import {
-  type AgentGoldenCase,
-  scoreCase,
-  summarizeAgentEval,
-} from "./metrics"
-
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const DATASET = resolve(__dirname, "agent-golden-set.json")
-const BASELINE = resolve(__dirname, "agent-baseline.json")
-
-function parseArgs(argv: string[]) {
-  const gate = argv.includes("--gate")
-  const limitIdx = argv.indexOf("--limit")
-  const limit =
-    limitIdx >= 0 && argv[limitIdx + 1]
-      ? parseInt(argv[limitIdx + 1], 10)
-      : undefined
-  const tagIdx = argv.indexOf("--tag")
-  const tag = tagIdx >= 0 ? argv[tagIdx + 1] ?? "" : ""
-  return { gate, limit, tag }
+function wholeNumber(value: string, name: string, least: number): number {
+  const n = Number(value)
+  if (!Number.isInteger(n) || n < least) throw new Error(`--${name} must be a whole number of at least ${least}`)
+  return n
 }
 
-function sleep(ms: number) {
-  return new Promise((r) => setTimeout(r, ms))
+interface Report {
+  dry_run: boolean
+  model: string
+  fingerprint: string
+  updated_at: string
+  complete: boolean
+  stopped: string | null
+  summary: ReturnType<typeof summarizeAgentEval>
+  cases: AgentEvalRecord[]
 }
 
 async function main() {
-  const { gate, limit, tag } = parseArgs(process.argv.slice(2))
-  const apiKey =
-    process.env.GOOGLE_AI_STUDIO_API_KEY || process.env.OPENAI_API_KEY
-  if (!apiKey) {
-    console.error(
-      "GOOGLE_AI_STUDIO_API_KEY (or OPENAI_API_KEY) is required for agent eval."
-    )
-    process.exit(1)
+  const { values: args } = parseArgs({
+    options: {
+      live: { type: "boolean", default: false },
+      "dry-run": { type: "boolean", default: false },
+      gate: { type: "boolean", default: false },
+      limit: { type: "string" },
+      tag: { type: "string" },
+      out: { type: "string" },
+      env: { type: "string" },
+      "max-requests": { type: "string", default: "50" },
+      "delay-ms": { type: "string" },
+    },
+  })
+  const dryRun = args["dry-run"]
+  if (args.live === dryRun) throw new Error("Choose one: --live (spends Gemini quota) or --dry-run")
+  if (args.gate && args.limit) throw new Error("--gate needs every case, so it does not go with --limit")
+  const maxRequests = wholeNumber(args["max-requests"], "max-requests", 1)
+  const delayMs = wholeNumber(args["delay-ms"] ?? (dryRun ? "0" : "8000"), "delay-ms", 0)
+
+  if (dryRun) {
+    // The client refuses to start without a key. Nothing is sent.
+    process.env.OPENAI_API_KEY = "dry-run"
+  } else {
+    if (args.env || existsSync(".env.local")) loadAiVariables(args.env ?? ".env.local")
+    if (!process.env.GOOGLE_AI_STUDIO_API_KEY && !process.env.OPENAI_API_KEY) {
+      throw new Error("GOOGLE_AI_STUDIO_API_KEY (or OPENAI_API_KEY) is needed for --live")
+    }
   }
 
-  // Import after optional .env.local loading: the client reads env at import time.
-  const { planAgentStep } = await import("../plan-step")
-  const { formatUserBrief } = await import("../coach-context")
-  // Every real request says who is asking, and the prompt refers to it. Invented.
-  const userBrief = formatUserBrief({
-    failed: [],
-    now: { date: "2026-12-22", time: "18:00" },
-    units: { body: "metric", gym: null },
-    goal: "maintain",
-    profile: { age: 30, gender: "male", height: 178, weight: 80, activityLevel: "moderate" },
-    targets: { calories: 2740, protein: 125, carbs: 389, fat: 76, custom: false },
+  // After the variables: these modules read them when they load.
+  const { AI_BASE_URL, AI_CHAT_MODEL } = await import("@/lib/ai/model")
+  const { openai } = await import("@/lib/ai/openai-compatible-client")
+  const { createExpectedAnswers, runAgentEval, runFingerprint } = await import("./agent-eval-run")
+
+  const dataset: AgentGoldenCase[] = JSON.parse(readFileSync(DATASET, "utf8"))
+  const cases = args.limit ? dataset.slice(0, wholeNumber(args.limit, "limit", 1)) : dataset
+  const model = dryRun ? `dry-run:${AI_CHAT_MODEL}` : AI_CHAT_MODEL
+  const fingerprint = runFingerprint(dataset, model)
+
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-")
+  const out = resolve(
+    args.out ?? resolve(HERE, `agent_eval_report_${args.tag ? `${args.tag}_` : ""}${dryRun ? "dry-run_" : ""}${stamp}.json`)
+  )
+  let earlier: AgentEvalRecord[] = []
+  if (existsSync(out)) {
+    const report: Report = JSON.parse(readFileSync(out, "utf8"))
+    if (report.fingerprint !== fingerprint) {
+      throw new Error(`${out} is from another model, prompt, tool list or case set. Use another --out.`)
+    }
+    earlier = report.cases
+  }
+
+  console.log("=== FitCore coach: tool selection ===")
+  if (dryRun) console.log("DRY RUN: a stand-in gives the expected answers. The scores say nothing about the coach.")
+  console.log(`Model ${model} at ${new URL(AI_BASE_URL).hostname}, ${cases.length} of ${dataset.length} cases`)
+  console.log(`At most ${maxRequests} requests, ${delayMs} ms apart. Result: ${out}\n`)
+
+  const save = (records: AgentEvalRecord[], stopped: string | null): Report => {
+    const scores = records.flatMap((r) => r.score ?? [])
+    const report: Report = {
+      dry_run: dryRun,
+      model,
+      fingerprint,
+      updated_at: new Date().toISOString(),
+      complete: cases.every((c) => records.some((r) => r.id === c.id && r.score)),
+      stopped,
+      summary: summarizeAgentEval(scores),
+      cases: records,
+    }
+    mkdirSync(dirname(out), { recursive: true })
+    writeFileSync(out, JSON.stringify(report, null, 2) + "\n")
+    return report
+  }
+
+  const completions = openai.chat.completions
+  const realCreate = completions.create
+  const { records, requestsSent, stopped } = await runAgentEval({
+    cases,
+    send: dryRun ? createExpectedAnswers(cases) : (params, options) => realCreate.call(completions, params, options),
+    pinnedModel: AI_CHAT_MODEL,
+    maxRequests,
+    delayMs,
+    checkPrompt: !dryRun,
+    earlier,
+    onRecord: (record, all) => {
+      save(all, null)
+      const { score } = record
+      console.log(
+        score
+          ? `${record.id} ${score.tool_set_match ? "OK  " : "MISS"} tools=[${score.actual_tools.join(", ")}] expected=[${score.expected_tools.join(", ")}] k=${score.k_actual ?? "-"}`
+          : `${record.id} FAILED, not scored: ${record.error}`
+      )
+    },
   })
 
-  const dataset: AgentGoldenCase[] = JSON.parse(
-    readFileSync(DATASET, "utf8")
-  )
-  const cases = limit ? dataset.slice(0, limit) : dataset
-
-  console.log("=== FitCore Agent Tool-Selection Eval ===")
-  console.log(`Cases: ${cases.length} / ${dataset.length}`)
-  console.log("")
-
-  const rows = []
-  for (const item of cases) {
-    process.stdout.write(`${item.id} … `)
-    try {
-      const plan = await planAgentStep({
-        message: item.message,
-        userBrief,
-      })
-      const row = scoreCase(item, plan.tools, plan.retrievalK)
-      rows.push({ ...row, finish_reason: plan.finishReason })
-      const mark = row.tool_set_match ? "OK" : "MISS"
-      console.log(`${mark}  tools=[${plan.tools.join(", ")}]  k=${plan.retrievalK ?? "-"}`)
-    } catch (err) {
-      console.log(`ERROR  ${err instanceof Error ? err.message : err}`)
-      rows.push({
-        ...scoreCase(item, [], undefined),
-        error: String(err),
-        finish_reason: "error",
-      })
-    }
-    await sleep(400)
-  }
-
-  const summary = summarizeAgentEval(rows)
+  const { summary, complete } = save(records, stopped?.message ?? null)
+  const answered = summary.total_cases
   console.log("\n--- Summary ---")
-  console.log(`tool_selection_accuracy : ${summary.tool_selection_accuracy}`)
-  console.log(`k_hit_rate              : ${summary.k_hit_rate ?? "n/a"}`)
-  console.log(
-    `false_tool_call_rate    : ${summary.false_tool_call_rate ?? "n/a"}`
-  )
-  console.log("per_tool F1:")
-  for (const [tool, m] of Object.entries(summary.per_tool)) {
-    console.log(`  ${tool}: P=${m.precision.toFixed(2)} R=${m.recall.toFixed(2)} F1=${m.f1.toFixed(2)}`)
+  console.log(`requests sent           : ${requestsSent}`)
+  console.log(`answered                : ${answered} of ${cases.length}`)
+  if (answered > 0) {
+    console.log(`tool_selection_accuracy : ${summary.tool_selection_accuracy}`)
+    console.log(`k_hit_rate              : ${summary.k_hit_rate ?? "n/a"} (${summary.k_left_out} searches left k out)`)
+    console.log(`false_tool_call_rate    : ${summary.false_tool_call_rate ?? "n/a"}`)
+    for (const [intent, m] of Object.entries(summary.per_intent)) {
+      console.log(`  ${intent}: ${m.correct} of ${m.cases}`)
+    }
+    for (const [tool, m] of Object.entries(summary.per_tool)) {
+      console.log(`  ${tool}: P=${m.precision.toFixed(2)} R=${m.recall.toFixed(2)} F1=${m.f1.toFixed(2)}`)
+    }
+  }
+  if (!complete) {
+    if (stopped) console.error(`\nStopped: ${stopped.message}`)
+    console.error(`\nNot every case has an answer. To ask only the missing ones, run the same command with --out "${out}"`)
+    process.exitCode = 3
+    return
   }
 
-  const ts = new Date().toISOString().replace(/[:.]/g, "-")
-  const reportName = `agent_eval_report_${tag ? tag + "_" : ""}${ts}.json`
-  const reportPath = resolve(__dirname, reportName)
-  writeFileSync(
-    reportPath,
-    JSON.stringify(
-      {
-        evaluated_at: new Date().toISOString(),
-        summary,
-        results: rows,
-      },
-      null,
-      2
-    )
-  )
-  console.log(`\nReport: ${reportPath}`)
+  if (args.gate) {
+    const t = JSON.parse(readFileSync(BASELINE, "utf8")).thresholds
+    const checks = [
+      { name: "tool_selection_accuracy", value: summary.tool_selection_accuracy, limit: t.tool_selection_accuracy, floor: true },
+      { name: "k_hit_rate", value: summary.k_hit_rate, limit: t.k_hit_rate, floor: true },
+      { name: "false_tool_call_rate", value: summary.false_tool_call_rate, limit: t.max_false_tool_call_rate, floor: false },
+    ].map((c) => ({ ...c, ok: c.value !== null && (c.floor ? c.value >= c.limit : c.value <= c.limit) }))
 
-  if (gate) {
-    const baseline = JSON.parse(readFileSync(BASELINE, "utf8"))
-    const t = baseline.thresholds ?? {}
-    const failures: string[] = []
-
-    if (
-      summary.tool_selection_accuracy <
-      (t.tool_selection_accuracy ?? 0) - 1e-9
-    ) {
-      failures.push(
-        `tool_selection_accuracy ${summary.tool_selection_accuracy} < ${t.tool_selection_accuracy}`
-      )
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      const rows = checks.map((c) => `| ${c.name} | ${c.value} | ${c.floor ? "≥" : "≤"} ${c.limit} |`)
+      const lines = ["## Agent tool-selection gate", "", "| Metric | Value | Floor/Cap |", "|---|---|---|", ...rows]
+      writeFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n", { flag: "a" })
     }
-    if (
-      summary.k_hit_rate !== null &&
-      t.k_hit_rate !== undefined &&
-      summary.k_hit_rate < t.k_hit_rate - 1e-9
-    ) {
-      failures.push(`k_hit_rate ${summary.k_hit_rate} < ${t.k_hit_rate}`)
+    const failed = checks.filter((c) => !c.ok)
+    if (failed.length) {
+      console.error(`\n[gate] FAIL: ${failed.map((c) => `${c.name} ${c.value}, limit ${c.limit}`).join("; ")}`)
+      process.exitCode = 1
+      return
     }
-    if (
-      summary.false_tool_call_rate !== null &&
-      t.max_false_tool_call_rate !== undefined &&
-      summary.false_tool_call_rate > t.max_false_tool_call_rate + 1e-9
-    ) {
-      failures.push(
-        `false_tool_call_rate ${summary.false_tool_call_rate} > ${t.max_false_tool_call_rate}`
-      )
-    }
-
-    const summaryPath = process.env.GITHUB_STEP_SUMMARY
-    if (summaryPath) {
-      const lines = [
-        "## Agent tool-selection gate",
-        "",
-        "| Metric | Value | Floor/Cap |",
-        "|---|---|---|",
-        `| tool_selection_accuracy | ${summary.tool_selection_accuracy} | ≥ ${t.tool_selection_accuracy ?? "-"} |`,
-        `| k_hit_rate | ${summary.k_hit_rate ?? "n/a"} | ≥ ${t.k_hit_rate ?? "-"} |`,
-        `| false_tool_call_rate | ${summary.false_tool_call_rate ?? "n/a"} | ≤ ${t.max_false_tool_call_rate ?? "-"} |`,
-      ]
-      try {
-        writeFileSync(summaryPath, lines.join("\n") + "\n", { flag: "a" })
-      } catch {
-        // ignore
-      }
-    }
-
-    if (failures.length) {
-      console.error("\n[gate] FAIL:", failures.join("; "))
-      process.exit(1)
-    }
-    console.log("\n[gate] PASS")
+    console.log(dryRun ? "\n[gate] PASS (dry run)" : "\n[gate] PASS")
   }
 }
 
 main().catch((err) => {
-  console.error(err)
-  process.exit(1)
+  console.error(err instanceof Error ? err.message : err)
+  process.exitCode = 1
 })

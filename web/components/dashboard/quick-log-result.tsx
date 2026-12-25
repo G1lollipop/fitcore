@@ -87,7 +87,13 @@ export function QuickLogResultPanel({
 
   return (
     <section aria-label={text.title} className={cn('flex min-h-0 flex-col', className)}>
-      <p className="line-clamp-4 shrink-0 pb-4 text-[1.3rem] leading-[1.45] break-words short-phone:line-clamp-3 short-phone:pb-2.5 max-[359px]:pb-1.5! short-phone:text-lg md:text-2xl md:leading-[1.45]">
+      <p
+        className={cn(
+          'line-clamp-4 shrink-0 pb-4 text-[1.3rem] leading-[1.45] break-words low-phone:pb-1 short-phone:line-clamp-3 short-phone:text-lg md:text-2xl md:leading-[1.45]',
+          // The one row below says what it became, and the lowest phones have room for one.
+          entries.length === 1 && 'tiny-phone:hidden'
+        )}
+      >
         “
         {(parts ?? [{ text: sentence, marked: false }]).map((part, i) => {
           const entry = part.item === undefined ? undefined : entries[part.item]
@@ -120,7 +126,7 @@ export function QuickLogResultPanel({
         )}
       >
         {foods > 1 && (
-          <p className="pt-2 pb-1 text-[13px] text-muted-foreground">
+          <p className="pt-2 pb-1 text-[13px] text-muted-foreground low-phone:sr-only">
             {t.dashboard.photoResult.partHint(foods)}
           </p>
         )}
@@ -142,7 +148,6 @@ export function QuickLogResultPanel({
               marked={marked}
               expanded={folds(entry) ? openId === entry.log.id : undefined}
               disabled={busy}
-              brief={!!hint}
               onTap={() => tap(entry)}
               onEdit={() => edit(entry)}
               onChanged={onChanged}
@@ -165,7 +170,7 @@ export function QuickLogResultPanel({
         />
       )}
 
-      <div className="flex shrink-0 gap-2 pt-3 max-[359px]:pt-2">
+      <div className="flex shrink-0 gap-2 pt-3 max-md:[&>button]:scroll-mb-76 low-phone:pt-2">
         <Button
           variant="outline"
           className="h-11 md:h-11"
@@ -293,7 +298,6 @@ function TypedFood({
   marked,
   expanded,
   disabled,
-  brief,
   onTap,
   onEdit,
   onChanged,
@@ -303,8 +307,6 @@ function TypedFood({
   /** Whether its portions show; `undefined` when they always do. */
   expanded?: boolean
   disabled: boolean
-  /** There is an offer below that needs room. */
-  brief: boolean
   onTap: () => void
   onEdit: () => void
   onChanged: (patchedDate?: string) => void
@@ -331,12 +333,12 @@ function TypedFood({
         onEdit={onTap}
       />
       {expanded === undefined ? (
-        <div className="px-px pb-2.5">
+        <div className="px-px pb-2.5 low-phone:pb-1">
           <p
             className={cn(
               'pb-1.5 text-[13px] text-muted-foreground',
-              // A small phone needs the line for the offer to move the entry.
-              brief && 'short-phone:sr-only'
+              // The words on the buttons say it too, and a low phone needs the line.
+              'low-phone:sr-only'
             )}
           >
             {t.amounts.howMuch}

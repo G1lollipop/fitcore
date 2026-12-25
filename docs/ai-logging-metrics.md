@@ -1,50 +1,46 @@
-# AI logging measurement
+# AI logging metrics
 
-This is an initial measurement plan for the home and floating text loggers, meal-photo flow, and Record corrections. The targets below are provisional hypotheses; set a baseline with real usage before treating them as release gates.
+The events the app sends about logging, and how to read them.
 
-> **Status on December 24, 2026: nothing is recorded.** The site's analytics script answers 404, because Web Analytics is not on for the deployed project. Turning it on records page views. The custom events below also need a paid Vercel plan ([limits](https://vercel.com/docs/analytics/limits-and-pricing)).
+> **Status on December 24, 2026:** this repository holds no usage numbers. The site's analytics script answers since that day, so page views can be counted. The custom events below also need a paid Vercel plan ([limits](https://vercel.com/docs/analytics/limits-and-pricing)).
 
 ## Events
 
-The client emits Vercel custom events through the existing `@vercel/analytics` integration, using the documented `track(name, properties)` API ([Vercel custom events](https://vercel.com/docs/analytics/custom-events)). Event names and allowed properties are defined in `lib/analytics/logging-events.ts`.
+The app calls `track(name, properties)` from `@vercel/analytics` ([Vercel custom events](https://vercel.com/docs/analytics/custom-events)). All names and allowed properties are in [`logging-events.ts`](../web/lib/analytics/logging-events.ts).
 
-| Event | Meaning | Properties |
-| --- | --- | --- |
-| `FitCore Logging Attempt` | A non-empty home or floating text submission, or a selected meal photo starts processing. | `source`: `text` or `photo`; `entry_point`: `home_log_bar`, `floating_quick_log`, or `meal_photo` |
-| `FitCore Logging Completed` | The text action reports success, a high-confidence photo is saved, or a reviewed low-confidence photo is saved. | `source`, `entry_point`, `elapsed_ms`; `item_count` for successful writes; `confidence_band` for photos |
-| `FitCore Logging Failed` | A text action, photo parse, photo save, or photo processing fails. | `source`, `entry_point`, coarse `failure_reason`, `elapsed_ms` when available |
-| `FitCore Logging Review Required` | A photo parse completes below the auto-save confidence threshold, or with numbers that are not believable, and needs user confirmation. This is an intermediate state, not a saved log. | `source=photo`, `entry_point=meal_photo`, `confidence_band` (`high` when only the numbers were doubtful), parse `elapsed_ms` |
-| `FitCore Logging Review Cancelled` | The user explicitly closes a photo confirmation without saving that review. | `source=photo`, `entry_point=meal_photo_review`, `review_type` |
-| `FitCore Logging Correction` | A photo review or Record editor successfully saves one or more values that differ from the values shown when editing began, or a photo's portions are changed in the result panel (`entry_point=meal_photo`, once per saved change, without `changed_field_count` or `elapsed_ms`). | `source=photo` or `record`, `entry_point`, `log_type=food` or `workout`, `changed_field_count`, review/edit `elapsed_ms` |
+| Event | Sent when |
+| --- | --- |
+| `FitCore Logging Attempt` | A typed line is sent, a photo starts to be read, or a frequent food is tapped. |
+| `FitCore Logging Completed` | The entry is saved. For an unsure photo: after the user has checked and saved it. |
+| `FitCore Logging Nothing To Log` | The line logs nothing (a question, a reminder, a plan). Neither a success nor a failure. |
+| `FitCore Logging Failed` | Reading or saving fails. `failure_reason` is a broad group, never the error text. |
+| `FitCore Logging Review Required` | A photo needs a check before it is saved: low confidence, or numbers that are not believable (`confidence_band` is then `high`). |
+| `FitCore Logging Review Cancelled` | The user closes that check without saving. |
+| `FitCore Logging Correction` | A saved change to an AI result or to an entry in an editor. |
 
-`source` identifies the current flow (`text`, `photo`, or a later `record` edit); `entry_point` distinguishes where the event occurred. A `record` correction does not identify the original entry modality. `elapsed_ms` is measured with the browser's monotonic clock. For text, it starts when the user submits; for photos, it starts when the selected file begins processing. Low-confidence photo completion includes the user's review time. These are flow timings, not full time from deciding to log: text composition and opening the camera are not measured.
+- **`source`** is the way of logging: `text`, `photo`, `frequent`, or `record` for an edit in an editor.
+- **`entry_point`** is the place: `home_log_bar`, `floating_quick_log` (Ctrl+K or ⌘K), `record_day_bar`, `meal_photo`, `meal_photo_review`, `quick_log_result`, `frequent_foods` or `record_editor`.
+- **`elapsed_ms`** starts when the line is sent or the photo is picked. Typing and opening the camera are not in it. For an unsure photo it includes the user's check.
 
-## Privacy boundaries
+## Privacy
 
-Events do not include the text prompt, food or workout name, nutrition or workout values, image bytes, filename, user ID, or raw error message. Correction telemetry reports only the broad log type and how many editable fields changed. Keep future logging events within this boundary.
+Events never hold the typed text, a food or workout name, nutrition or workout values, the photo, a file name, a user ID or an error message. Keep new events inside this limit.
 
-## Reading the baseline
+## How to read them
 
-- **Attempt volume:** count attempts by `source` and `entry_point`; the home and floating text bars are separate entry points.
-- **Observed completion share:** completed events divided by attempts in the same reporting window, by `source`. Retries count as new attempts. A low-confidence photo may complete after its review event, so short windows can undercount completions.
-- **Failure share:** failed events divided by attempts in the same reporting window. Treat this as directional because events do not carry a per-attempt identifier and a late completion cannot be matched to its original attempt.
-- **Flow latency:** median and 90th percentile `elapsed_ms` among completed events. Report text and photo separately; photo latency for low-confidence entries includes human review time.
-- **Photo correction share:** correction events with `source=photo` divided by completed photo events. A correction is recorded when a saved photo review changes at least one AI-produced field, or when portions are changed in the result panel, where one photo can produce several; canceled reviews and unchanged confirmations are not corrections.
-- **Record edit corrections:** count events with `source=record` separately, grouped by `log_type`. The current row model has no provenance field, so a Record correction cannot be attributed safely to a text log, photo log, or manual entry.
+- **Completed share:** completed events divided by attempts, by `source`. A retry counts as a new attempt.
+- **Failed share:** failed events divided by attempts.
+- **Time:** median and 90th percentile of `elapsed_ms`, text and photo apart.
+- **Corrections of photos:** corrections with `source=photo` divided by completed photos. One photo can send several.
+- **Edits in Record:** count `source=record` apart. An edit does not say how the entry was first logged.
 
-The aggregate event model intentionally avoids a per-attempt or per-user key. It therefore supports directional funnel and latency trends, not exact attempt-level conversion or user cohort analysis. Explicit review cancellations are observable; closing the page before a review is resolved is not.
+There is no ID for an attempt or a user. So these are trends: no exact share per attempt, and no groups of users. Closing the page during a check leaves no event.
 
-## Provisional first-study targets
+## First targets
 
-Use these as starting hypotheses for a small phone-based study, then revise them after the baseline:
+These are guesses to start from, not measured results. Replace them after the first real numbers.
 
-- At least 80% observed completion share for each entry point (`home_log_bar`, `floating_quick_log`, and `meal_photo`).
-- Median submit-to-saved latency below 10 seconds for each text entry point and below 20 seconds for high-confidence photo logs.
-- No repeated photo corrections for the same field pattern during moderated sessions; review each correction qualitatively before setting a numeric production target.
-- No duplicate or partial records during mixed text-log scenarios; validate this separately with persistence checks because client analytics cannot establish data integrity.
+- At least 80% completed for each way of logging.
+- Median time to saved: below 10 seconds for text, below 20 seconds for a sure photo.
 
-These targets are provisional and should not be interpreted as measured current performance.
-
-## Coverage limits
-
-Photo corrections are captured in the upload review flow and by the portions in the result panel; opening the entry's editor from that panel is not counted. The Record editor reports successful food and workout changes, but its rows can come from AI text, AI photo, AI workout, or manual entry, and the stored row has no provenance. Treat these Record corrections as a separate quality signal until provenance can be captured safely. Vercel's documentation currently lists custom events for Pro and Enterprise plans; confirm the project's plan before relying on dashboard event reports.
+Events cannot show double or partial entries. The [database tests](../web/supabase/tests/quick-log/quick-log-integrity.db.test.ts) check those.

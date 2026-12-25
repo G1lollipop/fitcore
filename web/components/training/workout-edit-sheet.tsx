@@ -54,11 +54,6 @@ export function WorkoutEditSheet({ log, onClose, ...rest }: WorkoutEditSheetProp
       <SheetContent
         side="bottom"
         className="h-[92dvh] rounded-t-2xl p-0"
-        // The first field would open a phone's keyboard over the list.
-        onOpenAutoFocus={(e) => {
-          e.preventDefault()
-          ;(e.currentTarget as HTMLElement).focus()
-        }}
       >
         {log && (
           <>
