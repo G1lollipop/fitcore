@@ -17,6 +17,7 @@ import {
   RESEARCH_MAX_CHARS,
 } from "@/lib/ai/coach-limits"
 import {
+  ADDED_STATS_NOTE,
   AGENT_TOOLS,
   buildAgentPlanMessages,
   buildAgentSystemPrompt,
@@ -237,6 +238,7 @@ export async function runAgent(params: {
     }) as Promise<StoredWorkout[] | null>)
   let usedHistory = false
   let usedStats = false
+  let addedStats = false
 
   /**
    * The passages as the model reads them, each labelled with the number of its
@@ -335,6 +337,14 @@ export async function runAgent(params: {
         return { role: "tool", tool_call_id: toolCall.id, content }
       })
     )
+    // When a question needs research and the user's data, the model often asks only for
+    // the research (docs/evaluation.md). The data is loaded already, so it goes along.
+    // It is not counted in the label: nobody knows whether the answer uses it.
+    const searched = toolCalls.findIndex((c) => "function" in c && c.function.name === "query_knowledge_base")
+    if (results[searched] && !usedStats && !addedStats && !emergency) {
+      addedStats = true
+      results[searched].content += `\n\n${ADDED_STATS_NOTE}\n\n${formatUserStats(userContext)}`
+    }
     toolsMs += Date.now() - toolsStart
     return results
   }

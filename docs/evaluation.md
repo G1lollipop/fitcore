@@ -12,7 +12,7 @@ What was measured in FitCore, how, and what each result does not show. Every num
 | Did more personal data make the coach better? | 45, then 56 of 78 answers passed a strict rule, p = 0.052 ([report](./coach-eval-results.md)) | The net gain is all in the 23 questions that need the data. The other 55 show no clear difference (42, then 39). One answer each, English only, no human grading. The coach has changed since. |
 | Does research help the coach? | No clear difference: 5 of 19 answers passed without it, 4 with it, on December 25, 2026 ([report](./coach-research-eval.md#result)) | Most answers of both versions missed a key point, so the questions were close to too hard. One answer each; two judges of one maker, no human grading. The coach was changed afterwards. |
 | Is the coach better since its answers give the advice first? | Better on these questions, without a clear difference: 14 of 25 answers passed, 9 before the change, p = 0.06, on December 25, 2026. But 10 of about 45 claims said more than the source they credited, and a rule in the prompt did not fix it, so answers no longer show source numbers ([report](./coach-research-eval.md#the-second-measurement)) | The second run of the same questions, after a change made with the first answers in view. The 14 of 25 is from an earlier wording of the prompt; the shipped one was only read on 10 questions, not judged. One answer each; two judges of one maker, no human grading. Only partly blind. |
-| Does the coach choose the right tools? | Mostly: 45 of 55 cases in the second run. **Not when a question needs both research and the user's data: 2 of 12** ([below](#coach-tool-choice-december-25-2026)) | One answer each, one model, only the first step of a turn. The gate passed, but it does not measure the weak group on its own. |
+| Does the coach choose the right tools? | Mostly: 45 of 55 cases in the second run. **Not when a question needs both research and the user's data: 2 of 12** ([below](#coach-tool-choice-december-25-2026)) | One answer each, one model, only the first step of a turn. The gate passed, but it did not measure the weak group on its own. The app has since been changed for it, and [the next run](#the-next-run-prepared-not-started) has not been started. |
 | Does fine-tuning a reranker help the search? | No gain shown: the fine-tuned one scored below an off-the-shelf one ([report](../rag/eval/README.md#recorded-result-june-29-2026)) | 67 questions. The two probably differ in base model too. The app uses no reranker. |
 | How much does prefix caching speed up the v2 food picker? | 8.73 times the throughput at batch size 32 ([below](#nutrition-v2-inference-benchmark-r8-research-only)) | The same prompts repeated, one GPU container for each condition. Not latency, not production. |
 
@@ -89,6 +89,32 @@ The coach never called a tool that was not needed. Each time it left one out:
 - The same author wrote the rule and the new cases, and most of them follow the parts of the rule. Four of the six near misses are easy.
 - The first run sent 44 requests, two of which met an overloaded model (503) and were asked again. These counts are only from its console, not in its result file. The second sent 55, and all were answered.
 
+### The next run (prepared, not started)
+
+**What changed in the app.** When the coach searches the research and does not ask for the user's log and plan, the app now adds them to the search result. They are loaded already, so this costs no request and no database read, only a longer prompt: about 1,450 characters (roughly 350 tokens) for the invented user, and the log text is never more than 12,000 characters. A note says to use them only for a question about the user.
+
+**What it should do.** With the recorded choices of the second run, the answer step now has both in 7 of the 12 cases instead of 2. A test in CI repeats this without a model. The other five (`agent_029`, `030`, `059`, `060`, `069`) read only the user's data, and still get no research.
+
+**What the run measures.** It goes through the real coach (`runAgent`) with a real search, and notes what the answer step had, not only what the first step chose. The invented user now also has a plan, two earlier days and three squat sessions. The first step does not see them, so its results can be compared with the earlier runs.
+
+**Set before the run:**
+
+- **A limit of its own for the two-tool cases:** the answer step has everything the case needs in at least 6 of 12 (0.5). The recorded choices give 7, and one case may go the other way by chance. Without the change it would be 2, so the gate fails if the app stops adding the data. The limit does not ask for the five cases above.
+- **Reciting.** Each knowledge case that searched is answered twice, with the added log and without it, from the same passages. If more answers name the user's own details with the log than without, or one of them recites the log without need, the note is reworded before this ships. The program only finds such details; a person decides whether they were needed.
+
+**Size:** 93 requests to `gemini-3.5-flash-lite` when it chooses as expected (55 first steps and 2 answers for each of 19 knowledge cases), at most 110, and about 30 to the embedding model. About 15 minutes. If it stops early, the same command with the same `--out` asks only the missing cases.
+
+```sh
+npm run eval:agent -- --live --gate --out lib/ai/eval/results/agent-tools-run-3.json
+```
+
+**Left out: a search in the answer step.** When the first step read only the user's data, the answer step could be allowed one search. It was not built:
+
+- **Cost for each such question:** one more request to the model (3 instead of 2) and one to the embedding model. The first word waits for one more reply of the model and the search (usually about 0.3 s).
+- **Plain questions about the user's own data would be at risk.** The answer step would have to be offered a tool again. The coach's prompt avoids that, because it can make the model answer with one more tool call and no text. Each needless call would delay a plain answer.
+- **More complex:** another wording of the answer prompt, also for the version without research. And the search would use up the one extra request that now rescues an empty or cut-off answer.
+- **Little to gain so far:** the [paired test](./coach-research-eval.md#result) found no clear difference between answers with and without research.
+
 ## Nutrition quality on held-out phrases (R6.5)
 
 The rules were [written down first](../nutrition/eval/results/r6-5-preregistration.md), then the test ran once. It has 174 phrases, of which 156 have a reference range for calories. All approaches were scored on the same phrases ([full results](../nutrition/eval/results/r6-5-test.md)).
@@ -121,7 +147,7 @@ The [cache study](../nutrition/eval/results/r8-cache-study.md) has [the arithmet
 | --- | --- | --- | --- |
 | Quick Log | [`eval-quick-log.ts`](../web/lib/ai/eval/eval-quick-log.ts) | Understood entries, false saves, missed and extra items, time | Nothing for a replay; a Gemini key for `--live` |
 | Coach answers | [`coach/cli.ts`](../web/lib/ai/eval/coach/cli.ts) ([guide](./coach-eval-suite.md)) | Fixed checks and two AI judges | A Gemini key, and two judges |
-| Coach tool choice | [`eval-agent.ts`](../web/lib/ai/eval/eval-agent.ts) | Right tools, needless calls, precision and recall for each tool | A Gemini key for `--live` |
+| Coach tool choice | [`eval-agent.ts`](../web/lib/ai/eval/eval-agent.ts) | Right tools, needless calls, precision and recall for each tool, and what the answer step had | A Gemini key for `--live` |
 | Search in the app | [`research-index.test.ts`](../web/lib/ai/__tests__/research-index.test.ts) | Expected sources and keywords in the first 8 passages, from stored vectors | Nothing |
 | Saving | `npm run test:db` ([config](../web/vitest.db.config.ts)) | No double entries, right totals, guest limits, access rights | Nothing |
 | Search in `rag/` | [`eval_retrieval.py`](../rag/eval/eval_retrieval.py) | Expected sources in the first k; optional LLM judge | An ingested knowledge base, a Gemini key |

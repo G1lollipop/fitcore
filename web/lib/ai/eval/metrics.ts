@@ -1,5 +1,5 @@
 /**
- * Offline metrics for Agent Step-1 tool-selection eval.
+ * Offline metrics for the tools the coach chooses and what its answer step then has.
  */
 
 export type IntentMode = "knowledge" | "personal" | "hybrid" | "small_talk" | "emergency"
@@ -21,6 +21,8 @@ export interface AgentEvalRow {
   round: 1 | 2
   expected_tools: string[]
   actual_tools: string[]
+  /** What the answer step had, also when the app added it. */
+  answer_had: string[]
   tool_set_match: boolean
   false_tool_call: boolean
 }
@@ -49,7 +51,8 @@ export function toolSetsEqual(a: string[], b: string[]): boolean {
 
 export function scoreCase(
   item: AgentGoldenCase,
-  actualTools: string[]
+  actualTools: string[],
+  answerHad: string[]
 ): AgentEvalRow {
   const expected = normalizeToolSet(item.expected_tools)
   const actual = normalizeToolSet(actualTools)
@@ -63,6 +66,7 @@ export function scoreCase(
     round: item.round ?? 1,
     expected_tools: expected,
     actual_tools: actual,
+    answer_had: normalizeToolSet(answerHad),
     tool_set_match,
     false_tool_call,
   }
@@ -108,6 +112,9 @@ export function summarizeAgentEval(rows: AgentEvalRow[]) {
       ? smallTalk.filter((r) => r.false_tool_call).length / smallTalk.length
       : null
 
+  const twoTools = rows.filter((r) => r.expected_tools.length > 1)
+  const hadBoth = twoTools.filter((r) => r.expected_tools.every((tool) => r.answer_had.includes(tool))).length
+
   const byRound: Partial<Record<1 | 2, Record<string, { cases: number; correct: number }>>> = {}
   for (const row of rows) {
     const groups = (byRound[row.round] ??= {})
@@ -127,6 +134,12 @@ export function summarizeAgentEval(rows: AgentEvalRow[]) {
     total_cases: rows.length,
     tool_selection_accuracy: round(toolAcc),
     false_tool_call_rate: falseToolRate === null ? null : round(falseToolRate),
+    two_tools: {
+      cases: twoTools.length,
+      chosen: twoTools.filter((r) => r.tool_set_match).length,
+      had: hadBoth,
+      had_rate: twoTools.length > 0 ? round(hadBoth / twoTools.length) : null,
+    },
     by_round: byRound,
     per_tool: perToolMetrics,
   }
