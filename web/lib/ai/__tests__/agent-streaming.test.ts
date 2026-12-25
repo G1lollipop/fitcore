@@ -318,14 +318,14 @@ describe('coach answer streaming', () => {
         extra_content: { google: { thought_signature: 'sig-1' } },
       },
     }
-    streams = { [FIRST]: [[search], ['Take 3–5 g a day (ISSN creatine) [1].']] }
+    streams = { [FIRST]: [[search], ['Take 3–5 g a day (ISSN creatine).']] }
     const { tokens, result } = ask()
 
     const answer = await result
-    expect(answer.answer).toBe('Take 3–5 g a day (ISSN creatine) [1].')
-    expect(tokens).toEqual(['Take 3–5 g a day (ISSN creatine) [1].'])
+    expect(answer.answer).toBe('Take 3–5 g a day (ISSN creatine).')
+    expect(tokens).toEqual(['Take 3–5 g a day (ISSN creatine).'])
     expect(answer.toolsUsed).toEqual(['query_knowledge_base'])
-    expect(answer.citations).toEqual([{ title: 'ISSN creatine', source: 'issn.txt', snippet: '3–5 g a day', number: 1 }])
+    expect(answer.citations).toEqual([{ title: 'ISSN creatine', source: 'issn.txt', snippet: '3–5 g a day' }])
     expect(rag).toHaveBeenCalledWith(expect.objectContaining({ query: 'creatine loading dose', topK: 8 }), expect.anything())
 
     // The second request shows the model no call it could repeat, only what came back.

@@ -181,9 +181,7 @@ export async function runAgent(params: {
     ...(language ? [languageNote(language === "toChinese")] : []),
     ...(guard.minor ? [MINOR_NOTE] : []),
   ]
-  /** The works the search gave the model, by number. The user is shown only those the answer uses. */
-  const offered: Citation[] = []
-  const answer = createAnswerText({ context: guard, sources: () => offered.length, onText: onFirstText, onToken })
+  const answer = createAnswerText({ context: guard, sources: () => citations.length, onText: onFirstText, onToken })
   const planStart = Date.now()
 
   if (emergency) {
@@ -211,11 +209,15 @@ export async function runAgent(params: {
   const planMs = Date.now() - planStart
 
   const toolsUsed: string[] = []
+  const citations: Citation[] = []
   const retrievalK = parsed?.retrievalK
   let toolsMs = 0
   let researchChars = 0
   /** A search failed in this turn: do not make the user wait for another. */
   let searchFailed = false
+  /** What the user is shown of `citations`, the works given to the model by number: in the end only those the answer uses. */
+  let listed = citations
+  const researchUnavailable = () => searchFailed && listed.length === 0
   /** Passages already given to the model, with the number each was given under. */
   const given = new Map<string, number>()
 
@@ -255,7 +257,7 @@ export async function runAgent(params: {
       const passage = researchChars === 0 ? text.slice(0, RESEARCH_MAX_CHARS) : text
       if (researchChars + passage.length > RESEARCH_MAX_CHARS) continue
       researchChars += passage.length
-      const number = workNumber(offered, citation)
+      const number = workNumber(citations, citation)
       given.set(text, number)
       shown.push(`[${number}] "${citation.title}"\n${passage}`)
     }
@@ -382,7 +384,7 @@ export async function runAgent(params: {
       const toolCalls: ToolCall[] = []
       const shownBefore = answer.shown
       finishReason = null
-      onStep?.("writing", { researchUnavailable: searchFailed && offered.length === 0 })
+      onStep?.("writing", { researchUnavailable: researchUnavailable() })
       const limits = {
         attemptTimeoutMs: COACH_ANSWER_ATTEMPT_MS,
         // Once text is showing, only the limit of the whole turn is left.
@@ -474,19 +476,18 @@ export async function runAgent(params: {
   const generationMs = Date.now() - genStart
 
   // The label says what the answer rests on, not which tools were tried.
-  const citations = citedSources(fullAnswer, offered)
-  const hasKnowledge = citations.length > 0
+  listed = citedSources(fullAnswer, citations)
+  const hasKnowledge = listed.length > 0
   const hasPersonal = usedHistory || (usedStats && hasReadableLog(userContext))
   const mode: AgentMode =
     hasKnowledge && hasPersonal ? "hybrid" : hasKnowledge ? "knowledge" : hasPersonal ? "personal" : "direct"
 
   return {
     answer: fullAnswer,
-    citations,
+    citations: listed,
     mode,
     toolsUsed,
-    // Also when an earlier search found something that the answer does not use.
-    researchUnavailable: searchFailed && !hasKnowledge,
+    researchUnavailable: researchUnavailable(),
     retrievalK,
     finishReason,
     timings: { planMs, toolsMs, generationMs },

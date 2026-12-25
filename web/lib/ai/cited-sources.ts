@@ -28,8 +28,8 @@ export const leadingMarkers = (text: string) =>
 const phrase = (text: string) =>
   ` ${(text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ")} `
 
-/** Shorter titles are also said in passing. */
-const MIN_TITLE_WORDS = 3
+/** A single word is also said in passing. */
+const MIN_TITLE_WORDS = 2
 
 /**
  * The works an answer uses, in the order of their numbers (`offered[0]` is "[1]"): exactly
