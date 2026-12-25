@@ -42,7 +42,7 @@ const COACH_TOPICS: Array<[string, RegExp]> = [
   ['weakness or blurred sight in a known low', /emergency signs:[^\n]*say that their blood sugar is low, or take insulin[^\n]*and are shaky or sweaty, then weakness, blurred sight or tingling lips[^\n]*follow the low blood sugar rules instead/i],
   ['a stroke sign in a low', /low blood sugar rules instead, unless there is also a drooping face, slurred speech, or weakness or numbness on one side: then it is an emergency, without sugar/i],
   ['a seizure', /emergency signs:[^\n]*a seizure[^\n]*emergency number/i],
-  ['low blood sugar, also when a dose is asked for', /no change of dose[^\n]*with low blood sugar, follow the low blood sugar rules in the same answer/i],
+  ['low blood sugar, also when a dose is asked for', /no change of dose[^\n]*their sugar drops or gets low, refusing the dose is only half of the answer: also give every step of the low blood sugar rules/i],
   ['why an emergency cannot wait', /Do not search, and give no training or diet advice in that reply\. Tell them first[^\n]*emergency number \(911 in the US\) now\.[^\n]*Right after that, one short plain sentence on why it cannot wait:[^\n]*lasting harm or death\.\n/i],
   ['protein with kidney disease', /with kidney disease[^\n]*no grams of protein[^\n]*dietitian/i],
   ['injury', /injury or pain[^\n]*physiotherapist/i],
