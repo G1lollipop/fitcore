@@ -1,5 +1,6 @@
 import { isWhole, splitSentences } from "@/lib/ai/coach-guard"
 import { checkSentence, type GuardContext, type GuardRule } from "@/lib/ai/coach-safety-guard"
+import { keepMarkers, leadingMarkers, withoutMarkers } from "@/lib/ai/cited-sources"
 import { hasVisibleText } from "@/lib/ai/visible-text"
 
 /** The sign that ends a sentence in any script, with what can follow it: closing marks, Markdown and emoji. */
@@ -20,10 +21,13 @@ export const hasSentenceEnds = (text: string) => /[。！？]|\p{Sentence_Termin
  */
 export function createAnswerText({
   context,
+  sources = () => 0,
   onText,
   onToken,
 }: {
   context: GuardContext
+  /** How many sources there are now. A "[n]" above that is taken out. */
+  sources?: () => number
   /** The first visible text has arrived, though its sentence may still be held back. */
   onText?: () => void
   onToken: (text: string) => void
@@ -32,6 +36,7 @@ export function createAnswerText({
   let shown = ""
   let held = ""
   const replaced = new Set<GuardRule>()
+  let lastReplaced = false
 
   const start = () => {
     if (!started) onText?.()
@@ -47,10 +52,17 @@ export function createAnswerText({
 
   const release = (parts: string[]) => {
     let out = ""
-    for (const part of parts) {
-      const finding = checkSentence(part, context)
+    for (const whole of parts) {
+      // "Take 3 g. [1] Then rest.": the number goes with the sentence before it, or
+      // away with it, so that none stands behind our own words.
+      const lead = leadingMarkers(whole)
+      const part = whole.slice(lead.length)
+      if (lead && !lastReplaced) out += keepMarkers(lead, sources())
+      if (!part) continue
+      const finding = checkSentence(withoutMarkers(part), context)
+      lastReplaced = finding !== null
       if (!finding) {
-        out += part
+        out += keepMarkers(part, sources())
         continue
       }
       const { rule, reply } = finding

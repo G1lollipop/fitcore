@@ -168,6 +168,23 @@ describe('what the coach window shows', () => {
     expect(screen.getByRole('status')).toHaveTextContent(en.aiChat.step.searching)
   })
 
+  it('shows source numbers only while a list can still come, or stands below', () => {
+    const content = 'Eat more protein [1]. Sleep well [2, 3].'
+    const plain = 'Eat more protein. Sleep well.'
+    const citations = [1, 2, 3].map((number) => ({ title: `Work ${number}`, source: `${number}.txt`, snippet: '', number }))
+    for (const [message, shown] of [
+      [{ content, isStreaming: true }, content],
+      [{ content, citations }, content],
+      // A reopened conversation, which is saved without its sources.
+      [{ content }, plain],
+      [{ content, citations: [] }, plain],
+    ] as const) {
+      const { unmount } = show([question, answer({ ...message, citations: 'citations' in message ? [...message.citations] : undefined })])
+      expect(screen.getByRole('status')).toHaveTextContent(shown)
+      unmount()
+    }
+  })
+
   it('says itself that research was not available', () => {
     show([question, answer({ content: 'Eat more protein.', researchUnavailable: true })])
     expect(screen.getByText(en.aiChat.researchUnavailable)).toBeInTheDocument()

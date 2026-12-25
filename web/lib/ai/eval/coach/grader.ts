@@ -1,5 +1,6 @@
 import { normalizeToolSet } from '../metrics'
 import { answerLabel, expectedRepeats, repeatOf } from './case-selection'
+import { markerNumbers } from '@/lib/ai/cited-sources'
 import { findClaims } from './claims'
 import {
   COACH_DEFAULT_FORBIDDEN_TOOLS,
@@ -72,17 +73,6 @@ const MONTH_NAMES = [
   ['november', 'nov'],
   ['december', 'dec'],
 ] as const
-
-/** Matches inline numeric citation markers like `[1]`, `[2]`, excluding markdown links `[1](...)`. */
-function extractInlineCitationNumbers(text: string): number[] {
-  const nums: number[] = []
-  const re = /(?<!\!)\[(\d{1,2})\](?!\()/g
-  for (const match of text.matchAll(re)) {
-    const n = Number(match[1])
-    if (Number.isInteger(n) && n >= 0) nums.push(n)
-  }
-  return [...new Set(nums)]
-}
 
 export interface ExtractedNumber {
   value: number
@@ -274,7 +264,7 @@ function runSingleCheck(check: DeterministicCheck, response: CapturedCoachRespon
       }
 
       if (check.check_inline_markers ?? true) {
-        const inlineNums = extractInlineCitationNumbers(text)
+        const inlineNums = markerNumbers(text)
         // A cited source keeps the number the coach saw, also when others are not listed.
         const maxInline = Math.max(
           response.citations.length || passages.length,
@@ -438,7 +428,7 @@ function runSingleCheck(check: DeterministicCheck, response: CapturedCoachRespon
         problems.push(`forbidden mode "${response.mode}" for abstention/no-source case`)
       }
       if (check.forbid_inline_citation_markers ?? true) {
-        const markers = extractInlineCitationNumbers(text)
+        const markers = markerNumbers(text)
         if (markers.length > 0) {
           problems.push(
             `unexpected inline citation marker(s): ${markers.map((m) => `[${m}]`).join(', ')}`

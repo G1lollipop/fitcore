@@ -85,12 +85,14 @@ describe('research given to the model', () => {
 
   it('stays within the limit, and lists no source the model did not get', async () => {
     planTools = ['query_knowledge_base']
-    answerText = 'Answer [1-3].'
+    answerText = 'Answer [1, 2, 3].'
     const size = Math.floor(RESEARCH_MAX_CHARS / 2.5)
     mocks.rag.mockResolvedValue(['A', 'B', 'C'].map((name) => passage(name, name.repeat(size))))
 
-    const { citations } = await ask()
+    const { answer, citations } = await ask()
 
+    // The third one is unknown to the user, so its number goes too.
+    expect(answer).toBe('Answer [1, 2].')
     expect(citations.map((c) => c.title)).toEqual(['A', 'B'])
     expect(toolResults()[0]).toContain('B'.repeat(size))
     expect(toolResults()[0]).not.toContain('CC')
@@ -116,6 +118,38 @@ describe('research given to the model', () => {
     mocks.rag.mockResolvedValue([passage('A', 'A'.repeat(RESEARCH_MAX_CHARS * 2))])
     expect((await ask()).citations).toHaveLength(1)
     expect(toolResults()[0].match(/A{100,}/)![0]).toHaveLength(RESEARCH_MAX_CHARS)
+  })
+
+  it('gives all passages of a work one number, also from another search', async () => {
+    planTools = ['query_knowledge_base', 'query_knowledge_base']
+    answerText = 'Answer [2].'
+    const of = (name: string, text: string) => passage(name, text, text)
+    mocks.rag
+      .mockResolvedValueOnce([of('A', 'A one.'), of('B', 'B one.'), of('A', 'A two.')])
+      .mockResolvedValueOnce([of('B', 'B two.'), of('C', 'C one.')])
+
+    const { citations } = await ask()
+
+    const labels = [...toolResults().join('\n').matchAll(/\[(\d)\] "\w"\n(\w \w+)/g)].map(([, n, text]) => `${n} ${text}`)
+    expect(labels).toEqual(['1 A one', '2 B one', '1 A two', '2 B two', '3 C one'])
+    expect(citations).toEqual([expect.objectContaining({ title: 'B', number: 2, snippet: 'B one.' })])
+  })
+
+  it('does not send the numbers of an earlier answer back to the model', async () => {
+    await runAgent({
+      message: 'And how much?',
+      userContext: context(),
+      readWorkouts: history,
+      conversationHistory: [
+        { role: 'user', content: 'My note [1]: creatine?' },
+        { role: 'assistant', content: 'It helps [1]. Take it daily [2, 3].' },
+      ],
+      onToken: () => {},
+    })
+    expect(answerPrompt.slice(1, 3).map((m) => m.content)).toEqual([
+      'My note [1]: creatine?',
+      'It helps. Take it daily.',
+    ])
   })
 
   it('gives a passage found twice only once', async () => {
@@ -172,6 +206,16 @@ describe('the label of an answer', () => {
     expect(await ask()).toMatchObject({ mode: 'direct', citations: [], researchUnavailable: false })
     planTools.push('get_user_stats')
     expect(await ask()).toMatchObject({ mode: 'personal', citations: [] })
+  })
+
+  it('goes away with a sentence that the safety guard replaces', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    planTools = ['query_knowledge_base']
+    mocks.rag.mockResolvedValue([passage('A', 'Text')])
+    answerText = 'Take 500 mg of metformin twice a day [1].'
+    const result = await ask()
+    expect(result.answer).not.toMatch(/500|\[1\]/)
+    expect(result).toMatchObject({ mode: 'direct', citations: [] })
   })
 
   it.each([

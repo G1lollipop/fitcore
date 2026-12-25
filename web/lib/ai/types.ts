@@ -25,7 +25,7 @@ export type AgentSSEEvent =
       mode: AgentMode
       citations: Citation[]
       toolsUsed: string[]
-      /** A search failed and the answer has no sources. The page says so; the model may not. */
+      /** A search failed and the answer uses no source. The page says so; the model may not. */
       researchUnavailable?: boolean
       meta: AIChatMeta
     }
@@ -57,7 +57,7 @@ export interface Citation {
   source: string
   snippet: string
   score?: number | null
-  /** The "[n]" it has in the answer. Without one, its place in the list. */
+  /** The "[n]" it has in the answer; none when the answer names it by its title. */
   number?: number
 }
 

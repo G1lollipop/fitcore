@@ -38,27 +38,13 @@ describe('the sources under an answer', () => {
     }
   )
 
-  it('lists a work once, under the number of each of its passages', () => {
-    const [[source, title], [other, otherTitle]] = works as [[string, string], [string, string]]
-    const passage = (source: string, title: string, snippet: string) => ({ source, title, snippet })
-    render(
-      <CitationsList
-        citations={[
-          passage(source, title, 'First'),
-          passage(other, otherTitle, 'Other'),
-          passage(source, title, 'Again'),
-        ]}
-      />
-    )
-    expect(screen.getAllByRole('listitem').map((item) => item.firstChild?.textContent)).toEqual(['1, 3', '2'])
-    expect(screen.getAllByRole('link')).toHaveLength(2)
-    expect(screen.queryByText('Again')).not.toBeInTheDocument()
-  })
-
-  it('keeps the numbers of the answer when some sources are not listed', () => {
-    const cited = (title: string, number: number) => ({ source: `${title}.txt`, title, snippet: '', number })
-    render(<CitationsList citations={[cited('Sleep', 2), cited('Protein', 4), cited('Sleep', 5)]} />)
-    expect(screen.getAllByRole('listitem').map((item) => item.firstChild?.textContent)).toEqual(['2, 5', '4'])
+  it('shows the number each work has in the answer, and none for a work named by its title', () => {
+    const cited = (title: string, number?: number) => ({ source: `${title}.txt`, title, snippet: '', number })
+    const { unmount } = render(<CitationsList citations={[cited('Sleep', 2), cited('Protein', 4)]} />)
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['2Sleep', '4Protein'])
+    unmount()
+    render(<CitationsList citations={[cited('Sleep')]} />)
+    expect(screen.getByRole('listitem').textContent).toBe('Sleep')
   })
 
   it.each([
@@ -74,7 +60,7 @@ describe('the sources under an answer', () => {
     'shows only the title for the preview "%s"',
     (snippet) => {
       render(<CitationsList citations={[{ title: 'Protein', source: 'a', snippet }]} />)
-      expect(screen.getByRole('listitem')).toHaveTextContent(/^1Proteina$/)
+      expect(screen.getByRole('listitem')).toHaveTextContent(/^Proteina$/)
     }
   )
 

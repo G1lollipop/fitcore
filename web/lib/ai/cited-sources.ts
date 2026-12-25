@@ -1,61 +1,48 @@
 import type { Citation } from "@/lib/ai/types"
 
-/** Case, punctuation, kinds of quotation marks and accents do not matter. */
-const wordsOf = (text: string) =>
-  text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+/** "[1]" or "[1, 3]", with the space before it. Not a Markdown link, and not a range such as "[2-4]". */
+const MARKER = /([^\S\n]*)(?<!!)\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\](?!\()/g
+const numbersIn = (inside: string) => inside.split(",").map(Number)
 
-/** Padded, so that a phrase is only found at whole words. */
-const phrase = (text: string) => ` ${wordsOf(text).join(" ")} `
+/** The source numbers that stand in `text`, each once. */
+export const markerNumbers = (text: string) =>
+  [...new Set([...text.matchAll(MARKER)].flatMap((m) => numbersIn(m[2])))]
 
-/** A part of a title counts as its name from this many words on: fewer are also said in passing. */
-const MIN_WORDS = 5
-const MIN_WORDS_QUOTED = 3
+/** `text` with only the numbers from 1 to `last`: any other points at nothing. */
+export const keepMarkers = (text: string, last: number) =>
+  text.replace(MARKER, (marker, space: string, inside: string) => {
+    const numbers = numbersIn(inside)
+    const known = numbers.filter((n) => n >= 1 && n <= last)
+    if (known.length === numbers.length) return marker
+    return known.length > 0 ? `${space}[${known.join(", ")}]` : ""
+  })
 
-const QUOTED = /"([^"\n]+)"|[“„]([^”“\n]+)[”“]|《([^》\n]+)》|\*([^*\n]+)\*/g
+/** For a text that is shown or sent without its list of sources. */
+export const withoutMarkers = (text: string) => keepMarkers(text, 0)
 
-/** The numbers in "[2]", "[1, 3]" and "[2-4]". */
-function markedNumbers(text: string): Set<number> {
-  const numbers = new Set<number>()
-  for (const [, inside] of text.matchAll(/[[【](\d{1,2}(?:\s*[,，–-]\s*\d{1,2})*)[\]】]/g)) {
-    for (const part of inside.split(/[,，]/)) {
-      const [from, to = from] = part.split(/[–-]/).map(Number)
-      for (let n = from; n <= to; n++) numbers.add(n)
-    }
-  }
-  return numbers
-}
+/** The markers a text begins with. They belong to the sentence before it. */
+export const leadingMarkers = (text: string) =>
+  /^(?:\s*\[\d{1,2}(?:\s*,\s*\d{1,2})*\](?!\())+\s*/.exec(text)?.[0] ?? ""
+
+/** Case, punctuation and kinds of quotation marks do not matter. Padded, to find whole words only. */
+const phrase = (text: string) =>
+  ` ${(text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ")} `
+
+/** Shorter titles are also said in passing. */
+const MIN_TITLE_WORDS = 3
 
 /**
- * The sources an answer really uses: those it gives a "[n]" for, and those it names by
- * their title. A model shortens titles, so the part before or after a colon is enough
- * when no other source of this turn has it too. What is unclear is not listed.
- *
- * `offered` holds one entry for each passage, in the order of the numbers the model saw.
- * With a "[n]" in the answer each source keeps its number, because the text is already shown.
+ * The works an answer uses, in the order of their numbers (`offered[0]` is "[1]"): exactly
+ * those whose number stands in it. A model that writes no number can still name a work by
+ * its complete title; such a work is listed without a number.
  */
 export function citedSources(answer: string, offered: Citation[]): Citation[] {
-  if (offered.length === 0) return []
-  const marked = markedNumbers(answer)
+  const marked = new Set(markerNumbers(answer))
+  const numbered = offered.flatMap((work, i) => (marked.has(i + 1) ? [{ ...work, number: i + 1 }] : []))
+  if (numbered.length > 0) return numbered
   const text = phrase(answer)
-  const sentences = answer.split(/[.!?。！？\n]+/).map(phrase)
-  const quotes = [...answer.matchAll(QUOTED)].map((m) => phrase(m.slice(1).find(Boolean) ?? ""))
-  const titles = [...new Set(offered.map((c) => phrase(c.title)))]
-
-  const isNamed = (title: string) => {
+  return offered.filter(({ title }) => {
     const whole = phrase(title)
-    const only = (part: string) => titles.every((other) => other === whole || !other.includes(part))
-    const count = (part: string) => part.trim().split(" ").length
-    if (count(whole) >= MIN_WORDS_QUOTED && text.includes(whole)) return true
-    const parts = title.split(/[:：?—]\s*/).map(phrase)
-    if (parts.some((part) => count(part) >= MIN_WORDS && text.includes(part) && only(part))) return true
-    // "The position stand of the society on protein": all parts, in one sentence.
-    if (parts.length > 1 && parts.every((part) => count(part) >= MIN_WORDS_QUOTED) && sentences.some((s) => parts.every((part) => s.includes(part)))) return true
-    // In quotation marks a few words of the title, or a short title, are its name too.
-    return quotes.some((quote) => quote === whole || (count(quote) >= MIN_WORDS_QUOTED && whole.includes(quote) && only(quote)))
-  }
-
-  const numbered = offered.some((_, i) => marked.has(i + 1))
-  return offered.flatMap((citation, i) =>
-    marked.has(i + 1) || isNamed(citation.title) ? [numbered ? { ...citation, number: i + 1 } : citation] : []
-  )
+    return whole.trim().split(" ").length >= MIN_TITLE_WORDS && text.includes(whole)
+  })
 }

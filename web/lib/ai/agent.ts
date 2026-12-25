@@ -28,7 +28,7 @@ import {
   UNKNOWN_TOOL,
   withoutToolCalls,
 } from "@/lib/ai/agent-tools"
-import { citedSources } from "@/lib/ai/cited-sources"
+import { citedSources, withoutMarkers } from "@/lib/ai/cited-sources"
 import { createAnswerText, endsWhole, hasSentenceEnds } from "@/lib/ai/answer-text"
 import { coachFirst, guardContext, languageChange } from "@/lib/ai/coach-safety-guard"
 import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
@@ -84,23 +84,16 @@ class AnswerCutError extends Error {
  */
 const MAX_ANSWER_EXTRA_ROUNDS = 1
 
-/** Same passage of the same source: by id when the store gives one. */
-function sameCitation(a: Citation, b: Citation): boolean {
-  if (a.id && b.id) return a.id === b.id
-  // Without an excerpt nothing tells two passages of a work apart.
-  return a.source === b.source && a.snippet !== "" && a.snippet === b.snippet
-}
-
 /**
- * The 1-based number of `citation` in the list shown to the user, adding it at
- * the end when it is not there yet. A passage found again by a later search
- * keeps the number it was first given.
+ * The 1-based number of the work `citation` comes from, adding it at the end when
+ * it is not there yet. All passages of a work share its number, in every search of
+ * the turn; the list shows the one that was found first.
  */
-export function citationNumber(citations: Citation[], citation: Citation): number {
-  const at = citations.findIndex((seen) => sameCitation(seen, citation))
+export function workNumber(works: Citation[], citation: Citation): number {
+  const at = works.findIndex((seen) => seen.source === citation.source && seen.title === citation.title)
   if (at >= 0) return at + 1
-  citations.push(citation)
-  return citations.length
+  works.push(citation)
+  return works.length
 }
 
 type ToolCall = ChatCompletionMessageToolCall
@@ -176,7 +169,10 @@ export async function runAgent(params: {
     onFirstText?.()
     onToken(opening)
   }
-  const [userContext, conversationHistory] = await Promise.all([params.userContext, params.conversationHistory])
+  const [userContext, history] = await Promise.all([params.userContext, params.conversationHistory])
+  // Numbers of an earlier answer would point at the sources of this one.
+  const conversationHistory =
+    history?.map((m) => (m.role === "assistant" ? { ...m, content: withoutMarkers(m.content) } : m)) ?? null
 
   const userBrief = formatUserBrief(userContext)
   const guard = guardContext(message, conversationHistory, userContext)
@@ -185,7 +181,9 @@ export async function runAgent(params: {
     ...(language ? [languageNote(language === "toChinese")] : []),
     ...(guard.minor ? [MINOR_NOTE] : []),
   ]
-  const answer = createAnswerText({ context: guard, onText: onFirstText, onToken })
+  /** The works the search gave the model, by number. The user is shown only those the answer uses. */
+  const offered: Citation[] = []
+  const answer = createAnswerText({ context: guard, sources: () => offered.length, onText: onFirstText, onToken })
   const planStart = Date.now()
 
   if (emergency) {
@@ -213,14 +211,11 @@ export async function runAgent(params: {
   const planMs = Date.now() - planStart
 
   const toolsUsed: string[] = []
-  /** What the search gave the model. The user is shown only what the answer uses of it. */
-  const offered: Citation[] = []
   const retrievalK = parsed?.retrievalK
   let toolsMs = 0
   let researchChars = 0
   /** A search failed in this turn: do not make the user wait for another. */
   let searchFailed = false
-  const researchUnavailable = () => searchFailed && offered.length === 0
   /** Passages already given to the model, with the number each was given under. */
   const given = new Map<string, number>()
 
@@ -243,8 +238,8 @@ export async function runAgent(params: {
   let usedStats = false
 
   /**
-   * The passages as the model reads them, each labelled with its source's
-   * number, so a "[n]" in the answer points at source n (`citedSources`).
+   * The passages as the model reads them, each labelled with the number of its
+   * work, so a "[n]" in the answer points at work n (`citedSources`).
    * A passage that no longer fits the answer's research limit is left out of
    * both, so no source is listed that the model did not read.
    */
@@ -253,14 +248,14 @@ export async function runAgent(params: {
     for (const { text, citation } of passages) {
       const seenAs = given.get(text)
       if (seenAs !== undefined) {
-        shown.push(`[${seenAs}] "${citation.title}"\n(same passage as [${seenAs}], already given)`)
+        shown.push(`[${seenAs}] "${citation.title}"\n(a passage already given above)`)
         continue
       }
       // Passages are given whole; only one longer than the entire limit is cut.
       const passage = researchChars === 0 ? text.slice(0, RESEARCH_MAX_CHARS) : text
       if (researchChars + passage.length > RESEARCH_MAX_CHARS) continue
       researchChars += passage.length
-      const number = citationNumber(offered, citation)
+      const number = workNumber(offered, citation)
       given.set(text, number)
       shown.push(`[${number}] "${citation.title}"\n${passage}`)
     }
@@ -387,7 +382,7 @@ export async function runAgent(params: {
       const toolCalls: ToolCall[] = []
       const shownBefore = answer.shown
       finishReason = null
-      onStep?.("writing", { researchUnavailable: researchUnavailable() })
+      onStep?.("writing", { researchUnavailable: searchFailed && offered.length === 0 })
       const limits = {
         attemptTimeoutMs: COACH_ANSWER_ATTEMPT_MS,
         // Once text is showing, only the limit of the whole turn is left.
@@ -490,7 +485,8 @@ export async function runAgent(params: {
     citations,
     mode,
     toolsUsed,
-    researchUnavailable: researchUnavailable(),
+    // Also when an earlier search found something that the answer does not use.
+    researchUnavailable: searchFailed && !hasKnowledge,
     retrievalK,
     finishReason,
     timings: { planMs, toolsMs, generationMs },

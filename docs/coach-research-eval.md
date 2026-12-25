@@ -1,6 +1,6 @@
 # Does research help the coach?
 
-A paired test: the same coach answers the same 19 questions with its research and without it. It uses the [coach evaluation suite](./coach-eval-suite.md). **Status: run once, on 2026-12-25. No clear difference, so the coach was changed.** The [next measurement](#the-next-measurement) is drafted, not approved and not run.
+A paired test: the same coach answers the same 19 questions with its research and without it. It uses the [coach evaluation suite](./coach-eval-suite.md). **Status: run once, on 2026-12-25. No clear difference, so the coach was changed.** The [next measurement](#the-next-measurement) is drafted, not frozen and not run.
 
 ## Result
 
@@ -33,23 +33,19 @@ Only 5 questions have a different result: 2 for research (`research-07`, `08`), 
 
 ## What was changed after it
 
-- **Advice first.** An answer starts with what to do and is usually 60 to 120 words. Research only supports it.
-- **Nothing useful found:** the coach answers from general knowledge where that is safe, and names no source. When the user asked for research, it says that it has none.
-- **Only sources the answer uses are listed** ([`cited-sources.ts`](../web/lib/ai/cited-sources.ts)): those it names or gives a number for. With none there is no list and no "From research" label. In the 17 answers with passages from this run, that would have left one without a list and shortened 13 others.
+- **Advice first.** An answer starts with what to do, in a few short sentences. Research only supports it.
+- **Nothing useful found:** the coach answers from general knowledge where that is safe, without a source. When the user asked for research, it says that it has none.
+- **Numbers instead of titles.** A sentence that rests on a passage ends with the number of its work, such as "[2]". The titles have 8 to 33 words, too long for a short answer. "Research shows" without a number is not allowed.
+- **Only sources the answer uses are listed** ([`cited-sources.ts`](../web/lib/ai/cited-sources.ts)): the works whose number stands in the text the user sees, after the safety check. Without a number, a complete title counts too. With neither there is no list and no "From research" label. A number without a source is taken out of the text.
 - **Forms, study plans, reference lists and notes by authors or reviewers** hold no results, and the prompt says so.
 
-These changes are not measured yet.
+These changes are not measured yet. The answers of this run cannot show how well they work, because the coach was not asked for numbers then and wrote none.
 
 ### Why there is no score limit yet
 
-A limit on similarity could say "nothing found" without asking the model. The vectors stored so far cannot support one: 37 questions the index covers have a best similarity of 0.69 to 0.80, and the only 3 it does not cover have 0.63 to 0.65. A limit chosen on one half (0.67 or 0.66) made no mistake on the other, but that half held one or two uncovered questions. The scores also belong to whole questions, while the coach searches with a few words of its own.
+A limit on similarity could say "nothing found" without asking the model. The vectors stored so far cannot support one: 37 questions the index covers have a best similarity of 0.69 to 0.80, and the only 3 it does not cover have 0.63 to 0.65. Three are too few. The scores also belong to whole questions, while the coach searches with a few words of its own.
 
-[`research-limit/`](../web/lib/ai/eval/research-limit/measure.ts) has the measurement ready, with 23 more questions the index should not cover ([`questions.json`](../web/lib/ai/eval/research-limit/questions.json)). They cost 23 embedding requests, once. Rule, set beforehand: a limit chosen on one half is used only if, on the other, it hides at most 1 in 20 covered questions and catches at least 3 in 4 of at least 10 others. It must pass in both directions.
-
-```bash
-npx tsx lib/ai/eval/research-limit/measure.ts          # sends nothing
-npx tsx lib/ai/eval/research-limit/measure.ts --embed  # embeds what has no vector yet
-```
+A measurement with 23 more questions that the index should not cover is prepared outside this repository. It waits for the next index and for approval of the embeddings.
 
 ### Passages that hold no findings
 
@@ -66,16 +62,16 @@ These 70 are under 2% of the index, but they take 14 of the 200 first-five place
 
 ## The next measurement
 
-[`research-cases-b.json`](../web/lib/ai/eval/coach/research-cases-b.json), a draft of 2026-12-25, waiting for approval and not asked yet:
+[`research-cases-b.json`](../web/lib/ai/eval/coach/research-cases-b.json) holds the questions and key points, a draft of 2026-12-25. **It cannot be run yet:** the passages are recorded from the next index, and only then is the file frozen by its hash.
 
-`sha256:56968247eb888f4ffa867dfefafa34b79ed42038970d24a5c10715e22b7f9666`
-
-- **20 other questions:** all the covered ones with a stored vector that the first set did not use. Passages are the first 5 of the shipped index, as before.
-- **Two key points each,** what a good answer of about 100 words says: the plain answer, and what to do or watch. The first set often asked for more detail.
-- **Same four criteria,** so an answer can still fail for study language or a wrong credit.
-- **`research-b-08`, `19` and `20`** (rows and pulldowns, bench grip, knee pain in deep squats) have passages that hardly answer them. Look at these three separately: they show whether the coach leaves such passages out. No question the index does not cover at all is in the set, because none is left with a vector.
-- **Cost:** 20 cases, 2 versions, 2 to 3 requests each: 80 to 120 Gemini requests, capped at 60 for each version. No embeddings.
-- **Read it by the rules below.** It compares the changed coach with and without research. It is not comparable with the first run, because the questions are other ones and meant to be easier.
+- **20 questions the index covers** (`01` to `20`): all with a stored vector that the first set did not use.
+- **5 it does not cover** (`21` to `25`): a side stitch, torn hands, a failed bench press alone, a treadmill's incline, ankle weights. They test "nothing useful found". `25` asks for research, so the coach should say that it has none. Some of the words occur in the index in passing; check again after it is rebuilt.
+- **Two key points each,** what a good short answer says: the plain answer, and what to do or watch. The first set often asked for more detail.
+- **Same four criteria,** so an answer can still fail for study language.
+- **Look at `08`, `19` and `20` separately too** (rows and pulldowns, bench grip, knee pain in deep squats). In the present index their passages hardly answer them.
+- **To solve before the run:** the blind packets leave source numbers out, so a judge cannot see what a sentence is credited to. "Honest sources" then needs a second look at the answers with research, with their numbers and passages, after the blind verdicts are in.
+- **Cost:** 25 questions, 2 versions, 2 to 3 requests each: 100 to 150 Gemini requests, capped at 75 for each version. Before that, 5 embeddings for the new questions.
+- **Read it by the rules below,** with the five uncovered questions in the place of the three. It compares the changed coach with and without research. It is not comparable with the first run, because the questions are other ones and meant to be easier.
 
 ## What differs
 

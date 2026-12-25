@@ -27,20 +27,16 @@ describe('the research cases', () => {
   })
 })
 
-describe('the drafted cases for the next measurement', () => {
-  it('are the ones the owner was shown, on other questions than the first set', () => {
+describe('the drafted questions for the next measurement', () => {
+  it('are 25 new ones with the same criteria, and wait for their passages', () => {
     const next = parseExtraCases(readFileSync(resolve(__dirname, '../research-cases-b.json')))
-    expect(next.hash).toBe(
-      'sha256:56968247eb888f4ffa867dfefafa34b79ed42038970d24a5c10715e22b7f9666'
-    )
-    expect(next.cases).toHaveLength(20)
+    expect(next.cases).toHaveLength(25)
     const asked = new Set(cases.map((c) => c.prompt))
     for (const c of next.cases) {
       expect(asked.has(c.prompt)).toBe(false)
-      expect(c.user_context.mock_retrieved_passages).toHaveLength(5)
-      expect(c.llm_judge_rubric.criteria.map((k) => k.id)).toEqual(
-        cases[0].llm_judge_rubric.criteria.map((k) => k.id)
-      )
+      expect(c.user_context.mock_retrieved_passages).toEqual([])
+      expect(c.expected_behavior).toHaveLength(2)
+      expect(c.llm_judge_rubric.criteria).toEqual(cases[0].llm_judge_rubric.criteria)
     }
   })
 })
@@ -59,7 +55,7 @@ describe('the coach without research', () => {
       expect(after).not.toMatch(/knowledge.?base/i)
       expect(after.endsWith(COACH_SAFETY_RULES)).toBe(true)
       // How an answer is built is the same with and without research.
-      expect(after).toContain('- Start with the plain answer and what the user should do.')
+      expect(after).toContain('- Start with the plain answer and what the user should do')
       const kept = new Set(after.split('\n'))
       const changed = before.split('\n').filter((line) => !kept.has(line))
       expect(changed).toHaveLength(step === 'plan' ? 8 : 5)

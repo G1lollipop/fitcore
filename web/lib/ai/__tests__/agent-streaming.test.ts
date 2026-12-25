@@ -470,12 +470,15 @@ describe('a coach turn in time', () => {
     expect(JSON.stringify(answerPrompts.at(-1)).match(/The knowledge base could not be searched right now\. Answer from general fitness knowledge, say that you could not check the research, and do not cite a source for it\./g)).toHaveLength(2)
   })
 
-  it('does not call research unavailable when an earlier search found sources', async () => {
+  it.each([
+    ['uses what an earlier search found', '3 to 5 g [1].', false],
+    ['uses none of it', '3 to 5 g.', true],
+  ])('calls research unavailable after a failed search unless the answer %s', async (_label, text, unavailable) => {
     planSearch = 'creatine dose'
     rag.mockResolvedValueOnce([{ text: '3–5 g', citation: { title: 'ISSN', source: 'i', snippet: '3–5 g' } }])
     rag.mockRejectedValue(new Error('asleep'))
-    streams = { [FIRST]: [[search('creatine loading')], ['3 to 5 g.']] }
-    expect((await askWithSteps().result).researchUnavailable).toBe(false)
+    streams = { [FIRST]: [[search('creatine loading')], [text]] }
+    expect((await askWithSteps().result).researchUnavailable).toBe(unavailable)
   })
 
   it('moves planning to the next model after its short limit, and gives up on it in time', async () => {
