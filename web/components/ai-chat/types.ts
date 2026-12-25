@@ -15,6 +15,8 @@ export interface Message {
   step?: CoachStep
   /** A search failed and the answer has no sources. */
   researchUnavailable?: boolean
+  /** Nobody knows whether the answer uses the user's log, so it gets no label. */
+  logAdded?: boolean
   /** The question, on an answer that failed or was stopped and can be asked for again. */
   retry?: string
   serverMessageId?: string

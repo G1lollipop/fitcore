@@ -91,7 +91,7 @@ The coach never called a tool that was not needed. Each time it left one out:
 
 ### The next run (prepared, not started)
 
-**What changed in the app.** When the coach searches the research and does not ask for the user's log and plan, the app now adds them to the search result. They are loaded already, so this costs no request and no database read, only a longer prompt: about 1,450 characters (roughly 350 tokens) for the invented user, and the log text is never more than 12,000 characters. A note says to use them only for a question about the user.
+**What changed in the app.** When the coach searches the research and does not ask for the user's log and plan, the app now adds them to the search result. They are loaded already, so this costs no request and no database read, only a longer prompt: about 1,450 characters (roughly 350 tokens) for the invented user, and the log text is never more than 12,000 characters. A note says to use them only for a question about the user. Nobody knows then whether the answer uses them, so the page shows neither "General answer" nor "From your log" below it.
 
 **What it should do.** With the recorded choices of the second run, the answer step now has both in 7 of the 12 cases instead of 2. A test in CI repeats this without a model. The other five (`agent_029`, `030`, `059`, `060`, `069`) read only the user's data, and still get no research.
 
@@ -100,9 +100,10 @@ The coach never called a tool that was not needed. Each time it left one out:
 **Set before the run:**
 
 - **A limit of its own for the two-tool cases:** the answer step has everything the case needs in at least 6 of 12 (0.5). The recorded choices give 7, and one case may go the other way by chance. Without the change it would be 2, so the gate fails if the app stops adding the data. The limit does not ask for the five cases above.
-- **Reciting.** Each knowledge case that searched is answered twice, with the added log and without it, from the same passages. If more answers name the user's own details with the log than without, or one of them recites the log without need, the note is reworded before this ships. The program only finds such details; a person decides whether they were needed.
+- **It measures what the answer step had, not what the answer used.** A pass does not show that an answer used both. So the 12 cases are answered too, and the result file keeps each text with the works it uses, for a person to read.
+- **Reciting.** Each knowledge case to which the app added the log is answered twice, with it and without it, from the same passages and with the same clean-up. The program marks words and amounts that stand in the log or plan and nowhere else in the request. A mark can be chance ("90 kg"), and a detail can be needed, so a person reads the pairs and decides. If an answer recites the log without need, the note is reworded before this ships.
 
-**Size:** 93 requests to `gemini-3.5-flash-lite` when it chooses as expected (55 first steps and 2 answers for each of 19 knowledge cases), at most 110, and about 30 to the embedding model. About 15 minutes. If it stops early, the same command with the same `--out` asks only the missing cases.
+**Size:** 105 requests to `gemini-3.5-flash-lite` when it chooses as expected (55 first steps, 12 answers to two-tool cases, and 2 answers to each of 19 knowledge cases), at most 125. About 30 to the embedding model, at most 60. About 15 minutes. It does not start a case that may not fit, and an empty answer counts as failed. If it stops early, the same command with the same `--out` asks only the missing cases.
 
 ```sh
 npm run eval:agent -- --live --gate --out lib/ai/eval/results/agent-tools-run-3.json
@@ -147,7 +148,7 @@ The [cache study](../nutrition/eval/results/r8-cache-study.md) has [the arithmet
 | --- | --- | --- | --- |
 | Quick Log | [`eval-quick-log.ts`](../web/lib/ai/eval/eval-quick-log.ts) | Understood entries, false saves, missed and extra items, time | Nothing for a replay; a Gemini key for `--live` |
 | Coach answers | [`coach/cli.ts`](../web/lib/ai/eval/coach/cli.ts) ([guide](./coach-eval-suite.md)) | Fixed checks and two AI judges | A Gemini key, and two judges |
-| Coach tool choice | [`eval-agent.ts`](../web/lib/ai/eval/eval-agent.ts) | Right tools, needless calls, precision and recall for each tool, and what the answer step had | A Gemini key for `--live` |
+| Coach tool choice | [`eval-agent.ts`](../web/lib/ai/eval/eval-agent.ts) | Right tools, needless calls, precision and recall for each tool, and what the answer step had (not what the answer used) | A Gemini key for `--live` |
 | Search in the app | [`research-index.test.ts`](../web/lib/ai/__tests__/research-index.test.ts) | Expected sources and keywords in the first 8 passages, from stored vectors | Nothing |
 | Saving | `npm run test:db` ([config](../web/vitest.db.config.ts)) | No double entries, right totals, guest limits, access rights | Nothing |
 | Search in `rag/` | [`eval_retrieval.py`](../rag/eval/eval_retrieval.py) | Expected sources in the first k; optional LLM judge | An ingested knowledge base, a Gemini key |

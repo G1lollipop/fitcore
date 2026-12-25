@@ -99,6 +99,7 @@ function applyEvent(
               citations: event.citations ?? [],
               toolsUsed: event.toolsUsed ?? [],
               researchUnavailable: event.researchUnavailable,
+              logAdded: event.logAdded,
               serverMessageId: event.meta?.assistantMessageId,
             }
           : m

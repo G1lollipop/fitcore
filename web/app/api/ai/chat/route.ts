@@ -265,6 +265,7 @@ export async function POST(request: Request) {
           citations: result.citations,
           toolsUsed: result.toolsUsed,
           researchUnavailable: result.researchUnavailable,
+          logAdded: result.logAdded,
           meta: {
             latencyMs: Date.now() - startedAt,
             conversationId: effectiveConversationId,

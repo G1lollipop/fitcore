@@ -178,6 +178,17 @@ describe('what the coach window shows', () => {
     expect(container.textContent).not.toMatch(/research/i)
   })
 
+  it('gives no label when nobody knows whether the answer uses the log', () => {
+    const finished = { content: 'Sleep well.', mode: 'knowledge', serverMessageId: 'm1' } as const
+    const { unmount } = show([question, answer(finished)])
+    expect(screen.getByText(en.aiChat.modeLabel.knowledge!)).toBeInTheDocument()
+    unmount()
+    show([question, answer({ ...finished, logAdded: true })])
+    expect(screen.queryByText(en.aiChat.modeLabel.knowledge!)).not.toBeInTheDocument()
+    expect(screen.queryByText(en.aiChat.modeLabel.hybrid!)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: en.aiChat.feedback.helpful })).toBeInTheDocument()
+  })
+
   it('says itself that research was not available', () => {
     show([question, answer({ content: 'Eat more protein.', researchUnavailable: true })])
     expect(screen.getByText(en.aiChat.researchUnavailable)).toBeInTheDocument()

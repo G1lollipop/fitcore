@@ -353,13 +353,13 @@ describe('POST /api/ai/chat time limits', () => {
       onStep!('searching', { researchUnavailable: false })
       onStep!('writing', { researchUnavailable: true })
       onToken('Eat')
-      return { answer: 'Eat', citations: [], mode: 'direct', toolsUsed: [], researchUnavailable: true }
+      return { answer: 'Eat', citations: [], mode: 'direct', toolsUsed: [], researchUnavailable: true, logAdded: true }
     })
     expect(events(await (await post(ask)).text())).toMatchObject([
       { type: 'status', step: 'searching', researchUnavailable: false },
       { type: 'status', step: 'writing', researchUnavailable: true },
       { type: 'token', content: 'Eat' },
-      { type: 'done', researchUnavailable: true },
+      { type: 'done', researchUnavailable: true, logAdded: true },
     ])
     expect(mocks.insert).toHaveBeenCalledWith([
       expect.objectContaining({ role: 'user', content: 'hi' }),

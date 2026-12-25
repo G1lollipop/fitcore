@@ -1,5 +1,5 @@
 {
-  "_comment": "Regression floors. The first two are about the tools chosen in the first step. two_tools_had is about the cases that need research and the user's data: the share whose answer step had both. Set on 2026-12-25 before any run of it: with the choices of run 2 the app gives both in 7 of 12, without its help in 2 of 12, so 6 of 12 leaves room for one more miss.",
+  "_comment": "Regression floors. The first two are about the tools chosen in the first step. two_tools_had is about the cases that need research and the user's data: the share whose answer step had both, which does not say that the answer used both. Set on 2026-12-25 before any run of it: with the choices of run 2 the app gives both in 7 of 12, without its help in 2 of 12, so 6 of 12 leaves room for one more miss.",
   "dataset": "agent-golden-set.json",
   "thresholds": {
     "tool_selection_accuracy": 0.72,

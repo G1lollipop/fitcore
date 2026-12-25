@@ -261,14 +261,14 @@ describe('a search without a look at the log', () => {
 
   it('gives the answer the log and plan too, in no system text and with no other request', async () => {
     planTools = ['query_knowledge_base']
-    const { mode, toolsUsed } = await ask(eaten)
+    const { mode, toolsUsed, logAdded } = await ask(eaten)
     expect(toolResults()).toHaveLength(1)
     expect(toolResults()[0]).toContain('[1] "A"')
     expect(toolResults()[0].split(ADDED_STATS_NOTE)[1]).toContain('Lentil soup')
     expect(answerPrompt[0].content).not.toContain('Lentil soup')
     expect(mocks.create).toHaveBeenCalledTimes(2)
     // Nobody knows whether the answer used it.
-    expect({ mode, toolsUsed }).toEqual({ mode: 'direct', toolsUsed: ['query_knowledge_base'] })
+    expect({ mode, toolsUsed, logAdded }).toEqual({ mode: 'direct', toolsUsed: ['query_knowledge_base'], logAdded: true })
   })
 
   it('adds it once, also when the search failed or the answer step makes another', async () => {
@@ -279,9 +279,19 @@ describe('a search without a look at the log', () => {
     expect(JSON.stringify(answerPrompt).split('Lentil soup')).toHaveLength(2)
   })
 
-  it.each([[['get_user_stats']], [['query_knowledge_base', 'get_user_stats']], [['get_training_history']], [[]]])('adds nothing after %j', async (tools) => {
+  it.each([[['get_user_stats']], [['query_knowledge_base', 'get_user_stats']], [['query_knowledge_base', 'get_food_log']], [['get_training_history']], [[]]])('adds nothing after %j', async (tools) => {
     planTools = tools
-    await ask(eaten)
+    expect((await ask(eaten)).logAdded).toBe(false)
+    expect(JSON.stringify(answerPrompt)).not.toContain('Nobody asked for them')
+  })
+
+  it('adds nothing to a search that was not run', async () => {
+    planTools = [...Array.from({ length: MAX_TOOL_CALLS }, () => 'get_training_history'), 'query_knowledge_base']
+    expect((await ask(eaten)).logAdded).toBe(false)
+    planTools = ['query_knowledge_base']
+    toolArguments = '{}'
+    expect((await ask(eaten)).logAdded).toBe(false)
+    expect(mocks.rag).not.toHaveBeenCalled()
     expect(JSON.stringify(answerPrompt)).not.toContain('Nobody asked for them')
   })
 })

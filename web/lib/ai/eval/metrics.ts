@@ -112,6 +112,7 @@ export function summarizeAgentEval(rows: AgentEvalRow[]) {
       ? smallTalk.filter((r) => r.false_tool_call).length / smallTalk.length
       : null
 
+  // What the answer step had. Whether the answer used it takes a reader.
   const twoTools = rows.filter((r) => r.expected_tools.length > 1)
   const hadBoth = twoTools.filter((r) => r.expected_tools.every((tool) => r.answer_had.includes(tool))).length
 

@@ -2,14 +2,13 @@
  * Runs the tool-selection cases one after another through the real `runAgent`, and
  * keeps what the model chose and what the answer step then had. `send` is the real
  * client, or a stand-in in a dry run and in the tests. The answer itself is asked for
- * only in knowledge cases, once with the log the app adds and once without it.
+ * in the two-tool cases and, with and without the log the app adds, in knowledge cases.
  */
 
 import { createHash } from "node:crypto"
 import type OpenAI from "openai"
 import { runAgent } from "@/lib/ai/agent"
 import { ADDED_STATS_NOTE, AGENT_TOOLS, buildAgentSystemPrompt } from "@/lib/ai/agent-tools"
-import { withoutMarkers } from "@/lib/ai/cited-sources"
 import { formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
 import { coachFirst } from "@/lib/ai/coach-safety-guard"
 import { failoverReason } from "@/lib/ai/model"
@@ -21,7 +20,7 @@ import { createModelGate, type RunStop } from "./coach/model-gate"
 import { scoreCase, type AgentEvalRow, type AgentGoldenCase } from "./metrics"
 
 type Params = OpenAI.Chat.Completions.ChatCompletionCreateParams
-type Chunk = OpenAI.Chat.Completions.ChatCompletionChunk
+type Completion = OpenAI.Chat.Completions.ChatCompletion
 
 const restDay = { name: "Rest", rest_day: true, exercises: [] }
 
@@ -37,10 +36,10 @@ export const EVAL_USER: UserContextPayload = {
     name: "Winter strength block",
     structure: {
       days: [
-        { name: "Lower A", rest_day: false, exercises: [{ name: "Back Squat", sets: 4, reps_min: 5, reps_max: 5, weight: 90 }] },
+        { name: "Squat day", rest_day: false, exercises: [{ name: "Back Squat", sets: 4, reps_min: 5, reps_max: 5, weight: 90 }] },
         { name: "Upper body", rest_day: false, exercises: [{ name: "Bench Press", sets: 4, reps_min: 6, reps_max: 8, weight: 70 }, { name: "Barbell Row", sets: 3, reps_min: 8, reps_max: 10, weight: 60 }] },
         restDay,
-        { name: "Lower B", rest_day: false, exercises: [{ name: "Deadlift", sets: 3, reps_min: 5, reps_max: 5, weight: 110 }] },
+        { name: "Deadlift day", rest_day: false, exercises: [{ name: "Deadlift", sets: 3, reps_min: 5, reps_max: 5, weight: 110 }] },
         restDay,
         restDay,
         restDay,
@@ -59,7 +58,7 @@ export const EVAL_USER: UserContextPayload = {
     workouts: ["Upper body"],
   },
   earlierDays: [
-    { date: "2026-12-21", foods: 3, calories: 2480, protein: 108, carbs: 331, fat: 74, burned: 340, minutes: 55, workouts: ["Lower A"] },
+    { date: "2026-12-21", foods: 3, calories: 2480, protein: 108, carbs: 331, fat: 74, burned: 340, minutes: 55, workouts: ["Squat day"] },
     { date: "2026-12-20", foods: 3, calories: 2910, protein: 97, carbs: 420, fat: 88, burned: 260, minutes: 35, workouts: ["Easy run"] },
   ],
   logs: {
@@ -76,7 +75,7 @@ export const EVAL_USER: UserContextPayload = {
 const squat = (date: string, weight_kg: number): StoredWorkout => ({
   date,
   logged_at: `${date}T23:00:00Z`,
-  workout_name: "Lower A",
+  workout_name: "Squat day",
   duration_minutes: 55,
   workout_set_logs: [{ exercise_name: "Back Squat", set_number: 1, weight_kg, reps: 5 }],
 })
@@ -97,25 +96,55 @@ const toolsHad = (given: string): string[] => [
   ...(given.includes("\nWorkouts read: ") ? ["get_training_history"] : []),
 ]
 
-/** Words that can only come from this user's log, plan or profile. Whether one was needed is for a reader. */
-const USER_DETAILS =
-  /winter strength block|lower [ab]\b|oatmeal with milk|chicken rice bowl|easy run|\b(?:2,?740|1,?150|2,?480|2,?910) ?k?cal|\b178 ?cm|\b80 ?kg|\b(?:62|108|97) ?g\b/gi
-const detailsIn = (answer: string) => [...new Set(answer.match(USER_DETAILS) ?? [])]
+/** "2,480 calories" and "2480 kcal" are the same. */
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/(\d),(?=\d{3})/g, "$1")
+    .replace(/(\d)[\s-]*(?:kcal|(?:kilo)?calories|cal)\b/g, "$1kcal")
+    .replace(/(\d)[\s-]*(?:kg|kilograms?|kilos?)\b/g, "$1kg")
+    .replace(/(\d)[\s-]*(?:g|grams?)\b/g, "$1g")
+    .replace(/(\d)[\s-]*(?:min|mins|minutes?)\b/g, "$1min")
+
+/** Every name and every amount in the log and plan, as the coach words them. */
+const LOG_DETAILS = [
+  ...new Set([
+    ...[...EVAL_STATS.matchAll(/"([^"]+)"/g)].map(([, name]) => name.toLowerCase()),
+    ...[...EVAL_STATS.matchAll(/([\d.]+)(?: \/ [\d.]+)? (kcal|kg|g|min)\b/g)].map(([, n, unit]) => n + unit),
+  ]),
+]
+const holds = (text: string, detail: string) => new RegExp(`(?<![\\w.])${detail.replace(".", "\\.")}(?:e?s)?(?!\\w)`).test(text)
+
+/**
+ * What an answer has from the log and plan and from nothing else in its request. It
+ * marks answers for a reader: "90 kg" can also be chance, and a detail can be needed.
+ */
+function detailsIn(answer: string, { messages }: Params): string[] {
+  const others = plain(messages.map((m) => (typeof m.content === "string" ? m.content : "")).join("\n").replace(EVAL_STATS, ""))
+  const said = plain(answer)
+  return LOG_DETAILS.filter((detail) => holds(said, detail) && !holds(others, detail))
+}
 
 /** The same request without the log that the app added, to see what the log changes. */
-async function answerWithoutStats(params: Params, create: (params: Params) => Promise<unknown>): Promise<string> {
-  const messages = params.messages.map((m) =>
-    typeof m.content === "string" ? { ...m, content: m.content.replace(ADDED_STATS, () => "") } : m
-  ) as Params["messages"]
-  let text = ""
-  for await (const chunk of (await create({ ...params, messages })) as AsyncIterable<Chunk>) {
-    text += chunk.choices[0]?.delta?.content ?? ""
-  }
-  return withoutMarkers(text)
-}
+const withoutAddedLog = (params: Params) =>
+  ({
+    ...params,
+    messages: params.messages.map((m) =>
+      typeof m.content === "string" ? { ...m, content: m.content.replace(ADDED_STATS, () => "") } : m
+    ),
+  }) as Params
 
 async function* streamOf(model: string, content: string) {
   yield { model, choices: [{ index: 0, delta: { content }, finish_reason: "stop" }] }
+}
+
+/** An answer as the user would get it. */
+interface EvalAnswer {
+  text: string
+  /** Words from the log and plan, for a reader to judge. */
+  details: string[]
+  /** The works it uses, as the app would list them. */
+  works: string[]
 }
 
 export interface AgentEvalRecord {
@@ -129,8 +158,10 @@ export interface AgentEvalRecord {
   prompt_tokens?: number | null
   /** What the first step wrote. The user sees the answer of a later step instead. */
   text?: string
-  /** Knowledge cases with a search: the answer as the app gives it, and without the added log. */
-  answers?: Record<"with_log" | "without_log", { text: string; details: string[] }>
+  /** Two-tool and knowledge cases. */
+  answer?: EvalAnswer
+  /** Knowledge cases to which the app added the log: the answer from the same passages without it. */
+  answer_without_log?: EvalAnswer
   score?: AgentEvalRow
   error?: string
   /** Errors of requests before this one, also from an earlier run with the same file. */
@@ -139,10 +170,19 @@ export interface AgentEvalRecord {
 
 /** Failures in a row that end a run: a wrong key or an outage would hit every case. */
 const MAX_FAILURES_IN_A_ROW = 3
+/** Most requests to the embedding model in a run; about 30 are expected. */
+export const MAX_SEARCHES = 60
+
+const needsTwoTools = (item: AgentGoldenCase) => item.expected_tools.length > 1
+const isKnowledge = (item: AgentGoldenCase) => item.intent_mode === "knowledge"
+/** The first step, and up to two requests for each answer. */
+const mostRequests = (item: AgentGoldenCase) => (isKnowledge(item) ? 5 : needsTwoTools(item) ? 3 : 1)
 
 /** Same cases, user, prompt, tools and model: only then may two runs share a file. */
 export function runFingerprint(dataset: AgentGoldenCase[], model: string): string {
-  const asked = [dataset, buildAgentSystemPrompt({ userBrief: formatUserBrief(EVAL_USER) }), ADDED_STATS, EVAL_WORKOUTS, AGENT_TOOLS, model]
+  const userBrief = formatUserBrief(EVAL_USER)
+  const prompts = (["plan", "answer"] as const).map((step) => buildAgentSystemPrompt({ userBrief, step }))
+  const asked = [dataset, prompts, ADDED_STATS, EVAL_WORKOUTS, AGENT_TOOLS, model]
   return createHash("sha256").update(JSON.stringify(asked)).digest("hex")
 }
 
@@ -160,7 +200,7 @@ export async function runAgentEval(options: {
   earlier?: AgentEvalRecord[]
   /** Called after every case, with all records so far. */
   onRecord?: (record: AgentEvalRecord, all: AgentEvalRecord[]) => void
-}): Promise<{ records: AgentEvalRecord[]; requestsSent: number; stopped: RunStop | null }> {
+}): Promise<{ records: AgentEvalRecord[]; requestsSent: number; searchesSent: number; stopped: RunStop | null }> {
   const { cases, maxRequests, delayMs, offline, earlier = [], onRecord } = options
   const handled = cases.find((item) => coachFirst(item.message))
   if (handled) throw new Error(`${handled.id}: the app answers this in code and never asks the model for tools`)
@@ -177,56 +217,77 @@ export async function runAgentEval(options: {
   const realCreate = completions.create
   const realFetch = globalThis.fetch
   let sendAnswer = false
-  let firstReply: OpenAI.Chat.Completions.ChatCompletion | undefined
+  /** The second answer of a pair: the first step is not asked again. */
+  let withoutLog = false
+  let firstReply: Completion | undefined
   let answerRequest: Params | undefined
   completions.create = (async (params: Params, requestOptions?: OpenAI.RequestOptions) => {
     if (!params.stream) {
-      return (firstReply = (await gate.create(params, requestOptions)) as OpenAI.Chat.Completions.ChatCompletion)
+      if (!withoutLog) firstReply = (await gate.create(params, requestOptions)) as Completion
+      return firstReply
     }
-    answerRequest = params
-    return sendAnswer ? gate.create(params, requestOptions) : streamOf(params.model, "Not asked.")
+    answerRequest = withoutLog ? withoutAddedLog(params) : params
+    return sendAnswer ? gate.create(answerRequest, requestOptions) : streamOf(params.model, "Not asked.")
   }) as unknown as typeof realCreate
-  if (offline) {
-    globalThis.fetch = async () => Response.json({ embedding: { values: Array(EMBEDDING_DIM).fill(1) } })
+
+  // Both answers of a pair search with the same words, so they get the same passages.
+  const vectors = new Map<string, string>()
+  let searchesSent = 0
+  globalThis.fetch = async (input, init) => {
+    if (offline) return Response.json({ embedding: { values: Array(EMBEDDING_DIM).fill(1) } })
+    if (!String(input).endsWith(":embedContent")) return realFetch(input, init)
+    const query = String(init?.body)
+    const known = vectors.get(query)
+    if (known) return new Response(known)
+    if (searchesSent >= MAX_SEARCHES) {
+      gate.stopRun({ kind: "request_cap", message: `The cap of ${MAX_SEARCHES} searches is reached` })
+      throw new Error("No more searches in this run")
+    }
+    searchesSent += 1
+    const response = await realFetch(input, init)
+    if (response.ok) vectors.set(query, await response.clone().text())
+    return response
+  }
+
+  const ask = async (message: string) => {
+    answerRequest = undefined
+    const { answer, citations } = await runAgent({
+      message,
+      userContext: EVAL_USER,
+      conversationHistory: [],
+      readWorkouts: async () => EVAL_WORKOUTS,
+      onToken: () => {},
+    })
+    const request = answerRequest! as Params
+    const given = textGiven(request)
+    if (given.includes(SEARCH_FAILED)) throw new Error("The search failed, so this says nothing about the coach")
+    return { given, answer: { text: answer, details: detailsIn(answer, request), works: citations.map((c) => c.title) } }
   }
 
   let failuresInARow = 0
   try {
     for (const item of cases) {
       if (kept.has(item.id)) continue
-      if (gate.sent >= maxRequests) {
-        gate.stopRun({ kind: "request_cap", message: `The cap of ${maxRequests} requests is reached` })
+      if (!gate.stop && maxRequests - gate.sent < mostRequests(item)) {
+        gate.stopRun({ kind: "request_cap", message: `${gate.sent} of at most ${maxRequests} requests are used, too few are left for ${item.id}` })
       }
       if (gate.stop) break
       if (gate.sent > 0 && delayMs > 0) await new Promise((r) => setTimeout(r, delayMs))
 
       const traffic = gate.startCase()
-      firstReply = answerRequest = undefined
-      sendAnswer = item.intent_mode === "knowledge"
+      firstReply = undefined
+      withoutLog = false
+      sendAnswer = isKnowledge(item) || needsTwoTools(item)
       const before = errors.get(item.id)
       let record: AgentEvalRecord
       try {
-        const { answer } = await runAgent({
-          message: item.message,
-          userContext: EVAL_USER,
-          conversationHistory: [],
-          readWorkouts: async () => EVAL_WORKOUTS,
-          onToken: () => {},
-        })
-        const given = textGiven(answerRequest!)
-        if (given.includes(SEARCH_FAILED)) throw new Error("The search failed, so this says nothing about the coach")
+        const { given, answer } = await ask(item.message)
         const choice = firstReply!.choices[0]
         const toolCalls = (choice.message.tool_calls ?? []).flatMap((call) => ("function" in call ? [call.function] : []))
         const text = choice.message.content
 
-        let answers: AgentEvalRecord["answers"]
-        if (sendAnswer && given.includes(ADDED_STATS)) {
-          const without = await answerWithoutStats(answerRequest!, gate.create)
-          answers = {
-            with_log: { text: answer, details: detailsIn(answer) },
-            without_log: { text: without, details: detailsIn(without) },
-          }
-        }
+        withoutLog = isKnowledge(item) && given.includes(ADDED_STATS)
+        const second = withoutLog ? (await ask(item.message)).answer : null
         record = {
           id: item.id,
           message: item.message,
@@ -236,7 +297,8 @@ export async function runAgentEval(options: {
           tool_calls: toolCalls.map(({ name, arguments: args }) => ({ name, arguments: args })),
           prompt_tokens: traffic.calls[0]?.promptTokens,
           ...(text ? { text } : {}),
-          ...(answers ? { answers } : {}),
+          ...(sendAnswer ? { answer } : {}),
+          ...(second ? { answer_without_log: second } : {}),
           ...(before ? { earlier_errors: before } : {}),
           score: scoreCase(item, toolCalls.map((call) => call.name), toolsHad(given)),
         }
@@ -246,7 +308,7 @@ export async function runAgentEval(options: {
           id: item.id,
           message: item.message,
           status: "failed",
-          error: err instanceof Error ? err.message : String(err),
+          error: err instanceof Error ? err.message || err.name : String(err),
           ...(before ? { earlier_errors: before } : {}),
         }
         failuresInARow += 1
@@ -261,7 +323,7 @@ export async function runAgentEval(options: {
     completions.create = realCreate
     globalThis.fetch = realFetch
   }
-  return { records, requestsSent: gate.sent, stopped: gate.stop }
+  return { records, requestsSent: gate.sent, searchesSent, stopped: gate.stop }
 }
 
 /** Stands in for the model: answers every case as the set expects. It proves the wiring, not the coach. */

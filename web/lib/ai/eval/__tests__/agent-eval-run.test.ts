@@ -51,8 +51,8 @@ describe('runAgentEval', () => {
       return answer(params)
     }
     const { records, requestsSent } = await start(send)
-    const knowledge = cases.filter((c) => c.intent_mode === 'knowledge').length
-    expect(requestsSent).toBe(cases.length + 2 * knowledge)
+    // 55 first steps, 12 answers to two-tool cases, and 19 pairs.
+    expect(requestsSent).toBe(105)
     expect(records.every((r) => r.score?.tool_set_match)).toBe(true)
 
     // The cases written after the first run are counted apart.
@@ -73,7 +73,69 @@ describe('runAgentEval', () => {
     expect(withLog).toContain('Winter strength block')
     expect(without).not.toMatch(/Winter strength block|Nobody asked for them/)
     expect(without).toContain('Relevant content from the knowledge base for')
-    expect(records[0].answers).toMatchObject({ with_log: { text: 'ok', details: [] }, without_log: { text: 'ok' } })
+    expect(records[0]).toMatchObject({ answer: { text: 'ok', details: [] }, answer_without_log: { text: 'ok' } })
+    for (const { id, answer, answer_without_log: second, score } of records) {
+      expect(Boolean(answer), id).toBe(['knowledge', 'hybrid'].includes(score!.intent_mode))
+      expect(Boolean(second), id).toBe(score!.intent_mode === 'knowledge')
+    }
+  })
+
+  /** One knowledge case whose two answers are these. */
+  const pair = async (...texts: string[]) => {
+    const expected = run.createExpectedAnswers(cases)
+    const send: Send = async (params) => {
+      if (!params.stream) return expected(params)
+      const content = texts.shift() ?? ''
+      return (async function* () {
+        yield { model: MODEL, choices: [{ index: 0, delta: { content }, finish_reason: 'stop' }] }
+      })()
+    }
+    return (await start(send, { cases: cases.slice(0, 1) })).records[0]
+  }
+
+  it('marks what only the log and plan hold, in both answers of a pair', async () => {
+    const recited = 'You did back squats with 90 kg for 55 minutes after 2,480 calories and 42 grams of protein.'
+    const known = 'At 80 kg and 178 cm, aim for 125 g a day. You have had 62 g.'
+    const record = await pair(recited, known)
+    expect(record.answer!.details.sort()).toEqual(['2480kcal', '42g', '55min', '90kg', 'back squat'])
+    expect(record.answer_without_log!.details).toEqual([])
+  })
+
+  it('cleans both answers of a pair in the same way', async () => {
+    const raw = 'Eat 120 g a day [1].\n\nWorks used:\n- [1]'
+    const { answer, answer_without_log: second } = await pair(raw, raw)
+    expect(answer!.text.trimEnd()).toBe('Eat 120 g a day.')
+    expect(answer!.works).toHaveLength(1)
+    expect(second).toEqual(answer)
+  })
+
+  it.each([[['', '']], [['Fine.', '', '']]])('fails a case with an empty answer: %j', async (texts) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(await pair(...texts)).toMatchObject({ status: 'failed', error: expect.stringMatching(/./) })
+  })
+
+  it('asks for the vector of a query once, and stops at the cap', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const values = Array(768).fill(1)
+    const embed = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ embedding: { values } }))
+    const expected = run.createExpectedAnswers(cases)
+    let n = 0
+    const send = (each: boolean): Send => async (params) => {
+      const reply = (await expected(params)) as { choices: { message: { tool_calls?: { function: { arguments: string } }[] } }[] }
+      if (!params.stream && each) for (const call of reply.choices[0].message.tool_calls ?? []) call.function.arguments = `{"query":"q${n++}"}`
+      return reply
+    }
+    const same = await start(send(false), { offline: false })
+    expect(same.searchesSent).toBe(1)
+    expect(same.records.every((r) => r.status === 'answered')).toBe(true)
+
+    embed.mockClear()
+    const searching = cases.filter((c) => c.intent_mode === 'knowledge')
+    const many = Array.from({ length: 70 }, (_, i) => ({ ...searching[i % searching.length], id: `case-${i}` }))
+    const capped = await start(send(true), { offline: false, cases: many, maxRequests: 1000 })
+    expect(embed).toHaveBeenCalledTimes(run.MAX_SEARCHES)
+    expect(capped.stopped?.message).toContain('searches')
+    expect(capped.records.filter((r) => r.status === 'answered')).toHaveLength(run.MAX_SEARCHES)
   })
 
   it('counts what the answer step had, not only what was chosen: the choices of the second run', async () => {
@@ -134,10 +196,11 @@ describe('runAgentEval', () => {
     expect(records.every((r) => r.status === 'failed' && !r.score)).toBe(true)
   })
 
-  it('stops at the request cap', async () => {
-    const { records, stopped, requestsSent } = await start(run.createExpectedAnswers(cases) as Send, { maxRequests: 6 })
+  it('stops before a case that may not fit under the request cap', async () => {
+    const { records, stopped, requestsSent } = await start(run.createExpectedAnswers(cases) as Send, { maxRequests: 10 })
+    // Two cases took three each, and a third could take five.
     expect(requestsSent).toBe(6)
-    expect(records).toHaveLength(2)
+    expect(records.map((r) => r.status)).toEqual(['answered', 'answered'])
     expect(stopped?.kind).toBe('request_cap')
   })
 
