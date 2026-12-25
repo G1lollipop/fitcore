@@ -46,15 +46,15 @@ function DialogOverlay({
   )
 }
 
-/** Of the box that opened last and is still open, what to go back to: the nearest first. */
-let lastOpeners: Element[] = []
-
-function openersNow(): Element[] {
-  const from = document.activeElement
-  // The button that led here can be gone already, with the box it was in.
-  if (!from || from === document.body) return [...lastOpeners]
-  return from.closest('[role=dialog]') ? [from, ...lastOpeners] : [from]
+interface Box {
+  /** What had the focus when it opened. */
+  opener: Element | null
+  /** Boxes that opened later have a higher one. */
+  order: number
 }
+/** The boxes on the page now, also one that is still fading out. The newest is last. */
+const boxes: Box[] = []
+let opened = 0
 
 /**
  * The box of every dialog and sheet.
@@ -64,9 +64,10 @@ function openersNow(): Element[] {
  * and a phone would open its keyboard. A view that is there only to type something new says
  * so with `autoFocus` on its field.
  *
- * Closing gives focus back to what had it when the box opened: Radix does so for a
- * trigger only, and most dialogs here open from state. A box that took the place of
- * another one gives it back to where that one was opened from.
+ * Closing gives the focus back to what had it: Radix does so for a trigger only, and most
+ * dialogs here open from state. A box that another one took the place of touches no focus
+ * when it is gone, which can be after the user is busy in the new one. It leaves what it was
+ * opened from to that one, whose own opener went away with it.
  */
 function DialogBox({
   onOpenAutoFocus,
@@ -74,10 +75,13 @@ function DialogBox({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   // Read while rendering: a field with autoFocus has the focus right after.
-  const [openers] = React.useState(openersNow)
+  const [openedFrom] = React.useState(() => document.activeElement)
+  const box = React.useRef<Box | null>(null)
   React.useEffect(() => {
-    lastOpeners = openers
-  }, [openers])
+    const self = (box.current = { opener: openedFrom, order: ++opened })
+    boxes.push(self)
+    return () => void boxes.splice(boxes.indexOf(self), 1)
+  }, [openedFrom])
   return (
     <DialogPrimitive.Content
       onOpenAutoFocus={(event) => {
@@ -86,20 +90,31 @@ function DialogBox({
         event.preventDefault()
         ;(event.currentTarget as HTMLElement).focus({ preventScroll: true })
       }}
+      // Runs once the box is off the page.
       onCloseAutoFocus={(event) => {
         onCloseAutoFocus?.(event)
-        if (lastOpeners === openers) lastOpeners = openers.slice(1)
-        const openedFrom = openers.find((one) => one.isConnected)
-        if (event.defaultPrevented || !(openedFrom instanceof HTMLElement)) return
-        // Back in a field, a phone would open its keyboard.
-        if (openedFrom.matches('input, textarea') && window.matchMedia?.('(pointer: coarse)').matches) return
+        const self = box.current
+        if (event.defaultPrevented || !self) return
+        const newest = boxes.at(-1)
+        if (newest && newest.order > self.order) {
+          event.preventDefault()
+          if (!canTakeFocus(newest.opener)) newest.opener = self.opener
+          return
+        }
+        // Without one, Radix still knows the trigger, if there is one.
+        if (!canTakeFocus(self.opener)) return
         event.preventDefault()
-        openedFrom.focus({ preventScroll: true })
+        // Back in a field, a phone would open its keyboard.
+        if (self.opener.matches('input, textarea') && window.matchMedia?.('(pointer: coarse)').matches) return
+        self.opener.focus({ preventScroll: true })
       }}
       {...props}
     />
   )
 }
+
+const canTakeFocus = (element: Element | null): element is HTMLElement =>
+  element instanceof HTMLElement && element.isConnected && element !== document.body
 
 function DialogContent({
   className,

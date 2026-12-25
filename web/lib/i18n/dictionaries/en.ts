@@ -539,7 +539,7 @@ export const en = {
       burned: 'burned',
     },
     result: {
-      title: 'Logged. Tap anything yellow to correct it.',
+      title: 'Logged. Tap yellow to fix.',
       undo: 'Undo',
       undoing: 'Undoing…',
       done: 'Looks right',

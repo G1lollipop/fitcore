@@ -83,7 +83,7 @@ export function TodayOverview({
     <section
       className={cn(
         'flex flex-col max-md:max-h-max max-md:flex-[1_1_0]',
-        entries.length > 1 ? 'max-md:min-h-33' : 'max-md:min-h-24',
+        entries.length > 1 ? 'max-md:min-h-33 tiny-phone:min-h-24' : 'max-md:min-h-24',
         headless && 'max-md:min-h-13',
         className
       )}

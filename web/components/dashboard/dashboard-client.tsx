@@ -338,7 +338,11 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
           compact={showResult}
           goals={goals ?? null}
           onTargetsSaved={handleTargetsSaved}
-          className="max-md:order-4 max-md:mt-3 sideways:order-none! short-phone:mt-2 md:mt-4 wide:absolute wide:inset-y-0 wide:left-0 wide:mt-0 wide:w-[26rem] wider:w-[30rem]"
+          className={cn(
+            'max-md:order-4 sideways:order-none! md:mt-4 wide:absolute wide:inset-y-0 wide:left-0 wide:mt-0 wide:w-[26rem] wider:w-[30rem]',
+            // The list above it fills the page. A result does not, and has its own space below.
+            showResult ? 'max-md:mt-auto' : 'max-md:mt-3 short-phone:mt-2'
+          )}
         >
           <HomeLogBar
             userId={userId}
@@ -349,13 +353,10 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
             firstLog={isNew}
             // The list is not on every screen while a result is shown.
             pendingInList={!!today && !showResult}
-            // On a phone too small for the page it stays above the tab bar, in reach,
-            // and the page scrolls behind it.
             className={cn(
-              'shrink-0 max-md:sticky max-md:bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] max-md:z-20 max-md:bg-panel max-md:pb-2',
-              'sideways:static! sideways:order-first',
-              // A low phone has no room for the one-tap foods beside a result.
-              showResult && 'low-phone:[&>[role=group]]:hidden'
+              'shrink-0 max-md:pb-2 sideways:order-first',
+              // Phones have no room for the one-tap foods beside a result.
+              showResult && 'max-md:[&>[role=group]]:hidden'
             )}
           />
         </DayPanel>
@@ -387,7 +388,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
             <LogHeading
               key={`title-${lastLog.ids[0]}`}
               title={t.dashboard.result.title}
-              className={cn('mt-1 max-md:order-2 md:mt-6 wide:mt-3', arriving)}
+              className={cn('mt-1 max-md:order-2 low-phone:mt-0 tiny-phone:min-h-9 md:mt-6 wide:mt-3', arriving)}
             >
               {meals}
             </LogHeading>
@@ -409,7 +410,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
               }}
               onChanged={handleLogged}
               className={cn(
-                'mt-2 max-md:order-2 max-[359px]:mt-1',
+                'mt-2 max-md:order-2 max-md:pb-2 low-phone:mt-0',
                 arriving,
                 longResult && 'max-md:flex-[1000_1_auto]'
               )}

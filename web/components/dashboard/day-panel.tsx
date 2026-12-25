@@ -14,7 +14,8 @@ interface DayPanelProps {
   goals: UserGoals | null
   /** Refresh goals after the user edits nutrition targets. */
   onTargetsSaved?: () => void
-  /** Something above needs the room: small phones may then leave the macros out. */
+  /** Something above needs the room: low phones then leave the macros out,
+   *  and the lowest ones all but the log bar. */
   compact?: boolean
   /** The log bar. */
   children: ReactNode
@@ -74,7 +75,13 @@ export function DayPanel({
   return (
     <section
       aria-label={text.title}
-      className={cn('shrink-0 max-md:-mx-4 max-md:-mb-3', className)}
+      className={cn(
+        'shrink-0 max-md:-mx-4 max-md:-mb-3',
+        // Where the page is higher than the phone it stays whole above the tab bar, and the
+        // page scrolls behind it. Only the log bar staying would cover the numbers.
+        'max-md:sticky max-md:bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] max-md:z-20 sideways:static!',
+        className
+      )}
     >
       <div
         className={cn(
@@ -83,7 +90,7 @@ export function DayPanel({
         )}
       >
         {today ? (
-          <div>
+          <div className={cn(compact && 'tiny-phone:hidden')}>
             <div className="flex flex-col gap-2.5 short-phone:gap-1.5 md:gap-5">
               <div
                 className={cn(
@@ -119,7 +126,10 @@ export function DayPanel({
 
               {goal > 0 && <DayBar entries={today.diet_logs} goal={goal} />}
 
-              <dl className={cn('flex justify-between gap-2', compact && 'short-phone:hidden')}>
+              <dl className={cn(
+                  'flex justify-between gap-2 tiny-phone:hidden',
+                  compact && 'low-phone:hidden'
+                )}>
                 {(
                   [
                     [t.nutrition.rings.protein, today.total_protein, goals?.target_protein],
