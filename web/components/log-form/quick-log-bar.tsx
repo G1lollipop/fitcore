@@ -10,7 +10,7 @@ import { useT } from '@/lib/i18n/provider'
 import { tError, type Dictionary } from '@/lib/i18n'
 import { useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
-import { useSpeechInput } from '@/hooks/use-speech-input'
+import { micProblem, useSpeechInput } from '@/hooks/use-speech-input'
 import { getTodayDate } from '@/lib/utils/date'
 import { cn } from '@/lib/utils'
 import { takeRequestId } from '@/lib/utils/quick-log-request-id'
@@ -96,10 +96,7 @@ export function QuickLogBar() {
           toast({
             variant: 'destructive',
             title: t.logForm.quick.logFailed,
-            description:
-              outcome.kind === 'refused'
-                ? tError(t, outcome.error)
-                : t.logForm.quick.tryLater,
+            description: tError(t, outcome.error),
           })
         )
         return
@@ -143,11 +140,7 @@ export function QuickLogBar() {
       if (error === 'no-speech' || error === 'aborted') return
       toast({
         variant: 'destructive',
-        title: t.logForm.quick.micError,
-        description:
-          error === 'not-allowed' || error === 'service-not-allowed'
-            ? t.logForm.quick.micDenied
-            : undefined,
+        title: micProblem(t, error),
       })
     },
   })

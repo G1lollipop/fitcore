@@ -213,6 +213,7 @@ export function useChatStream({
         },
       ])
 
+      let answered = false
       try {
         const response = await fetch('/api/ai/chat', {
           method: 'POST',
@@ -223,6 +224,7 @@ export function useChatStream({
           }),
           signal: controller.signal,
         })
+        answered = true
 
         if (!response.ok || !response.body) {
           throw new RequestFailedError(
@@ -286,7 +288,9 @@ export function useChatStream({
             ? t.aiChat.stopped
             : controller.signal.aborted
               ? t.aiChat.timeout
-              : t.aiChat.interrupted
+              : answered
+                ? t.aiChat.interrupted
+                : t.aiChat.noConnection
           finishEarly(aiMsgId, trimmed, reason, setMessages)
         }
         if (!stopped.current) console.error('[useChatStream] error:', error)

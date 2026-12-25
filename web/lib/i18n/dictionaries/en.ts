@@ -321,7 +321,7 @@ export const en = {
     logged: (day: string) => `Logged to ${day}`,
     /** A retry found the first try stored, with the time chosen then. */
     loggedBefore: 'It was already logged. Check its time below.',
-    lost: 'No answer. Retry will not log it twice.',
+    lost: 'No answer. Check your connection. Retry will not log it twice.',
     notLogged: (day: string) => `Not logged to ${day}`,
     retryInRecord: 'Open that day in Record to try again.',
     movedTo: (day: string) => `Moved to ${day}`,
@@ -670,7 +670,7 @@ export const en = {
       discardConfirm: 'Discard this workout? Sets that are not saved yet will be lost.',
       saveFailed: 'Could not save your workout. Your sets are still here. Try again.',
       saveConflict:
-        'A different version of this workout was already saved. Your changes are still here.',
+        'This workout was already saved with other sets, in another tab or on another device. Discard this copy. If the saved one lacks sets, add them in Record with Edit sets.',
       inProgress: 'Workout in progress',
       finishEarly: (left: number) => `${left} ${left === 1 ? 'set' : 'sets'} left. Finish anyway?`,
       finishEarlyDesc: (done: number) =>
@@ -838,7 +838,7 @@ export const en = {
       micStart: 'Voice input',
       micStop: 'Stop listening',
       micListening: 'Listening…',
-      micDenied: 'Microphone access denied',
+      micDenied: 'The microphone is blocked. Allow it in your browser settings.',
       micError: 'Voice input failed',
     },
     frequent: {
@@ -1060,6 +1060,8 @@ export const en = {
     streamError: 'Something went wrong. Please ask again.',
     busy: 'The coach is busy right now. Please ask again in a minute.',
     interrupted: 'The answer was cut off. Please ask again.',
+    /** The question did not get an answer of any kind. */
+    noConnection: 'Could not reach the coach. Check your connection and ask again.',
     timeout: 'The coach took too long to answer. Please ask again.',
     stopped: 'You stopped this answer.',
     /** What the coach is doing before the first word. */

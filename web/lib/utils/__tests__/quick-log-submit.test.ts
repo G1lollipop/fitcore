@@ -146,7 +146,17 @@ describe('sendQuickLog', () => {
       entryPoint: 'floating_quick_log',
       startedAt: 0,
     })
-    expect(lost).toEqual({ kind: 'lost' })
+    expect(lost).toEqual({ kind: 'lost', error: 'UNEXPECTED_ANSWER' })
     expect(takeFailedRequest('u1', 'req-lost-1')).toBe('req-lost-1')
+
+    mocks.quickLog.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const offline = await sendQuickLog({
+      userId: 'u1',
+      text: 'jam',
+      requestId: 'req-lost-2',
+      entryPoint: 'home_log_bar',
+      startedAt: 0,
+    })
+    expect(offline).toEqual({ kind: 'lost', error: 'NO_ANSWER' })
   })
 })

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { Dictionary } from '@/lib/i18n'
 
 /**
  * Minimal typings for the Web Speech API (`SpeechRecognition`), which isn't in
@@ -37,6 +38,12 @@ interface SpeechRecognitionLike {
   onend: (() => void) | null
 }
 type SpeechRecognitionCtor = new () => SpeechRecognitionLike
+
+/** What to say about an error of `onError`: a blocked microphone is for the user to allow. */
+export const micProblem = (t: Dictionary, error: string) =>
+  error === 'not-allowed' || error === 'service-not-allowed'
+    ? t.logForm.quick.micDenied
+    : t.logForm.quick.micError
 
 function getRecognitionCtor(): SpeechRecognitionCtor | null {
   if (typeof window === 'undefined') return null

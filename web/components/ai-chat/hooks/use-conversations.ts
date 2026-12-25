@@ -70,7 +70,8 @@ export function useConversations(userId: string, isOpen: boolean): UseConversati
   const [historyFailed, setHistoryFailed] = useState(false)
 
   const refreshSummaries = useCallback(async () => {
-    const r = await listChatConversations()
+    // Without an answer the picker keeps the list it has.
+    const r = await settle(listChatConversations())
     if (r.success && r.conversations) setConversations(r.conversations)
   }, [])
 

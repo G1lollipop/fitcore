@@ -265,9 +265,9 @@ describe('Quick Log feedback, placeholder lifecycle, and telemetry', () => {
     })
 
     mocks.track.mockReset()
-    mocks.quickLog.mockRejectedValueOnce(new Error('network down'))
+    mocks.quickLog.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     await submitHome('soup')
-    await waitFor(() => expect(screen.getByText(text.tryLater)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(en.errors.NO_ANSWER!)).toBeInTheDocument())
     expect(screen.getByText(text.retry)).toBeInTheDocument()
     expect(mocks.track.mock.calls.map(([event]) => event)).toEqual([
       'FitCore Logging Attempt',
@@ -351,13 +351,13 @@ describe('Quick Log feedback, placeholder lifecycle, and telemetry', () => {
 
     // lost
     mocks.track.mockReset()
-    mocks.quickLog.mockRejectedValueOnce(new Error('offline'))
+    mocks.quickLog.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     await openFloatingAndSubmit('toast')
     await waitFor(() => expect(mocks.dismiss).toHaveBeenCalledTimes(4))
     expect(mocks.toast).toHaveBeenLastCalledWith({
       variant: 'destructive',
       title: text.logFailed,
-      description: text.tryLater,
+      description: en.errors.NO_ANSWER,
     })
   })
 

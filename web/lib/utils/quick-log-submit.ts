@@ -10,6 +10,7 @@ import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-eve
 import type { Dictionary } from '@/lib/i18n'
 import type { LogWhen } from '@/lib/utils/log-when'
 import { rememberFailedRequest } from '@/lib/utils/quick-log-request-id'
+import { unansweredError, type Unanswered } from '@/lib/utils/settle'
 
 export type QuickLogEntryPoint = 'home_log_bar' | 'floating_quick_log' | 'record_day_bar'
 
@@ -17,7 +18,7 @@ export type QuickLogOutcome =
   | { kind: 'saved'; items: QuickLogResult[]; stamp?: QuickLogStamp }
   | { kind: 'nothingToLog' }
   | { kind: 'refused'; error: string }
-  | { kind: 'lost' }
+  | { kind: 'lost'; error: Unanswered['error'] }
 
 /**
  * Run a non-transport step (telemetry, cache patch, callback, toast/feedback
@@ -82,7 +83,7 @@ export async function sendQuickLog(params: {
   let res: QuickLogResponse
   try {
     res = await (when ? quickLog(text, requestId, when) : quickLog(text, requestId))
-  } catch {
+  } catch (err) {
     rememberFailedRequest(userId, text, requestId, when?.date)
     runSafely('failure telemetry', () => {
       trackLoggingEvent('FitCore Logging Failed', {
@@ -92,7 +93,7 @@ export async function sendQuickLog(params: {
         elapsed_ms: elapsedLoggingMs(startedAt),
       })
     })
-    return { kind: 'lost' }
+    return { kind: 'lost', error: unansweredError(err) }
   }
 
   if (!res.success) {

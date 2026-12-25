@@ -14,7 +14,7 @@ import { FrequentFoods } from '@/components/dashboard/frequent-foods'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { withoutNote } from '@/lib/utils/photo-note'
 import { getTodayDate } from '@/lib/utils/date'
-import { useSpeechInput } from '@/hooks/use-speech-input'
+import { micProblem, useSpeechInput } from '@/hooks/use-speech-input'
 import type { QuickLogContextValue } from '@/hooks/use-quick-log'
 import type { QuickLogResult } from '@/app/actions/quickLog'
 import type { DietLogItem } from '@/app/actions/types'
@@ -196,8 +196,7 @@ export function HomeLogBar({
             restoreInput(trimmed, requestId)
             showFeedback({
               kind: 'error',
-              text:
-                outcome.kind === 'refused' ? tError(t, outcome.error) : t.logForm.quick.tryLater,
+              text: tError(t, outcome.error),
               retry: {
                 text: trimmed,
                 requestId,
@@ -262,7 +261,7 @@ export function HomeLogBar({
     },
     onError: (error) => {
       if (error === 'no-speech' || error === 'aborted') return
-      showFeedback({ kind: 'error', text: t.logForm.quick.micError })
+      showFeedback({ kind: 'error', text: micProblem(t, error) })
     },
   })
 
