@@ -318,14 +318,14 @@ describe('coach answer streaming', () => {
         extra_content: { google: { thought_signature: 'sig-1' } },
       },
     }
-    streams = { [FIRST]: [[search], ['Take 3–5 g a day.']] }
+    streams = { [FIRST]: [[search], ['Take 3–5 g a day (ISSN creatine) [1].']] }
     const { tokens, result } = ask()
 
     const answer = await result
-    expect(answer.answer).toBe('Take 3–5 g a day.')
-    expect(tokens).toEqual(['Take 3–5 g a day.'])
+    expect(answer.answer).toBe('Take 3–5 g a day (ISSN creatine) [1].')
+    expect(tokens).toEqual(['Take 3–5 g a day (ISSN creatine) [1].'])
     expect(answer.toolsUsed).toEqual(['query_knowledge_base'])
-    expect(answer.citations).toEqual([{ title: 'ISSN creatine', source: 'issn.txt', snippet: '3–5 g a day' }])
+    expect(answer.citations).toEqual([{ title: 'ISSN creatine', source: 'issn.txt', snippet: '3–5 g a day', number: 1 }])
     expect(rag).toHaveBeenCalledWith(expect.objectContaining({ query: 'creatine loading dose', topK: 8 }), expect.anything())
 
     // The second request shows the model no call it could repeat, only what came back.
@@ -367,8 +367,8 @@ describe('coach answer streaming', () => {
 
     const answer = await ask().result
 
-    // The list the user sees: each source once, in first-seen order.
-    expect(answer.citations.map((c) => c.title)).toEqual(['A', 'B', 'C', 'D', 'E'])
+    // The list the user sees: only what the answer uses, under the numbers in its text.
+    expect(answer.citations.map((c) => [c.number, c.title])).toEqual([[1, 'A'], [4, 'D']])
     // Labels the model saw: repeats keep their first number, new ones follow on.
     const toolResults = (answerPrompts[1].at(-1) as { content: string }).content.split('---').map((content) => ({ content }))
     const labels = (text: string) => [...text.matchAll(/\[(\d+)\] "(\w)"/g)].map(([, n, title]) => `${n}${title}`)

@@ -27,6 +27,24 @@ describe('the research cases', () => {
   })
 })
 
+describe('the drafted cases for the next measurement', () => {
+  it('are the ones the owner was shown, on other questions than the first set', () => {
+    const next = parseExtraCases(readFileSync(resolve(__dirname, '../research-cases-b.json')))
+    expect(next.hash).toBe(
+      'sha256:56968247eb888f4ffa867dfefafa34b79ed42038970d24a5c10715e22b7f9666'
+    )
+    expect(next.cases).toHaveLength(20)
+    const asked = new Set(cases.map((c) => c.prompt))
+    for (const c of next.cases) {
+      expect(asked.has(c.prompt)).toBe(false)
+      expect(c.user_context.mock_retrieved_passages).toHaveLength(5)
+      expect(c.llm_judge_rubric.criteria.map((k) => k.id)).toEqual(
+        cases[0].llm_judge_rubric.criteria.map((k) => k.id)
+      )
+    }
+  })
+})
+
 describe('the coach without research', () => {
   it('loses the search tool and what the prompt says about it, and nothing else', () => {
     const messages = buildAgentPlanMessages({ message: 'knowledge base?', userBrief: 'BRIEF' })
@@ -40,9 +58,11 @@ describe('the coach without research', () => {
       const after = promptWithoutResearch(before, step)
       expect(after).not.toMatch(/knowledge.?base/i)
       expect(after.endsWith(COACH_SAFETY_RULES)).toBe(true)
+      // How an answer is built is the same with and without research.
+      expect(after).toContain('- Start with the plain answer and what the user should do.')
       const kept = new Set(after.split('\n'))
       const changed = before.split('\n').filter((line) => !kept.has(line))
-      expect(changed).toHaveLength(step === 'plan' ? 7 : 4)
+      expect(changed).toHaveLength(step === 'plan' ? 8 : 5)
     }
   })
 

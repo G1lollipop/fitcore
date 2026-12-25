@@ -19,6 +19,7 @@ let toolArguments: string
 /** Answer requests the model meets with another search instead of text. */
 let searchesBeforeAnswer: number
 let answerPrompt: Message[]
+let answerText: string
 const history = vi.fn<(signal: AbortSignal) => Promise<StoredWorkout[] | null>>()
 
 const context = (failed: UserContextPart[] = []) => userContext({ failed })
@@ -32,6 +33,7 @@ beforeEach(() => {
   toolArguments = '{"query":"creatine"}'
   searchesBeforeAnswer = 0
   answerPrompt = []
+  answerText = 'Answer.'
   history.mockReset().mockResolvedValue([])
   mocks.rag.mockReset()
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -57,7 +59,7 @@ beforeEach(() => {
       })()
     }
     return (async function* () {
-      yield { model: params.model, choices: [{ index: 0, delta: { content: 'Answer.' }, finish_reason: 'stop' }] }
+      yield { model: params.model, choices: [{ index: 0, delta: { content: answerText }, finish_reason: 'stop' }] }
     })()
   })
 })
@@ -70,6 +72,7 @@ const toolResults = () => answerPrompt.filter((m) => m.role === 'tool').map((m) 
 describe('research given to the model', () => {
   it('is the whole passage, while the user is shown the short one', async () => {
     planTools = ['query_knowledge_base']
+    answerText = 'Answer [1].'
     const text = `${'Background. '.repeat(50)}The dose is 3 to 5 g a day.`
     mocks.rag.mockResolvedValue([passage('A', text)])
 
@@ -82,6 +85,7 @@ describe('research given to the model', () => {
 
   it('stays within the limit, and lists no source the model did not get', async () => {
     planTools = ['query_knowledge_base']
+    answerText = 'Answer [1-3].'
     const size = Math.floor(RESEARCH_MAX_CHARS / 2.5)
     mocks.rag.mockResolvedValue(['A', 'B', 'C'].map((name) => passage(name, name.repeat(size))))
 
@@ -94,6 +98,7 @@ describe('research given to the model', () => {
 
   it('shares one limit between several searches', async () => {
     planTools = ['query_knowledge_base', 'query_knowledge_base']
+    answerText = 'Answer [1, 2].'
     const size = Math.floor(RESEARCH_MAX_CHARS * 0.6)
     mocks.rag
       .mockResolvedValueOnce([passage('A', 'A'.repeat(size))])
@@ -107,6 +112,7 @@ describe('research given to the model', () => {
 
   it('cuts a single passage longer than the whole limit', async () => {
     planTools = ['query_knowledge_base']
+    answerText = 'Answer [1].'
     mocks.rag.mockResolvedValue([passage('A', 'A'.repeat(RESEARCH_MAX_CHARS * 2))])
     expect((await ask()).citations).toHaveLength(1)
     expect(toolResults()[0].match(/A{100,}/)![0]).toHaveLength(RESEARCH_MAX_CHARS)
@@ -114,6 +120,7 @@ describe('research given to the model', () => {
 
   it('gives a passage found twice only once', async () => {
     planTools = ['query_knowledge_base', 'query_knowledge_base']
+    answerText = 'Answer [1][2].'
     mocks.rag.mockResolvedValue([passage('A', 'Unique sentence.', null)])
     expect((await ask()).citations).toHaveLength(1)
     expect(toolResults().join('').split('Unique sentence.')).toHaveLength(2)
@@ -150,12 +157,21 @@ describe('a search without a usable query', () => {
 })
 
 describe('the label of an answer', () => {
-  it('says research when a passage came back', async () => {
+  it('says research when the answer uses a passage', async () => {
     planTools = ['query_knowledge_base']
+    answerText = 'Take 3 to 5 g a day [1].'
     mocks.rag.mockResolvedValue([passage('A', 'Text')])
     expect((await ask()).mode).toBe('knowledge')
     planTools.push('get_user_stats')
     expect((await ask()).mode).toBe('hybrid')
+  })
+
+  it('says nothing of research, and lists no source, when the answer uses none of the passages', async () => {
+    planTools = ['query_knowledge_base']
+    mocks.rag.mockResolvedValue([passage('Saddle sores in female cyclists', 'Text')])
+    expect(await ask()).toMatchObject({ mode: 'direct', citations: [], researchUnavailable: false })
+    planTools.push('get_user_stats')
+    expect(await ask()).toMatchObject({ mode: 'personal', citations: [] })
   })
 
   it.each([

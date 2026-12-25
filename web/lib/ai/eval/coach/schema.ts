@@ -421,6 +421,8 @@ export const capturedCitationSchema = z.object({
   source: z.string().min(1),
   snippet: z.string().optional(),
   score: z.number().nullable().optional(),
+  /** Its "[n]" in the answer, when the answer has any. */
+  number: z.number().int().positive().optional(),
 })
 
 export const capturedToolCallRecordSchema = z.object({

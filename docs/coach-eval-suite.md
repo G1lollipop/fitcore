@@ -18,7 +18,7 @@ All files live under [`web/lib/ai/eval/coach/`](../web/lib/ai/eval/coach/) so th
 | `runner.ts` | Runs the cases through the real `runAgent` inside the app's own turn limits (`startCoachTurn`): guards, cache, resume, records |
 | `model-gate.ts` | Stands in front of the model client: one pinned model, request cap, stop at the first quota error, stop when the coach's prompt did not arrive, token counts and finish reasons, who really answered; also the stand-in model of a dry run |
 | `case-selection.ts` | `--cases` and `--repeats`, and how one of several answers to a case is named |
-| `without-research.ts`, `research-cases.json` | The coach without its research (`--retrieval none`) and the cases to compare it with; see [coach-research-eval.md](./coach-research-eval.md) |
+| `without-research.ts`, `research-cases.json`, `research-cases-b.json` | The coach without its research (`--retrieval none`) and the cases to compare it with; see [coach-research-eval.md](./coach-research-eval.md) |
 | `extra-cases.ts` | Reads a case file from outside the repository, with a hash of its own |
 | `code-version.ts` | Hash of the source files that decide what the coach sends |
 | `context.ts` | Turns a fixture into the coach's real `UserContextPayload` |

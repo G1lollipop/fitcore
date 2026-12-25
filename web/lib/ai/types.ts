@@ -57,6 +57,8 @@ export interface Citation {
   source: string
   snippet: string
   score?: number | null
+  /** The "[n]" it has in the answer. Without one, its place in the list. */
+  number?: number
 }
 
 /** A part of the coach's view of the user. */

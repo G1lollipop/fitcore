@@ -55,6 +55,12 @@ describe('the sources under an answer', () => {
     expect(screen.queryByText('Again')).not.toBeInTheDocument()
   })
 
+  it('keeps the numbers of the answer when some sources are not listed', () => {
+    const cited = (title: string, number: number) => ({ source: `${title}.txt`, title, snippet: '', number })
+    render(<CitationsList citations={[cited('Sleep', 2), cited('Protein', 4), cited('Sleep', 5)]} />)
+    expect(screen.getAllByRole('listitem').map((item) => item.firstChild?.textContent)).toEqual(['2, 5', '4'])
+  })
+
   it.each([
     ['## Protein timing Thanks to **a lot** of work', 'Protein timing Thanks to a lot of work'],
     ['end of it. ### 3.2. Carbohydrates The _addition_', 'end of it. 3.2. Carbohydrates The addition'],

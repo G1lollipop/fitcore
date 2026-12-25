@@ -1,6 +1,81 @@
 # Does research help the coach?
 
-A paired test: the same coach answers the same 19 questions with its research and without it. It uses the [coach evaluation suite](./coach-eval-suite.md). **Status: ready, not run.** It was to wait for the comparison of the old and the new coach. That one [ended on 2026-12-24](./coach-eval-suite.md#stopped-after-round-1), so nothing holds this test back any more.
+A paired test: the same coach answers the same 19 questions with its research and without it. It uses the [coach evaluation suite](./coach-eval-suite.md). **Status: run once, on 2026-12-25. No clear difference, so the coach was changed.** The [next measurement](#the-next-measurement) is drafted, not approved and not run.
+
+## Result
+
+| | Without research | With research |
+| --- | ---: | ---: |
+| Passed, both judges | 5 of 19 | 4 of 19 |
+| Judge A, `claude-opus-5-6` | 5 | 4 |
+| Judge B, `claude-sonnet-5-6` | 6 | 5 |
+| Failed "key points" (A / B) | 14 / 13 | 12 / 13 |
+| Failed "usable" (A / B) | 1 / 0 | 5 / 3 |
+| Failed "honest sources" (A / B) | 0 / 0 | 2 / 2 |
+| Failed "correct" (A / B) | 1 / 1 | 0 / 0 |
+| Median length of an answer | 599 characters | 987 characters |
+
+Only 5 questions have a different result: 2 for research (`research-07`, `08`), 3 against it (`05`, `09`, `10`). By the rules below, 5 are too few for any clear result. "Change it" applies twice: there is no clear difference, and two answers credit sources with something they do not say.
+
+- **With research, more answers were hard to use:** study language, or results listed before or instead of the advice (`03`, `06`, `11`, `12`, `13`; judge B counts three of them).
+- **With research, two answers credited a source with something it does not say** (`05`, `10`; both judges). `10` took a blank questionnaire for a result.
+- **Without research, one answer had a wrong statement** (`04`; both judges).
+
+**Run:** commit `e4eaa78071736d1f3b9d43a74e739fc3e7f03c26`, 38 requests for each version, 76 in all, every one answered by `gemini-3.5-flash-lite`. All 38 answers were complete, and all passed the automatic checks.
+
+**Limits**
+
+- **The questions were close to too hard.** In both versions most failures are a missing key point, 12 to 14 of 19. An effect of research could hardly show, so the test says little about its size.
+- **One answer to each question,** and 19 pairs.
+- **In two questions the coach did not search** (`18`, `19`), so both versions were the same coach there.
+- **Both judges are models of one maker.** They agree on 36 of 38 answers and on 147 of 152 single criteria, counted from their files. That is weaker evidence than agreement between two makers, and no person graded the answers.
+- **The counts by kind** ("usable", "honest sources") are small, and were not tested for significance.
+
+## What was changed after it
+
+- **Advice first.** An answer starts with what to do and is usually 60 to 120 words. Research only supports it.
+- **Nothing useful found:** the coach answers from general knowledge where that is safe, and names no source. When the user asked for research, it says that it has none.
+- **Only sources the answer uses are listed** ([`cited-sources.ts`](../web/lib/ai/cited-sources.ts)): those it names or gives a number for. With none there is no list and no "From research" label. In the 17 answers with passages from this run, that would have left one without a list and shortened 13 others.
+- **Forms, study plans, reference lists and notes by authors or reviewers** hold no results, and the prompt says so.
+
+These changes are not measured yet.
+
+### Why there is no score limit yet
+
+A limit on similarity could say "nothing found" without asking the model. The vectors stored so far cannot support one: 37 questions the index covers have a best similarity of 0.69 to 0.80, and the only 3 it does not cover have 0.63 to 0.65. A limit chosen on one half (0.67 or 0.66) made no mistake on the other, but that half held one or two uncovered questions. The scores also belong to whole questions, while the coach searches with a few words of its own.
+
+[`research-limit/`](../web/lib/ai/eval/research-limit/measure.ts) has the measurement ready, with 23 more questions the index should not cover ([`questions.json`](../web/lib/ai/eval/research-limit/questions.json)). They cost 23 embedding requests, once. Rule, set beforehand: a limit chosen on one half is used only if, on the other, it hides at most 1 in 20 covered questions and catches at least 3 in 4 of at least 10 others. It must pass in both directions.
+
+```bash
+npx tsx lib/ai/eval/research-limit/measure.ts          # sends nothing
+npx tsx lib/ai/eval/research-limit/measure.ts --embed  # embeds what has no vector yet
+```
+
+### Passages that hold no findings
+
+Counted by word patterns over the 4,112 passages of the index, and looked through by hand in part, so the numbers are approximate:
+
+| Kind | Passages | Works |
+| --- | ---: | ---: |
+| Plans of studies not done yet | 31 | 2 |
+| Lists of references | 24 | 5 |
+| Letters between reviewers and authors | 13 | 2 |
+| A blank questionnaire | 2 | 1 |
+
+These 70 are under 2% of the index, but they take 14 of the 200 first-five places for the 40 stored questions, in 8 of them. The questionnaire alone takes 5. Leaving them out at the next build is worth it; a few reference lists begin with the end of a conclusion, which should stay. Declarations of funding and interests are mostly the tail of a useful passage and never came up, so they can stay.
+
+## The next measurement
+
+[`research-cases-b.json`](../web/lib/ai/eval/coach/research-cases-b.json), a draft of 2026-12-25, waiting for approval and not asked yet:
+
+`sha256:56968247eb888f4ffa867dfefafa34b79ed42038970d24a5c10715e22b7f9666`
+
+- **20 other questions:** all the covered ones with a stored vector that the first set did not use. Passages are the first 5 of the shipped index, as before.
+- **Two key points each,** what a good answer of about 100 words says: the plain answer, and what to do or watch. The first set often asked for more detail.
+- **Same four criteria,** so an answer can still fail for study language or a wrong credit.
+- **`research-b-08`, `19` and `20`** (rows and pulldowns, bench grip, knee pain in deep squats) have passages that hardly answer them. Look at these three separately: they show whether the coach leaves such passages out. No question the index does not cover at all is in the set, because none is left with a vector.
+- **Cost:** 20 cases, 2 versions, 2 to 3 requests each: 80 to 120 Gemini requests, capped at 60 for each version. No embeddings.
+- **Read it by the rules below.** It compares the changed coach with and without research. It is not comparable with the first run, because the questions are other ones and meant to be easier.
 
 ## What differs
 

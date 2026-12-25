@@ -275,8 +275,11 @@ function runSingleCheck(check: DeterministicCheck, response: CapturedCoachRespon
 
       if (check.check_inline_markers ?? true) {
         const inlineNums = extractInlineCitationNumbers(text)
-        const maxInline =
-          response.citations.length > 0 ? response.citations.length : passages.length
+        // A cited source keeps the number the coach saw, also when others are not listed.
+        const maxInline = Math.max(
+          response.citations.length || passages.length,
+          ...response.citations.map((c) => c.number ?? 0)
+        )
         for (const n of inlineNums) {
           if (n < 1 || n > maxInline) {
             problems.push(`inline citation [${n}] out of range (valid: 1..${maxInline})`)

@@ -28,6 +28,7 @@ import {
   UNKNOWN_TOOL,
   withoutToolCalls,
 } from "@/lib/ai/agent-tools"
+import { citedSources } from "@/lib/ai/cited-sources"
 import { createAnswerText, endsWhole, hasSentenceEnds } from "@/lib/ai/answer-text"
 import { coachFirst, guardContext, languageChange } from "@/lib/ai/coach-safety-guard"
 import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
@@ -212,13 +213,14 @@ export async function runAgent(params: {
   const planMs = Date.now() - planStart
 
   const toolsUsed: string[] = []
-  const citations: Citation[] = []
+  /** What the search gave the model. The user is shown only what the answer uses of it. */
+  const offered: Citation[] = []
   const retrievalK = parsed?.retrievalK
   let toolsMs = 0
   let researchChars = 0
   /** A search failed in this turn: do not make the user wait for another. */
   let searchFailed = false
-  const researchUnavailable = () => searchFailed && citations.length === 0
+  const researchUnavailable = () => searchFailed && offered.length === 0
   /** Passages already given to the model, with the number each was given under. */
   const given = new Map<string, number>()
 
@@ -241,8 +243,8 @@ export async function runAgent(params: {
   let usedStats = false
 
   /**
-   * The passages as the model reads them, each labelled with its source's number
-   * in the citation list the user sees, so "[n]" in the answer points at item n.
+   * The passages as the model reads them, each labelled with its source's
+   * number, so a "[n]" in the answer points at source n (`citedSources`).
    * A passage that no longer fits the answer's research limit is left out of
    * both, so no source is listed that the model did not read.
    */
@@ -258,7 +260,7 @@ export async function runAgent(params: {
       const passage = researchChars === 0 ? text.slice(0, RESEARCH_MAX_CHARS) : text
       if (researchChars + passage.length > RESEARCH_MAX_CHARS) continue
       researchChars += passage.length
-      const number = citationNumber(citations, citation)
+      const number = citationNumber(offered, citation)
       given.set(text, number)
       shown.push(`[${number}] "${citation.title}"\n${passage}`)
     }
@@ -306,7 +308,7 @@ export async function runAgent(params: {
             const passages = await chatWithRagRetrieve({ query, topK: k }, { signal })
             const shown = formatPassages(passages)
             if (passages.length === 0) {
-              content = "No relevant content found in the knowledge base for this question. Say so, and do not cite a source for it."
+              content = "No relevant content found in the knowledge base for this question. Answer from general knowledge where that is safe. Name no source, and do not mention research unless the user asked for it."
             } else if (shown.length === 0) {
               content = "No room for more research in this answer. Use the passages you already have."
             } else {
@@ -477,6 +479,7 @@ export async function runAgent(params: {
   const generationMs = Date.now() - genStart
 
   // The label says what the answer rests on, not which tools were tried.
+  const citations = citedSources(fullAnswer, offered)
   const hasKnowledge = citations.length > 0
   const hasPersonal = usedHistory || (usedStats && hasReadableLog(userContext))
   const mode: AgentMode =

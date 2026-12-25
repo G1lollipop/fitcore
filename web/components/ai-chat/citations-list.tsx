@@ -29,8 +29,9 @@ function byWork(citations: Citation[]) {
   citations.forEach((citation, i) => {
     const key = JSON.stringify([citation.source, citation.title])
     const work = works.get(key)
-    if (work) work.numbers.push(i + 1)
-    else works.set(key, { ...citation, numbers: [i + 1] })
+    const number = citation.number ?? i + 1
+    if (work) work.numbers.push(number)
+    else works.set(key, { ...citation, numbers: [number] })
   })
   return [...works]
 }

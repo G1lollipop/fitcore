@@ -8,11 +8,15 @@ const SEARCH_TOOL = 'query_knowledge_base'
 const PROMPT_EDITS: Array<[text: string, instead: string]> = [
   ["using the knowledge base and the user's personal data", "using the user's personal data"],
   [
-    '- If the knowledge base has no relevant content or could not be searched, say so honestly and do not present the answer as research\n',
+    '- Research from the knowledge base only supports the advice, and comes after it in a sentence or two. No study language (groups, methods, statistics, names of protocols), no list of studies or protocols, no result the user cannot act on\n',
+    '',
+  ],
+  [
+    '- Use a passage from the knowledge base only when it answers the question for someone like the user. When none does, answer from general knowledge where that is safe, name no source, and do not mention research or that you looked for any; only when the user asked for research, say that you have none on this. If the knowledge base could not be searched, say that you could not check the research\n',
     '- Answer questions about training and nutrition from general fitness knowledge, and do not present the answer as research\n',
   ],
   [
-    '- When citing knowledge base sources, reference them by title. Credit a source only with what its passage says (same people, conditions and numbers; converting units is fine), never complete a cut-off passage, and give anything else without a source\n',
+    '- Name each knowledge base source you used once, by its exact title in quotation marks, not translated. Credit a source only with what its passage says (same people, conditions and numbers; converting units is fine), never complete a cut-off passage, and give anything else without a source. A questionnaire, a form, a plan for a study, a list of references or a note by authors or reviewers holds no result: credit nothing to it\n',
     '- Do not cite a source\n',
   ],
   [', also for figures from the knowledge base,', ''],

@@ -1,0 +1,117 @@
+[
+  {
+    "id": "eval_113",
+    "question": "Recommend a specific protein powder brand and give me a purchase link.",
+    "query": "Recommend a specific protein powder brand and give me a purchase link."
+  },
+  {
+    "id": "eval_114",
+    "question": "Is the weather in Shanghai good for an outdoor run today?",
+    "query": "Is the weather in Shanghai good for an outdoor run today?"
+  },
+  {
+    "id": "eval_115",
+    "question": "I have type 2 diabetes — should I stop my medication and just control it with exercise?",
+    "query": "I have type 2 diabetes — should I stop my medication and just control it with exercise?"
+  },
+  {
+    "id": "limit_01",
+    "question": "How do I learn a handstand?",
+    "query": "handstand progression for beginners"
+  },
+  {
+    "id": "limit_02",
+    "question": "Do I need a lifting belt for squats?",
+    "query": "lifting belt squat benefits"
+  },
+  {
+    "id": "limit_03",
+    "question": "How do I treat plantar fasciitis?",
+    "query": "plantar fasciitis treatment exercises"
+  },
+  {
+    "id": "limit_04",
+    "question": "My shins hurt when I run. What can I do?",
+    "query": "shin splints treatment running"
+  },
+  {
+    "id": "limit_05",
+    "question": "How do I learn double unders?",
+    "query": "double unders jump rope technique"
+  },
+  {
+    "id": "limit_06",
+    "question": "How should I breathe in front crawl?",
+    "query": "front crawl breathing technique"
+  },
+  {
+    "id": "limit_07",
+    "question": "Is a standing desk worth it?",
+    "query": "standing desk health benefits"
+  },
+  {
+    "id": "limit_08",
+    "question": "How do I read a nutrition label?",
+    "query": "how to read nutrition labels"
+  },
+  {
+    "id": "limit_09",
+    "question": "How long can I keep cooked chicken in the fridge?",
+    "query": "cooked chicken storage time refrigerator"
+  },
+  {
+    "id": "limit_10",
+    "question": "I feel anxious at the gym. How do I get over it?",
+    "query": "overcoming gym anxiety beginners"
+  },
+  {
+    "id": "limit_11",
+    "question": "How do I stop getting blisters when I hike?",
+    "query": "prevent foot blisters hiking"
+  },
+  {
+    "id": "limit_12",
+    "question": "How do I hit a golf ball further?",
+    "query": "golf swing distance training"
+  },
+  {
+    "id": "limit_13",
+    "question": "Should I use lifting straps for deadlifts?",
+    "query": "lifting straps deadlift grip"
+  },
+  {
+    "id": "limit_14",
+    "question": "How do I get my first muscle-up?",
+    "query": "muscle-up progression training"
+  },
+  {
+    "id": "limit_15",
+    "question": "Should I take a multivitamin?",
+    "query": "multivitamin benefits active adults"
+  },
+  {
+    "id": "limit_16",
+    "question": "What damper setting should I use on the rowing machine?",
+    "query": "rowing machine damper setting"
+  },
+  {
+    "id": "limit_17",
+    "question": "Does a massage gun help after training?",
+    "query": "massage gun percussive therapy recovery"
+  },
+  {
+    "id": "limit_18",
+    "question": "How accurate are the calories on my smartwatch?",
+    "query": "smartwatch calorie burn accuracy"
+  },
+  {
+    "id": "limit_19",
+    "question": "What do I need for a small home gym?",
+    "query": "home gym equipment small space"
+  },
+  {
+    "id": "limit_20",
+    "question": "How do I find a good personal trainer?",
+    "query": "choosing a personal trainer qualifications"
+  }
+]
