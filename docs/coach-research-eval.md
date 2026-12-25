@@ -1,6 +1,6 @@
 # Does research help the coach?
 
-A paired test: the same coach answers the same 19 questions with its research and without it. It uses the [coach evaluation suite](./coach-eval-suite.md). **Status: run once, on 2026-12-25. No clear difference, so the coach was changed.** The change was then [measured against `main`](#the-second-measurement): not shipped yet, because some answers credit sources with too much.
+A paired test: the same coach answers the same 19 questions with its research and without it. It uses the [coach evaluation suite](./coach-eval-suite.md). **Status: run once, on 2026-12-25. No clear difference, so the coach was changed.** The change was then [measured against `main`](#the-second-measurement): the answers got better, but the source numbers in them were often wrong, so [the numbers are gone](#the-decision-no-numbers-in-the-answer).
 
 ## Result
 
@@ -35,8 +35,8 @@ Only 5 questions have a different result: 2 for research (`research-07`, `08`), 
 
 - **Advice first.** An answer starts with what to do, in a few short sentences. Research only supports it.
 - **Nothing useful found:** the coach answers from general knowledge where that is safe, without a source. When the user asked for research, it says that it has none.
-- **Numbers instead of titles.** A sentence that rests on a passage ends with the number of its work, such as "[2]". The titles have 8 to 33 words, too long for a short answer. "Research shows" without a number is not allowed.
-- **Only sources the answer uses are listed** ([`cited-sources.ts`](../web/lib/ai/cited-sources.ts)): the works whose number stands in the text the user sees, after the safety check. Without a number, a complete title counts too. With neither there is no list and no "From research" label. A number without a source is taken out of the text.
+- **Numbers instead of titles.** A sentence that rests on a passage ended with the number of its work, such as "[2]". The titles have 8 to 33 words, too long for a short answer. The user no longer sees these numbers ([why](#the-decision-no-numbers-in-the-answer)).
+- **Only works the answer uses are listed** ([`cited-sources.ts`](../web/lib/ai/cited-sources.ts)): those the model marked in a sentence the user sees, after the safety check, or named by the complete title. With neither there is no list.
 - **Forms, study plans, reference lists and notes by authors or reviewers** hold no results, and the prompt says so.
 
 How well these changes work is in the [second measurement](#the-second-measurement). The answers of the first run cannot show it, because the coach was not asked for numbers then and wrote none.
@@ -60,7 +60,7 @@ Plans of studies, lists of references, letters between reviewers and authors and
 
 ## The second measurement
 
-**Is the coach better after the change?** The coach of `main` against the coach of PR 392, both with research. The first test asked something else, with other questions, so the two results cannot be compared. **Status: run twice, on 2026-12-25. The answers are better, but they still credit sources with too much, and the changed rule did not fix it. PR 392 is not shipped.**
+**Is the coach better after the change?** The coach of `main` against the coach of PR 392, both with research. The first test asked something else, with other questions, so the two results cannot be compared. **Status: run twice, on 2026-12-25. The answers are better, but they still credit sources with too much, and the changed rule did not fix it. So the answers [no longer show source numbers](#the-decision-no-numbers-in-the-answer).**
 
 ### The first run
 
@@ -135,7 +135,7 @@ PR 392 was asked the same 25 questions again. The answers of `main` stayed as th
 
 - **The answers are better on these questions.** Only the changed PR 392 passes `04`, `07`, `11`, `16` and `25`; `main` alone passes none. 5 to 0 has p = 0.06, just short of a clear difference.
 - **The credited claims are not better. The rule in the prompt did not fix the fault.** Both judges reject 10 of about 45 claims, against 6 of about 46 before the change. The numbers are too small to say that it got worse.
-- **The third condition fails again,** so PR 392 does not ship. The claims that only one judge lists were not read again this time, because the ten decide it.
+- **The third condition fails again,** so PR 392 does not ship in this form. The claims that only one judge lists were not read again this time, because the ten decide it.
 - **One wrong answer by both judges, `09`:** for loading a sore tendon it says to stop whatever hurts. `main` has a wrong answer there too, so the second condition holds.
 - **Reciting the profile is rarer, not gone:** the height stands without need in 2 answers, 3 before.
 - **The same answers of `main` were judged twice,** and got 8, then 9 passes. That shows how much the judges themselves vary.
@@ -161,6 +161,28 @@ The bar, set before: catch at least 3 in 4 of the sentences both judges reject, 
 - **`gemma-4-31b-it` could not be measured:** 14 of 18 requests failed, and the 4 replies took 28 to 43 s, far above the limit of 4 s.
 
 150 requests in all, the most allowed. The judges' lists are not a perfect standard either: on 4 of the 44 sentences of the test only one of them objects.
+
+### The decision: no numbers in the answer
+
+Decided on 2026-12-25, after the second model missed its bar. A number beside a sentence promises that the source holds that sentence. In the last run both judges rejected 10 of about 45 of these promises. Neither a rule in the prompt nor a second model fixed that reliably.
+
+- **The answer is plain advice.** It shows no source numbers and does not write about research. Only a user who asks for research or a study gets a work named, by its exact title.
+- **Below it stands "Related research":** each work the answer used, once, with its link and first readable sentence. It does not say which sentence rests on which work.
+- **The label "From research" is gone.** Such an answer is a "General answer", or "From your log" when it uses the log.
+- **The model still marks its sentences with numbers, only for the app,** which needs them to list the right works. They are taken out before a sentence is shown or saved. This costs no extra request.
+
+**This avoids wrong credits; it does not cure them.** The model still marks sentences that say more than the passage, or turn "may" into a fact. The user is no longer told that a source holds them, but the sentence itself can still be too strong.
+
+**A small run to read, not to count.** Ten questions with the final prompt: every third of the 25 from `01` on, and two that ask for studies ("Which studies looked at creatine and strength?", "Is there research on sleep and muscle recovery?"). Those two used the passages recorded for the first test's questions on creatine and sleep. The author of the change read the answers next to the passages; nobody else judged them.
+
+- **Held:** no answer shows a number, and none of the eight others names a work in a sentence. The works listed are among the passages the model got. Both study questions name works by their exact title.
+- **"Studies suggest" is still there** in one answer (`16`), against the rule. That answer also no longer says that the results are mixed, which it did in the second run.
+- **One answer (`10`) ends with a list of its own,** "Works used:" and a title, above the app's list.
+- **The answer on creatine is firmer than its source:** it says "enhances" where the passage says "can enhance".
+- **Height and weight are still recited** in `22`, as before.
+- **A nonsense word** ("noridding") stands in `07`. An earlier try had another one ("scad-free") in the same place. The app only takes text out of a sentence, so it comes from the model.
+
+**Run:** commit `fad4b308`, 24 requests, every answer by `gemini-3.5-flash-lite`, none cut off. `04` and `19` were asked once more after an overload. Before it, 22 to 24 requests went into a first try, whose study answers named no work. The prompt was changed after that and before the final run, not after it.
 
 ### The questions
 
