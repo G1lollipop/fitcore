@@ -115,12 +115,26 @@ describe('the shipped index', () => {
     for (const [id, vector] of Object.entries(fixture.added)) {
       const { question, relevant_sources = [] } = golden.find((g) => g.id === id)!
       const found = searchIndex(index, question, stored(vector), 3).map((h) => h.source)
-      expect(found, question).toContain(relevant_sources[0]!.source)
+      expect(relevant_sources.length, question).toBeGreaterThan(0)
+      expect(found, question).toEqual(expect.arrayContaining(relevant_sources.map((s) => s.source)))
     }
   })
 
   it('ships no work that is off topic for this app', () => {
     const excluded = JSON.parse(readFileSync(join(process.cwd(), '../rag/data/index_exclude.json'), 'utf8'))
     expect(index.file.sources.filter((s) => s in excluded)).toEqual([])
+  })
+
+  it('ships no passage that was read and holds no findings, and still ships its work', () => {
+    const list = JSON.parse(readFileSync(join(process.cwd(), '../rag/data/passages_exclude.json'), 'utf8')) as {
+      source: string
+      passages: Record<string, string>
+    }[]
+    const leftOut = new Set(list.flatMap(({ passages }) => Object.values(passages)))
+    expect(leftOut.size).toBe(53)
+    const shipped = index.file.passages.map(([, , , text]) => createHash('sha256').update(text).digest('hex'))
+    expect(shipped.filter((hash) => leftOut.has(hash))).toEqual([])
+    const works = new Set(index.file.passages.map(([, at]) => index.file.sources[at]))
+    expect(list.filter(({ source }) => !works.has(source))).toEqual([])
   })
 })
