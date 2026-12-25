@@ -14,6 +14,9 @@ interface ChatWindowProps {
   conversationId: string
   sessionOptions: ChatConversationSummary[]
   isLoadingHistory: boolean
+  /** What the conversation holds could not be read. */
+  historyFailed?: boolean
+  onRetryHistory?: () => void
   messages: Message[]
   isTyping: boolean
   input: string
@@ -37,6 +40,8 @@ export function ChatWindow({
   conversationId,
   sessionOptions,
   isLoadingHistory,
+  historyFailed,
+  onRetryHistory,
   messages,
   isTyping,
   input,
@@ -107,6 +112,7 @@ export function ChatWindow({
         ) : (
           <ChatBody
             messages={messages}
+            onRetryHistory={historyFailed ? onRetryHistory : undefined}
             isTyping={isTyping}
             input={input}
             setInput={setInput}

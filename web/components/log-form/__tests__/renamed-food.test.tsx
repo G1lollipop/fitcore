@@ -139,3 +139,36 @@ describe('a food whose name was changed', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(en.amounts.aiBusy)
   })
 })
+
+describe('the name of a food that is edited', () => {
+  it('cannot be saved empty, and is saved without the spaces around it', async () => {
+    const user = await rename('  ')
+    expect(save()).toBeDisabled()
+    await user.type(name(), 'Udon ')
+    await user.click(save())
+    expect(mocks.updateDietLog).toHaveBeenCalledWith(
+      'f1',
+      expect.objectContaining({ food_name: 'Udon' })
+    )
+  })
+
+  it.each([
+    ['is not read again after a refusal that stored nothing', 'FOOD_NAME_TOO_LONG', 0],
+    ['is read again when it may have been stored', 'DB_UPDATE_FAILED', 1],
+  ])('%s', async (_, error, times) => {
+    const onUnconfirmed = vi.fn()
+    const { rerender } = render(
+      <DietLogEditDialog log={null} startByHand onClose={vi.fn()} onUnconfirmed={onUnconfirmed} />
+    )
+    rerender(
+      <DietLogEditDialog log={log} startByHand onClose={vi.fn()} onUnconfirmed={onUnconfirmed} />
+    )
+    mocks.updateDietLog.mockResolvedValue({ success: false, error })
+    const user = userEvent.setup({ delay: null })
+    await user.type(name(), ' x')
+    await user.click(save())
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalled())
+    await user.click(screen.getByRole('button', { name: en.common.cancel }))
+    expect(onUnconfirmed).toHaveBeenCalledTimes(times)
+  })
+})

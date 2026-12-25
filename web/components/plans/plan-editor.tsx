@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { TRAINING_LIMITS } from '@/lib/training/limits'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
@@ -157,6 +158,7 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
                       <Input
                         value={day.name}
                         onChange={(e) => patchDay(dayIdx, { name: e.target.value })}
+                        maxLength={TRAINING_LIMITS.nameLength}
                         aria-label={t.plans.detail.dayName}
                         placeholder={t.plans.detail.dayNamePlaceholder}
                         

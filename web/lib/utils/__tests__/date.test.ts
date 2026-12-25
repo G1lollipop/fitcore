@@ -58,6 +58,17 @@ describe('calendar-date helpers', () => {
     expect(isDateStr(undefined)).toBe(false)
   })
 
+  it('refuses days that do not exist', () => {
+    for (const day of ['2026-02-30', '2027-02-29', '2026-13-01', '2026-00-10', '2026-04-31', '0000-00-00', '9999-99-99']) {
+      expect(isDateStr(day), day).toBe(false)
+    }
+    expect(isDateStr('2028-02-29')).toBe(true)
+    // Never a `date` and a `logged_at` that name two days.
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-07-08T18:00:00Z'))
+    expect(resolveLogTimestamp('2026-02-30')).toEqual({ date: '2026-07-08', loggedAt: '2026-07-08T18:00:00.000Z' })
+  })
+
   it('formats a calendar date the same in every zone', () => {
     // A date-only value must not slide to the previous day west of UTC.
     expect(

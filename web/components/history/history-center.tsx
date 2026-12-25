@@ -117,7 +117,7 @@ export function HistoryCenter({
   const outsideWeek = selectedStr < weekStart
   const dayNutritionQuery = useQuery({
     queryKey: ['nutrition', 'range', selectedStr, selectedStr],
-    queryFn: () => readNutritionRange(selectedStr, selectedStr),
+    queryFn: () => readNutritionRange(qc, selectedStr, selectedStr),
     enabled: !!userId && outsideWeek,
     staleTime: 5 * 60 * 1000,
   })

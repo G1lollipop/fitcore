@@ -77,6 +77,13 @@ type EditFields = Pick<DietLogItem, 'food_name' | 'calories' | 'protein' | 'carb
 
 const NUMBERS = ['calories', 'protein', 'carbs', 'fat'] as const
 
+/** The server read these and stored nothing. */
+const REFUSED: readonly (string | undefined)[] = [
+  ActionError.FOOD_NAME_REQUIRED,
+  ActionError.FOOD_NAME_TOO_LONG,
+  ActionError.VALIDATION_FAILED,
+]
+
 const EMPTY_FIELDS: EditFields = { food_name: '', calories: 0, protein: 0, carbs: 0, fat: 0 }
 
 /**
@@ -277,7 +284,7 @@ export function DietLogEditDialog({
     const next: DietLogItem = {
       id: log.id,
       logged_at: when.loggedAt,
-      food_name: fields.food_name,
+      food_name: fields.food_name.trim(),
       calories: fields.calories,
       protein: fields.protein,
       carbs: fields.carbs,
@@ -288,9 +295,11 @@ export function DietLogEditDialog({
     )
     if (!result.success) {
       setSaving(false)
-      // Also after a refusal: the server may have stored it and then met an error.
-      draftRef.current.unanswered = true
-      when.unconfirmed()
+      // Also after most errors: the server may have stored it and then met one.
+      if (!REFUSED.includes(result.error)) {
+        draftRef.current.unanswered = true
+        when.unconfirmed()
+      }
       toast({
         variant: 'destructive',
         title: t.logForm.edit.updateFailed,
@@ -300,7 +309,7 @@ export function DietLogEditDialog({
     }
     const changedFieldCount = (
       ['food_name', 'calories', 'protein', 'carbs', 'fat'] as const
-    ).filter((field) => fields[field] !== log[field]).length
+    ).filter((field) => next[field] !== log[field]).length
     const { days, moved } = when
     if (changedFieldCount > 0 || when.chosen) {
       trackLoggingEvent('FitCore Logging Correction', {
@@ -498,7 +507,7 @@ export function DietLogEditDialog({
           </Button>
           <Button
             onClick={handleSave}
-            disabled={saving || when.problem !== null || ((isCreate || !!onDraft) && !fields?.food_name.trim())}
+            disabled={saving || when.problem !== null || !fields?.food_name.trim()}
           >
             {saving && <Loader2 className="animate-spin" />}
             {isCreate

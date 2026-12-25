@@ -20,7 +20,7 @@
 
 import { randomUUID } from 'crypto'
 import { createChatCompletion, type ChatClient } from '@/lib/ai/chat-completion'
-import { AI_FAST_MODELS, failoverReason, LAST_RESORT_MODEL } from '@/lib/ai/model'
+import { AI_FAST_MODELS, failoverReason, isModel, LAST_RESORT_MODEL } from '@/lib/ai/model'
 import { parseModelJson } from '@/lib/ai/model-json'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import { aiWorkoutSchema } from '@/lib/validation/schemas'
@@ -213,7 +213,9 @@ export async function splitQuickLog(
     segments: (items ?? [])
       .filter((it) => it && (it.kind === 'food' || it.kind === 'workout'))
       .map((it) =>
-        model === LAST_RESORT_MODEL && it.kind === 'food' ? { ...it, nutrition_source: 'gemma-4' } : it
+        model && isModel(model, LAST_RESORT_MODEL) && it.kind === 'food'
+          ? { ...it, nutrition_source: 'gemma-4' }
+          : it
       ),
     model,
     nothingToLog: items !== null && items.length === 0,

@@ -11,9 +11,9 @@ afterAll(() => {
 })
 
 describe('TodayMetrics macro goal presentation', () => {
-  it('preserves 0g when macro goals are omitted or explicitly zero', () => {
+  it('names no goal when there is none, or one of 0, as on Today and in Trends', () => {
     const { rerender } = render(<TodayMetrics protein={42} carbs={80} fat={15} />)
-    expect(screen.getAllByText('/0g')).toHaveLength(3)
+    expect(screen.getAllByText('g')).toHaveLength(3)
 
     rerender(
       <TodayMetrics
@@ -25,7 +25,8 @@ describe('TodayMetrics macro goal presentation', () => {
         fatGoal={0}
       />
     )
-    expect(screen.getAllByText('/0g')).toHaveLength(3)
+    expect(screen.getAllByText('g')).toHaveLength(3)
+    expect(screen.queryByText('/0g')).not.toBeInTheDocument()
   })
 
   it('renders configured macro goals directly', () => {

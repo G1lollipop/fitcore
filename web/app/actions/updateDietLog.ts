@@ -37,6 +37,8 @@ export async function updateDietLog(
     return { success: false, error: firstZodError(parsed.error) };
   }
 
+  const { food_name, calories, protein, carbs, fat } = parsed.data;
+
   // A move changes two days. The stored one is read first, because the update
   // only answers with the new one.
   const moved = move && resolveLogWhen(move);
@@ -60,11 +62,11 @@ export async function updateDietLog(
   const { data: updated, error: updateError } = await supabase
     .from('food_logs')
     .update({
-      food_name: next.food_name,
-      calories: next.calories,
-      protein: next.protein,
-      carbs: next.carbs,
-      fat: next.fat,
+      food_name,
+      calories,
+      protein,
+      carbs,
+      fat,
       ...(parsed.data.meal && { meal: parsed.data.meal as unknown as Json }),
       ...(moved && { date: moved.date, logged_at: moved.loggedAt }),
     })

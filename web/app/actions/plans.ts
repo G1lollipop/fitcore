@@ -11,12 +11,12 @@ import { ActionError } from '@/lib/errors';
 import { getTodayDate } from '@/lib/utils/date';
 import { defaultGoalColumns } from '@/lib/metrics/goals';
 import {
-  emptyPlanStructure,
   normalizePlanStructure,
   type PlanStructure,
   type PlanVersion,
 } from '@/lib/plans/types';
-import { PLAN_COLUMNS, replaceInPlan, storePlan, type StoredPlan } from '@/lib/plans/store-plan';
+import { fitsPlanLimits } from '@/lib/plans/plan-limits';
+import { PLAN_COLUMNS, readOwnPlan, replaceInPlan, storePlan, type StoredPlan } from '@/lib/plans/store-plan';
 
 const planLogger = createModuleLogger('PlanAPI');
 
@@ -58,6 +58,13 @@ export async function updatePlanStructure(planId: string, structure: PlanStructu
     planLogger.info('Updating plan structure', { planId });
 
     const normalized = normalizePlanStructure(structure);
+    if (!fitsPlanLimits(normalized.days)) {
+      const stored = await readOwnPlan(a.userId, planId);
+      if (!stored.ok) return { success: false, error: ActionError.PLAN_READ_FAILED };
+      if (!fitsPlanLimits(normalized.days, normalizePlanStructure(stored.plan?.structure).days)) {
+        return { success: false, error: ActionError.VALIDATION_FAILED };
+      }
+    }
     const trainingDays = normalized.days.filter((d) => !d.rest_day).length;
 
     const { data, error } = await supabase
@@ -99,6 +106,10 @@ export async function changePlan(
   }
   const named = planMetaSchema.pick({ name: true }).safeParse(to);
   if (!named.success) return { success: false, error: firstZodError(named.error) };
+  // Nothing is written unless `from` is what is stored.
+  if (!fitsPlanLimits(normalizePlanStructure(to).days, normalizePlanStructure(from).days)) {
+    return { success: false, error: ActionError.VALIDATION_FAILED };
+  }
 
   const result = await replaceInPlan(a.userId, planId, from, to);
   if (result === 'done') return { success: true };
@@ -239,28 +250,6 @@ export interface PlanAiMeta {
   aiModelVersion?: string;
 }
 
-/** Build a normalized 7-day (Mon–Sun) structure from caller-supplied days. */
-function buildStructure(days: CustomPlanDay[]): PlanStructure {
-  const structure = emptyPlanStructure();
-  days.slice(0, 7).forEach((day, i) => {
-    const isRest = day.rest_day === true || !day.exercises || day.exercises.length === 0;
-    structure.days[i] = {
-      name: day.name?.trim() || (isRest ? 'Rest' : `Day ${i + 1}`),
-      rest_day: isRest,
-      exercises: isRest
-        ? []
-        : day.exercises.map((ex) => ({
-            name: ex.name.trim(),
-            sets: ex.sets ?? null,
-            reps_min: ex.reps_min ?? null,
-            reps_max: ex.reps_max ?? null,
-            weight: ex.weight ?? null,
-          })),
-    };
-  });
-  return structure;
-}
-
 /**
  * Store a new plan. `id` is made by the form and stays the same when it tries
  * again, so a save whose answer was lost does not leave a second plan.
@@ -291,10 +280,14 @@ export async function createCustomPlan(
     return { success: false, error: ActionError.VALIDATION_FAILED };
   }
 
+  const structure = normalizePlanStructure({ days: planData.days });
+  if (!Array.isArray(planData.days) || !fitsPlanLimits(structure.days)) {
+    return { success: false, error: ActionError.VALIDATION_FAILED };
+  }
+
   try {
     planLogger.info('Creating custom plan', { userId, planId: id });
 
-    const structure = buildStructure(planData.days);
     const trainingDays = structure.days.filter((d) => !d.rest_day).length;
 
     const stored = await storePlan({

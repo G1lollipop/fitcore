@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { TRAINING_LIMITS } from '@/lib/training/limits'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
@@ -466,6 +467,7 @@ export function PlanDetailSheet({
                           <Input
                             value={day.name}
                             onChange={(e) => patchDay(dayIdx, { name: e.target.value })}
+                            maxLength={TRAINING_LIMITS.nameLength}
                             aria-label={t.plans.detail.dayName}
                             placeholder={t.plans.detail.dayNamePlaceholder}
                             className="flex-1"

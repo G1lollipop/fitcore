@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronUp, GripVertical, Plus, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
+import { TRAINING_LIMITS } from '@/lib/training/limits'
 import { useT } from '@/lib/i18n/provider'
 import type { ExerciseRow } from '@/lib/plans/editor-rows'
 import { PLAN_REQUEST_MAX_LENGTH } from '@/lib/plans/adjust-plan'
@@ -110,6 +111,7 @@ export function ExerciseFields({
               <Input
                 value={ex.name}
                 onChange={(e) => onPatch(dayIdx, exIdx, { name: e.target.value })}
+                maxLength={TRAINING_LIMITS.nameLength}
                 aria-label={text.exerciseName}
                 placeholder={text.exercisePlaceholder}
                 className="flex-1 font-semibold placeholder:font-normal md:text-[15px]"

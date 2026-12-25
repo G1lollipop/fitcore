@@ -96,41 +96,45 @@ export function DayPanel({
         {today ? (
           <div className={cn(compact && 'not-on-low-page', barOnly && 'max-md:hidden')}>
             {/* The space below goes with it. */}
-            <div className={cn(compact && 'max-md:pb-1.5')}>
+            <div className={cn('@container', compact && 'max-md:pb-1.5')}>
               <div
                 className={cn(
                   'flex flex-col gap-2.5 short-phone:gap-1.5 md:gap-5',
                   compact && 'max-md:gap-1 short-phone:gap-1'
                 )}
               >
-                <div
-                  className={cn(
-                    'relative flex items-end justify-between gap-3',
-                    // The longest words, on the narrowest phones.
-                    eaten === 0 && 'max-[359px]:flex-wrap max-[359px]:gap-y-1'
-                  )}
-                >
+                <div className="relative flex items-end justify-between gap-x-3 gap-y-1 max-md:flex-wrap">
                   <p
                     className={cn(
-                      'min-w-0 text-xl leading-tight font-semibold whitespace-nowrap max-[359px]:text-lg md:text-2xl',
-                      eaten === 0 &&
-                        (goal >= 10_000 ? 'max-[389px]:text-base' : 'max-[374px]:text-base')
+                      'min-w-0 text-xl leading-tight font-semibold whitespace-nowrap md:text-2xl',
+                      eaten > 0
+                        ? 'max-[359px]:text-lg'
+                        : goal >= 10_000
+                          ? 'max-md:@max-[22.3125rem]:text-base'
+                          : 'max-md:@max-[21.375rem]:text-base'
                     )}
                   >
                     <span className="day-number font-bold proportional-nums md:block">
                       {n(amount)}
                     </span>{' '}
-                    {unit}
+                    <span
+                      className={cn(
+                        // The longest words take two lines beside the number where the phone is
+                        // narrow for the size of its text, which only a container query knows.
+                        eaten === 0 &&
+                          'max-md:@max-[20.4375rem]:inline-block max-md:@max-[20.4375rem]:w-[4.6em] max-md:@max-[20.4375rem]:whitespace-normal'
+                      )}
+                    >
+                      {unit}
+                    </span>
                   </p>
-                  <div
-                    className={cn(
-                      'right-0 bottom-0 ml-auto flex shrink-0 flex-col items-end gap-1 pb-0.5 text-sm text-muted-foreground md:absolute md:pb-1',
-                      eaten === 0 &&
-                        'max-[359px]:flex-row max-[359px]:items-baseline max-[359px]:gap-3'
-                    )}
-                  >
+                  <div className="right-0 bottom-0 ml-auto flex shrink-0 flex-col items-end gap-1 pb-0.5 text-sm text-muted-foreground md:absolute md:pb-1">
                     {goal > 0 && (
-                      <span data-testid="calories-eaten">
+                      <span
+                        data-testid="calories-eaten"
+                        // Said by the words beside the number too, and the first to give way.
+                        className={cn(eaten === 0 && 'max-md:@max-[18rem]:hidden')}
+                      >
                         {t.dashboard.overview.eaten(n(eaten))}
                       </span>
                     )}

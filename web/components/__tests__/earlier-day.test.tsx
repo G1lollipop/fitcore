@@ -279,6 +279,29 @@ it('keeps a sentence on the day it was sent from when the user turns to another 
   expect(db.tables.workout_logs!.filter((log) => log.date === yesterday)).toEqual([])
 })
 
+it('keeps the line of a sentence that is still being read when the week is read again', async () => {
+  const { user, client } = await openYesterday()
+  let answer = () => {}
+  db.commits.push(new Promise((resolve) => (answer = resolve)))
+  await user.type(bar(), 'a burrito{Enter}')
+  const readAgain = () =>
+    act(async () => {
+      await client.refetchQueries({ queryKey: ['nutrition', 'range'] })
+      await new Promise((resolve) => setTimeout(resolve, 20)) // the page is drawn a moment later
+    })
+  const waiting = () => screen.queryByText(en.dashboard.overview.pending)
+  await waitFor(() => expect(waiting()).toBeInTheDocument())
+  await readAgain()
+  expect(waiting()).toBeInTheDocument()
+
+  // Its entry takes its place, also after another read.
+  await act(async () => answer())
+  await waitFor(() => expect(row('Burrito')).toBeInTheDocument())
+  await readAgain()
+  expect(row('Burrito')).toBeInTheDocument()
+  expect(waiting()).not.toBeInTheDocument()
+})
+
 it('retries at the time the field shows, and not at one that is not real', async () => {
   const { user } = await openYesterday()
   db.down = true

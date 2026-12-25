@@ -1,5 +1,5 @@
 import { ActionError } from '@/lib/errors'
-import { addDays, getTodayDate, isDateStr, zonedWallTime } from './date'
+import { getTodayDate, isDateStr, zonedWallTime } from './date'
 
 /** A day and a clock time the user chose for an entry, in the app time zone. */
 export interface LogWhen {
@@ -32,8 +32,7 @@ export type ResolvedWhen =
  */
 export function resolveLogWhen({ date, time }: LogWhen): ResolvedWhen {
   const clock = typeof time === 'string' ? /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time) : null
-  // `addDays` turns a day that does not exist (30 February) into one that does.
-  if (!clock || !isDateStr(date) || date < FIRST_DAY || addDays(date, 0) !== date) {
+  if (!clock || !isDateStr(date) || date < FIRST_DAY) {
     return { ok: false, error: ActionError.LOG_TIME_INVALID }
   }
   const instant = zonedWallTime(date, Number(clock[1]), Number(clock[2]))
