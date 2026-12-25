@@ -16,7 +16,7 @@ const PROMPT_EDITS: Array<[text: string, instead: string]> = [
     '- Answer questions about training and nutrition from general fitness knowledge, and do not present the answer as research\n',
   ],
   [
-    '- Put the number shown before the knowledge base passage in square brackets at the end of each sentence that rests on it, before the full stop: [2], or [1, 3] for two. Never write "research shows", "studies find" or the like in a sentence without such a source number. Credit a source only with what its passage says (same people, conditions and numbers; converting units is fine), never complete a cut-off passage, and give anything else without a source number. A questionnaire, a form, a plan for a study, a list of references or a note by authors or reviewers holds no result: credit nothing to it\n',
+    '- Credit a source only with what its passage says: same people, conditions, numbers (converting units is fine) and doubt, so that "may" stays "may". Such a sentence ends with the number shown before the knowledge base passage, in square brackets before the full stop: [2], or [1, 3] when both say all of it. Your own advice and conclusions go in sentences of their own, without a source number; in doubt, write none. Never write "research shows", "studies find" or the like without one, and never complete a cut-off passage. A questionnaire, a form, a plan for a study, a list of references or a note by authors or reviewers holds no result: credit nothing to it\n',
     '- Do not cite a source\n',
   ],
   [', also for figures from the knowledge base,', ''],

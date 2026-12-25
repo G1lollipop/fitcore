@@ -1,6 +1,6 @@
 # Does research help the coach?
 
-A paired test: the same coach answers the same 19 questions with its research and without it. It uses the [coach evaluation suite](./coach-eval-suite.md). **Status: run once, on 2026-12-25. No clear difference, so the coach was changed.** The [next measurement](#the-next-measurement), of the change, is prepared and not run.
+A paired test: the same coach answers the same 19 questions with its research and without it. It uses the [coach evaluation suite](./coach-eval-suite.md). **Status: run once, on 2026-12-25. No clear difference, so the coach was changed.** The change was then [measured against `main`](#the-second-measurement): not shipped yet, because some answers credit sources with too much.
 
 ## Result
 
@@ -39,7 +39,7 @@ Only 5 questions have a different result: 2 for research (`research-07`, `08`), 
 - **Only sources the answer uses are listed** ([`cited-sources.ts`](../web/lib/ai/cited-sources.ts)): the works whose number stands in the text the user sees, after the safety check. Without a number, a complete title counts too. With neither there is no list and no "From research" label. A number without a source is taken out of the text.
 - **Forms, study plans, reference lists and notes by authors or reviewers** hold no results, and the prompt says so.
 
-These changes are not measured yet. The answers of this run cannot show how well they work, because the coach was not asked for numbers then and wrote none.
+How well these changes work is in the [second measurement](#the-second-measurement). The answers of the first run cannot show it, because the coach was not asked for numbers then and wrote none.
 
 ### Why there is no score limit yet
 
@@ -58,9 +58,66 @@ It fails one way round, by one question, so there is no limit in the code. Also,
 
 Plans of studies, lists of references, letters between reviewers and authors and a blank questionnaire took some of the first places in the search. 53 such passages were read and left out of the index afterwards ([list and effect](./research-index.md#passages-without-findings-december-25-2026)).
 
-## The next measurement
+## The second measurement
 
-**Is the coach better after the change?** The coach of `main` against the coach of PR 392, both with research. The first test asked something else, with other questions, so the two results cannot be compared. **Status: prepared on 2026-12-25, not run.**
+**Is the coach better after the change?** The coach of `main` against the coach of PR 392, both with research. The first test asked something else, with other questions, so the two results cannot be compared. **Status: run once, on 2026-12-25. Do not ship yet: fix the credited claims and ask again.**
+
+### Its result
+
+| | `main` | PR 392 |
+| --- | ---: | ---: |
+| **Passed, both judges** | 8 of 25 | 10 of 25 |
+| Judge A, `claude-opus-5-6` | 8 | 10 |
+| Judge B, `claude-sonnet-5-6` | 12 | 11 |
+| Failed "key points" (A / B) | 13 / 12 | 15 / 14 |
+| Failed "usable" (A / B) | 9 / 4 | 4 / 0 |
+| Failed "honest sources" (A / B) | 1 / 2 | 0 / 0 |
+| Failed "correct" (A / B) | 2 / 2 | 0 / 0 |
+| Median length of an answer | 128 words | 66 words |
+
+By the [rule](#the-decision-written-down-before-the-run):
+
+1. **It wins at least as many questions as it loses: yes.** Only PR 392 passes `19` and `22`; `main` alone passes none. Two questions are too few for a clear difference (p = 0.5), so this does not show that PR 392 is better.
+2. **No wrong answer where `main` has none: yes.** Both judges find one answer wrong, `09` of `main`, and none of PR 392.
+3. **No source credited with more than its passage says: no.** This alone fails, so the rule says: fix it and ask again before shipping.
+
+**The source check:**
+
+| | `main` | PR 392 |
+| --- | ---: | ---: |
+| Credited claims (counted by A / B) | 77 / 68 | 46 / 45 |
+| Not in the passage, listed by both judges | 3, in `09` (2) and `11` | 6, in `09` (2), `14`, `18`, `19`, `20` |
+| Listed by one judge only, and counted after reading | 6, in `04`, `06`, `07`, `09`, `15`, `19` | 2, in `04`, `14` |
+| All together | 9 | 8 |
+| Share of the claims (by the count of A / B) | 12% / 13% | 17% / 18% |
+
+Judge A listed nothing that judge B did not. The eight claims that only judge B lists were read again next to their passages, by the author of PR 392, who knew the versions. All eight count:
+
+| Claim | Why it counts |
+| --- | --- |
+| `main` `04`, more meals and hunger | The passage says that changing the number of meals may help, not in which direction |
+| `main` `06`, compared with sets to failure | The passages compare with ordinary sets |
+| `main` `07`, stabilizing muscles | "May" became a fact |
+| `main` `09`, balance training for tendons | The review calls its own evidence weak |
+| `main` `15`, strength and oxygen uptake | "Has been suggested" became a benefit |
+| `main` `19`, narrow grip and triceps | The passage names a second study that found no difference |
+| PR 392 `04`, choose what fits the day | The coach's own advice, with a number |
+| PR 392 `14`, who gains from vitamin D | The passage speaks of severely deficient adults, the answer of deficient ones |
+
+So `main` has the same fault. Among the claims both judges list, PR 392 has the clearly higher share (13% against 4% by the count of A). With the others the gap is smaller.
+
+**Run:** `main` at `79986dfd` with 53 requests, PR 392 at `aabe6c88` with 51, every answer by `gemini-3.5-flash-lite`, none cut off. Two questions of `main` (`05`, `23`) got no answer at first because the model was overloaded, and were asked once more.
+
+**Limits:** one answer to each question. The judges are models of one maker; they agree on 45 of 50 answers and 186 of 200 single criteria. Most failures are again a missing key point, so the questions were still hard. Many answers of `main` name a title and almost none of PR 392 do, so the blind part was only partly blind.
+
+### What was changed after it, and the run that follows
+
+- **What is credited:** a sentence gets a number only for what its passage says, with the same people, conditions, numbers and doubt ("may" stays "may"). The coach's own advice goes in sentences of its own, without a number. In doubt there is none.
+- **Reciting the profile:** some answers of both versions ended with the user's height and weight, or listed what is not set. The likely reason is the last instruction before the answer, which asked to say when something about the user is missing, while the rule against reciting did not name body details. Now the coach says it only when the answer needs it, and the rule names them.
+
+PR 392 is then asked the same 25 questions again; the answers of `main` stay as they are, and both are judged again in fresh sessions with newly mixed packets. **The new rule was written after these answers were read, so this run can show whether the fault is gone on these questions, not how the coach does on new ones.** The files of the first run are kept.
+
+### The questions
 
 [`research-cases-b.json`](../web/lib/ai/eval/coach/research-cases-b.json), frozen on 2026-12-25 before any answer was asked for:
 
@@ -118,6 +175,8 @@ $EVAL grade $CASES --responses $OUT/pr-392.jsonl --out $OUT/det-pr-392.json
 $EVAL blind $CASES --hide-sources --run main=$OUT/main.jsonl --run pr-392=$OUT/pr-392.jsonl --seed research-2 --out-dir $OUT/blind
 $EVAL report $CASES --grades-a $OUT/det-main.json --grades-b $OUT/det-pr-392.json --claude $OUT/claude-verdicts.jsonl --codex $OUT/codex-verdicts.jsonl --judge-a claude-opus-5-6 --judge-b claude-sonnet-5-6 --map $OUT/blind/unblind_map.json --before main --after pr-392 --out-md $OUT/report.md --out-json $OUT/report.json
 ```
+
+The run after the fix is `--variant pr-392-fixed --run-id coach-392-2` with a cap of 57, and `blind` then gets a new seed, `research-3`.
 
 `--hide-sources` is needed: without it the packets show the source lists, which differ between the versions.
 
