@@ -62,6 +62,12 @@ describe('the coach without research', () => {
     }
   })
 
+  it('speaks of source numbers, never of numbers alone, which could mean "3 sets"', () => {
+    const prompt = buildAgentSystemPrompt({ step: 'answer' })
+    expect(prompt).toContain('write no source number')
+    expect(prompt).not.toMatch(/write no number|else without a number|without such a number/)
+  })
+
   it('refuses a prompt that was reworded', () => {
     expect(() => promptWithoutResearch('Another prompt', 'answer')).toThrow('no longer says')
     const more = `${buildAgentSystemPrompt({ step: 'answer' })}\nUse the knowledge base.`

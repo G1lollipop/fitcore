@@ -3,6 +3,7 @@
  * running text. Only what the reply itself says: nothing is computed or added.
  */
 
+import { withoutMarkers } from './cited-sources'
 import type { InlineNode, MarkdownBlock } from './markdown'
 
 const NUMBER = String.raw`[~≈<>≤≥]?\s?\d[\d,.]*`
@@ -21,7 +22,8 @@ export function leadFigure(blocks: MarkdownBlock[]): string | null {
   if (first?.type !== 'paragraph') return null
   for (const node of first.lines.flat()) {
     if (node.type !== 'strong') continue
-    const text = node.text.trim().replace(/[.,:;]$/, '')
+    // Its source number stays in the sentence below.
+    const text = withoutMarkers(node.text).trim().replace(/[.,:;]$/, '')
     if (FIGURE.test(text)) return text
   }
   return null

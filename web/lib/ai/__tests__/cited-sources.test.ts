@@ -55,11 +55,16 @@ describe('the numbers in a text', () => {
     ['Take 3 g [4]. Rest [1].', 'Take 3 g. Rest [1].'],
     ['Take 3 g [1, 4].', 'Take 3 g [1].'],
     ['Take 3 g [1][4][0].', 'Take 3 g [1].'],
+    ['Take 3 g [4][1].', 'Take 3 g [1].'],
+    ['Take 3 g [1], [4].', 'Take 3 g [1].'],
+    ['Take 3 g [1], [2]. Rest.', 'Take 3 g [1], [2]. Rest.'],
+    ['Take 3 g [4] or 5 g [1].', 'Take 3 g or 5 g [1].'],
     ['See [4](https://example.com), rest [2-4] minutes.', 'See [4](https://example.com), rest [2-4] minutes.'],
   ])('stay only where there is a source: "%s"', (text, kept) => expect(keepMarkers(text, 3)).toBe(kept))
 
   it('all go when there is no list', () => {
     expect(withoutMarkers('Take 3 g [1]. Rest [2, 3].\n- Sleep [1][2]')).toBe('Take 3 g. Rest.\n- Sleep')
+    expect(withoutMarkers('[1] Take 3 g [1], [2].\n[2] Rest.')).toBe('Take 3 g.\nRest.')
   })
 })
 
@@ -93,6 +98,12 @@ describe('numbers on their way to the user', () => {
       expect(shown).not.toContain('[1]')
       expect(citedSources(shown, all).map((c) => c.number)).toEqual([2])
     }
+  })
+
+  it('leave the paragraph break behind when they go', () => {
+    const { shown } = stream(['You can lose 1 kg a week safely. [1]\n\nSleep well.'])
+    expect(shown).toMatch(/\S\s*\n\nSleep well\.$/)
+    expect(shown).not.toContain('[1]')
   })
 
   it('stay with their sentence when they stand behind its full stop', () => {

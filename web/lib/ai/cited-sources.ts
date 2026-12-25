@@ -1,20 +1,25 @@
 import type { Citation } from "@/lib/ai/types"
 
-/** "[1]" or "[1, 3]", with the space before it. Not a Markdown link, and not a range such as "[2-4]". */
-const MARKER = /([^\S\n]*)(?<!!)\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\](?!\()/g
-const numbersIn = (inside: string) => inside.split(",").map(Number)
+/** "[1]" or "[1, 3]". Not a Markdown link, and not a range such as "[2-4]". */
+const ONE = String.raw`(?<!!)\[\d{1,2}(?:\s*,\s*\d{1,2})*\](?!\()`
+const MARKER = new RegExp(ONE, "g")
+/** Markers that stand together, "[1][3]" or "[1], [3]", with the space around them. */
+const MARKERS = new RegExp(String.raw`([^\S\n]*)(${ONE}(?:[^\S\n]*,?[^\S\n]*${ONE})*)([^\S\n]*)`, "g")
+const numbersIn = (text: string) =>
+  (text.match(MARKER) ?? []).map((marker) => marker.slice(1, -1).split(",").map(Number))
 
 /** The source numbers that stand in `text`, each once. */
-export const markerNumbers = (text: string) =>
-  [...new Set([...text.matchAll(MARKER)].flatMap((m) => numbersIn(m[2])))]
+export const markerNumbers = (text: string) => [...new Set(numbersIn(text).flat())]
 
 /** `text` with only the numbers from 1 to `last`: any other points at nothing. */
 export const keepMarkers = (text: string, last: number) =>
-  text.replace(MARKER, (marker, space: string, inside: string) => {
-    const numbers = numbersIn(inside)
-    const known = numbers.filter((n) => n >= 1 && n <= last)
-    if (known.length === numbers.length) return marker
-    return known.length > 0 ? `${space}[${known.join(", ")}]` : ""
+  text.replace(MARKERS, (all: string, before: string, markers: string, after: string, at: number) => {
+    const numbers = numbersIn(markers)
+    const known = numbers.map((ns) => ns.filter((n) => n >= 1 && n <= last)).filter((ns) => ns.length > 0)
+    if (known.flat().length === numbers.flat().length) return all
+    if (known.length > 0) return `${before}${known.map((ns) => `[${ns.join(", ")}]`).join("")}${after}`
+    // At the start of a line, what is left must not begin with a space.
+    return at === 0 || text[at - 1] === "\n" ? before : after
   })
 
 /** For a text that is shown or sent without its list of sources. */
@@ -22,7 +27,7 @@ export const withoutMarkers = (text: string) => keepMarkers(text, 0)
 
 /** The markers a text begins with. They belong to the sentence before it. */
 export const leadingMarkers = (text: string) =>
-  /^(?:\s*\[\d{1,2}(?:\s*,\s*\d{1,2})*\](?!\())+\s*/.exec(text)?.[0] ?? ""
+  new RegExp(String.raw`^(?:\s*${ONE})+[^\S\n]*`).exec(text)?.[0] ?? ""
 
 /** Case, punctuation and kinds of quotation marks do not matter. Padded, to find whole words only. */
 const phrase = (text: string) =>

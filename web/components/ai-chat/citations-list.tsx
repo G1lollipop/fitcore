@@ -35,7 +35,7 @@ export function CitationsList({ citations }: { citations: Citation[] }) {
               key={JSON.stringify([c.source, c.title])}
               className="relative flex min-h-11 gap-2 rounded-2xl bg-secondary px-4 py-3 text-sm transition-colors has-[a:hover]:bg-accent"
             >
-              {c.number && <span className="min-w-4 shrink-0 text-muted-foreground">{c.number}</span>}
+              {c.number && <span className="min-w-4 shrink-0 text-muted-foreground">{c.number}. </span>}
               <div className="min-w-0 flex-1">
                 {link ? (
                   <a
