@@ -343,7 +343,7 @@ function MovedLine({
 
 /** Closes a page whose entries were deleted or moved elsewhere, so that Undo there does not reopen it. */
 function useCloseWhenGone(open: boolean, gone: boolean, close: () => void) {
-  // The entry reaches today's list a moment after the page opens.
+  // The entry reaches the page behind a moment after the page opens.
   const [seen, setSeen] = useState(!gone)
   if (!gone && !seen) setSeen(true)
   useEffect(() => {
@@ -793,7 +793,7 @@ interface TypedMealPageProps extends StoredProps {
   sentence: string
   /** The entries it became, in order. */
   ids: readonly string[]
-  /** Those that are in today's list now. */
+  /** Those that are logged today now. */
   entries: DayEntry[]
   markedIds: ReadonlySet<string>
   onClose: () => void
@@ -818,7 +818,7 @@ export function TypedMealPage({
   const text = t.dashboard.mealPage
   const { undoing, takeBack } = useTakeBack(entries, stored.onChanged)
   const { leaveOut, putBack } = useDeleteEntry(userId)
-  /** Entries left out here, as they were then. One is out only while it is not in today's list. */
+  /** Entries left out here, as they were then. One is out only while it is not logged. */
   const [out, setOut] = useState<ReadonlyMap<string, DayEntry>>(new Map())
   const row = useOpenRow<string>()
   useCloseWhenGone(open, entries.length === 0, onClose)

@@ -28,6 +28,10 @@ interface TrainingBlockProps {
   onWeek?: () => void
   /** Only "Change plan" opens the week, not a tap anywhere on the block. */
   weekLinkOnly?: boolean
+  /** Opens the whole workout, where a phone shows only a part. Default: `onWeek`. */
+  onMore?: () => void
+  /** The exercise that has to be in sight. */
+  current?: number
   /** The main button. */
   action?: ReactNode
   lines?: ExerciseLine[]
@@ -40,11 +44,27 @@ interface TrainingBlockProps {
   className?: string
 }
 
+/** How many rows fit, for the window heights in `.exercise-rows` (`app/globals.css`). */
+const FITS = [3, 4, 5, 6, 7, 9]
+
+/**
+ * What a phone shows of `count` rows, for each height: all of them, or as many as leave a
+ * line for "+4 more", with the row `current` in sight.
+ */
+function rowsThatFit(count: number, current: number, taken: number) {
+  return FITS.map((fits) => {
+    const room = fits - taken
+    if (count <= room) return { fits, from: 0, to: count, more: 0 }
+    const from = Math.min(current, count - room + 1)
+    return { fits, from, to: from + room - 1, more: count - room + 1 }
+  })
+}
+
 /**
  * Training on Today, in every state: a name, a short line and the main button, which
- * always stay, and the exercises under them: a row each on wide screens, all the names in
- * a few lines of text on phones. It never depends on what else is on the page, so the same
- * workout looks the same however much is logged.
+ * always stay, and the exercises under them, a row each. Phones show as many as their
+ * height has room for, and how many more there are. It never depends on what else is on
+ * the page, so the same workout looks the same however much is logged.
  */
 export function TrainingBlock({
   title,
@@ -52,6 +72,8 @@ export function TrainingBlock({
   summary,
   onWeek,
   weekLinkOnly = false,
+  onMore = onWeek,
+  current = 0,
   action,
   lines = [],
   linesTitle,
@@ -60,12 +82,19 @@ export function TrainingBlock({
   className,
 }: TrainingBlockProps) {
   const t = useT()
+  const text = t.dashboard.todayPlan
+  // Another line of words takes the place of a row.
+  const shown = rowsThatFit(lines.length, current, (status ? 1 : 0) + (linesTitle ? 1 : 0))
+  const fitsWhere = (test: (one: (typeof shown)[number]) => boolean) =>
+    shown
+      .filter(test)
+      .map(({ fits }) => fits)
+      .join(' ')
+  const cutShort = [...new Set(shown.map(({ more }) => more))].filter((more) => more > 0)
+  const anyWeight = lines.some((line) => line.weight)
 
   return (
-    <section
-      aria-label={t.dashboard.todayPlan.section}
-      className={cn('relative flex flex-col', className)}
-    >
+    <section aria-label={text.section} className={cn('relative flex flex-col', className)}>
       <div className="flex min-h-13 shrink-0 items-center gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="font-display truncate text-xl leading-tight font-bold md:text-2xl">
@@ -84,7 +113,7 @@ export function TrainingBlock({
                   weekLinkOnly ? '-my-3 py-3' : 'after:absolute after:inset-0'
                 )}
               >
-                {t.dashboard.todayPlan.viewWeek}
+                {text.viewWeek}
               </button>
             )}
           </div>
@@ -93,42 +122,44 @@ export function TrainingBlock({
       </div>
 
       {lines.length > 0 && (
-        <ul
-          className={cn(
-            'mt-1 md:mt-3',
-            // Only very long names or very many go past this; the line above has the number.
-            'max-md:line-clamp-5 max-md:text-[15px] max-md:leading-5 max-md:wrap-anywhere short-phone:line-clamp-3',
-            quiet && 'text-muted-foreground'
+        <ul className={cn('exercise-rows mt-2 md:mt-3', quiet && 'text-muted-foreground')}>
+          {linesTitle && (
+            <li className="truncate text-sm font-semibold max-md:flex max-md:h-(--row-h) max-md:items-center md:pt-1.5 md:pb-1">
+              {linesTitle}
+            </li>
           )}
-        >
-          {linesTitle && <li className="text-sm font-semibold max-md:leading-5 md:pt-1.5 md:pb-1">{linesTitle}</li>}
           {lines.map((line, i) => (
             <li
               key={line.key}
-              className={cn(
-                'max-md:inline md:flex md:items-baseline md:gap-3 md:py-2 md:text-[17px] md:leading-snug',
-                i < lines.length - 1 && "max-md:after:content-[',_']"
-              )}
+              data-fits={fitsWhere(({ from, to }) => i >= from && i < to)}
+              className="flex gap-3 text-[17px] leading-snug max-md:h-(--row-h) max-md:items-center short-phone:text-base md:items-baseline md:py-2"
             >
               <span
-                className={cn('min-w-0 flex-1 wrap-anywhere', line.done && 'text-muted-foreground')}
+                className={cn(
+                  'min-w-0 flex-1 max-md:truncate md:wrap-anywhere',
+                  line.done && 'text-muted-foreground'
+                )}
               >
                 {line.done && (
                   <Check
                     role="img"
-                    aria-label={t.dashboard.todayPlan.done}
-                    className="mr-0.5 inline size-4 align-[-0.15em] md:hidden"
+                    aria-label={text.done}
+                    className="mr-1 inline size-4 align-[-0.15em] md:hidden"
                   />
                 )}
                 {line.name}
                 {line.before && (
-                  <span className="block text-sm text-muted-foreground max-md:hidden">{line.before}</span>
+                  <span className="block text-sm text-muted-foreground max-md:hidden">
+                    {line.before}
+                  </span>
                 )}
               </span>
-              <span className="shrink-0 text-muted-foreground max-md:hidden">{line.sets}</span>
+              <span className="shrink-0 text-muted-foreground max-md:text-[15px]">{line.sets}</span>
               <span
                 className={cn(
-                  'min-w-15 shrink-0 text-right whitespace-nowrap max-md:hidden',
+                  'min-w-15 shrink-0 text-right whitespace-nowrap max-md:min-w-12',
+                  // No empty column beside a workout without weights.
+                  !anyWeight && 'max-md:hidden',
                   !quiet && !line.done && 'font-bold'
                 )}
               >
@@ -136,7 +167,30 @@ export function TrainingBlock({
               </span>
             </li>
           ))}
-          {footnote && <li className="py-1.5 text-sm text-muted-foreground max-md:hidden">{footnote}</li>}
+          {cutShort.map((more) => (
+            <li
+              key={`more-${more}`}
+              data-fits={fitsWhere((one) => one.more === more)}
+              className="flex h-(--row-h) items-center text-[15px] text-muted-foreground md:hidden"
+            >
+              {onMore ? (
+                <button
+                  type="button"
+                  onClick={onMore}
+                  aria-label={text.allExercises(lines.length)}
+                  // 44px tall, in the height of a row.
+                  className="relative w-full text-left after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2"
+                >
+                  {text.moreExercises(more)}
+                </button>
+              ) : (
+                text.moreExercises(more)
+              )}
+            </li>
+          ))}
+          {footnote && (
+            <li className="py-1.5 text-sm text-muted-foreground max-md:hidden">{footnote}</li>
+          )}
         </ul>
       )}
     </section>

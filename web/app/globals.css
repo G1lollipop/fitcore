@@ -360,6 +360,55 @@
   }
 }
 
+/* Exercises on Today, on phones: how many rows fit depends on the height of the window and
+   on nothing else. `training-block.tsx` writes in `data-fits` for which of these numbers a
+   row is shown. Each height leaves room below for the result of a log with its buttons. */
+@media (max-width: 767px) {
+  .exercise-rows {
+    --row-h: 2rem;
+  }
+  @media (max-height: 700px) {
+    .exercise-rows {
+      --row-h: 1.75rem;
+    }
+  }
+  @media (min-height: 830px) {
+    .exercise-rows {
+      --row-h: 2.125rem;
+    }
+  }
+  @media (max-height: 627.98px) {
+    .exercise-rows > [data-fits]:not([data-fits~='3']) {
+      display: none;
+    }
+  }
+  @media (min-height: 628px) and (max-height: 657.98px) {
+    .exercise-rows > [data-fits]:not([data-fits~='4']) {
+      display: none;
+    }
+  }
+  @media (min-height: 658px) and (max-height: 739.98px) {
+    .exercise-rows > [data-fits]:not([data-fits~='5']) {
+      display: none;
+    }
+  }
+  @media (min-height: 740px) and (max-height: 829.98px) {
+    .exercise-rows > [data-fits]:not([data-fits~='6']) {
+      display: none;
+    }
+  }
+  @media (min-height: 830px) and (max-height: 899.98px) {
+    .exercise-rows > [data-fits]:not([data-fits~='7']) {
+      display: none;
+    }
+  }
+  @media (min-height: 900px) {
+    .exercise-rows > [data-fits]:not([data-fits~='9']) {
+      display: none;
+    }
+  }
+}
+
 /* A part of the day bar grows from nothing, and moves to a new width. */
 .day-part {
   transition: width 450ms ease-out;

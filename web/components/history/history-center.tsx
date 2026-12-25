@@ -32,6 +32,8 @@ interface HistoryCenterProps {
   onDayChanged?: (change: DayChange) => void
   /** Whether this tab is the one on screen: it stays mounted behind the others. */
   visible?: boolean
+  /** Goes up when Record is opened to see today. */
+  todayVisits?: number
   /** A sentence logged to an earlier day became these entries. */
   onEstimated?: (ids: string[]) => void
   /** Entries the AI estimated this session that nobody has checked yet. */
@@ -44,6 +46,7 @@ export function HistoryCenter({
   userId,
   onDayChanged,
   visible = true,
+  todayVisits = 0,
   onEstimated,
   markedIds,
   onChecked,
@@ -61,6 +64,11 @@ export function HistoryCenter({
   if (todayStr !== lastToday) {
     setLastToday(todayStr)
     if (selectedStr === lastToday) setSelectedStr(todayStr)
+  }
+  const [lastVisit, setLastVisit] = useState(todayVisits)
+  if (todayVisits !== lastVisit) {
+    setLastVisit(todayVisits)
+    setSelectedStr(todayStr)
   }
   const [trendsOpen, setTrendsOpen] = useState(false)
 

@@ -12,7 +12,7 @@
 <th width="25%">Coach</th>
 </tr>
 <tr>
-<td><img src="./docs/images/today.webp" width="100%" alt="The Today screen: a Push workout with a Start button, five entries logged from breakfast to dinner, 1,070 kcal left of 2,940, and one bar for typing or photographing the next entry."></td>
+<td><img src="./docs/images/today.webp" width="100%" alt="The Today screen: a Push workout with a Start button and its four exercises, one line for the five entries logged today, 1,070 kcal left of 2,940, and one bar for typing or photographing the next entry."></td>
 <td><img src="./docs/images/meal-photo.webp" width="100%" alt="The page of a photographed salmon plate: 785 kcal marked as an estimate, buttons for how much was eaten, and five foods, each with its own calories and a button to take it out."></td>
 <td><img src="./docs/images/plan-change.webp" width="100%" alt="Preview of a plan change: bench press goes from 70 to 72.5 kg and dips replace triceps pushdowns. Under Not done, the app explains why it keeps a rest day. Buttons: Discard and Apply plan."></td>
 <td><img src="./docs/images/coach-answer.webp" width="100%" alt="The coach answers a question about protein with 1.6 g per kg, says that this is 120 g for the user, and lists the papers it used under numbered sources."></td>

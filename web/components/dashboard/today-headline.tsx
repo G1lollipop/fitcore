@@ -1,6 +1,5 @@
 'use client'
 
-import { ChevronUp } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { useT } from '@/lib/i18n/provider'
@@ -12,52 +11,56 @@ interface TodayHeadlineProps extends Omit<DayHeadlineInput, 'nowMinutes'> {
   className?: string
 }
 
-/** The date and, beside it, how the day is going. The numbers are in the panel. */
-export function TodayHeadline({ className, ...day }: TodayHeadlineProps) {
+/** Today's date, in as many words as there is room for, and how the day is going. */
+function useHeadline(day: Omit<DayHeadlineInput, 'nowMinutes'>, month: 'long' | 'short') {
   const t = useT()
   const nowMinutes = useNowMinutes()
-  const verdict = dayVerdict({ ...day, nowMinutes })
+  return {
+    date: formatCalendarDate(getTodayDate(), t.common.locale, {
+      weekday: 'long',
+      month,
+      day: 'numeric',
+    }),
+    verdict: dayVerdict({ ...day, nowMinutes }),
+  }
+}
+
+/** On phones the date is the title of the page, in the top bar. */
+export function TodayTitle(day: Omit<TodayHeadlineProps, 'className'>) {
+  const { date, verdict } = useHeadline(day, 'short')
+  return (
+    <div className="flex items-baseline gap-x-2">
+      <h1 className="font-display shrink-0 text-xl font-bold max-[359px]:text-lg">{date}</h1>
+      {verdict && <p className="truncate text-[15px] text-muted-foreground">{verdict}</p>}
+    </div>
+  )
+}
+
+/** From `md`: the date and, beside it, how the day is going. The numbers are in the panel. */
+export function TodayHeadline({ className, ...day }: TodayHeadlineProps) {
+  const { date, verdict } = useHeadline(day, 'long')
   return (
     <div className={cn('flex min-h-8 flex-wrap items-baseline gap-x-2.5', className)}>
-      <h1 className="text-[15px] font-semibold md:text-lg">
-        {formatCalendarDate(getTodayDate(), t.common.locale, {
-          weekday: 'long',
-          month: 'long',
-          day: 'numeric',
-        })}
-      </h1>
-      {verdict && <p className="text-[15px] text-muted-foreground md:text-lg">{verdict}</p>}
+      <h1 className="text-lg font-semibold">{date}</h1>
+      {verdict && <p className="text-lg text-muted-foreground">{verdict}</p>}
     </div>
   )
 }
 
 interface LogHeadingProps {
   title: string
-  /** Entries above the ones in sight, and the way to them. */
-  earlier?: { count: number; onShow: () => void }
   /** At the end of the line: the way to the meals. */
   children?: ReactNode
   className?: string
 }
 
 /** Over what is logged today: the same rank as the workout's name. */
-export function LogHeading({ title, earlier, children, className }: LogHeadingProps) {
-  const t = useT()
+export function LogHeading({ title, children, className }: LogHeadingProps) {
   return (
     <div className={cn('flex min-h-11 shrink-0 items-center gap-3', className)}>
       <h2 className="font-display min-w-0 text-xl leading-tight font-bold text-balance max-[359px]:text-[17px] md:text-2xl">
         {title}
       </h2>
-      {earlier && earlier.count > 0 && (
-        <button
-          type="button"
-          onClick={earlier.onShow}
-          className="flex h-11 shrink-0 items-center gap-0.5 rounded-lg text-sm text-muted-foreground transition-colors hover:text-foreground md:hidden"
-        >
-          <ChevronUp size={15} aria-hidden />
-          {t.dashboard.overview.earlier(earlier.count)}
-        </button>
-      )}
       <div className="ml-auto shrink-0">{children}</div>
     </div>
   )

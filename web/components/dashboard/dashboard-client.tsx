@@ -12,14 +12,16 @@ import { TodayMeals } from '@/components/dashboard/today-meals'
 import { HomeLogBar } from '@/components/dashboard/home-log-bar'
 import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { emptyDayLine } from '@/lib/metrics/day-headline'
-import { LogHeading, TodayHeadline } from '@/components/dashboard/today-headline'
+import { LogHeading, TodayHeadline, TodayTitle } from '@/components/dashboard/today-headline'
 import { PhotoMealPage, TypedMealPage } from '@/components/dashboard/meal-page'
 import { StoredMealPage } from '@/components/dashboard/stored-meal-page'
 import { PhotoRows } from '@/components/dashboard/photo-rows'
 import { QuickLogResultPanel } from '@/components/dashboard/quick-log-result'
 import { useDeleteEntry } from '@/hooks/use-delete-entry'
+import { useRecordVisit } from '@/hooks/use-record-visit'
 import { useMoveEntries } from '@/hooks/use-move-entries'
-import type { DayEntry } from '@/components/dashboard/entry-row'
+import { mergeEntries, type DayEntry } from '@/components/dashboard/entry-row'
+import { EmptyDayHeading, LoggedTodayLine } from '@/components/dashboard/logged-today-line'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'
 import type { EntryDays } from '@/components/log-form/when-fields'
@@ -37,6 +39,7 @@ import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
 import { getTodayDate, toLocalDateStr } from '@/lib/utils/date'
+import { pastDayHint } from '@/lib/utils/past-day'
 import { pageIsFree } from '@/lib/utils/page-free'
 
 /**
@@ -92,6 +95,7 @@ interface DashboardClientProps {
 export function DashboardClient({ userId, userName, initialDashboardData }: DashboardClientProps) {
   const t = useT()
   const [activeNav, setActiveNav] = useState('dashboard')
+  const { visits, openRecord, changeNav } = useRecordVisit(setActiveNav)
   // Dashboard payload now lives in the React Query cache (seeded with the
   // server-fetched data). Logging surfaces patch this cache optimistically,
   // so the totals update instantly without a blocking full refetch.
@@ -229,11 +233,9 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
     () => new Set(resultEntries.map((entry) => entry.log.id)),
     [resultEntries]
   )
-  // Several results need the room of the day's list, which is one tap away.
-  const longResult = showResult && resultEntries.length > 2
-  // On wide screens, and with several entries on a small phone, a result takes the place
-  // of Start: a tap already on its way there must not land in it. Only as it comes, not
-  // again when the page is shown after Record.
+  // A result takes the place of Start on wide screens, and of the day's line on phones: a
+  // tap already on its way there must not land in it. Only as it comes, not again when the
+  // page is shown after Record.
   const resultId = showResult ? lastLog.ids[0] : undefined
   const [arrivedId, setArrivedId] = useState<string>()
   useEffect(() => {
@@ -241,8 +243,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
     const timer = setTimeout(() => setArrivedId(resultId), ARRIVE_MS)
     return () => clearTimeout(timer)
   }, [resultId])
-  const arriving =
-    resultId !== arrivedId && cn('md:animate-arrive', longResult && 'short-phone:animate-arrive')
+  const arriving = resultId !== arrivedId && 'animate-arrive'
   const entryCount = (today?.diet_logs.length ?? 0) + (today?.workout_logs.length ?? 0)
 
   // Someone new: no plan and nothing logged, now or in the week before. The log
@@ -287,12 +288,20 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
   }, [activeNav])
 
   const emptyDay = emptyDayLine(useNowMinutes())
+  const headline = {
+    entryCount,
+    calories: today?.total_calories ?? 0,
+    calorieGoal: goals?.target_calories ?? 0,
+    protein: today?.total_protein ?? 0,
+    proteinGoal: goals?.target_protein ?? 0,
+  }
 
   return (
     <AppShell
       units={dashboardData?.units}
       activeNav={activeNav}
-      onNavChange={setActiveNav}
+      onNavChange={changeNav}
+      phoneTitle={activeNav === 'dashboard' ? <TodayTitle {...headline} /> : undefined}
       userName={displayName}
       userId={userId}
       onQuickLogged={handleLogged}
@@ -304,24 +313,20 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
         </>
       }
     >
-      {/* Phone: one screen. Today's workout is on top, then what is logged, and at the
-          bottom, in thumb reach, the panel with the total and the log bar; `order` puts
-          it there. The workout has a height of its own, and the log what is left. From md
-          the panel follows the date, and from lg it stands at the left. A phone held
-          sideways gets the panel first too, with the log bar on top of it. Where the
+      {/* Phone: one screen. Today's workout is on top, then one line for what is logged, and
+          at the bottom, in thumb reach, the panel with the total and the log bar; `order`
+          puts it there. What a log becomes takes the place of the line, so that nothing
+          above it moves. From md the panel follows the date, and from lg it stands at the
+          left. A phone held sideways gets the panel first too, with the log bar on top of it. Where the
           browser can (`reading-flow`), Tab and screen readers follow the order in sight. */}
       <TabPanel
         active={activeNav === 'dashboard'}
         className="relative flex min-h-(--page-h) flex-col max-wide:[reading-flow:flex-visual] md:min-h-0 wide:min-h-[calc(100dvh-7.5rem)] wide:pl-[calc(26rem+3rem)] wider:pl-[calc(30rem+4rem)]"
       >
         <TodayHeadline
-          entryCount={entryCount}
-          calories={today?.total_calories ?? 0}
-          calorieGoal={goals?.target_calories ?? 0}
-          protein={today?.total_protein ?? 0}
-          proteinGoal={goals?.target_protein ?? 0}
-          // It keeps its line beside a result, or Start would move just as the answer comes.
-          className={cn('shrink-0', longResult && 'short-phone:hidden')}
+          {...headline}
+          // Phones have it in the top bar.
+          className="shrink-0 max-md:hidden"
         />
 
         {today && problem && (
@@ -336,13 +341,11 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
         <DayPanel
           today={today ?? null}
           compact={showResult}
+          // The offer to move an entry needs a line more.
+          barOnly={showResult && pastDayHint(lastLog.sentence) !== null}
           goals={goals ?? null}
           onTargetsSaved={handleTargetsSaved}
-          className={cn(
-            'max-md:order-4 sideways:order-none! md:mt-4 wide:absolute wide:inset-y-0 wide:left-0 wide:mt-0 wide:w-[26rem] wider:w-[30rem]',
-            // The list above it fills the page. A result does not, and has its own space below.
-            showResult ? 'max-md:mt-auto' : 'max-md:mt-3 short-phone:mt-2'
-          )}
+          className="max-md:order-4 max-md:mt-3 short-phone:mt-2 sideways:order-none! md:mt-4 wide:absolute wide:inset-y-0 wide:left-0 wide:mt-0 wide:w-[26rem] wider:w-[30rem]"
         >
           <HomeLogBar
             userId={userId}
@@ -351,8 +354,6 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
             onSaved={today ? handleQuickLogSaved : undefined}
             showExamples={!!today && entryCount === 0}
             firstLog={isNew}
-            // The list is not on every screen while a result is shown.
-            pendingInList={!!today && !showResult}
             className={cn(
               'shrink-0 max-md:pb-2 sideways:order-first',
               // Phones have no room for the one-tap foods beside a result.
@@ -377,9 +378,8 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
           onEditDetails={(log) => edit({ kind: 'workout', log })}
           className={cn(
             'max-md:order-1 md:mt-8 wide:mt-3',
-            // A result is what to look at now. Three of them fill a small phone.
-            showResult && 'md:order-1',
-            longResult && 'short-phone:hidden'
+            // A result is what to look at now.
+            showResult && 'md:order-1'
           )}
         />
 
@@ -388,7 +388,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
             <LogHeading
               key={`title-${lastLog.ids[0]}`}
               title={t.dashboard.result.title}
-              className={cn('mt-1 max-md:order-2 low-phone:mt-0 tiny-phone:min-h-9 md:mt-6 wide:mt-3', arriving)}
+              className={cn('max-md:order-2 max-md:mt-auto max-md:h-9 max-md:min-h-0 md:mt-6 wide:mt-3', arriving)}
             >
               {meals}
             </LogHeading>
@@ -410,9 +410,10 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
               }}
               onChanged={handleLogged}
               className={cn(
-                'mt-2 max-md:order-2 max-md:pb-2 low-phone:mt-0',
-                arriving,
-                longResult && 'max-md:flex-[1000_1_auto]'
+                'max-md:order-2 md:mt-2',
+                // As tall as it needs, up to the room there is.
+                'max-md:max-h-max max-md:min-h-28 max-md:flex-[1_1_0]',
+                arriving
               )}
             />
           </>
@@ -430,9 +431,16 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
         ) : (
           <>
             {entryCount === 0 && (
-              <LogHeading
+              <EmptyDayHeading
                 title={emptyDay}
                 className="max-md:order-3 max-md:mt-auto max-md:pt-3 md:mt-8"
+              />
+            )}
+            {!showResult && entryCount > 0 && (
+              <LoggedTodayLine
+                entries={mergeEntries(today.diet_logs, today.workout_logs)}
+                onOpen={openRecord}
+                className="order-3 mt-auto"
               />
             )}
             <TodayOverview
@@ -454,20 +462,14 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
               resultIds={resultIds}
               onEdit={openEntry}
               headless={showResult || entryCount === 0}
-              className={cn(
-                // Next to the panel, where the next entry is written.
-                'max-md:order-3 max-md:mt-auto md:mt-8',
-                showResult && 'md:mt-3',
-                // The result needs the room; the rest of the day is one tap away.
-                showResult && 'max-md:hidden'
-              )}
+              className={cn('max-md:hidden', showResult ? 'md:mt-3' : 'md:mt-8')}
             >
               {meals}
             </TodayOverview>
           </>
         )}
 
-        <PhotoRows className="max-md:order-3 md:mt-2" />
+        <PhotoRows className={cn('max-md:order-3 md:mt-2', !showResult && 'max-md:mt-auto')} />
 
         {/* Secondary, so not on phones: Record has the week, and Coach is a tab. */}
         <aside
@@ -582,6 +584,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
           userId={userId}
           onDayChanged={handleDayChanged}
           visible={activeNav === 'nutrition'}
+          todayVisits={visits}
           markedIds={markedIds}
           onEstimated={mark}
           onChecked={(id) => unmark([id])}

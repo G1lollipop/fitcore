@@ -87,13 +87,8 @@ export function QuickLogResultPanel({
 
   return (
     <section aria-label={text.title} className={cn('flex min-h-0 flex-col', className)}>
-      <p
-        className={cn(
-          'line-clamp-4 shrink-0 pb-4 text-[1.3rem] leading-[1.45] break-words low-phone:pb-1 short-phone:line-clamp-3 short-phone:text-lg md:text-2xl md:leading-[1.45]',
-          // The one row below says what it became, and the lowest phones have room for one.
-          entries.length === 1 && 'tiny-phone:hidden'
-        )}
-      >
+      {/* On phones the rows below, which say what it became, need the room. */}
+      <p className="line-clamp-4 shrink-0 pb-4 text-2xl leading-[1.45] break-words max-md:hidden">
         “
         {(parts ?? [{ text: sentence, marked: false }]).map((part, i) => {
           const entry = part.item === undefined ? undefined : entries[part.item]
@@ -112,21 +107,11 @@ export function QuickLogResultPanel({
         ”
       </p>
 
-      {/* On phones, up to two entries take what they need. More of them share the room the
-          page has left, and scroll once that is used up. */}
-      <div
-        ref={listRef}
-        className={cn(
-          '-mx-2 overflow-y-auto overscroll-contain px-2',
-          entries.length > 2
-            ? 'max-md:min-h-30 max-md:flex-1 max-md:basis-0'
-            : 'max-md:max-h-44 short-phone:max-h-41',
-          // A small phone also has to fit the offer below.
-          entries.length > 2 && (hint ? 'max-md:min-h-28 short-phone:min-h-24' : 'short-phone:min-h-41')
-        )}
-      >
+      {/* On phones the panel has the room that the page has left. This is what gives way and
+          scrolls, so that the buttons below are always in sight. */}
+      <div ref={listRef} className="-mx-2 min-h-0 overflow-y-auto overscroll-contain px-2">
         {foods > 1 && (
-          <p className="pt-2 pb-1 text-[13px] text-muted-foreground low-phone:sr-only">
+          <p className="pt-2 pb-1 text-[13px] text-muted-foreground max-md:sr-only">
             {t.dashboard.photoResult.partHint(foods)}
           </p>
         )}
@@ -170,7 +155,7 @@ export function QuickLogResultPanel({
         />
       )}
 
-      <div className="flex shrink-0 gap-2 pt-3 max-md:[&>button]:scroll-mb-76 low-phone:pt-2">
+      <div className="flex shrink-0 gap-2 pt-3 max-md:pt-2">
         <Button
           variant="outline"
           className="h-11 md:h-11"
@@ -328,17 +313,19 @@ function TypedFood({
         marked={marked}
         detailed
         settle
+        // On phones the portions below have to fit too.
+        className={expanded === undefined ? 'max-md:min-h-13' : undefined}
         actionLabel={expanded === undefined ? undefined : t.amounts.change}
         expanded={expanded}
         onEdit={onTap}
       />
       {expanded === undefined ? (
-        <div className="px-px pb-2.5 low-phone:pb-1">
+        <div className="px-px pb-2.5 max-md:pb-0">
           <p
             className={cn(
               'pb-1.5 text-[13px] text-muted-foreground',
-              // The words on the buttons say it too, and a low phone needs the line.
-              'low-phone:sr-only'
+              // The words on the buttons say it too, and phones need the line.
+              'max-md:sr-only'
             )}
           >
             {t.amounts.howMuch}

@@ -54,7 +54,7 @@ export function RunningWorkout({ userId, session, onResume, onExpand }: RunningW
       summary={
         <>
           {text.setsOf(countDone(session.exercises), planned)}
-          <span className="max-[359px]:hidden">
+          <span className="max-[374px]:hidden">
             {' · '}
             <Elapsed since={session.startedAt} />
           </span>
@@ -62,6 +62,8 @@ export function RunningWorkout({ userId, session, onResume, onExpand }: RunningW
       }
       onWeek={onExpand}
       weekLinkOnly
+      onMore={onResume}
+      current={Math.max(0, nextIndex)}
       action={
         <Button onClick={onResume} className="h-12 px-5 text-base font-bold md:h-12">
           {text.continue}

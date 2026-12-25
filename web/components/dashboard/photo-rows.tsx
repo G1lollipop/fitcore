@@ -6,8 +6,8 @@ import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
 
 /**
- * Photos that are being read, as rows of the day's list. A message over the page would
- * cover Start. One that failed stays until it is tried again or taken away, and one the
+ * Photos that are being read, as rows of the day's list and on phones in place of its one
+ * line. A message over the page would cover Start. One that failed stays until it is tried again or taken away, and one the
  * user has to look at until it was looked at.
  */
 export function PhotoRows({ className }: { className?: string }) {
@@ -16,9 +16,17 @@ export function PhotoRows({ className }: { className?: string }) {
   const { inProgress } = useMealPhoto()
   if (inProgress.length === 0) return null
   return (
-    <ul className={cn('shrink-0', className)}>
+    <ul
+      className={cn(
+        'shrink-0',
+        // Several on a low phone share the room there is.
+        inProgress.length > 1 &&
+          'max-md:max-h-max max-md:min-h-14 max-md:flex-[1_1_0] max-md:overflow-y-auto max-md:overscroll-contain',
+        className
+      )}
+    >
       {inProgress.map(({ previewUrl, note, failed, unsure }) => (
-        <li key={previewUrl} className="flex min-h-14 items-center gap-3 py-1">
+        <li key={previewUrl} className="flex min-h-14 shrink-0 items-center gap-3 py-1">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={previewUrl}

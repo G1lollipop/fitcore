@@ -17,6 +17,8 @@ interface DayPanelProps {
   /** Something above needs the room: low phones then leave the macros out,
    *  and the lowest ones all but the log bar. */
   compact?: boolean
+  /** On phones, all but the log bar gives way. */
+  barOnly?: boolean
   /** The log bar. */
   children: ReactNode
   className?: string
@@ -33,6 +35,7 @@ export function DayPanel({
   goals,
   onTargetsSaved,
   compact = false,
+  barOnly = false,
   children,
   className,
 }: DayPanelProps) {
@@ -90,7 +93,7 @@ export function DayPanel({
         )}
       >
         {today ? (
-          <div className={cn(compact && 'tiny-phone:hidden')}>
+          <div className={cn(compact && 'tiny-phone:hidden', barOnly && 'max-md:hidden')}>
             <div className="flex flex-col gap-2.5 short-phone:gap-1.5 md:gap-5">
               <div
                 className={cn(
