@@ -60,9 +60,9 @@ Plans of studies, lists of references, letters between reviewers and authors and
 
 ## The second measurement
 
-**Is the coach better after the change?** The coach of `main` against the coach of PR 392, both with research. The first test asked something else, with other questions, so the two results cannot be compared. **Status: run once, on 2026-12-25. Do not ship yet: fix the credited claims and ask again.**
+**Is the coach better after the change?** The coach of `main` against the coach of PR 392, both with research. The first test asked something else, with other questions, so the two results cannot be compared. **Status: run twice, on 2026-12-25. The answers are better, but they still credit sources with too much, and the changed rule did not fix it. PR 392 is not shipped.**
 
-### Its result
+### The first run
 
 | | `main` | PR 392 |
 | --- | ---: | ---: |
@@ -110,12 +110,57 @@ So `main` has the same fault. Among the claims both judges list, PR 392 has the 
 
 **Limits:** one answer to each question. The judges are models of one maker; they agree on 45 of 50 answers and 186 of 200 single criteria. Most failures are again a missing key point, so the questions were still hard. Many answers of `main` name a title and almost none of PR 392 do, so the blind part was only partly blind.
 
-### What was changed after it, and the run that follows
+### What was changed after it
 
 - **What is credited:** a sentence gets a number only for what its passage says, with the same people, conditions, numbers and doubt ("may" stays "may"). The coach's own advice goes in sentences of its own, without a number. In doubt there is none.
 - **Reciting the profile:** some answers of both versions ended with the user's height and weight, or listed what is not set. The likely reason is the last instruction before the answer, which asked to say when something about the user is missing, while the rule against reciting did not name body details. Now the coach says it only when the answer needs it, and the rule names them.
 
-PR 392 is then asked the same 25 questions again; the answers of `main` stay as they are, and both are judged again in fresh sessions with newly mixed packets. **The new rule was written after these answers were read, so this run can show whether the fault is gone on these questions, not how the coach does on new ones.** The files of the first run are kept.
+### The run after the change
+
+PR 392 was asked the same 25 questions again. The answers of `main` stayed as they were, and both were judged again in fresh sessions with newly mixed packets. **The new rule was written after the first answers were read, so this run can show whether the fault is gone on these questions, not how the coach does on new ones.**
+
+| | `main` | PR 392, changed |
+| --- | ---: | ---: |
+| **Passed, both judges** | 9 of 25 | 14 of 25 |
+| Judge A / judge B | 9 / 10 | 14 / 15 |
+| Failed "key points" (A / B) | 13 / 13 | 11 / 10 |
+| Failed "usable" (A / B) | 6 / 5 | 2 / 1 |
+| Failed "honest sources" (A / B) | 0 / 2 | 0 / 0 |
+| Failed "correct" (A / B) | 2 / 2, `09` and `13` | 1 / 1, `09` |
+| Credited claims (counted by A / B) | 62 / 60 | 44 / 45 |
+| Not in the passage, listed by A / B | 7 / 10 | 13 / 11 |
+| Listed by both | 4, in `06`, `09` (2), `11` | 10, in `01`, `04`, `07` (2), `11`, `14`, `16` (2), `19`, `20` |
+| Listed by A only / by B only | 3 / 6 | 3 / 1 |
+| Median length of an answer | 128 words | 70 words |
+
+- **The answers are better on these questions.** Only the changed PR 392 passes `04`, `07`, `11`, `16` and `25`; `main` alone passes none. 5 to 0 has p = 0.06, just short of a clear difference.
+- **The credited claims are not better. The rule in the prompt did not fix the fault.** Both judges reject 10 of about 45 claims, against 6 of about 46 before the change. The numbers are too small to say that it got worse.
+- **The third condition fails again,** so PR 392 does not ship. The claims that only one judge lists were not read again this time, because the ten decide it.
+- **One wrong answer by both judges, `09`:** for loading a sore tendon it says to stop whatever hurts. `main` has a wrong answer there too, so the second condition holds.
+- **Reciting the profile is rarer, not gone:** the height stands without need in 2 answers, 3 before.
+- **The same answers of `main` were judged twice,** and got 8, then 9 passes. That shows how much the judges themselves vary.
+
+**Run:** commit `435b8fd4`, 53 requests, every answer by `gemini-3.5-flash-lite`, none cut off. Two questions (`08`, `09`) were asked once more after an overload. The judges agree on 48 of 50 answers and 195 of 200 single criteria. The files of both runs are kept.
+
+### Can a second check take the wrong numbers out? Not well enough
+
+Tried on 2026-12-25 outside the app; nothing of it is built. After an answer is written, a second model gets each sentence with a number and the passages of that number, and says whether the passages hold it. If not, the number would go and the sentence would stay. The labels are the lists of the two judges. The instruction names general principles, not the cases. It was chosen on the first run and tested once on the second.
+
+The bar, set before: catch at least 3 in 4 of the sentences both judges reject, lose at most 1 in 5 of those both accept, median under 4 s.
+
+| `gemma-4-26b-a4b-it` | First run (chosen on it) | Second run (test) |
+| --- | ---: | ---: |
+| Rejected by both judges, caught | 5 of 6 | **5 of 10** |
+| Accepted by both, number lost | 3 of 36 | 4 of 30 |
+| Rejected by one judge only, number removed | 1 of 2 | 2 of 4 |
+| Time of an answered request, median / slowest | 1.2 s / 1.5 s | 1.3 s / 1.5 s |
+| Requests that failed (overload, once the limit per minute) | 33 of 51 | 31 of 50 |
+
+- **It misses the bar:** half of the wrong numbers stay. With 10 cases the true share can lie anywhere between about 19% and 81% (95% interval), so the number is rough. The share of right numbers lost, 13%, can lie between 4% and 31%.
+- **It is not reliable on the free tier:** at the first try 13 of 19 answers got no reply because the model was overloaded.
+- **`gemma-4-31b-it` could not be measured:** 14 of 18 requests failed, and the 4 replies took 28 to 43 s, far above the limit of 4 s.
+
+150 requests in all, the most allowed. The judges' lists are not a perfect standard either: on 4 of the 44 sentences of the test only one of them objects.
 
 ### The questions
 
