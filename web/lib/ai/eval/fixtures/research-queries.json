@@ -1,5 +1,15 @@
 {
- "_comment": "Query vectors (gemini-embedding-001, RETRIEVAL_QUERY, 768 values, int16 little-endian in base64) for 40 questions of rag/eval/golden_dataset_en.json, and the 8 passages the Python RAG service ranked first for each on 2026-12-22. \"added\" holds the vectors of the questions for the works of December 24, 2026.",
+ "_comment": "Query vectors (gemini-embedding-001, RETRIEVAL_QUERY, 768 values, int16 little-endian in base64) for 40 questions of rag/eval/golden_dataset_en.json, and the 8 passages the Python RAG service ranked first for each on 2026-12-22. \"service_without_findings\" names those of them that rag/data/passages_exclude.json leaves out of the index. \"added\" holds the vectors of the questions for the works of December 24, 2026.",
+ "service_without_findings": [
+  "01a7dda3-4617-40b3-86ff-81d3d446c32f",
+  "09b364d1-aa52-43e4-84b8-7a949b685187",
+  "493b50df-6c04-402a-86ef-863b1d4b8fe5",
+  "7501c272-7e06-4fcf-8472-220af08975ef",
+  "791161b6-1ded-41bd-9f28-512f5be005f0",
+  "7cbe9127-23db-4f8b-b494-de176854b64a",
+  "8ea7aa59-972b-4088-a596-a2d7a4e678fb",
+  "c65d572e-4d4d-492f-bf5b-bd4f5d60050d"
+ ],
  "queries": {
   "eval_001": {
    "vector": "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",

@@ -118,16 +118,19 @@ Of the first 8 passages the RAG service found, 0.953 were found here before and 
 
 Twelve passages beside them stay, because part of each can be used: the six in which a list or the letters start, or that come right before, hold a conclusion or recommendations, and six of the plan hold its introduction, figures on screening questionnaires, definitions and bands of energy availability. Statements of funding and interests stay too: they are mostly the end of a useful passage.
 
-The same stored questions, on the index before and after. The middle column counts an expected source only when it was found by a passage that is still here:
+The same stored questions, on the index before and after. The middle column is the old index again, but the 53 passages earn no credit there:
 
 | First passages | Measure (37 old questions) | Before, 4,117 passages | Before, without credit for the 53 | Now, 4,064 passages |
 |---|---|---:|---:|---:|
 | 3 | expected source found | 0.730 | 0.676 | 0.676 |
-| 3 | expected keywords found | 0.865 | – | 0.859 |
+| 3 | expected keywords found | 0.865 | 0.850 | 0.859 |
 | 5 | expected source found | 0.757 | 0.703 | 0.703 |
-| 5 | expected keywords found | 0.914 | – | 0.897 |
+| 5 | expected keywords found | 0.914 | 0.897 | 0.897 |
 | 8 | expected source found | 0.919 | 0.919 | 0.892 |
 | 8 | expected keywords found | 0.924 | 0.919 | 0.919 |
+| 8 | passages shared with the RAG service (40 questions) | 0.863 | 0.853 | 0.828, or 0.874 without the 53 on its side |
+
+The plain numbers go down. Within 3 and 5 passages that is only credit the 53 should never have had. The earlier numbers in this document include it too: within 5 passages the expected source was found for 0.811 with 229 works and 0.757 with 233, but without that credit for 0.784 and 0.703. Within 8 passages one question is a real loss, `eval_028`.
 
 The 11 questions about the works of December 24 score the same as before in every row (1.000 for the expected source). The first 8 passages are the same for 23 of the 40 old questions. The 53 took 11 of the 200 first-five places, in 7 questions.
 
@@ -135,8 +138,10 @@ The 11 questions about the works of December 24 score the same as before in ever
 |---|---|
 | `eval_012` warm-up | The blank questionnaire was first and second and counted as the expected source. The work's real passages are now 6th and 8th, before 7th and 9th. |
 | `eval_009` sets a week | A list of references was third and counted. The work's real passages are 6th to 8th, before 6th, 8th and 9th. |
-| `eval_028` tempo | Expected source rank 7 → 9, because the word search weighs words by the passages there are. A small real loss. |
+| `eval_028` tempo | **A small real loss.** Expected source rank 7 → 9, because the word search weighs words by the passages there are. |
 | `eval_011` cardio and strength | The keyword "recovery" stood only in the title of a cited paper. |
+
+The limits in CI, within 8 passages: expected source 0.91 → 0.89, expected keywords 0.92 → 0.91, and passages shared with the service 0.86 → 0.87, counted without the 53. The first is lower for the loss in `eval_028`, the second for the keyword in `eval_011`.
 
 ## Switching over and back
 
