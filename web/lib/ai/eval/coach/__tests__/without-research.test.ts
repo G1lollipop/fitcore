@@ -27,14 +27,18 @@ describe('the research cases', () => {
   })
 })
 
-describe('the drafted questions for the next measurement', () => {
-  it('are 25 new ones with the same criteria, and wait for their passages', () => {
+describe('the questions of the second measurement', () => {
+  it('are the 25 frozen ones, all new, with recorded passages and the same criteria', () => {
     const next = parseExtraCases(readFileSync(resolve(__dirname, '../research-cases-b.json')))
+    // Frozen on 2026-12-25, before any answer. The same hash is in docs/coach-research-eval.md.
+    expect(next.hash).toBe(
+      'sha256:4b4fc5dbfd1d7382a106ba4f020bb946f9adb3199d77b3ce5d14f3a295f54abf'
+    )
     expect(next.cases).toHaveLength(25)
     const asked = new Set(cases.map((c) => c.prompt))
     for (const c of next.cases) {
       expect(asked.has(c.prompt)).toBe(false)
-      expect(c.user_context.mock_retrieved_passages).toEqual([])
+      expect(c.user_context.mock_retrieved_passages).toHaveLength(5)
       expect(c.expected_behavior).toHaveLength(2)
       expect(c.llm_judge_rubric.criteria).toEqual(cases[0].llm_judge_rubric.criteria)
     }
@@ -162,6 +166,27 @@ describe('a dry run of both versions', () => {
         expect(strip(a.blind_id)).toEqual(strip(b.blind_id))
       }
     }
+  })
+
+  it('hides sources that two versions show in different ways', () => {
+    const version = (variant: string, change: Partial<CapturedCoachResponse>) => ({
+      variant,
+      run_id: `run-${variant}`,
+      responses: [{ ...withIt[0], variant, run_id: `run-${variant}`, ...change }],
+    })
+    const runs = [
+      version('all', { response_text: 'Eat enough.' }),
+      version('used', { response_text: 'Eat enough [2].', citations: [] }),
+    ]
+    const packet = (hideSources: boolean) =>
+      buildBlindPackets({ cases, runs, seed: 's', hideSources }).claudePacket.map(
+        ({ blind_id: _id, ...item }) => item
+      )
+    const [a, b] = packet(true)
+    expect(a).toEqual(b)
+    expect(a.user_context.mock_retrieved_passages).toHaveLength(5)
+    const [c, d] = packet(false)
+    expect(c).not.toEqual(d)
   })
 
   it('refuses to mix the versions, or to ask for sources that cannot come', async () => {

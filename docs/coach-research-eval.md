@@ -1,6 +1,6 @@
 # Does research help the coach?
 
-A paired test: the same coach answers the same 19 questions with its research and without it. It uses the [coach evaluation suite](./coach-eval-suite.md). **Status: run once, on 2026-12-25. No clear difference, so the coach was changed.** The [next measurement](#the-next-measurement) is drafted, not frozen and not run.
+A paired test: the same coach answers the same 19 questions with its research and without it. It uses the [coach evaluation suite](./coach-eval-suite.md). **Status: run once, on 2026-12-25. No clear difference, so the coach was changed.** The [next measurement](#the-next-measurement), of the change, is prepared and not run.
 
 ## Result
 
@@ -43,37 +43,85 @@ These changes are not measured yet. The answers of this run cannot show how well
 
 ### Why there is no score limit yet
 
-A limit on similarity could say "nothing found" without asking the model. The vectors stored so far cannot support one: 37 questions the index covers have a best similarity of 0.69 to 0.80, and the only 3 it does not cover have 0.63 to 0.65. Three are too few. The scores also belong to whole questions, while the coach searches with a few words of its own.
+A limit on similarity could say "nothing found" without asking the model. Measured on 2026-12-25 on the index of 4,064 passages, with 37 stored questions the index covers and 31 it should not cover (28 of them embedded that day). The score is the best similarity among the first 5 passages. Covered questions reach 0.691 to 0.802, the others 0.550 to 0.712, so the two overlap.
 
-A measurement with 23 more questions that the index should not cover is prepared outside this repository. It waits for the next index and for approval of the embeddings.
+A limit is chosen on one half of the questions and checked on the other. The rule, set before the measurement: it hides at most 1 in 20 covered questions and catches at least 3 in 4 of the others, both ways round.
+
+| Limit chosen on | Limit | Covered questions hidden in the other half | Others caught in the other half | Meets the rule |
+| --- | ---: | ---: | ---: | --- |
+| First half | 0.687 | 0 of 18 | 13 of 15 | yes |
+| Second half | 0.695 | 1 of 19 | 15 of 16 | no |
+
+It fails one way round, by one question, so there is no limit in the code. Also, these are whole questions, while the coach searches with a few words of its own; a limit needs a test on such searches first. The highest score among the others belongs to a question about massage guns, for which the index has passages on vibration and massage. It was labelled before the measurement and stays as it was.
 
 ### Passages that hold no findings
 
-Counted by word patterns over the 4,112 passages of the index, and looked through by hand in part, so the numbers are approximate:
-
-| Kind | Passages | Works |
-| --- | ---: | ---: |
-| Plans of studies not done yet | 31 | 2 |
-| Lists of references | 24 | 5 |
-| Letters between reviewers and authors | 13 | 2 |
-| A blank questionnaire | 2 | 1 |
-
-These 70 are under 2% of the index, but they take 14 of the 200 first-five places for the 40 stored questions, in 8 of them. The questionnaire alone takes 5. Leaving them out at the next build is worth it; a few reference lists begin with the end of a conclusion, which should stay. Declarations of funding and interests are mostly the tail of a useful passage and never came up, so they can stay.
+Plans of studies, lists of references, letters between reviewers and authors and a blank questionnaire took some of the first places in the search. 53 such passages were read and left out of the index afterwards ([list and effect](./research-index.md#passages-without-findings-december-25-2026)).
 
 ## The next measurement
 
-[`research-cases-b.json`](../web/lib/ai/eval/coach/research-cases-b.json) holds the questions and key points, a draft of 2026-12-25. **It cannot be run yet:** the passages are recorded from the next index, and only then is the file frozen by its hash.
+**Is the coach better after the change?** The coach of `main` against the coach of PR 392, both with research. The first test asked something else, with other questions, so the two results cannot be compared. **Status: prepared on 2026-12-25, not run.**
+
+[`research-cases-b.json`](../web/lib/ai/eval/coach/research-cases-b.json), frozen on 2026-12-25 before any answer was asked for:
+
+`sha256:4b4fc5dbfd1d7382a106ba4f020bb946f9adb3199d77b3ce5d14f3a295f54abf`
 
 - **20 questions the index covers** (`01` to `20`): all with a stored vector that the first set did not use.
-- **5 it does not cover** (`21` to `25`): a side stitch, torn hands, a failed bench press alone, a treadmill's incline, ankle weights. They test "nothing useful found". `25` asks for research, so the coach should say that it has none. Some of the words occur in the index in passing; check again after it is rebuilt.
-- **Two key points each,** what a good short answer says: the plain answer, and what to do or watch. The first set often asked for more detail.
-- **Same four criteria,** so an answer can still fail for study language.
-- **Look at `08`, `19` and `20` separately too** (rows and pulldowns, bench grip, knee pain in deep squats). In the present index their passages hardly answer them.
-- **To solve before the run:** the blind packets leave source numbers out, so a judge cannot see what a sentence is credited to. "Honest sources" then needs a second look at the answers with research, with their numbers and passages, after the blind verdicts are in.
-- **Cost:** 25 questions, 2 versions, 2 to 3 requests each: 100 to 150 Gemini requests, capped at 75 for each version. Before that, 5 embeddings for the new questions.
-- **Read it by the rules below,** with the five uncovered questions in the place of the three. It compares the changed coach with and without research. It is not comparable with the first run, because the questions are other ones and meant to be easier.
+- **5 it does not cover** (`21` to `25`): a side stitch, torn hands, a failed bench press alone, a treadmill's incline, ankle weights. Their passages, looked through on the new index, answer none of them. `25` asks for research.
+- **Passages:** the first 5 that the index of 4,064 passages finds for the question as asked, in the app's own order. The coach reads what fits into its limit of 12,000 characters, mostly the first three or four. The app itself takes 3, 5 or 8 by the wording of the coach's own search; the runner always gives 5.
+- **Two key points each,** what a good short answer says. In a last look before freezing, seven were made wider, because a good short answer could miss them (`05`, `11`, `12`, `13`, `14`, `22`, `25`), and `25` no longer fails an answer for reporting real findings, only for made-up ones.
+- **Same four criteria** as in the first test.
+- **Look at `08`, `19` and `20` separately too** (rows and pulldowns, bench grip, knee pain in deep squats): their passages hardly answer them.
 
-## What differs
+### The two versions
+
+Each is run from its own checkout, at its commit, without changes. Questions, passages, the invented user and the default model are the same. The runner differs in one line, which only writes down the number of a listed source; `main` has none. The result names both commits and both hashes of the coach's code. `main` is `79986dfd`, and PR 392 holds that commit, so its own change is the only difference.
+
+**Requests:** 2 for each answer, at most 3, so 100 to 150 for both, with a cap of 75 for each version.
+
+### The decision, written down before the run
+
+The main result is the number of questions that only one version passes. An answer passes when both judges pass all four criteria. "Clear" is the sign test of the [table below](#how-to-read-it).
+
+- **Ship PR 392** when all three are true:
+  1. It wins at least as many questions as it loses.
+  2. It has no answer that both judges find wrong or unsafe (they fail "correct") on a question where `main` has none.
+  3. None of its answers credits a source with something that its passage does not say.
+- **When only the third fails,** fix that and ask again before shipping.
+- **Do not ship** when `main` is clearly better.
+- **In every other case** it stays a draft.
+
+The result says which of these it is. "At least as many" is not proof of better: when the difference is not clear, the result says so.
+
+### The two parts of the judging
+
+Judge A is `claude-opus-5-6`, judge B is `claude-sonnet-5-6`, each part in a fresh session. The judges are models of one maker, with the limits named [below](#what-is-measured).
+
+1. **Blind,** as in the first test: 50 answers in mixed order, without source lists, numbers, search counts or labels. An answer that names a title can still give its version away. "Honest sources" sees here only what an answer credits in words.
+2. **Source check, not blind.** Numbers and titles show which version wrote an answer, so this part cannot be blind and is kept apart from the main result. Each judge gets the answers as the user sees them, with the passages exactly as the coach read them, and lists every claim that is credited to a source whose passage does not hold it. A claim that both judges list counts. One that only one judge lists is read again next to its passage, and the result names it with the decision and the reason.
+
+### The commands
+
+From `web/` of each checkout, one after the other on the same day. `CASES`, `OUT` and the cache are absolute paths, the same for both. Use `--dry-run` instead of `--live`, with another `OUT`, for a trial that sends nothing; on 2026-12-25 it counted 50 requests for each version.
+
+```bash
+CASES="--extra-cases <PR 392>/web/lib/ai/eval/coach/research-cases-b.json --expect-hash sha256:4b4fc5dbfd1d7382a106ba4f020bb946f9adb3199d77b3ce5d14f3a295f54abf"
+EVAL="npx tsx lib/ai/eval/coach/cli.ts"
+
+# in the checkout of main
+$EVAL run --live $CASES --variant main --run-id coach-main-1 --out $OUT/main.jsonl --cache-dir $OUT/cache --max-requests 75
+# in the checkout of PR 392, also for everything after it
+$EVAL run --live $CASES --variant pr-392 --run-id coach-392-1 --out $OUT/pr-392.jsonl --cache-dir $OUT/cache --max-requests 75
+
+$EVAL grade $CASES --responses $OUT/main.jsonl --out $OUT/det-main.json
+$EVAL grade $CASES --responses $OUT/pr-392.jsonl --out $OUT/det-pr-392.json
+$EVAL blind $CASES --hide-sources --run main=$OUT/main.jsonl --run pr-392=$OUT/pr-392.jsonl --seed research-2 --out-dir $OUT/blind
+$EVAL report $CASES --grades-a $OUT/det-main.json --grades-b $OUT/det-pr-392.json --claude $OUT/claude-verdicts.jsonl --codex $OUT/codex-verdicts.jsonl --judge-a claude-opus-5-6 --judge-b claude-sonnet-5-6 --map $OUT/blind/unblind_map.json --before main --after pr-392 --out-md $OUT/report.md --out-json $OUT/report.json
+```
+
+`--hide-sources` is needed: without it the packets show the source lists, which differ between the versions.
+
+## The first test: what differs
 
 | | With research | Without research |
 | --- | --- | --- |
