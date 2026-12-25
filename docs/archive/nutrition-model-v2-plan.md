@@ -646,29 +646,6 @@ About 10–15 hours a week:
 | Vague portions have no defensible label | Same rule as today: not scored |
 | Over-claiming again | Resume numbers come only from `docs/nutrition-model-eval.md`, each with its test set, n and CI |
 
-## What it gives the resume (measured, R5)
-
-The original placeholders assumed a direct-macro fine-tune would win; it didn't. What R5 supports:
-
-> Rebuilt FitCore's nutrition estimator after error analysis showed the production fine-tune
-> ignored quantities: a retrieve-select-compute pipeline over USDA FoodData Central (hybrid
-> BM25 + embedding retrieval, an LLM selector, macros computed in code) raised in-range calorie
-> estimates from 44.9% to 78.3% (+33 points, 95% CI [+23, +43], n = 138) on a held-out,
-> pre-registered test set.
-
-> Fine-tuned Gemma 4 E2B selectors with LoRA on Modal for about $3; showed by pre-registered test
-> that the fine-tune did not beat an untuned 4B model (p = 0.34) and traced the gap to synthetic
-> training mentions, so the candidate was not shipped.
-
-Serving numbers (latency, cold start, cost per 1k requests) come after Phase 5, if a candidate ships.
-
-Interview stories this creates:
-
-1. Why v1 failed, and how a frozen real-input test set catches that kind of failure.
-2. Direct vs grounded read-out, decided by ablation rather than taste.
-3. Reward design for GRPO, and the reward hacking you saw.
-4. Cold starts, GPU vs CPU serving and cost on a free tier.
-
 ## Later
 
 - Distill the Gemini split into the same model, so Quick Log needs no Gemini call when Modal is warm.

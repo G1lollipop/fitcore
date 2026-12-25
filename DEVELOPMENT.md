@@ -60,7 +60,7 @@ A research search is given up after 8 seconds (`RESEARCH_WAIT_MS` in the code; n
 Google calls try these models in order: `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-3.6-flash`.
 
 - **When it moves on:** the model is out of quota, unavailable or too slow. Any other error stops the call. A streamed answer never changes model once text is visible.
-- **Time:** 30 seconds for one model and 75 in all; for a plan, 60 and 120. The coach has [shorter limits](./web/lib/ai/coach-limits.ts). `gemini-3.1-flash-lite` gets only the time that leaves the next model a whole attempt, and is passed over when that is none.
+- **Time:** 30 seconds for one model and 75 in all; for a plan, 60 and 120. Two have shorter limits: Quick Log, with [8 seconds and 25 in all](./web/lib/ai/quick-log-parser.ts), and [the coach](./web/lib/ai/coach-limits.ts). `gemini-3.1-flash-lite` gets only the time that leaves the next model a whole attempt, and is passed over when that is none.
 - **Last resort:** Quick Log and new meal photos then ask `gemma-4-26b-a4b-it`, with one more try after a 503, inside the same total time. A photo it read is always checked by the user before it is saved.
 - **No fallback:** another provider set with `OPENAI_BASE_URL`, and the embeddings for the research search.
 
