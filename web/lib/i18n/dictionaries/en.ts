@@ -762,6 +762,18 @@ export const en = {
       setsShort: 'Sets',
       repsShort: 'Reps',
       dragToReorder: 'Drag to reorder',
+      fewestReps: (name: string) => `${name || 'Exercise'}, fewest reps`,
+      mostReps: (name: string) => `${name || 'Exercise'}, most reps`,
+      deleteExercise: (name: string) => `Delete ${name || 'exercise'}`,
+      /** Why an exercise cannot be saved. */
+      problem: {
+        name: 'Name this exercise, or delete it.',
+        sets: (most: number) => `Sets: a whole number from 1 to ${most}.`,
+        reps: (most: number) =>
+          `Reps: whole numbers from 1 to ${most.toLocaleString('en-US')}, the smaller one first.`,
+        weight: (most: number, unit: string) =>
+          `Weight: from 0 to ${most.toLocaleString('en-US')} ${unit}.`,
+      },
       moveUp: (name: string) => `Move ${name || 'exercise'} up`,
       moveDown: (name: string) => `Move ${name || 'exercise'} down`,
       unsavedConfirm: 'Discard your unsaved changes to this plan?',

@@ -79,6 +79,9 @@ describe.each(Object.keys(ways) as (keyof typeof ways)[])('%s', (way) => {
   it.each([
     ['too many exercises', week(many(500))],
     ['negative sets', week([{ ...squat, sets: -5 }])],
+    ['no sets at all', week([{ ...squat, sets: 0 }])],
+    ['half a set', week([{ ...squat, sets: 2.5 }])],
+    ['reps from 15 to 3', week([{ ...squat, reps_min: 15, reps_max: 3 }])],
     ['negative reps', week([{ ...squat, reps_min: -10 }])],
     ['endless reps', week([{ ...squat, reps_max: 1e9 }])],
     ['an impossible weight', week([{ ...squat, weight: 1e12 }])],
@@ -93,12 +96,12 @@ describe.each(Object.keys(ways) as (keyof typeof ways)[])('%s', (way) => {
     [
       'the most that a workout can hold',
       week(
-        many(100, { name: 'a'.repeat(200), sets: 200, reps_min: 0, reps_max: 10_000, weight: 2000 })
+        many(100, { name: 'a'.repeat(200), sets: 200, reps_min: 1, reps_max: 10_000, weight: 2000 })
       ),
     ],
     [
-      'no numbers, half a kilo and half a set',
-      week([{ name: 'Plank' }, { ...squat, sets: 2.5, weight: 62.5 }]),
+      'no numbers, and half a kilo',
+      week([{ name: 'Plank' }, { ...squat, weight: 62.5 }]),
     ],
     [
       'the week the editor starts with',

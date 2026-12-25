@@ -22,7 +22,7 @@ import { newId } from '@/lib/utils/new-id'
 import { isUnanswered, settle } from '@/lib/utils/settle'
 import { rowsToStructure, starterWeekRows } from '@/lib/plans/editor-rows'
 import { ExerciseFields, PlanSheetFooter, RestToggle } from './plan-sheet-parts'
-import { useDragReorder, usePlanRows } from './use-plan-rows'
+import { useDragReorder, usePlanRows, useRowCheck } from './use-plan-rows'
 
 interface PlanEditorProps {
   open: boolean
@@ -53,6 +53,7 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
     moveExercise,
   } = usePlanRows(starterWeekRows)
   const [saving, setSaving] = useState(false)
+  const { problems, listRef, check, reset: resetCheck } = useRowCheck(days)
   const drag = useDragReorder<string>()
   // A plan stored as it is on screen that could not be made current: saving
   // again only activates it, instead of storing another copy.
@@ -65,10 +66,12 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
   const reset = () => {
     setName('')
     setDays(starterWeekRows())
+    resetCheck()
     drag.resetDrag()
   }
 
   const handleSave = async () => {
+    if (check() !== null) return
     const { days: planDays } = rowsToStructure(days, 'default')
 
     const trainingDays = planDays.filter((d) => !d.rest_day)
@@ -148,7 +151,7 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
             />
           </div>
 
-          <ol className="mt-5 border-b border-border">
+          <ol ref={listRef} className="mt-5 border-b border-border">
             {days.map((day, dayIdx) => (
               <li key={dayIdx} className="border-t border-border py-1.5">
                 <div className="flex items-center gap-3">
@@ -173,6 +176,7 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
                       dayIdx={dayIdx}
                       exercises={day.exercises}
                       drag={drag}
+                      problems={problems}
                       onPatch={patchExercise}
                       onAdd={addExercise}
                       onRemove={removeExercise}

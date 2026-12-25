@@ -24,6 +24,7 @@ import { previewWorkoutPlan } from '@/app/actions/generatePlan'
 import { planChanges } from '@/lib/plans/plan-changes'
 import {
   isSameVersion,
+  normalizePlanStructure,
   type NoPlan,
   type PlanNotes as Notes,
   type PlanPreviewPayload,
@@ -41,7 +42,7 @@ import {
   PlanSheetFooter,
   RestToggle,
 } from './plan-sheet-parts'
-import { useDragReorder, usePlanRows } from './use-plan-rows'
+import { useDragReorder, usePlanRows, useRowCheck } from './use-plan-rows'
 
 /** Minimal shape needed to open the detail sheet for a plan. */
 export interface DetailPlan {
@@ -154,6 +155,17 @@ export function PlanDetailSheet({
       isPreview && before ? planChanges(before.days, rowsToStructure(days, 'null').days) : null,
     [isPreview, before, days]
   )
+  // The same week the server compares with: the one that would be replaced.
+  const { problems, listRef, check, reset: resetCheck } = useRowCheck(
+    days,
+    isPreview ? before?.days : normalizePlanStructure(plan?.structure).days
+  )
+  /** False, with the day open and the reason in it, when a row cannot be saved. */
+  const rowsFit = () => {
+    const wrong = check()
+    if (wrong !== null) setOpenDay(wrong)
+    return wrong === null
+  }
   const changedDays = changes?.filter(Boolean).length ?? 0
   const newName = localPreview && before && localPreview.name !== before.name ? localPreview.name : null
 
@@ -189,6 +201,7 @@ export function PlanDetailSheet({
     setOriginal(rows)
     setInstruction('')
     setOpenDay(null)
+    resetCheck()
     drag.resetDrag()
   }
   if (!localPreview && steps.length) setSteps([])
@@ -238,7 +251,7 @@ export function PlanDetailSheet({
   }
 
   const handleSave = async () => {
-    if (!plan) return
+    if (!plan || !rowsFit()) return
     setSaving(true)
     try {
       const structure = rowsToStructure(days, 'null')
@@ -265,7 +278,7 @@ export function PlanDetailSheet({
     if (!plan || !text || tooLong || busy) return
     // An adjustment builds on the plan as saved, or on the preview as it is on
     // screen, with the weights the user has filled in there.
-    if (!localPreview && !mayDropChanges()) return
+    if (localPreview ? !rowsFit() : !mayDropChanges()) return
     const current = {
       name: localPreview?.name ?? plan.name,
       days: rowsToStructure(localPreview ? days : original, 'null').days,
@@ -319,7 +332,7 @@ export function PlanDetailSheet({
   }
 
   const handleConfirm = async () => {
-    if (!localPreview) return
+    if (!localPreview || !rowsFit()) return
     const structure = rowsToStructure(days, 'null')
     const updated: PlanPreviewPayload = {
       ...localPreview,
@@ -387,7 +400,7 @@ export function PlanDetailSheet({
             </div>
           )}
 
-          <ol className="-mx-2 mt-3 space-y-1">
+          <ol ref={listRef} className="-mx-2 mt-3 space-y-1">
             {days.map((day, dayIdx) => {
               const open = openDay === dayIdx
               const isToday = dayIdx === todayIdx
@@ -481,6 +494,7 @@ export function PlanDetailSheet({
                           exercises={day.exercises}
                           showWeight
                           drag={drag}
+                          problems={problems}
                           onPatch={patchExercise}
                           onAdd={addExercise}
                           onRemove={removeExercise}
