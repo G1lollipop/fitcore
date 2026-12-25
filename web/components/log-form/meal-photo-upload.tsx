@@ -86,7 +86,7 @@ const NOT_RETRYABLE: ReadonlySet<string> = new Set([
 
 /** A meal the user has to look at before it is stored. */
 type Review = {
-  /** False while it waits in today's list until the user has time for it. */
+  /** False while it waits on Today until the user has time for it. */
   open: boolean;
   parsed: ParsedMealPhoto;
   /** The meal with what the user has changed so far. */
@@ -158,7 +158,7 @@ async function compressImage(
  *
  *   camera button (home Quick Log bar) → file picker
  *     ↓ (immediate, no dialog; text in the log bar goes along as a note)
- *   a row in today's list with the photo, up until there is an answer
+ *   a row on Today with the photo, up until there is an answer
  *   ┌─ sure of believable numbers → saved, and its meal page opens to be checked
  *   ├─ otherwise → the same page, but nothing is saved before its Save
  *   └─ failure → the row offers Retry, which reuses the photo (or, if it was read, only saves again)
@@ -241,7 +241,7 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
     [setInProgress]
   );
 
-  /** A failure stays in today's list until the user retries, removes it or picks another photo. */
+  /** A failure stays on Today until the user retries, removes it or picks another photo. */
   const showFailure = useCallback(
     (photo: Photo, title: string, reason: string | undefined, retry?: () => void) => {
       failedPhotos.current.add(photo);

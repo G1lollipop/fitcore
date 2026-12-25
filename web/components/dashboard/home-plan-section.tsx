@@ -219,6 +219,9 @@ export function HomePlanSection({
   const text = t.dashboard.todayPlan
   const openWeek = info ? () => setSheetOpen(true) : undefined
 
+  /** Today's own workout waits until the one from another day is done. */
+  const blocked = !!info && startBlocked && !info.todayDay?.isRestDay
+
   const content = () => {
     // ── A workout is going on → it comes first, whatever became of its plan ──
     if (activeSession && draft && !trainingOpen) {
@@ -229,8 +232,9 @@ export function HomePlanSection({
             session={activeSession}
             onResume={openTraining}
             onExpand={openWeek}
+            below={blocked ? 1 : 0}
           />
-          {info && startBlocked && !info.todayDay?.isRestDay && (
+          {blocked && (
             <p className="mt-2 flex shrink-0 gap-2 text-sm text-muted-foreground">
               <span className="font-display min-w-0 truncate font-bold text-foreground">
                 {info.todayDay?.name || text.trainToday}

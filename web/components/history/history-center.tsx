@@ -9,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useT } from '@/lib/i18n/provider'
 import { addDays, formatDayLabel, isDateStr, minutesOfDay } from '@/lib/utils/date'
 import { DayLine } from '@/components/dashboard/day-line'
+import type { DayEntry } from '@/components/dashboard/entry-row'
 import { TodayMetrics } from '@/components/dashboard/today-metrics'
 import { useAppDay } from '@/hooks/use-app-day'
 import { useDayLog } from '@/hooks/use-day-log'
@@ -32,6 +33,10 @@ interface HistoryCenterProps {
   onDayChanged?: (change: DayChange) => void
   /** Whether this tab is the one on screen: it stays mounted behind the others. */
   visible?: boolean
+  /** Goes up when Record is opened to see today. */
+  todayVisits?: number
+  /** A tap on an entry of today. True: Today has a page for it, and opened that. */
+  onOpenToday?: (entry: DayEntry) => boolean
   /** A sentence logged to an earlier day became these entries. */
   onEstimated?: (ids: string[]) => void
   /** Entries the AI estimated this session that nobody has checked yet. */
@@ -44,6 +49,8 @@ export function HistoryCenter({
   userId,
   onDayChanged,
   visible = true,
+  todayVisits = 0,
+  onOpenToday,
   onEstimated,
   markedIds,
   onChecked,
@@ -61,6 +68,11 @@ export function HistoryCenter({
   if (todayStr !== lastToday) {
     setLastToday(todayStr)
     if (selectedStr === lastToday) setSelectedStr(todayStr)
+  }
+  const [lastVisit, setLastVisit] = useState(todayVisits)
+  if (todayVisits !== lastVisit) {
+    setLastVisit(todayVisits)
+    setSelectedStr(todayStr)
   }
   const [trendsOpen, setTrendsOpen] = useState(false)
 
@@ -306,6 +318,7 @@ export function HistoryCenter({
               workoutLogs={workoutLogs}
               markedIds={markedIds}
               onChecked={onChecked}
+              onOpen={isToday ? onOpenToday : undefined}
               onChange={onDayChanged}
               className="mt-1 md:mt-4"
             />

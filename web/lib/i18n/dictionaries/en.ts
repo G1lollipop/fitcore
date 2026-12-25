@@ -482,6 +482,9 @@ export const en = {
       /** The same for one exercise, in a column of its own. */
       setsDone: (done: number, all: number) => `${done} of ${all}`,
       viewWeek: 'Change plan',
+      /** The exercises that a phone has no room for. */
+      moreExercises: (n: number) => `+${n} more`,
+      allExercises: (n: number) => `Show all ${n} exercises`,
       done: 'Done',
       /** "13 sets in 52 min", or whichever is known. */
       result: (sets: number | null, minutes: number) =>
@@ -526,7 +529,10 @@ export const en = {
       /** The short name of the same, beside the date. */
       meals: 'Meals',
       logged: 'Logged today',
-      earlier: (n: number) => `${n} earlier`,
+      /** On phones one line stands for the day's entries. */
+      loggedN: (n: number) => `${n} logged today`,
+      last: (name: string) => `Last: ${name}`,
+      openRecord: 'Open in Record',
       items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`,
       pending: 'Working it out…',
       left: (kcal: string) => `${kcal} left`,

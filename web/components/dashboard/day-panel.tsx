@@ -14,9 +14,11 @@ interface DayPanelProps {
   goals: UserGoals | null
   /** Refresh goals after the user edits nutrition targets. */
   onTargetsSaved?: () => void
-  /** Something above needs the room: low phones then leave the macros out,
-   *  and the lowest ones all but the log bar. */
+  /** Something above needs the room: phones then leave the macros out, and where the page
+   *  is lowest all but the log bar. */
   compact?: boolean
+  /** On phones, all but the log bar gives way. */
+  barOnly?: boolean
   /** The log bar. */
   children: ReactNode
   className?: string
@@ -33,6 +35,7 @@ export function DayPanel({
   goals,
   onTargetsSaved,
   compact = false,
+  barOnly = false,
   children,
   className,
 }: DayPanelProps) {
@@ -86,71 +89,81 @@ export function DayPanel({
       <div
         className={cn(
           'on-panel flex flex-col gap-3 rounded-t-[1.75rem] bg-panel px-4 pt-4 short-phone:gap-2 short-phone:pt-3',
+          compact && 'max-md:gap-0 max-md:pt-2 short-phone:gap-0 short-phone:pt-2',
           'md:gap-6 md:rounded-[2rem] md:p-8 wide:sticky wide:top-20'
         )}
       >
         {today ? (
-          <div className={cn(compact && 'tiny-phone:hidden')}>
-            <div className="flex flex-col gap-2.5 short-phone:gap-1.5 md:gap-5">
+          <div className={cn(compact && 'not-on-low-page', barOnly && 'max-md:hidden')}>
+            {/* The space below goes with it. */}
+            <div className={cn(compact && 'max-md:pb-1.5')}>
               <div
                 className={cn(
-                  'relative flex items-end justify-between gap-3',
-                  // The longest words, on the narrowest phones.
-                  eaten === 0 && 'max-[359px]:flex-wrap max-[359px]:gap-y-1'
+                  'flex flex-col gap-2.5 short-phone:gap-1.5 md:gap-5',
+                  compact && 'max-md:gap-1 short-phone:gap-1'
                 )}
               >
-                <p
-                  className={cn(
-                    'min-w-0 text-xl leading-tight font-semibold whitespace-nowrap max-[359px]:text-lg md:text-2xl',
-                    eaten === 0 && (goal >= 10_000 ? 'max-[389px]:text-base' : 'max-[374px]:text-base')
-                  )}
-                >
-                  <span className="day-number font-bold proportional-nums md:block">
-                    {n(amount)}
-                  </span>{' '}
-                  {unit}
-                </p>
                 <div
                   className={cn(
-                    'right-0 bottom-0 ml-auto flex shrink-0 flex-col items-end gap-1 pb-0.5 text-sm text-muted-foreground md:absolute md:pb-1',
-                    eaten === 0 &&
-                      'max-[359px]:flex-row max-[359px]:items-baseline max-[359px]:gap-3'
+                    'relative flex items-end justify-between gap-3',
+                    // The longest words, on the narrowest phones.
+                    eaten === 0 && 'max-[359px]:flex-wrap max-[359px]:gap-y-1'
                   )}
                 >
-                  {goal > 0 && (
-                    <span data-testid="calories-eaten">{t.dashboard.overview.eaten(n(eaten))}</span>
-                  )}
-                  {targets}
-                </div>
-              </div>
-
-              {goal > 0 && <DayBar entries={today.diet_logs} goal={goal} />}
-
-              <dl className={cn(
-                  'flex justify-between gap-2 tiny-phone:hidden',
-                  compact && 'low-phone:hidden'
-                )}>
-                {(
-                  [
-                    [t.nutrition.rings.protein, today.total_protein, goals?.target_protein],
-                    [t.nutrition.rings.carbs, today.total_carbs, goals?.target_carbs],
-                    [t.nutrition.rings.fat, today.total_fat, goals?.target_fat],
-                  ] as const
-                ).map(([label, value, target]) => (
-                  <div
-                    key={label}
-                    className="text-sm text-muted-foreground max-[359px]:text-[13px] md:text-base"
+                  <p
+                    className={cn(
+                      'min-w-0 text-xl leading-tight font-semibold whitespace-nowrap max-[359px]:text-lg md:text-2xl',
+                      eaten === 0 &&
+                        (goal >= 10_000 ? 'max-[389px]:text-base' : 'max-[374px]:text-base')
+                    )}
                   >
-                    <dt>{label}</dt>
-                    <dd className="whitespace-nowrap">
-                      <b className="text-[17px] text-foreground max-[359px]:text-[15px] md:text-xl">
-                        {n(value)}
-                      </b>{' '}
-                      {target ? text.ofGrams(n(target)) : 'g'}
-                    </dd>
+                    <span className="day-number font-bold proportional-nums md:block">
+                      {n(amount)}
+                    </span>{' '}
+                    {unit}
+                  </p>
+                  <div
+                    className={cn(
+                      'right-0 bottom-0 ml-auto flex shrink-0 flex-col items-end gap-1 pb-0.5 text-sm text-muted-foreground md:absolute md:pb-1',
+                      eaten === 0 &&
+                        'max-[359px]:flex-row max-[359px]:items-baseline max-[359px]:gap-3'
+                    )}
+                  >
+                    {goal > 0 && (
+                      <span data-testid="calories-eaten">
+                        {t.dashboard.overview.eaten(n(eaten))}
+                      </span>
+                    )}
+                    {targets}
                   </div>
-                ))}
-              </dl>
+                </div>
+
+                {goal > 0 && <DayBar entries={today.diet_logs} goal={goal} />}
+              </div>
+              <div className={cn('not-on-low-page', compact && 'max-md:hidden')}>
+                <dl className="flex justify-between gap-2 pt-2.5 short-phone:pt-1.5 md:pt-5">
+                  {(
+                    [
+                      [t.nutrition.rings.protein, today.total_protein, goals?.target_protein],
+                      [t.nutrition.rings.carbs, today.total_carbs, goals?.target_carbs],
+                      [t.nutrition.rings.fat, today.total_fat, goals?.target_fat],
+                    ] as const
+                  ).map(([label, value, target]) => (
+                    <div
+                      key={label}
+                      className="text-sm text-muted-foreground max-[359px]:text-[13px] md:text-base"
+                    >
+                      <dt>{label}</dt>
+                      <dd className="whitespace-nowrap">
+                        <b className="text-[17px] text-foreground max-[359px]:text-[15px] md:text-xl">
+                          {n(value)}
+                        </b>{' '}
+                        {target ? text.ofGrams(n(target)) : 'g'}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             </div>
           </div>
         ) : (

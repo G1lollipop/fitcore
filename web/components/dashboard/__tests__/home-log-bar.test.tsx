@@ -145,14 +145,6 @@ describe('the answer to an entry', () => {
     await screen.findByRole('region', { name: en.dashboard.result.title })
     expect(screen.getByRole('heading', { level: 1 }).parentElement).not.toHaveClass('short-phone:hidden')
   })
-
-  it('is said once on phones when the list shows the entry', async () => {
-    mocks.quickLog.mockReturnValue(new Promise(() => {}))
-    const { send } = open()
-    await send('2 eggs')
-    expect(await screen.findByText('2 eggs')).toBeVisible()
-    expect(sending()).toBeUndefined()
-  })
 })
 
 describe('adding by hand after a failure', () => {

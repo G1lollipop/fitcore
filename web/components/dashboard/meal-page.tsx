@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dialog'
 import { useDeleteEntry } from '@/hooks/use-delete-entry'
 import { useMealParts } from '@/hooks/use-meal-parts'
+import { pressEscape } from '@/hooks/use-record-visit'
 import { useToast } from '@/hooks/use-toast'
 import { useTakeBack } from '@/hooks/use-undo-log'
 import { useT } from '@/lib/i18n/provider'
@@ -47,6 +48,8 @@ interface MealFrameProps {
   onClose: () => void
   /** Something open inside the page, which Escape closes first. */
   onEscape?: () => void
+  /** The browser's Back does not close it (`useBackAsks`). */
+  asksBack?: boolean
   /** At the end of the top line. */
   action?: ReactNode
   /** Always in sight, whatever is scrolled. */
@@ -58,7 +61,7 @@ interface MealFrameProps {
  * The whole screen on phones, a box in the middle on wide ones. The middle is the only
  * thing that scrolls; Close stays at the top and the main button under the thumb.
  */
-function MealFrame({ id, open, onClose, onEscape, action, footer, children }: MealFrameProps) {
+function MealFrame({ id, open, onClose, onEscape, asksBack, action, footer, children }: MealFrameProps) {
   const text = useT().dashboard.mealPage
   const shown = useMealTurn(id, open)
   useEffect(() => (shown ? holdTaps : undefined), [shown])
@@ -69,6 +72,7 @@ function MealFrame({ id, open, onClose, onEscape, action, footer, children }: Me
         <DialogBox
           aria-describedby={undefined}
           data-meal-page
+          data-asks-back={asksBack || undefined}
           // A tap that was meant for the page before must not close it.
           onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => {
@@ -299,7 +303,12 @@ function useBackAsks(active: boolean, ask: () => void) {
     }
     const onBack = () => {
       stay()
-      latest.current()
+      // The editor over the page closes first. What was opened last is last in the document.
+      const top = [...document.querySelectorAll('[role=dialog], [role=alertdialog]')]
+        .filter((box) => box.getAttribute('data-state') === 'open')
+        .at(-1)
+      if (top && !top.hasAttribute('data-meal-page')) pressEscape()
+      else latest.current()
     }
     stay()
     window.addEventListener('popstate', onBack)
@@ -343,7 +352,7 @@ function MovedLine({
 
 /** Closes a page whose entries were deleted or moved elsewhere, so that Undo there does not reopen it. */
 function useCloseWhenGone(open: boolean, gone: boolean, close: () => void) {
-  // The entry reaches today's list a moment after the page opens.
+  // The entry reaches the page behind a moment after the page opens.
   const [seen, setSeen] = useState(!gone)
   if (!gone && !seen) setSeen(true)
   useEffect(() => {
@@ -448,7 +457,8 @@ export function PhotoMealPage({
   // Not while it is being saved, like Close: a meal thrown away then would still be stored.
   // Nor for a meal that still waits for its turn behind another one.
   const { turns } = useMealPhoto()
-  useBackAsks(!!draft && open && turns[0] === log?.id, () => !draft?.saving && setAsking(true))
+  const asksBack = !!draft && open && turns[0] === log?.id
+  useBackAsks(asksBack, () => !draft?.saving && setAsking(true))
   if (!log) return null
 
   const { parts, whole, portions } = meal
@@ -524,6 +534,7 @@ export function PhotoMealPage({
       id={log.id}
       open={open}
       onClose={close}
+      asksBack={asksBack}
       onEscape={telling === null ? undefined : () => !storing && setTelling(null)}
       action={
         stored?.earlier ? (
@@ -793,7 +804,7 @@ interface TypedMealPageProps extends StoredProps {
   sentence: string
   /** The entries it became, in order. */
   ids: readonly string[]
-  /** Those that are in today's list now. */
+  /** Those that are logged today now. */
   entries: DayEntry[]
   markedIds: ReadonlySet<string>
   onClose: () => void
@@ -818,7 +829,7 @@ export function TypedMealPage({
   const text = t.dashboard.mealPage
   const { undoing, takeBack } = useTakeBack(entries, stored.onChanged)
   const { leaveOut, putBack } = useDeleteEntry(userId)
-  /** Entries left out here, as they were then. One is out only while it is not in today's list. */
+  /** Entries left out here, as they were then. One is out only while it is not logged. */
   const [out, setOut] = useState<ReadonlyMap<string, DayEntry>>(new Map())
   const row = useOpenRow<string>()
   useCloseWhenGone(open, entries.length === 0, onClose)

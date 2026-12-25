@@ -185,7 +185,7 @@ describe('training on Today', () => {
     const exercises = Array.from({ length: n }, (_, i) => ({ ...push.exercises[0]!, name: `Exercise ${i + 1}` }))
     const block = show({ ...push, exercises })
     expect(block.getByText(new RegExp(`^${n} exercise`))).toBeInTheDocument()
-    expect(block.getAllByRole('listitem')).toHaveLength(n)
+    for (const { name } of exercises) expect(block.getByText(name)).toBeInTheDocument()
   })
 
   it('has today with sets, reps and weights in the week, one tap away', async () => {

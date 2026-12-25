@@ -46,8 +46,6 @@ interface HomeLogBarProps {
   showExamples?: boolean
   /** Nothing was ever logged: one example that fills the bar, instead of the list. */
   firstLog?: boolean
-  /** On phones the page shows an entry that is still being read, so the bar need not say it. */
-  pendingInList?: boolean
   className?: string
 }
 
@@ -80,7 +78,6 @@ export function HomeLogBar({
   onSaved,
   showExamples = true,
   firstLog = false,
-  pendingInList = false,
   className,
 }: HomeLogBarProps) {
   const t = useT()
@@ -344,7 +341,7 @@ export function HomeLogBar({
   )
 
   const busy = pendingCount > 0
-  const sendingInBar = busy && !pendingInList && !text && !speech.listening
+  const sendingInBar = busy && !text && !speech.listening
   // Shares its line with what else is said there, so it takes no room from those.
   const showCameraHint = !text.trim() && !feedback && !busy
   const example = t.dashboard.firstStep.example(nowMinutes)
@@ -399,7 +396,7 @@ export function HomeLogBar({
       ) : busy ? (
         <p
           role="status"
-          // Phones show it in the list, or in the bar itself.
+          // Phones show it in the bar itself.
           className="flex items-center gap-1.5 px-1 text-[13px] font-medium text-muted-foreground max-md:sr-only"
         >
           <Loader2 size={13} className="animate-spin" />
@@ -539,7 +536,7 @@ export function HomeLogBar({
       {showCameraHint && (
         <p
           id={cameraHintId}
-          // On phones only while the day is empty: after that the list needs the line.
+          // On phones only while the day is empty: after that the page needs the line.
           className={cn(
             'px-1 text-[13px] text-muted-foreground',
             !showExamples && 'max-md:sr-only'

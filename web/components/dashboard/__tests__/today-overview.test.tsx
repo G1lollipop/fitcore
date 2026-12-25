@@ -1,6 +1,6 @@
 /// <reference types="@testing-library/jest-dom" />
 import { describe, it, expect, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { getNutritionByDate } from '@/app/actions/history'
 
@@ -89,40 +89,6 @@ describe('TodayOverview', () => {
       renderWithQuery(<TodayOverview {...baseProps} dietLogs={[dinner, breakfast]} workoutLogs={[run]} />)
       expect(names()).toEqual(['Oats', 'Easy run', 'Salmon'])
     })
-
-    it('opens with the newest entry in sight', () => {
-      // jsdom has no layout: say that the rows need more room than there is.
-      const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(640)
-      try {
-        renderWithQuery(<TodayOverview {...baseProps} dietLogs={[breakfast, dinner]} />)
-        expect(screen.getByRole('button', { name: /^Edit Salmon/ }).parentElement!.scrollTop).toBe(640)
-      } finally {
-        height.mockRestore()
-      }
-    })
-  })
-
-  it('says how many entries are above the ones in sight, and goes there', async () => {
-    // Four rows of 50 in a list of 100, which jsdom cannot lay out by itself.
-    const list = (el: HTMLElement) => !!el.querySelector(':scope > button')
-    const layout = {
-      scrollHeight: (el: HTMLElement) => (list(el) ? 200 : 0),
-      clientHeight: (el: HTMLElement) => (list(el) ? 100 : 0),
-      offsetTop: (el: HTMLElement) => (el.parentElement && list(el.parentElement) ? [...el.parentElement.children].indexOf(el) * 50 : 0),
-    }
-    const spies = Object.entries(layout).map(([name, value]) =>
-      vi.spyOn(HTMLElement.prototype, name as 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) { return value(this) })
-    )
-    const scrollTo = vi.fn()
-    HTMLElement.prototype.scrollTo = scrollTo
-    try {
-      const logs = [1, 2, 3, 4].map((n) => ({ ...baseProps.dietLogs[0]!, id: `${n}`, food_name: `Food ${n}`, logged_at: `2026-07-08T1${n}:00:00.000Z` }))
-      renderWithQuery(<TodayOverview {...baseProps} dietLogs={logs} />)
-      fireEvent.click(screen.getByRole('button', { name: '2 earlier' }))
-      expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }))
-    } finally {
-      spies.forEach((spy) => spy.mockRestore())
-    }
   })
 
   it("starts the day's meals from the page's rows instead of reading them again", () => {
