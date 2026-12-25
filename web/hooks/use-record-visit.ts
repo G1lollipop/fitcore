@@ -27,6 +27,13 @@ function fill() {
 const OPEN =
   ':is([role=dialog], [role=alertdialog], [role=menu])[data-state=open], [data-coach-open]'
 
+/** As Escape does: closes only what is on top. */
+export function pressEscape() {
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+  )
+}
+
 /**
  * Record opened from Today's line, and the way back: the browser's Back closes what is on top
  * of Record, and then shows Today again instead of leaving the app.
@@ -75,10 +82,7 @@ export function useRecordVisit(setActiveNav: (id: string) => void) {
       // A meal that is not saved asks for itself.
       if (document.querySelector('[data-asks-back]')) return
       if (document.querySelector(OPEN)) {
-        // As Escape does: only what is on top.
-        document.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
-        )
+        pressEscape()
         if (!step()) fill()
         return
       }

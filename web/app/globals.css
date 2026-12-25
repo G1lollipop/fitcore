@@ -364,10 +364,16 @@
     --low-page: calc(33.5rem - var(--page-h));
   }
 
-  /* Out of sight on such a page, all at once. */
+  /* Left out on such a page. No query can ask for `--low-page`, so the box has no width then,
+     and that takes away what is in it. Its own space (padding) belongs on the child. */
   .not-on-low-page {
-    max-height: clamp(0px, var(--low-page) * -999, 12rem);
-    overflow-y: clip;
+    container: low-page / inline-size;
+    width: clamp(0px, var(--low-page) * -9999, 100%);
+  }
+  @container low-page (width < 1px) {
+    .not-on-low-page > * {
+      display: none;
+    }
   }
 
   /* The exercises: as many rows as leave room for the result of one food with its buttons,

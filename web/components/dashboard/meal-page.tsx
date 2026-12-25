@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dialog'
 import { useDeleteEntry } from '@/hooks/use-delete-entry'
 import { useMealParts } from '@/hooks/use-meal-parts'
+import { pressEscape } from '@/hooks/use-record-visit'
 import { useToast } from '@/hooks/use-toast'
 import { useTakeBack } from '@/hooks/use-undo-log'
 import { useT } from '@/lib/i18n/provider'
@@ -302,7 +303,12 @@ function useBackAsks(active: boolean, ask: () => void) {
     }
     const onBack = () => {
       stay()
-      latest.current()
+      // The editor over the page closes first. What was opened last is last in the document.
+      const top = [...document.querySelectorAll('[role=dialog], [role=alertdialog]')]
+        .filter((box) => box.getAttribute('data-state') === 'open')
+        .at(-1)
+      if (top && !top.hasAttribute('data-meal-page')) pressEscape()
+      else latest.current()
     }
     stay()
     window.addEventListener('popstate', onBack)
