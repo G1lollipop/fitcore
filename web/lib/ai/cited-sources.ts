@@ -2,11 +2,11 @@ import type { Citation } from "@/lib/ai/types"
 
 /**
  * The model marks a sentence with the number of the work it rests on: "[1]" or "[1, 3]".
- * Also "[2-4]", but not "[8-12]", which is more likely reps. That only tells the app
- * which works an answer used. The user never sees one, because a sentence can say more
- * than its work (docs/coach-research-eval.md).
+ * A range is none: "Rest [2-4] minutes" is advice. A marker only tells the app which
+ * works an answer used. The user never sees one, because a sentence can say more than
+ * its work (docs/coach-research-eval.md).
  */
-const NUMBERS = String.raw`\[(?:\d{1,2}(?:\s*[,;]\s*\d{1,2})*|\d\s*[-–]\s*\d)\]`
+const NUMBERS = String.raw`\[\d{1,2}(?:\s*[,;]\s*\d{1,2})*\]`
 /** Also "([1])", "**[1]**" and "[1](link)", as a whole, so that nothing is left of it. */
 const ONE = String.raw`(?:\(${NUMBERS}\)|\*\*${NUMBERS}\*\*|(?<!!)${NUMBERS}(?:\([^\s()]*\))?)`
 const MARKERS = new RegExp(String.raw`([^\S\n]*)${ONE}(?:[^\S\n]*[,;]?[^\S\n]*${ONE})*([^\S\n]*)`, "g")
@@ -15,12 +15,8 @@ const CLOSES = /^(?:[.,;:!?)\]。，；：！？）]|$|\n)/
 
 /** The numbers of the works `text` marks, each once. */
 export function markedWorks(text: string): number[] {
-  const numbers = (text.match(new RegExp(NUMBERS, "g")) ?? []).flatMap((marker) => {
-    const [first, last] = (marker.match(/\d+/g) ?? []).map(Number)
-    if (!/[-–]/.test(marker)) return (marker.match(/\d+/g) ?? []).map(Number)
-    return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i)
-  })
-  return [...new Set(numbers)]
+  const markers = text.match(new RegExp(`(?<!!)${NUMBERS}`, "g")) ?? []
+  return [...new Set(markers.flatMap((marker) => (marker.match(/\d+/g) ?? []).map(Number)))]
 }
 
 /** `text` as the user reads it: without a marker, and without a double space where one stood. */
@@ -37,7 +33,7 @@ export const leadingMarkers = (text: string) =>
   new RegExp(String.raw`^(?:\s*${ONE})+[^\S\n]*`).exec(text)?.[0] ?? ""
 
 /** A text that broke off inside a marker, "[1" or "[1, ". */
-export const withoutOpenMarker = (text: string) => text.replace(/\s*[(*]*\[(?:\d[\d\s,;–-]*)?$/, "")
+export const withoutOpenMarker = (text: string) => text.replace(/\s*[(*]*\[(?:\d[\d\s,;]*)?$/, "")
 
 /** Case, punctuation and kinds of quotation marks do not matter. Padded, to find whole words only. */
 const phrase = (text: string) =>

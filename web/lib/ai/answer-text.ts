@@ -141,7 +141,9 @@ export function createAnswerText({
       const rest = withoutOpenMarker(list + held)
       if (endsInWorks()) {
         leftOut += rest
-        markedWorks(rest).forEach((n) => marked.add(n))
+        // As in `release`: a marker in front belongs to the sentence before the list.
+        const own = lastReplaced ? rest.slice(leadingMarkers(rest).length) : rest
+        markedWorks(own).forEach((n) => marked.add(n))
       } else if (hasVisibleText(rest)) release(splitSentences(rest))
       list = held = ""
     },
