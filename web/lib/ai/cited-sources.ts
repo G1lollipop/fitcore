@@ -57,3 +57,31 @@ export function usedWorks(answer: string, marked: ReadonlySet<number>, offered: 
     return marked.has(i + 1) || (whole.trim().split(" ").length >= MIN_TITLE_WORDS && text.includes(whole))
   })
 }
+
+const WORKS_HEADING =
+  /^\s*(?:#{1,6}[^\S\n]+)?[*_]*(works? used|sources?|references?|related research)[*_]*[^\S\n]*(?::[*_]*|(?=\n|$))/i
+const LIST_ITEM = /^\s*(?:[-*+•]|\d{1,2}[.)])\s/
+
+/** Whether a list of works may begin here: "Works used:", "**Sources**" or "## References". */
+export const beginsWorksList = (text: string) => WORKS_HEADING.test(text)
+
+/**
+ * Whether `text` is only such a heading and works. The app shows its own list, so this
+ * one is left out. "Sources:" can also head foods, so there each line has to name a work.
+ */
+export function isWorksList(text: string, offered: Citation[]): boolean {
+  const heading = WORKS_HEADING.exec(text)
+  if (!heading) return false
+  const names = (line: string) => {
+    const words = phrase(withoutMarkers(line).replace(LIST_ITEM, ""))
+    if (!words.trim() || leadingMarkers(line.replace(LIST_ITEM, ""))) return true
+    return offered.some(({ title }) => {
+      const whole = phrase(title)
+      // Models also shorten a title.
+      return words.includes(whole) || (words.trim().split(" ").length >= 3 && whole.includes(words))
+    })
+  }
+  const clear = !/^source/i.test(heading[1])
+  const [first, ...lines] = text.slice(heading[0].length).split("\n")
+  return names(first) && lines.every((line) => names(line) || (clear && LIST_ITEM.test(line)))
+}

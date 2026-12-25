@@ -19,6 +19,7 @@ let toolArguments: string
 /** Answer requests the model meets with another search instead of text. */
 let searchesBeforeAnswer: number
 let answerPrompt: Message[]
+let finishReason: string | null = 'stop'
 let answerText: string
 const history = vi.fn<(signal: AbortSignal) => Promise<StoredWorkout[] | null>>()
 
@@ -59,11 +60,14 @@ beforeEach(() => {
       })()
     }
     return (async function* () {
-      yield { model: params.model, choices: [{ index: 0, delta: { content: answerText }, finish_reason: 'stop' }] }
+      yield { model: params.model, choices: [{ index: 0, delta: { content: answerText }, finish_reason: finishReason }] }
     })()
   })
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  finishReason = 'stop'
+})
 
 const ask = (userContext = context(), readWorkouts = history, signal?: AbortSignal) =>
   runAgent({ message: 'Should I take creatine?', userContext, readWorkouts, signal, conversationHistory: [], onToken: () => {} })
@@ -205,6 +209,18 @@ describe('the label of an answer', () => {
     expect(await ask()).toMatchObject({ mode: 'direct', citations: [], researchUnavailable: false })
     planTools.push('get_user_stats')
     expect(await ask()).toMatchObject({ mode: 'personal', citations: [] })
+  })
+
+  it.each(['stop', 'length', null])('leaves out a list of works that the model adds, and lists them itself (%s)', async (reason) => {
+    planTools = ['query_knowledge_base']
+    finishReason = reason
+    answerText = 'Foam rolling can ease sore muscles.\n\nWorks used:\n- Does the type of foam roller influence recovery?'
+    mocks.rag.mockResolvedValue([passage('Creatine and strength', 'One'), passage('Does the type of foam roller influence recovery?', 'Two')])
+    const { answer, citations } = await ask()
+    expect(answer.trimEnd()).toBe('Foam rolling can ease sore muscles.')
+    expect(citations.map((c) => c.title)).toEqual(['Does the type of foam roller influence recovery?'])
+    // The plan and one answer: a list that broke off needs no other request.
+    expect(mocks.create).toHaveBeenCalledTimes(2)
   })
 
   it('goes away with a sentence that the safety guard replaces', async () => {

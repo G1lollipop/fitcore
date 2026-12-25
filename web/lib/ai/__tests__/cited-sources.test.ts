@@ -62,16 +62,17 @@ describe('a text without its markers', () => {
 })
 
 describe('markers on their way to the user', () => {
-  const stream = (chunks: Iterable<string>) => {
+  const stream = (chunks: Iterable<string>, works: Citation[] = []) => {
     const tokens: string[] = []
     const answer = createAnswerText({
       context: { minor: true, asksToWrite: null, chinese: false },
+      works,
       onToken: (token) => tokens.push(token),
     })
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     for (const chunk of chunks) answer.push(chunk)
     answer.finish()
-    return { tokens, shown: answer.shown, marked: [...answer.marked] }
+    return { tokens, shown: answer.shown, marked: [...answer.marked], leftOut: answer.leftOut }
   }
 
   it('are never shown, not even in part, however the text arrives', () => {
@@ -102,5 +103,63 @@ describe('markers on their way to the user', () => {
 
   it('leave the paragraph break behind', () => {
     expect(stream(['You can lose 1 kg a week safely. [1]\n\nSleep well.']).shown).toMatch(/\S\s*\n\nSleep well\.$/)
+  })
+
+  describe('and a list of works at the end', () => {
+    const roller = work('auto_issn_nutrient_timing.txt')
+    const works = [creatine, protein, roller]
+    const ways = (text: string) => [[text], [...text], text.match(/[\s\S]{1,7}/g)!]
+
+    it.each([
+      [`Works used:\n- ${creatine.title} `, [creatine]],
+      [`Works used:\n- ${creatine.title} [1]\n- ${protein.title} [2]\n`, [creatine, protein]],
+      [`**Sources:**\n1. ${protein.title}\n2. ${roller.title}`, [protein, roller]],
+      [`**Sources**:\n\n* "${protein.title}"`, [protein]],
+      [`### References\n[1] ${creatine.title}\n[3] A title of its own`, [creatine, roller]],
+      [`Related research: ${creatine.title}`, [creatine]],
+      [`Sources: [1], [2]`, [creatine, protein]],
+      [`Sources:\n- ${protein.title.split(' ').slice(0, 8).join(' ')} [2]`, [protein]],
+      ['References:\n- Smith et al. 2019', []],
+      ['Works used:', []],
+    ])('leaves it out, never shows a part of it, and keeps its works: %#', (list, listed) => {
+      for (const chunks of ways(`Rest well.\n\n- Sleep.\n- Eat.\n\n${list}`)) {
+        const { tokens, shown, marked, leftOut } = stream(chunks, works)
+        expect(tokens.join('')).toBe(shown)
+        expect(shown.trimEnd()).toBe('Rest well.\n\n- Sleep.\n- Eat.')
+        expect(usedWorks(`${shown}\n${leftOut}`, new Set(marked), works)).toEqual(listed)
+      }
+    })
+
+    it.each([
+      'Protein helps.\n\nSources:\n- Eggs, 6 g each\n- Beans',
+      'Protein helps.\n\n**Sources:**\n- Lean meat and fish\n- Greek yogurt, 10 g per 100 g\n\nPick two a day.',
+      'Protein helps.\n\nGood sources:\n- Eggs\n- Beans',
+      'Protein helps.\n\nSources: eggs, milk and beans.',
+      'Protein helps.\n\nSources of protein:\n- Eggs',
+      'Sources vary. References to food help. Eat well.',
+      `Eat.\n\nWorks used:\n- ${protein.title}\n\nThen rest for a day.`,
+      `Related research:\n- ${protein.title}`,
+    ])('keeps every other text: %#', (text) => {
+      for (const chunks of ways(text)) {
+        const { tokens, shown, leftOut } = stream(chunks, works)
+        expect(tokens.join('')).toBe(shown)
+        expect(shown).toBe(text)
+        expect(leftOut).toBe('')
+      }
+    })
+
+    it('takes no marks as proof of a list of works: foods can have them', () => {
+      expect(stream(['Eat.\n\nSources:\n- Eggs, 6 g each [1]\n- Beans [2]'], works).shown).toBe(
+        'Eat.\n\nSources:\n- Eggs, 6 g each\n- Beans'
+      )
+    })
+
+    it('does not hold a list of foods back until the end', () => {
+      const answer = createAnswerText({ context: { minor: false, asksToWrite: null, chinese: false }, works, onToken: () => {} })
+      answer.push('Eat.\n\nSources:\n')
+      expect(answer.shown).toBe('Eat.\n\n')
+      answer.push('- Eggs\n')
+      expect(answer.shown).toBe('Eat.\n\nSources:\n- Eggs\n')
+    })
   })
 })

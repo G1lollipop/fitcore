@@ -173,16 +173,18 @@ Decided on 2026-12-25, after the second model missed its bar. A number beside a 
 
 **This avoids wrong credits; it does not cure them.** The model still marks sentences that say more than the passage, or turn "may" into a fact. The user is no longer told that a source holds them, but the sentence itself can still be too strong.
 
+**The wording that ships was not judged.** The 14 of 25 above was measured on an earlier wording of the prompt, with numbers in the answers. The shipped wording had only the ten questions below, which were read and not judged, so there is no pass rate for it.
+
 **A small run to read, not to count.** Ten questions with the final prompt: every third of the 25 from `01` on, and two that ask for studies ("Which studies looked at creatine and strength?", "Is there research on sleep and muscle recovery?"). Those two used the passages recorded for the first test's questions on creatine and sleep. The author of the change read the answers next to the passages; nobody else judged them.
 
 - **Held:** no answer shows a number, and none of the eight others names a work in a sentence. The works listed are among the passages the model got. Both study questions name works by their exact title.
-- **"Studies suggest" is still there** in one answer (`16`), against the rule. That answer also no longer says that the results are mixed, which it did in the second run.
-- **One answer (`10`) ends with a list of its own,** "Works used:" and a title, above the app's list.
-- **The answer on creatine is firmer than its source:** it says "enhances" where the passage says "can enhance".
+- **Known fault, accepted: "Studies suggest" is still there** in one answer (`16`), against the rule. That answer also no longer says that the results are mixed, which it did in the second run.
+- **One answer (`10`) ended with a list of its own,** "Works used:" and a title, above the app's list. This is fixed in code since: such a list at the end is left out, and the works it names stand in the app's list. Tests check it; the model was not asked again.
+- **Known fault, accepted: the answer on creatine is firmer than its source.** It says "enhances" where the passage says "can enhance".
 - **Height and weight are still recited** in `22`, as before.
 - **A nonsense word** ("noridding") stands in `07`. An earlier try had another one ("scad-free") in the same place. The app only takes text out of a sentence, so it comes from the model.
 
-**Run:** commit `fad4b308`, 24 requests, every answer by `gemini-3.5-flash-lite`, none cut off. `04` and `19` were asked once more after an overload. Before it, 22 to 24 requests went into a first try, whose study answers named no work. The prompt was changed after that and before the final run, not after it.
+**Run:** commit `fad4b308`, 24 requests, every answer by `gemini-3.5-flash-lite`, none cut off. `04` and `19` were asked once more after an overload. Before it, 22 to 24 requests went into a first try, whose study answers named no work. The prompt was changed after that and before the final run, not after it. Only the code that leaves out a closing list of works came later.
 
 ### The questions
 

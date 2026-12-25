@@ -180,7 +180,9 @@ export async function runAgent(params: {
     ...(language ? [languageNote(language === "toChinese")] : []),
     ...(guard.minor ? [MINOR_NOTE] : []),
   ]
-  const answer = createAnswerText({ context: guard, onText: onFirstText, onToken })
+  /** The works given to the model, in the order of their numbers. */
+  const citations: Citation[] = []
+  const answer = createAnswerText({ context: guard, works: citations, onText: onFirstText, onToken })
   const planStart = Date.now()
 
   if (emergency) {
@@ -208,7 +210,6 @@ export async function runAgent(params: {
   const planMs = Date.now() - planStart
 
   const toolsUsed: string[] = []
-  const citations: Citation[] = []
   let toolsMs = 0
   let researchChars = 0
   /** A search failed in this turn: do not make the user wait for another. */
@@ -403,7 +404,7 @@ export async function runAgent(params: {
       if (hasVisibleText(text)) {
         // Only the finish reason tells. Google sometimes closes a stream without
         // one, mostly in the middle of a sentence.
-        const cut = finishReason ? !["stop", "tool_calls"].includes(finishReason) : !endsWhole(text)
+        const cut = answer.endsInWorks ? false : finishReason ? !["stop", "tool_calls"].includes(finishReason) : !endsWhole(text)
         if (!cut && (usable.length === 0 || !roundLeft)) {
           answer.finish()
           return void (finished = true)
@@ -473,7 +474,7 @@ export async function runAgent(params: {
   const generationMs = Date.now() - genStart
 
   // The label says what the answer rests on, not which tools were tried.
-  listed = usedWorks(fullAnswer, answer.marked, citations)
+  listed = usedWorks(`${fullAnswer}\n${answer.leftOut}`, answer.marked, citations)
   const hasKnowledge = listed.length > 0
   const hasPersonal = usedHistory || (usedStats && hasReadableLog(userContext))
   const mode: AgentMode =
