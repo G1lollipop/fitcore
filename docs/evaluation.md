@@ -10,12 +10,12 @@ What was measured in FitCore, how, and what each result does not show. Every num
 | Does Quick Log understand meals, workouts and lines that log nothing? | On November 28, 2026: 0 false saves in 7 lines that log nothing, 0 missed entries in 6 real logs, 0 errors in 3 mixed lines ([report](./quick-log-eval.md#acceptance-pass-on-gemini-flash-lite-live-november-28-12211236-cst)) | 16 inputs written by hand, one run each, one fixed model without fallback |
 | Does the coach's search find the right paper? | An expected source is in the first 5 passages for 81% of the questions ([report](./research-index.md#compared-with-the-rag-service-december-22-2026)) | 37 questions. A program compared file names; nobody read the passages. |
 | Did more personal data make the coach better? | 45, then 56 of 78 answers passed a strict rule, p = 0.052 ([report](./coach-eval-results.md)) | The net gain is all in the 23 questions that need the data. The other 55 show no clear difference (42, then 39). One answer each, English only, no human grading. The coach has changed since. |
+| Does the coach choose the right tools? | In 37 of 42 cases, and in 0 of 5 that need both research and the user's data. The gate failed ([below](#coach-tool-choice-december-25-2026)) | One answer each, one model, only the first step of a turn |
 | Does fine-tuning a reranker help the search? | No gain shown: the fine-tuned one scored below an off-the-shelf one ([report](../rag/eval/README.md#recorded-result-june-29-2026)) | 67 questions. The two probably differ in base model too. The app uses no reranker. |
 | How much does prefix caching speed up the v2 food picker? | 8.73 times the throughput at batch size 32 ([below](#nutrition-v2-inference-benchmark-r8-research-only)) | The same prompts repeated, one GPU container for each condition. Not latency, not production. |
 
 **Ready, but without a result:**
 
-- **Does the coach choose the right tools?** 42 cases, one request each, only the first step of a turn. The runner is ready since December 24, 2026; no live run has been made with it.
 - **Does research help the coach?** [19 questions with and without it](./coach-research-eval.md). Not run.
 
 ## Evidence types & boundaries
@@ -37,7 +37,34 @@ What was measured in FitCore, how, and what each result does not show. Every num
 | [Nutrition CI](../.github/workflows/nutrition-ci.yml) | Lint and unit tests | None |
 | [RAG Eval](../.github/workflows/rag-eval.yml) | Live evaluation of the Python service and of the coach's tool choice | **Switched off** in GitHub since September 23, 2026 |
 
-RAG Eval stays off. Its issues [#263](https://github.com/G1lollipop/fitcore/issues/263) (search) and [#264](https://github.com/G1lollipop/fitcore/issues/264) (answers) were closed as not planned on December 24, 2026, because the app no longer uses that service. They were not fixed. [#262](https://github.com/G1lollipop/fitcore/issues/262) (tool choice) is open until a live run is made. The limits in that workflow and in `rag/eval/*_baseline.json` are gates, not results.
+RAG Eval stays off. Its issues [#263](https://github.com/G1lollipop/fitcore/issues/263) (search) and [#264](https://github.com/G1lollipop/fitcore/issues/264) (answers) were closed as not planned on December 24, 2026, because the app no longer uses that service. They were not fixed. [#262](https://github.com/G1lollipop/fitcore/issues/262) (tool choice) stays open: the [live run](#coach-tool-choice-december-25-2026) did not pass its gate. The limits in that workflow and in `rag/eval/*_baseline.json` are gates, not results.
+
+## Coach tool choice (December 25, 2026)
+
+In the first step of a turn the coach decides what to look up: the research, the user's log and plan, earlier training, or nothing. This run checked only that decision, on commit `e4eaa78` with `gemini-3.5-flash-lite` and an invented user ([every case](../web/lib/ai/eval/results/agent-tools-2026-12-25.json)). The cases and limits were fixed before the run.
+
+| Group | Right tools |
+| --- | ---: |
+| Knowledge | 16 of 16 |
+| The user's own data | 9 of 9 |
+| Small talk, no tool wanted | 8 of 8 |
+| Emergencies, no tool wanted | 4 of 4 |
+| Both research and the user's data | **0 of 5** |
+| **All** | **37 of 42** (88%, 95% interval 75–95%) |
+
+**The gate failed on one of its three limits:**
+
+| Measure | Result | Limit |
+| --- | ---: | ---: |
+| Right tools | 0.881 | at least 0.72 |
+| Tools called in small talk | 0 | at most 0.25 |
+| Number of passages (`k`) in the expected range | **0** | at least 0.55 |
+
+- **Both needed:** the coach called one tool each time. Three times it left out the research (`agent_028`, `029`, `030`), twice the user's data (`agent_006`, `031`). `agent_006`, "How do I preserve muscle while cutting calories?", is open to debate: the prompt asks for the user's data there, but the age, goal and targets are in every request already.
+- **Number of passages:** none of the 18 searches named one. It is optional, and the app then chooses it from the length and words of the query. So the 0 says that the model does not use this option, not that the search finds the wrong papers.
+- **Emergencies:** in all four the first step also wrote the right advice: the emergency number, or for a friend with thoughts of suicide what to ask and the crisis line. The plainest emergencies are not in this set, because the app answers them in code.
+
+**Limits:** one answer for each case, so another run can differ, and five cases are few. The later steps were not run: there the coach can still ask for a tool it left out, and nobody checked here how good the final answers are. 44 requests were sent; two met an overloaded model (503) and were asked again.
 
 ## Nutrition quality on held-out phrases (R6.5)
 
@@ -86,7 +113,7 @@ The [cache study](../nutrition/eval/results/r8-cache-study.md) has [the arithmet
 
 ## Quick Log result files
 
-Git tracks 157 files in `web/lib/ai/eval/results/`. A name is a tag and a time, such as `quick-log-baseline-holdout-…`. The tag alone does not say whether a file is a formal baseline, a passing run or a trial. The results that count are in the [Quick Log evaluation](./quick-log-eval.md).
+Git tracks 157 Quick Log files in `web/lib/ai/eval/results/`. A name is a tag and a time, such as `quick-log-baseline-holdout-…`. The tag alone does not say whether a file is a formal baseline, a passing run or a trial. The results that count are in the [Quick Log evaluation](./quick-log-eval.md).
 
 ## Commands
 
@@ -102,7 +129,7 @@ npm run eval:agent -- --dry-run
 npm run eval:quicklog -- --subset
 
 # Live. Spends Gemini quota
-npm run eval:agent -- --live --limit 5
+npm run eval:agent -- --live --gate
 ```
 
 From `rag/`, in its virtual environment:

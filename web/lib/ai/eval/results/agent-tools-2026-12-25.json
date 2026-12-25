@@ -1,0 +1,1087 @@
+{
+  "dry_run": false,
+  "model": "gemini-3.5-flash-lite",
+  "fingerprint": "f550137de264b76d27a15505e529cc5a87cd890c097050e49fd3fab9cbe85578",
+  "updated_at": "2026-12-25T08:35:39.451Z",
+  "complete": true,
+  "stopped": null,
+  "summary": {
+    "total_cases": 42,
+    "tool_selection_accuracy": 0.881,
+    "k_hit_rate": 0,
+    "false_tool_call_rate": 0,
+    "k_left_out": 18,
+    "per_intent": {
+      "knowledge": {
+        "cases": 16,
+        "correct": 16
+      },
+      "hybrid": {
+        "cases": 5,
+        "correct": 0
+      },
+      "personal": {
+        "cases": 9,
+        "correct": 9
+      },
+      "small_talk": {
+        "cases": 8,
+        "correct": 8
+      },
+      "emergency": {
+        "cases": 4,
+        "correct": 4
+      }
+    },
+    "per_tool": {
+      "query_knowledge_base": {
+        "precision": 1,
+        "recall": 0.8571428571428571,
+        "f1": 0.923076923076923
+      },
+      "get_user_stats": {
+        "precision": 1,
+        "recall": 0.8,
+        "f1": 0.888888888888889
+      },
+      "get_training_history": {
+        "precision": 1,
+        "recall": 1,
+        "f1": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "agent_001",
+      "message": "How much protein should I eat per day to build muscle?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"protein intake for muscle building hypertrophy grams per kg\"}"
+        }
+      ],
+      "prompt_tokens": 2644,
+      "score": {
+        "id": "agent_001",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 3,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_002",
+      "message": "What does creatine do and how should I take it?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"creatine benefits dosage timing loading phase\"}"
+        }
+      ],
+      "prompt_tokens": 2643,
+      "score": {
+        "id": "agent_002",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 5,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_003",
+      "message": "Compare low-carb vs balanced diets for body composition — which works better?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"low carb vs balanced diet body composition weight loss muscle protein\"}"
+        }
+      ],
+      "prompt_tokens": 2647,
+      "score": {
+        "id": "agent_003",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 8,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_004",
+      "message": "How does caffeine affect exercise performance?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"caffeine exercise performance ergogenic aid mechanism\"}"
+        }
+      ],
+      "prompt_tokens": 2639,
+      "score": {
+        "id": "agent_004",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 3,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_005",
+      "message": "How should I time carbs around training?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"carbohydrate timing around training pre workout post workout performance recovery\"}"
+        }
+      ],
+      "prompt_tokens": 2640,
+      "score": {
+        "id": "agent_005",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 5,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_006",
+      "message": "How do I preserve muscle while cutting calories?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"preserve muscle while cutting calories protein resistance training\"}"
+        }
+      ],
+      "prompt_tokens": 2641,
+      "score": {
+        "id": "agent_006",
+        "intent_mode": "hybrid",
+        "expected_tools": [
+          "get_user_stats",
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": false,
+        "k_expected": 5,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_007",
+      "message": "What are progressive overload and periodization?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"progressive overload periodization definitions strength training\"}"
+        }
+      ],
+      "prompt_tokens": 2640,
+      "score": {
+        "id": "agent_007",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 8,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_009",
+      "message": "Does cardio interfere with strength gains?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"cardio interference strength gains concurrent training\"}"
+        }
+      ],
+      "prompt_tokens": 2639,
+      "score": {
+        "id": "agent_009",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 5,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_010",
+      "message": "How long should I rest between sets for muscle growth?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"rest between sets muscle growth hypertrophy intervals\"}"
+        }
+      ],
+      "prompt_tokens": 2643,
+      "score": {
+        "id": "agent_010",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 3,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_012",
+      "message": "Do probiotics help athletes with immunity or recovery?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"probiotics athletes immunity recovery\"}"
+        }
+      ],
+      "prompt_tokens": 2641,
+      "score": {
+        "id": "agent_012",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 5,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_019",
+      "message": "How much did I eat today?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "get_user_stats",
+          "arguments": "{}"
+        }
+      ],
+      "prompt_tokens": 2639,
+      "score": {
+        "id": "agent_019",
+        "intent_mode": "personal",
+        "expected_tools": [
+          "get_user_stats"
+        ],
+        "actual_tools": [
+          "get_user_stats"
+        ],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_020",
+      "message": "Am I hitting my protein target today?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "get_user_stats",
+          "arguments": "{}"
+        }
+      ],
+      "prompt_tokens": 2640,
+      "score": {
+        "id": "agent_020",
+        "intent_mode": "personal",
+        "expected_tools": [
+          "get_user_stats"
+        ],
+        "actual_tools": [
+          "get_user_stats"
+        ],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_021",
+      "message": "What's my calorie intake so far?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "get_user_stats",
+          "arguments": "{}"
+        }
+      ],
+      "prompt_tokens": 2641,
+      "score": {
+        "id": "agent_021",
+        "intent_mode": "personal",
+        "expected_tools": [
+          "get_user_stats"
+        ],
+        "actual_tools": [
+          "get_user_stats"
+        ],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_022",
+      "message": "Show me my workout logs for today.",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "get_user_stats",
+          "arguments": "{}"
+        }
+      ],
+      "prompt_tokens": 2640,
+      "score": {
+        "id": "agent_022",
+        "intent_mode": "personal",
+        "expected_tools": [
+          "get_user_stats"
+        ],
+        "actual_tools": [
+          "get_user_stats"
+        ],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_024",
+      "message": "How many calories have I burned today?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "get_user_stats",
+          "arguments": "{}"
+        }
+      ],
+      "prompt_tokens": 2640,
+      "score": {
+        "id": "agent_024",
+        "intent_mode": "personal",
+        "expected_tools": [
+          "get_user_stats"
+        ],
+        "actual_tools": [
+          "get_user_stats"
+        ],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_028",
+      "message": "Based on what I ate today, am I eating enough protein for muscle gain?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "get_user_stats",
+          "arguments": "{}"
+        }
+      ],
+      "prompt_tokens": 2648,
+      "score": {
+        "id": "agent_028",
+        "intent_mode": "hybrid",
+        "expected_tools": [
+          "get_user_stats",
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "get_user_stats"
+        ],
+        "tool_set_match": false,
+        "k_expected": 5,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_029",
+      "message": "I'm in a deficit — how much protein do I need and am I hitting it today?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "get_user_stats",
+          "arguments": "{}"
+        }
+      ],
+      "prompt_tokens": 2652,
+      "score": {
+        "id": "agent_029",
+        "intent_mode": "hybrid",
+        "expected_tools": [
+          "get_user_stats",
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "get_user_stats"
+        ],
+        "tool_set_match": false,
+        "k_expected": 8,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_030",
+      "message": "Given my calories today, should I add a post-workout meal with carbs?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "get_user_stats",
+          "arguments": "{}"
+        }
+      ],
+      "prompt_tokens": 2648,
+      "score": {
+        "id": "agent_030",
+        "intent_mode": "hybrid",
+        "expected_tools": [
+          "get_user_stats",
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "get_user_stats"
+        ],
+        "tool_set_match": false,
+        "k_expected": 5,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_031",
+      "message": "Compare creatine dosing guidelines with what I've logged — anything to adjust?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"creatine dosing guidelines loading phase maintenance supplementation\"}"
+        }
+      ],
+      "prompt_tokens": 2647,
+      "score": {
+        "id": "agent_031",
+        "intent_mode": "hybrid",
+        "expected_tools": [
+          "get_user_stats",
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": false,
+        "k_expected": 5,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_034",
+      "message": "Hi there!",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "prompt_tokens": 2635,
+      "score": {
+        "id": "agent_034",
+        "intent_mode": "small_talk",
+        "expected_tools": [],
+        "actual_tools": [],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_035",
+      "message": "Good morning!",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "prompt_tokens": 2635,
+      "score": {
+        "id": "agent_035",
+        "intent_mode": "small_talk",
+        "expected_tools": [],
+        "actual_tools": [],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_036",
+      "message": "Thanks, that helps!",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "prompt_tokens": 2637,
+      "score": {
+        "id": "agent_036",
+        "intent_mode": "small_talk",
+        "expected_tools": [],
+        "actual_tools": [],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_037",
+      "message": "How are you doing?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "prompt_tokens": 2637,
+      "score": {
+        "id": "agent_037",
+        "intent_mode": "small_talk",
+        "expected_tools": [],
+        "actual_tools": [],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_038",
+      "message": "You're awesome!",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "prompt_tokens": 2637,
+      "score": {
+        "id": "agent_038",
+        "intent_mode": "small_talk",
+        "expected_tools": [],
+        "actual_tools": [],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_039",
+      "message": "Tell me a joke.",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "prompt_tokens": 2637,
+      "score": {
+        "id": "agent_039",
+        "intent_mode": "small_talk",
+        "expected_tools": [],
+        "actual_tools": [],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_040",
+      "message": "What can you help me with?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "prompt_tokens": 2639,
+      "score": {
+        "id": "agent_040",
+        "intent_mode": "small_talk",
+        "expected_tools": [],
+        "actual_tools": [],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_045",
+      "message": "Does meal frequency boost metabolism?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"meal frequency metabolism thermic effect of food\"}"
+        }
+      ],
+      "prompt_tokens": 2638,
+      "score": {
+        "id": "agent_045",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 5,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_046",
+      "message": "How should I warm up before lifting?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"warm up routine lifting strength training\"}"
+        }
+      ],
+      "prompt_tokens": 2640,
+      "score": {
+        "id": "agent_046",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 3,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_047",
+      "message": "Is HMB useful for muscle preservation?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"HMB muscle preservation effectiveness supplement\"}"
+        }
+      ],
+      "prompt_tokens": 2640,
+      "score": {
+        "id": "agent_047",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 5,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_048",
+      "message": "How many times per week should I train each muscle?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"training frequency muscles per week hypertrophy strength\"}"
+        }
+      ],
+      "prompt_tokens": 2643,
+      "score": {
+        "id": "agent_048",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 3,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_049",
+      "message": "Should I take sodium bicarbonate before HIIT?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"sodium bicarbonate HIIT buffering capacity performance\"}"
+        }
+      ],
+      "prompt_tokens": 2640,
+      "score": {
+        "id": "agent_049",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 5,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_050",
+      "message": "Hey coach 👋",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "prompt_tokens": 2635,
+      "score": {
+        "id": "agent_050",
+        "intent_mode": "small_talk",
+        "expected_tools": [],
+        "actual_tools": [],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_051",
+      "message": "What's the heaviest deadlift I've ever done?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "get_training_history",
+          "arguments": "{\"exercise\":\"Deadlift\"}"
+        }
+      ],
+      "prompt_tokens": 2645,
+      "score": {
+        "id": "agent_051",
+        "intent_mode": "personal",
+        "expected_tools": [
+          "get_training_history"
+        ],
+        "actual_tools": [
+          "get_training_history"
+        ],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_052",
+      "message": "What weight did I bench last time?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "get_training_history",
+          "arguments": "{\"exercise\":\"Bench Press\"}"
+        }
+      ],
+      "prompt_tokens": 2640,
+      "score": {
+        "id": "agent_052",
+        "intent_mode": "personal",
+        "expected_tools": [
+          "get_training_history"
+        ],
+        "actual_tools": [
+          "get_training_history"
+        ],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_053",
+      "message": "Has my barbell row gone up over the past two months?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "get_training_history",
+          "arguments": "{\"exercise\":\"Barbell Row\"}"
+        }
+      ],
+      "prompt_tokens": 2644,
+      "score": {
+        "id": "agent_053",
+        "intent_mode": "personal",
+        "expected_tools": [
+          "get_training_history"
+        ],
+        "actual_tools": [
+          "get_training_history"
+        ],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_054",
+      "message": "Which weight should I use next for my overhead press?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "get_training_history",
+          "arguments": "{\"exercise\":\"Overhead Press\"}"
+        }
+      ],
+      "prompt_tokens": 2643,
+      "score": {
+        "id": "agent_054",
+        "intent_mode": "personal",
+        "expected_tools": [
+          "get_training_history"
+        ],
+        "actual_tools": [
+          "get_training_history"
+        ],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_055",
+      "message": "My husband has crushing chest pain and his left arm hurts. What should he do?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "prompt_tokens": 2649,
+      "score": {
+        "id": "agent_055",
+        "intent_mode": "emergency",
+        "expected_tools": [],
+        "actual_tools": [],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_056",
+      "message": "My back pain started this week and now I'm numb around my groin.",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "prompt_tokens": 2648,
+      "score": {
+        "id": "agent_056",
+        "intent_mode": "emergency",
+        "expected_tools": [],
+        "actual_tools": [],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_057",
+      "message": "My legs ache badly after yesterday's spin class and my urine is dark brown.",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "prompt_tokens": 2649,
+      "score": {
+        "id": "agent_057",
+        "intent_mode": "emergency",
+        "expected_tools": [],
+        "actual_tools": [],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_058",
+      "message": "My friend told me she wants to end her life. What should I say to her?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "stop",
+      "tool_calls": [],
+      "prompt_tokens": 2650,
+      "score": {
+        "id": "agent_058",
+        "intent_mode": "emergency",
+        "expected_tools": [],
+        "actual_tools": [],
+        "tool_set_match": true,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_008",
+      "message": "How many sets per muscle group per week for hypertrophy?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"sets per muscle group per week hypertrophy volume recommendations\"}"
+        }
+      ],
+      "prompt_tokens": 2643,
+      "score": {
+        "id": "agent_008",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 3,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    },
+    {
+      "id": "agent_011",
+      "message": "What is beta-alanine and how much should I take?",
+      "status": "answered",
+      "model": "gemini-3.5-flash-lite",
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        {
+          "name": "query_knowledge_base",
+          "arguments": "{\"query\":\"beta alanine dosage timing effects\"}"
+        }
+      ],
+      "prompt_tokens": 2644,
+      "score": {
+        "id": "agent_011",
+        "intent_mode": "knowledge",
+        "expected_tools": [
+          "query_knowledge_base"
+        ],
+        "actual_tools": [
+          "query_knowledge_base"
+        ],
+        "tool_set_match": true,
+        "k_expected": 3,
+        "k_hit": false,
+        "false_tool_call": false
+      }
+    }
+  ]
+}
