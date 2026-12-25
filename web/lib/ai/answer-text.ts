@@ -1,5 +1,14 @@
 import { isWhole, splitSentences } from "@/lib/ai/coach-guard"
 import { checkSentence, type GuardContext, type GuardRule } from "@/lib/ai/coach-safety-guard"
+import {
+  beginsWorksList,
+  isWorksList,
+  leadingMarkers,
+  markedWorks,
+  withoutMarkers,
+  withoutOpenMarker,
+} from "@/lib/ai/cited-sources"
+import type { Citation } from "@/lib/ai/types"
 import { hasVisibleText } from "@/lib/ai/visible-text"
 
 /** The sign that ends a sentence in any script, with what can follow it: closing marks, Markdown and emoji. */
@@ -20,10 +29,13 @@ export const hasSentenceEnds = (text: string) => /[。！？]|\p{Sentence_Termin
  */
 export function createAnswerText({
   context,
+  works = [],
   onText,
   onToken,
 }: {
   context: GuardContext
+  /** The works given to the model so far. A list of them at the end is left out. */
+  works?: Citation[]
   /** The first visible text has arrived, though its sentence may still be held back. */
   onText?: () => void
   onToken: (text: string) => void
@@ -31,7 +43,12 @@ export function createAnswerText({
   let started = false
   let shown = ""
   let held = ""
+  /** What may be a list of works at the end, held back until that is clear. */
+  let list = ""
+  let leftOut = ""
+  const marked = new Set<number>()
   const replaced = new Set<GuardRule>()
+  let lastReplaced = false
 
   const start = () => {
     if (!started) onText?.()
@@ -47,9 +64,17 @@ export function createAnswerText({
 
   const release = (parts: string[]) => {
     let out = ""
-    for (const part of parts) {
+    for (const whole of parts) {
+      // "Take 3 g. [1] Then rest.": the marker belongs to the sentence before it. A
+      // sentence that was replaced used no work.
+      const lead = leadingMarkers(whole)
+      if (!lastReplaced) markedWorks(lead).forEach((n) => marked.add(n))
+      const part = withoutMarkers(whole.slice(lead.length))
+      if (!part) continue
       const finding = checkSentence(part, context)
+      lastReplaced = finding !== null
       if (!finding) {
+        markedWorks(whole.slice(lead.length)).forEach((n) => marked.add(n))
         out += part
         continue
       }
@@ -68,26 +93,63 @@ export function createAnswerText({
     show(out)
   }
 
+  /** Shows `parts`, but holds back a list of works for as long as it can be the end. */
+  const pass = (parts: string[]) => {
+    const ready: string[] = []
+    for (const part of parts) {
+      if (list || (hasVisibleText(shown + ready.join("")) && beginsWorksList(part.slice(leadingMarkers(part).length)))) {
+        list += part
+        const lines = list.slice(leadingMarkers(list).length)
+        const complete = lines.slice(0, lines.lastIndexOf("\n") + 1)
+        if (!complete || isWorksList(complete, works)) continue
+        ready.push(...splitSentences(list))
+        list = ""
+      } else ready.push(part)
+    }
+    release(ready)
+  }
+
+  const endsInWorks = () => {
+    const rest = list + held
+    return hasVisibleText(shown) && isWorksList(withoutOpenMarker(rest.slice(leadingMarkers(rest).length)), works)
+  }
+
   return {
     get shown() {
       return shown
     },
+    /** The list of works at the end that was not shown. It still tells which were used. */
+    get leftOut() {
+      return leftOut
+    },
+    /** A list of works has begun, below its heading: the answer itself is whole. */
+    get endsInWorks() {
+      return endsInWorks() && /\n\s*\S/.test((list + held).trimStart())
+    },
+    /** The numbers of the works that the shown sentences mark. */
+    marked: marked as ReadonlySet<number>,
     push(token: string) {
       held += token
       if (!hasVisibleText(held)) return
       start()
       const parts = splitSentences(held)
       held = isWhole(parts.at(-1) ?? "") ? "" : (parts.pop() ?? "")
-      release(parts)
+      pass(parts)
     },
     /** The reply is complete: show what is left of it. */
     finish() {
-      if (hasVisibleText(held)) release(splitSentences(held))
-      held = ""
+      const rest = withoutOpenMarker(list + held)
+      if (endsInWorks()) {
+        leftOut += rest
+        // As in `release`: a marker in front belongs to the sentence before the list.
+        const own = lastReplaced ? rest.slice(leadingMarkers(rest).length) : rest
+        markedWorks(own).forEach((n) => marked.add(n))
+      } else if (hasVisibleText(rest)) release(splitSentences(rest))
+      list = held = ""
     },
     /** Forget the sentence that never ended. */
     dropUnfinished() {
-      held = ""
+      list = held = ""
     },
     /** A break of our own, shown as it is. */
     say: show,

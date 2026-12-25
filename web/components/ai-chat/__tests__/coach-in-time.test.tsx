@@ -168,6 +168,16 @@ describe('what the coach window shows', () => {
     expect(screen.getByRole('status')).toHaveTextContent(en.aiChat.step.searching)
   })
 
+  it('shows no marker of an answer that was saved with some', () => {
+    show([question, answer({ content: 'Eat more protein [1]. Sleep well [2, 3].' })])
+    expect(screen.getByRole('status')).toHaveTextContent('Eat more protein. Sleep well.')
+  })
+
+  it.each(['knowledge', 'hybrid'] as const)('does not say that an answer is from research (%s)', (mode) => {
+    const { container } = show([question, answer({ content: 'Sleep well.', mode })])
+    expect(container.textContent).not.toMatch(/research/i)
+  })
+
   it('says itself that research was not available', () => {
     show([question, answer({ content: 'Eat more protein.', researchUnavailable: true })])
     expect(screen.getByText(en.aiChat.researchUnavailable)).toBeInTheDocument()

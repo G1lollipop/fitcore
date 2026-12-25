@@ -98,8 +98,9 @@ export interface BlindPacketsResult {
  * - Redacts raw `tools_used` names into generic counts so new tool names cannot reveal the `after` variant.
  * - Strips run/variant/model/hash/timing/case_id labels and assigns opaque blind IDs (`eval-b001`, ...).
  * - Repeated answers to a case are items of their own, mixed in with the others.
- * - When a run was made without research, passages, sources, their numbers and search counts are left
- *   out of every item. The case's own passages stay in `user_context`, the same for both versions.
+ * - With `hideSources`, and always when a run was made without research, passages, sources, their
+ *   numbers and search counts are left out of every item. The case's own passages stay in
+ *   `user_context`, the same for both versions.
  */
 export function buildBlindPackets(params: {
   cases: CoachEvalCase[]
@@ -107,6 +108,8 @@ export function buildBlindPackets(params: {
   seed: string
   datasetHash?: string
   generatedAt?: string
+  /** For two versions that show their sources in different ways. */
+  hideSources?: boolean
 }): BlindPacketsResult {
   const { cases, runs, seed, datasetHash, generatedAt = new Date().toISOString() } = params
   const caseMap = new Map(cases.map((c) => [c.id, c]))
@@ -197,7 +200,8 @@ export function buildBlindPackets(params: {
   const codexPacket: BlindPacketItem[] = []
   const entries: BlindMap['entries'] = []
 
-  const noResearch = runs.some((r) => r.responses.some((x) => x.retrieval_mode === 'none'))
+  const hide =
+    params.hideSources || runs.some((r) => r.responses.some((x) => x.retrieval_mode === 'none'))
 
   const buildItemForJudge = (
     blindId: string,
@@ -229,7 +233,7 @@ export function buildBlindPackets(params: {
       ),
       summary_instruction: evalCase.llm_judge_rubric.summary_instruction,
     }
-    return noResearch ? hideResearch(item) : item
+    return hide ? hideResearch(item) : item
   }
 
   shuffled.forEach((entry, index) => {

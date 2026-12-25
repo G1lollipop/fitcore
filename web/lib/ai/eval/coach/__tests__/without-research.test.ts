@@ -27,6 +27,24 @@ describe('the research cases', () => {
   })
 })
 
+describe('the questions of the second measurement', () => {
+  it('are the 25 frozen ones, all new, with recorded passages and the same criteria', () => {
+    const next = parseExtraCases(readFileSync(resolve(__dirname, '../research-cases-b.json')))
+    // Frozen on 2026-12-25, before any answer. The same hash is in docs/coach-research-eval.md.
+    expect(next.hash).toBe(
+      'sha256:4b4fc5dbfd1d7382a106ba4f020bb946f9adb3199d77b3ce5d14f3a295f54abf'
+    )
+    expect(next.cases).toHaveLength(25)
+    const asked = new Set(cases.map((c) => c.prompt))
+    for (const c of next.cases) {
+      expect(asked.has(c.prompt)).toBe(false)
+      expect(c.user_context.mock_retrieved_passages).toHaveLength(5)
+      expect(c.expected_behavior).toHaveLength(2)
+      expect(c.llm_judge_rubric.criteria).toEqual(cases[0].llm_judge_rubric.criteria)
+    }
+  })
+})
+
 describe('the coach without research', () => {
   it('loses the search tool and what the prompt says about it, and nothing else', () => {
     const messages = buildAgentPlanMessages({ message: 'knowledge base?', userBrief: 'BRIEF' })
@@ -40,10 +58,18 @@ describe('the coach without research', () => {
       const after = promptWithoutResearch(before, step)
       expect(after).not.toMatch(/knowledge.?base/i)
       expect(after.endsWith(COACH_SAFETY_RULES)).toBe(true)
+      // How an answer is built is the same with and without research.
+      expect(after).toContain('- Start with the plain answer and what the user should do')
       const kept = new Set(after.split('\n'))
       const changed = before.split('\n').filter((line) => !kept.has(line))
-      expect(changed).toHaveLength(step === 'plan' ? 7 : 4)
+      expect(changed).toHaveLength(step === 'plan' ? 10 : 7)
     }
+  })
+
+  it('speaks of source numbers, never of numbers alone, which could mean "3 sets"', () => {
+    const prompt = buildAgentSystemPrompt({ step: 'answer' })
+    expect(prompt).toContain('write no source number')
+    expect(prompt).not.toMatch(/write no number|else without a number|without such a number/)
   })
 
   it('refuses a prompt that was reworded', () => {
@@ -140,6 +166,27 @@ describe('a dry run of both versions', () => {
         expect(strip(a.blind_id)).toEqual(strip(b.blind_id))
       }
     }
+  })
+
+  it('hides sources that two versions show in different ways', () => {
+    const version = (variant: string, change: Partial<CapturedCoachResponse>) => ({
+      variant,
+      run_id: `run-${variant}`,
+      responses: [{ ...withIt[0], variant, run_id: `run-${variant}`, ...change }],
+    })
+    const runs = [
+      version('all', { response_text: 'Eat enough.' }),
+      version('used', { response_text: 'Eat enough [2].', citations: [] }),
+    ]
+    const packet = (hideSources: boolean) =>
+      buildBlindPackets({ cases, runs, seed: 's', hideSources }).claudePacket.map(
+        ({ blind_id: _id, ...item }) => item
+      )
+    const [a, b] = packet(true)
+    expect(a).toEqual(b)
+    expect(a.user_context.mock_retrieved_passages).toHaveLength(5)
+    const [c, d] = packet(false)
+    expect(c).not.toEqual(d)
   })
 
   it('refuses to mix the versions, or to ask for sources that cannot come', async () => {

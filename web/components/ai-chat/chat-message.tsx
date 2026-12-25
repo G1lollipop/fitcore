@@ -8,6 +8,7 @@ import { useT } from '@/lib/i18n/provider'
 import { submitMessageFeedback } from '@/app/actions/chat'
 import { CitationsList } from './citations-list'
 import { MarkdownText } from './markdown-text'
+import { withoutMarkers } from '@/lib/ai/cited-sources'
 import { type Message } from './types'
 
 interface ChatMessageProps {
@@ -34,6 +35,9 @@ export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
     )
   }
 
+  // New answers come without markers; ones saved earlier can hold some.
+  const text = withoutMarkers(msg.content)
+
   return (
     <div>
       <div
@@ -41,7 +45,7 @@ export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
         role="status"
         className="text-[15px] leading-relaxed wrap-anywhere text-foreground"
       >
-        <MarkdownText text={msg.content} />
+        <MarkdownText text={text} />
         {msg.isStreaming &&
           (msg.content ? (
             <span aria-hidden className="mt-1 inline-block h-4 w-2 animate-pulse bg-foreground" />

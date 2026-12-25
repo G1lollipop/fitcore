@@ -25,7 +25,7 @@ export type AgentSSEEvent =
       mode: AgentMode
       citations: Citation[]
       toolsUsed: string[]
-      /** A search failed and the answer has no sources. The page says so; the model may not. */
+      /** A search failed and the answer uses no source. The page says so; the model may not. */
       researchUnavailable?: boolean
       meta: AIChatMeta
     }

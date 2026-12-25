@@ -10,13 +10,11 @@ What was measured in FitCore, how, and what each result does not show. Every num
 | Does Quick Log understand meals, workouts and lines that log nothing? | On November 28, 2026: 0 false saves in 7 lines that log nothing, 0 missed entries in 6 real logs, 0 errors in 3 mixed lines ([report](./quick-log-eval.md#acceptance-pass-on-gemini-flash-lite-live-november-28-12211236-cst)) | 16 inputs written by hand, one run each, one fixed model without fallback |
 | Does the coach's search find the right paper? | An expected source is in the first 5 passages for 81% of the questions ([report](./research-index.md#compared-with-the-rag-service-december-22-2026)) | 37 questions. A program compared file names; nobody read the passages. |
 | Did more personal data make the coach better? | 45, then 56 of 78 answers passed a strict rule, p = 0.052 ([report](./coach-eval-results.md)) | The net gain is all in the 23 questions that need the data. The other 55 show no clear difference (42, then 39). One answer each, English only, no human grading. The coach has changed since. |
+| Does research help the coach? | No clear difference: 5 of 19 answers passed without it, 4 with it, on December 25, 2026 ([report](./coach-research-eval.md#result)) | Most answers of both versions missed a key point, so the questions were close to too hard. One answer each; two judges of one maker, no human grading. The coach was changed afterwards. |
+| Is the coach better since its answers give the advice first? | Better on these questions, without a clear difference: 14 of 25 answers passed, 9 before the change, p = 0.06, on December 25, 2026. But 10 of about 45 claims said more than the source they credited, and a rule in the prompt did not fix it, so answers no longer show source numbers ([report](./coach-research-eval.md#the-second-measurement)) | The second run of the same questions, after a change made with the first answers in view. The 14 of 25 is from an earlier wording of the prompt; the shipped one was only read on 10 questions, not judged. One answer each; two judges of one maker, no human grading. Only partly blind. |
 | Does the coach choose the right tools? | Mostly: 45 of 55 cases in the second run. **Not when a question needs both research and the user's data: 2 of 12** ([below](#coach-tool-choice-december-25-2026)) | One answer each, one model, only the first step of a turn. The gate passed, but it does not measure the weak group on its own. |
 | Does fine-tuning a reranker help the search? | No gain shown: the fine-tuned one scored below an off-the-shelf one ([report](../rag/eval/README.md#recorded-result-june-29-2026)) | 67 questions. The two probably differ in base model too. The app uses no reranker. |
 | How much does prefix caching speed up the v2 food picker? | 8.73 times the throughput at batch size 32 ([below](#nutrition-v2-inference-benchmark-r8-research-only)) | The same prompts repeated, one GPU container for each condition. Not latency, not production. |
-
-**Ready, but without a result:**
-
-- **Does research help the coach?** [19 questions with and without it](./coach-research-eval.md). Not run.
 
 ## Evidence types & boundaries
 

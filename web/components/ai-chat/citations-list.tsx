@@ -20,36 +20,21 @@ function linkOf(source: string): string | undefined {
   return Object.hasOwn(links, name) ? (links as Record<string, string>)[name] : undefined
 }
 
-/**
- * One entry for each work. The answer's "[n]" counts passages, so an entry keeps the
- * number of every passage of its work, and shows the first of them.
- */
-function byWork(citations: Citation[]) {
-  const works = new Map<string, Citation & { numbers: number[] }>()
-  citations.forEach((citation, i) => {
-    const key = JSON.stringify([citation.source, citation.title])
-    const work = works.get(key)
-    if (work) work.numbers.push(i + 1)
-    else works.set(key, { ...citation, numbers: [i + 1] })
-  })
-  return [...works]
-}
-
+/** The works an answer used. It does not say which sentence rests on which. */
 export function CitationsList({ citations }: { citations: Citation[] }) {
   const t = useT()
   if (citations.length === 0) return null
   return (
     <section className="mt-5">
       <h4 className="pb-1.5 text-sm text-muted-foreground">{t.aiChat.citations}</h4>
-      <ol className="space-y-1.5">
-        {byWork(citations).map(([key, c]) => {
+      <ul className="space-y-1.5">
+        {citations.map((c) => {
           const link = linkOf(c.source ?? '')
           return (
             <li
-              key={key}
+              key={JSON.stringify([c.source, c.title])}
               className="relative flex min-h-11 gap-2 rounded-2xl bg-secondary px-4 py-3 text-sm transition-colors has-[a:hover]:bg-accent"
             >
-              <span className="max-w-14 min-w-4 shrink-0 text-muted-foreground">{c.numbers.join(', ')}</span>
               <div className="min-w-0 flex-1">
                 {link ? (
                   <a
@@ -77,7 +62,7 @@ export function CitationsList({ citations }: { citations: Citation[] }) {
             </li>
           )
         })}
-      </ol>
+      </ul>
     </section>
   )
 }
