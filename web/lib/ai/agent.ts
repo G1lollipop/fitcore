@@ -47,7 +47,6 @@ export interface AgentResult {
   toolsUsed: string[]
   /** A search failed and the answer has no sources. */
   researchUnavailable: boolean
-  retrievalK?: number
   /** Why the provider ended the last reply, in its own word; null when it gave none. */
   finishReason?: string | null
   timings?: { planMs: number; toolsMs: number; generationMs: number }
@@ -213,7 +212,6 @@ export async function runAgent(params: {
 
   const toolsUsed: string[] = []
   const citations: Citation[] = []
-  const retrievalK = parsed?.retrievalK
   let toolsMs = 0
   let researchChars = 0
   /** A search failed in this turn: do not make the user wait for another. */
@@ -302,8 +300,7 @@ export async function runAgent(params: {
           try {
             if (searchFailed) throw new Error("skipped, an earlier search in this turn failed")
             onStep?.("searching", { researchUnavailable: false })
-            const k = typeof args.k === "number" ? args.k : retrievalK
-            const passages = await chatWithRagRetrieve({ query, topK: k }, { signal })
+            const passages = await chatWithRagRetrieve({ query }, { signal })
             const shown = formatPassages(passages)
             if (passages.length === 0) {
               content = "No relevant content found in the knowledge base for this question. Say so, and do not cite a source for it."
@@ -488,7 +485,6 @@ export async function runAgent(params: {
     mode,
     toolsUsed,
     researchUnavailable: researchUnavailable(),
-    retrievalK,
     finishReason,
     timings: { planMs, toolsMs, generationMs },
     usage: {

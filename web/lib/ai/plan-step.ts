@@ -22,7 +22,6 @@ export interface ParsedToolCall {
 
 export interface AgentPlanResult {
   tools: string[]
-  retrievalK?: number
   finishReason: string
   toolCalls: ParsedToolCall[]
 }
@@ -39,7 +38,6 @@ function parsePlanChoice(planChoice: {
   const finishReason = planChoice.finish_reason ?? "unknown"
   const tools: string[] = []
   const toolCalls: ParsedToolCall[] = []
-  let retrievalK: number | undefined
 
   if (finishReason === "tool_calls" && planChoice.message.tool_calls?.length) {
     for (const toolCall of planChoice.message.tool_calls) {
@@ -51,19 +49,10 @@ function parsePlanChoice(planChoice: {
         name,
         arguments: toolCall.function.arguments || "{}",
       })
-
-      if (name === "query_knowledge_base") {
-        try {
-          const args = JSON.parse(toolCall.function.arguments || "{}")
-          if (typeof args.k === "number") retrievalK = args.k
-        } catch {
-          // ignore malformed args
-        }
-      }
     }
   }
 
-  return { tools, retrievalK, finishReason, toolCalls }
+  return { tools, finishReason, toolCalls }
 }
 
 export async function planAgentStep(params: {

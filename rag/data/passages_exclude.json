@@ -1,0 +1,109 @@
+[
+ {
+  "source": "auto_epmc_PMC13030092.txt",
+  "reason": "plan of a study without results: what will be measured and what is expected. Its introduction, the figures on the screening questionnaires, the definitions and the bands of energy availability stay (0-2, 12-14)",
+  "passages": {
+   "3": "f57d9e9fbd3f5ab3acceb5a9d011cc9e54c84419516065c538e8d5bb8b9330e5",
+   "4": "b6832c02c1129c37c26a54e08953fe207680ae21910e9bd27a15449617bd1cf1",
+   "5": "87024ef0808b5c18d68b60df5a3b51e89a547497b94072c45552c2ac680baa19",
+   "6": "e24cc4f230c41252536cce2dcc7cea615c7e1b3e532e6923e01afd5abee65c43",
+   "7": "e4d5bd85de3ff9ed18a08558493f93d780e2dfc8f6c86b2121e4a1819cd62f68",
+   "8": "1594020679bb7a3494756027458a98f3b51fb3e148be1a8c4037f9af21fa3878",
+   "9": "6134ae825958160369cd618defc6f0616db874e8b6cf69ceffdb4d18803f0bdd",
+   "10": "4fc3aeb55cee0e16b7d21d278ed319c4e424e74005cc30b5422e9ae17877f781",
+   "11": "ed225d8222cd8af9175c59f363270d8eb7294e6012a3f6703a8fa302993a924b",
+   "15": "178877d5c54aed4c8d43b4b8476908cc31f1023cd2a33bd8ba699aaab2a4741f",
+   "16": "a028c03d21d036ee63058a356906d3a02b4e94c270a3c0eb459576bc2c85352f",
+   "17": "6c9af64b11255a7de6cd5bbf84201531d84dfb25b0c9b79326d639afbeeb9739",
+   "18": "c73b6e82018eecb3ef3806985fb59dd5d3cad225496e8ee5a7000fbbb092f6c9",
+   "19": "278d2d68cfddc6fee2e5ad0bcc70e63232b23531cb317a20115f87286bd0ee2b"
+  }
+ },
+ {
+  "source": "auto_concurrent_training_review.txt",
+  "reason": "list of references",
+  "passages": {
+   "11": "e921fbfea90a3e279c72096b8afc1761fcb47dfd8de1fa8f0ee6396083c67724",
+   "12": "5e02a8f47acfc2f33cb14c357fde9654ac9c5eacec1331c78abca8cde74b918c",
+   "13": "2e60b3ef93c403d3c4808c7c8b15e022b5138c1695e3c47f6e5b19f010afee2f",
+   "14": "08d049675b6745d6cf302d57730718d697bb21244d8a3221055c3e87e62534a0",
+   "15": "08e516ed41165d2add756cd46e7d4f5914837cdf48a56f85e17c5a16861f9cbe",
+   "16": "7d0e5a8dbd453ced0f11495524ff26f3a805e69f44606e985e3c9596fadfd6ff"
+  }
+ },
+ {
+  "source": "auto_epmc_PMC12088032.txt",
+  "reason": "list of the trials used, funding and interests",
+  "passages": {
+   "1": "cd28caefb8a9746cd7102e55cced6542f90f1228173bd3c55539194649a09e4d"
+  }
+ },
+ {
+  "source": "auto_issn_beta_alanine.txt",
+  "reason": "list of references. It starts in passage 15, which holds the recommendations and stays",
+  "passages": {
+   "16": "b906dfc90aecbf7982a63b6fa9ae48d276ba712a7b55060ec3b36c38c9a19a9c",
+   "17": "f77f5a1220e64314d6f89b7f98636dfcceed0dce81236b452010b27873833962",
+   "18": "762c686ddaedecb070c2105cfc517c7dfd23a135d52b6400a343c69314c15d49",
+   "19": "374aefe4c5bc7ece622139b81c0846afdbb6b30872afd5bb5296bf95990b2373",
+   "20": "fc36b96cb2a1f3299c835ed1b46f73d29c2a3340c29f36418dfc2b14fda5e708",
+   "21": "bdf4e4d46d65f55f3bb8eeec6c7f758e27219091052a35892e4ab9ac80176197",
+   "22": "9fa0e5b3019dbcdd1e14a58adcf467e60388178ca6df8597a55ec371d571fdf4"
+  }
+ },
+ {
+  "source": "auto_periodized_rt_minireview.txt",
+  "reason": "list of references and publication details. It starts in passage 10, which holds the conclusion and stays",
+  "passages": {
+   "11": "125a64ab94af46bebd23099a6bcc5fde65b2f6b39829ff724be02d7cfb58cd34",
+   "12": "17e4ffdde3ab0eade1aed6a3dd787a57e53d6fe9e010891b6a70c8f935325aaa",
+   "13": "6494a1b31e17c06e833b88bf71338892969cb8385b87f734528cf0b69928d556",
+   "14": "d42d700032e3523b9268188979397964a33c2ebec7f43b0ebf62443962855c85"
+  }
+ },
+ {
+  "source": "auto_rt_hypertrophy_umbrella.txt",
+  "reason": "list of references and publication details. It starts in passage 17, which holds the recommendations and stays",
+  "passages": {
+   "18": "3850c921de41361b29d0f864046b106b9167961a55b17f774a6d663386fd4f34",
+   "19": "7010f919b273f2156ea31dda1837c1e0ece3d29400d7f67078d42e82cb254cf4",
+   "20": "74ce4cdddf0a242882302c6919579ebaee39694434c0ec0838c3abd4f0c89765",
+   "21": "1a084ff7d669e52e21119ad7d7f3c75b51d59ac82902bd084029a194ee3c1be8",
+   "22": "398c8d677b3db7a8b2f441a35388a9dba13a436d53c3cba925921bb527a50d5c",
+   "23": "655c69a076e40595e74dcfa2a9f048804f8b907d2e604266532e349c203ccb8d"
+  }
+ },
+ {
+  "source": "auto_epmc_PMC11356431.txt",
+  "reason": "letters between the journal, a reviewer and the authors. They start in passage 14, which holds the conclusion and stays",
+  "passages": {
+   "15": "7ccddfd3177a4bb4ea4bd66c531ead8de32efbb9a802b089cc3ca0d869e39926",
+   "16": "bf0df0e3196e70a5b392f91aff44b0bd6cf5dafdb8fbfd965060a7428a95bde7",
+   "17": "5e9d137be05b8d6770918a5ae88fab707c77d224b4ac5393cbbefab0b5c3d854",
+   "18": "e13865b6905dd0d34ea694e54c211cbe3a3ff337856ac39013ceaeeacf332fa0",
+   "19": "a96a8e918f69b87b2dd4363f0b303c20bcdb4b9f61ad9bdff0c9daf475c4dd0d"
+  }
+ },
+ {
+  "source": "auto_epmc_PMC8407586.txt",
+  "reason": "letters between the journal, the reviewers and the authors. They start in passage 14, which holds the conclusion and stays",
+  "passages": {
+   "15": "9809ee6d353dfd3920cdd33ff2a31d40817da41f6903350af46347e8d42c52a9",
+   "16": "ae7462cb6fe4580d140d943801168f0f88652139c84238608f5b76178e06c81c",
+   "17": "ef0244a12fc299298e8b16d6343977c00a8db2ddebce28cafcd7e4a7e81ee9ba",
+   "18": "c67449db275bababdad006891d202618e4a976341ce3e91762a4edcb3dd5cc94",
+   "19": "71dc03c36c13d6ee93189f8c49f9937c677e6861efc761bb369410a2127359c4",
+   "20": "6a433117368ce87c16bb6f36dcd3c0c67c684e0868e22789c308175402a08a0c",
+   "21": "9d05ade5c2245b09de55e3cdd43cbfa44661648e277f15a019136f2ebcb85fa0",
+   "22": "9251684cc24ce11c85a5bc247ea662f0884483fa0ddfa7bf67cad97bf65b3f96"
+  }
+ },
+ {
+  "source": "auto_warmup_resistance_training.txt",
+  "reason": "the blank questionnaire of the survey; its answer options are not results",
+  "passages": {
+   "12": "6ea49a4515e137f2781586c1fc10aa0089df0c8929633414a7fd093f03ad78ad",
+   "13": "daf7a33af11209ae28810366acfeff3acf989f85ef9e8934b570b2607c095006"
+  }
+ }
+]

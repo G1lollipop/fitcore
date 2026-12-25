@@ -220,6 +220,135 @@ sources:
     fetch: false
     curated_file: auto_hydration_beverages.txt
 
+  # ── First batch for topics the collection lacked (December 24, 2026) ─────
+  # Texts from PubMed Central's BioC service, by the rules of harvest_kb.py: no references,
+  # tables, figures or declarations. data/kb_batch_2026-12-24.txt lists the files.
+  - id: issn_weight_loss_diets
+    # The BioC service has only its abstract; the text comes from the JATS file.
+    pmcid: PMC13665703
+    title: "International Society of Sports Nutrition position stand: diets for body weight reduction (Aragon et al., 2026)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC13665703/
+    type: html
+    license: CC BY 4.0
+    tags: [weight loss, diets, caloric deficit, body composition, fat loss, GLP-1, protein, position stand]
+    fetch: false
+    curated_file: auto_issn_weight_loss_diets.txt
+
+  - id: weight_loss_muscle_retention
+    pmcid: PMC9396077
+    title: "Effects of exercise training and dietary supplement on fat free mass and bone mass density during weight loss – a systematic review and meta-analysis (Roth et al., 2022)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC9396077/
+    type: html
+    license: CC BY 4.0
+    tags: [weight loss, fat-free mass, muscle retention, resistance training, protein, bone density]
+    fetch: false
+    curated_file: auto_weight_loss_muscle_retention.txt
+
+  - id: glp1_nutrition_review
+    # In place of PMC12304835 (not CC BY at Crossref). Paid for by public UK research funds.
+    # One author has ties to Novo Nordisk, Eli Lilly and a weight clinic (Reset Health).
+    pmcid: PMC13136787
+    title: "Nutrition Strategies for Next-Generation Incretin Therapies: A Systematic Scoping Review of the Current Evidence (Spreckley et al., 2026)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC13136787/
+    type: html
+    license: CC BY 4.0
+    tags: [GLP-1, obesity medication, nutrition, protein, lean mass, weight loss]
+    fetch: false
+    curated_file: auto_glp1_nutrition_review.txt
+
+  - id: weight_regain_after_medication
+    pmcid: PMC12776922
+    title: "Weight regain after cessation of medication for weight management: systematic review and meta-analysis (West et al., 2026)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC12776922/
+    type: html
+    license: CC BY 4.0
+    tags: [weight regain, GLP-1, obesity medication, weight maintenance, weight loss]
+    fetch: false
+    curated_file: auto_weight_regain_after_medication.txt
+
+  - id: creatine_misconceptions
+    pmcid: PMC7871530
+    title: "Common questions and misconceptions about creatine supplementation: what does the scientific evidence really show? (Antonio et al., 2021)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC7871530/
+    type: html
+    license: CC BY 4.0
+    tags: [creatine, supplements, safety, water retention, hair loss, kidney, loading phase]
+    fetch: false
+    curated_file: auto_creatine_misconceptions.txt
+
+  - id: protein_misconceptions
+    pmcid: PMC11022925
+    title: "Common questions and misconceptions about protein supplementation: what does the scientific evidence really show? (Antonio et al., 2024)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC11022925/
+    type: html
+    license: CC BY 4.0
+    tags: [protein, supplements, safety, kidney, vegan, anabolic window, muscle]
+    fetch: false
+    curated_file: auto_protein_misconceptions.txt
+
+  - id: who_activity_guidelines
+    # Table 4 is kept as sentences: the recommendations are written out only there.
+    pmcid: PMC7719906
+    title: "World Health Organization 2020 guidelines on physical activity and sedentary behaviour (Bull et al., 2020)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/
+    type: html
+    license: CC BY 4.0
+    tags: [physical activity, guidelines, sedentary behaviour, aerobic, muscle strengthening, pregnancy, older adults]
+    fetch: false
+    curated_file: auto_who_activity_guidelines.txt
+
+  - id: time_efficient_training
+    # The key points, set as a table on the page, are kept.
+    pmcid: PMC8449772
+    title: "No Time to Lift? Designing Time-Efficient Training Programs for Strength and Hypertrophy: A Narrative Review (Iversen et al., 2021)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772/
+    type: html
+    license: CC BY 4.0
+    tags: [time-efficient training, resistance training, supersets, drop sets, training frequency, strength, hypertrophy]
+    fetch: false
+    curated_file: auto_time_efficient_training.txt
+
+  - id: exercise_sleep_insomnia
+    pmcid: PMC8215288
+    title: "Effects of Exercise on Sleep Quality and Insomnia in Adults: A Systematic Review and Meta-Analysis of Randomized Controlled Trials (Xie et al., 2021)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC8215288/
+    type: html
+    license: CC BY 4.0
+    tags: [sleep, insomnia, sleep quality, exercise, walking, mind-body exercise]
+    fetch: false
+    curated_file: auto_exercise_sleep_insomnia.txt
+
+  - id: low_back_pain_guidelines
+    pmcid: PMC9964474
+    title: "Chronic Low Back Pain: A Narrative Review of Recent International Guidelines for Diagnosis and Conservative Treatment (Nicol et al., 2023)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC9964474/
+    type: html
+    license: CC BY 4.0
+    tags: [low back pain, guidelines, exercise, red flags, treatment, rehabilitation]
+    fetch: false
+    curated_file: auto_low_back_pain_guidelines.txt
+
+  - id: meal_timing_weight
+    pmcid: PMC11530941
+    title: "Meal Timing and Anthropometric and Metabolic Outcomes (Liu et al., 2024)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC11530941/
+    type: html
+    license: CC BY 4.0
+    tags: [meal timing, intermittent fasting, time-restricted eating, meal frequency, weight loss]
+    fetch: false
+    curated_file: auto_meal_timing_weight.txt
+
+  - id: daily_steps_review
+    # In place of PMC9289978, whose own text and Crossref say CC BY-NC-ND 4.0.
+    pmcid: PMC7305604
+    title: "Systematic review of the prospective association of daily step counts with risk of mortality, cardiovascular disease, and dysglycemia (Hall et al., 2020)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC7305604/
+    type: html
+    license: CC BY 4.0
+    tags: [daily steps, walking, step count, mortality, cardiovascular disease, blood sugar]
+    fetch: false
+    curated_file: auto_daily_steps_review.txt
+
   # Wanted but excluded — host blocks automated fetch (Cloudflare / publisher
   # anti-scraping) despite the articles being CC-BY:
   #   - The Sleep and Recovery Practices of Athletes (MDPI Nutrients) → 403

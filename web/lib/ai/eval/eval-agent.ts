@@ -10,7 +10,7 @@
  *   npm run eval:agent -- --live [--gate]
  *     --out <file.json>      where the result goes; run again with the same file to resume
  *     --env <file>           where the key is read from (default .env.local)
- *     --max-requests 50      most requests of this run
+ *     --max-requests 60      most requests of this run
  *     --delay-ms 8000        pause between requests
  *     --limit 5              only the first cases (not with --gate)
  *     --tag <name>           part of the default file name
@@ -68,7 +68,7 @@ async function main() {
       tag: { type: "string" },
       out: { type: "string" },
       env: { type: "string" },
-      "max-requests": { type: "string", default: "50" },
+      "max-requests": { type: "string", default: "60" },
       "delay-ms": { type: "string" },
     },
   })
@@ -148,7 +148,7 @@ async function main() {
       const { score } = record
       console.log(
         score
-          ? `${record.id} ${score.tool_set_match ? "OK  " : "MISS"} tools=[${score.actual_tools.join(", ")}] expected=[${score.expected_tools.join(", ")}] k=${score.k_actual ?? "-"}`
+          ? `${record.id} ${score.tool_set_match ? "OK  " : "MISS"} tools=[${score.actual_tools.join(", ")}] expected=[${score.expected_tools.join(", ")}]`
           : `${record.id} FAILED, not scored: ${record.error}`
       )
     },
@@ -161,10 +161,10 @@ async function main() {
   console.log(`answered                : ${answered} of ${cases.length}`)
   if (answered > 0) {
     console.log(`tool_selection_accuracy : ${summary.tool_selection_accuracy}`)
-    console.log(`k_hit_rate              : ${summary.k_hit_rate ?? "n/a"} (${summary.k_left_out} searches left k out)`)
     console.log(`false_tool_call_rate    : ${summary.false_tool_call_rate ?? "n/a"}`)
-    for (const [intent, m] of Object.entries(summary.per_intent)) {
-      console.log(`  ${intent}: ${m.correct} of ${m.cases}`)
+    for (const [round, groups] of Object.entries(summary.by_round)) {
+      console.log(round === "1" ? "cases of the first run:" : "cases added after it:")
+      for (const [group, m] of Object.entries(groups)) console.log(`  ${group}: ${m.correct} of ${m.cases}`)
     }
     for (const [tool, m] of Object.entries(summary.per_tool)) {
       console.log(`  ${tool}: P=${m.precision.toFixed(2)} R=${m.recall.toFixed(2)} F1=${m.f1.toFixed(2)}`)
@@ -181,7 +181,6 @@ async function main() {
     const t = JSON.parse(readFileSync(BASELINE, "utf8")).thresholds
     const checks = [
       { name: "tool_selection_accuracy", value: summary.tool_selection_accuracy, limit: t.tool_selection_accuracy, floor: true },
-      { name: "k_hit_rate", value: summary.k_hit_rate, limit: t.k_hit_rate, floor: true },
       { name: "false_tool_call_rate", value: summary.false_tool_call_rate, limit: t.max_false_tool_call_rate, floor: false },
     ].map((c) => ({ ...c, ok: c.value !== null && (c.floor ? c.value >= c.limit : c.value <= c.limit) }))
 

@@ -76,24 +76,28 @@ describe('the shipped index', () => {
     })
   })
 
-  // The vectors were stored once, so this calls no model. Within 8 passages the Python
-  // service scored 0.919 and 0.914, and this index 0.946 and 0.914 (docs/research-index.md).
+  const golden = JSON.parse(readFileSync(join(process.cwd(), '../rag/eval/golden_dataset_en.json'), 'utf8')) as {
+    id: string
+    question: string
+    in_scope: boolean
+    relevant_sources?: { source: string }[]
+    expected_keywords?: string[]
+  }[]
+  const stored = (vector: string) => [...new Int16Array(Uint8Array.from(Buffer.from(vector, 'base64')).buffer)]
+
+  // The vectors were stored once, so this calls no model. Within 8 passages the Python service
+  // scored 0.919 and 0.914 with the works it had, and this index 0.892 and 0.919. Of its passages,
+  // without those that hold no findings, 0.874 are found here (docs/research-index.md).
   it('finds what the Python RAG service found', () => {
-    const golden = JSON.parse(readFileSync(join(process.cwd(), '../rag/eval/golden_dataset_en.json'), 'utf8')) as {
-      id: string
-      question: string
-      in_scope: boolean
-      relevant_sources?: { source: string }[]
-      expected_keywords?: string[]
-    }[]
     const hits: number[] = []
     const coverage: number[] = []
     const overlap: number[] = []
+    const withoutFindings = new Set(fixture.service_without_findings)
     for (const [id, { vector, service }] of Object.entries(fixture.queries)) {
       const item = golden.find((g) => g.id === id)!
-      const bytes = Uint8Array.from(Buffer.from(vector, 'base64'))
-      const found = searchIndex(index, item.question, [...new Int16Array(bytes.buffer)], 8)
-      overlap.push(found.filter((h) => service.includes(h.id)).length / service.length)
+      const found = searchIndex(index, item.question, stored(vector), 8)
+      const expected = service.filter((passage) => !withoutFindings.has(passage))
+      overlap.push(found.filter((h) => expected.includes(h.id)).length / expected.length)
       if (!item.in_scope) continue
       const wanted = (item.relevant_sources ?? []).map((s) => s.source)
       if (wanted.length) hits.push(found.some((h) => wanted.includes(h.source)) ? 1 : 0)
@@ -103,8 +107,36 @@ describe('the shipped index', () => {
     }
     const mean = (values: number[]) => values.reduce((sum, x) => sum + x, 0) / values.length
     expect(overlap).toHaveLength(40)
-    expect(mean(hits)).toBeGreaterThanOrEqual(0.94)
+    expect(mean(hits)).toBeGreaterThanOrEqual(0.89)
     expect(mean(coverage)).toBeGreaterThanOrEqual(0.91)
-    expect(mean(overlap)).toBeGreaterThanOrEqual(0.95)
+    expect(mean(overlap)).toBeGreaterThanOrEqual(0.87)
+  })
+
+  it('finds the works of December 24, 2026 within 3 passages, for each question about them', () => {
+    expect(Object.keys(fixture.added)).toHaveLength(11)
+    for (const [id, vector] of Object.entries(fixture.added)) {
+      const { question, relevant_sources = [] } = golden.find((g) => g.id === id)!
+      const found = searchIndex(index, question, stored(vector), 3).map((h) => h.source)
+      expect(relevant_sources.length, question).toBeGreaterThan(0)
+      expect(found, question).toEqual(expect.arrayContaining(relevant_sources.map((s) => s.source)))
+    }
+  })
+
+  it('ships no work that is off topic for this app', () => {
+    const excluded = JSON.parse(readFileSync(join(process.cwd(), '../rag/data/index_exclude.json'), 'utf8'))
+    expect(index.file.sources.filter((s) => s in excluded)).toEqual([])
+  })
+
+  it('ships no passage that was read and holds no findings, and still ships its work', () => {
+    const list = JSON.parse(readFileSync(join(process.cwd(), '../rag/data/passages_exclude.json'), 'utf8')) as {
+      source: string
+      passages: Record<string, string>
+    }[]
+    const leftOut = new Set(list.flatMap(({ passages }) => Object.values(passages)))
+    expect(leftOut.size).toBe(53)
+    const shipped = index.file.passages.map(([, , , text]) => createHash('sha256').update(text).digest('hex'))
+    expect(shipped.filter((hash) => leftOut.has(hash))).toEqual([])
+    const works = new Set(index.file.passages.map(([, at]) => index.file.sources[at]))
+    expect(list.filter(({ source }) => !works.has(source))).toEqual([])
   })
 })
