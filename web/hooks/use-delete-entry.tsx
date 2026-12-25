@@ -334,7 +334,7 @@ export function useDeleteEntry(userId: string | undefined) {
           <DialogDescription>{text.confirmDesc}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setAsking(null)}>
+          <Button variant="outline" autoFocus onClick={() => setAsking(null)}>
             {t.common.cancel}
           </Button>
           <Button

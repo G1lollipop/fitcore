@@ -100,7 +100,12 @@ const expectWeekOf = (exercise: string) =>
     expect(
       within(sheet())
         .getAllByRole('button', { name: /^Edit / })
-        .filter((line) => within(line).queryByText(exercise))
+        // Today has a list of its own under the line. Not the list of changes, which has a name.
+        .filter((line) =>
+          [line, ...line.closest('li')!.querySelectorAll<HTMLElement>('ul:not([aria-label])')].some((part) =>
+            within(part).queryByText(exercise)
+          )
+        )
     ).toHaveLength(7)
   )
 

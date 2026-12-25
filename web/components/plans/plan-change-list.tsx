@@ -7,7 +7,7 @@ import { useGymUnit } from '@/components/units/units-context'
 import { plannedIn, type GymUnit } from '@/lib/units'
 
 /** "3 × 8–12 · 60 kg", from whatever is filled in. */
-function numbers(ex: PlanExercise, gym: GymUnit): string {
+export function numbers(ex: PlanExercise, gym: GymUnit): string {
   const reps =
     ex.reps_min && ex.reps_max && ex.reps_min !== ex.reps_max
       ? `${ex.reps_min}–${ex.reps_max}`

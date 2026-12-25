@@ -478,8 +478,6 @@ export const en = {
       restTitle: 'Rest day',
       exercisesN: (n: number) => `${n} ${n === 1 ? 'exercise' : 'exercises'}`,
       setsN: (n: number) => `${n} ${n === 1 ? 'set' : 'sets'}`,
-      /** Where only the first ones fit. */
-      shownOf: (shown: number, all: number) => `${shown} of ${all} exercises`,
       setsOf: (done: number, all: number) => `${done} of ${all} sets`,
       /** The same for one exercise, in a column of its own. */
       setsDone: (done: number, all: number) => `${done} of ${all}`,

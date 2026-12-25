@@ -535,7 +535,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
             <DialogDescription>{t.training.mode.finishEarlyDesc(setsDone)}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAsking(false)}>
+            <Button variant="outline" autoFocus onClick={() => setAsking(false)}>
               {t.training.mode.keepTraining}
             </Button>
             <Button

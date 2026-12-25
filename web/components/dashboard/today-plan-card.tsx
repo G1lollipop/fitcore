@@ -65,7 +65,7 @@ export function TodayPlanCard({
     return (
       <TrainingBlock
         title={text.restTitle}
-        summary={() => nextLine ?? text.nothingNext}
+        summary={nextLine ?? text.nothingNext}
         onWeek={onExpand}
         lines={nextLines}
         quiet
@@ -93,7 +93,7 @@ export function TodayPlanCard({
     return (
       <TrainingBlock
         title={title}
-        summary={() => (
+        summary={
           <>
             <b className="text-foreground">{text.done}</b>
             {' · '}
@@ -104,7 +104,7 @@ export function TodayPlanCard({
               {text.result(done.sets, done.duration_minutes)}
             </span>
           </>
-        )}
+        }
         onWeek={onExpand}
         action={action}
         lines={nextLines}
@@ -128,16 +128,11 @@ export function TodayPlanCard({
   return (
     <TrainingBlock
       title={title}
-      summary={(shown) =>
-        // Names what is not in sight, unless none is: then the number alone says it.
-        shown > 0 && shown < lines.length ? (
-          text.shownOf(shown, lines.length)
-        ) : (
-          <>
-            {text.exercisesN(lines.length)}
-            {sets > 0 && <span className="max-[359px]:hidden"> · {text.setsN(sets)}</span>}
-          </>
-        )
+      summary={
+        <>
+          {text.exercisesN(lines.length)}
+          {sets > 0 && <span className="max-[359px]:hidden"> · {text.setsN(sets)}</span>}
+        </>
       }
       onWeek={onExpand}
       action={action}

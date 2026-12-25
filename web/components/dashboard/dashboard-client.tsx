@@ -306,7 +306,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
     >
       {/* Phone: one screen. Today's workout is on top, then what is logged, and at the
           bottom, in thumb reach, the panel with the total and the log bar; `order` puts
-          it there. The log gets its height first and the workout what is left. From md
+          it there. The workout has a height of its own, and the log what is left. From md
           the panel follows the date, and from lg it stands at the left. A phone held
           sideways gets the panel first too, with the log bar on top of it. Where the
           browser can (`reading-flow`), Tab and screen readers follow the order in sight. */}
@@ -354,8 +354,8 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
             className={cn(
               'shrink-0 max-md:sticky max-md:bottom-[calc(var(--tabbar-h)+env(safe-area-inset-bottom))] max-md:z-20 max-md:bg-panel max-md:pb-2',
               'sideways:static! sideways:order-first',
-              // A small phone has no room for the one-tap foods beside a result.
-              showResult && 'short-phone:[&>[role=group]]:hidden'
+              // A low phone has no room for the one-tap foods beside a result.
+              showResult && 'low-phone:[&>[role=group]]:hidden'
             )}
           />
         </DayPanel>
@@ -456,9 +456,9 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
               className={cn(
                 // Next to the panel, where the next entry is written.
                 'max-md:order-3 max-md:mt-auto md:mt-8',
-                showResult && 'mt-3 md:mt-3',
+                showResult && 'md:mt-3',
                 // The result needs the room; the rest of the day is one tap away.
-                longResult ? 'max-md:hidden' : showResult && 'short-phone:hidden'
+                showResult && 'max-md:hidden'
               )}
             >
               {meals}

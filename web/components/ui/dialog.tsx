@@ -46,21 +46,53 @@ function DialogOverlay({
   )
 }
 
+/** Of the box that opened last and is still open, what to go back to: the nearest first. */
+let lastOpeners: Element[] = []
+
+function openersNow(): Element[] {
+  const from = document.activeElement
+  // The button that led here can be gone already, with the box it was in.
+  if (!from || from === document.body) return [...lastOpeners]
+  return from.closest('[role=dialog]') ? [from, ...lastOpeners] : [from]
+}
+
 /**
- * The dialog's box. Closing gives focus back to what had it when the dialog opened:
- * Radix does so for a DialogTrigger only, and most dialogs here open from state.
+ * The box of every dialog and sheet.
+ *
+ * Opening puts the focus on the box itself, where a screen reader reads the title and Tab
+ * goes on to the first control. Radix would take that first control, which is often a field,
+ * and a phone would open its keyboard. A view that is there only to type something new says
+ * so with `autoFocus` on its field.
+ *
+ * Closing gives focus back to what had it when the box opened: Radix does so for a
+ * trigger only, and most dialogs here open from state. A box that took the place of
+ * another one gives it back to where that one was opened from.
  */
 function DialogBox({
+  onOpenAutoFocus,
   onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   // Read while rendering: a field with autoFocus has the focus right after.
-  const [openedFrom] = React.useState(() => document.activeElement)
+  const [openers] = React.useState(openersNow)
+  React.useEffect(() => {
+    lastOpeners = openers
+  }, [openers])
   return (
     <DialogPrimitive.Content
+      onOpenAutoFocus={(event) => {
+        onOpenAutoFocus?.(event)
+        if (event.defaultPrevented) return
+        event.preventDefault()
+        ;(event.currentTarget as HTMLElement).focus({ preventScroll: true })
+      }}
       onCloseAutoFocus={(event) => {
         onCloseAutoFocus?.(event)
-        if (event.defaultPrevented || !(openedFrom instanceof HTMLElement) || !openedFrom.isConnected) return
+        if (lastOpeners === openers) lastOpeners = openers.slice(1)
+        const openedFrom = openers.find((one) => one.isConnected)
+        if (event.defaultPrevented || !(openedFrom instanceof HTMLElement)) return
+        // Back in a field, a phone would open its keyboard.
+        if (openedFrom.matches('input, textarea') && window.matchMedia?.('(pointer: coarse)').matches) return
         event.preventDefault()
         openedFrom.focus({ preventScroll: true })
       }}
@@ -83,7 +115,7 @@ function DialogContent({
       <DialogBox
         data-slot="dialog-content"
         className={cn(
-          'bg-popover text-popover-foreground border border-border data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-2xl p-5 duration-200 sm:p-6 sm:max-w-lg',
+          'bg-popover text-popover-foreground border border-border data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-2xl p-5 outline-none duration-200 sm:p-6 sm:max-w-lg',
           className,
         )}
         {...props}
