@@ -118,7 +118,7 @@ export async function runAgentEval(options: {
           finish_reason: plan.finishReason,
           tool_calls: plan.toolCalls.map(({ name, arguments: args }) => ({ name, arguments: args })),
           prompt_tokens: traffic.last?.promptTokens,
-          score: scoreCase(item, plan.tools, plan.retrievalK),
+          score: scoreCase(item, plan.tools),
         }
         failuresInARow = 0
       } catch (err) {
@@ -155,7 +155,7 @@ export function createExpectedAnswers(
       type: "function",
       function: {
         name,
-        arguments: JSON.stringify(name === "query_knowledge_base" ? { query: "dry run", k: item.expected_k } : {}),
+        arguments: JSON.stringify(name === "query_knowledge_base" ? { query: "dry run" } : {}),
       },
     }))
     return {

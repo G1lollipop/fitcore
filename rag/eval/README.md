@@ -13,7 +13,7 @@ Agent evaluation (`web/lib/ai/eval/`):
 
 | Script | Target | Metrics |
 |------|----------|------|
-| `eval-agent.ts` | Agent Step-1 tool selection | tool-selection accuracy / per-tool P/R/F1 / k hit rate / small-talk false-trigger rate |
+| `eval-agent.ts` | Agent Step-1 tool selection | tool-selection accuracy / per-tool P/R/F1 / small-talk false-trigger rate |
 
 Datasets:
 - **`golden_dataset_en.json` (the single evaluation set / default / CI gate)** — English

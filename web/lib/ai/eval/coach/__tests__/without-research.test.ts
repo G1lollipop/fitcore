@@ -87,7 +87,7 @@ describe('a dry run of both versions', () => {
     expect([...withIt, ...without].filter((r) => r.error)).toEqual([])
     withIt.forEach((row, i) => {
       const recorded = cases[i].user_context.mock_retrieved_passages!.map((p) => p.id)
-      expect(row.retrieved_passages.map((p) => p.id)).toEqual(recorded.slice(0, 3))
+      expect(row.retrieved_passages.map((p) => p.id)).toEqual(recorded.slice(0, 5))
       expect(row.citations.length).toBeGreaterThan(0)
     })
     for (const row of without) {

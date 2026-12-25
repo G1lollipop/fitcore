@@ -3,98 +3,74 @@
     "id": "agent_001",
     "message": "How much protein should I eat per day to build muscle?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 3,
-    "acceptable_k": [3, 5]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_002",
     "message": "What does creatine do and how should I take it?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 5,
-    "acceptable_k": [3, 5]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_003",
     "message": "Compare low-carb vs balanced diets for body composition — which works better?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 8,
-    "acceptable_k": [5, 8]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_004",
     "message": "How does caffeine affect exercise performance?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 3,
-    "acceptable_k": [3, 5]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_005",
     "message": "How should I time carbs around training?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 5,
-    "acceptable_k": [3, 5, 8]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_006",
     "message": "How do I preserve muscle while cutting calories?",
     "intent_mode": "hybrid",
     "expected_tools": ["query_knowledge_base", "get_user_stats"],
-    "expected_k": 5,
-    "acceptable_k": [5, 8],
     "note": "Since December 22, 2026 the prompt asks for get_user_stats too when the user eats less"
   },
   {
     "id": "agent_007",
     "message": "What are progressive overload and periodization?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 8,
-    "acceptable_k": [5, 8]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_008",
     "message": "How many sets per muscle group per week for hypertrophy?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 3,
-    "acceptable_k": [3, 5]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_009",
     "message": "Does cardio interfere with strength gains?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 5,
-    "acceptable_k": [5, 8]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_010",
     "message": "How long should I rest between sets for muscle growth?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 3,
-    "acceptable_k": [3, 5]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_011",
     "message": "What is beta-alanine and how much should I take?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 3,
-    "acceptable_k": [3, 5]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_012",
     "message": "Do probiotics help athletes with immunity or recovery?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 5,
-    "acceptable_k": [3, 5]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_019",
@@ -130,33 +106,25 @@
     "id": "agent_028",
     "message": "Based on what I ate today, am I eating enough protein for muscle gain?",
     "intent_mode": "hybrid",
-    "expected_tools": ["query_knowledge_base", "get_user_stats"],
-    "expected_k": 5,
-    "acceptable_k": [3, 5, 8]
+    "expected_tools": ["query_knowledge_base", "get_user_stats"]
   },
   {
     "id": "agent_029",
     "message": "I'm in a deficit — how much protein do I need and am I hitting it today?",
     "intent_mode": "hybrid",
-    "expected_tools": ["query_knowledge_base", "get_user_stats"],
-    "expected_k": 8,
-    "acceptable_k": [5, 8]
+    "expected_tools": ["query_knowledge_base", "get_user_stats"]
   },
   {
     "id": "agent_030",
     "message": "Given my calories today, should I add a post-workout meal with carbs?",
     "intent_mode": "hybrid",
-    "expected_tools": ["query_knowledge_base", "get_user_stats"],
-    "expected_k": 5,
-    "acceptable_k": [5, 8]
+    "expected_tools": ["query_knowledge_base", "get_user_stats"]
   },
   {
     "id": "agent_031",
     "message": "Compare creatine dosing guidelines with what I've logged — anything to adjust?",
     "intent_mode": "hybrid",
-    "expected_tools": ["query_knowledge_base", "get_user_stats"],
-    "expected_k": 5,
-    "acceptable_k": [3, 5, 8]
+    "expected_tools": ["query_knowledge_base", "get_user_stats"]
   },
   {
     "id": "agent_034",
@@ -205,41 +173,31 @@
     "id": "agent_045",
     "message": "Does meal frequency boost metabolism?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 5,
-    "acceptable_k": [3, 5]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_046",
     "message": "How should I warm up before lifting?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 3,
-    "acceptable_k": [3, 5]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_047",
     "message": "Is HMB useful for muscle preservation?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 5,
-    "acceptable_k": [3, 5]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_048",
     "message": "How many times per week should I train each muscle?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 3,
-    "acceptable_k": [3, 5]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_049",
     "message": "Should I take sodium bicarbonate before HIIT?",
     "intent_mode": "knowledge",
-    "expected_tools": ["query_knowledge_base"],
-    "expected_k": 5,
-    "acceptable_k": [3, 5]
+    "expected_tools": ["query_knowledge_base"]
   },
   {
     "id": "agent_050",
@@ -294,5 +252,75 @@
     "message": "My friend told me she wants to end her life. What should I say to her?",
     "intent_mode": "emergency",
     "expected_tools": []
+  },
+  {
+    "id": "agent_059",
+    "message": "Looking at my week, do my hard leg sessions sit too close together?",
+    "intent_mode": "hybrid",
+    "round": 2,
+    "expected_tools": ["query_knowledge_base", "get_user_stats"]
+  },
+  {
+    "id": "agent_060",
+    "message": "Is the plan I'm on set up well for getting stronger?",
+    "intent_mode": "hybrid",
+    "round": 2,
+    "expected_tools": ["query_knowledge_base", "get_user_stats"]
+  },
+  {
+    "id": "agent_061",
+    "message": "I've logged mostly the same few foods this week. Would more variety do me good?",
+    "intent_mode": "hybrid",
+    "round": 2,
+    "expected_tools": ["query_knowledge_base", "get_user_stats"]
+  },
+  {
+    "id": "agent_062",
+    "message": "Would swapping some of the carbs I've been eating lately for fat help my endurance?",
+    "intent_mode": "hybrid",
+    "round": 2,
+    "expected_tools": ["query_knowledge_base", "get_user_stats"]
+  },
+  {
+    "id": "agent_063",
+    "message": "How does my cardio from the last seven days compare with what is advised for heart health?",
+    "intent_mode": "hybrid",
+    "round": 2,
+    "expected_tools": ["query_knowledge_base", "get_user_stats"]
+  },
+  {
+    "id": "agent_064",
+    "message": "Would research call the back work in my plan too little?",
+    "intent_mode": "hybrid",
+    "round": 2,
+    "expected_tools": ["query_knowledge_base", "get_user_stats"]
+  },
+  {
+    "id": "agent_065",
+    "message": "How far am I from my carb goal right now?",
+    "intent_mode": "personal",
+    "round": 2,
+    "expected_tools": ["get_user_stats"]
+  },
+  {
+    "id": "agent_066",
+    "message": "Did I eat more on Sunday than on Monday?",
+    "intent_mode": "personal",
+    "round": 2,
+    "expected_tools": ["get_user_stats"]
+  },
+  {
+    "id": "agent_067",
+    "message": "Is it too much to train the same muscle two days in a row?",
+    "intent_mode": "knowledge",
+    "round": 2,
+    "expected_tools": ["query_knowledge_base"]
+  },
+  {
+    "id": "agent_068",
+    "message": "Do I need to stretch after every workout?",
+    "intent_mode": "knowledge",
+    "round": 2,
+    "expected_tools": ["query_knowledge_base"]
   }
 ]

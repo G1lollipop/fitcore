@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AgentGoldenCase } from '../metrics'
+import { summarizeAgentEval } from '../metrics'
 import dataset from '../agent-golden-set.json'
 
 type Run = typeof import('../agent-eval-run')
@@ -20,7 +21,7 @@ beforeAll(async () => {
 afterEach(() => vi.restoreAllMocks())
 
 const start = (send: Send, more: Partial<Parameters<Run['runAgentEval']>[0]> = {}) =>
-  run.runAgentEval({ cases, send, pinnedModel: MODEL, maxRequests: 50, delayMs: 0, ...more })
+  run.runAgentEval({ cases, send, pinnedModel: MODEL, maxRequests: 60, delayMs: 0, ...more })
 const httpError = (status: number, message: string) => Object.assign(new Error(message), { status })
 
 describe('the golden set', () => {
@@ -48,7 +49,11 @@ describe('runAgentEval', () => {
     }
     const { records, requestsSent } = await start(send)
     expect(requestsSent).toBe(cases.length)
-    expect(records.every((r) => r.score?.tool_set_match && r.score.k_hit !== false)).toBe(true)
+    expect(records.every((r) => r.score?.tool_set_match)).toBe(true)
+
+    // The cases written after the first run are counted apart.
+    const { by_round: rounds } = summarizeAgentEval(records.flatMap((r) => r.score ?? []))
+    expect(rounds).toMatchObject({ 1: { total: { cases: 42, correct: 42 } }, 2: { total: { cases: 10, correct: 10 } } })
 
     const { openai } = await import('@/lib/ai/openai-compatible-client')
     const { createAgentPlan } = await import('@/lib/ai/plan-step')

@@ -21,7 +21,7 @@ const PROMPT_EDITS: Array<[text: string, instead: string]> = [
 /** The planner's tool rules, which the answer step does not have. */
 const PLAN_EDITS: typeof PROMPT_EDITS = [
   [
-    '- query_knowledge_base: query the fitness knowledge base (training technique, nutrition principles, plan templates, etc.) with an optional k parameter for retrieval count (3=simple fact, 5=general, 8=complex); never put anything about the user in the query\n',
+    '- query_knowledge_base: query the fitness knowledge base (training technique, nutrition principles, plan templates, etc.); never put anything about the user in the query\n',
     '',
   ],
   [

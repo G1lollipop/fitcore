@@ -302,8 +302,7 @@ export async function runAgent(params: {
           try {
             if (searchFailed) throw new Error("skipped, an earlier search in this turn failed")
             onStep?.("searching", { researchUnavailable: false })
-            const k = typeof args.k === "number" ? args.k : retrievalK
-            const passages = await chatWithRagRetrieve({ query, topK: k }, { signal })
+            const passages = await chatWithRagRetrieve({ query }, { signal })
             const shown = formatPassages(passages)
             if (passages.length === 0) {
               content = "No relevant content found in the knowledge base for this question. Say so, and do not cite a source for it."

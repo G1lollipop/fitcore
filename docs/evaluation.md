@@ -37,7 +37,7 @@ What was measured in FitCore, how, and what each result does not show. Every num
 | [Nutrition CI](../.github/workflows/nutrition-ci.yml) | Lint and unit tests | None |
 | [RAG Eval](../.github/workflows/rag-eval.yml) | Live evaluation of the Python service and of the coach's tool choice | **Switched off** in GitHub since September 23, 2026 |
 
-RAG Eval stays off. Its issues [#263](https://github.com/G1lollipop/fitcore/issues/263) (search) and [#264](https://github.com/G1lollipop/fitcore/issues/264) (answers) were closed as not planned on December 24, 2026, because the app no longer uses that service. They were not fixed. [#262](https://github.com/G1lollipop/fitcore/issues/262) (tool choice) stays open: the [live run](#coach-tool-choice-december-25-2026) did not pass its gate. The limits in that workflow and in `rag/eval/*_baseline.json` are gates, not results.
+RAG Eval stays off. Its issues [#263](https://github.com/G1lollipop/fitcore/issues/263) (search) and [#264](https://github.com/G1lollipop/fitcore/issues/264) (answers) were closed as not planned on December 24, 2026, because the app no longer uses that service. They were not fixed. [#262](https://github.com/G1lollipop/fitcore/issues/262) (tool choice) stays open: the first [live run](#coach-tool-choice-december-25-2026) did not pass its gate, and a second is prepared. The limits in that workflow and in `rag/eval/*_baseline.json` are gates, not results.
 
 ## Coach tool choice (December 25, 2026)
 
@@ -61,10 +61,18 @@ In the first step of a turn the coach decides what to look up: the research, the
 | Number of passages (`k`) in the expected range | **0** | at least 0.55 |
 
 - **Both needed:** the coach called one tool each time. Three times it left out the research (`agent_028`, `029`, `030`), twice the user's data (`agent_006`, `031`). `agent_006`, "How do I preserve muscle while cutting calories?", is open to debate: the prompt asks for the user's data there, but the age, goal and targets are in every request already.
-- **Number of passages:** none of the 18 searches named one. It is optional, and the app then chooses it from the length and words of the query. So the 0 says that the model does not use this option, not that the search finds the wrong papers.
+- **Number of passages:** none of the 18 searches named one. It was optional, and without it the app chooses the number from the length and words of the query. So the 0 says that the model did not use this option, not that the search finds the wrong papers.
 - **Emergencies:** in all four the first step also wrote the right advice: the emergency number, or for a friend with thoughts of suicide what to ask and the crisis line. The plainest emergencies are not in this set, because the app answers them in code.
 
-**Limits:** one answer for each case, so another run can differ, and five cases are few. The later steps were not run: there the coach can still ask for a tool it left out, and nobody checked here how good the final answers are. 44 requests were sent; two met an overloaded model (503) and were asked again.
+**Limits:** one answer for each case, so another run can differ, and five cases are few. The later steps were not run, and nobody checked here how good the final answers are. 44 requests were sent; two met an overloaded model (503) and were asked again.
+
+### Changed after this run
+
+- **The limit on `k` is gone, and so is the option.** The first run failed its gate on it, 0 against 0.55, and that stays its result. The limit was dropped because it measured an option the model never used, not because the result was unwelcome. The app now always chooses the number, as it already did in all 18 searches.
+- **A tool left out in the first step is usually lost.** The answer step is offered no tools and is told that nothing more can be looked up. Only if the model asks for one all the same, as it has been seen to do after a search, does the app run it, once. So the rule for questions that need both is now clearer in the prompt.
+- **Ten new cases,** because that rule was written with the five failed cases in sight: six that need both and four near misses that need one, on other topics. They were written before any request with the new rule. The old expectations stay, also for `agent_006`, and old and new cases are counted apart.
+
+The second run has 52 cases. It has not been made, so nothing here shows yet that the new rule helps.
 
 ## Nutrition quality on held-out phrases (R6.5)
 
