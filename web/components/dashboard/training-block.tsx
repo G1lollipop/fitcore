@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
@@ -41,11 +41,13 @@ interface TrainingBlockProps {
   quiet?: boolean
   /** Not on phones. */
   footnote?: string | null
+  /** Rows that something under the block needs. */
+  below?: number
   className?: string
 }
 
-/** How many rows fit, for the window heights in `.exercise-rows` (`app/globals.css`). */
-const FITS = [3, 4, 5, 6, 7, 9]
+/** How many rows can fit, as `.exercise-rows` in `app/globals.css` asks for them. */
+const FITS = [2, 3, 4, 5, 6, 7, 8, 9]
 
 /**
  * What a phone shows of `count` rows, for each height: all of them, or as many as leave a
@@ -79,12 +81,13 @@ export function TrainingBlock({
   linesTitle,
   quiet = false,
   footnote,
+  below = 0,
   className,
 }: TrainingBlockProps) {
   const t = useT()
   const text = t.dashboard.todayPlan
-  // Another line of words takes the place of a row.
-  const shown = rowsThatFit(lines.length, current, (status ? 1 : 0) + (linesTitle ? 1 : 0))
+  const titled = linesTitle ? 1 : 0
+  const shown = rowsThatFit(lines.length, current, titled)
   const fitsWhere = (test: (one: (typeof shown)[number]) => boolean) =>
     shown
       .filter(test)
@@ -122,76 +125,89 @@ export function TrainingBlock({
       </div>
 
       {lines.length > 0 && (
-        <ul className={cn('exercise-rows mt-2 md:mt-3', quiet && 'text-muted-foreground')}>
-          {linesTitle && (
-            <li className="truncate text-sm font-semibold max-md:flex max-md:h-(--row-h) max-md:items-center md:pt-1.5 md:pb-1">
-              {linesTitle}
-            </li>
-          )}
-          {lines.map((line, i) => (
-            <li
-              key={line.key}
-              data-fits={fitsWhere(({ from, to }) => i >= from && i < to)}
-              className="flex gap-3 text-[17px] leading-snug max-md:h-(--row-h) max-md:items-center short-phone:text-base md:items-baseline md:py-2"
-            >
-              <span
-                className={cn(
-                  'min-w-0 flex-1 max-md:truncate md:wrap-anywhere',
-                  line.done && 'text-muted-foreground'
-                )}
+        <div
+          className="exercise-rows mt-2 shrink-0 md:mt-3"
+          style={
+            {
+              '--rows': Math.min(lines.length + titled, FITS.at(-1)!),
+              // Another line of words above or below takes the place of a row.
+              '--taken': (status ? 1 : 0) + below,
+            } as CSSProperties
+          }
+        >
+          <ul className={cn(quiet && 'text-muted-foreground')}>
+            {linesTitle && (
+              <li className="truncate text-sm font-semibold max-md:flex max-md:h-(--row-h) max-md:items-center md:pt-1.5 md:pb-1">
+                {linesTitle}
+              </li>
+            )}
+            {lines.map((line, i) => (
+              <li
+                key={line.key}
+                data-fits={fitsWhere(({ from, to }) => i >= from && i < to)}
+                className="flex gap-3 text-[17px] leading-snug max-md:h-(--row-h) max-md:items-center short-phone:text-base md:items-baseline md:py-2"
               >
-                {line.done && (
-                  <Check
-                    role="img"
-                    aria-label={text.done}
-                    className="mr-1 inline size-4 align-[-0.15em] md:hidden"
-                  />
-                )}
-                {line.name}
-                {line.before && (
-                  <span className="block text-sm text-muted-foreground max-md:hidden">
-                    {line.before}
-                  </span>
-                )}
-              </span>
-              <span className="shrink-0 text-muted-foreground max-md:text-[15px]">{line.sets}</span>
-              <span
-                className={cn(
-                  'min-w-15 shrink-0 text-right whitespace-nowrap max-md:min-w-12',
-                  // No empty column beside a workout without weights.
-                  !anyWeight && 'max-md:hidden',
-                  !quiet && !line.done && 'font-bold'
-                )}
-              >
-                {line.weight}
-              </span>
-            </li>
-          ))}
-          {cutShort.map((more) => (
-            <li
-              key={`more-${more}`}
-              data-fits={fitsWhere((one) => one.more === more)}
-              className="flex h-(--row-h) items-center text-[15px] text-muted-foreground md:hidden"
-            >
-              {onMore ? (
-                <button
-                  type="button"
-                  onClick={onMore}
-                  aria-label={text.allExercises(lines.length)}
-                  // 44px tall, in the height of a row.
-                  className="relative w-full text-left after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2"
+                <span
+                  className={cn(
+                    'min-w-0 flex-1 max-md:truncate md:wrap-anywhere',
+                    line.done && 'text-muted-foreground'
+                  )}
                 >
-                  {text.moreExercises(more)}
-                </button>
-              ) : (
-                text.moreExercises(more)
-              )}
-            </li>
-          ))}
-          {footnote && (
-            <li className="py-1.5 text-sm text-muted-foreground max-md:hidden">{footnote}</li>
-          )}
-        </ul>
+                  {line.done && (
+                    <Check
+                      role="img"
+                      aria-label={text.done}
+                      className="mr-1 inline size-4 align-[-0.15em] md:hidden"
+                    />
+                  )}
+                  {line.name}
+                  {line.before && (
+                    <span className="block text-sm text-muted-foreground max-md:hidden">
+                      {line.before}
+                    </span>
+                  )}
+                </span>
+                <span className="shrink-0 text-muted-foreground max-md:text-[15px]">
+                  {line.sets}
+                </span>
+                <span
+                  className={cn(
+                    'min-w-15 shrink-0 text-right whitespace-nowrap max-md:min-w-12',
+                    // No empty column beside a workout without weights.
+                    !anyWeight && 'max-md:hidden',
+                    !quiet && !line.done && 'font-bold'
+                  )}
+                >
+                  {line.weight}
+                </span>
+              </li>
+            ))}
+            {cutShort.map((more) => (
+              <li
+                key={`more-${more}`}
+                data-fits={fitsWhere((one) => one.more === more)}
+                className="flex h-(--row-h) items-center text-[15px] text-muted-foreground md:hidden"
+              >
+                {onMore ? (
+                  <button
+                    type="button"
+                    onClick={onMore}
+                    aria-label={text.allExercises(lines.length)}
+                    // 44px tall, in the height of a row.
+                    className="relative w-full text-left after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2"
+                  >
+                    {text.moreExercises(more)}
+                  </button>
+                ) : (
+                  text.moreExercises(more)
+                )}
+              </li>
+            ))}
+            {footnote && (
+              <li className="py-1.5 text-sm text-muted-foreground max-md:hidden">{footnote}</li>
+            )}
+          </ul>
+        </div>
       )}
     </section>
   )

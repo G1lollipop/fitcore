@@ -13,10 +13,6 @@
 /* Small phones (e.g. 375x667), where Today has to drop detail to stay one screen. */
 @custom-variant short-phone (@media (max-width: 767px) and (max-height: 700px));
 
-/* The lowest phones (e.g. 320x568, or 375x667 with the browser's bars): only what is
-   needed to train and to log. */
-@custom-variant tiny-phone (@media (max-width: 767px) and (max-height: 599px));
-
 /* Low enough that a phone's keyboard is probably open: training mode keeps both fields
    of the set in sight. */
 @custom-variant low-window (@media (max-height: 559px));
@@ -360,50 +356,81 @@
   }
 }
 
-/* Exercises on Today, on phones: how many rows fit depends on the height of the window and
-   on nothing else. `training-block.tsx` writes in `data-fits` for which of these numbers a
-   row is shown. Each height leaves room below for the result of a log with its buttons. */
+/* Today on phones counts on the height the page really has, `--page-h`, which knows the
+   notch, the home bar and the size of the text. A media query knows none of them.
+   Above zero, `--low-page` says that there is no room for everything. */
 @media (max-width: 767px) {
-  .exercise-rows {
-    --row-h: 2rem;
+  :root {
+    --low-page: calc(33.5rem - var(--page-h));
   }
-  @media (max-height: 700px) {
-    .exercise-rows {
-      --row-h: 1.75rem;
-    }
+
+  /* Out of sight on such a page, all at once. */
+  .not-on-low-page {
+    max-height: clamp(0px, var(--low-page) * -999, 12rem);
+    overflow-y: clip;
+  }
+
+  /* The exercises: as many rows as leave room for the result of a log with its buttons,
+     which `27rem` is, together with the rest of the page. `training-block.tsx` writes in
+     `data-fits` for which of these numbers a row is shown. An em is a row here. */
+  .exercise-rows {
+    --row-h: 1.75rem;
+    container: exercises / size;
+    height: min(
+      var(--rows) * 1em,
+      max(
+        2em,
+        var(--page-h) - 27rem - var(--taken) * 1em + clamp(0px, var(--low-page) * 999, 3.25rem)
+      )
+    );
+    font-size: var(--row-h);
+  }
+  .exercise-rows > ul {
+    font-size: 1rem;
   }
   @media (min-height: 830px) {
     .exercise-rows {
       --row-h: 2.125rem;
     }
   }
-  @media (max-height: 627.98px) {
-    .exercise-rows > [data-fits]:not([data-fits~='3']) {
+  /* A tenth less, because the browser rounds. */
+  @container exercises (height < 2.9em) {
+    .exercise-rows [data-fits]:not([data-fits~='2']) {
       display: none;
     }
   }
-  @media (min-height: 628px) and (max-height: 657.98px) {
-    .exercise-rows > [data-fits]:not([data-fits~='4']) {
+  @container exercises (height >= 2.9em) and (height < 3.9em) {
+    .exercise-rows [data-fits]:not([data-fits~='3']) {
       display: none;
     }
   }
-  @media (min-height: 658px) and (max-height: 739.98px) {
-    .exercise-rows > [data-fits]:not([data-fits~='5']) {
+  @container exercises (height >= 3.9em) and (height < 4.9em) {
+    .exercise-rows [data-fits]:not([data-fits~='4']) {
       display: none;
     }
   }
-  @media (min-height: 740px) and (max-height: 829.98px) {
-    .exercise-rows > [data-fits]:not([data-fits~='6']) {
+  @container exercises (height >= 4.9em) and (height < 5.9em) {
+    .exercise-rows [data-fits]:not([data-fits~='5']) {
       display: none;
     }
   }
-  @media (min-height: 830px) and (max-height: 899.98px) {
-    .exercise-rows > [data-fits]:not([data-fits~='7']) {
+  @container exercises (height >= 5.9em) and (height < 6.9em) {
+    .exercise-rows [data-fits]:not([data-fits~='6']) {
       display: none;
     }
   }
-  @media (min-height: 900px) {
-    .exercise-rows > [data-fits]:not([data-fits~='9']) {
+  @container exercises (height >= 6.9em) and (height < 7.9em) {
+    .exercise-rows [data-fits]:not([data-fits~='7']) {
+      display: none;
+    }
+  }
+  @container exercises (height >= 7.9em) and (height < 8.9em) {
+    .exercise-rows [data-fits]:not([data-fits~='8']) {
+      display: none;
+    }
+  }
+  @container exercises (height >= 8.9em) {
+    .exercise-rows [data-fits]:not([data-fits~='9']) {
       display: none;
     }
   }

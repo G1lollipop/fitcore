@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import type { DayEntry } from '@/components/dashboard/entry-row'
 import { LogHeading } from '@/components/dashboard/today-headline'
@@ -26,7 +27,13 @@ export function LoggedTodayLine({
 }) {
   const text = useT().dashboard.overview
   const { inProgress } = useMealPhoto()
-  if (inProgress.length > 0) return null
+  // "Looks right" was just here: a second tap on it must not open Record. Only as the line
+  // comes; the page shown again after Record would start the animation anew.
+  const [arriving, setArriving] = useState(true)
+  if (inProgress.length > 0) {
+    if (!arriving) setArriving(true)
+    return null
+  }
 
   const last = entries.at(-1)!
   const name = last.kind === 'food' ? last.log.food_name : last.log.workout_name
@@ -34,10 +41,10 @@ export function LoggedTodayLine({
     <button
       type="button"
       onClick={onOpen}
+      onAnimationEnd={() => setArriving(false)}
       className={cn(
         '-mx-2 flex min-h-14 shrink-0 items-center gap-2 rounded-lg px-2 text-left transition-colors hover:bg-secondary active:bg-accent active:opacity-100 active:duration-0 md:hidden',
-        // "Looks right" was just here: a second tap on it must not open Record.
-        'animate-arrive',
+        arriving && 'animate-arrive',
         className
       )}
     >

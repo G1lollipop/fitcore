@@ -47,6 +47,8 @@ interface MealFrameProps {
   onClose: () => void
   /** Something open inside the page, which Escape closes first. */
   onEscape?: () => void
+  /** The browser's Back does not close it (`useBackAsks`). */
+  asksBack?: boolean
   /** At the end of the top line. */
   action?: ReactNode
   /** Always in sight, whatever is scrolled. */
@@ -58,7 +60,7 @@ interface MealFrameProps {
  * The whole screen on phones, a box in the middle on wide ones. The middle is the only
  * thing that scrolls; Close stays at the top and the main button under the thumb.
  */
-function MealFrame({ id, open, onClose, onEscape, action, footer, children }: MealFrameProps) {
+function MealFrame({ id, open, onClose, onEscape, asksBack, action, footer, children }: MealFrameProps) {
   const text = useT().dashboard.mealPage
   const shown = useMealTurn(id, open)
   useEffect(() => (shown ? holdTaps : undefined), [shown])
@@ -69,6 +71,7 @@ function MealFrame({ id, open, onClose, onEscape, action, footer, children }: Me
         <DialogBox
           aria-describedby={undefined}
           data-meal-page
+          data-asks-back={asksBack || undefined}
           // A tap that was meant for the page before must not close it.
           onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => {
@@ -448,7 +451,8 @@ export function PhotoMealPage({
   // Not while it is being saved, like Close: a meal thrown away then would still be stored.
   // Nor for a meal that still waits for its turn behind another one.
   const { turns } = useMealPhoto()
-  useBackAsks(!!draft && open && turns[0] === log?.id, () => !draft?.saving && setAsking(true))
+  const asksBack = !!draft && open && turns[0] === log?.id
+  useBackAsks(asksBack, () => !draft?.saving && setAsking(true))
   if (!log) return null
 
   const { parts, whole, portions } = meal
@@ -524,6 +528,7 @@ export function PhotoMealPage({
       id={log.id}
       open={open}
       onClose={close}
+      asksBack={asksBack}
       onEscape={telling === null ? undefined : () => !storing && setTelling(null)}
       action={
         stored?.earlier ? (

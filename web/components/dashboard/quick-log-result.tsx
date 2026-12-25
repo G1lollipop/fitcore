@@ -313,8 +313,8 @@ function TypedFood({
         marked={marked}
         detailed
         settle
-        // On phones the portions below have to fit too.
-        className={expanded === undefined ? 'max-md:min-h-13' : undefined}
+        // Phones have to fit the portions below, or a second entry.
+        className="max-md:min-h-13"
         actionLabel={expanded === undefined ? undefined : t.amounts.change}
         expanded={expanded}
         onEdit={onTap}

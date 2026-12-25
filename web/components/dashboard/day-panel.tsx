@@ -14,8 +14,8 @@ interface DayPanelProps {
   goals: UserGoals | null
   /** Refresh goals after the user edits nutrition targets. */
   onTargetsSaved?: () => void
-  /** Something above needs the room: low phones then leave the macros out,
-   *  and the lowest ones all but the log bar. */
+  /** Something above needs the room: phones then leave the macros out, and where the page
+   *  is lowest all but the log bar. */
   compact?: boolean
   /** On phones, all but the log bar gives way. */
   barOnly?: boolean
@@ -89,12 +89,16 @@ export function DayPanel({
       <div
         className={cn(
           'on-panel flex flex-col gap-3 rounded-t-[1.75rem] bg-panel px-4 pt-4 short-phone:gap-2 short-phone:pt-3',
+          compact && 'max-md:gap-2 max-md:pt-2',
           'md:gap-6 md:rounded-[2rem] md:p-8 wide:sticky wide:top-20'
         )}
       >
         {today ? (
-          <div className={cn(compact && 'tiny-phone:hidden', barOnly && 'max-md:hidden')}>
-            <div className="flex flex-col gap-2.5 short-phone:gap-1.5 md:gap-5">
+          <div className={cn(compact && 'not-on-low-page', barOnly && 'max-md:hidden')}>
+            <div className={cn(
+                'flex flex-col gap-2.5 short-phone:gap-1.5 md:gap-5',
+                compact && 'max-md:gap-1.5'
+              )}>
               <div
                 className={cn(
                   'relative flex items-end justify-between gap-3',
@@ -130,8 +134,8 @@ export function DayPanel({
               {goal > 0 && <DayBar entries={today.diet_logs} goal={goal} />}
 
               <dl className={cn(
-                  'flex justify-between gap-2 tiny-phone:hidden',
-                  compact && 'low-phone:hidden'
+                  'not-on-low-page flex justify-between gap-2',
+                  compact && 'max-md:hidden'
                 )}>
                 {(
                   [

@@ -74,9 +74,10 @@ interface MealResult {
   open: boolean
 }
 
+const onPhone = () => !!window.matchMedia?.('(max-width: 767px)').matches
+
 /** On phones three entries need more room than the result panel has. */
-const needsPage = (items: readonly unknown[]) =>
-  items.length > 2 && !!window.matchMedia?.('(max-width: 767px)').matches
+const needsPage = (items: readonly unknown[]) => items.length > 2 && onPhone()
 
 interface DashboardClientProps {
   userId: string
@@ -117,7 +118,8 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
   // estimated this session that has not been checked. Neither is stored: after a reload
   // the entries are ordinary ones.
   const [lastLog, setLastLog] = useState<{ sentence: string; ids: string[] } | null>(null)
-  // Meals with a page, for as long as the app is open: a tap on the entry opens it again.
+  // Meals with a page, for as long as the app is open: a tap on the entry, on Today or on
+  // phones in Record, opens it again.
   const [mealPages, setMealPages] = useState<MealResult[]>([])
   const showMeal = useCallback(
     (id: string, open: boolean) =>
@@ -134,11 +136,16 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
     setByHand(startByHand)
     setEditing(entry)
   }
+  /** The page of one of these meals. False if the entry has none. */
+  const openMealPage = ({ log }: DayEntry) => {
+    const meal = mealPages.find(({ ids }) => ids.includes(log.id))
+    if (meal) showMeal(meal.ids[0]!, true)
+    return !!meal
+  }
   /** From the day's list. */
   const openEntry = (entry: DayEntry) => {
-    const meal = mealPages.find(({ ids }) => ids.includes(entry.log.id))
-    if (meal) showMeal(meal.ids[0]!, true)
-    else if (entry.kind === 'food' && entry.log.meal) setEarlierMeal(entry.log.id)
+    if (openMealPage(entry)) return
+    if (entry.kind === 'food' && entry.log.meal) setEarlierMeal(entry.log.id)
     else edit(entry)
   }
   const { deleteEntry, confirmDialog } = useDeleteEntry(userId)
@@ -388,7 +395,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
             <LogHeading
               key={`title-${lastLog.ids[0]}`}
               title={t.dashboard.result.title}
-              className={cn('max-md:order-2 max-md:mt-auto max-md:h-9 max-md:min-h-0 md:mt-6 wide:mt-3', arriving)}
+              className={cn('max-md:order-2 max-md:mt-auto md:mt-6 wide:mt-3', arriving)}
             >
               {meals}
             </LogHeading>
@@ -585,6 +592,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
           onDayChanged={handleDayChanged}
           visible={activeNav === 'nutrition'}
           todayVisits={visits}
+          onOpenToday={(entry) => onPhone() && byId.has(entry.log.id) && openMealPage(entry)}
           markedIds={markedIds}
           onEstimated={mark}
           onChecked={(id) => unmark([id])}

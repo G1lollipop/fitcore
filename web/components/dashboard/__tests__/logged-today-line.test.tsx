@@ -154,7 +154,7 @@ describe('the line for what is logged today', () => {
     await user.click(line()!)
     expect(record()).toHaveTextContent('Record, visit 1')
     // Next.js keeps its own state there and reloads the page without it.
-    expect(window.history.state).toMatchObject({ next: 'kept', recordVisit: true })
+    expect(window.history.state).toMatchObject({ next: 'kept', recordVisit: 3 })
     window.history.back()
     await waitFor(() => expect(line()).toBeInTheDocument())
   })

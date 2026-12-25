@@ -30,8 +30,9 @@ export function TodayTitle(day: Omit<TodayHeadlineProps, 'className'>) {
   const { date, verdict } = useHeadline(day, 'short')
   return (
     <div className="flex items-baseline gap-x-2">
-      <h1 className="font-display shrink-0 text-xl font-bold max-[359px]:text-lg">{date}</h1>
-      {verdict && <p className="truncate text-[15px] text-muted-foreground">{verdict}</p>}
+      <h1 className="font-display min-w-0 truncate text-xl font-bold max-[359px]:text-lg">{date}</h1>
+      {/* With large text it goes before the date does. */}
+      {verdict && <p className="min-w-0 shrink-[999] truncate text-[15px] text-muted-foreground">{verdict}</p>}
     </div>
   )
 }
