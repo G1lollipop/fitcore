@@ -360,7 +360,7 @@ export function createDryRunModel(currentCase: () => CoachEvalCase): Create {
       evalCase.category === 'goal_unit'
     const toolCalls = [
       ...(hasPassages && canSearch
-        ? [call('kb', 'query_knowledge_base', { query: evalCase.title, k: 3 })]
+        ? [call('kb', 'query_knowledge_base', { query: evalCase.title })]
         : []),
       ...(needsStats ? [call('stats', 'get_user_stats', {})] : []),
     ]

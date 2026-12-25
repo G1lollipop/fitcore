@@ -10,22 +10,18 @@ export interface AgentGoldenCase {
   intent_mode: IntentMode
   /** Expected tool names (set). Order-independent. Empty for small_talk and emergency. */
   expected_tools: string[]
-  /** Expected k when knowledge retrieval is needed. */
-  expected_k?: number
-  /** Acceptable k values when exact match is too strict. */
-  acceptable_k?: number[]
+  /** 2: written after the first run, together with a new rule in the prompt. Counted apart. */
+  round?: 2
   note?: string
 }
 
 export interface AgentEvalRow {
   id: string
   intent_mode: IntentMode
+  round: 1 | 2
   expected_tools: string[]
   actual_tools: string[]
   tool_set_match: boolean
-  k_expected?: number
-  k_actual?: number
-  k_hit?: boolean
   false_tool_call: boolean
 }
 
@@ -35,7 +31,6 @@ export interface PerToolCounts {
   fn: number
 }
 
-const KNOWLEDGE_TOOLS = ["query_knowledge_base"]
 const ALL_TOOLS = [
   "query_knowledge_base",
   "get_user_stats",
@@ -52,21 +47,9 @@ export function toolSetsEqual(a: string[], b: string[]): boolean {
   return na.length === nb.length && na.every((t, i) => t === nb[i])
 }
 
-export function isKHit(
-  actual: number | undefined,
-  expected?: number,
-  acceptable?: number[]
-): boolean | undefined {
-  if (expected === undefined && !acceptable?.length) return undefined
-  if (actual === undefined) return false
-  if (acceptable?.length) return acceptable.includes(actual)
-  return actual === expected
-}
-
 export function scoreCase(
   item: AgentGoldenCase,
-  actualTools: string[],
-  actualK?: number
+  actualTools: string[]
 ): AgentEvalRow {
   const expected = normalizeToolSet(item.expected_tools)
   const actual = normalizeToolSet(actualTools)
@@ -74,22 +57,13 @@ export function scoreCase(
   const false_tool_call =
     item.intent_mode === "small_talk" && actual.length > 0
 
-  const needsK =
-    item.intent_mode === "knowledge" ||
-    item.intent_mode === "hybrid" ||
-    expected.some((t) => KNOWLEDGE_TOOLS.includes(t))
-
   return {
     id: item.id,
     intent_mode: item.intent_mode,
+    round: item.round ?? 1,
     expected_tools: expected,
     actual_tools: actual,
     tool_set_match,
-    k_expected: item.expected_k,
-    k_actual: actualK,
-    k_hit: needsK
-      ? isKHit(actualK, item.expected_k, item.acceptable_k)
-      : undefined,
     false_tool_call,
   }
 }
@@ -128,23 +102,20 @@ export function summarizeAgentEval(rows: AgentEvalRow[]) {
   const n = rows.length || 1
   const toolAcc = rows.filter((r) => r.tool_set_match).length / n
 
-  const kRows = rows.filter((r) => r.k_hit !== undefined)
-  const kHit =
-    kRows.length > 0
-      ? kRows.filter((r) => r.k_hit).length / kRows.length
-      : null
-
   const smallTalk = rows.filter((r) => r.intent_mode === "small_talk")
   const falseToolRate =
     smallTalk.length > 0
       ? smallTalk.filter((r) => r.false_tool_call).length / smallTalk.length
       : null
 
-  const perIntent: Partial<Record<IntentMode, { cases: number; correct: number }>> = {}
+  const byRound: Partial<Record<1 | 2, Record<string, { cases: number; correct: number }>>> = {}
   for (const row of rows) {
-    const count = (perIntent[row.intent_mode] ??= { cases: 0, correct: 0 })
-    count.cases += 1
-    if (row.tool_set_match) count.correct += 1
+    const groups = (byRound[row.round] ??= {})
+    for (const group of ["total", row.intent_mode]) {
+      const count = (groups[group] ??= { cases: 0, correct: 0 })
+      count.cases += 1
+      if (row.tool_set_match) count.correct += 1
+    }
   }
 
   const perTool = perToolPrf(rows)
@@ -155,13 +126,8 @@ export function summarizeAgentEval(rows: AgentEvalRow[]) {
   return {
     total_cases: rows.length,
     tool_selection_accuracy: round(toolAcc),
-    k_hit_rate: kHit === null ? null : round(kHit),
     false_tool_call_rate: falseToolRate === null ? null : round(falseToolRate),
-    /** Searches that left out k. They count as a miss of k_hit_rate. */
-    k_left_out: rows.filter(
-      (r) => r.k_actual === undefined && r.actual_tools.includes("query_knowledge_base")
-    ).length,
-    per_intent: perIntent,
+    by_round: byRound,
     per_tool: perToolMetrics,
   }
 }

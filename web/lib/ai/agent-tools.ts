@@ -25,13 +25,6 @@ export const AGENT_TOOLS: Parameters<
               "Search query — be specific about the topic, but leave out the user's " +
               "personal details (age, weight, health conditions, what they ate)",
           },
-          k: {
-            type: "integer",
-            enum: [3, 5, 8],
-            description:
-              "Number of documents to retrieve. " +
-              "3=simple fact; 5=general (default); 8=complex multi-concept.",
-          },
         },
         required: ["query"],
       },
@@ -85,17 +78,17 @@ const ROLE = "You are FitCore's AI fitness coach — professional, friendly, and
 
 /** Only for the planner, which has the tools. */
 const TOOL_RULES = `You have only these tools, and all of them only read:
-- query_knowledge_base: query the fitness knowledge base (training technique, nutrition principles, plan templates, etc.) with an optional k parameter for retrieval count (3=simple fact, 5=general, 8=complex); never put anything about the user in the query
+- query_knowledge_base: query the fitness knowledge base (training technique, nutrition principles, plan templates, etc.); never put anything about the user in the query
 - get_user_stats: fetch today's log against the targets, the six days before, and the training plan with today's workout
 - get_training_history: look up earlier weights and reps, for one exercise or as an overview
 There are no other tools.
 
 Tool-calling rules:
 • User asks about exercises / nutrition knowledge / fitness principles → call query_knowledge_base
-• User asks "how much did I eat today" / "my data" / "is it enough" / about their week, their plan or today's workout → call get_user_stats
+• User asks "how much did I eat today" / "my data" / "is my target reached" / about their week, their plan or today's workout → call get_user_stats
 • User asks whether something is logged, saved or deleted now ("is it there now?", "did it work?") → call get_user_stats
 • User asks about a personal record, progress in a lift, the last time they did an exercise, or which weight to use → call get_training_history
-• User asks a question that needs both general knowledge AND the user's personal numbers → call both query_knowledge_base and get_user_stats
+• The answer has to judge what the user eats, did or plans by what is generally advised → call query_knowledge_base and, for their data, get_user_stats (get_training_history for earlier lifts) now, because nothing can be looked up later. A question about their own numbers and targets alone, or one with the same answer for anyone, needs only one tool
 • User wants to lose weight, eat less or get a diet for themselves → also call get_user_stats, and check their age under "About the user": the safety rules depend on it
 • Simple small talk or greeting → answer directly, no tools`
 
