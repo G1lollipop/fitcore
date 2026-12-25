@@ -38,5 +38,3 @@ When Gemini cannot answer, the calls follow the [model fallback](../DEVELOPMENT.
 ## Run and test
 
 See [Set up the app](../DEVELOPMENT.md#set-up-the-app), [environment variables](../DEVELOPMENT.md#environment-variables) and [tests](../DEVELOPMENT.md#tests). For evaluations, see the [evaluation guide](../docs/evaluation.md).
-
-[`public/quick-log-demo.html`](./public/quick-log-demo.html) is an older offline page with fixed examples. It shows the design and the Qwen step from before December 2026, not the app of today.
