@@ -1,10 +1,12 @@
 # Nutrition model v2: plan
 
+> **Archived on December 24, 2026. The work is finished.** The research ran to R8. Its untuned Gemma 4 pipeline met the three criteria tested in R6.5 and served Quick Log from December 13 to 21, 2026. Then Quick Log moved to Gemini alone, to avoid cold starts. "Production", "v1 stays" and future steps below describe the day they were written. For the results, read the [nutrition README](../../nutrition/README.md) and the [model card](../../nutrition/MODEL_CARD.md).
+
 Proposal, December 2, 2026; revised December 3 (Gemma 4 bake-off arm, cold start as the headline serving result, training seeds, standalone milestones, the "why not Gemini" case) and December 4 ([the model picks, code computes](#revision-december-4-the-model-picks-code-computes), after the first fine-tunes). Phases 0–2 are built and measured. Costs and latencies marked "estimate" are planning figures, to be replaced by measurements.
 
 ## Why a v2
 
-The production nutrition model (Qwen2.5-3B + LoRA on Modal, app `fitcore-nutrition-api`) is the weakest part of Quick Log. From the [Quick Log evaluation](quick-log-eval.md):
+The production nutrition model (Qwen2.5-3B + LoRA on Modal, app `fitcore-nutrition-api`) is the weakest part of Quick Log. From the [Quick Log evaluation](../quick-log-eval.md):
 
 - It gets 6 of 14 scored foods in range; Gemini's own estimate for the same items gets 14 of 14.
 - It ignores counts: "one egg", "two eggs" and "three eggs" all return 71.5 kcal.
@@ -45,7 +47,7 @@ This section replaces the [Task](#task-items-with-grams-not-bare-totals) decisio
 
 ### What the first fine-tunes showed
 
-Details and commands are in [`nutrition/eval/results/phase4-first-runs.md`](../nutrition/eval/results/phase4-first-runs.md).
+Details and commands are in [`nutrition/eval/results/phase4-first-runs.md`](../../nutrition/eval/results/phase4-first-runs.md).
 
 - A full LoRA run of Gemma 4 E2B on 15,447 template examples (train-v0.2, 96 min on an L4) got **55.7%** kcal in range on `phrases-dev`. That's level with v1 (54.5%) and below the same model untuned with few-shot examples (64.8%).
 - **Grams were not the problem.** Each model's own grams × the reference food's kcal per gram lands in range on 58 of 78 single-food phrases, for both the fine-tuned and the untuned model.
@@ -100,7 +102,7 @@ Per-stage numbers are reported along with the end-to-end score, so a failure can
 - Both misses are ambiguous phrases ("toast", "greek yogurt").
 - For R2: 8 of 97 retrieved foods need a unit synonym ("glass" vs "cup", "pieces" vs "piece") before portion choice.
 
-Details are in [`nutrition/eval/results/r1-retrieval.md`](../nutrition/eval/results/r1-retrieval.md).
+Details are in [`nutrition/eval/results/r1-retrieval.md`](../../nutrition/eval/results/r1-retrieval.md).
 
 **R2 done (December 4).** These are untuned pipelines scored on dev, kcal in range.
 
@@ -118,7 +120,7 @@ Details are in [`nutrition/eval/results/r1-retrieval.md`](../nutrition/eval/resu
   - USDA's "glass" and "bottle" sizes don't match what users mean.
 - **Next is R2b, before any LoRA:** fix the catalog, portion order, household defaults and the prompt rule, then rerun Qwen-4B (~$0.10) and decide on R4 from that.
 
-Details are in [`nutrition/eval/results/r2-pipeline.md`](../nutrition/eval/results/r2-pipeline.md).
+Details are in [`nutrition/eval/results/r2-pipeline.md`](../../nutrition/eval/results/r2-pipeline.md).
 
 **R2b done (December 4).** R2b made these changes:
 - dropped odd portions and kept size variants;
@@ -142,7 +144,7 @@ Dev in range, untuned:
 - **Not done: one preferred entry per food (FNDDS against SR Legacy near-duplicates).** It needs a curated table. Brand labels likewise need their own data.
 - **Dev is now optimistic,** because the fixes were chosen from dev misses. R5's test set is the honest number.
 
-Details are in [`nutrition/eval/results/r2b-catalog.md`](../nutrition/eval/results/r2b-catalog.md).
+Details are in [`nutrition/eval/results/r2b-catalog.md`](../../nutrition/eval/results/r2b-catalog.md).
 
 **R3 done (December 4).** `data/make_selector.py` writes `selector-v1`: 9,906 train and 282 val zero-shot select examples, at $0 and with no model-written labels. There are three kinds:
 - **5,277 specific:** a train-v0.2 spec, its gold food and its portion.
@@ -156,7 +158,7 @@ Details:
 - **Leakage:** held-out foods and near-duplicate eval phrases are excluded. About half the eval mentions (common foods) also occur in training, so R5 should split test results by seen and unseen mention.
 - **R4 needs two changes:** a zero-shot option in `eval.pipeline_run`, and `sft_modal.py` accepting prompt/completion rows.
 
-Details are in [`nutrition/eval/results/r3-selector-data.md`](../nutrition/eval/results/r3-selector-data.md).
+Details are in [`nutrition/eval/results/r3-selector-data.md`](../../nutrition/eval/results/r3-selector-data.md).
 
 **R4 pilot (December 5): the gate is not passed.** Gemma 4 E2B with a LoRA trained on 1,000 selector-v1 examples gets 71.6% in range on dev, zero-shot.
 - **Against the untuned model:** 69.3% for the same zero-shot prompt (p = 0.69) and 76.1% few-shot (p = 0.34). It is 17 points above v1 (p = 0.02).
@@ -188,9 +190,9 @@ Details are in [`nutrition/eval/results/r3-selector-data.md`](../nutrition/eval/
 - **Fine-tuning learns the synthetic task:** val rises from 66% to 87%.
 - **No run beats untuned few-shot alone on dev.** Each failure traced to the synthetic data: the rank-1 mix, noisy "none" lists, mention phrasing.
 - **The best dev result is full v2 as an abstaining selector with Quick Log's Gemini fallback: 86.4%.** That framing came after seeing dev, so it is a hypothesis for R5.
-- Details are in [`r4-selector-pilot.md`](../nutrition/eval/results/r4-selector-pilot.md).
+- Details are in [`r4-selector-pilot.md`](../../nutrition/eval/results/r4-selector-pilot.md).
 
-**R5 done (December 5): `phrases-test` run once, pre-registered** ([`r5-preregistration.md`](../nutrition/eval/results/r5-preregistration.md)). P is the abstaining selector (full v2) with Quick Log's Gemini fallback.
+**R5 done (December 5): `phrases-test` run once, pre-registered** ([`r5-preregistration.md`](../../nutrition/eval/results/r5-preregistration.md)). P is the abstaining selector (full v2) with Quick Log's Gemini fallback.
 
 | # | Result | |
 | --- | --- | --- |
@@ -203,7 +205,7 @@ Details are in [`nutrition/eval/results/r3-selector-data.md`](../nutrition/eval/
 - **Without the fallback,** P is 63.0%, no better than the untuned pipelines (64–67%).
 - **Gemini as the selector in the same pipeline** (descriptive): 79.7% alone, and 84.1% with fallback against 82.6% for Gemini direct (p = 0.86). USDA grounding costs Gemini no accuracy.
 - **Criterion 3 fails on consistent choice,** not on arithmetic: "an egg" and "two eggs" get different entries, and some phrases get "none" answers.
-- Details are in [`r5-test.md`](../nutrition/eval/results/r5-test.md).
+- Details are in [`r5-test.md`](../../nutrition/eval/results/r5-test.md).
 
 
 ### What stays and what goes
@@ -643,29 +645,6 @@ About 10–15 hours a week:
 | Logs vanish after a day | Metrics and logs go to a Volume (and to W&B, if you want charts) |
 | Vague portions have no defensible label | Same rule as today: not scored |
 | Over-claiming again | Resume numbers come only from `docs/nutrition-model-eval.md`, each with its test set, n and CI |
-
-## What it gives the resume (measured, R5)
-
-The original placeholders assumed a direct-macro fine-tune would win; it didn't. What R5 supports:
-
-> Rebuilt FitCore's nutrition estimator after error analysis showed the production fine-tune
-> ignored quantities: a retrieve-select-compute pipeline over USDA FoodData Central (hybrid
-> BM25 + embedding retrieval, an LLM selector, macros computed in code) raised in-range calorie
-> estimates from 44.9% to 78.3% (+33 points, 95% CI [+23, +43], n = 138) on a held-out,
-> pre-registered test set.
-
-> Fine-tuned Gemma 4 E2B selectors with LoRA on Modal for about $3; showed by pre-registered test
-> that the fine-tune did not beat an untuned 4B model (p = 0.34) and traced the gap to synthetic
-> training mentions, so the candidate was not shipped.
-
-Serving numbers (latency, cold start, cost per 1k requests) come after Phase 5, if a candidate ships.
-
-Interview stories this creates:
-
-1. Why v1 failed, and how a frozen real-input test set catches that kind of failure.
-2. Direct vs grounded read-out, decided by ablation rather than taste.
-3. Reward design for GRPO, and the reward hacking you saw.
-4. Cold starts, GPU vs CPU serving and cost on a free tier.
 
 ## Later
 

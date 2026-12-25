@@ -20,6 +20,7 @@ Production server-side AI modules for FitCore's web app live directly in this di
 | `answer-text.ts` | The answer on its way to the user: whole, checked sentences only. Tells whether a reply without a finish reason is whole. |
 | `visible-text.ts` | Whether a reply shows anything. One of only spaces or invisible characters counts as empty. |
 | `coach-limits.ts` | Longest coach question and most research text per answer. Browser-safe. |
+| `coach-turn.ts` | The one clock of a coach turn: ends it when the first word is late, the turn is too long or the user stops. |
 | `plan-step.ts` | Coach Step 1 planning-only LLM call (tool selection without execution). |
 | `rag-client.ts` | Research search for the coach, 8 s timeout. Embeds the query with Gemini and searches the shipped index; `RESEARCH_BACKEND=service` calls the FastAPI RAG service's `/v1/retrieve` instead (`RAG_SERVICE_URL`, optional `RAG_API_KEY` header). Sends only the query. |
 | `research-index.ts`, `retrieval-k.ts` | Loads `web/research-index/` once per server instance and ranks passages by vectors and BM25 ([details](../../../docs/research-index.md)). |
@@ -29,11 +30,12 @@ Production server-side AI modules for FitCore's web app live directly in this di
 | `conversation-title.ts` | Names a saved coach conversation from the user's first meaningful message, on every read (nothing stored, no model call). |
 | `conversation-id.ts` | Browser-safe conversation ID generation and `localStorage` key helpers for coach threads. |
 | `markdown.ts` | Safe, HTML-free Markdown AST parser for rendering coach replies without markup injection. |
+| `answer-figures.ts` | Finds the numbers in an answer, so that the page can show them as figures. Adds nothing of its own. Pure. |
 | `types.ts` | Shared TypeScript types for coach messages, agent modes, citations, and user context payloads. |
 
 ## Contracts and boundaries
 
 - **One system message:** Put all system text in one message at the start of a request. Google's OpenAI-compatible endpoint keeps only the last system message and drops the others silently; `chat-completion.ts` refuses a request with a second one.
-- **Fallback order:** Do not call `openai.chat.completions.create` or the Gemini SDK with a single model directly. Use `createChatCompletion`, `streamChatCompletion`, or `generateVisionJson` so model order and timeout guards stay centralized in `model.ts`. Only Quick Log and new meal photos may use the last resort there (`LAST_RESORT_MODEL`).
+- **Fallback order:** Do not call `openai.chat.completions.create` or the Gemini SDK with a single model directly. Use `createChatCompletion`, `streamChatCompletion`, or `generateVisionJson` so model order and timeout guards stay centralized in `model.ts`. Only Quick Log and new meal photos may use the last resort there (`LAST_RESORT_MODEL`). The order and the time limits are in [Model fallback](../../../DEVELOPMENT.md#model-fallback).
 - **Server-only credentials:** `openai-compatible-client.ts`, `gemini-client.ts`, `rag-client.ts`, `training-history.ts`, and `user-context.ts` must never be imported from Client Components.
 - **Evaluation isolation:** `web/lib/ai/eval/` holds offline evaluation tooling and frozen cases. `.github/workflows/web-ci.yml` still type-checks evaluation source files; its Vitest step excludes `lib/ai/eval/__tests__/quick-log-scoring.test.ts` because it reads the combined frozen cases file before split filtering. See [`docs/evaluation.md`](../../../docs/evaluation.md) for evidence boundaries.

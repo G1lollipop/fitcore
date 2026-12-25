@@ -1,6 +1,6 @@
 # R3: selector training data (2026-12-04)
 
-Step R3 of the [December 4 revision](../../../docs/nutrition-model-v2-plan.md#revision-december-4-the-model-picks-code-computes).
+Step R3 of the [December 4 revision](../../../docs/archive/nutrition-model-v2-plan.md#revision-december-4-the-model-picks-code-computes).
 It builds training data for the select step: the zero-shot select prompt with the real retriever's
 candidates, and a code-made answer. No model wrote any label, and it cost $0.
 

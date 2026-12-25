@@ -1,4 +1,4 @@
-"""Candidate phrases for `phrases-v2`, the R6 test set (docs/nutrition-model-v2-plan.md, R6.1).
+"""Candidate phrases for `phrases-v2`, the R6 test set (docs/archive/nutrition-model-v2-plan.md, R6.1).
 
 Same format, rules and scorer as ``eval/specs/phrases.py`` (read its docstring for the range
 rules). What is different:

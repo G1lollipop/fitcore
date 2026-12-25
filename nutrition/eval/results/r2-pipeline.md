@@ -1,6 +1,6 @@
 # R2: the untuned pipeline (2026-12-04)
 
-Step R2 of the [December 4 revision](../../../docs/nutrition-model-v2-plan.md#revision-december-4-the-model-picks-code-computes):
+Step R2 of the [December 4 revision](../../../docs/archive/nutrition-model-v2-plan.md#revision-december-4-the-model-picks-code-computes):
 parse, then retrieve, select and compute, with no fine-tuning. Every arm uses the R1 retriever (top 8)
 and computes grams and macros in code from USDA. Scored on `phrases-dev` (88 kcal-scored phrases) and
 its retrieval set.

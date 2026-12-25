@@ -1,6 +1,6 @@
 # R1: retrieval (2026-12-04)
 
-Step R1 of the [December 4 revision](../../../docs/nutrition-model-v2-plan.md#revision-december-4-the-model-picks-code-computes).
+Step R1 of the [December 4 revision](../../../docs/archive/nutrition-model-v2-plan.md#revision-december-4-the-model-picks-code-computes).
 Gate: for at least 90% of dev mentions, an acceptable food is among the top 8 candidates. **Passed.**
 The hybrid retriever scores 97 of 99 (98.0%, Wilson CI 92.9–99.4%). Without the alias list it scores 94 of 99.
 

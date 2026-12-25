@@ -37,7 +37,7 @@ This is a phone app. **Every main page must fit entirely inside one phone viewpo
 ## Repo structure
 
 - `web/` — Frontend: Next.js 16 (App Router) + React 19 + TypeScript (package manager: npm)
-- `rag/` — Python 3.11 + FastAPI + LangChain RAG service: corpus, ingestion and evaluation. Production does not call it unless `RESEARCH_BACKEND=service` is set.
+- `rag/` — Python 3.11 + FastAPI + LangChain RAG service: corpus, ingestion and evaluation. Production does not call it, and its host is suspended. Only `RESEARCH_BACKEND=service` makes the app ask it.
 - `nutrition/` — Nutrition v2, USDA data, evaluation, Modal training and vLLM serving. See `nutrition/README.md` and `nutrition/serve/README.md`. Not used at runtime: Quick Log runs on Gemini, with an untuned Gemma 4 on Google's API as the last resort. The fine-tuned v1 model is in a Hugging Face repository that is not publicly visible (`nutrition/MODEL_CARD.md`).
 
 The subprojects are independent; commands must be run inside the corresponding subdirectory.
@@ -142,9 +142,7 @@ cp -n rag/.env.example rag/.env
 cp -n web/.env.local.example web/.env.local
 ```
 
-Start the services in this order:
-
-The coach searches the index in `web/`, so only the frontend is needed. Steps 1 and 2 are for work on `rag/` itself, or for `RESEARCH_BACKEND=service`.
+The coach searches the index in `web/`, so only the frontend is needed. Steps 1 and 2 are for work on `rag/` itself, or for `RESEARCH_BACKEND=service`. Start the services in this order:
 
 1. **RAG** (`:8000`): `cd rag && ./.venv/bin/uvicorn backend_api:app --host 0.0.0.0 --port 8000`
 2. **First run only**, ingest the seed knowledge base: `cd rag && ./.venv/bin/python scripts/ingest_seed_kb.py` (requires `GOOGLE_AI_STUDIO_API_KEY` for Gemini embeddings).
