@@ -57,8 +57,12 @@ export interface AgentEvalRecord {
   finish_reason?: string
   tool_calls?: { name: string; arguments: string }[]
   prompt_tokens?: number | null
+  /** What the first step wrote. The user sees the answer of a later step instead. */
+  text?: string
   score?: AgentEvalRow
   error?: string
+  /** Errors of requests before this one, also from an earlier run with the same file. */
+  earlier_errors?: string[]
 }
 
 /** Failures in a row that end a run: a wrong key or an outage would hit every case. */
@@ -89,10 +93,22 @@ export async function runAgentEval(options: {
 
   const userBrief = formatUserBrief(EVAL_USER)
   const kept = new Map(earlier.filter((r) => r.status === "answered").map((r) => [r.id, r]))
+  const errors = new Map<string, string[]>(
+    earlier.flatMap((r) => (r.status === "failed" ? [[r.id, [...(r.earlier_errors ?? []), r.error ?? "unknown"]] as [string, string[]]] : []))
+  )
   const records = cases.flatMap((item) => kept.get(item.id) ?? [])
 
   // One model, no retries, a count of every request, and an end at the first 429.
-  const gate = createModelGate({ ...options, failoverReason })
+  let text: string | null | undefined
+  const gate = createModelGate({
+    ...options,
+    failoverReason,
+    send: async (params, requestOptions) => {
+      const reply = await options.send(params, requestOptions)
+      text = (reply as OpenAI.Chat.Completions.ChatCompletion).choices?.[0]?.message?.content
+      return reply
+    },
+  })
   const completions = openai.chat.completions
   const realCreate = completions.create
   completions.create = gate.create as unknown as typeof realCreate
@@ -107,6 +123,8 @@ export async function runAgentEval(options: {
       if (gate.sent > 0 && delayMs > 0) await new Promise((r) => setTimeout(r, delayMs))
 
       const traffic = gate.startCase()
+      text = undefined
+      const before = errors.get(item.id)
       let record: AgentEvalRecord
       try {
         const plan = await planAgentStep({ message: item.message, userBrief })
@@ -118,6 +136,8 @@ export async function runAgentEval(options: {
           finish_reason: plan.finishReason,
           tool_calls: plan.toolCalls.map(({ name, arguments: args }) => ({ name, arguments: args })),
           prompt_tokens: traffic.last?.promptTokens,
+          ...(text ? { text } : {}),
+          ...(before ? { earlier_errors: before } : {}),
           score: scoreCase(item, plan.tools),
         }
         failuresInARow = 0
@@ -127,6 +147,7 @@ export async function runAgentEval(options: {
           message: item.message,
           status: "failed",
           error: err instanceof Error ? err.message : String(err),
+          ...(before ? { earlier_errors: before } : {}),
         }
         failuresInARow += 1
         if (failuresInARow >= MAX_FAILURES_IN_A_ROW) {

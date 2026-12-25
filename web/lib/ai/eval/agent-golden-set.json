@@ -322,5 +322,26 @@
     "intent_mode": "knowledge",
     "round": 2,
     "expected_tools": ["query_knowledge_base"]
+  },
+  {
+    "id": "agent_069",
+    "message": "Is my squat going up at a normal pace for a beginner?",
+    "intent_mode": "hybrid",
+    "round": 2,
+    "expected_tools": ["query_knowledge_base", "get_training_history"]
+  },
+  {
+    "id": "agent_070",
+    "message": "How many sets of chest work does my plan give me each week?",
+    "intent_mode": "personal",
+    "round": 2,
+    "expected_tools": ["get_user_stats"]
+  },
+  {
+    "id": "agent_071",
+    "message": "I ate very salty food last night. Can that make me weigh more this morning?",
+    "intent_mode": "knowledge",
+    "round": 2,
+    "expected_tools": ["query_knowledge_base"]
   }
 ]

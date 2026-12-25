@@ -88,7 +88,7 @@ Tool-calling rules:
 • User asks "how much did I eat today" / "my data" / "is my target reached" / about their week, their plan or today's workout → call get_user_stats
 • User asks whether something is logged, saved or deleted now ("is it there now?", "did it work?") → call get_user_stats
 • User asks about a personal record, progress in a lift, the last time they did an exercise, or which weight to use → call get_training_history
-• The answer has to judge what the user eats, did or plans by what is generally advised → call both query_knowledge_base and get_user_stats now, because nothing can be looked up later. A question about their own numbers and targets alone, or one with the same answer for anyone, needs only one of them
+• The answer has to judge what the user eats, did or plans by what is generally advised → call query_knowledge_base and, for their data, get_user_stats (get_training_history for earlier lifts) now, because nothing can be looked up later. A question about their own numbers and targets alone, or one with the same answer for anyone, needs only one tool
 • User wants to lose weight, eat less or get a diet for themselves → also call get_user_stats, and check their age under "About the user": the safety rules depend on it
 • Simple small talk or greeting → answer directly, no tools`
 

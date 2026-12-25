@@ -103,7 +103,7 @@ async function searchService(query: string, topK: number, signal: AbortSignal): 
 export async function chatWithRagRetrieve(
   payload: {
     query: string
-    topK?: number   // selected by query_knowledge_base; omit to let the backend choose automatically
+    topK?: number   // left out by the coach, so that the search chooses the number
   },
   { signal }: { signal?: AbortSignal } = {}
 ): Promise<RagPassage[]> {

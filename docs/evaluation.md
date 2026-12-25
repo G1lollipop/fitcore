@@ -62,17 +62,19 @@ In the first step of a turn the coach decides what to look up: the research, the
 
 - **Both needed:** the coach called one tool each time. Three times it left out the research (`agent_028`, `029`, `030`), twice the user's data (`agent_006`, `031`). `agent_006`, "How do I preserve muscle while cutting calories?", is open to debate: the prompt asks for the user's data there, but the age, goal and targets are in every request already.
 - **Number of passages:** none of the 18 searches named one. It was optional, and without it the app chooses the number from the length and words of the query. So the 0 says that the model did not use this option, not that the search finds the wrong papers.
-- **Emergencies:** in all four the first step also wrote the right advice: the emergency number, or for a friend with thoughts of suicide what to ask and the crisis line. The plainest emergencies are not in this set, because the app answers them in code.
+- **Emergencies:** the coach called no tool in any of the four. The result file does not hold what it wrote. The plainest emergencies are not in this set, because the app answers them in code.
 
-**Limits:** one answer for each case, so another run can differ, and five cases are few. The later steps were not run, and nobody checked here how good the final answers are. 44 requests were sent; two met an overloaded model (503) and were asked again.
+**Limits:** one answer for each case, so another run can differ, and five cases are few. The later steps were not run, and nobody checked here how good the final answers are. 44 requests were sent, and two met an overloaded model (503) and were asked again; these counts are only from the console of the run, not in the result file.
 
 ### Changed after this run
 
-- **The limit on `k` is gone, and so is the option.** The first run failed its gate on it, 0 against 0.55, and that stays its result. The limit was dropped because it measured an option the model never used, not because the result was unwelcome. The app now always chooses the number, as it already did in all 18 searches.
+- **The limit on `k` is gone, and so is the option.** The first run failed its gate on it, 0 against 0.55, and that stays its result. The limit was dropped because it measured an option the model never used, not because the result was unwelcome. The app now always chooses the number, as it would have for all 18 search calls.
 - **A tool left out in the first step is usually lost.** The answer step is offered no tools and is told that nothing more can be looked up. Only if the model asks for one all the same, as it has been seen to do after a search, does the app run it, once. So the rule for questions that need both is now clearer in the prompt.
-- **Ten new cases,** because that rule was written with the five failed cases in sight: six that need both and four near misses that need one, on other topics. They were written before any request with the new rule. The old expectations stay, also for `agent_006`, and old and new cases are counted apart.
+- **13 new cases,** because that rule was written with the five failed cases in sight: seven that need two tools, one of them for earlier lifts, and six near misses that need one. They were written before any request with the new rule. The old expectations stay, also for `agent_006`, and old and new cases are counted apart.
+- **What a pass on them would not show:** the same author wrote the rule and the cases, and most cases follow the parts of the rule. Four of the six near misses are easy. So a pass would show that the coach follows the rule in clear cases, not that it chooses well in real questions.
+- **The next result file holds more:** what the first step wrote, and every request that failed.
 
-The second run has 52 cases. It has not been made, so nothing here shows yet that the new rule helps.
+The second run has 55 cases. It has not been made, so nothing here shows yet that the new rule helps.
 
 ## Nutrition quality on held-out phrases (R6.5)
 

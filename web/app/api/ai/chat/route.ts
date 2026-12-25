@@ -32,7 +32,6 @@ async function saveTrace(
       conversation_id: conversationId,
       mode: result.mode,
       tools_used: result.toolsUsed,
-      retrieval_k: result.retrievalK ?? null,
       latency_ms: latencyMs,
       plan_ms: result.timings?.planMs ?? null,
       tools_ms: result.timings?.toolsMs ?? null,
@@ -259,7 +258,7 @@ export async function POST(request: Request) {
         // Best-effort observability trace (never blocks/affects the reply).
         void saveTrace(userId, assistantMessageId, effectiveConversationId, result, Date.now() - startedAt)
 
-        // done event: citations, mode, tool list, k value (for debugging).
+        // done event: citations, mode, tool list (for debugging).
         send({
           type: "done",
           mode: result.mode,
@@ -269,7 +268,6 @@ export async function POST(request: Request) {
           meta: {
             latencyMs: Date.now() - startedAt,
             conversationId: effectiveConversationId,
-            retrievalK: result.retrievalK,
             persisted,
             assistantMessageId: assistantMessageId ?? undefined,
           },

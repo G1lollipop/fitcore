@@ -53,7 +53,7 @@ describe('runAgentEval', () => {
 
     // The cases written after the first run are counted apart.
     const { by_round: rounds } = summarizeAgentEval(records.flatMap((r) => r.score ?? []))
-    expect(rounds).toMatchObject({ 1: { total: { cases: 42, correct: 42 } }, 2: { total: { cases: 10, correct: 10 } } })
+    expect(rounds).toMatchObject({ 1: { total: { cases: 42, correct: 42 } }, 2: { total: { cases: 13, correct: 13 } } })
 
     const { openai } = await import('@/lib/ai/openai-compatible-client')
     const { createAgentPlan } = await import('@/lib/ai/plan-step')
@@ -81,6 +81,8 @@ describe('runAgentEval', () => {
     const second = await start(answer as Send, { earlier: first.records })
     expect(second.requestsSent).toBe(cases.length - 2)
     expect(second.records.map((r) => r.id)).toEqual(cases.map((c) => c.id))
+    expect(second.records[2].earlier_errors).toEqual([first.records[2].error])
+    expect(second.records.find((r) => r.score?.actual_tools.length === 0)?.text).toBe('ok')
   })
 
   it('never asks a backup model, and stops after three failures in a row', async () => {
