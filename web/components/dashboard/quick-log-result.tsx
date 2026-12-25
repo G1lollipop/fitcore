@@ -120,24 +120,18 @@ export function QuickLogResultPanel({
           return (
             <div key={entry.log.id} data-result>
               {entry.kind !== 'food' ? (
-            <EntryRow
-              entry={entry}
-              marked={marked}
-              detailed
-              settle
-              onEdit={edit}
-            />
-          ) : (
-            <TypedFood
-              log={entry.log}
-              marked={marked}
-              expanded={folds(entry) ? openId === entry.log.id : undefined}
-              disabled={busy}
-              onTap={() => tap(entry)}
-              onEdit={() => edit(entry)}
-              onChanged={onChanged}
-            />
-          )}
+                <EntryRow entry={entry} marked={marked} detailed settle onEdit={edit} />
+              ) : (
+                <TypedFood
+                  log={entry.log}
+                  marked={marked}
+                  expanded={folds(entry) ? openId === entry.log.id : undefined}
+                  disabled={busy}
+                  onTap={() => tap(entry)}
+                  onEdit={() => edit(entry)}
+                  onChanged={onChanged}
+                />
+              )}
             </div>
           )
         })}
@@ -155,7 +149,7 @@ export function QuickLogResultPanel({
         />
       )}
 
-      <div className="flex shrink-0 gap-2 pt-3 max-md:pt-2">
+      <div className="flex shrink-0 gap-2 pt-3 max-md:pt-1">
         <Button
           variant="outline"
           className="h-11 md:h-11"
@@ -299,12 +293,7 @@ function TypedFood({
   const t = useT()
   const { whole, setWhole } = useMealParts(undefined, log, onChanged)
   const picker = (
-    <PortionPicker
-      name={log.food_name}
-      value={whole}
-      onChange={setWhole}
-      disabled={disabled}
-    />
+    <PortionPicker name={log.food_name} value={whole} onChange={setWhole} disabled={disabled} />
   )
   return (
     <div>

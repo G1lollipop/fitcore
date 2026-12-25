@@ -89,16 +89,18 @@ export function DayPanel({
       <div
         className={cn(
           'on-panel flex flex-col gap-3 rounded-t-[1.75rem] bg-panel px-4 pt-4 short-phone:gap-2 short-phone:pt-3',
-          compact && 'max-md:gap-2 max-md:pt-2',
+          compact && 'max-md:gap-1.5 max-md:pt-2 short-phone:gap-1.5 short-phone:pt-2',
           'md:gap-6 md:rounded-[2rem] md:p-8 wide:sticky wide:top-20'
         )}
       >
         {today ? (
           <div className={cn(compact && 'not-on-low-page', barOnly && 'max-md:hidden')}>
-            <div className={cn(
+            <div
+              className={cn(
                 'flex flex-col gap-2.5 short-phone:gap-1.5 md:gap-5',
-                compact && 'max-md:gap-1.5'
-              )}>
+                compact && 'max-md:gap-1 short-phone:gap-1'
+              )}
+            >
               <div
                 className={cn(
                   'relative flex items-end justify-between gap-3',
@@ -109,7 +111,8 @@ export function DayPanel({
                 <p
                   className={cn(
                     'min-w-0 text-xl leading-tight font-semibold whitespace-nowrap max-[359px]:text-lg md:text-2xl',
-                    eaten === 0 && (goal >= 10_000 ? 'max-[389px]:text-base' : 'max-[374px]:text-base')
+                    eaten === 0 &&
+                      (goal >= 10_000 ? 'max-[389px]:text-base' : 'max-[374px]:text-base')
                   )}
                 >
                   <span className="day-number font-bold proportional-nums md:block">
@@ -133,10 +136,12 @@ export function DayPanel({
 
               {goal > 0 && <DayBar entries={today.diet_logs} goal={goal} />}
 
-              <dl className={cn(
+              <dl
+                className={cn(
                   'not-on-low-page flex justify-between gap-2',
                   compact && 'max-md:hidden'
-                )}>
+                )}
+              >
                 {(
                   [
                     [t.nutrition.rings.protein, today.total_protein, goals?.target_protein],

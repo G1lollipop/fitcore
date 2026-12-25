@@ -126,7 +126,7 @@ export function TrainingBlock({
 
       {lines.length > 0 && (
         <div
-          className="exercise-rows mt-2 shrink-0 md:mt-3"
+          className="exercise-rows mt-1 shrink-0 md:mt-3"
           style={
             {
               '--rows': Math.min(lines.length + titled, FITS.at(-1)!),

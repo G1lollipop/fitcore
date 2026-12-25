@@ -370,23 +370,31 @@
     overflow-y: clip;
   }
 
-  /* The exercises: as many rows as leave room for the result of a log with its buttons,
-     which `27rem` is, together with the rest of the page. `training-block.tsx` writes in
+  /* The exercises: as many rows as leave room for the result of one food with its buttons,
+     which `--rest` is, together with the other parts of the page. `training-block.tsx` writes in
      `data-fits` for which of these numbers a row is shown. An em is a row here. */
   .exercise-rows {
     --row-h: 1.75rem;
+    --rest: 26.5rem;
     container: exercises / size;
     height: min(
       var(--rows) * 1em,
       max(
         2em,
-        var(--page-h) - 27rem - var(--taken) * 1em + clamp(0px, var(--low-page) * 999, 3.25rem)
+        var(--page-h) - var(--rest) - var(--taken) * 1em +
+          clamp(0px, var(--low-page) * 999, 2.25rem)
       )
     );
     font-size: var(--row-h);
   }
   .exercise-rows > ul {
     font-size: 1rem;
+  }
+  /* As `short-phone`, where the panel is lower. */
+  @media (max-height: 700px) {
+    .exercise-rows {
+      --rest: 25.25rem;
+    }
   }
   @media (min-height: 830px) {
     .exercise-rows {
