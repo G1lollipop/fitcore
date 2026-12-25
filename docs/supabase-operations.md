@@ -1,6 +1,6 @@
 # Supabase operations
 
-Production project: `fitcore-us-east` (`wlmpxgyrfoijyvasckdy`), region `us-east-1`. Updated December 21, 2026.
+Production project: `fitcore-us-east` (`wlmpxgyrfoijyvasckdy`), region `us-east-1`. Last change recorded here: December 23, 2026.
 
 ## Project move (2026-12-21)
 
@@ -34,11 +34,37 @@ Auth signs user access tokens with ES256. The app needs no signing secret: it ch
 
 The six October 15 migration versions in `web/supabase/migrations` are recorded in the new project's ledger (`supabase_migrations.schema_migrations`): `20261015134416` through `20261015142008`. They restrict the arbitrary-SQL RPC, install atomic Quick Log, harden table access, pin function paths, move pgvector, cover five foreign keys and remove one verified duplicate index. The constraint-backed `daily_stats_user_id_date_key` remains.
 
-**Applied to production (the "Finish Training" save works there as of 2026-12-02):** `20261113090000_finish_training_session_atomic.sql` adds the `finish_training_session` RPC that the "Finish Training" action now calls, and two nullable `workout_logs` columns, `session_revision` and `session_snapshot_hash`, that the RPC uses to replace a stored session only with a strictly newer revision and to tell an identical retry from a different snapshot at the same revision. (A database that applied an earlier draft of this file should apply it again: it drops the first draft's function, which had no revision check, and replaces the later ones, which let an equal revision overwrite and let a retry re-create a workout deleted in Record.) It also adds the service-role-only table `training_session_closures` and two `workout_logs` triggers (`close_training_session_on_edit`, `close_training_session_on_delete`) that record when a workout saved from a training session is later edited or deleted; the RPC refuses any further save for such a session. The triggers call a `security definer` function, because signed-in users could then change their own `workout_logs` rows but have no access to that table; it writes only the row's ID. Closure rows are kept after the workout is gone (that is what blocks a late retry) and hold no user data. Finally, it narrows what signed-in users may write on `workout_logs`: table-wide `INSERT`/`UPDATE` for `authenticated` is replaced by column-level grants on every normal workout field, so clients can no longer set `session_revision` or `session_snapshot_hash` (`SELECT`, `DELETE` and the service role are unchanged). Column grants do not extend themselves: a column added to `workout_logs` later must be added to that grant list if clients should write it, and the verification script fails until it is. Replaying `20261015140641_harden_data_access.sql` would restore the table-wide grants. (`20261223150300_revoke_client_writes.sql`, below, takes all of these client writes away; replaying either older file after it would bring them back.) Without it the action fails closed and the device keeps the session. The verification script below covers it; its training assertions have not yet been run against production. The function assumes `workout_set_logs.id` and `logged_at` have defaults, as the generated types indicate — that table was created manually and has no migration here.
+### Finish Training
 
-**Applied to production on 2026-12-02 (anonymous sign-ins enabled):** guest ("Try the demo") accounts. `20261202120000_guest_demo_accounts.sql` adds the service-role-only table `guest_ai_usage` and two backend-only functions: `consume_guest_ai_credit(user, guest_limit, daily_limit)` records one AI action for a guest only while that guest is under their own limit and all guests together are under a rolling 24-hour limit (one advisory lock serializes guest charges, so concurrent calls cannot overshoot), and `delete_expired_guest_accounts(older_than, batch)` deletes anonymous `auth.users` rows older than the cut-off (at least one hour; the schedule uses three days) together with their rows in the tables that have no foreign key to `auth.users` (`user_settings`, `daily_stats`, `chat_messages`, `chat_trace`, `chat_message_feedback`), then the plans they created; food/workout logs, sets, Quick Log requests and AI usage cascade. Non-anonymous accounts are never selected. `20261202120100_schedule_guest_cleanup.sql` enables `pg_cron` and schedules that function daily at 09:17 UTC (`17 9 * * *`) as `delete-expired-guests`; the job was recreated on the new project during the move. To turn the feature on in another project: apply both files, then enable **Authentication → Sign In / Providers → Allow anonymous sign-ins** in the dashboard. Until both are done the "Try the demo" button reports that the demo is unavailable, and a guest's AI actions are refused (the allowance check fails closed). The limits default to 5 actions per guest and 25 for all guests per 24 hours; override them with the `GUEST_AI_LIMIT` / `GUEST_AI_DAILY_LIMIT` environment variables. Production sets the daily limit to 100 since 2026-12-23. Supabase rate-limits anonymous sign-ins per IP address (Authentication → Rate Limits).
+`20261113090000_finish_training_session_atomic.sql` is applied to production; the save works there as of 2026-12-02. It adds:
 
-**Applied to production on 2026-12-23 at 23:49 UTC, with the schema reload and the ledger row:** `20261223200000_food_logs_meal.sql` adds the nullable column `food_logs.meal` with a check on its shape and size (at most 12 foods and 16 kB). It keeps the foods of a photographed meal. The row count and calorie sum were the same afterwards, the check is validated, row level security and grants did not change, and `production_hardening.sql` passed. Another database needs it, and then `notify pgrst, 'reload schema';`, before the app version that reads the column: without it that version cannot read any day's food.
+- **`finish_training_session`:** the function that the "Finish Training" action calls. It stores the summary and the sets together.
+- **Two columns on `workout_logs`,** `session_revision` and `session_snapshot_hash`. With them the function replaces a stored session only with a strictly newer revision, and tells an identical retry from a different snapshot at the same revision.
+- **The table `training_session_closures`** (service role only) and two triggers on `workout_logs`, `close_training_session_on_edit` and `close_training_session_on_delete`. They record that a workout saved from a session was later edited or deleted. The function then refuses any further save for that session. Rows stay after the workout is gone, because they block a late retry; they hold no user data. The triggers call a `security definer` function that writes only the row's ID.
+- **Column-level write grants** for `authenticated` on `workout_logs`, without the two session columns. `20261223150300_revoke_client_writes.sql` later took all these client writes away ([below](#client-write-rights)).
+
+Good to know:
+
+- **Do not replay it, or `20261015140641_harden_data_access.sql`,** after `20261223150300_revoke_client_writes.sql`: either would bring client writes back.
+- **An earlier draft:** a database that got one should apply this file again before the client write rights are removed. It replaces the draft's function, which let an equal revision overwrite and let a retry create a deleted workout again.
+- **Without it** the action fails closed and the device keeps the session.
+- **Checked on production** on 2026-12-23, as part of [`production_hardening.sql`](#database-verification).
+- **It assumes** that `workout_set_logs.id` and `logged_at` have defaults, as the generated types indicate. That table was created by hand and has no migration here.
+
+### Guest accounts ("Try the demo")
+
+Applied to production on 2026-12-02, with anonymous sign-ins on.
+
+- **`20261202120000_guest_demo_accounts.sql`** adds the table `guest_ai_usage` (service role only) and two backend functions:
+  - `consume_guest_ai_credit(user, guest_limit, daily_limit)` records one AI action, but only while the guest is under their own limit and all guests together are under a rolling 24-hour limit. One lock puts guest charges in a row, so calls at the same time cannot go over it.
+  - `delete_expired_guest_accounts(older_than, batch)` deletes anonymous `auth.users` rows older than the cut-off (at least one hour; the schedule uses three days). It also deletes their rows in the tables without a foreign key to `auth.users` (`user_settings`, `daily_stats`, `chat_messages`, `chat_trace`, `chat_message_feedback`) and the plans they created. Food and workout logs, sets, Quick Log requests and AI usage cascade. Other accounts are never selected.
+- **`20261202120100_schedule_guest_cleanup.sql`** turns on `pg_cron` and runs that deletion daily at 09:17 UTC (`17 9 * * *`) as `delete-expired-guests`. The job was created again on the new project during the move.
+- **Limits:** 5 actions for a guest and 25 for all guests in 24 hours, unless `GUEST_AI_LIMIT` and `GUEST_AI_DAILY_LIMIT` say otherwise. Production sets the daily limit to 100 since 2026-12-23. Supabase also limits anonymous sign-ins per IP address (Authentication → Rate Limits).
+- **In another project:** apply both files, then turn on **Authentication → Sign In / Providers → Allow anonymous sign-ins**. Until both are done, the button says that the demo is unavailable, and a guest's AI actions are refused.
+
+### Foods of a photographed meal
+
+`20261223200000_food_logs_meal.sql` was applied to production on 2026-12-23 at 23:49 UTC, with the schema reload and the ledger row. It adds the nullable column `food_logs.meal` with a check on its shape and size (at most 12 foods and 16 kB). It keeps the foods of a photographed meal. The row count and calorie sum were the same afterwards, the check is validated, row level security and grants did not change, and `production_hardening.sql` passed. Another database needs it, and then `notify pgrst, 'reload schema';`, before the app version that reads the column: without it that version cannot read any day's food.
 
 To undo it: first deploy the app version before it, then run this in the SQL editor. After a lock timeout nothing has changed: run `rollback;` and try again.
 
@@ -53,7 +79,9 @@ commit;
 
 This loses the foods of meals logged in between. Their entries and all totals stay.
 
-The earlier schema was maintained manually and its five June migration versions were not recorded in the old project's ledger. In the new project's ledger, only the six October versions above have been confirmed. **Do not run a blanket `db push` or replay those historical scripts.** In particular, the old plan migration deletes plan rows. Baseline reconciliation requires a separate schema review; an empty/missing historical ledger is not permission to rerun destructive SQL.
+### The ledger
+
+The earlier schema was maintained manually and its five June migration versions were not recorded in the old project's ledger. In the new project's ledger, only the six October versions and `20261223200000` have been confirmed. **Do not run a blanket `db push` or replay those historical scripts.** In particular, the old plan migration deletes plan rows. Baseline reconciliation requires a separate schema review; an empty/missing historical ledger is not permission to rerun destructive SQL.
 
 `rag/supabase/migrations` is a separate historical bootstrap directory. Its initial RAG script predates this hardening and must not be reapplied over the hardened database.
 
@@ -83,8 +111,7 @@ Run `web/supabase/tests/production_hardening.sql` with a database-owner connecti
 - a reused ID with different input is rejected;
 - malformed workout data leaves neither partial food data nor a request row;
 - authenticated users can read their own rows and cannot read another user's rows;
-- anonymous table access and arbitrary SQL execution are denied.
-
+- anonymous table access and arbitrary SQL execution are denied;
 - a training session's summary and sets commit together, a repeated request ID rewrites the same workout (sets replaced, original day kept, totals not double counted), a save older than the stored revision changes nothing and is reported as `stale`, resending the stored snapshot is confirmed as `unchanged` without rewriting or duplicating anything, a different snapshot at the stored revision (or a save aimed at a workout that is not a training session) changes nothing and is reported as `conflict`, an identical retry of an untouched session is still confirmed, a retry (identical or newer) after the workout was edited in Record is a `conflict` and leaves the edit in place, a retry after the workout was deleted in Record is a `conflict` and does not re-create it, a malformed set leaves nothing behind, and another user's ID cannot rewrite the log.
 - signed-in users, guests included, can read their own rows in the five personal tables, and every direct insert, update and delete there is refused (`insufficient_privilege`); no client role can write any table in `public`; the service role can read and write all five.
 

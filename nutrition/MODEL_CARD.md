@@ -24,7 +24,7 @@ food phrases called "unknown" out of 162.
 
 ## Earlier v2 candidate: `gemma4-e2b-sel-v2-full-1` (R5, evaluated, **not shipped**)
 
-Plan: [`docs/nutrition-model-v2-plan.md`](../docs/nutrition-model-v2-plan.md). Test result:
+Plan: [`docs/archive/nutrition-model-v2-plan.md`](../docs/archive/nutrition-model-v2-plan.md). Test result:
 [`eval/results/r5-test.md`](eval/results/r5-test.md).
 
 ### What it is

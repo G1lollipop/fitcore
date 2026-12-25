@@ -44,7 +44,7 @@ lost to it, against 8 untuned. For example, vanilla ice cream came out at 2.5 kc
 data can't teach per-gram values, and the fine-tune wears away what the base model knew.
 
 **Decision:** stop training the model to output macros. The plan's
-[December 4 revision](../../../docs/nutrition-model-v2-plan.md#revision-december-4-the-model-picks-code-computes)
+[December 4 revision](../../../docs/archive/nutrition-model-v2-plan.md#revision-december-4-the-model-picks-code-computes)
 moves to retrieval plus selection, with macros computed from USDA.
 
 Cost: both runs, the merge rebuild and three dev evals came to about $1.70 of Modal credit.

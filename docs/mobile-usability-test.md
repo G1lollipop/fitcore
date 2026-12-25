@@ -1,5 +1,7 @@
 # Mobile AI logging usability test
 
+> **Status on December 24, 2026: not run yet.** There are no results.
+
 Use this script with five participants on their own phones. Give each person a separate test account and the same prepared meal photo. Reset the test account between sessions. Use fictional food and exercise details; do not collect participants' health information.
 
 ## Setup

@@ -1,6 +1,6 @@
 # Reviewing `phrases-v2` and `quantity-v2` (R6.1, before freezing)
 
-These are R6's test sets (docs/nutrition-model-v2-plan.md, "Revision, December 10"). They are run
+These are R6's test sets (docs/archive/nutrition-model-v2-plan.md, "Revision, December 10"). They are run
 **once**, at R6.5, and must be frozen before any R6 model run (R6.2 onward).
 
 ## `phrases-v2` (174 candidate rows, all test)

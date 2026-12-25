@@ -7,7 +7,7 @@
 40 common foods, each logged at ½, 1, 2, 3 and 4 units (200 phrases). There are no nutrition labels:
 the check is internal. A food passes when every one of its non-1 estimates is within ±10% of
 n × its 1-unit estimate; a missing or unresolved estimate fails the food. Criterion 3 is met when
-at least 90% of foods pass (docs/nutrition-model-v2-plan.md, "Success criteria").
+at least 90% of foods pass (docs/archive/nutrition-model-v2-plan.md, "Success criteria").
 
 The food list was written for this set from general knowledge of what people log, without looking
 at phrases-dev or phrases-test misses. Zero-calorie foods are left out, since a ratio of 0 kcal is

@@ -1,46 +1,40 @@
-# Documentation index
+# Documentation
 
-## Project guides
+## Start here
 
-- [Demo guide](./demo.md) — what to try in the live guest account, its limits, and how the README pictures were made.
-- [Development guide](../DEVELOPMENT.md) — local setup, architecture, environment variables, API contracts, deployment, and troubleshooting.
-- [Frontend guide](../web/README.md) — Next.js app structure and development commands.
-- [Research index](./research-index.md) — how the coach searches the knowledge base inside the app, how it was compared with the RAG service, and how to switch.
-- [RAG service guide](../rag/README.md) — retrieval service setup, ingestion, and evaluation entry points.
-- [RAG reranker training](../rag/training/) — reranker training workflow with a hard-negative mining script ([recorded result](../rag/eval/README.md#recorded-result-june-29-2026)).
-- [Nutrition v2](../nutrition/README.md) — model selection, held-out results and [Modal serving](../nutrition/serve/README.md).
-- [Nutrition v2 plan](./nutrition-model-v2-plan.md) — research plan and evaluation scope.
-- [Supabase operations](./supabase-operations.md) — database access, migrations, and operational limits.
-- [Dependency updates](./dependency-updates.md) — Dependabot policy, security advisories, [RAG production and test locks](./dependency-updates.md#rag-dependency-locks), and the Nutrition CI lock.
+- [README](../README.md): what FitCore is, with the main results.
+- [Demo guide](./demo.md): what to try in the live app in one minute.
+- [Development guide](../DEVELOPMENT.md): setup, environment variables, tests, deployment, problems.
+- [AGENTS.md](../AGENTS.md): product rules, and a map of the code with the parts that surprise people.
 
-## Repository layout
+## Product
 
-| Area | Role | Key paths |
+- [Web app](../web/README.md): how a request travels through the app.
+- [AI logging metrics](./ai-logging-metrics.md): the events the app sends, and what they cannot show.
+- [Mobile usability test](./mobile-usability-test.md): a script for five participants. Not run yet.
+
+## AI and evaluation
+
+- [Evaluation guide](./evaluation.md): **what was measured, how, and the limits.** The best place to go deeper.
+- [AI modules](../web/lib/ai/README.md): the files behind Quick Log, meal photos and the coach.
+- **Quick Log:** [evaluation](./quick-log-eval.md).
+- **Coach:** [results](./coach-eval-results.md) · [suite and rules](./coach-eval-suite.md) · [planned test with and without research](./coach-research-eval.md) · [safety questions to try by hand](./coach-safety-checks.md)
+- **Research search:** [how the coach searches inside the app](./research-index.md) · [sources and licences](../web/research-index/SOURCES.md) · [knowledge base and former Python service](../rag/README.md) · [its evaluation](../rag/eval/README.md)
+- **Nutrition model research:** [overview and results](../nutrition/README.md) · [model card](../nutrition/MODEL_CARD.md) · [training data](../nutrition/DATASHEET.md) · [serving](../nutrition/serve/README.md) · [inference case study](../nutrition/eval/results/r8-systems-review.md)
+
+## Operations
+
+- [Supabase operations](./supabase-operations.md): access, migrations, checks. **Read it before any database change.**
+- [Dependency updates](./dependency-updates.md): Dependabot, security advisories, Python locks.
+
+## Archive
+
+- [Finished plans](./archive/README.md): the nutrition v2 plan and the July 2026 redesign.
+
+## Where the code is
+
+| Folder | What it holds | Used by the live app |
 | --- | --- | --- |
-| Production web app | Next.js 16 frontend, server actions, AI clients, Supabase migrations & DB tests | `web/app/`, `web/components/`, `web/hooks/`, `web/lib/ai/`, `web/supabase/` |
-| RAG service (optional in production) | FastAPI retrieval & chat service (`app/ingest/` holds reusable library helpers) | `rag/app/`, `rag/backend_api.py` |
-| Nutrition v2 serving (not called by the web app) | Modal vLLM + BGE embedding worker (`serve.p6_modal`) | `nutrition/serve/p6_modal.py`, `nutrition/serve/p6_embed.py` |
-| Shared nutrition inference infrastructure | Used by both `serve.p6_modal` (`pipeline.retrieve.Retriever`, `pipeline.inference.predict`, `data.foods.BUILD_DIR`) and offline ML workflows | `nutrition/pipeline/`, `nutrition/data/foods.py` |
-| Offline ML workflows, CLIs & historical research | Catalog building, training, ingest/maintenance CLIs, and non-deployed Modal research runners | `nutrition/{common,train}/`, remaining `nutrition/data/`, `nutrition/serve/{bakeoff_modal,r8_*}.py`, `rag/scripts/` |
-| Evaluation & archives | Offline harnesses, aggregate reports, historical UI design docs | `web/lib/ai/eval/`, `nutrition/eval/`, `rag/eval/`, `docs/archive/` |
-
-## Evaluation and ML workflow
-
-- [Nutrition quality on held-out phrases](../nutrition/eval/results/r6-5-test.md) — paired comparison of v1, the USDA pipeline and direct Gemini estimates.
-- [Inference engineering case study](../nutrition/eval/results/r8-systems-review.md) — the speed and quality trade-off, token alignment and the prefix-cache experiment.
-- [Evaluation evidence & reproduction guide](./evaluation.md) — summary table, Quick Log tracked-results inventory, RAG/Agent harness map, and scoped verification commands.
-- [Quick Log evaluation](./quick-log-eval.md) — parser intent, nutrition fallback, replay methodology, aggregate results, and known limitations.
-- [RAG evaluation guide](../rag/eval/README.md) — retrieval and answer evaluation workflow.
-- [Coach evaluation results](./coach-eval-results.md) — the second comparison (December 24, 2026), the first one, and their limits. [The suite](./coach-eval-suite.md) and [the planned test with and without research](./coach-research-eval.md).
-- [Coach safety checks](./coach-safety-checks.md) — risky questions to try by hand after a prompt or model change.
-- [AI logging metric definitions](./ai-logging-metrics.md) — measurement definitions for future logging validation.
-- [Mobile usability test kit](./mobile-usability-test.md) — small-sample phone test procedure.
-
-From `web/`, run `npm ci` to install dependencies, and `npm run test:db` to run transactional checks against an embedded temporary PostgreSQL instance without Supabase credentials. These checks do not recreate hosted database state. The repository cannot rebuild the deployed database from zero. Do not replay migration history against a deployed database. See [Supabase operations](./supabase-operations.md).
-
-**Evaluation isolation boundary:** `npm run eval:quicklog -- --subset` replays recorded outputs locally without model API calls, but it reads the combined frozen `quick-log-cases.json` file before filtering by split, so it is a local diagnostic rather than an isolated CI check. In GitHub Actions, `.github/workflows/web-ci.yml` excludes `lib/ai/eval/__tests__/quick-log-scoring.test.ts` for the same reason, and `.github/workflows/nutrition-ci.yml` uses sparse checkout to omit `nutrition/eval/{sets,drafts,results}/`. See [Evaluation evidence & boundaries](./evaluation.md#evidence-types--boundaries).
-
-## UI design archive
-
-- Dashboard redesign: [plan](./archive/2026-07-ui/dashboard-redesign-plan.md), [design](./archive/2026-07-ui/dashboard-redesign-design.md)
-- Phone UX fixes: [plan](./archive/2026-07-ui/phone-ux-fixes-plan.md), [design](./archive/2026-07-ui/phone-ux-fixes-design.md)
+| `web/` | Next.js app, server actions, AI modules, research index, Supabase migrations and database tests | Yes |
+| `rag/` | Knowledge base, ingestion, retrieval evaluation, and the Python service the coach used before | No. The index in `web/` is built from its knowledge base. |
+| `nutrition/` | Nutrition model research: USDA data, training, evaluation, serving on Modal | No |

@@ -16,8 +16,9 @@
 # - A release must be a week old (two weeks for a major) before it is
 #   proposed. GitHub documents this waiting period as applying to version
 #   updates only.
-# - Merging an update under rag/ makes Render rebuild and redeploy the RAG
-#   service. Review those like any production change.
+# - The Python service in rag/ is not in use: the app does not call it, and its
+#   host on Render is suspended. If it is resumed, a merge under rag/ can
+#   deploy it again, so review those like any production change then.
 version: 2
 updates:
   - package-ecosystem: npm
