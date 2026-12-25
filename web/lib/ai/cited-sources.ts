@@ -1,33 +1,43 @@
 import type { Citation } from "@/lib/ai/types"
 
-/** "[1]" or "[1, 3]". Not a Markdown link, and not a range such as "[2-4]". */
-const ONE = String.raw`(?<!!)\[\d{1,2}(?:\s*,\s*\d{1,2})*\](?!\()`
-const MARKER = new RegExp(ONE, "g")
-/** Markers that stand together, "[1][3]" or "[1], [3]", with the space around them. */
-const MARKERS = new RegExp(String.raw`([^\S\n]*)(${ONE}(?:[^\S\n]*,?[^\S\n]*${ONE})*)([^\S\n]*)`, "g")
-const numbersIn = (text: string) =>
-  (text.match(MARKER) ?? []).map((marker) => marker.slice(1, -1).split(",").map(Number))
+/**
+ * The model marks a sentence with the number of the work it rests on: "[1]" or "[1, 3]".
+ * Also "[2-4]", but not "[8-12]", which is more likely reps. That only tells the app
+ * which works an answer used. The user never sees one, because a sentence can say more
+ * than its work (docs/coach-research-eval.md).
+ */
+const NUMBERS = String.raw`\[(?:\d{1,2}(?:\s*[,;]\s*\d{1,2})*|\d\s*[-–]\s*\d)\]`
+/** Also "([1])", "**[1]**" and "[1](link)", as a whole, so that nothing is left of it. */
+const ONE = String.raw`(?:\(${NUMBERS}\)|\*\*${NUMBERS}\*\*|(?<!!)${NUMBERS}(?:\([^\s()]*\))?)`
+const MARKERS = new RegExp(String.raw`([^\S\n]*)${ONE}(?:[^\S\n]*[,;]?[^\S\n]*${ONE})*([^\S\n]*)`, "g")
+/** Where no space belongs in front. */
+const CLOSES = /^(?:[.,;:!?)\]。，；：！？）]|$|\n)/
 
-/** The source numbers that stand in `text`, each once. */
-export const markerNumbers = (text: string) => [...new Set(numbersIn(text).flat())]
-
-/** `text` with only the numbers from 1 to `last`: any other points at nothing. */
-export const keepMarkers = (text: string, last: number) =>
-  text.replace(MARKERS, (all: string, before: string, markers: string, after: string, at: number) => {
-    const numbers = numbersIn(markers)
-    const known = numbers.map((ns) => ns.filter((n) => n >= 1 && n <= last)).filter((ns) => ns.length > 0)
-    if (known.flat().length === numbers.flat().length) return all
-    if (known.length > 0) return `${before}${known.map((ns) => `[${ns.join(", ")}]`).join("")}${after}`
-    // At the start of a line, what is left must not begin with a space.
-    return at === 0 || text[at - 1] === "\n" ? before : after
+/** The numbers of the works `text` marks, each once. */
+export function markedWorks(text: string): number[] {
+  const numbers = (text.match(new RegExp(NUMBERS, "g")) ?? []).flatMap((marker) => {
+    const [first, last] = (marker.match(/\d+/g) ?? []).map(Number)
+    if (!/[-–]/.test(marker)) return (marker.match(/\d+/g) ?? []).map(Number)
+    return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i)
   })
+  return [...new Set(numbers)]
+}
 
-/** For a text that is shown or sent without its list of sources. */
-export const withoutMarkers = (text: string) => keepMarkers(text, 0)
+/** `text` as the user reads it: without a marker, and without a double space where one stood. */
+export const withoutMarkers = (text: string) =>
+  text.replace(MARKERS, (all: string, before: string, after: string, at: number) => {
+    const starts = at === 0 || text[at - 1] === "\n"
+    const rest = text.slice(at + all.length)
+    // What follows can still be on its way, so a space at the very end is kept.
+    return starts ? before : rest && CLOSES.test(rest) ? "" : after || (rest ? before : "")
+  })
 
 /** The markers a text begins with. They belong to the sentence before it. */
 export const leadingMarkers = (text: string) =>
   new RegExp(String.raw`^(?:\s*${ONE})+[^\S\n]*`).exec(text)?.[0] ?? ""
+
+/** A text that broke off inside a marker, "[1" or "[1, ". */
+export const withoutOpenMarker = (text: string) => text.replace(/\s*[(*]*\[(?:\d[\d\s,;–-]*)?$/, "")
 
 /** Case, punctuation and kinds of quotation marks do not matter. Padded, to find whole words only. */
 const phrase = (text: string) =>
@@ -37,17 +47,13 @@ const phrase = (text: string) =>
 const MIN_TITLE_WORDS = 2
 
 /**
- * The works an answer uses, in the order of their numbers (`offered[0]` is "[1]"): exactly
- * those whose number stands in it. A model that writes no number can still name a work by
- * its complete title; such a work is listed without a number.
+ * The works an answer used, in the order they were given to the model: those it marked
+ * (`marked`, "1" is `offered[0]`) and those it names by their complete title.
  */
-export function citedSources(answer: string, offered: Citation[]): Citation[] {
-  const marked = new Set(markerNumbers(answer))
-  const numbered = offered.flatMap((work, i) => (marked.has(i + 1) ? [{ ...work, number: i + 1 }] : []))
-  if (numbered.length > 0) return numbered
+export function usedWorks(answer: string, marked: ReadonlySet<number>, offered: Citation[]): Citation[] {
   const text = phrase(answer)
-  return offered.filter(({ title }) => {
+  return offered.filter(({ title }, i) => {
     const whole = phrase(title)
-    return whole.trim().split(" ").length >= MIN_TITLE_WORDS && text.includes(whole)
+    return marked.has(i + 1) || (whole.trim().split(" ").length >= MIN_TITLE_WORDS && text.includes(whole))
   })
 }

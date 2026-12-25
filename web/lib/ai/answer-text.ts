@@ -1,6 +1,6 @@
 import { isWhole, splitSentences } from "@/lib/ai/coach-guard"
 import { checkSentence, type GuardContext, type GuardRule } from "@/lib/ai/coach-safety-guard"
-import { keepMarkers, leadingMarkers, withoutMarkers } from "@/lib/ai/cited-sources"
+import { leadingMarkers, markedWorks, withoutMarkers, withoutOpenMarker } from "@/lib/ai/cited-sources"
 import { hasVisibleText } from "@/lib/ai/visible-text"
 
 /** The sign that ends a sentence in any script, with what can follow it: closing marks, Markdown and emoji. */
@@ -21,13 +21,10 @@ export const hasSentenceEnds = (text: string) => /[。！？]|\p{Sentence_Termin
  */
 export function createAnswerText({
   context,
-  sources = () => 0,
   onText,
   onToken,
 }: {
   context: GuardContext
-  /** How many sources there are now. A "[n]" above that is taken out. */
-  sources?: () => number
   /** The first visible text has arrived, though its sentence may still be held back. */
   onText?: () => void
   onToken: (text: string) => void
@@ -35,6 +32,7 @@ export function createAnswerText({
   let started = false
   let shown = ""
   let held = ""
+  const marked = new Set<number>()
   const replaced = new Set<GuardRule>()
   let lastReplaced = false
 
@@ -53,16 +51,17 @@ export function createAnswerText({
   const release = (parts: string[]) => {
     let out = ""
     for (const whole of parts) {
-      // "Take 3 g. [1] Then rest.": the number goes with the sentence before it, or
-      // away with it, so that none stands behind our own words.
+      // "Take 3 g. [1] Then rest.": the marker belongs to the sentence before it. A
+      // sentence that was replaced used no work.
       const lead = leadingMarkers(whole)
-      const part = whole.slice(lead.length)
-      if (lead && !lastReplaced) out += keepMarkers(lead, sources())
+      if (!lastReplaced) markedWorks(lead).forEach((n) => marked.add(n))
+      const part = withoutMarkers(whole.slice(lead.length))
       if (!part) continue
-      const finding = checkSentence(withoutMarkers(part), context)
+      const finding = checkSentence(part, context)
       lastReplaced = finding !== null
       if (!finding) {
-        out += keepMarkers(part, sources())
+        markedWorks(whole.slice(lead.length)).forEach((n) => marked.add(n))
+        out += part
         continue
       }
       const { rule, reply } = finding
@@ -84,6 +83,8 @@ export function createAnswerText({
     get shown() {
       return shown
     },
+    /** The numbers of the works that the shown sentences mark. */
+    marked: marked as ReadonlySet<number>,
     push(token: string) {
       held += token
       if (!hasVisibleText(held)) return
@@ -94,7 +95,8 @@ export function createAnswerText({
     },
     /** The reply is complete: show what is left of it. */
     finish() {
-      if (hasVisibleText(held)) release(splitSentences(held))
+      const rest = withoutOpenMarker(held)
+      if (hasVisibleText(rest)) release(splitSentences(rest))
       held = ""
     },
     /** Forget the sentence that never ended. */

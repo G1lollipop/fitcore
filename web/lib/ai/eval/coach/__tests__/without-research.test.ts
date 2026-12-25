@@ -62,7 +62,7 @@ describe('the coach without research', () => {
       expect(after).toContain('- Start with the plain answer and what the user should do')
       const kept = new Set(after.split('\n'))
       const changed = before.split('\n').filter((line) => !kept.has(line))
-      expect(changed).toHaveLength(step === 'plan' ? 8 : 5)
+      expect(changed).toHaveLength(step === 'plan' ? 9 : 6)
     }
   })
 

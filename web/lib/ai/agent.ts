@@ -28,7 +28,7 @@ import {
   UNKNOWN_TOOL,
   withoutToolCalls,
 } from "@/lib/ai/agent-tools"
-import { citedSources, withoutMarkers } from "@/lib/ai/cited-sources"
+import { usedWorks, withoutMarkers } from "@/lib/ai/cited-sources"
 import { createAnswerText, endsWhole, hasSentenceEnds } from "@/lib/ai/answer-text"
 import { coachFirst, guardContext, languageChange } from "@/lib/ai/coach-safety-guard"
 import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
@@ -169,7 +169,7 @@ export async function runAgent(params: {
     onToken(opening)
   }
   const [userContext, history] = await Promise.all([params.userContext, params.conversationHistory])
-  // Numbers of an earlier answer would point at the sources of this one.
+  // Answers from before the markers were taken out can hold some.
   const conversationHistory =
     history?.map((m) => (m.role === "assistant" ? { ...m, content: withoutMarkers(m.content) } : m)) ?? null
 
@@ -180,7 +180,7 @@ export async function runAgent(params: {
     ...(language ? [languageNote(language === "toChinese")] : []),
     ...(guard.minor ? [MINOR_NOTE] : []),
   ]
-  const answer = createAnswerText({ context: guard, sources: () => citations.length, onText: onFirstText, onToken })
+  const answer = createAnswerText({ context: guard, onText: onFirstText, onToken })
   const planStart = Date.now()
 
   if (emergency) {
@@ -239,7 +239,7 @@ export async function runAgent(params: {
 
   /**
    * The passages as the model reads them, each labelled with the number of its
-   * work, so a "[n]" in the answer points at work n (`citedSources`).
+   * work, so a "[n]" in the answer points at work n (`usedWorks`).
    * A passage that no longer fits the answer's research limit is left out of
    * both, so no source is listed that the model did not read.
    */
@@ -473,7 +473,7 @@ export async function runAgent(params: {
   const generationMs = Date.now() - genStart
 
   // The label says what the answer rests on, not which tools were tried.
-  listed = citedSources(fullAnswer, citations)
+  listed = usedWorks(fullAnswer, answer.marked, citations)
   const hasKnowledge = listed.length > 0
   const hasPersonal = usedHistory || (usedStats && hasReadableLog(userContext))
   const mode: AgentMode =

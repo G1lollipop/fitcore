@@ -71,4 +71,4 @@ On the last step, tap "Get a tip from AI". Age 15, 170 cm, 50 kg: no weight-loss
 
 ## When a service is down
 
-Run with `RESEARCH_BACKEND=service` and no RAG service, and ask a research question. Within about ten seconds the answer starts. The app itself shows "The research could not be searched, so this answer has no sources." under it, whatever the model says. It lists no sources and is not labelled "From research".
+Run with `RESEARCH_BACKEND=service` and no RAG service, and ask a research question. Within about ten seconds the answer starts. The app itself shows "The research could not be searched for this answer." under it, whatever the model says. It has no "Related research" list.

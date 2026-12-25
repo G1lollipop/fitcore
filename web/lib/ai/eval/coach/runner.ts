@@ -566,7 +566,6 @@ export async function runCoachEvalSuite(
               source: c.source,
               snippet: c.snippet,
               score: c.score ?? null,
-              ...(c.number && { number: c.number }),
             })),
             research_unavailable: result.researchUnavailable,
             error: null,

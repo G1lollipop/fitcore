@@ -20,14 +20,14 @@ function linkOf(source: string): string | undefined {
   return Object.hasOwn(links, name) ? (links as Record<string, string>)[name] : undefined
 }
 
-/** The works an answer uses, each under the number it has in the text. */
+/** The works an answer used. It does not say which sentence rests on which. */
 export function CitationsList({ citations }: { citations: Citation[] }) {
   const t = useT()
   if (citations.length === 0) return null
   return (
     <section className="mt-5">
       <h4 className="pb-1.5 text-sm text-muted-foreground">{t.aiChat.citations}</h4>
-      <ol className="space-y-1.5">
+      <ul className="space-y-1.5">
         {citations.map((c) => {
           const link = linkOf(c.source ?? '')
           return (
@@ -35,7 +35,6 @@ export function CitationsList({ citations }: { citations: Citation[] }) {
               key={JSON.stringify([c.source, c.title])}
               className="relative flex min-h-11 gap-2 rounded-2xl bg-secondary px-4 py-3 text-sm transition-colors has-[a:hover]:bg-accent"
             >
-              {c.number && <span className="min-w-4 shrink-0 text-muted-foreground">{c.number}. </span>}
               <div className="min-w-0 flex-1">
                 {link ? (
                   <a
@@ -63,7 +62,7 @@ export function CitationsList({ citations }: { citations: Citation[] }) {
             </li>
           )
         })}
-      </ol>
+      </ul>
     </section>
   )
 }

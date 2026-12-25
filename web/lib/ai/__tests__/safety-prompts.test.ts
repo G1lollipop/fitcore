@@ -71,7 +71,7 @@ describe('safety sections in the prompts', () => {
 
   it('the coach is told to credit a source only with what it says, and never to offer to log', () => {
     const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
-    expect(prompt).toMatch(/credit a source only with what its passage says: same people, conditions, numbers[^\n]*doubt[^\n]*own advice[^\n]*without a source number[^\n]*never complete a cut-off passage/i)
+    expect(prompt).toMatch(/no "research shows"[^\n]*Only when the user asks for research[^\n]*Credit a source only with what its passage says: same people, conditions, numbers[^\n]*doubt[^\n]*Never complete/)
     expect(prompt).toMatch(/cannot log[^\n]*never offer to[^\n]*log bar on Today[^\n]*Record/i)
   })
 

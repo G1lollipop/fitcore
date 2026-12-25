@@ -368,8 +368,8 @@ describe('coach answer streaming', () => {
 
     const answer = await ask().result
 
-    // The list the user sees: only what the answer uses, under the numbers in its text.
-    expect(answer.citations.map((c) => [c.number, c.title])).toEqual([[1, 'A'], [4, 'D']])
+    // The list the user sees: only what the answer uses.
+    expect(answer.citations.map((c) => c.title)).toEqual(['A', 'D'])
     // Labels the model saw: repeats keep their first number, new ones follow on.
     const toolResults = (answerPrompts[1].at(-1) as { content: string }).content.split('---').map((content) => ({ content }))
     const labels = (text: string) => [...text.matchAll(/\[(\d+)\] "(\w)"/g)].map(([, n, title]) => `${n}${title}`)

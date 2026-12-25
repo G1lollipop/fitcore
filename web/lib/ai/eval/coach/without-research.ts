@@ -8,7 +8,7 @@ const SEARCH_TOOL = 'query_knowledge_base'
 const PROMPT_EDITS: Array<[text: string, instead: string]> = [
   ["using the knowledge base and the user's personal data", "using the user's personal data"],
   [
-    '- Research from the knowledge base only supports the advice. No study language (groups, methods, statistics, names of protocols), no result the user cannot act on, and no titles or lists of studies unless the user asks which study it is\n',
+    '- Research from the knowledge base only supports the advice. No study language (groups, methods, statistics, names of protocols) and no result the user cannot act on\n',
     '',
   ],
   [
@@ -16,7 +16,7 @@ const PROMPT_EDITS: Array<[text: string, instead: string]> = [
     '- Answer questions about training and nutrition from general fitness knowledge, and do not present the answer as research\n',
   ],
   [
-    '- Credit a source only with what its passage says: same people, conditions, numbers (converting units is fine) and doubt, so that "may" stays "may". Such a sentence ends with the number shown before the knowledge base passage, in square brackets before the full stop: [2], or [1, 3] when both say all of it. Your own advice and conclusions go in sentences of their own, without a source number; in doubt, write none. Never write "research shows", "studies find" or the like without one, and never complete a cut-off passage. A questionnaire, a form, a plan for a study, a list of references or a note by authors or reviewers holds no result: credit nothing to it\n',
+    '- The app lists the works you used below the answer. For that, end each sentence that rests on a knowledge base passage with the number shown before that passage, in square brackets before the full stop: [2], or [1, 3] for two. The app takes these numbers out, so never use one as a word of the sentence\n- Do not write about research: no "research shows", "studies suggest" or the like, and no titles. Only when the user asks for research or a study, name what fits by its exact title. Credit a source only with what its passage says: same people, conditions, numbers (converting units is fine) and doubt, so that "may" stays "may". Never complete a cut-off passage. A questionnaire, a form, a plan for a study, a list of references or a note by authors or reviewers holds no result: credit nothing to it\n',
     '- Do not cite a source\n',
   ],
   [', also for figures from the knowledge base,', ''],

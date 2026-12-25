@@ -22,7 +22,7 @@ Production server-side AI modules for FitCore's web app live directly in this di
 | `coach-limits.ts` | Longest coach question and most research text per answer. Browser-safe. |
 | `coach-turn.ts` | The one clock of a coach turn: ends it when the first word is late, the turn is too long or the user stops. |
 | `plan-step.ts` | Coach Step 1 planning-only LLM call (tool selection without execution). |
-| `cited-sources.ts` | The `[n]` markers of an answer: which works it uses (only those are listed), and taking out numbers without a source. |
+| `cited-sources.ts` | The `[n]` markers the model writes for the app: which works an answer used (only those are listed), and taking every marker out before the user sees it. |
 | `rag-client.ts` | Research search for the coach, 8 s timeout. Embeds the query with Gemini and searches the shipped index; `RESEARCH_BACKEND=service` calls the FastAPI RAG service's `/v1/retrieve` instead (`RAG_SERVICE_URL`, optional `RAG_API_KEY` header). Sends only the query. |
 | `research-index.ts`, `retrieval-k.ts` | Loads `web/research-index/` once per server instance and ranks passages by vectors and BM25 ([details](../../../docs/research-index.md)). |
 | `user-context.ts` | Server-side Supabase reader of the user's settings, active plan and last seven days for the coach, naming the parts that failed. Server-only. |

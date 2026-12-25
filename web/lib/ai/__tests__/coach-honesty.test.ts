@@ -91,8 +91,7 @@ describe('research given to the model', () => {
 
     const { answer, citations } = await ask()
 
-    // The third one is unknown to the user, so its number goes too.
-    expect(answer).toBe('Answer [1, 2].')
+    expect(answer).toBe('Answer.')
     expect(citations.map((c) => c.title)).toEqual(['A', 'B'])
     expect(toolResults()[0]).toContain('B'.repeat(size))
     expect(toolResults()[0]).not.toContain('CC')
@@ -132,7 +131,7 @@ describe('research given to the model', () => {
 
     const labels = [...toolResults().join('\n').matchAll(/\[(\d)\] "\w"\n(\w \w+)/g)].map(([, n, text]) => `${n} ${text}`)
     expect(labels).toEqual(['1 A one', '2 B one', '1 A two', '2 B two', '3 C one'])
-    expect(citations).toEqual([expect.objectContaining({ title: 'B', number: 2, snippet: 'B one.' })])
+    expect(citations).toEqual([expect.objectContaining({ title: 'B', snippet: 'B one.' })])
   })
 
   it('does not send the numbers of an earlier answer back to the model', async () => {
@@ -191,7 +190,7 @@ describe('a search without a usable query', () => {
 })
 
 describe('the label of an answer', () => {
-  it('says research when the answer uses a passage', async () => {
+  it('is kept as research in the trace when the answer uses a passage', async () => {
     planTools = ['query_knowledge_base']
     answerText = 'Take 3 to 5 g a day [1].'
     mocks.rag.mockResolvedValue([passage('A', 'Text')])

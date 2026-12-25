@@ -13,7 +13,6 @@ describe('leadFigure', () => {
     ['Aim for **1.6–2.2 g/kg** of protein a day.', '1.6–2.2 g/kg'],
     ['You have **1,400 kcal** left today.', '1,400 kcal'],
     ['Do **10 to 20 sets per week**, spread out.', '10 to 20 sets per week'],
-    ['Take **3–5 g a day [1]**, with a meal.', '3–5 g a day'],
     ['**Yes.** Take **3–5 g.** daily.', '3–5 g'],
   ])('%s', (text, figure) => expect(lead(text)).toBe(figure))
 

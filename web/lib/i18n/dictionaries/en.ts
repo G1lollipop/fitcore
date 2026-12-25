@@ -1047,13 +1047,14 @@ export const en = {
       searching: 'Searching the research…',
       writing: 'Writing the answer…',
     },
-    researchUnavailable: 'The research could not be searched, so this answer has no sources.',
-    citations: 'Sources',
+    researchUnavailable: 'The research could not be searched for this answer.',
+    citations: 'Related research',
     opensInNewTab: '(opens in a new tab)',
+    /** Research gets no label: the list only says what is related, not what is proven. */
     modeLabel: {
-      knowledge: 'From research',
+      knowledge: 'General answer',
       personal: 'From your log',
-      hybrid: 'Research and your log',
+      hybrid: 'From your log',
       direct: 'General answer',
     } as Record<string, string>,
     feedback: {

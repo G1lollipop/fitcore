@@ -38,13 +38,10 @@ describe('the sources under an answer', () => {
     }
   )
 
-  it('shows the number each work has in the answer, and none for a work named by its title', () => {
-    const cited = (title: string, number?: number) => ({ source: `${title}.txt`, title, snippet: '', number })
-    const { unmount } = render(<CitationsList citations={[cited('Sleep', 2), cited('Protein', 4)]} />)
-    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['2. Sleep', '4. Protein'])
-    unmount()
-    render(<CitationsList citations={[cited('Sleep')]} />)
-    expect(screen.getByRole('listitem').textContent).toBe('Sleep')
+  it('is headed as related, and shows no numbers', () => {
+    render(<CitationsList citations={['Sleep', 'Protein'].map((title) => ({ source: `${title}.txt`, title, snippet: '' }))} />)
+    expect(screen.getByRole('heading')).toHaveTextContent('Related research')
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Sleep', 'Protein'])
   })
 
   it.each([

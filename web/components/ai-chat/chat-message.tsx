@@ -35,9 +35,8 @@ export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
     )
   }
 
-  // Without its list a "[1]" points at nothing: in a reopened conversation, which is saved
-  // without sources, and in an answer that broke off.
-  const text = msg.isStreaming || msg.citations?.length ? msg.content : withoutMarkers(msg.content)
+  // New answers come without markers; ones saved earlier can hold some.
+  const text = withoutMarkers(msg.content)
 
   return (
     <div>
