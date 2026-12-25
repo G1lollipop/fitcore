@@ -12,13 +12,13 @@ This is the ranking of the Python service in [`rag/`](../rag/README.md), with th
 
 | File | Content |
 |---|---|
-| `passages.json.gz` | Text of 4,112 passages from 229 works, and the word list for BM25 |
+| `passages.json.gz` | Text of 4,117 passages from 233 works, and the word list for BM25 |
 | `vectors.bin` | One vector of 768 values per passage, as 16-bit integers |
 | `titles.json` | The title the coach shows for each work; `--titles` writes only this file and `links.json` |
 | `links.json` | Where each work can be read, from `rag/data/credits.json`; the coach's sources open it |
 | `SOURCES.md` | Title, authors, link and licence of every work, and the works left out |
 
-This repository is public. By default the 21 works (349 passages) whose licence forbids commercial use or changed versions are therefore not shipped. Titles, authors and licences come from the publishers' records in PubMed Central or Crossref, stored in [`credits.json`](../rag/data/credits.json).
+This repository is public. By default the 21 works (349 passages) whose licence forbids commercial use or changed versions are therefore not shipped, and neither are 8 works (196 passages) with no use for this app. Titles, authors and licences come from the publishers' records in PubMed Central or Crossref, stored in [`credits.json`](../rag/data/credits.json).
 
 ## Changing the knowledge base
 
@@ -33,13 +33,11 @@ The download only reads. The build uses the stored vectors and calls no model; i
 
 A work with no use for this app is named, with the reason, in [`index_exclude.json`](../rag/data/index_exclude.json): it stays in the database and is not shipped. Leave out only what is clearly off topic, and nothing that a question in `golden_dataset_en.json` expects.
 
-Prepared and not yet in the index: [the batch of December 24, 2026](./kb-batch-2026-12-24.md).
-
 ## Compared with the RAG service (December 22, 2026)
 
 40 of the then 73 questions in [`golden_dataset_en.json`](../rag/eval/golden_dataset_en.json), 37 of them in scope, were embedded once and the vectors used for both sides. The old side is the service's own code reading the production database. For the one question also asked of the deployed service, the order was identical.
 
-| First passages | Measure | RAG service | Same 250 works | Shipped, 229 works |
+| First passages | Measure | RAG service | Same 250 works | Shipped then, 229 works |
 |---|---|---:|---:|---:|
 | 3 | expected source found | 0.730 | 0.730 | 0.730 |
 | 3 | expected keywords found | 0.859 | 0.859 | 0.876 |
@@ -70,10 +68,43 @@ The other 32 questions in scope score the same. The 33 questions that were not e
 
 The right column was measured on a development computer, not on Vercel. The coach gives up on a search after 8 s, so the free host was too slow even when awake.
 
+## New works and off-topic works (December 25, 2026)
+
+[Twelve works](./kb-batch-2026-12-24.md) (201 passages) came in and eight off-topic ones (196 passages) went out. The same 40 stored questions, 37 of them in scope, on the index before and after:
+
+| First passages | Measure | Before, 229 works | Now, 233 works |
+|---|---|---:|---:|
+| 3 | expected source found | 0.730 | 0.730 |
+| 3 | expected keywords found | 0.876 | 0.865 |
+| 5 | expected source found | 0.811 | 0.757 |
+| 5 | expected keywords found | 0.903 | 0.914 |
+| 8 | expected source found | 0.946 | 0.919 |
+| 8 | expected keywords found | 0.914 | 0.924 |
+
+The first 8 passages are the same for 17 of the 40 questions. Three questions lose the expected source, because passages of "No Time to Lift?" come before it:
+
+| Question | Expected source | What came in |
+|---|---|---|
+| `eval_019` sets a week | rank 4 → 6 | on the question: volume and diminishing returns |
+| `eval_048` muscle soreness | rank 4 → 6 | on the question: stretching does not reduce it |
+| `eval_058` older adults | rank 8 → 10 | only partly: how little training keeps muscle. A small real loss. |
+
+The expected sources were named when the new works did not exist here, so a better new passage counts as a miss. One new passage is plainly off the question: weight regain after medication, third for `eval_057` (HIIT).
+
+The 11 questions about the new works (`eval_116` to `eval_126`), written before any search:
+
+| First passages | Expected source, before → now | Expected keywords, before → now |
+|---|---:|---:|
+| 3 | 0 → 1.000 | 0.455 → 0.955 |
+| 5 | 0 → 1.000 | 0.545 → 1.000 |
+| 8 | 0 → 1.000 | 0.591 → 1.000 |
+
+The expected work is first for all 11. Before, it could not be found, because it was not there. `research-index.test.ts` keeps both comparisons in CI; its limits for the 40 old questions were set anew from this table.
+
 ## Switching over and back
 
 The search in the app is the default, so merging it switches over. It needs `GOOGLE_AI_STUDIO_API_KEY`, which the app already has.
 
-To go back, set `RESEARCH_BACKEND=service` in Vercel and redeploy; `RAG_SERVICE_URL` and `RAG_API_KEY` are used as before. On its present free host this brings the old problem back: nothing keeps the service awake any more, and even awake it needed 8.4 to 8.8 s, longer than the coach waits, so most searches would fail. Going back is useful with a faster host, or together with a revert of the change that removed the wake-up.
+To go back, set `RESEARCH_BACKEND=service` in Vercel and redeploy; `RAG_SERVICE_URL` and `RAG_API_KEY` are used as before. The service on Render is suspended, so it has to be resumed there first. On its free host this brings the old problem back: nothing keeps the service awake any more, and even awake it needed 8.4 to 8.8 s, longer than the coach waits, so most searches would fail. Going back is useful with a faster host, or together with a revert of the change that removed the wake-up.
 
-The service holds no data of its own: passages and vectors are in the Supabase table `rag_kb_chunks`, code and settings in this repository, and its Redis cache only repeats earlier results. Once the search in the app works in production, the service can be suspended. Keep the Supabase table: the index is built from it.
+The service holds no data of its own: passages and vectors are in the Supabase table `rag_kb_chunks`, code and settings in this repository, and its Redis cache only repeats earlier results. The search in the app works in production, and the service is suspended. Keep the Supabase table: the index is built from it.

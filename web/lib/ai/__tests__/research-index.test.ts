@@ -76,23 +76,25 @@ describe('the shipped index', () => {
     })
   })
 
-  // The vectors were stored once, so this calls no model. Within 8 passages the Python
-  // service scored 0.919 and 0.914, and this index 0.946 and 0.914 (docs/research-index.md).
+  const golden = JSON.parse(readFileSync(join(process.cwd(), '../rag/eval/golden_dataset_en.json'), 'utf8')) as {
+    id: string
+    question: string
+    in_scope: boolean
+    relevant_sources?: { source: string }[]
+    expected_keywords?: string[]
+  }[]
+  const stored = (vector: string) => [...new Int16Array(Uint8Array.from(Buffer.from(vector, 'base64')).buffer)]
+
+  // The vectors were stored once, so this calls no model. Within 8 passages the Python service
+  // scored 0.919 and 0.914 with the works it had, and this index 0.919 and 0.924. Its passages
+  // are fewer here since works came in and went out: 0.863 (docs/research-index.md).
   it('finds what the Python RAG service found', () => {
-    const golden = JSON.parse(readFileSync(join(process.cwd(), '../rag/eval/golden_dataset_en.json'), 'utf8')) as {
-      id: string
-      question: string
-      in_scope: boolean
-      relevant_sources?: { source: string }[]
-      expected_keywords?: string[]
-    }[]
     const hits: number[] = []
     const coverage: number[] = []
     const overlap: number[] = []
     for (const [id, { vector, service }] of Object.entries(fixture.queries)) {
       const item = golden.find((g) => g.id === id)!
-      const bytes = Uint8Array.from(Buffer.from(vector, 'base64'))
-      const found = searchIndex(index, item.question, [...new Int16Array(bytes.buffer)], 8)
+      const found = searchIndex(index, item.question, stored(vector), 8)
       overlap.push(found.filter((h) => service.includes(h.id)).length / service.length)
       if (!item.in_scope) continue
       const wanted = (item.relevant_sources ?? []).map((s) => s.source)
@@ -103,8 +105,22 @@ describe('the shipped index', () => {
     }
     const mean = (values: number[]) => values.reduce((sum, x) => sum + x, 0) / values.length
     expect(overlap).toHaveLength(40)
-    expect(mean(hits)).toBeGreaterThanOrEqual(0.94)
-    expect(mean(coverage)).toBeGreaterThanOrEqual(0.91)
-    expect(mean(overlap)).toBeGreaterThanOrEqual(0.95)
+    expect(mean(hits)).toBeGreaterThanOrEqual(0.91)
+    expect(mean(coverage)).toBeGreaterThanOrEqual(0.92)
+    expect(mean(overlap)).toBeGreaterThanOrEqual(0.86)
+  })
+
+  it('finds the works of December 24, 2026 within 3 passages, for each question about them', () => {
+    expect(Object.keys(fixture.added)).toHaveLength(11)
+    for (const [id, vector] of Object.entries(fixture.added)) {
+      const { question, relevant_sources = [] } = golden.find((g) => g.id === id)!
+      const found = searchIndex(index, question, stored(vector), 3).map((h) => h.source)
+      expect(found, question).toContain(relevant_sources[0]!.source)
+    }
+  })
+
+  it('ships no work that is off topic for this app', () => {
+    const excluded = JSON.parse(readFileSync(join(process.cwd(), '../rag/data/index_exclude.json'), 'utf8'))
+    expect(index.file.sources.filter((s) => s in excluded)).toEqual([])
   })
 })
