@@ -25,14 +25,19 @@ const PROMPT_EDITS: Array<[text: string, instead: string]> = [
 /** The planner's tool rules, which the answer step does not have. */
 const PLAN_EDITS: typeof PROMPT_EDITS = [
   [
-    '- query_knowledge_base: query the fitness knowledge base (training technique, nutrition principles, plan templates, etc.) with an optional k parameter for retrieval count (3=simple fact, 5=general, 8=complex); never put anything about the user in the query\n',
+    '- query_knowledge_base: query the fitness knowledge base (training technique, nutrition principles, plan templates, etc.); never put anything about the user in the query\n',
     '',
   ],
   [
     'nutrition knowledge / fitness principles → call query_knowledge_base',
     'nutrition knowledge / fitness principles → answer directly, no tools',
   ],
-  ['→ call both query_knowledge_base and get_user_stats', '→ call get_user_stats'],
+  ['→ call query_knowledge_base and, for their data, get_user_stats', '→ call get_user_stats'],
+  // One tool or two is no question without the search.
+  [
+    '. A question about their own numbers and targets alone, or one with the same answer for anyone, needs only one tool',
+    '',
+  ],
 ]
 
 /**

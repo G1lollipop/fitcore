@@ -46,7 +46,6 @@ export type AgentSSEEvent =
 export interface AIChatMeta {
   latencyMs?: number
   conversationId?: string
-  retrievalK?: number        // number of chunks the LLM chose to retrieve
   persisted?: boolean        // whether the message was successfully written to the history store
   assistantMessageId?: string // chat_messages.id of the persisted assistant reply (for feedback)
 }

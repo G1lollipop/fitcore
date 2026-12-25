@@ -6,7 +6,7 @@ export const COACH_MESSAGE_MAX_LENGTH = 2000
 /**
  * Most research text one answer may be given, in characters, over all its
  * searches. The passages in production average about 2,700 characters and are at
- * most 3,500 (4,112 passages, December 2026), so about four fit: a default search
+ * most 3,500 (4,064 passages, December 2026), so about four fit: a default search
  * (5) usually loses its last passage, and one for 8 loses half.
  */
 export const RESEARCH_MAX_CHARS = 12_000

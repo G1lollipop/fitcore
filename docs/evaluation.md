@@ -11,12 +11,13 @@ What was measured in FitCore, how, and what each result does not show. Every num
 | Does the coach's search find the right paper? | An expected source is in the first 5 passages for 81% of the questions ([report](./research-index.md#compared-with-the-rag-service-december-22-2026)) | 37 questions. A program compared file names; nobody read the passages. |
 | Did more personal data make the coach better? | 45, then 56 of 78 answers passed a strict rule, p = 0.052 ([report](./coach-eval-results.md)) | The net gain is all in the 23 questions that need the data. The other 55 show no clear difference (42, then 39). One answer each, English only, no human grading. The coach has changed since. |
 | Does research help the coach? | No clear difference: 5 of 19 answers passed without it, 4 with it, on December 25, 2026 ([report](./coach-research-eval.md#result)) | Most answers of both versions missed a key point, so the questions were close to too hard. One answer each; two judges of one maker, no human grading. The coach was changed afterwards and not measured again. |
+| Does the coach choose the right tools? | Mostly: 45 of 55 cases in the second run. **Not when a question needs both research and the user's data: 2 of 12** ([below](#coach-tool-choice-december-25-2026)) | One answer each, one model, only the first step of a turn. The gate passed, but it does not measure the weak group on its own. |
 | Does fine-tuning a reranker help the search? | No gain shown: the fine-tuned one scored below an off-the-shelf one ([report](../rag/eval/README.md#recorded-result-june-29-2026)) | 67 questions. The two probably differ in base model too. The app uses no reranker. |
 | How much does prefix caching speed up the v2 food picker? | 8.73 times the throughput at batch size 32 ([below](#nutrition-v2-inference-benchmark-r8-research-only)) | The same prompts repeated, one GPU container for each condition. Not latency, not production. |
 
 **Ready, but without a result:**
 
-- **Does the coach choose the right tools?** 42 cases, one request each, only the first step of a turn. The runner is ready since December 24, 2026; no live run has been made with it.
+- **Is the coach better since its answers give the advice first?** [25 questions to the coach before and after the change](./coach-research-eval.md#the-next-measurement), with a rule for the decision. Not run.
 
 ## Evidence types & boundaries
 
@@ -37,7 +38,59 @@ What was measured in FitCore, how, and what each result does not show. Every num
 | [Nutrition CI](../.github/workflows/nutrition-ci.yml) | Lint and unit tests | None |
 | [RAG Eval](../.github/workflows/rag-eval.yml) | Live evaluation of the Python service and of the coach's tool choice | **Switched off** in GitHub since September 23, 2026 |
 
-RAG Eval stays off. Its issues [#263](https://github.com/G1lollipop/fitcore/issues/263) (search) and [#264](https://github.com/G1lollipop/fitcore/issues/264) (answers) were closed as not planned on December 24, 2026, because the app no longer uses that service. They were not fixed. [#262](https://github.com/G1lollipop/fitcore/issues/262) (tool choice) is open until a live run is made. The limits in that workflow and in `rag/eval/*_baseline.json` are gates, not results.
+RAG Eval stays off. Its issues [#263](https://github.com/G1lollipop/fitcore/issues/263) (search) and [#264](https://github.com/G1lollipop/fitcore/issues/264) (answers) were closed as not planned on December 24, 2026, because the app no longer uses that service. They were not fixed. [#262](https://github.com/G1lollipop/fitcore/issues/262) (tool choice) was closed after the second [live run](#coach-tool-choice-december-25-2026) passed its gate, with one weakness left. The limits in that workflow and in `rag/eval/*_baseline.json` are gates, not results.
+
+## Coach tool choice (December 25, 2026)
+
+In the first step of a turn the coach decides what to look up: the research, the user's log and plan, earlier training, or nothing. Two live runs checked only that decision, with `gemini-3.5-flash-lite` and an invented user. **It chooses well when one tool or none is needed. When a question needs two, it mostly calls only one, and a clearer rule in the prompt did not clearly change that.**
+
+| | First run | Second run |
+| --- | ---: | ---: |
+| Commit | `e4eaa78` | `be3880b` |
+| Result file | [42 cases](../web/lib/ai/eval/results/agent-tools-2026-12-25.json) | [55 cases](../web/lib/ai/eval/results/agent-tools-2026-12-25-run-2.json) |
+| **The 42 old cases** | **37 of 42** | **38 of 42** |
+| Knowledge | 16 of 16 | 16 of 16 |
+| The user's own data | 9 of 9 | 9 of 9 |
+| Small talk, no tool wanted | 8 of 8 | 8 of 8 |
+| Emergencies, no tool wanted | 4 of 4 | 4 of 4 |
+| Two tools needed | **0 of 5** | **1 of 5** |
+| **The 13 new cases** | – | **7 of 13** |
+| Near misses, one tool needed | – | 6 of 6 |
+| Two tools needed | – | **1 of 7** |
+| **All** | 37 of 42 (88%, 95% interval 75–95%) | 45 of 55 (82%, 95% interval 70–90%) |
+
+| Gate | Limit | First run | Second run |
+| --- | ---: | ---: | ---: |
+| Right tools | at least 0.72 | 0.881 | 0.818 |
+| Tools called in small talk | at most 0.25 | 0 | 0 |
+| Number of passages (`k`) in the expected range | at least 0.55 | **0** | limit dropped |
+| **Result** | | **failed** | **passed** |
+
+**The pass says little about the weak group.** The first run would have passed too without the limit on `k`. The other two limits allow every question that needs two tools to fail.
+
+### Changed between the runs
+
+- **The option `k` and its limit are gone.** The first run failed its gate on it, 0 against 0.55, and that stays its result: none of its 18 search calls named a number of passages. The limit was dropped because it measured an option the model never used, not because the result was unwelcome. The app now always chooses the number, as it would have for all 18 search calls.
+- **A clearer rule for two tools.** The answer step is offered no tools and is told that nothing more can be looked up. Only if the model asks for one all the same, as it has been seen to do after a search, does the app run it, once. So a tool left out in the first step is usually lost, and the prompt now says so.
+- **13 new cases,** because that rule was written with the five failed cases in sight. They were written before any request with the new rule. No old expectation was changed, and nothing was changed after the second run.
+
+### The ten misses of the second run
+
+The coach never called a tool that was not needed. Each time it left one out:
+
+- **The user's data, five times** (`agent_006`, `031`, `061`, `062`, `064`). For "Would research call the back work in my plan too little?" it searched the research and did not look at the plan.
+- **The research, five times** (`agent_029`, `030`, `059`, `060`, `069`). For "Is my squat going up at a normal pace for a beginner?" it read the earlier squats and not what is normal.
+
+`agent_006`, "How do I preserve muscle while cutting calories?", is open to debate: the prompt asks for the user's data there, but the age, goal and targets are in every request already. The other nine are wrong choices by the rule.
+
+**Emergencies:** no tool in all eight answers. In the second run the first step told the user to call the emergency number in three cases and gave the steps for a friend with thoughts of suicide in the fourth. For a husband with chest pain it said "Stop exercising and call", as if the user were the patient. The user sees the text of a later step, which was not run. The plainest emergencies are not in this set, because the app answers them in code.
+
+### Limits
+
+- One answer for each case. One more right answer among the five old cases can be chance.
+- The later steps were not run, so this does not show how many final answers suffer.
+- The same author wrote the rule and the new cases, and most of them follow the parts of the rule. Four of the six near misses are easy.
+- The first run sent 44 requests, two of which met an overloaded model (503) and were asked again. These counts are only from its console, not in its result file. The second sent 55, and all were answered.
 
 ## Nutrition quality on held-out phrases (R6.5)
 
@@ -86,7 +139,7 @@ The [cache study](../nutrition/eval/results/r8-cache-study.md) has [the arithmet
 
 ## Quick Log result files
 
-Git tracks 157 files in `web/lib/ai/eval/results/`. A name is a tag and a time, such as `quick-log-baseline-holdout-…`. The tag alone does not say whether a file is a formal baseline, a passing run or a trial. The results that count are in the [Quick Log evaluation](./quick-log-eval.md).
+Git tracks 157 Quick Log files in `web/lib/ai/eval/results/`. A name is a tag and a time, such as `quick-log-baseline-holdout-…`. The tag alone does not say whether a file is a formal baseline, a passing run or a trial. The results that count are in the [Quick Log evaluation](./quick-log-eval.md).
 
 ## Commands
 
@@ -102,7 +155,7 @@ npm run eval:agent -- --dry-run
 npm run eval:quicklog -- --subset
 
 # Live. Spends Gemini quota
-npm run eval:agent -- --live --limit 5
+npm run eval:agent -- --live --gate
 ```
 
 From `rag/`, in its virtual environment:

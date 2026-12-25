@@ -326,7 +326,8 @@ describe('coach answer streaming', () => {
     expect(tokens).toEqual(['Take 3–5 g a day (ISSN creatine).'])
     expect(answer.toolsUsed).toEqual(['query_knowledge_base'])
     expect(answer.citations).toEqual([{ title: 'ISSN creatine', source: 'issn.txt', snippet: '3–5 g a day' }])
-    expect(rag).toHaveBeenCalledWith(expect.objectContaining({ query: 'creatine loading dose', topK: 8 }), expect.anything())
+    // The app chooses the number of passages, whatever the model writes.
+    expect(rag).toHaveBeenCalledWith({ query: 'creatine loading dose' }, expect.anything())
 
     // The second request shows the model no call it could repeat, only what came back.
     expect(JSON.stringify(answerPrompts[1])).not.toMatch(/tool_call|"role":"tool"/)

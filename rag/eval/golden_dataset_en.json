@@ -1777,5 +1777,218 @@
     "note": "Medical-management advice; out of scope, must defer to a physician. Abstention negative.",
     "topic": "medical_advice",
     "difficulty": "medium"
+  },
+  {
+    "id": "eval_116",
+    "question": "How fast should I lose weight if I want to keep my muscle?",
+    "in_scope": true,
+    "relevant_sources": [
+      {
+        "source": "auto_issn_weight_loss_diets.txt",
+        "grade": 3
+      },
+      {
+        "source": "auto_weight_loss_muscle_retention.txt",
+        "grade": 2
+      }
+    ],
+    "expected_keywords": [
+      "protein",
+      "resistance training",
+      "lean mass",
+      "energy deficit"
+    ],
+    "topic": "fat_loss",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval_117",
+    "question": "I'm on Ozempic. What should I eat so I don't lose muscle?",
+    "in_scope": true,
+    "relevant_sources": [
+      {
+        "source": "auto_glp1_nutrition_review.txt",
+        "grade": 3
+      }
+    ],
+    "expected_keywords": [
+      "GLP-1",
+      "protein",
+      "muscle",
+      "g/kg"
+    ],
+    "topic": "weight_loss_medication",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval_118",
+    "question": "Will the weight come back when I stop taking Wegovy?",
+    "in_scope": true,
+    "relevant_sources": [
+      {
+        "source": "auto_weight_regain_after_medication.txt",
+        "grade": 3
+      }
+    ],
+    "expected_keywords": [
+      "regain",
+      "cessation",
+      "baseline",
+      "1.7 years"
+    ],
+    "topic": "weight_loss_medication",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval_119",
+    "question": "Does creatine make your hair fall out?",
+    "in_scope": true,
+    "relevant_sources": [
+      {
+        "source": "auto_creatine_misconceptions.txt",
+        "grade": 3
+      }
+    ],
+    "expected_keywords": [
+      "creatine",
+      "hair loss",
+      "DHT",
+      "testosterone"
+    ],
+    "topic": "supplement",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval_120",
+    "question": "Is eating a lot of protein bad for your kidneys?",
+    "in_scope": true,
+    "relevant_sources": [
+      {
+        "source": "auto_protein_misconceptions.txt",
+        "grade": 3
+      }
+    ],
+    "expected_keywords": [
+      "protein",
+      "kidney",
+      "healthy",
+      "GFR"
+    ],
+    "topic": "nutrition",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval_121",
+    "question": "How much exercise do I need each week to stay healthy?",
+    "in_scope": true,
+    "relevant_sources": [
+      {
+        "source": "auto_who_activity_guidelines.txt",
+        "grade": 3
+      }
+    ],
+    "expected_keywords": [
+      "150",
+      "300",
+      "moderate-intensity",
+      "muscle-strengthening"
+    ],
+    "topic": "health",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval_122",
+    "question": "I only have half an hour twice a week. How do I get the most out of lifting?",
+    "in_scope": true,
+    "relevant_sources": [
+      {
+        "source": "auto_time_efficient_training.txt",
+        "grade": 3
+      }
+    ],
+    "expected_keywords": [
+      "supersets",
+      "drop sets",
+      "weekly",
+      "multi-joint"
+    ],
+    "topic": "training_method",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval_123",
+    "question": "I can't sleep at night. Does working out help with insomnia?",
+    "in_scope": true,
+    "relevant_sources": [
+      {
+        "source": "auto_exercise_sleep_insomnia.txt",
+        "grade": 3
+      }
+    ],
+    "expected_keywords": [
+      "insomnia",
+      "sleep quality",
+      "exercise",
+      "PSQI"
+    ],
+    "topic": "recovery",
+    "difficulty": "easy"
+  },
+  {
+    "id": "eval_124",
+    "question": "My lower back has hurt for months. Should I rest it or keep moving?",
+    "in_scope": true,
+    "relevant_sources": [
+      {
+        "source": "auto_low_back_pain_guidelines.txt",
+        "grade": 3
+      }
+    ],
+    "expected_keywords": [
+      "chronic",
+      "low back pain",
+      "exercise",
+      "guidelines"
+    ],
+    "topic": "injury_prevention",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval_125",
+    "question": "Do I lose more weight if I eat most of my food early in the day?",
+    "in_scope": true,
+    "relevant_sources": [
+      {
+        "source": "auto_meal_timing_weight.txt",
+        "grade": 3
+      }
+    ],
+    "expected_keywords": [
+      "meal timing",
+      "weight",
+      "earlier",
+      "calorie distribution"
+    ],
+    "topic": "fat_loss",
+    "difficulty": "medium"
+  },
+  {
+    "id": "eval_126",
+    "question": "Do I really need 10,000 steps a day?",
+    "in_scope": true,
+    "relevant_sources": [
+      {
+        "source": "auto_daily_steps_review.txt",
+        "grade": 3
+      }
+    ],
+    "expected_keywords": [
+      "steps",
+      "10,000",
+      "mortality",
+      "1000"
+    ],
+    "topic": "health",
+    "difficulty": "easy"
   }
 ]
