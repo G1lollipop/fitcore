@@ -18,7 +18,8 @@ Agent evaluation (`web/lib/ai/eval/`):
 Datasets:
 - **`golden_dataset_en.json` (the single evaluation set / default / CI gate)** — English
   queries against an English KB, same-language retrieval. After the KB expansion it has grown
-  to **73 questions** (67 in-scope + 6 abstention), covering training programming, technique,
+  to **84 questions** (78 in-scope + 6 abstention; `eval_116` and later were written for the
+  works added on December 25, 2026, see `docs/kb-batch-2026-12-24.md`), covering training programming, technique,
   injury rehab, recovery, various supplements, nutrition, special populations, cardio, and
   health outcomes. All scripts read it by default; add new topics here.
 
@@ -83,7 +84,7 @@ Output: a console comparison table + `eval/retrieval_report_<tag>_<ts>.json`.
 > - Ingest batches embeddings (50 per batch): on hitting Gemini's free **per-minute** quota it automatically backs off 61s and retries; on **transient TLS/network errors** (SSL EOF, connection reset) it uses a short backoff retry — a single hiccup no longer fails an entire long document.
 > - Note that the Gemini free tier also has a **1000 embeddings per day** hard cap (resets at Pacific midnight), which client-side throttling cannot work around; large ingests must be split across days or mind the remaining daily quota.
 
-### Comparison experiments (numbers worth putting on a resume)
+### Comparing retrieval variants
 
 With the same qrels, switch between retrieval variants and produce a comparison table with one command (**no torch needed**, Chroma backend only):
 
@@ -215,12 +216,12 @@ measured values after the expanded KB is ingested:
 - `rag-ci.yml` — runs `ruff check` + `ruff format --check` + `pytest` (including this directory's metric unit tests) on every PR/push touching `rag/`. No external API calls.
 - `rag-eval.yml` — manual-only live evaluation; no scheduled/PR execution or automatic issue creation. Four jobs cover retrieval, reranking, agent tool selection, and answer/faithfulness/abstention. Retrieval reads the already-ingested Supabase store and only embeds queries. Answer evaluation boots one backend and saves reports plus backend logs, including on failure.
 
-The workflow was disabled in GitHub on 2026-09-23 while quota and regression issues are tracked in #262 (agent startup), #263 (retrieval), and #264 (generation). Normal RAG CI and Web CI remain enabled. Before enabling and manually dispatching this workflow:
+The workflow was disabled in GitHub on 2026-09-23 and is still disabled. #262 (agent startup) is open; #263 (retrieval) and #264 (generation) were closed as not planned, so nobody is working on those two regressions. Normal RAG CI and Web CI remain enabled. Before enabling and manually dispatching this workflow:
 
 1. Merge the maintenance fixes and confirm ordinary CI passes.
 2. Provide sufficient Gemini quota for both generation and judging; the observed 20-request daily allowance cannot cover the full suite. A key in the same project does not create a separate project quota.
 3. Run a manual evaluation and inspect error counts and backend logs before interpreting scores. API/judge errors invalidate the run; do not lower quality thresholds to hide them.
-4. Resolve the retrieval regression using per-query results before closing #263. Keep automatic evaluation disabled until API capacity is sustainable.
+4. Look at the retrieval regression described in #263 with per-query results before trusting a retrieval gate. Keep automatic evaluation disabled until API capacity is sustainable.
 
 > After changing the KB, re-ingest the new documents into Supabase (run `python scripts/ingest_seed_kb.py --force` locally with the Supabase env set), or the retrieval gate won't see them.
 

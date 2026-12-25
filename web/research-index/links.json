@@ -1,5 +1,7 @@
 {
  "auto_concurrent_training_review.txt": "https://researchonline.jcu.edu.au/71546/1/Schumann2021_Article_CompatibilityOfConcurrentAerob.pdf",
+ "auto_creatine_misconceptions.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7871530/",
+ "auto_daily_steps_review.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7305604/",
  "auto_epmc_PMC10005484.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10005484/",
  "auto_epmc_PMC10426227.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10426227/",
  "auto_epmc_PMC10763896.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10763896/",
@@ -233,6 +235,8 @@
  "auto_epmc_PMC9956823.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9956823/",
  "auto_epmc_PMC9960616.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9960616/",
  "auto_epmc_PMC9965375.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9965375/",
+ "auto_exercise_sleep_insomnia.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8215288/",
+ "auto_glp1_nutrition_review.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13136787/",
  "auto_hydration_beverages.txt": "https://www.mdpi.com/2072-6643/16/1/17",
  "auto_issn_beta_alanine.txt": "https://jissn.biomedcentral.com/articles/10.1186/s12970-015-0090-y",
  "auto_issn_caffeine.txt": "https://jissn.biomedcentral.com/articles/10.1186/s12970-020-00383-4",
@@ -245,8 +249,16 @@
  "auto_issn_probiotics.txt": "https://jissn.biomedcentral.com/articles/10.1186/s12970-019-0329-0",
  "auto_issn_protein.txt": "https://jissn.biomedcentral.com/articles/10.1186/s12970-017-0177-8",
  "auto_issn_sodium_bicarbonate.txt": "https://jissn.biomedcentral.com/articles/10.1186/s12970-021-00458-w",
+ "auto_issn_weight_loss_diets.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13665703/",
+ "auto_low_back_pain_guidelines.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9964474/",
+ "auto_meal_timing_weight.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11530941/",
  "auto_periodized_rt_minireview.txt": "https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2019.00013/full",
+ "auto_protein_misconceptions.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11022925/",
  "auto_rest_interval_hypertrophy.txt": "https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2024.1429789/full",
  "auto_rt_hypertrophy_umbrella.txt": "https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2022.949021/full",
- "auto_warmup_resistance_training.txt": "https://opensportssciencesjournal.com/VOLUME/18/ELOCATOR/e1875399X429130/FULLTEXT/"
+ "auto_time_efficient_training.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772/",
+ "auto_warmup_resistance_training.txt": "https://opensportssciencesjournal.com/VOLUME/18/ELOCATOR/e1875399X429130/FULLTEXT/",
+ "auto_weight_loss_muscle_retention.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9396077/",
+ "auto_weight_regain_after_medication.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12776922/",
+ "auto_who_activity_guidelines.txt": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/"
 }
