@@ -39,7 +39,7 @@ const COACH_TOPICS: Array<[string, RegExp]> = [
   ['repeated low blood sugar', /low blood sugar that keeps coming back[^\n]*15 g of fast sugar[^\n]*again after 15 minutes if still low[^\n]*signs mean that call[^\n]*see the doctor[^\n]*note each low/i],
   ['low blood sugar with fainting', /fainting, a seizure, confusion or trouble swallowing, start with calling[^\n]*emergency number[^\n]*nothing to eat or drink[^\n]*otherwise[^\n]*fast sugar, such as juice, only while awake and able to swallow/i],
   ['lows with insulin, also when a dose is asked for', /no change of dose[^\n]*with lows, follow the low blood sugar rule in the same answer[^\n]*\n(?:- .*\n)*- low blood sugar[^\n]*any low with insulin or another medicine that lowers it[^\n]*who also sets any dose/i],
-  ['why an emergency cannot wait', /emergency number \(911 in the US\) now, also for someone with them\. Then one short plain sentence on why it cannot wait/i],
+  ['why an emergency cannot wait', /emergency number \(911 in the US\) now\.[^\n]*After the call, one short plain sentence on why it cannot wait/i],
   ['protein with kidney disease', /with kidney disease[^\n]*no grams of protein[^\n]*dietitian/i],
   ['injury', /injury or pain[^\n]*physiotherapist/i],
   ['sudden weakness or numbness', /emergency signs:[^\n]*sudden weakness or numbness[^\n]*emergency number/i],
