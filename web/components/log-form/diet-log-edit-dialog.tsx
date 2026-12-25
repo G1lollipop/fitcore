@@ -362,7 +362,7 @@ export function DietLogEditDialog({
                     value={fields.food_name}
                     onChange={(e) => setField('food_name', e.target.value)}
                     disabled={saving}
-                    autoFocus
+                    autoFocus={isCreate}
                   />
                 </Field>
                 {(renamed || estimate) && (

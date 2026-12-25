@@ -30,7 +30,8 @@ import {
   type PlanVersion,
 } from '@/lib/plans/types'
 import { rowsToStructure, structureToRows, type DayRow } from '@/lib/plans/editor-rows'
-import { PlanChangeList } from './plan-change-list'
+import { useGymUnit } from '@/components/units/units-context'
+import { numbers, PlanChangeList } from './plan-change-list'
 import { NoPlanMessage, PlanNotes } from './plan-notes'
 import { PlanRequestField } from './plan-request-field'
 import {
@@ -112,6 +113,7 @@ export function PlanDetailSheet({
 }: PlanDetailSheetProps) {
   const t = useT()
   const { toast } = useToast()
+  const gym = useGymUnit()
   const weekdays = t.training.calendar.weekDaysMonFirst
 
   const {
@@ -389,11 +391,13 @@ export function PlanDetailSheet({
               const open = openDay === dayIdx
               const isToday = dayIdx === todayIdx
               const names = day.exercises.map((e) => e.name.trim()).filter(Boolean)
+              // Today on a phone has only the names; the whole workout is here, one tap away.
+              const whole = isToday && !isPreview && !open && !day.rest && names.length > 0
               return (
                 <li
                   key={dayIdx}
                   className={cn(
-                    'rounded-3xl',
+                    'relative rounded-3xl',
                     isToday && 'on-panel bg-panel',
                     // Its fields stand together, apart from the other days.
                     open && !isToday && 'bg-secondary'
@@ -407,7 +411,9 @@ export function PlanDetailSheet({
                     aria-label={t.plans.detail.editDayAria(day.name || weekdays[dayIdx]!)}
                     className={cn(
                       'flex w-full items-center gap-3 rounded-3xl px-3 text-left transition-colors hover:bg-secondary/60',
-                      day.rest && !open ? 'min-h-11 py-1' : 'min-h-16 py-2.5'
+                      day.rest && !open ? 'min-h-11 py-1' : whole ? 'pt-2.5 pb-1' : 'min-h-16 py-2.5',
+                      // The list under it opens the day too.
+                      whole && 'after:absolute after:inset-0'
                     )}
                   >
                     <span className={cn('w-12 shrink-0 text-sm', isToday ? 'font-bold' : 'text-muted-foreground')}>
@@ -422,9 +428,11 @@ export function PlanDetailSheet({
                           <span className="font-display block truncate text-lg leading-snug font-bold">
                             {day.name.trim() || t.plans.detail.unnamedDay}
                           </span>
-                          <span className="block truncate text-sm text-muted-foreground">
-                            {names.join(', ') || t.plans.detail.noExercises}
-                          </span>
+                          {!whole && (
+                            <span className="block truncate text-sm text-muted-foreground">
+                              {names.join(', ') || t.plans.detail.noExercises}
+                            </span>
+                          )}
                         </>
                       )}
                     </span>
@@ -435,6 +443,16 @@ export function PlanDetailSheet({
                     />
                   </button>
 
+                  {whole && (
+                    <ul className="space-y-1 pr-3 pb-3 pl-[4.5rem] text-sm">
+                      {rowsToStructure([day], 'null').days[0]?.exercises.map((exercise, i) => (
+                        <li key={i} className="flex items-baseline gap-3">
+                          <span className="min-w-0 flex-1 wrap-anywhere">{exercise.name}</span>
+                          <span className="shrink-0 text-muted-foreground">{numbers(exercise, gym)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   {!open && changes?.[dayIdx] && (
                     <div className="px-3 pb-3">
                       <PlanChangeList day={weekdays[dayIdx]!} changes={changes[dayIdx]} />

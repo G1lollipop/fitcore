@@ -69,17 +69,7 @@ function MealFrame({ id, open, onClose, onEscape, action, footer, children }: Me
         <DialogBox
           aria-describedby={undefined}
           data-meal-page
-          // It opens on its own, maybe while the user is typing the next entry: those
-          // keys must not press anything here.
-          onOpenAutoFocus={(e) => {
-            e.preventDefault()
-            ;(e.currentTarget as HTMLElement).focus()
-          }}
-          // Back in the log bar, a phone would open its keyboard.
-          onCloseAutoFocus={(e) => {
-            if (window.matchMedia?.('(pointer: coarse)').matches) e.preventDefault()
-          }}
-          // Nor may a tap that was meant for the page before.
+          // A tap that was meant for the page before must not close it.
           onInteractOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => {
             if (!onEscape) return

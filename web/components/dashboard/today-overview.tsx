@@ -79,12 +79,11 @@ export function TodayOverview({
 
   return (
     // On phones it is as tall as its rows need, up to the space there is, and then the
-    // rows scroll: the page itself stays one screen. It gets its height before the
-    // workout does (`flex-grow`).
+    // rows scroll: the page itself stays one screen.
     <section
       className={cn(
-        'flex flex-col max-md:max-h-max max-md:flex-[1000_1_0]',
-        entries.length > 1 ? 'max-md:min-h-33' : 'max-md:min-h-24',
+        'flex flex-col max-md:max-h-max max-md:flex-[1_1_0]',
+        entries.length > 1 ? 'max-md:min-h-33 tiny-phone:min-h-24' : 'max-md:min-h-24',
         headless && 'max-md:min-h-13',
         className
       )}

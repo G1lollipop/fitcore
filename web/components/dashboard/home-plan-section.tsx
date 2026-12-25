@@ -287,7 +287,7 @@ export function HomePlanSection({
       <>
         <TrainingBlock
           title={text.section}
-          summary={() => text.noPlan}
+          summary={text.noPlan}
           action={
             <Button
               variant="secondary"
@@ -314,28 +314,7 @@ export function HomePlanSection({
 
   return (
     <>
-      <div
-        className={cn(
-          'flex flex-col',
-          // On phones a workout takes the height that the day's log leaves, down to its
-          // name, its short line and the button.
-          activeSession
-            ? cn(
-                'max-md:max-h-max max-md:flex-[1_1_0]',
-                info
-                  ? startBlocked
-                    ? 'min-h-25'
-                    : 'min-h-18'
-                  : onRetry
-                    ? 'min-h-32'
-                    : showCard && 'min-h-52 short-phone:min-h-18'
-              )
-            : info
-              ? 'min-h-13 max-md:max-h-max max-md:flex-[1_1_0]'
-              : 'shrink-0',
-          className
-        )}
-      >
+      <div className={cn('flex shrink-0 flex-col', className)}>
         {content()}
         {info && (
           <PlanDetailSheet

@@ -46,28 +46,75 @@ function DialogOverlay({
   )
 }
 
+interface Box {
+  /** What had the focus when it opened. */
+  opener: Element | null
+  /** Boxes that opened later have a higher one. */
+  order: number
+}
+/** The boxes on the page now, also one that is still fading out. The newest is last. */
+const boxes: Box[] = []
+let opened = 0
+
 /**
- * The dialog's box. Closing gives focus back to what had it when the dialog opened:
- * Radix does so for a DialogTrigger only, and most dialogs here open from state.
+ * The box of every dialog and sheet.
+ *
+ * Opening puts the focus on the box itself, where a screen reader reads the title and Tab
+ * goes on to the first control. Radix would take that first control, which is often a field,
+ * and a phone would open its keyboard. A view that is there only to type something new says
+ * so with `autoFocus` on its field.
+ *
+ * Closing gives the focus back to what had it: Radix does so for a trigger only, and most
+ * dialogs here open from state. A box that another one took the place of touches no focus
+ * when it is gone, which can be after the user is busy in the new one. It leaves what it was
+ * opened from to that one, whose own opener went away with it.
  */
 function DialogBox({
+  onOpenAutoFocus,
   onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   // Read while rendering: a field with autoFocus has the focus right after.
   const [openedFrom] = React.useState(() => document.activeElement)
+  const box = React.useRef<Box | null>(null)
+  React.useEffect(() => {
+    const self = (box.current = { opener: openedFrom, order: ++opened })
+    boxes.push(self)
+    return () => void boxes.splice(boxes.indexOf(self), 1)
+  }, [openedFrom])
   return (
     <DialogPrimitive.Content
+      onOpenAutoFocus={(event) => {
+        onOpenAutoFocus?.(event)
+        if (event.defaultPrevented) return
+        event.preventDefault()
+        ;(event.currentTarget as HTMLElement).focus({ preventScroll: true })
+      }}
+      // Runs once the box is off the page.
       onCloseAutoFocus={(event) => {
         onCloseAutoFocus?.(event)
-        if (event.defaultPrevented || !(openedFrom instanceof HTMLElement) || !openedFrom.isConnected) return
+        const self = box.current
+        if (event.defaultPrevented || !self) return
+        const newest = boxes.at(-1)
+        if (newest && newest.order > self.order) {
+          event.preventDefault()
+          if (!canTakeFocus(newest.opener)) newest.opener = self.opener
+          return
+        }
+        // Without one, Radix still knows the trigger, if there is one.
+        if (!canTakeFocus(self.opener)) return
         event.preventDefault()
-        openedFrom.focus({ preventScroll: true })
+        // Back in a field, a phone would open its keyboard.
+        if (self.opener.matches('input, textarea') && window.matchMedia?.('(pointer: coarse)').matches) return
+        self.opener.focus({ preventScroll: true })
       }}
       {...props}
     />
   )
 }
+
+const canTakeFocus = (element: Element | null): element is HTMLElement =>
+  element instanceof HTMLElement && element.isConnected && element !== document.body
 
 function DialogContent({
   className,
@@ -83,7 +130,7 @@ function DialogContent({
       <DialogBox
         data-slot="dialog-content"
         className={cn(
-          'bg-popover text-popover-foreground border border-border data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-2xl p-5 duration-200 sm:p-6 sm:max-w-lg',
+          'bg-popover text-popover-foreground border border-border data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-2xl p-5 outline-none duration-200 sm:p-6 sm:max-w-lg',
           className,
         )}
         {...props}
