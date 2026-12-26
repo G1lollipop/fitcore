@@ -47,7 +47,7 @@
   },
   "UH Manoa": {
    "name": "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program",
-   "licence": "CC BY 4.0",
+   "licence": "CC BY-NC-SA 4.0",
    "terms": "https://pressbooks.oer.hawaii.edu/humannutrition2/"
   },
   "US Army": {
@@ -2461,18 +2461,300 @@
    "fetch": "https://tools.cdc.gov/api/v2/resources/media/736742/content"
   },
   {
+   "id": "uh_manoa_4_the_functions_of_carbohydrates_in_the_body",
+   "publisher": "UH Manoa",
+   "title": "The Functions of Carbohydrates in the Body (Human Nutrition, 2020 Edition)",
+   "topic": "carbs",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/4-the-functions-of-carbohydrates-in-the-body/"
+  },
+  {
+   "id": "uh_manoa_4_health_consequences_benefits_carbohydrates",
+   "publisher": "UH Manoa",
+   "title": "Health Consequences and Benefits of High-Carbohydrate Diets (Human Nutrition, 2020 Edition)",
+   "topic": "carbs",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/4-health-consequences-benefits-carbohydrates/"
+  },
+  {
+   "id": "uh_manoa_4_carbohydrates_and_personal_diet_choices",
+   "publisher": "UH Manoa",
+   "title": "Carbohydrates and Personal Diet Choices (Human Nutrition, 2020 Edition)",
+   "topic": "carbs",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/4-carbohydrates-and-personal-diet-choices/"
+  },
+  {
+   "id": "uh_manoa_5_a_personal_choice_about_lipids",
+   "publisher": "UH Manoa",
+   "title": "A Personal Choice about Lipids (Human Nutrition, 2020 Edition)",
+   "topic": "fat_omega3",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/5-a-personal-choice-about-lipids/"
+  },
+  {
+   "id": "uh_manoa_5_lipids_and_disease",
+   "publisher": "UH Manoa",
+   "title": "Lipids and Disease (Human Nutrition, 2020 Edition)",
+   "topic": "heart",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/5-lipids-and-disease/"
+  },
+  {
+   "id": "uh_manoa_6_proteins_diet_and_personal_choices",
+   "publisher": "UH Manoa",
+   "title": "Proteins, Diet, and Personal Choices (Human Nutrition, 2020 Edition)",
+   "topic": "protein",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/6-proteins-diet-and-personal-choices/"
+  },
+  {
+   "id": "uh_manoa_6_diseases_involving_proteins",
+   "publisher": "UH Manoa",
+   "title": "Diseases Involving Proteins (Human Nutrition, 2020 Edition)",
+   "topic": "protein",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/6-diseases-involving-proteins/"
+  },
+  {
+   "id": "uh_manoa_6_proteins_functions_in_the_body",
+   "publisher": "UH Manoa",
+   "title": "Protein’s Functions in the Body (Human Nutrition, 2020 Edition)",
+   "topic": "protein",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/6-proteins-functions-in-the-body/"
+  },
+  {
+   "id": "uh_manoa_3_waters_importance_to_vitality",
+   "publisher": "UH Manoa",
+   "title": "Water’s Importance to Vitality (Human Nutrition, 2020 Edition)",
+   "topic": "hydration",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-waters-importance-to-vitality/"
+  },
+  {
+   "id": "uh_manoa_3_regulation_of_water_balance",
+   "publisher": "UH Manoa",
+   "title": "Regulation of Water Balance (Human Nutrition, 2020 Edition)",
+   "topic": "hydration",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-regulation-of-water-balance/"
+  },
+  {
+   "id": "uh_manoa_3_popular_beverage_choices",
+   "publisher": "UH Manoa",
+   "title": "Popular Beverage Choices (Human Nutrition, 2020 Edition)",
+   "topic": "caffeine",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-popular-beverage-choices/"
+  },
+  {
+   "id": "uh_manoa_3_consequences_of_deficiency_or_excess",
+   "publisher": "UH Manoa",
+   "title": "Consequences of Deficiency or Excess (Human Nutrition, 2020 Edition)",
+   "topic": "hydration",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-consequences-of-deficiency-or-excess/"
+  },
+  {
+   "id": "uh_manoa_16_water_and_electrolyte_needs",
+   "publisher": "UH Manoa",
+   "title": "Water and Electrolyte Needs (Human Nutrition, 2020 Edition)",
+   "topic": "salt_bp",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-water-and-electrolyte-needs/"
+  },
+  {
+   "id": "uh_manoa_8_weight_management",
+   "publisher": "UH Manoa",
+   "title": "Weight Management (Human Nutrition, 2020 Edition)",
+   "topic": "deficit",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-weight-management/"
+  },
+  {
+   "id": "uh_manoa_8_factors_affecting_energy_intake",
+   "publisher": "UH Manoa",
+   "title": "Factors Affecting Energy Intake (Human Nutrition, 2020 Edition)",
+   "topic": "deficit",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-factors-affecting-energy-intake/"
+  },
+  {
+   "id": "uh_manoa_8_factors_affecting_energy_expenditure",
+   "publisher": "UH Manoa",
+   "title": "Factors Affecting Energy Expenditure (Human Nutrition, 2020 Edition)",
+   "topic": "deficit",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-factors-affecting-energy-expenditure/"
+  },
+  {
+   "id": "uh_manoa_8_dietary_behavioral_and_physical_activity_recommendations_for_weight_management",
+   "publisher": "UH Manoa",
+   "title": "Dietary, Behavioral, and Physical Activity Recommendations for Weight Management (Human Nutrition, 2020 Edition)",
+   "topic": "deficit",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-dietary-behavioral-and-physical-activity-recommendations-for-weight-management/"
+  },
+  {
    "id": "uh_manoa_18_calories_in_versus_calories_out",
    "publisher": "UH Manoa",
    "title": "Calories In Versus Calories Out (Human Nutrition, 2020 Edition)",
    "topic": "deficit",
-   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/18-calories-in-versus-calories-out/"
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/18-calories-in-versus-calories-out/",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "id": "uh_manoa_18_comparing_diets",
+   "publisher": "UH Manoa",
+   "title": "Comparing Diets (Human Nutrition, 2020 Edition)",
+   "topic": "deficit",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/18-comparing-diets/"
+  },
+  {
+   "id": "uh_manoa_2_indicators_of_health_body_mass_index_body_fat_content_and_fat_distribution",
+   "publisher": "UH Manoa",
+   "title": "Indicators of Health: Body Mass Index, Body Fat Content, and Fat Distribution (Human Nutrition, 2020 Edition)",
+   "topic": "deficit",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/2-indicators-of-health-body-mass-index-body-fat-content-and-fat-distribution/"
   },
   {
    "id": "uh_manoa_12_understanding_daily_reference_intakes",
    "publisher": "UH Manoa",
    "title": "Understanding Dietary Reference Intakes (Human Nutrition, 2020 Edition)",
    "topic": "meals_everyday",
-   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/12-understanding-daily-reference-intakes/"
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/12-understanding-daily-reference-intakes/",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "id": "uh_manoa_12_discovering_nutrition_facts",
+   "publisher": "UH Manoa",
+   "title": "Discovering Nutrition Facts (Human Nutrition, 2020 Edition)",
+   "topic": "meals_everyday",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/12-discovering-nutrition-facts/"
+  },
+  {
+   "id": "uh_manoa_12_building_healthy_eating_patterns",
+   "publisher": "UH Manoa",
+   "title": "Building Healthy Eating Patterns (Human Nutrition, 2020 Edition)",
+   "topic": "meals_everyday",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/12-building-healthy-eating-patterns/"
+  },
+  {
+   "id": "uh_manoa_12_myplate_planner",
+   "publisher": "UH Manoa",
+   "title": "MyPlate Planner (Human Nutrition, 2020 Edition)",
+   "topic": "meals_everyday",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/12-myplate-planner/"
+  },
+  {
+   "id": "uh_manoa_1_achieving_a_healthy_diet",
+   "publisher": "UH Manoa",
+   "title": "Achieving a Healthy Diet (Human Nutrition, 2020 Edition)",
+   "topic": "meals_everyday",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/1-achieving-a-healthy-diet/"
+  },
+  {
+   "id": "uh_manoa_1_food_quality",
+   "publisher": "UH Manoa",
+   "title": "Food Quality (Human Nutrition, 2020 Edition)",
+   "topic": "meals_everyday",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/1-food-quality/"
+  },
+  {
+   "id": "uh_manoa_16_essential_elements_of_physical_fitness",
+   "publisher": "UH Manoa",
+   "title": "The Essential Elements of Physical Fitness (Human Nutrition, 2020 Edition)",
+   "topic": "beginners",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-essential-elements-of-physical-fitness/"
+  },
+  {
+   "id": "uh_manoa_16_the_benefits_of_physical_activity",
+   "publisher": "UH Manoa",
+   "title": "The Benefits of Physical Activity (Human Nutrition, 2020 Edition)",
+   "topic": "beginners",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-the-benefits-of-physical-activity/"
+  },
+  {
+   "id": "uh_manoa_16_fuel_sources",
+   "publisher": "UH Manoa",
+   "title": "Fuel Sources (Human Nutrition, 2020 Edition)",
+   "topic": "sports_nutrition",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-fuel-sources/"
+  },
+  {
+   "id": "uh_manoa_16_sports_nutrition",
+   "publisher": "UH Manoa",
+   "title": "Sports Nutrition (Human Nutrition, 2020 Edition)",
+   "topic": "sports_nutrition",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-sports-nutrition/"
+  },
+  {
+   "id": "uh_manoa_16_food_supplements_and_food_replacements",
+   "publisher": "UH Manoa",
+   "title": "Food Supplements and Food Replacements (Human Nutrition, 2020 Edition)",
+   "topic": "sports_nutrition",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-food-supplements-and-food-replacements/"
+  },
+  {
+   "id": "uh_manoa_15_middle_age",
+   "publisher": "UH Manoa",
+   "title": "Middle Age (Human Nutrition, 2020 Edition)",
+   "topic": "older",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/15-middle-age/"
+  },
+  {
+   "id": "uh_manoa_15_older_adulthood_the_golden_years",
+   "publisher": "UH Manoa",
+   "title": "Older Adulthood: The Golden Years (Human Nutrition, 2020 Edition)",
+   "topic": "older",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/15-older-adulthood-the-golden-years/"
+  },
+  {
+   "id": "uh_manoa_15_young_adulthood",
+   "publisher": "UH Manoa",
+   "title": "Young Adulthood (Human Nutrition, 2020 Edition)",
+   "topic": "meals_everyday",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/15-young-adulthood/"
+  },
+  {
+   "id": "uh_manoa_14_adolescence",
+   "publisher": "UH Manoa",
+   "title": "Adolescence (Human Nutrition, 2020 Edition)",
+   "topic": "youth",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/14-adolescence/"
+  },
+  {
+   "id": "uh_manoa_14_late_adolescence",
+   "publisher": "UH Manoa",
+   "title": "Late Adolescence (Human Nutrition, 2020 Edition)",
+   "topic": "youth",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/14-late-adolescence/"
+  },
+  {
+   "id": "uh_manoa_13_pregnancy",
+   "publisher": "UH Manoa",
+   "title": "Pregnancy (Human Nutrition, 2020 Edition)",
+   "topic": "pregnancy",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/13-pregnancy/"
+  },
+  {
+   "id": "uh_manoa_11_iron",
+   "publisher": "UH Manoa",
+   "title": "Iron (Human Nutrition, 2020 Edition)",
+   "topic": "micronutrients",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/11-iron/"
+  },
+  {
+   "id": "uh_manoa_10_major_minerals",
+   "publisher": "UH Manoa",
+   "title": "Calcium (Human Nutrition, 2020 Edition)",
+   "topic": "micronutrients",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/10-major-minerals/"
+  },
+  {
+   "id": "uh_manoa_9_fat_soluble_vitamins",
+   "publisher": "UH Manoa",
+   "title": "Fat-Soluble Vitamins (Human Nutrition, 2020 Edition)",
+   "topic": "micronutrients",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/9-fat-soluble-vitamins/"
+  },
+  {
+   "id": "uh_manoa_10_water_soluble_vitamins",
+   "publisher": "UH Manoa",
+   "title": "Water-Soluble Vitamins (Human Nutrition, 2020 Edition)",
+   "topic": "micronutrients",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/10-water-soluble-vitamins/"
+  },
+  {
+   "id": "uh_manoa_7_health_consequences_of_alcohol_abuse",
+   "publisher": "UH Manoa",
+   "title": "Health Consequences of Alcohol Abuse (Human Nutrition, 2020 Edition)",
+   "topic": "alcohol",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/7-health-consequences-of-alcohol-abuse/"
   },
   {
    "id": "army_positions_grips",

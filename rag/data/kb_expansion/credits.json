@@ -39,6 +39,16 @@
   "license_url": "https://odphp.health.gov/copyright-policy",
   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/heart-health/limit-alcoholic-beverages"
  },
+ "auto_uh_manoa_7_health_consequences_of_alcohol_abuse.txt": {
+  "title": "Health Consequences of Alcohol Abuse (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/7-health-consequences-of-alcohol-abuse/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
  "auto_epmc_PMC9915727.txt": {
   "title": "Emotional Eating Interventions for Adults Living with Overweight or Obesity: A Systematic Review and Meta-Analysis",
   "authors": [
@@ -259,6 +269,26 @@
   "license_url": "https://odphp.health.gov/copyright-policy",
   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=6"
  },
+ "auto_uh_manoa_16_essential_elements_of_physical_fitness.txt": {
+  "title": "The Essential Elements of Physical Fitness (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-essential-elements-of-physical-fitness/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_16_the_benefits_of_physical_activity.txt": {
+  "title": "The Benefits of Physical Activity (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-the-benefits-of-physical-activity/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
  "auto_epmc_PMC11841075.txt": {
   "title": "The impact of weight loss interventions on disordered eating symptoms in people with overweight and obesity: a systematic review & meta-analysis",
   "authors": [
@@ -425,7 +455,8 @@
   "doi": "10.5114/biolsport.2023.123319",
   "license": "CC BY-SA 4.0",
   "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
-  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10588579/"
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10588579/",
+  "conditions": "ShareAlike: a changed version has to be shared under the same licence."
  },
  "auto_epmc_PMC10753835.txt": {
   "title": "Triceps surae muscle hypertrophy is greater after standing versus seated calf-raise training",
@@ -672,6 +703,66 @@
   "license": "Public domain (US government)",
   "license_url": "https://womenshealth.gov/contact-us",
   "url": "https://womenshealth.gov/healthy-weight/underweight"
+ },
+ "auto_uh_manoa_18_comparing_diets.txt": {
+  "title": "Comparing Diets (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/18-comparing-diets/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_2_indicators_of_health_body_mass_index_body_fat_content_and_fat_distribution.txt": {
+  "title": "Indicators of Health: Body Mass Index, Body Fat Content, and Fat Distribution (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/2-indicators-of-health-body-mass-index-body-fat-content-and-fat-distribution/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_8_dietary_behavioral_and_physical_activity_recommendations_for_weight_management.txt": {
+  "title": "Dietary, Behavioral, and Physical Activity Recommendations for Weight Management (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-dietary-behavioral-and-physical-activity-recommendations-for-weight-management/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_8_factors_affecting_energy_expenditure.txt": {
+  "title": "Factors Affecting Energy Expenditure (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-factors-affecting-energy-expenditure/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_8_factors_affecting_energy_intake.txt": {
+  "title": "Factors Affecting Energy Intake (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-factors-affecting-energy-intake/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_8_weight_management.txt": {
+  "title": "Weight Management (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-weight-management/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
  },
  "auto_epmc_PMC11235952.txt": {
   "title": "The role of muscle disuse in muscular and cardiovascular fitness: A systematic review and meta‐regression",
@@ -1295,6 +1386,16 @@
   "license": "Public domain (US government)",
   "license_url": "https://odphp.health.gov/copyright-policy",
   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/heart-health/keep-your-heart-healthy"
+ },
+ "auto_uh_manoa_5_lipids_and_disease.txt": {
+  "title": "Lipids and Disease (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/5-lipids-and-disease/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
  },
  "auto_epmc_PMC13754710.txt": {
   "title": "Home-based exercise in postmenopausal and older women: effects on body composition, physical function, cardiometabolic health, and quality of life—a systematic review and meta-analysis",
@@ -1994,6 +2095,46 @@
   "license_url": "https://odphp.health.gov/copyright-policy",
   "url": "https://odphp.health.gov/myhealthfinder/healthy-living/nutrition/get-enough-calcium"
  },
+ "auto_uh_manoa_12_discovering_nutrition_facts.txt": {
+  "title": "Discovering Nutrition Facts (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/12-discovering-nutrition-facts/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_12_myplate_planner.txt": {
+  "title": "MyPlate Planner (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/12-myplate-planner/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_1_achieving_a_healthy_diet.txt": {
+  "title": "Achieving a Healthy Diet (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/1-achieving-a-healthy-diet/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_1_food_quality.txt": {
+  "title": "Food Quality (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/1-food-quality/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
  "auto_epmc_PMC12790781.txt": {
   "title": "Effect of acute exercise on the dynamics of testosterone levels: a systematic review of randomized controlled trials",
   "authors": [
@@ -2321,6 +2462,26 @@
   "license": "Public domain (US government)",
   "license_url": "https://odphp.health.gov/copyright-policy",
   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=66"
+ },
+ "auto_uh_manoa_15_middle_age.txt": {
+  "title": "Middle Age (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/15-middle-age/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_15_older_adulthood_the_golden_years.txt": {
+  "title": "Older Adulthood: The Golden Years (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/15-older-adulthood-the-golden-years/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
  },
  "auto_epmc_PMC11974424.txt": {
   "title": "Body image and risk of exercise addiction in adults: A systematic review and meta-analysis",
@@ -2698,6 +2859,16 @@
   "license_url": "https://odphp.health.gov/copyright-policy",
   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=78"
  },
+ "auto_uh_manoa_13_pregnancy.txt": {
+  "title": "Pregnancy (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/13-pregnancy/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
  "auto_epmc_PMC13510307.txt": {
   "title": "Electromyographic Analysis of Latissimus Dorsi Activation During Common Resistance Training Exercises: A Narrative Review",
   "authors": [
@@ -3029,6 +3200,16 @@
   "license_url": "https://odphp.health.gov/copyright-policy",
   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/heart-health/lower-sodium-foods-shopping-list"
  },
+ "auto_uh_manoa_16_water_and_electrolyte_needs.txt": {
+  "title": "Water and Electrolyte Needs (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-water-and-electrolyte-needs/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
  "auto_epmc_PMC10375938.txt": {
   "title": "International society of sports nutrition position stand: coffee and sports performance",
   "authors": [
@@ -3213,6 +3394,36 @@
   "license": "Public domain (US government)",
   "license_url": "https://ods.od.nih.gov/About/Site_Policies.aspx",
   "url": "https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-Consumer/"
+ },
+ "auto_uh_manoa_16_food_supplements_and_food_replacements.txt": {
+  "title": "Food Supplements and Food Replacements (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-food-supplements-and-food-replacements/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_16_fuel_sources.txt": {
+  "title": "Fuel Sources (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-fuel-sources/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_16_sports_nutrition.txt": {
+  "title": "Sports Nutrition (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-sports-nutrition/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
  },
  "auto_epmc_PMC10831891.txt": {
   "title": "Ultra-Processed Foods and Human Health: A Systematic Review and Meta-Analysis of Prospective Cohort Studies",
@@ -3621,6 +3832,16 @@
   "license_url": "https://www.nccih.nih.gov/tools/privacy",
   "url": "https://www.nccih.nih.gov/health/energy-drinks"
  },
+ "auto_uh_manoa_3_popular_beverage_choices.txt": {
+  "title": "Popular Beverage Choices (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-popular-beverage-choices/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
  "auto_epmc_PMC10096555.txt": {
   "title": "Carbohydrate Intake and Risk of Cardiovascular Disease: A Systematic Review and Meta-Analysis of Prospective Studies",
   "authors": [
@@ -3720,6 +3941,36 @@
   "license": "Public domain (US government)",
   "license_url": "https://medlineplus.gov/about/using/usingcontent/",
   "url": "https://medlineplus.gov/carbohydrates.html"
+ },
+ "auto_uh_manoa_4_carbohydrates_and_personal_diet_choices.txt": {
+  "title": "Carbohydrates and Personal Diet Choices (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/4-carbohydrates-and-personal-diet-choices/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_4_health_consequences_benefits_carbohydrates.txt": {
+  "title": "Health Consequences and Benefits of High-Carbohydrate Diets (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/4-health-consequences-benefits-carbohydrates/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_4_the_functions_of_carbohydrates_in_the_body.txt": {
+  "title": "The Functions of Carbohydrates in the Body (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/4-the-functions-of-carbohydrates-in-the-body/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
  },
  "auto_epmc_PMC12665265.txt": {
   "title": "Effects of creatine supplementation on muscle strength gains—a meta-analysis and systematic review",
@@ -4084,6 +4335,16 @@
   "license_url": "https://ods.od.nih.gov/About/Site_Policies.aspx",
   "url": "https://ods.od.nih.gov/factsheets/Omega3FattyAcids-Consumer/"
  },
+ "auto_uh_manoa_5_a_personal_choice_about_lipids.txt": {
+  "title": "A Personal Choice about Lipids (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/5-a-personal-choice-about-lipids/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
  "auto_epmc_PMC11880915.txt": {
   "title": "Associations Between Exercise Training, Physical Activity, Sedentary Behaviour and Mortality: An Umbrella Review of Meta‐Analyses",
   "authors": [
@@ -4245,6 +4506,36 @@
   "license": "Public domain (US government)",
   "license_url": "https://medlineplus.gov/about/using/usingcontent/",
   "url": "https://medlineplus.gov/drinkingwater.html"
+ },
+ "auto_uh_manoa_3_consequences_of_deficiency_or_excess.txt": {
+  "title": "Consequences of Deficiency or Excess (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-consequences-of-deficiency-or-excess/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_3_regulation_of_water_balance.txt": {
+  "title": "Regulation of Water Balance (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-regulation-of-water-balance/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_3_waters_importance_to_vitality.txt": {
+  "title": "Water’s Importance to Vitality (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-waters-importance-to-vitality/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
  },
  "auto_epmc_PMC10798924.txt": {
   "title": "The Effect of Hormonal Contraceptive Use on Skeletal Muscle Hypertrophy, Power and Strength Adaptations to Resistance Exercise Training: A Systematic Review and Multilevel Meta-analysis",
@@ -5055,6 +5346,46 @@
   "license_url": "https://ods.od.nih.gov/About/Site_Policies.aspx",
   "url": "https://ods.od.nih.gov/factsheets/Zinc-Consumer/"
  },
+ "auto_uh_manoa_10_major_minerals.txt": {
+  "title": "Calcium (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/10-major-minerals/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_10_water_soluble_vitamins.txt": {
+  "title": "Water-Soluble Vitamins (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/10-water-soluble-vitamins/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_11_iron.txt": {
+  "title": "Iron (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/11-iron/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_9_fat_soluble_vitamins.txt": {
+  "title": "Fat-Soluble Vitamins (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/9-fat-soluble-vitamins/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
  "auto_epmc_PMC12106159.txt": {
   "title": "Dietary Nitrate Supplementation and Exercise Performance: An Umbrella Review of 20 Published Systematic Reviews with Meta-analyses",
   "authors": [
@@ -5244,6 +5575,26 @@
   "license": "Public domain (US government)",
   "license_url": "https://medlineplus.gov/about/using/usingcontent/",
   "url": "https://medlineplus.gov/dietaryproteins.html"
+ },
+ "auto_uh_manoa_6_proteins_diet_and_personal_choices.txt": {
+  "title": "Proteins, Diet, and Personal Choices (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/6-proteins-diet-and-personal-choices/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_6_proteins_functions_in_the_body.txt": {
+  "title": "Protein’s Functions in the Body (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/6-proteins-functions-in-the-body/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
  },
  "auto_epmc_PMC10537483.txt": {
   "title": "Effects of Plant-Based Protein Interventions, with and without an Exercise Component, on Body Composition, Strength and Physical Function in Older Adults: A Systematic Review and Meta-Analysis of Randomized Controlled Trials",
@@ -5981,6 +6332,21 @@
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10182225/"
  },
+ "auto_epmc_PMC12466178.txt": {
+  "title": "Dosing strategies for β-alanine supplementation in strength and power performance: a systematic review",
+  "authors": [
+   "Si-Wei Ong",
+   "Wei-Ling Chen",
+   "Kuei-Yu Chien",
+   "Chih-Wen Hsu"
+  ],
+  "year": 2025,
+  "doi": "10.1080/15502783.2025.2566368",
+  "license": "CC BY-NC 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+  "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12466178/",
+  "conditions": "Only for non-commercial use."
+ },
  "auto_epmc_PMC10053564.txt": {
   "title": "Comparison of Conservative Interventions for Proximal Hamstring Tendinopathy: A Systematic Review and Recommendations for Rehabilitation",
   "authors": [
@@ -6445,5 +6811,25 @@
   "license": "Public domain (US government)",
   "license_url": "https://www.niddk.nih.gov/copyright",
   "url": "https://www.niddk.nih.gov/health-information/weight-management/take-charge-health-guide-teenagers"
+ },
+ "auto_uh_manoa_14_adolescence.txt": {
+  "title": "Adolescence (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/14-adolescence/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
+ },
+ "auto_uh_manoa_14_late_adolescence.txt": {
+  "title": "Late Adolescence (Human Nutrition, 2020 Edition)",
+  "authors": [
+   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
+  ],
+  "license": "CC BY-NC-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/14-late-adolescence/",
+  "conditions": "Only for non-commercial use. ShareAlike: a changed version has to be shared under the same licence."
  }
 }
