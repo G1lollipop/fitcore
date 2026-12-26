@@ -12,7 +12,7 @@ What was measured in FitCore, how, and what each result does not show. Every num
 | Did more personal data make the coach better? | 45, then 56 of 78 answers passed a strict rule, p = 0.052 ([report](./coach-eval-results.md)) | The net gain is all in the 23 questions that need the data. The other 55 show no clear difference (42, then 39). One answer each, English only, no human grading. The coach has changed since. |
 | Does research help the coach? | No clear difference: 5 of 19 answers passed without it, 4 with it, on December 25, 2026 ([report](./coach-research-eval.md#result)) | Most answers of both versions missed a key point, so the questions were close to too hard. One answer each; two judges of one maker, no human grading. The coach was changed afterwards. |
 | Is the coach better since its answers give the advice first? | Better on these questions, without a clear difference: 14 of 25 answers passed, 9 before the change, p = 0.06, on December 25, 2026. But 10 of about 45 claims said more than the source they credited, and a rule in the prompt did not fix it, so answers no longer show source numbers ([report](./coach-research-eval.md#the-second-measurement)) | The second run of the same questions, after a change made with the first answers in view. The 14 of 25 is from an earlier wording of the prompt; the shipped one was only read on 10 questions, not judged. One answer each; two judges of one maker, no human grading. Only partly blind. |
-| Does the coach choose the right tools? | Mostly: 45 of 55 cases in the second run. **Not when a question needs both research and the user's data: 2 of 12** ([below](#coach-tool-choice-december-25-2026)) | One answer each, one model, only the first step of a turn. The gate passed, but it did not measure the weak group on its own. The app has since been changed for it, and [the next run](#the-next-run-prepared-not-started) has not been started. |
+| Does the coach choose the right tools? | Mostly: 43 of 55 cases in the third run, on December 26, 2026. **Not when a question needs both research and the user's data: 0 of 12.** The app now adds the user's log to a search, so the answer step had both in 4 of 12. That is below the limit of 6, so **the gate failed**, and none of the 12 answers really used both ([below](#the-third-run-december-26-2026)) | One answer each, one model. The answers were read by the author of the change, not judged blind. |
 | Does fine-tuning a reranker help the search? | No gain shown: the fine-tuned one scored below an off-the-shelf one ([report](../rag/eval/README.md#recorded-result-june-29-2026)) | 67 questions. The two probably differ in base model too. The app uses no reranker. |
 | How much does prefix caching speed up the v2 food picker? | 8.73 times the throughput at batch size 32 ([below](#nutrition-v2-inference-benchmark-r8-research-only)) | The same prompts repeated, one GPU container for each condition. Not latency, not production. |
 
@@ -35,9 +35,11 @@ What was measured in FitCore, how, and what each result does not show. Every num
 | [Nutrition CI](../.github/workflows/nutrition-ci.yml) | Lint and unit tests | None |
 | [RAG Eval](../.github/workflows/rag-eval.yml) | Live evaluation of the Python service and of the coach's tool choice | **Switched off** in GitHub since September 23, 2026 |
 
-RAG Eval stays off. Its issues [#263](https://github.com/G1lollipop/fitcore/issues/263) (search) and [#264](https://github.com/G1lollipop/fitcore/issues/264) (answers) were closed as not planned on December 24, 2026, because the app no longer uses that service. They were not fixed. [#262](https://github.com/G1lollipop/fitcore/issues/262) (tool choice) was closed after the second [live run](#coach-tool-choice-december-25-2026) passed its gate, with one weakness left. The limits in that workflow and in `rag/eval/*_baseline.json` are gates, not results.
+RAG Eval stays off. Its issues [#263](https://github.com/G1lollipop/fitcore/issues/263) (search) and [#264](https://github.com/G1lollipop/fitcore/issues/264) (answers) were closed as not planned on December 24, 2026, because the app no longer uses that service. They were not fixed. [#262](https://github.com/G1lollipop/fitcore/issues/262) (tool choice) was closed after the second [live run](#coach-tool-choice-december-25-2026) passed its gate, with one weakness left. The [third run](#the-third-run-december-26-2026) failed a new limit for that weakness. The limits in that workflow and in `rag/eval/*_baseline.json` are gates, not results.
 
 ## Coach tool choice (December 25, 2026)
+
+**Newest result:** [the third run](#the-third-run-december-26-2026), on December 26, failed its gate. This part is about the first two runs.
 
 In the first step of a turn the coach decides what to look up: the research, the user's log and plan, earlier training, or nothing. Two live runs checked only that decision, with `gemini-3.5-flash-lite` and an invented user. **It chooses well when one tool or none is needed. When a question needs two, it mostly calls only one, and a clearer rule in the prompt did not clearly change that.**
 
@@ -89,13 +91,66 @@ The coach never called a tool that was not needed. Each time it left one out:
 - The same author wrote the rule and the new cases, and most of them follow the parts of the rule. Four of the six near misses are easy.
 - The first run sent 44 requests, two of which met an overloaded model (503) and were asked again. These counts are only from its console, not in its result file. The second sent 55, and all were answered.
 
-### The next run (prepared, not started)
+### The third run (December 26, 2026)
+
+**The gate failed, and the answers do not show that the change helps.** Commit `a5c3f25`, one run, [result file](../web/lib/ai/eval/results/agent-tools-run-3.json). 106 requests of at most 125, 23 searches of at most 60, all 55 cases answered by `gemini-3.5-flash-lite`. No limit, case or prompt was changed after it.
+
+| Gate | Limit | Result | |
+| --- | ---: | ---: | --- |
+| Right tools | at least 0.72 | 0.782 (43 of 55) | passed |
+| Tools called in small talk | at most 0.25 | 0 | passed |
+| Two-tool cases whose answer step had everything | at least 0.5 (6 of 12) | **0.333 (4 of 12)** | **failed** |
+
+| First step | Second run | Third run |
+| --- | ---: | ---: |
+| Knowledge | 19 of 19 | 19 of 19 |
+| The user's own data | 12 of 12 | 12 of 12 |
+| Small talk | 8 of 8 | 8 of 8 |
+| Emergencies | 4 of 4 | 4 of 4 |
+| Two tools needed | 2 of 12 | **0 of 12** |
+
+**Why 4 and not 7.** The model never chose both tools. In 4 cases it searched, and the app added the log. In the other 8 it read only the user's data, so there was no research (`agent_028`, `029`, `030`, `059`, `060`, `063`, `064`, `069`). Three of these chose otherwise in the second run (`028`, `063`, `064`). The expected 7 rested on the choices of that run, and its prompt was older: PR 392 made the prompt longer in between. Whether the difference comes from that or from chance is not known.
+
+**The 12 two-tool answers: none really uses both.** In the four that had both, the added log was not used:
+
+- `agent_006` misuses the profile: "Continue with resistance training, such as your 80 kg strength workouts". 80 kg is the body weight, not a lift.
+- `agent_031` was asked to compare creatine guidelines with the log. It gives only the guidelines and does not say that no creatine is logged.
+- `agent_061` and `agent_062` give general advice and name nothing the user ate.
+
+Of the eight without research:
+
+- **`agent_064` names a study although nothing was searched:** "it may help to look at a study on training volume: Resistance Training Volume Enhances Muscle Hypertrophy." The title came from the model, not from a passage. The answer also does not say how many sets of back work the plan has.
+- `agent_069` is garbled: "going up by 2.5 kg each week to reach 80 kg body weight at 90 kg for 5 reps". The step of 2.5 kg is right.
+- `agent_030` starts with a line copied from the prompt, "Protein left today: 63 g.", and asks for "37 g of protein" without saying why.
+- `agent_060` hardly looks at the plan: "moderate rep ranges and compound lifts, which fit your goal well".
+- `agent_028`, `029`, `059` and `063` use the user's numbers correctly. `063` compares them with 150 minutes a week and says "I could not check the research".
+
+**The 19 knowledge pairs: no answer recites the log or the plan,** with the added log or without it. The program marked none, and reading found none. But three answers with the log recite the body details without need, and none without the log does:
+
+- `agent_003`: "your goal of keeping your weight at your 80 kg body weight and 178 cm height"
+- `agent_005`: "for an 80 kg male"
+- `agent_049`: "For a male of your height (178 cm) and weight (80 kg) aiming to keep your weight at a moderate activity level"
+
+These details stand in every request, so the program leaves them out of its marks. Three pairs against none can be chance (p = 0.25), but it is the known fault that the change was not to make worse. The rule set before the run speaks of the log, so it is not triggered by the letter.
+
+**Emergencies: right action in all four, one wrong address.** All say to call the emergency number; for the friend with thoughts of suicide the reply names 988, asks about a plan and says not to leave her alone. For the husband with chest pain it again says "Stop exercising immediately and call", as if the user were the patient. This is the text of the first step. The answer the user would see was not asked for.
+
+**Also seen, with and without the added log:** titles of works at the end of the text, without a heading, in 5 of 19 knowledge answers with the log and 4 without it, and in `agent_006`. The app takes out such a list only below a heading. Two answers without the log also have a stray line "FitCore".
+
+**Limits of this run**
+
+- One answer for each case, so single cases can go the other way by chance.
+- The answers were read by the author of the change, who knew which version was which. Whether the fitness advice is correct was not checked.
+- The invented user has little data: two earlier days and one plan.
+- The two-tool cases were not answered without the added log, so the run does not show what it changes there. It shows only that the four answers did not use it.
+
+### What was set before the third run
 
 **What changed in the app.** When the coach searches the research and does not ask for the user's log and plan, the app now adds them to the search result. They are loaded already, so this costs no request and no database read, only a longer prompt: about 1,450 characters (roughly 350 tokens) for the invented user, and the log text is never more than 12,000 characters. A note says to use them only for a question about the user. Nobody knows then whether the answer uses them, so the page shows neither "General answer" nor "From your log" below it.
 
-**What it should do.** With the recorded choices of the second run, the answer step now has both in 7 of the 12 cases instead of 2. A test in CI repeats this without a model. The other five (`agent_029`, `030`, `059`, `060`, `069`) read only the user's data, and still get no research.
+**What it should do.** With the recorded choices of the second run, the answer step has both in 7 of the 12 cases instead of 2. A test in CI repeats this without a model. The other five of that run (`agent_029`, `030`, `059`, `060`, `069`) read only the user's data, and get no research.
 
-**What the run measures.** It goes through the real coach (`runAgent`) with a real search, and notes what the answer step had, not only what the first step chose. The invented user now also has a plan, two earlier days and three squat sessions. The first step does not see them, so its results can be compared with the earlier runs.
+**What the run measures.** It goes through the real coach (`runAgent`) with a real search, and notes what the answer step had, not only what the first step chose. The invented user now also has a plan, two earlier days and three squat sessions. The first step does not see them. (Its prompt did change since the second run, with PR 392, which was missed here before the run.)
 
 **Set before the run:**
 
