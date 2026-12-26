@@ -13,7 +13,7 @@ training,strength,Getting stronger,4,65,4,62,36,
 training,detraining,Breaks and losing muscle,0,0,3,50,15,yes
 training,time_efficient,Short workouts and exercise snacks,1,25,3,52,22,yes
 training,home_bodyweight,Home and bodyweight training,1,18,5,46,24,yes
-training,beginners,Starting out and safety,0,0,24,122,43,yes
+training,beginners,Starting out and safety,0,0,22,112,41,yes
 training,warmup_stretch,"Warm-up, stretching and mobility",3,39,7,78,38,
 technique,squat,Squat and leg press,4,51,5,89,29,
 technique,deadlift_hinge,"Deadlift, hip thrust and hinge",7,98,3,31,17,
@@ -28,23 +28,23 @@ cardio,endurance,"Endurance, zone 2 and VO2max",2,23,3,50,57,yes
 cardio,concurrent,Cardio and weights together,2,36,1,15,27,yes
 cardio,cycling_swim_other,"Cycling, swimming, yoga, Pilates and dance",4,69,5,51,26,
 cardio,wearables,Watches and trackers,0,0,2,34,15,yes
-nutrition,protein,How much protein,5,146,10,110,63,
+nutrition,protein,How much protein,5,146,9,97,61,
 nutrition,protein_quality,"Protein sources, plant and animal",8,109,4,61,38,
 nutrition,plant_based,Vegetarian and vegan diets,0,0,4,26,41,yes
-nutrition,carbs,"Carbohydrate, glycogen and glycaemic index",3,49,10,93,40,
-nutrition,fat_omega3,Fats and omega-3,3,51,7,51,23,
-nutrition,fiber_gut,Fibre and the gut,0,0,8,82,30,yes
+nutrition,carbs,"Carbohydrate, glycogen and glycaemic index",3,49,8,76,38,
+nutrition,fat_omega3,Fats and omega-3,3,51,7,45,23,
+nutrition,fiber_gut,Fibre and the gut,0,0,9,85,31,yes
 nutrition,diet_patterns,Mediterranean and other healthy diets,0,0,1,10,49,yes
-nutrition,meals_everyday,"Breakfast, snacks, cooking and meal prep",1,16,44,123,65,yes
+nutrition,meals_everyday,"Breakfast, snacks, cooking and meal prep",1,16,40,104,59,yes
 nutrition,fruit_veg_foods,Everyday foods,0,0,3,29,12,yes
 nutrition,sugar_upf,"Sugar, sweeteners and ultra-processed food",0,0,1,13,24,yes
-nutrition,salt_bp,Salt and blood pressure,0,0,15,40,35,yes
-nutrition,hydration,"Water, sweat and electrolytes",4,71,10,94,28,
-nutrition,alcohol,Alcohol,0,0,5,41,14,yes
-nutrition,micronutrients,"Vitamin D, iron, magnesium and others",3,45,59,297,91,
+nutrition,salt_bp,Salt and blood pressure,0,0,14,35,34,yes
+nutrition,hydration,"Water, sweat and electrolytes",4,71,7,80,25,
+nutrition,alcohol,Alcohol,0,0,4,36,13,yes
+nutrition,micronutrients,"Vitamin D, iron, magnesium and others",3,45,55,233,87,
 nutrition,tracking,Counting calories and food logging,0,0,2,27,17,yes
-nutrition,sports_nutrition,Eating around training,1,25,12,190,33,yes
-weight,deficit,Losing weight,2,50,30,134,89,yes
+nutrition,sports_nutrition,Eating around training,1,25,9,172,30,yes
+weight,deficit,Losing weight,2,50,23,89,83,yes
 weight,maintenance,Keeping the weight off,0,0,2,24,15,yes
 weight,fasting,Intermittent fasting,3,62,5,93,44,
 weight,lowcarb,Low-carb and keto,2,53,1,9,19,yes
@@ -52,33 +52,33 @@ weight,recomp_gain,"Body recomposition, gaining and belly fat",1,25,1,8,34,yes
 weight,medication,Weight-loss medicines,3,44,3,28,19,
 weight,appetite,"Hunger, cravings and emotional eating",0,0,1,13,22,yes
 supplements,creatine,Creatine,3,65,4,57,41,
-supplements,caffeine,"Caffeine, coffee and pre-workout",4,134,6,73,51,
+supplements,caffeine,"Caffeine, coffee and pre-workout",4,134,5,67,50,
 supplements,other,Other supplements,25,523,4,61,97,
-supplements,safety,Supplement safety and doping,0,0,2,27,17,yes
-recovery,sleep,Sleep and recovery,5,99,23,106,63,
-recovery,soreness_tools,"Soreness, cold, heat and massage",9,158,3,46,45,
+supplements,safety,Supplement safety and doping,0,0,2,27,16,yes
+recovery,sleep,Sleep and recovery,5,99,23,98,63,
+recovery,soreness_tools,"Soreness, cold, heat and massage",9,158,3,43,45,
 recovery,overtraining,Fatigue and doing too much,2,37,2,31,19,yes
-recovery,illness_heat,"Training when ill, in heat or polluted air",1,15,10,29,34,yes
+recovery,illness_heat,"Training when ill, in heat or polluted air",1,15,10,27,34,yes
 pain,low_back,Low back pain,5,59,10,67,28,
 pain,knee,Knee pain and arthritis,5,79,3,25,33,
 pain,shoulder_neck,Shoulder and neck pain,7,90,8,72,36,
 pain,tendon_foot_elbow,"Tendons, elbow, shin and foot",3,40,11,56,29,
-pain,injury,Gym injuries and preventing them,2,32,12,51,39,yes
-people,older,Older adults,0,0,12,57,51,yes
+pain,injury,Gym injuries and preventing them,2,32,12,49,39,yes
+people,older,Older adults,0,0,10,47,50,yes
 people,sarcopenia,Muscle loss with age,3,32,1,18,18,
-people,bone,Bones and osteoporosis,3,41,6,49,26,
-people,women_cycle,Women and the menstrual cycle,24,456,19,117,98,
+people,bone,Bones and osteoporosis,3,41,6,47,26,
+people,women_cycle,Women and the menstrual cycle,24,456,19,109,98,
 people,menopause,Menopause,0,0,7,53,22,yes
-people,pregnancy,"Pregnancy, after birth and pelvic floor",1,25,18,104,47,yes
-people,pcos,PCOS,0,0,5,44,16,yes
-people,youth,Teenagers and children,12,207,8,57,49,
+people,pregnancy,"Pregnancy, after birth and pelvic floor",1,25,17,90,46,yes
+people,pcos,PCOS,0,0,5,43,16,yes
+people,youth,Teenagers and children,12,207,6,47,47,
 people,men,Men's health and testosterone,0,0,2,13,10,yes
 people,disability,Disability and wheelchair users,0,0,4,26,18,yes
 health,general,What exercise does for health,3,77,3,51,35,
 health,diabetes,Blood sugar and type 2 diabetes,0,0,11,55,45,yes
-health,heart,"Heart, blood pressure and cholesterol",1,26,16,54,29,yes
-health,mental,"Mood, stress and the brain",0,0,9,59,28,yes
+health,heart,"Heart, blood pressure and cholesterol",1,26,15,49,28,yes
+health,mental,"Mood, stress and the brain",0,0,9,55,28,yes
 health,conditions,"Exercise with asthma, cancer and other conditions",2,44,5,32,31,yes
 motivation,habits,"Habits, motivation and sticking with it",0,0,2,20,20,yes
-motivation,body_image,Body image and eating disorders,0,0,6,44,20,yes
+motivation,body_image,Body image and eating disorders,0,0,6,40,20,yes
 motivation,music_env,"Music, gym partners and time of day",0,0,1,16,6,yes

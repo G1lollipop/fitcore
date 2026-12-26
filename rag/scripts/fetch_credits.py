@@ -101,6 +101,14 @@ def credit_from_pmc(article: ET.Element) -> tuple[str, dict[str, Any]]:
             *_LICENSE_NAME.findall(permissions),
         )
     }
+    # An NC licence written out in full can stand beside a CC BY tag too.
+    words = " ".join(re.sub(r"<[^>]+>", " ", permissions).split())
+    if re.search(r"\bnon-?\s?commercial|\bno-?\s?deriv", words, re.I) and not any(
+        "nc" in kind or "nd" in kind for kind, _ in found
+    ):
+        raise ValueError(
+            f"{pmcid}: NonCommercial or NoDerivatives in words beside {sorted(found)}"
+        )
     doi = meta.find("article-id[@pub-id-type='doi']")
     years = [int(y.text) for y in meta.findall("./pub-date/year") if y.text]
     return pmcid, {

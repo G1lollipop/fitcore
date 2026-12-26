@@ -4,8 +4,10 @@
 
 Only public-domain US government pages and CC BY pages are listed there, each publisher with the
 page that states its terms. Every site gets one request at a time, with the pause its robots.txt
-asks for, and a page that robots.txt closes or the site refuses is left out, not tried another
-way. The chapters of a PDF are works of their own, so that a link leads to the right page. The pages are data: nothing in them is run or followed. Goes on where it was stopped.
+asks for. A page that robots.txt closes or the site refuses is left out, not tried another way, and
+so is a page whose own licence is NC or ND, whatever the front page of the site says. The chapters
+of a PDF are works of their own, so that a link leads to the right page. The pages are data: nothing
+in them is run or followed. Goes on where it was stopped.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
 import lxml.html
@@ -31,23 +33,62 @@ PAUSE = 2.0
 MIN_BODY = 400
 # Lines that belong to the site and not to the text.
 _CHROME = re.compile(
-    r"^(share( this)?.*|print( this page)?|on this page|skip to .*|back to top|subscribe.*|related (topics|links|pages)|"
-    r"last (reviewed|updated).*|page last .*|learn more|see also|media attributions|table of contents|- +|"
-    r"have a question\?.*|join the .* email list|.*fact sheet for consumers ?have a question\?.*)$",
+    r"^(share( this)?.*|print( this page)?|on this page:?|in this section:?|skip to .*|back to top|subscribe.*|"
+    r"related (topics|links|pages)|last (reviewed|updated).*|page last .*|learn more|see also|media attributions|"
+    r"table of contents|- +|have a question\?.*|join the .* email list|.*fact sheet for consumers ?have a question\?.*|"
+    r"more information|recipe video|interactive nutrition facts label|.*griffin p\. rodgers explaining .*|this page was last updated on this date.*|the information on this page was last "
+    r"reviewed.*|university of hawai\Wi at m\w+noa food science.*program|for more information.*check out:|"
+    r"to learn more, check out these resources:)$",
     re.I,
 )
-
-# What follows is about the publisher, not about the subject.
+# From here on a page is about its publisher and its sources, not about the subject.
 _TAIL = re.compile(
-    r"^(this content is provided as a service of the national institute|content last updated|\W*about this fact sheet$|"
-    r"nccih has provided this material|for more information$|\W*nccih clearinghouse$|this (fact sheet|content) was reviewed by)",
+    r"^\W*(this content is provided as a service of the national institute.*|content last updated.*|about this fact sheet|"
+    r"nccih has provided this material.*|nccih clearinghouse|this (fact sheet|content) was reviewed by.*|"
+    r"(key |other )?references?|sources?|did we answer your question.*|reviewer information|disclaimer|technology note.*|what cdc is doing|"
+    r"where can i find out more about .*|more information on .*|explore other publications and websites|"
+    r"clinical trials|this publication is not copyrighted.*)$",
     re.I,
 )
+# What can be left at the very end: a source in a list, the name of an institute, a line that introduces a link.
+_LEFT_OVER = re.compile(
+    r"^(- .*(\bet al\b|doi|\(\d{4}\)|\b(19|20)\d\d;|\u21b5).*|(source: )?(nih: |centers for disease control|"
+    r"department of |food and drug administration|office (on|of) ).{0,120}|.*:|"
+    r"for more information|additional resources|added sugars|updated: .*|reviewed: .*|content provided and maintained by .*|phone number: .*)$",
+    re.I,
+)
+# The part of the site a page is in, above its title.
+_SECTION = {"Health Conditions", "Healthy Living", "Pregnancy", "Doctor Visits"}
+_VIDEO = re.compile(
+    r"\s*(?:[^.!?]*, )?\b[Ww]atch (?:this|a) [^.!?]*\bvideo\b[^.!?]*[.!?]?"
+)
+_CC = re.compile(r"creativecommons\.org/licenses/([a-z-]+)/(\d\.\d)", re.I)
 _RUNNING = re.compile(
     r"^(.*ATP 7-22\.02.*|chapter \d+\W*|figure \d.*|\d{1,3}\s+physical activity guidelines for americans|"
     r"(chapter \d\..*|glossary|summary|appendix \d\..*)\s+\d{1,3})$",
     re.I,
 )
+
+
+def licence_problem(html: str, licence: str) -> str | None:
+    """Why the page's own words on its licence do not allow it, or None.
+
+    A site can give one licence for the whole and another one on a single page. The page decides.
+    """
+    # Scripts hold the names of all licences, for the editor of the site.
+    html = re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.I | re.S)
+    text = " ".join(re.sub(r"<[^>]+>", " ", html).split())
+    if re.search(r"non-?commercial|no-?deriv\w*", text, re.I) and re.search(
+        r"creative commons", text, re.I
+    ):
+        return "licence: the page says NonCommercial or NoDerivatives"
+    linked = {(kind.lower(), version) for kind, version in _CC.findall(html)}
+    if any("nc" in kind or "nd" in kind for kind, _ in linked):
+        return "licence: the page links to an NC or ND licence"
+    ours = re.fullmatch(r"CC ([A-Z-]+) (\d\.\d)", licence)
+    if ours and linked != {(ours[1].lower(), ours[2])}:
+        return f"licence: {licence} expected, the page links to {sorted(linked)}"
+    return None
 
 
 def without_links(lines: list[str]) -> list[str]:
@@ -109,10 +150,11 @@ def pdf_text(path: Path, first: int, last: int) -> str:
     )
 
 
-def page_text(html: str, publisher: str = "") -> str:
+def page_text(html: str, publisher: str = "", title: str = "") -> str:
+    page = lxml.html.fromstring(html)
     if publisher == "MedlinePlus":
         # Only the summary is written by the National Library of Medicine; the rest links to others.
-        found = lxml.html.fromstring(html).get_element_by_id("topic-summary", None)
+        found = page.get_element_by_id("topic-summary", None)
         if found is None:
             return ""
         lines = [
@@ -120,20 +162,30 @@ def page_text(html: str, publisher: str = "") -> str:
             for e in found.iter("h2", "h3", "h4", "p", "li")
             if not list(e.iterancestors("li"))
         ]
-        return "\n".join(line for line in lines if line)
-    text = (
-        trafilatura.extract(
-            html, include_comments=False, include_tables=True, favor_recall=True
+        lines = [line for line in lines if line]
+    else:
+        for extra in page.xpath("//div[@class='glossary' or @class='footnotes']"):
+            extra.drop_tree()
+        html = lxml.html.tostring(page, encoding="unicode")
+        text = (
+            trafilatura.extract(
+                html, include_comments=False, include_tables=True, favor_recall=True
+            )
+            or ""
         )
-        or ""
-    )
-    lines = [line.strip() for line in text.splitlines()]
-    lines = without_links([line for line in lines if line and not _CHROME.match(line)])
-    end = next(
-        (i for i, line in enumerate(lines) if i > len(lines) / 2 and _TAIL.match(line)),
-        len(lines),
-    )
-    return "\n".join(lines[:end])
+        lines = [_VIDEO.sub("", line).strip() for line in text.splitlines()]
+        lines = without_links(
+            [line for line in lines if line and not _CHROME.match(line)]
+        )
+        if title in lines[1:4]:  # the path to the page stands above its title
+            lines = lines[lines.index(title) :]
+        while len(lines) > 1 and lines[0] in _SECTION:
+            lines.pop(0)
+        end = (i for i, line in enumerate(lines) if i > 2 and _TAIL.match(line))
+        lines = lines[: next(end, len(lines))]
+    while lines and _LEFT_OVER.match(lines[-1]):
+        lines.pop()
+    return "\n".join(lines)
 
 
 def raw_file(page: dict, raw: Path) -> Path:
@@ -142,40 +194,67 @@ def raw_file(page: dict, raw: Path) -> Path:
     return raw / f"{page['id']}.html"
 
 
+class Site:
+    """Asks one page at a time and follows no address that a robots.txt closes, also after a redirect."""
+
+    def __init__(self) -> None:
+        self.session = requests.Session()
+        self.session.headers["User-Agent"] = AGENT
+        self.rules: dict[str, RobotFileParser] = {}
+
+    def robots(self, host: str) -> RobotFileParser:
+        if host not in self.rules:
+            answer = self.session.get(f"https://{host}/robots.txt", timeout=60)
+            if answer.status_code == 429 or answer.status_code >= 500:
+                # RFC 9309: rules that cannot be read now close the site; without a file it is open.
+                raise PermissionError(
+                    f"robots.txt of {host} not readable: HTTP {answer.status_code}"
+                )
+            rules = RobotFileParser()
+            rules.parse(answer.text.splitlines() if answer.ok else [])
+            self.rules[host] = rules
+        return self.rules[host]
+
+    def get(self, url: str) -> requests.Response:
+        for _ in range(6):
+            rules = self.robots(urlsplit(url).netloc)
+            if not rules.can_fetch(AGENT, url):
+                raise PermissionError(f"closed by robots.txt: {url}")
+            time.sleep(max(PAUSE, float(rules.crawl_delay(AGENT) or 0)))
+            response = self.session.get(url, timeout=60, allow_redirects=False)
+            if not response.is_redirect:
+                return response
+            url = urljoin(url, response.headers["location"])
+        raise PermissionError(f"too many redirects: {url}")
+
+
 def fetch_site(pages: list[dict], raw: Path) -> dict[str, str]:
     """One site, one request at a time. Returns what went wrong, by id."""
-    host = urlsplit(pages[0].get("fetch", pages[0]["url"])).netloc
-    session = requests.Session()
-    session.headers["User-Agent"] = AGENT
-    robots = RobotFileParser()
-    answer = session.get(f"https://{host}/robots.txt", timeout=60)
-    robots.parse(answer.text.splitlines() if answer.ok else [])
-    pause = max(PAUSE, float(robots.crawl_delay(AGENT) or 0))
+    site = Site()
     problems = {}
     for page in pages:
         target = raw_file(page, raw)
-        url = page.get("fetch", page["url"])
         if target.exists():
             continue
-        if not robots.can_fetch(AGENT, url):
-            problems[page["id"]] = "closed by robots.txt"
-            continue
-        time.sleep(pause)
         try:
-            response = session.get(url, timeout=60)
-        except requests.RequestException as exc:
-            problems[page["id"]] = type(exc).__name__
+            response = site.get(page.get("fetch", page["url"]))
+        except (requests.RequestException, PermissionError) as exc:
+            problems[page["id"]] = (
+                str(exc) if isinstance(exc, PermissionError) else type(exc).__name__
+            )
             continue
         if response.status_code != 200:
             problems[page["id"]] = f"HTTP {response.status_code}"
             continue
-        if "pages" in page:
-            target.write_bytes(response.content)
-            continue
-        response.encoding = response.apparent_encoding if "charset" not in response.headers.get(
-            "content-type", ""
-        ) else response.encoding  # fmt: skip
-        target.write_text(response.text, encoding="utf-8", newline="\n")
+        content = response.content
+        if "pages" not in page:
+            if "charset" not in response.headers.get("content-type", ""):
+                response.encoding = response.apparent_encoding
+            content = response.text.replace("\r\n", "\n").encode("utf-8")
+        # Whole or not at all: half a file would count as fetched the next time.
+        part = target.with_name(target.name + ".part")
+        part.write_bytes(content)
+        part.replace(target)
     return problems
 
 
@@ -209,7 +288,14 @@ def main() -> int:
         if "pages" in page:
             body = pdf_text(source, *page["pages"])
         else:
-            body = page_text(source.read_text(encoding="utf-8"), page["publisher"])
+            html = source.read_text(encoding="utf-8")
+            problem = licence_problem(
+                html, listed["publishers"][page["publisher"]]["licence"]
+            )
+            if problem:
+                problems[page["id"]] = problem
+                continue
+            body = page_text(html, page["publisher"], page["title"])
         if len(body) < MIN_BODY:
             problems[page["id"]] = f"text too short: {len(body)}"
             continue

@@ -39,15 +39,6 @@
   "license_url": "https://odphp.health.gov/copyright-policy",
   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/heart-health/limit-alcoholic-beverages"
  },
- "auto_uh_manoa_7_health_consequences_of_alcohol_abuse.txt": {
-  "title": "Health Consequences of Alcohol Abuse (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/7-health-consequences-of-alcohol-abuse/"
- },
  "auto_epmc_PMC9915727.txt": {
   "title": "Emotional Eating Interventions for Adults Living with Overweight or Obesity: A Systematic Review and Meta-Analysis",
   "authors": [
@@ -267,24 +258,6 @@
   "license": "Public domain (US government)",
   "license_url": "https://odphp.health.gov/copyright-policy",
   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=6"
- },
- "auto_uh_manoa_16_essential_elements_of_physical_fitness.txt": {
-  "title": "The Essential Elements of Physical Fitness (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-essential-elements-of-physical-fitness/"
- },
- "auto_uh_manoa_16_the_benefits_of_physical_activity.txt": {
-  "title": "The Benefits of Physical Activity (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-the-benefits-of-physical-activity/"
  },
  "auto_epmc_PMC11841075.txt": {
   "title": "The impact of weight loss interventions on disordered eating symptoms in people with overweight and obesity: a systematic review & meta-analysis",
@@ -548,7 +521,7 @@
   "url": "https://medlineplus.gov/bodyweight.html"
  },
  "auto_medlineplus_diets.txt": {
-  "title": "Weight-Loss Diets",
+  "title": "Diets",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -598,7 +571,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/overweight-and-obesity/treatment"
  },
  "auto_niddk_adult_overweight_obesity_am_i_healthy_weight.txt": {
@@ -699,69 +672,6 @@
   "license": "Public domain (US government)",
   "license_url": "https://womenshealth.gov/contact-us",
   "url": "https://womenshealth.gov/healthy-weight/underweight"
- },
- "auto_uh_manoa_18_calories_in_versus_calories_out.txt": {
-  "title": "Calories In Versus Calories Out (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/18-calories-in-versus-calories-out/"
- },
- "auto_uh_manoa_18_comparing_diets.txt": {
-  "title": "Comparing Diets (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/18-comparing-diets/"
- },
- "auto_uh_manoa_2_indicators_of_health_body_mass_index_body_fat_content_and_fat_distribution.txt": {
-  "title": "Indicators of Health: Body Mass Index, Body Fat Content, and Fat Distribution (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/2-indicators-of-health-body-mass-index-body-fat-content-and-fat-distribution/"
- },
- "auto_uh_manoa_8_dietary_behavioral_and_physical_activity_recommendations_for_weight_management.txt": {
-  "title": "Dietary, Behavioral, and Physical Activity Recommendations for Weight Management (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-dietary-behavioral-and-physical-activity-recommendations-for-weight-management/"
- },
- "auto_uh_manoa_8_factors_affecting_energy_expenditure.txt": {
-  "title": "Factors Affecting Energy Expenditure (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-factors-affecting-energy-expenditure/"
- },
- "auto_uh_manoa_8_factors_affecting_energy_intake.txt": {
-  "title": "Factors Affecting Energy Intake (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-factors-affecting-energy-intake/"
- },
- "auto_uh_manoa_8_weight_management.txt": {
-  "title": "Weight Management (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-weight-management/"
  },
  "auto_epmc_PMC11235952.txt": {
   "title": "The role of muscle disuse in muscular and cardiovascular fitness: A systematic review and meta‐regression",
@@ -1088,6 +998,15 @@
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12549620/"
  },
+ "auto_fda_label_fiber.txt": {
+  "title": "Dietary Fiber (Interactive Nutrition Facts Label)",
+  "authors": [
+   "Food and Drug Administration"
+  ],
+  "license": "Public domain (US government)",
+  "license_url": "https://www.fda.gov/about-fda/about-website/website-policies",
+  "url": "https://www.accessdata.fda.gov/scripts/interactivenutritionfactslabel/dietary-fiber.cfm"
+ },
  "auto_medlineplus_dietaryfiber.txt": {
   "title": "Dietary Fiber",
   "authors": [
@@ -1270,7 +1189,7 @@
   "url": "https://medlineplus.gov/cholesterollevelswhatyouneedtoknow.html"
  },
  "auto_medlineplus_howtopreventheartdisease.txt": {
-  "title": "Heart Disease Prevention",
+  "title": "How to Prevent Heart Disease",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -1284,7 +1203,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-weight"
  },
  "auto_nhlbi_heart_healthy_living_choose_heart_healthy_foods.txt": {
@@ -1293,7 +1212,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods"
  },
  "auto_nhlbi_heart_healthy_living_manage_stress.txt": {
@@ -1302,7 +1221,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/manage-stress"
  },
  "auto_nhlbi_physical_activity_and_your_heart_benefits.txt": {
@@ -1311,7 +1230,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart/physical-activity/benefits"
  },
  "auto_nhlbi_physical_activity_and_your_heart_getting_started_and_staying.txt": {
@@ -1320,7 +1239,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart/physical-activity/stay-active"
  },
  "auto_nhlbi_physical_activity_and_your_heart_recommendations.txt": {
@@ -1329,7 +1248,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart/physical-activity/tips"
  },
  "auto_nhlbi_physical_activity_and_your_heart_risks.txt": {
@@ -1338,7 +1257,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart/physical-activity/risks"
  },
  "auto_nhlbi_physical_activity_and_your_heart_types.txt": {
@@ -1347,7 +1266,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart/physical-activity/types"
  },
  "auto_nhlbi_physical_activity_and_your_heart_what_is_physical_activity.txt": {
@@ -1356,7 +1275,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart/physical-activity"
  },
  "auto_odphp_heart_healthy_foods_shopping_list.txt": {
@@ -1376,15 +1295,6 @@
   "license": "Public domain (US government)",
   "license_url": "https://odphp.health.gov/copyright-policy",
   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/heart-health/keep-your-heart-healthy"
- },
- "auto_uh_manoa_5_lipids_and_disease.txt": {
-  "title": "Lipids and Disease (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/5-lipids-and-disease/"
  },
  "auto_epmc_PMC13754710.txt": {
   "title": "Home-based exercise in postmenopausal and older women: effects on body composition, physical function, cardiometabolic health, and quality of life—a systematic review and meta-analysis",
@@ -1490,7 +1400,7 @@
   "url": "https://medlineplus.gov/commoncold.html"
  },
  "auto_medlineplus_dizzinessandvertigo.txt": {
-  "title": "Dizziness",
+  "title": "Dizziness and Vertigo",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -1499,7 +1409,7 @@
   "url": "https://medlineplus.gov/dizzinessandvertigo.html"
  },
  "auto_medlineplus_fainting.txt": {
-  "title": "Syncope",
+  "title": "Fainting",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -1571,7 +1481,7 @@
   "url": "https://medlineplus.gov/arthritis.html"
  },
  "auto_medlineplus_fractures.txt": {
-  "title": "Fracture",
+  "title": "Fractures",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -1580,7 +1490,7 @@
   "url": "https://medlineplus.gov/fractures.html"
  },
  "auto_medlineplus_hipinjuriesanddisorders.txt": {
-  "title": "Hip Injuries",
+  "title": "Hip Injuries and Disorders",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -1589,7 +1499,7 @@
   "url": "https://medlineplus.gov/hipinjuriesanddisorders.html"
  },
  "auto_medlineplus_leginjuriesanddisorders.txt": {
-  "title": "Leg Injuries",
+  "title": "Leg Injuries and Disorders",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -1598,7 +1508,7 @@
   "url": "https://medlineplus.gov/leginjuriesanddisorders.html"
  },
  "auto_medlineplus_musclecramps.txt": {
-  "title": "Muscle Spasms",
+  "title": "Muscle Cramps",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -1634,7 +1544,7 @@
   "url": "https://medlineplus.gov/sportssafety.html"
  },
  "auto_medlineplus_sprainsandstrains.txt": {
-  "title": "Strains",
+  "title": "Sprains and Strains",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -1829,7 +1739,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/20-minute-chicken-creole"
  },
  "auto_nhlbi_alaska_salmon_salad.txt": {
@@ -1838,7 +1748,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/alaska-salmon-salad"
  },
  "auto_nhlbi_asian_style_steamed_salmon.txt": {
@@ -1847,7 +1757,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/asian-style-steamed-salmon"
  },
  "auto_nhlbi_baked_salmon_dijon.txt": {
@@ -1856,7 +1766,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/baked-salmon-dijon"
  },
  "auto_nhlbi_baked_tilapia_with_tomatoes.txt": {
@@ -1865,7 +1775,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/baked-tilapia-tomatoes"
  },
  "auto_nhlbi_braised_cod_with_leeks.txt": {
@@ -1874,7 +1784,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/braised-cod-leeks"
  },
  "auto_nhlbi_caribbean_pink_beans.txt": {
@@ -1883,7 +1793,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/caribbean-pink-beans"
  },
  "auto_nhlbi_chicken_chile_stew.txt": {
@@ -1892,7 +1802,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/chicken-chile-stew"
  },
  "auto_nhlbi_chicken_picadillo.txt": {
@@ -1901,7 +1811,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/chicken-picadillo"
  },
  "auto_nhlbi_chicken_salad.txt": {
@@ -1910,7 +1820,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/chicken-salad"
  },
  "auto_nhlbi_couscous_with_carrots_walnuts_and_raisins.txt": {
@@ -1919,7 +1829,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/couscous-carrots-walnuts-and"
  },
  "auto_nhlbi_grilled_tuna_with_chickpea_and_spinach_salad.txt": {
@@ -1928,7 +1838,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/grilled-tuna-chickpea-and-spinach"
  },
  "auto_nhlbi_hawaiian_huli_huli_chicken.txt": {
@@ -1937,7 +1847,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/hawaiian-huli-huli-chicken"
  },
  "auto_nhlbi_homemade_turkey_soup.txt": {
@@ -1946,7 +1856,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/homemade-turkey-soup"
  },
  "auto_nhlbi_lentil_soup.txt": {
@@ -1955,7 +1865,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/lentil-soup"
  },
  "auto_nhlbi_marinated_chicken_adobong_manok.txt": {
@@ -1964,7 +1874,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/marinated-chicken-adobong-manok"
  },
  "auto_nhlbi_minestrone_soup.txt": {
@@ -1973,7 +1883,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/minestrone-soup"
  },
  "auto_nhlbi_mushroom_penne.txt": {
@@ -1982,7 +1892,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/mushroom-penne"
  },
  "auto_nhlbi_pita_pizzas.txt": {
@@ -1991,7 +1901,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/pita-pizzas"
  },
  "auto_nhlbi_red_beans_and_rice.txt": {
@@ -2000,7 +1910,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/red-beans-and-rice"
  },
  "auto_nhlbi_strawberry_banana_yogurt_parfait.txt": {
@@ -2009,7 +1919,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/strawberry-banana-yogurt-parfait"
  },
  "auto_nhlbi_turkey_and_beef_meatballs_with_whole_wheat_spaghetti.txt": {
@@ -2018,7 +1928,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/turkey-and-beef-meatballs-whole"
  },
  "auto_nhlbi_turkey_bolognese_with_shell_pasta.txt": {
@@ -2027,7 +1937,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/turkey-bolognese-shell-pasta"
  },
  "auto_nhlbi_turkey_club_burger.txt": {
@@ -2036,7 +1946,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/turkey-club-burger"
  },
  "auto_nhlbi_tuscan_beans_with_tomatoes_and_oregano.txt": {
@@ -2045,7 +1955,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/tuscan-beans-tomatoes-and-oregano"
  },
  "auto_nhlbi_vegetable_stew.txt": {
@@ -2054,7 +1964,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/vegetable-stew"
  },
  "auto_nhlbi_wiki_fast_rice.txt": {
@@ -2063,7 +1973,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/wiki-fast-rice"
  },
  "auto_odphp_eat_healthy.txt": {
@@ -2083,42 +1993,6 @@
   "license": "Public domain (US government)",
   "license_url": "https://odphp.health.gov/copyright-policy",
   "url": "https://odphp.health.gov/myhealthfinder/healthy-living/nutrition/get-enough-calcium"
- },
- "auto_uh_manoa_12_discovering_nutrition_facts.txt": {
-  "title": "Discovering Nutrition Facts (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/12-discovering-nutrition-facts/"
- },
- "auto_uh_manoa_12_myplate_planner.txt": {
-  "title": "MyPlate Planner (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/12-myplate-planner/"
- },
- "auto_uh_manoa_1_achieving_a_healthy_diet.txt": {
-  "title": "Achieving a Healthy Diet (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/1-achieving-a-healthy-diet/"
- },
- "auto_uh_manoa_1_food_quality.txt": {
-  "title": "Food Quality (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/1-food-quality/"
  },
  "auto_epmc_PMC12790781.txt": {
   "title": "Effect of acute exercise on the dynamics of testosterone levels: a systematic review of randomized controlled trials",
@@ -2448,24 +2322,6 @@
   "license_url": "https://odphp.health.gov/copyright-policy",
   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=66"
  },
- "auto_uh_manoa_15_middle_age.txt": {
-  "title": "Middle Age (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/15-middle-age/"
- },
- "auto_uh_manoa_15_older_adulthood_the_golden_years.txt": {
-  "title": "Older Adulthood: The Golden Years (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/15-older-adulthood-the-golden-years/"
- },
  "auto_epmc_PMC11974424.txt": {
   "title": "Body image and risk of exercise addiction in adults: A systematic review and meta-analysis",
   "authors": [
@@ -2546,7 +2402,7 @@
   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12824002/"
  },
  "auto_medlineplus_polycysticovarysyndrome.txt": {
-  "title": "PCOS",
+  "title": "Polycystic Ovary Syndrome",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -2842,15 +2698,6 @@
   "license_url": "https://odphp.health.gov/copyright-policy",
   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=78"
  },
- "auto_uh_manoa_13_pregnancy.txt": {
-  "title": "Pregnancy (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/13-pregnancy/"
- },
  "auto_epmc_PMC13510307.txt": {
   "title": "Electromyographic Analysis of Latissimus Dorsi Activation During Common Resistance Training Exercises: A Narrative Review",
   "authors": [
@@ -3134,7 +2981,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/education/dash-eating-plan"
  },
  "auto_nhlbi_dash_following_dash.txt": {
@@ -3143,7 +2990,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/education/dash/following-dash"
  },
  "auto_nhlbi_dash_living_with_dash.txt": {
@@ -3152,7 +2999,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/education/dash/living-with-dash"
  },
  "auto_nhlbi_high_blood_pressure_living_with_high_blood_pressure.txt": {
@@ -3161,7 +3008,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/high-blood-pressure/living-with"
  },
  "auto_odphp_eat_less_sodium_quick_tips.txt": {
@@ -3181,15 +3028,6 @@
   "license": "Public domain (US government)",
   "license_url": "https://odphp.health.gov/copyright-policy",
   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/heart-health/lower-sodium-foods-shopping-list"
- },
- "auto_uh_manoa_16_water_and_electrolyte_needs.txt": {
-  "title": "Water and Electrolyte Needs (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-water-and-electrolyte-needs/"
  },
  "auto_epmc_PMC10375938.txt": {
   "title": "International society of sports nutrition position stand: coffee and sports performance",
@@ -3375,33 +3213,6 @@
   "license": "Public domain (US government)",
   "license_url": "https://ods.od.nih.gov/About/Site_Policies.aspx",
   "url": "https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-Consumer/"
- },
- "auto_uh_manoa_16_food_supplements_and_food_replacements.txt": {
-  "title": "Food Supplements and Food Replacements (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-food-supplements-and-food-replacements/"
- },
- "auto_uh_manoa_16_fuel_sources.txt": {
-  "title": "Fuel Sources (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-fuel-sources/"
- },
- "auto_uh_manoa_16_sports_nutrition.txt": {
-  "title": "Sports Nutrition (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-sports-nutrition/"
  },
  "auto_epmc_PMC10831891.txt": {
   "title": "Ultra-Processed Foods and Human Health: A Systematic Review and Meta-Analysis of Prospective Cohort Studies",
@@ -3810,15 +3621,6 @@
   "license_url": "https://www.nccih.nih.gov/tools/privacy",
   "url": "https://www.nccih.nih.gov/health/energy-drinks"
  },
- "auto_uh_manoa_3_popular_beverage_choices.txt": {
-  "title": "Popular Beverage Choices (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-popular-beverage-choices/"
- },
  "auto_epmc_PMC10096555.txt": {
   "title": "Carbohydrate Intake and Risk of Cardiovascular Disease: A Systematic Review and Meta-Analysis of Prospective Studies",
   "authors": [
@@ -3901,6 +3703,15 @@
   "license_url": "https://www.fda.gov/about-fda/about-website/website-policies",
   "url": "https://www.fda.gov/food/nutrition-facts-label/added-sugars-nutrition-facts-label"
  },
+ "auto_fda_label_carbohydrate.txt": {
+  "title": "Total Carbohydrate (Interactive Nutrition Facts Label)",
+  "authors": [
+   "Food and Drug Administration"
+  ],
+  "license": "Public domain (US government)",
+  "license_url": "https://www.fda.gov/about-fda/about-website/website-policies",
+  "url": "https://www.accessdata.fda.gov/scripts/interactivenutritionfactslabel/total-carbohydrate.cfm"
+ },
  "auto_medlineplus_carbohydrates.txt": {
   "title": "Carbohydrates",
   "authors": [
@@ -3909,33 +3720,6 @@
   "license": "Public domain (US government)",
   "license_url": "https://medlineplus.gov/about/using/usingcontent/",
   "url": "https://medlineplus.gov/carbohydrates.html"
- },
- "auto_uh_manoa_4_carbohydrates_and_personal_diet_choices.txt": {
-  "title": "Carbohydrates and Personal Diet Choices (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/4-carbohydrates-and-personal-diet-choices/"
- },
- "auto_uh_manoa_4_health_consequences_benefits_carbohydrates.txt": {
-  "title": "Health Consequences and Benefits of High-Carbohydrate Diets (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/4-health-consequences-benefits-carbohydrates/"
- },
- "auto_uh_manoa_4_the_functions_of_carbohydrates_in_the_body.txt": {
-  "title": "The Functions of Carbohydrates in the Body (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/4-the-functions-of-carbohydrates-in-the-body/"
  },
  "auto_epmc_PMC12665265.txt": {
   "title": "Effects of creatine supplementation on muscle strength gains—a meta-analysis and systematic review",
@@ -4264,6 +4048,15 @@
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9182791/"
  },
+ "auto_fda_label_fat.txt": {
+  "title": "Total Fat (Interactive Nutrition Facts Label)",
+  "authors": [
+   "Food and Drug Administration"
+  ],
+  "license": "Public domain (US government)",
+  "license_url": "https://www.fda.gov/about-fda/about-website/website-policies",
+  "url": "https://www.accessdata.fda.gov/scripts/interactivenutritionfactslabel/total-fat.cfm"
+ },
  "auto_medlineplus_dietaryfats.txt": {
   "title": "Dietary Fats",
   "authors": [
@@ -4290,15 +4083,6 @@
   "license": "Public domain (US government)",
   "license_url": "https://ods.od.nih.gov/About/Site_Policies.aspx",
   "url": "https://ods.od.nih.gov/factsheets/Omega3FattyAcids-Consumer/"
- },
- "auto_uh_manoa_5_a_personal_choice_about_lipids.txt": {
-  "title": "A Personal Choice about Lipids (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/5-a-personal-choice-about-lipids/"
  },
  "auto_epmc_PMC11880915.txt": {
   "title": "Associations Between Exercise Training, Physical Activity, Sedentary Behaviour and Mortality: An Umbrella Review of Meta‐Analyses",
@@ -4462,33 +4246,6 @@
   "license_url": "https://medlineplus.gov/about/using/usingcontent/",
   "url": "https://medlineplus.gov/drinkingwater.html"
  },
- "auto_uh_manoa_3_consequences_of_deficiency_or_excess.txt": {
-  "title": "Consequences of Deficiency or Excess (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-consequences-of-deficiency-or-excess/"
- },
- "auto_uh_manoa_3_regulation_of_water_balance.txt": {
-  "title": "Regulation of Water Balance (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-regulation-of-water-balance/"
- },
- "auto_uh_manoa_3_waters_importance_to_vitality.txt": {
-  "title": "Water’s Importance to Vitality (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-waters-importance-to-vitality/"
- },
  "auto_epmc_PMC10798924.txt": {
   "title": "The Effect of Hormonal Contraceptive Use on Skeletal Muscle Hypertrophy, Power and Strength Adaptations to Resistance Exercise Training: A Systematic Review and Multilevel Meta-analysis",
   "authors": [
@@ -4569,7 +4326,7 @@
   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13812396/"
  },
  "auto_medlineplus_kneeinjuriesanddisorders.txt": {
-  "title": "Knee Injuries",
+  "title": "Knee Injuries and Disorders",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -4650,7 +4407,7 @@
   "url": "https://medlineplus.gov/backpain.html"
  },
  "auto_medlineplus_herniateddisk.txt": {
-  "title": "Slipped Disc",
+  "title": "Herniated Disk",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -5298,42 +5055,6 @@
   "license_url": "https://ods.od.nih.gov/About/Site_Policies.aspx",
   "url": "https://ods.od.nih.gov/factsheets/Zinc-Consumer/"
  },
- "auto_uh_manoa_10_major_minerals.txt": {
-  "title": "Calcium (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/10-major-minerals/"
- },
- "auto_uh_manoa_10_water_soluble_vitamins.txt": {
-  "title": "Water-Soluble Vitamins (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/10-water-soluble-vitamins/"
- },
- "auto_uh_manoa_11_iron.txt": {
-  "title": "Iron (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/11-iron/"
- },
- "auto_uh_manoa_9_fat_soluble_vitamins.txt": {
-  "title": "Fat-Soluble Vitamins (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/9-fat-soluble-vitamins/"
- },
  "auto_epmc_PMC12106159.txt": {
   "title": "Dietary Nitrate Supplementation and Exercise Performance: An Umbrella Review of 20 Published Systematic Reviews with Meta-analyses",
   "authors": [
@@ -5506,6 +5227,15 @@
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8219935/"
  },
+ "auto_fda_label_protein.txt": {
+  "title": "Protein (Interactive Nutrition Facts Label)",
+  "authors": [
+   "Food and Drug Administration"
+  ],
+  "license": "Public domain (US government)",
+  "license_url": "https://www.fda.gov/about-fda/about-website/website-policies",
+  "url": "https://www.accessdata.fda.gov/scripts/interactivenutritionfactslabel/protein.cfm"
+ },
  "auto_medlineplus_dietaryproteins.txt": {
   "title": "Dietary Proteins",
   "authors": [
@@ -5514,24 +5244,6 @@
   "license": "Public domain (US government)",
   "license_url": "https://medlineplus.gov/about/using/usingcontent/",
   "url": "https://medlineplus.gov/dietaryproteins.html"
- },
- "auto_uh_manoa_6_proteins_diet_and_personal_choices.txt": {
-  "title": "Proteins, Diet, and Personal Choices (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/6-proteins-diet-and-personal-choices/"
- },
- "auto_uh_manoa_6_proteins_functions_in_the_body.txt": {
-  "title": "Protein’s Functions in the Body (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/6-proteins-functions-in-the-body/"
  },
  "auto_epmc_PMC10537483.txt": {
   "title": "Effects of Plant-Based Protein Interventions, with and without an Exercise Component, on Body Composition, Strength and Physical Function in Older Adults: A Systematic Review and Meta-Analysis of Randomized Controlled Trials",
@@ -5829,7 +5541,7 @@
   "url": "https://medlineplus.gov/guidetogoodposture.html"
  },
  "auto_medlineplus_neckinjuriesanddisorders.txt": {
-  "title": "Neck Injuries",
+  "title": "Neck Injuries and Disorders",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -5847,7 +5559,7 @@
   "url": "https://medlineplus.gov/rotatorcuffinjuries.html"
  },
  "auto_medlineplus_shoulderinjuriesanddisorders.txt": {
-  "title": "Shoulder Injuries",
+  "title": "Shoulder Injuries and Disorders",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -6019,7 +5731,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/sleep/how-much-sleep"
  },
  "auto_nhlbi_how_sleep_works_sleep_phases_and_stages.txt": {
@@ -6028,7 +5740,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/sleep/stages-of-sleep"
  },
  "auto_nhlbi_how_sleep_works_why_is_sleep_important.txt": {
@@ -6037,7 +5749,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/sleep/why-sleep-important"
  },
  "auto_nhlbi_insomnia_living_with_insomnia.txt": {
@@ -6046,7 +5758,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/insomnia/living-with"
  },
  "auto_nhlbi_insomnia_treatment.txt": {
@@ -6055,7 +5767,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/insomnia/treatment"
  },
  "auto_nhlbi_sleep_deprivation_and_deficiency_healthy_sleep_habits.txt": {
@@ -6064,7 +5776,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits"
  },
  "auto_nhlbi_sleep_deprivation_and_deficiency_how_sleep_affects_your_heal.txt": {
@@ -6073,7 +5785,7 @@
    "National Heart, Lung, and Blood Institute"
   ],
   "license": "Public domain (US government)",
-  "license_url": "https://www.nhlbi.nih.gov/about/contact/website-privacy-and-accessibility",
+  "license_url": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo",
   "url": "https://www.nhlbi.nih.gov/health/sleep-deprivation/health-effects"
  },
  "auto_odphp_get_enough_sleep.txt": {
@@ -6338,7 +6050,7 @@
   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12786123/"
  },
  "auto_medlineplus_ankleinjuriesanddisorders.txt": {
-  "title": "Ankle Injuries",
+  "title": "Ankle Injuries and Disorders",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -6356,7 +6068,7 @@
   "url": "https://medlineplus.gov/bursitis.html"
  },
  "auto_medlineplus_elbowinjuriesanddisorders.txt": {
-  "title": "Elbow Injuries",
+  "title": "Elbow Injuries and Disorders",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -6365,7 +6077,7 @@
   "url": "https://medlineplus.gov/elbowinjuriesanddisorders.html"
  },
  "auto_medlineplus_footinjuriesanddisorders.txt": {
-  "title": "Foot Injuries",
+  "title": "Foot Injuries and Disorders",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -6374,7 +6086,7 @@
   "url": "https://medlineplus.gov/footinjuriesanddisorders.html"
  },
  "auto_medlineplus_heelinjuriesanddisorders.txt": {
-  "title": "Heel Injuries",
+  "title": "Heel Injuries and Disorders",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -6392,7 +6104,7 @@
   "url": "https://medlineplus.gov/tendinitis.html"
  },
  "auto_medlineplus_wristinjuriesanddisorders.txt": {
-  "title": "Wrist Injuries",
+  "title": "Wrist Injuries and Disorders",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -6566,7 +6278,7 @@
   "url": "https://medlineplus.gov/menstruation.html"
  },
  "auto_medlineplus_pelvicfloordisorders.txt": {
-  "title": "Pelvic Support Problems",
+  "title": "Pelvic Floor Disorders",
   "authors": [
    "National Library of Medicine, MedlinePlus"
   ],
@@ -6733,23 +6445,5 @@
   "license": "Public domain (US government)",
   "license_url": "https://www.niddk.nih.gov/copyright",
   "url": "https://www.niddk.nih.gov/health-information/weight-management/take-charge-health-guide-teenagers"
- },
- "auto_uh_manoa_14_adolescence.txt": {
-  "title": "Adolescence (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/14-adolescence/"
- },
- "auto_uh_manoa_14_late_adolescence.txt": {
-  "title": "Late Adolescence (Human Nutrition, 2020 Edition)",
-  "authors": [
-   "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program"
-  ],
-  "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/14-late-adolescence/"
  }
 }

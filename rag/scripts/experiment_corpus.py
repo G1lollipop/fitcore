@@ -448,7 +448,7 @@ def manifest(work: Path) -> None:
         rows.append({
             "id": source.removesuffix(".txt"), "title": credit["title"], "type": study_type(credit["title"], []),
             "topic": topic_of(credit["title"]), "licence": credit["license"], "year": credit["year"], "url": credit["url"],
-            "text_from": "index", "sha256": sha256(text),
+            "text_from": "index", "licence_from": "data/credits.json", "sha256": sha256(text),
         })  # fmt: skip
     wanted = {p for p in credits}
     for pmcid in sorted(wanted):
@@ -513,6 +513,8 @@ def manifest(work: Path) -> None:
             rows.append({
                 "id": pmcid, "title": credit["title"], "type": study_type(credit["title"], types), "topic": topic,
                 "licence": credit["license"], "year": credit["year"], "url": url, "text_from": "pmc",
+                # Crossref does not know the licence of every work: then only the paper itself states it.
+                "licence_from": "pmc and crossref" if other and other["licenses"] else "pmc only",
                 "sha256": sha256(text),
             })  # fmt: skip
     listed = json.loads(
@@ -540,7 +542,8 @@ def manifest(work: Path) -> None:
         (texts / f"{page['id']}.txt").write_text(text, encoding="utf-8", newline="\n")
         rows.append({
             "id": page["id"], "title": title, "type": "practical guidance", "topic": page["topic"],
-            "licence": publisher["licence"], "year": "", "url": page["url"], "text_from": "page", "sha256": sha256(text),
+            "licence": publisher["licence"], "year": "", "url": page["url"], "text_from": "page",
+            "licence_from": "publisher", "sha256": sha256(text),
         })  # fmt: skip
     today = [r for r in rows if r["text_from"] == "index"]
     rest = sorted(
@@ -569,6 +572,7 @@ def manifest(work: Path) -> None:
         "year",
         "url",
         "text_from",
+        "licence_from",
         "sha256",
     ]
     with (EXPERIMENT / "manifest.csv").open("w", encoding="utf-8", newline="") as f:
@@ -588,33 +592,50 @@ def manifest(work: Path) -> None:
         Counter(r["size"] for r in rows),
     )
     print("left out", Counter(dropped.values()))
+    alone = [r["id"] for r in rows if r["licence_from"] == "pmc only"]
+    print(f"{len(alone)} papers without a licence at Crossref: {' '.join(alone)}")
 
 
-def refetch(work: Path) -> None:
-    """Every paper of the manifest that is not in <work>/../texts, checked against its SHA-256."""
+def refetch(work: Path) -> int:
+    """Every paper of the manifest whose text in <work>/../texts is missing or not the one listed.
+
+    Only a text with the SHA-256 of the manifest is saved. Returns how many could not be had.
+    """
     texts = work.parent / "texts"
     texts.mkdir(parents=True, exist_ok=True)
     with (EXPERIMENT / "manifest.csv").open(encoding="utf-8", newline="") as f:
         rows = [r for r in csv.DictReader(f) if r["text_from"] == "pmc"]
-    todo = [r for r in rows if not (texts / f"{r['id']}.txt").exists()]
-    changed = []
+
+    def ready(row: dict[str, str]) -> bool:
+        path = texts / f"{row['id']}.txt"
+        return (
+            path.exists()
+            and hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"]
+        )
+
+    todo = [r for r in rows if not ready(r)]
+    problems = {}
     for start in range(0, len(todo), BATCH):
-        batch = {r["id"]: r for r in todo[start : start + BATCH]}
-        for pmcid, entry in fetch_articles(list(batch)).items():
+        batch = todo[start : start + BATCH]
+        got = fetch_articles([r["id"] for r in batch])
+        for row in batch:
+            entry = got.get(row["id"], {"problem": "not in the open-access answer"})
             if "body" not in entry:
-                changed.append(pmcid)
+                problems[row["id"]] = entry["problem"]
                 continue
-            text = with_header(
-                entry, batch[pmcid]["url"], batch[pmcid]["topic"], entry["body"]
+            text = with_header(entry, row["url"], row["topic"], entry["body"])
+            if sha256(text) != row["sha256"]:
+                problems[row["id"]] = "differs from the manifest, not saved"
+                continue
+            (texts / f"{row['id']}.txt").write_text(
+                text, encoding="utf-8", newline="\n"
             )
-            if sha256(text) != batch[pmcid]["sha256"]:
-                changed.append(pmcid)
-            (texts / f"{pmcid}.txt").write_text(text, encoding="utf-8", newline="\n")
         print(f"{start + len(batch)}/{len(todo)}", flush=True)
         time.sleep(PAUSE)
-    print(
-        f"{len(todo)} fetched, {len(changed)} differ from the manifest: {changed[:20]}"
-    )
+    for pmcid, why in problems.items():
+        print(f"{pmcid}: {why}")
+    print(f"{len(todo) - len(problems)} of {len(todo)} fetched, {len(problems)} failed")
+    return len(problems)
 
 
 def main() -> int:
@@ -632,15 +653,14 @@ def main() -> int:
     )
     args = ap.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
+    if args.step == "refetch":
+        return 1 if refetch(args.work) else 0
     if args.step == "fetch":
         fetch(args.work, args.limit)
     else:
-        {
-            "search": search,
-            "crossref": crossref,
-            "manifest": manifest,
-            "refetch": refetch,
-        }[args.step](args.work)
+        {"search": search, "crossref": crossref, "manifest": manifest}[args.step](
+            args.work
+        )
     return 0
 
 
