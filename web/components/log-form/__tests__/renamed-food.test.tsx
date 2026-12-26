@@ -68,6 +68,41 @@ describe('a food whose name was changed', () => {
     )
   })
 
+  it('does not save cleared calories as 0, but a typed 0', async () => {
+    const user = await rename('Water')
+    const field = screen.getByLabelText(en.logForm.edit.calories)
+    await user.clear(field)
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.click(save())
+    expect(screen.getByRole('alert')).toHaveTextContent(en.logForm.edit.noCalories)
+    expect(mocks.updateDietLog).not.toHaveBeenCalled()
+    await user.type(field, '0')
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.click(save())
+    expect(mocks.updateDietLog).toHaveBeenCalledWith('f1', expect.objectContaining({ calories: 0 }))
+  })
+
+  it('asks once before it saves more than one entry can plausibly have', async () => {
+    const user = await rename('Ramen')
+    const field = screen.getByLabelText(en.logForm.edit.calories)
+    const anyway = () => screen.queryByRole('button', { name: en.goals.saveAnyway })
+    await user.clear(field)
+    await user.type(field, '99999')
+    await user.click(save())
+    expect(screen.getByRole('alert')).toHaveTextContent('More than 5,000 kcal')
+    expect(mocks.updateDietLog).not.toHaveBeenCalled()
+    // Another number is another question.
+    await user.type(field, '{Backspace}')
+    expect(anyway()).toBeNull()
+    await user.click(save())
+    expect(mocks.updateDietLog).not.toHaveBeenCalled()
+    await user.click(anyway()!)
+    expect(mocks.updateDietLog).toHaveBeenCalledWith(
+      'f1',
+      expect.objectContaining({ calories: 9999 })
+    )
+  })
+
   it('is not offered for the same name, or once a number was typed', async () => {
     const user = await rename('ramen ')
     expect(ask()).toBeNull()

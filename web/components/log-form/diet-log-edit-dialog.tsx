@@ -31,6 +31,7 @@ import { isUnanswered, settle, type Unanswered } from '@/lib/utils/settle'
 import { PortionPicker } from './portion-picker'
 import { useEntryWhen, WhenFields, type EntryDays } from './when-fields'
 import { cn } from '@/lib/utils'
+import { NUTRITION_LIMITS } from '@/lib/validation/nutrition-check'
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
 
 interface DietLogEditDialogProps {
@@ -126,6 +127,9 @@ export function DietLogEditDialog({
   /** The name and numbers are showing. From there on they are what is typed, not a portion. */
   const [byHand, setByHand] = useState(isCreate)
   const when = useEntryWhen()
+  const [noCalories, setNoCalories] = useState(false)
+  /** Why Save did not save. More than is likely for one entry is saved by a second tap. */
+  const [stop, setStop] = useState<{ text: string; anyway?: boolean } | null>(null)
   const [saving, setSaving] = useState(false)
   /** The name the numbers belong to: the entry's own, or the one the AI was last asked about. */
   const [numbersOf, setNumbersOf] = useState<EditFields>(EMPTY_FIELDS)
@@ -165,6 +169,8 @@ export function DietLogEditDialog({
       setOpened(start)
       setNumbersOf(start)
       setEstimate(null)
+      setNoCalories(false)
+      setStop(null)
       setPortion(1)
       setByHand(isCreate || startByHand || !!onDraft)
       when.start(isCreate ? undefined : log?.logged_at, dateStr)
@@ -176,6 +182,7 @@ export function DietLogEditDialog({
     setFields((prev) => (prev ? { ...prev, [key]: value } : prev))
     estimateFor.current++
     setEstimate(null)
+    setStop(null)
   }
 
   // Another food with the numbers of the old one is most likely not what was meant.
@@ -202,11 +209,14 @@ export function DietLogEditDialog({
     }
     setNumbersOf({ food_name, ...result.data })
     setFields((prev) => prev && { ...prev, ...result.data })
+    setNoCalories(false)
+    setStop(null)
     setEstimate('updated')
   }
 
   const choosePortion = (next: Portion) => {
     setPortion(next)
+    setStop(null)
     setFields((prev) => prev && { ...prev, ...scalePart(opened, next) })
   }
 
@@ -218,6 +228,15 @@ export function DietLogEditDialog({
 
   const handleSave = async () => {
     if (!fields || when.problem) return
+    if (noCalories) return setStop({ text: t.logForm.edit.noCalories })
+    const tooMuch = NUMBERS.find(
+      (field) =>
+        fields[field] > NUTRITION_LIMITS[field] && (isCreate || fields[field] !== opened[field])
+    )
+    if (tooMuch && !stop?.anyway) {
+      const most = NUTRITION_LIMITS[tooMuch].toLocaleString('en-US')
+      return setStop({ text: t.logForm.edit.tooMuch[tooMuch](most), anyway: true })
+    }
     estimateFor.current++
     // Its answer is dropped, so if the save fails it can be asked for again.
     if (estimate === 'asking') setEstimate(null)
@@ -407,8 +426,13 @@ export function DietLogEditDialog({
                 <div className="grid grid-cols-3 gap-3">
                   <Field label={t.logForm.edit.calories} className="col-span-3">
                     <NumberInput
-                      value={fields.calories}
-                      onValueChange={(v) => setField('calories', v === '' ? 0 : v)}
+                      value={noCalories ? '' : fields.calories}
+                      allowEmpty
+                      onValueChange={(v) => {
+                        setNoCalories(v === '')
+                        setField('calories', v === '' ? 0 : v)
+                      }}
+                      aria-invalid={noCalories && !!stop}
                       disabled={saving}
                       className="h-14 text-2xl font-bold md:h-14 md:text-2xl"
                     />
@@ -501,6 +525,15 @@ export function DietLogEditDialog({
           </div>
         )}
 
+        {stop && (
+          <p
+            role="alert"
+            className={cn('text-[15px] font-medium', !stop.anyway && 'text-destructive')}
+          >
+            {stop.text}
+          </p>
+        )}
+
         <DialogFooter>
           <Button variant="outline" onClick={handleClose} disabled={saving}>
             {t.common.cancel}
@@ -510,7 +543,9 @@ export function DietLogEditDialog({
             disabled={saving || when.problem !== null || !fields?.food_name.trim()}
           >
             {saving && <Loader2 className="animate-spin" />}
-            {isCreate
+            {stop?.anyway
+              ? t.goals.saveAnyway
+              : isCreate
               ? t.logForm.create.save
               : onDraft
                 ? t.amounts.useNumbers

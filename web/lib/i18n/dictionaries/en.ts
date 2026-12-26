@@ -872,6 +872,14 @@ export const en = {
       updated: 'Updated',
       updateFailed: 'Update failed',
       tryLater: 'Please try again later',
+      noCalories: 'Enter the calories, or 0 if it has none.',
+      /** Above what the app takes from an AI estimate for one entry. */
+      tooMuch: {
+        calories: (most: string) => `More than ${most} kcal is a lot for one entry. Is it right?`,
+        protein: (most: string) => `More than ${most} g of protein is a lot for one entry. Is it right?`,
+        carbs: (most: string) => `More than ${most} g of carbs is a lot for one entry. Is it right?`,
+        fat: (most: string) => `More than ${most} g of fat is a lot for one entry. Is it right?`,
+      },
     },
     create: {
       dietTitle: 'Add food',
@@ -1025,6 +1033,8 @@ export const en = {
     /** A typed target below what the app would suggest to anyone. */
     belowFloor: (floor: number) =>
       `This is below ${kcal(floor)} kcal. Only go this low with a doctor or dietitian.`,
+    /** Under targets typed by hand, when the two clearly do not fit. */
+    macrosAddUp: (calories: number) => `These macros add up to ${kcal(calories)} kcal.`,
     saveAnyway: 'Save anyway',
     adjust: 'Adjust',
     undoAdjust: 'Back to suggested',
