@@ -10,7 +10,7 @@
 <img src="./docs/images/plan-change.webp" width="270" alt="Preview of a plan change: bench press goes from 70 to 72.5 kg and dips replace triceps pushdowns. Under Not done, the app says that training seven days a week was left out, so that a rest day stays. Buttons: Discard and Apply plan.">
 </p>
 
-*A 24-second tour (a still picture if you prefer reduced motion): log a sentence, ask the coach, preview and apply a plan change. Then a photographed meal to correct, and a plan change that says what was not done and why. Real app, fictional data. The AI replies in these pictures are fixed examples, shown without real waiting times; the coach's sources come from the app's own search.*
+*A 25-second tour (a still picture if you prefer reduced motion): log a sentence, ask the coach, preview and apply a plan change. Then a photographed meal to correct, and a plan change that says what was not done and why. Real app, fictional data. The AI replies in these pictures are fixed examples, shown without real waiting times; the coach's sources come from the app's own search.*
 
 ## What is interesting for an AI engineer
 
