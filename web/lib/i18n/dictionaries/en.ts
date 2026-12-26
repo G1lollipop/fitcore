@@ -91,6 +91,7 @@ export const en = {
     DEMO_DAILY_LIMIT:
       "The demo's AI allowance for today is used up — the sample data is still yours to explore",
     DEMO_UNAVAILABLE: 'The demo could not be started right now — please try again',
+    SIGN_OUT_FAILED: 'You are still in the demo. Please try again.',
     TARGETS_OUTDATED: 'These targets are out of date. Reload the page and try again.',
     GOAL_UNAVAILABLE:
       'We do not suggest eating less with these details. A doctor or dietitian can help.',
@@ -121,6 +122,7 @@ export const en = {
 
   demo: {
     signUp: 'Sign up',
+    leaveFailed: 'Could not leave the demo',
     leave: 'Leave the demo and sign up? What you logged in the demo does not move to your account.',
   },
 

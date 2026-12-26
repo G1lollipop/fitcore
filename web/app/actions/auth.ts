@@ -1,6 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
+import { ActionError } from '@/lib/errors'
 import { createAuthServerClient } from '@/lib/supabase/server'
 
 /**
@@ -14,13 +15,18 @@ export async function signOut() {
   redirect('/sign-in')
 }
 
-/** The way from the demo to an account of one's own: a guest is signed in, so that ends first. */
-export async function signUpFromDemo() {
-  await endSession()
-  redirect('/sign-up')
+/**
+ * The way from the demo to an account of one's own: a guest is signed in, so that ends first.
+ * The page opens sign-up only after a success, never while still signed in as the guest.
+ */
+export async function signUpFromDemo(): Promise<{ success: true } | { success: false; error: string }> {
+  const error = await endSession()
+  if (!error) return { success: true }
+  console.error('[signUpFromDemo] Sign-out failed:', error.message)
+  return { success: false, error: ActionError.SIGN_OUT_FAILED }
 }
 
 async function endSession() {
   const supabase = await createAuthServerClient()
-  await supabase.auth.signOut()
+  return (await supabase.auth.signOut()).error
 }

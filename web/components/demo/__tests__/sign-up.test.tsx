@@ -10,7 +10,7 @@ import { SettingsSheet } from '@/components/settings/settings-sheet'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { DemoSignUp } from '../sign-up'
 
-const mocks = vi.hoisted(() => ({ signUp: vi.fn(), guest: true }))
+const mocks = vi.hoisted(() => ({ signUp: vi.fn(), push: vi.fn(), toast: vi.fn(), guest: true }))
 vi.mock('@/app/actions/auth', () => ({ signOut: vi.fn(), signUpFromDemo: mocks.signUp }))
 vi.mock('@/app/actions/chat', () => ({ submitMessageFeedback: vi.fn() }))
 vi.mock('@/app/actions/demo', () => ({
@@ -20,7 +20,8 @@ vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }
 vi.mock('@/app/actions/settings', () => ({ updateUserSettings: vi.fn() }))
 vi.mock('@/hooks/use-undo-log', () => ({ useUndoLog: () => vi.fn() }))
 vi.mock('@/lib/queries/log-changes', () => ({ useLogChanges: () => ({}) }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 vi.mock('@/components/layout/theme-toggle', () => ({ ThemeToggle: () => null }))
 
 const show = (page: ReactNode) =>
@@ -28,7 +29,9 @@ const show = (page: ReactNode) =>
 const button = () => screen.queryByRole('button', { name: en.demo.signUp })
 
 beforeEach(() => {
-  mocks.signUp.mockReset()
+  mocks.signUp.mockReset().mockResolvedValue({ success: true })
+  mocks.push.mockReset()
+  mocks.toast.mockReset()
   mocks.guest = true
 })
 
@@ -42,8 +45,26 @@ it.each([true, false])(
     expect(confirm).toHaveBeenCalledWith(en.demo.leave)
     expect(en.demo.leave).toContain('does not move')
     expect(mocks.signUp).toHaveBeenCalledTimes(agreed ? 1 : 0)
+    expect(mocks.push.mock.calls).toEqual(agreed ? [['/sign-up']] : [])
   }
 )
+
+it('stays, says so and can try again when the guest could not be signed out', async () => {
+  vi.stubGlobal('confirm', () => true)
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  mocks.signUp.mockResolvedValueOnce({ success: false, error: 'SIGN_OUT_FAILED' })
+  mocks.signUp.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+  show(<DemoSignUp />)
+  for (const description of [en.errors.SIGN_OUT_FAILED, en.errors.NO_ANSWER]) {
+    await userEvent.click(button()!)
+    expect(mocks.toast).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: en.demo.leaveFailed, description })
+    )
+    expect(mocks.push).not.toHaveBeenCalled()
+  }
+  await userEvent.click(button()!)
+  expect(mocks.push).toHaveBeenCalledWith('/sign-up')
+})
 
 describe('where a guest is told that the AI actions are used up', () => {
   it('is offered in Settings, to guests only', async () => {

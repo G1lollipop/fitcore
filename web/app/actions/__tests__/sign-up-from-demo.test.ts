@@ -1,16 +1,20 @@
-import { expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { signUpFromDemo } from '../auth'
 
-const steps = vi.hoisted(() => [] as string[])
+const signOut = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/supabase/server', () => ({
   createAuthServerClient: async () => ({
-    auth: { signOut: async () => void steps.push('signed out') },
+    auth: { signOut },
   }),
 }))
-vi.mock('next/navigation', () => ({ redirect: (to: string) => void steps.push(to) }))
 
-it('ends the demo before it opens the page to sign up', async () => {
-  await signUpFromDemo()
-  // Signed in, the page to sign up would lead straight back to Today.
-  expect(steps).toEqual(['signed out', '/sign-up'])
+beforeEach(() => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+})
+
+it('says whether the guest is really signed out', async () => {
+  signOut.mockResolvedValueOnce({ error: null })
+  expect(await signUpFromDemo()).toEqual({ success: true })
+  signOut.mockResolvedValueOnce({ error: new Error('503') })
+  expect(await signUpFromDemo()).toEqual({ success: false, error: 'SIGN_OUT_FAILED' })
 })
