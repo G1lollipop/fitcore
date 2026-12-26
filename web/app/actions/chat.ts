@@ -105,8 +105,9 @@ export async function getChatHistory(
         .limit(safeLimit)
         .overrideTypes<StoredMessage[], { merge: false }>();
     const full = await read('id, role, content, answer_info, chat_message_feedback(rating)');
-    // Without the column (undefined_column) the conversation is still there as text.
-    const { data, error } = full.error?.code === '42703' ? await read('role, content') : full;
+    // Without the column (42703) or the link to the ratings (PGRST200) the text is still there.
+    const textOnly = ['42703', 'PGRST200'].includes(full.error?.code ?? '');
+    const { data, error } = textOnly ? await read('role, content') : full;
 
     if (error) {
       console.error('[getChatHistory] Query error:', error);

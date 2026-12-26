@@ -401,7 +401,7 @@ describe('what is stored with an answer', () => {
     expect(mocks.insert.mock.calls[0][0][0]).not.toHaveProperty('answer_info')
   })
 
-  it.each(['PGRST204', '23514'])('is left out when the database refuses it, and the turn is kept: %s', async (code) => {
+  it.each(['PGRST204', '42703', '23514', '22P05', '22P02'])('is left out when the database refuses it, and the turn is kept: %s', async (code) => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     mocks.saved
       .mockReturnValueOnce({ data: null, error: { code } })
@@ -412,9 +412,22 @@ describe('what is stored with an answer', () => {
     expect(answers()[1]).not.toHaveProperty('answer_info')
   })
 
-  it('is not sent again after any other failure, which could store the turn twice', async () => {
+  it('marks an emergency answer that ended well', async () => {
+    mocks.runAgent.mockResolvedValue({ answer: 'Call now.', citations: [], mode: 'direct', toolsUsed: [], researchUnavailable: false })
+    await (await post(JSON.stringify({ message: 'I have chest pain', conversationId: CONVERSATION }))).text()
+    expect(answers()[0].answer_info).toEqual({ mode: 'direct', citations: [], researchUnavailable: false, emergency: true })
+  })
+
+  it('is refused once at most, and then the turn is not saved', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    mocks.saved.mockReturnValue({ data: null, error: { code: '' } })
+    mocks.saved.mockReturnValue({ data: null, error: { code: '22P05' } })
+    expect(await ask()).toContain('"persisted":false')
+    expect(answers()).toHaveLength(2)
+  })
+
+  it.each(['', '08006', '57014', 'PGRST003'])('is not sent again after another failure, which could store the turn twice: "%s"', async (code) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.saved.mockReturnValue({ data: null, error: { code } })
     expect(await ask()).toContain('"persisted":false')
     expect(answers()).toHaveLength(1)
   })

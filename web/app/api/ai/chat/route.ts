@@ -61,6 +61,13 @@ const requestSchema = z.object({
 })
 
 /**
+ * Errors that prove that nothing was stored: PostgREST could not read the request or does not
+ * know the column, or PostgreSQL refused the one statement for its data (22), a constraint
+ * (23), a name or right (42) or a limit (54). A lost answer or a timeout proves nothing.
+ */
+const REFUSED = /^(?:PGRST102|PGRST204|(?:22|23|42|54)[0-9A-Z]{3})$/
+
+/**
  * Persist one user → assistant turn as a single insert.
  *
  * Both rows go in one statement (so a turn is never half-saved) with explicit,
@@ -69,7 +76,8 @@ const requestSchema = z.object({
  * of the question it replies to.
  *
  * `info` is what the page shows with the answer. When the database refuses it, the
- * turn is saved without it: the column is not there (yet), or the works are too large.
+ * turn is saved without it: the column is not there (yet or any more), or a text in it
+ * cannot be stored.
  *
  * @returns the assistant row's id, or null when the turn could not be saved.
  */
@@ -103,8 +111,7 @@ async function saveTurn(
     .select("id, role")
   if (error) {
     console.error("[/api/ai/chat] saveTurn error:", error)
-    // Both say that nothing was stored: unknown column, failed check.
-    if (info && (error.code === "PGRST204" || error.code === "23514")) {
+    if (info && REFUSED.test(error.code)) {
       return saveTurn(userId, conversationId, userContent, assistantContent, null)
     }
     return null

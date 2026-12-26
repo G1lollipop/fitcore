@@ -66,9 +66,9 @@ it('reads nothing into a question', async () => {
   expect(await history(row(INFO, 1, 'user'))).toEqual([{ role: 'user', content: 'Text' }])
 })
 
-it('reads the text alone while the column is not there', async () => {
+it.each(['42703', 'PGRST200'])('reads the text alone when the rest cannot be read: %s', async (code) => {
   db.read
-    .mockReturnValueOnce({ data: null, error: { code: '42703' } })
+    .mockReturnValueOnce({ data: null, error: { code } })
     .mockReturnValueOnce({ data: [{ role: 'user', content: 'Hi' }], error: null })
   expect(await getChatHistory('c1')).toEqual({ success: true, messages: [{ role: 'user', content: 'Hi' }] })
   expect(db.read).toHaveBeenLastCalledWith('role, content')

@@ -81,7 +81,7 @@ This loses the foods of meals logged in between. Their entries and all totals st
 
 ### What the page shows with a coach answer
 
-`20261225190000_chat_messages_answer_info.sql` is **not applied to production yet**. It adds the nullable column `chat_messages.answer_info` (label, works, failed search) with a check that it is an object of at most 16 kB. Existing rows stay null and look as before. The app works with and without the column, so the migration can go before or after the deployment; answers written before it keep only their text for good, so before is better.
+`20261225190000_chat_messages_answer_info.sql` is **not applied to production yet**. It adds the nullable column `chat_messages.answer_info` (label, works, failed search, emergency) with a check that it is an object of at most 16,384 bytes. Existing rows stay null and look as before. The app works with and without the column, so the migration can go before or after the deployment; answers written before it keep only their text for good, so before is better.
 
 All steps use the SQL editor of the production project, as `postgres`.
 
@@ -99,8 +99,8 @@ All steps use the SQL editor of the production project, as `postgres`.
        where table_schema = 'public' and table_name = 'chat_messages') as grants;
    ```
 
-   Expect `has_column` 0, `rls` true, one policy (`own chat_messages`), and for `authenticated` only `SELECT`. Otherwise stop.
-2. **Apply:** run the whole migration file as one query. After a lock timeout (`55P03`) run `rollback;` and look whether `has_column` is still 0. If so, nothing has changed: run the file again. If it is 1, only the last part is missing: run `alter table public.chat_messages validate constraint chat_messages_answer_info_check;`.
+   Expect `has_column` 0, `rls` true, one policy (`own chat_messages`), for `authenticated` only `SELECT`, and nothing for `anon`. Otherwise stop.
+2. **Apply:** run the whole migration file as one query. After a lock timeout (`55P03`) run `rollback;` and look whether `has_column` is still 0. If so, nothing has changed: run the file again. If it is 1, only the last part is missing: run `begin; set local lock_timeout = '5s'; alter table public.chat_messages validate constraint chat_messages_answer_info_check; commit;`.
 3. **Add the ledger row:**
 
    ```sql

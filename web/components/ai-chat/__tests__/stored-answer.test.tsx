@@ -68,10 +68,36 @@ it('shows the works, the label and thumbs that work', async () => {
 })
 
 it('says again that the search failed, and shows the rating given before', async () => {
-  await reopen({ mode: 'direct', citations: [], researchUnavailable: true, serverMessageId: 'm1', rating: -1 })
+  await reopen({ mode: 'direct', citations: [], researchUnavailable: true, serverMessageId: 'm2', rating: -1 })
   expect(screen.getByText(text.researchUnavailable)).toBeInTheDocument()
   expect(thumb(text.feedback.notHelpful)).toHaveAttribute('aria-pressed', 'true')
   expect(thumb(text.feedback.helpful)).toHaveAttribute('aria-pressed', 'false')
+})
+
+it.each([
+  ['a changed thumb', { success: true }, 'helpful', 'notHelpful'],
+  ['the old thumb after a failed save', { success: false }, 'notHelpful', 'helpful'],
+  ['the old thumb without a connection', null, 'notHelpful', 'helpful'],
+] as const)('keeps %s when the coach is closed and opened again', async (_, answer, pressed, other) => {
+  if (answer) mocks.feedback.mockResolvedValue(answer)
+  else mocks.feedback.mockRejectedValue(new TypeError('Failed to fetch'))
+  const scroll = vi.fn()
+  Element.prototype.scrollIntoView = scroll
+  const user = await reopen({ mode: 'direct', citations: [], serverMessageId: `closed-${_}`, rating: -1 })
+  scroll.mockClear()
+  await user.click(thumb(text.feedback.helpful)!)
+  await waitFor(() => expect(thumb(text.feedback[pressed])).toHaveAttribute('aria-pressed', 'true'))
+  await waitFor(() => expect(thumb(text.feedback[pressed])).toBeEnabled())
+  // Rating an answer further up must not move the page to the end.
+  expect(scroll).not.toHaveBeenCalled()
+
+  await user.click(screen.getByRole('button', { name: text.closeChat }))
+  await waitFor(() => expect(screen.queryByText('About 120 g.')).not.toBeInTheDocument())
+  await user.click(screen.getByText('open'))
+  await screen.findByText('About 120 g.')
+  expect(thumb(text.feedback[pressed])).toHaveAttribute('aria-pressed', 'true')
+  expect(thumb(text.feedback[other])).toHaveAttribute('aria-pressed', 'false')
+  expect(mocks.history).toHaveBeenCalledTimes(1)
 })
 
 it.each<[string, ChatMessage['stored']]>([
