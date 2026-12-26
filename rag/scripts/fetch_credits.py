@@ -45,6 +45,12 @@ _LICENSE = re.compile(r"creativecommons\.org/licenses/([a-z-]+)/(\d\.\d)", re.I)
 _LICENSE_NAME = re.compile(r"\bCC[ -](BY(?:-NC)?(?:-ND|-SA)?)[ -](\d\.\d)\b", re.I)
 
 
+# Or the whole name, as in "Attribution-NonCommercial-ShareAlike 4.0 International".
+_LICENSE_WORDS = re.compile(
+    r"\bAttribution[- ]Non-?\s?Commercial([- ]Share-?\s?Alike)?,? (\d\.\d)\b", re.I
+)
+
+
 def _text(node: ET.Element | None) -> str:
     """The text of a node on one line, without footnote marks."""
     if node is None:
@@ -101,14 +107,20 @@ def credit_from_pmc(article: ET.Element) -> tuple[str, dict[str, Any]]:
             *_LICENSE_NAME.findall(permissions),
         )
     }
-    # An NC licence written out in full can stand beside a CC BY tag too.
+    # An NC licence written out in full can stand beside a CC BY tag too: then the words are true.
     words = " ".join(re.sub(r"<[^>]+>", " ", permissions).split())
     if re.search(r"\bnon-?\s?commercial|\bno-?\s?deriv", words, re.I) and not any(
         "nc" in kind or "nd" in kind for kind, _ in found
     ):
-        raise ValueError(
-            f"{pmcid}: NonCommercial or NoDerivatives in words beside {sorted(found)}"
-        )
+        named = {
+            ("by-nc-sa" if alike else "by-nc", version)
+            for alike, version in _LICENSE_WORDS.findall(words)
+        }
+        if not named or re.search(r"\bno-?\s?deriv", words, re.I):
+            raise ValueError(
+                f"{pmcid}: NonCommercial or NoDerivatives in words beside {sorted(found)}"
+            )
+        found = named
     doi = meta.find("article-id[@pub-id-type='doi']")
     years = [int(y.text) for y in meta.findall("./pub-date/year") if y.text]
     return pmcid, {

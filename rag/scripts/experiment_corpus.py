@@ -34,6 +34,7 @@ import requests
 RAG_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAG_ROOT))
 from scripts.fetch_credits import EFETCH, credit_from_pmc, stricter  # noqa: E402
+from scripts.fetch_guidance import licence_of  # noqa: E402
 
 DATA = RAG_ROOT / "data"
 EXPERIMENT = DATA / "experiment"
@@ -457,14 +458,14 @@ def manifest(work: Path) -> None:
         other = second.get(credit.get("doi", "").lower())
         types = hit.get("types", [])
         why = credit.get("problem", "").split(":")[0]
-        if not why and not re.match(r"CC (BY|BY-SA) \d", credit["license"]):
+        # The app is free and without ads, so NC is allowed; ND is not, because the texts are cut.
+        if not why and not re.match(r"CC BY(-NC)?(-SA)? \d", credit["license"]):
             why = "licence"
-        if (
-            not why
-            and other
-            and stricter(credit["license"], {tuple(x) for x in other["licenses"]})
-        ):
-            why = "licence differs at Crossref"
+        theirs = {tuple(x) for x in other["licenses"]} if other else set()
+        if not why and (strictest := stricter(credit["license"], theirs)):
+            kind, version = strictest
+            if f"CC {kind.upper()} {version}" != credit["license"]:
+                why = "licence differs at Crossref"
         if not why and ("Retracted Publication" in types or other and any(
             u in ("retraction", "withdrawal", "removal", "expression_of_concern") for u in other["updates"]
         )):  # fmt: skip
@@ -513,8 +514,8 @@ def manifest(work: Path) -> None:
             rows.append({
                 "id": pmcid, "title": credit["title"], "type": study_type(credit["title"], types), "topic": topic,
                 "licence": credit["license"], "year": credit["year"], "url": url, "text_from": "pmc",
-                # Crossref does not know the licence of every work: then only the paper itself states it.
-                "licence_from": "pmc and crossref" if other and other["licenses"] else "pmc only",
+                # Crossref does not know the licence of every work, or a looser one: then only the paper states it.
+                "licence_from": "pmc and crossref" if theirs and not strictest else "pmc only",
                 "sha256": sha256(text),
             })  # fmt: skip
     listed = json.loads(
@@ -531,10 +532,10 @@ def manifest(work: Path) -> None:
             dropped[page["id"]] = "twice"
             continue
         seen |= paragraphs
-        publisher = listed["publishers"][page["publisher"]]
+        licence = licence_of(page, listed["publishers"])
         title = page["title"]
         text = with_header(
-            {"title": title, "license": publisher["licence"]},
+            {"title": title, "license": licence},
             page["url"],
             page["topic"],
             body,
@@ -542,7 +543,7 @@ def manifest(work: Path) -> None:
         (texts / f"{page['id']}.txt").write_text(text, encoding="utf-8", newline="\n")
         rows.append({
             "id": page["id"], "title": title, "type": "practical guidance", "topic": page["topic"],
-            "licence": publisher["licence"], "year": "", "url": page["url"], "text_from": "page",
+            "licence": licence, "year": "", "url": page["url"], "text_from": "page",
             "licence_from": "publisher", "sha256": sha256(text),
         })  # fmt: skip
     today = [r for r in rows if r["text_from"] == "index"]
@@ -593,7 +594,9 @@ def manifest(work: Path) -> None:
     )
     print("left out", Counter(dropped.values()))
     alone = [r["id"] for r in rows if r["licence_from"] == "pmc only"]
-    print(f"{len(alone)} papers without a licence at Crossref: {' '.join(alone)}")
+    print(
+        f"{len(alone)} papers whose licence only their own record states: {' '.join(alone)}"
+    )
 
 
 def refetch(work: Path) -> int:

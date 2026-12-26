@@ -24,7 +24,7 @@ from scripts.fetch_credits import credit_from_pmc
 from scripts.fetch_guidance import licence_problem, page_text, without_links
 
 EXPANSION = DATA / "kb_expansion"
-OPEN = re.compile(r"CC BY(-SA)? \d\.\d|Public domain \(US government\)")
+OPEN = re.compile(r"CC BY(-NC)?(-SA)? \d\.\d|Public domain \(US government\)")
 
 
 def rows(path):
@@ -86,8 +86,23 @@ def test_the_list_to_ship_comes_from_the_collection_and_has_credits():
         )
         assert credits[name]["license"] == r["licence"], r["id"]
         assert credits[name]["license_url"].startswith("https://"), r["id"]
+        if r["licence"].startswith("CC "):
+            kind, version = r["licence"].removeprefix("CC ").lower().split()
+            assert credits[name]["license_url"].endswith(f"/{kind}/{version}/"), r["id"]
+        duties = credits[name].get("conditions", "")
+        assert ("non-commercial" in duties) == ("-NC" in r["licence"]), r["id"]
+        assert ("ShareAlike" in duties) == ("-SA" in r["licence"]), r["id"]
     kept = {r["id"] for r in rows(EXPANSION / "part1.csv") if r["decision"] == "keep"}
     assert kept <= {r["id"] for r in listed}
+
+
+def test_each_page_of_the_manifest_has_the_licence_it_is_listed_under():
+    listed = json.loads((EXPANSION / "guidance.json").read_text(encoding="utf-8"))
+    pages = {p["id"]: p for p in listed["pages"]}
+    for r in MANIFEST:
+        if r["text_from"] == "page":
+            licence = fetch_guidance.licence_of(pages[r["id"]], listed["publishers"])
+            assert r["licence"] == licence, r["id"]
 
 
 def test_study_type_and_topic_come_from_the_title():
@@ -129,12 +144,26 @@ BY = (
 )
 
 
-def test_a_page_with_its_own_nc_or_nd_licence_is_refused():
+def test_a_page_is_refused_for_nd_and_for_nc_it_is_not_listed_under():
     in_words = "<p>Under the Creative Commons Attribution Non-Commercial licence.</p>"
-    no_derivatives = BY.replace("/by/", "/by-nd/")
-    for page in (BY_NC_SA, BY + BY_NC_SA, in_words, no_derivatives):
+    for page in (BY_NC_SA, BY + BY_NC_SA, in_words):
         for licence in ("CC BY 4.0", "Public domain (US government)"):
             assert licence_problem(page, licence), page
+    for kind in ("by-nd", "by-nc-nd"):
+        page = BY.replace("/by/", f"/{kind}/")
+        for licence in ("CC BY 4.0", "CC BY-NC-SA 4.0", f"CC {kind.upper()} 4.0"):
+            assert licence_problem(page, licence), (kind, licence)
+    no_derivatives = "<p>Creative Commons Attribution-NonCommercial-NoDerivatives</p>"
+    assert licence_problem(no_derivatives, "CC BY-NC-SA 4.0")
+
+
+def test_a_page_under_nc_sa_is_taken_as_such_and_not_as_a_looser_one():
+    assert licence_problem(BY_NC_SA, "CC BY-NC-SA 4.0") is None
+    assert licence_problem(BY_NC_SA, "CC BY-NC 4.0")
+    assert licence_problem(BY, "CC BY-NC-SA 4.0")
+    # A picture on the page can have a licence of its own.
+    picture = '<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA</a>'
+    assert licence_problem(picture + BY_NC_SA, "CC BY-NC-SA 4.0") is None
 
 
 def test_a_page_has_to_state_the_licence_it_is_listed_under():
@@ -175,19 +204,27 @@ def test_a_refused_page_leaves_no_text(tmp_path, monkeypatch):
     assert [p.stem for p in (tmp_path / "guidance").iterdir()] == ["open"]
 
 
-def test_a_paper_that_says_noncommercial_in_words_is_refused():
-    article = ET.fromstring(
-        '<article><front><article-meta><article-id pub-id-type="pmcid">PMC1</article-id>'
-        "<title-group><article-title>Food</article-title></title-group><pub-date><year>2025</year></pub-date>"
-        "<permissions><license><license_ref>https://creativecommons.org/licenses/by/4.0/</license_ref>"
-        "<license-p>Creative Commons Attribution-NonCommercial 4.0 International License.</license-p>"
-        "</license></permissions></article-meta></front></article>"
-    )
-    with pytest.raises(ValueError, match="NonCommercial"):
-        credit_from_pmc(article)
-    words = article.find(".//license-p")
-    words.text = words.text.replace("-NonCommercial", "")
-    assert credit_from_pmc(article)[1]["license"] == "CC BY 4.0"
+def test_the_words_of_a_paper_count_more_than_a_looser_tag():
+    def licence(words):
+        article = ET.fromstring(
+            '<article><front><article-meta><article-id pub-id-type="pmcid">PMC1</article-id>'
+            "<title-group><article-title>Food</article-title></title-group><pub-date><year>2025</year></pub-date>"
+            "<permissions><license><license_ref>https://creativecommons.org/licenses/by/4.0/</license_ref>"
+            f"<license-p>{words}</license-p></license></permissions></article-meta></front></article>"
+        )
+        return credit_from_pmc(article)[1]["license"]
+
+    name = "Creative Commons Attribution{} 4.0 International License."
+    assert licence(name.format("")) == "CC BY 4.0"
+    assert licence(name.format("-NonCommercial")) == "CC BY-NC 4.0"
+    assert licence(name.format("-NonCommercial-ShareAlike")) == "CC BY-NC-SA 4.0"
+    for unclear in (
+        name.format("-NonCommercial-NoDerivatives"),
+        name.format("-NoDerivatives"),
+        "For non-commercial use.",
+    ):
+        with pytest.raises(ValueError, match="in words"):
+            licence(unclear)
 
 
 class Answer:
