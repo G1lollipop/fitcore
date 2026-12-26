@@ -10,7 +10,7 @@
 <img src="./docs/images/plan-change.webp" width="270" alt="Preview of a plan change: bench press goes from 70 to 72.5 kg and dips replace triceps pushdowns. Under Not done, the app says that training seven days a week was left out, so that a rest day stays. Buttons: Discard and Apply plan.">
 </p>
 
-*A 24-second tour: log a sentence, ask the coach, preview and apply a plan change. Then a photographed meal to correct, and a plan change that says what was not done and why. Real app, fictional data. The AI replies in these pictures are fixed examples, shown without real waiting times; the coach's sources come from the app's own search.*
+*A 24-second tour (a still picture if you prefer reduced motion): log a sentence, ask the coach, preview and apply a plan change. Then a photographed meal to correct, and a plan change that says what was not done and why. Real app, fictional data. The AI replies in these pictures are fixed examples, shown without real waiting times; the coach's sources come from the app's own search.*
 
 ## What is interesting for an AI engineer
 
@@ -21,7 +21,7 @@
 | Is calorie estimation better when code does the arithmetic? | In range: **39.1%** for my fine-tuned model, **87.2%** for an untuned model that picks a USDA food (3 phrases fell back to Gemini), 78.8% for Gemini alone. The test set [favors the USDA method](./nutrition/eval/results/r6-5-test.md#caveat-the-set-favors-a-catalog-based-pipeline-more-than-the-dev-set-did). | 156 held-out phrases, December 10–11, 2026 |
 | Does fine-tuning the food picker help? | [Not clearly](./nutrition/eval/results/r7a-controls.md): +2.9 points (95% CI −2.2 to +8.0) | 138 development phrases, December 12, 2026 |
 | Does Quick Log save things that are not logs? | [False saves fell from 4 to 0](./docs/quick-log-eval.md#acceptance-pass-on-gemini-flash-lite-live-november-28-12211236-cst) | 7 inputs, one run each, November 28, 2026 |
-| Does research search find the right paper? | [An expected source in the first five passages for 70%](./docs/research-index.md#passages-without-findings-december-25-2026). It was 81% before I changed which works and passages the index holds. | 37 questions, December 25, 2026 |
+| Does research search find the right paper? | [An expected source in the first five passages for 70%](./docs/research-index.md#passages-without-findings-december-25-2026). It was 81% on December 22. Part of that fall is credit for passages without findings, such as reference lists, which are now removed; the rest came when works were added and off-topic ones taken out. | 37 questions, December 25, 2026 |
 | Did more personal data make the coach better? | [Where a question needs that data](./docs/coach-eval-results.md): 45, then 56 of 78 answers passed a strict rule (p = 0.052). The net gain is all in the 23 questions that need the data (3, then 17). The other 55 show no clear difference (42, then 39), nor do the 30 on safety among them (26, then 24), so this does not show better advice in general. | 78 questions in English, one answer each, December 24, 2026 |
 
 **Tried, not shipped:** a change that gives the coach the user's log together with research [failed its own gate](./docs/evaluation.md#the-third-run-december-26-2026), because only 4 of 12 questions that need both got both, against a limit of 6.
