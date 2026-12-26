@@ -4,7 +4,10 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CornerDownLeft, Mic, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSignUpFromDemo } from '@/components/demo/sign-up'
+import { ToastAction } from '@/components/ui/toast'
 import { useToast } from '@/hooks/use-toast'
+import { isDemoLimit } from '@/lib/errors'
 import { useQuickLog } from '@/hooks/use-quick-log'
 import { useT } from '@/lib/i18n/provider'
 import { tError, type Dictionary } from '@/lib/i18n'
@@ -37,6 +40,7 @@ export function QuickLogBar() {
   const t = useT()
   const { applyQuickLogItems } = useDashboardActions()
   const history = useHistoryActions()
+  const { signUp } = useSignUpFromDemo()
   const inputRef = useRef<HTMLInputElement>(null)
   const speechBaseRef = useRef('')
 
@@ -97,6 +101,13 @@ export function QuickLogBar() {
             variant: 'destructive',
             title: t.logForm.quick.logFailed,
             description: tError(t, outcome.error),
+            ...(isDemoLimit(outcome.error) && {
+              action: (
+                <ToastAction altText={t.demo.signUp} onClick={signUp}>
+                  {t.demo.signUp}
+                </ToastAction>
+              ),
+            }),
           })
         )
         return
@@ -128,7 +139,7 @@ export function QuickLogBar() {
         toast({ title: t.logForm.quick.logged, description })
       )
     })()
-  }, [text, userId, toast, onLogged, onSaved, setOpen, t, applyQuickLogItems, history])
+  }, [text, userId, toast, onLogged, onSaved, setOpen, t, applyQuickLogItems, history, signUp])
 
   const speech = useSpeechInput({
     lang: t.common.locale,

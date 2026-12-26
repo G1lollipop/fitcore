@@ -17,5 +17,7 @@ export interface Message {
   researchUnavailable?: boolean
   /** The question, on an answer that failed or was stopped and can be asked for again. */
   retry?: string
+  /** A guest has no AI actions left: signing up is the way on. */
+  demoOver?: boolean
   serverMessageId?: string
 }

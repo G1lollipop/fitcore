@@ -18,6 +18,8 @@ import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { settle } from '@/lib/utils/settle'
+import { isDemoLimit } from '@/lib/errors'
+import { DemoSignUp } from '@/components/demo/sign-up'
 import { updatePlanStructure } from '@/app/actions/plans'
 import { getTodayDate, weekdayIndex } from '@/lib/utils/date'
 import { previewWorkoutPlan } from '@/app/actions/generatePlan'
@@ -88,6 +90,8 @@ interface Outcome {
   title: string
   detail?: string
   failed?: boolean
+  /** A guest has no AI actions left: signing up is the way on. */
+  demoOver?: boolean
   notes?: Notes
   /** Nothing was asked of the plan; said with the way to where it belongs. */
   noPlan?: { reason: Exclude<NoPlan, { kind: 'undo' }>; request: string }
@@ -324,7 +328,7 @@ export function PlanDetailSheet({
         setInstruction('')
         setOutcome({ title: t.plans.detail.previewGenerated, notes })
       } else {
-        setOutcome({ title: t.plans.detail.aiFailed, detail: tError(t, res.error), failed: true })
+        setOutcome({ title: t.plans.detail.aiFailed, detail: tError(t, res.error), failed: true, demoOver: isDemoLimit(res.error) })
       }
     } finally {
       setAdjusting(false)
@@ -387,6 +391,9 @@ export function PlanDetailSheet({
                 <>
                   <p className={cn('font-bold', outcome.failed && 'text-destructive')}>{outcome.title}</p>
                   {outcome.detail && <p>{outcome.detail}</p>}
+                  {outcome.demoOver && (
+                    <DemoSignUp className="h-11 font-bold underline underline-offset-4" />
+                  )}
                   <PlanNotes notes={outcome.notes} className="pt-2" />
                 </>
               )

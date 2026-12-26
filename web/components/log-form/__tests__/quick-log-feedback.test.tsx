@@ -167,8 +167,10 @@ describe('Quick Log feedback, placeholder lifecycle, and telemetry', () => {
       })
       const { user, submitHome, homeInput, onLogged, dashboardToday } = setup()
       await submitHome('chicken tacos')
-      const retry = await screen.findByRole('button', { name: text.retry })
-      await user.click(within(retry.parentElement!).getByRole('button', { name: text.manual }))
+      // A guest without AI actions cannot retry, but can sign up.
+      const wayOn = error === 'AI_UNAVAILABLE' ? text.retry : en.demo.signUp
+      const first = await screen.findByRole('button', { name: wayOn })
+      await user.click(within(first.parentElement!).getByRole('button', { name: text.manual }))
 
       const dialog = await screen.findByRole('dialog')
       expect(within(dialog).getByDisplayValue('chicken tacos')).toBeInTheDocument()

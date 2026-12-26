@@ -22,7 +22,8 @@ import { estimateFood } from '@/app/actions/estimateFood'
 import { updateDietLog } from '@/app/actions/updateDietLog'
 import { saveDietLog } from '@/app/actions/saveDietLog'
 import type { DietLogItem } from '@/app/actions/types'
-import { ActionError } from '@/lib/errors'
+import { DemoSignUp } from '@/components/demo/sign-up'
+import { ActionError, isDemoLimit } from '@/lib/errors'
 import { formatDayLabel, getTodayDate } from '@/lib/utils/date'
 import { scalePart, type Portion } from '@/lib/metrics/meal-parts'
 import { mealSlotOf } from '@/lib/utils/meal-slot'
@@ -133,7 +134,7 @@ export function DietLogEditDialog({
   const [saving, setSaving] = useState(false)
   /** The name the numbers belong to: the entry's own, or the one the AI was last asked about. */
   const [numbersOf, setNumbersOf] = useState<EditFields>(EMPTY_FIELDS)
-  const [estimate, setEstimate] = useState<'asking' | 'updated' | { error: string } | null>(null)
+  const [estimate, setEstimate] = useState<'asking' | 'updated' | { error: string; demoOver: boolean } | null>(null)
   /** Changes with every opening, and with every name typed: an answer to an older one is dropped. */
   const estimateFor = useRef(0)
   const editStartedAtRef = useRef<number | null>(null)
@@ -204,6 +205,7 @@ export function DietLogEditDialog({
       setEstimate({
         error:
           result.error === ActionError.AI_UNAVAILABLE ? t.amounts.aiBusy : tError(t, result.error),
+        demoOver: isDemoLimit(result.error),
       })
       return
     }
@@ -400,6 +402,9 @@ export function DietLogEditDialog({
                     ) : (
                       <div className="flex flex-wrap items-center gap-x-2">
                         <span className="text-muted-foreground">{t.amounts.renamed.ask}</span>
+                        {estimate && typeof estimate === 'object' && estimate.demoOver ? (
+                          <DemoSignUp className="h-11 font-semibold underline underline-offset-4" />
+                        ) : (
                         <button
                           type="button"
                           onClick={() => void updateNumbers()}
@@ -413,6 +418,7 @@ export function DietLogEditDialog({
                               ? t.common.tryAgain
                               : t.amounts.renamed.update}
                         </button>
+                        )}
                       </div>
                     )}
                     {estimate && typeof estimate === 'object' && (

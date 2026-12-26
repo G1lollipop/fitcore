@@ -26,7 +26,14 @@ export interface PhotoInProgress {
   previewUrl: string
   note: string
   /** Set once it failed. */
-  failed?: { title: string; reason?: string; retry?: () => void; dismiss: () => void }
+  failed?: {
+    title: string
+    reason?: string
+    retry?: () => void
+    /** A guest has no AI actions left: signing up is the way on. */
+    demoOver?: boolean
+    dismiss: () => void
+  }
   /** Set once it is read, but the user has to look at it before it is saved. */
   unsure?: { name: string; check: () => void }
 }

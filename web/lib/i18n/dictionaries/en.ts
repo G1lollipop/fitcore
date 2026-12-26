@@ -119,6 +119,11 @@ export const en = {
     PHOTO_NO_FOOD: 'AI saw no food in this photo. Try a clearer one, or add the food by hand.',
   } as Record<string, string>,
 
+  demo: {
+    signUp: 'Sign up',
+    leave: 'Leave the demo and sign up? What you logged in the demo does not move to your account.',
+  },
+
   /** When a request, a page or the browser's storage lets the user down. */
   resilience: {
     retrySafe: 'Trying again will not add it twice.',

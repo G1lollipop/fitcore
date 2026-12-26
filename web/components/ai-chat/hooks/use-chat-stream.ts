@@ -123,9 +123,16 @@ function applyEvent(
                 : // Never the event's own text, which could be a technical error.
                   t.aiChat.streamError
     // The demo's allowance is used up: asking again would be refused too.
-    const retry =
-      event.code === 'demo_limit' || event.code === 'demo_daily_limit' ? undefined : question
-    setMessages((prev) => prev.map((m) => (m.id === aiMsgId ? endWith(m, text, retry) : m)))
+    const demoOver = event.code === 'demo_limit' || event.code === 'demo_daily_limit'
+    const retry = demoOver ? undefined : question
+    setMessages((prev) =>
+      prev.map((m) => {
+        if (m.id !== aiMsgId) return m
+        const ended = endWith(m, text, retry)
+        // Nothing stands beside the emergency sentence.
+        return demoOver && !m.emergency ? { ...ended, demoOver } : ended
+      })
+    )
   }
 }
 

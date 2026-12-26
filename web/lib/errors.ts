@@ -78,3 +78,7 @@ export const ActionError = {
   CALORIE_TARGET_INVALID: 'CALORIE_TARGET_INVALID',
   MACRO_TARGET_INVALID: 'MACRO_TARGET_INVALID',
 } as const
+
+/** The demo's AI actions are used up. Trying again cannot help, an account can. */
+export const isDemoLimit = (code: string | undefined): boolean =>
+  code === ActionError.DEMO_LIMIT_REACHED || code === ActionError.DEMO_DAILY_LIMIT

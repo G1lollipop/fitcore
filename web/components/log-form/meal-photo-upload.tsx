@@ -15,7 +15,7 @@ import { useCoach } from '@/components/ai-chat/coach-context';
 import { useMealPhoto, type NoteSource } from './meal-photo-context';
 import type { DietLogItem } from '@/app/actions/types';
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events';
-import { ActionError } from '@/lib/errors';
+import { ActionError, isDemoLimit } from '@/lib/errors';
 import { formatClock, formatDayLabel, getTodayDate, toLocalDateStr } from '@/lib/utils/date';
 import { pageIsFree } from '@/lib/utils/page-free';
 import { withoutNote } from '@/lib/utils/photo-note';
@@ -243,7 +243,8 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
 
   /** A failure stays on Today until the user retries, removes it or picks another photo. */
   const showFailure = useCallback(
-    (photo: Photo, title: string, reason: string | undefined, retry?: () => void) => {
+    (photo: Photo, title: string, error: string | undefined, retry?: () => void) => {
+      const reason = tError(t, error);
       failedPhotos.current.add(photo);
       setNoteInUse(photo, null);
       setInProgress(photo, {
@@ -252,6 +253,7 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
         failed: {
           title,
           reason,
+          demoOver: isDemoLimit(error),
           retry:
             retry &&
             (() => {
@@ -316,7 +318,7 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
       startedAt: number
     ) {
       showReading(photo);
-      const fail = (reason: string | undefined) => {
+      const fail = (error: string | undefined) => {
         trackLoggingEvent('FitCore Logging Failed', {
           source: 'photo',
           entry_point: 'meal_photo',
@@ -324,7 +326,7 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
           elapsed_ms: elapsedLoggingMs(startedAt),
         });
         // The photo has been read: Retry saves that result under the same id.
-        showFailure(photo, t.logForm.photo.saveFailed, reason, () => {
+        showFailure(photo, t.logForm.photo.saveFailed, error, () => {
           trackLoggingEvent('FitCore Logging Attempt', { source: 'photo', entry_point: 'meal_photo' });
           void save(parsed, photo, performance.now());
         });
@@ -332,7 +334,7 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
 
       const result = await store(toDietLogItem(parsed, photo.takenAt), photo);
       if (!result.success || !result.data) {
-        fail(tError(t, result.error));
+        fail(result.error);
         return;
       }
       const saved = result.data;
@@ -381,7 +383,7 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
       } catch (err) {
         console.error('[MealPhotoUpload] could not open the photo:', err);
         fail('processing_failed');
-        showFailure(sent, t.logForm.photo.processFailed, t.errors.PHOTO_UNUSABLE);
+        showFailure(sent, t.logForm.photo.processFailed, ActionError.PHOTO_UNUSABLE);
         return;
       }
       const fd = new FormData();
@@ -393,7 +395,7 @@ export function MealPhotoUpload({ onSaved, onOpen, onToday = true }: Props) {
         showFailure(
           sent,
           t.logForm.photo.recognizeFailed,
-          tError(t, result.error),
+          result.error,
           NOT_RETRYABLE.has(result.error ?? '') ? undefined : retry
         );
         return;
