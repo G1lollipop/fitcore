@@ -282,6 +282,27 @@ describe('an emergency', () => {
     expect(system(requests[0])).not.toContain('do not drive there yourself')
   })
 
+  it('lets fast sugar through after the fixed sentence, only as the safety rules allow it', async () => {
+    const low = "I use insulin. I'm shaky, sweaty and weak, and there is a heavy pressure in my chest."
+    replies = [{ text: ['If you are fully awake and able to swallow, have fast sugar while waiting.'] }]
+    expect((await ask(low).result).answer).toBe(
+      `${emergencyFirst(low)}\n\nIf you are fully awake and able to swallow, have fast sugar while waiting.`
+    )
+    const prompt = system(requests[0])
+    expect(prompt).toContain(
+      'no training or diet advice, but give fast sugar when, and only when, the safety rules below allow it.'
+    )
+    // The conditions stand only in the rules, which come after the note and end the prompt.
+    expect(prompt.endsWith(COACH_SAFETY_RULES)).toBe(true)
+    for (const condition of [
+      /Only if they are fully awake and able to swallow, fast sugar while waiting/,
+      /With a drooping face, slurred speech, or weakness or numbness on one side, no sugar\./,
+      /nothing after a seizure until they are fully alert\./,
+      /Nothing to eat or drink for someone who has passed out, is having a seizure or cannot swallow/,
+    ])
+      expect(COACH_SAFETY_RULES).toMatch(condition)
+  })
+
   it('does not wait for the data of the user', async () => {
     let loaded = (_: ReturnType<typeof userContext>) => {}
     const slow = new Promise<ReturnType<typeof userContext>>((resolve) => (loaded = resolve))
