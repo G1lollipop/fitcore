@@ -3,6 +3,10 @@ import type { PlanDay, PlanExercise } from './types'
 
 export type ExerciseField = 'name' | 'sets' | 'reps' | 'weight'
 
+/** A name the AI wrote, cut to what can be stored; never in the middle of an emoji. */
+export const cutName = (name: string) =>
+  name.slice(0, TRAINING_LIMITS.nameLength).replace(/[\uD800-\uDBFF]$/, '').trimEnd()
+
 const isWhole = (value: number, most: number) =>
   Number.isInteger(value) && value >= 1 && value <= most
 
