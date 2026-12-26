@@ -4,25 +4,13 @@
 
 [**Try the live app**](https://fitcore-web-eight.vercel.app/): choose **Try the demo, no sign-up**. You get a private guest account with three weeks of sample data and five AI actions. It is deleted after three days. All guests share 100 AI actions in 24 hours; everything else works without them. [What to try in one minute](./docs/demo.md)
 
-<table>
-<tr>
-<th width="34%">24-second tour</th>
-<th width="33%">Meal photo</th>
-<th width="33%">Coach</th>
-</tr>
-<tr>
-<td valign="top"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./docs/images/today.webp"><img src="./docs/images/demo.webp" width="100%" alt="Screen recording. On Today, “chicken burrito, apple, 20 min run” becomes three entries, and 1,240 kcal left becomes 465. The coach answers how much protein builds muscle and lists two papers. “Add 2.5 kg to bench, swap pushdowns for dips” gives a preview of the changed workout, which is then applied."></picture></td>
-<td valign="top"><img src="./docs/images/meal-photo.webp" width="100%" alt="The page of a photographed salmon plate: 785 kcal marked as an estimate, buttons for how much was eaten, and five foods, each with its own calories and a button to take it out."></td>
-<td valign="top"><img src="./docs/images/coach-answer.webp" width="100%" alt="The coach answers a question about protein with 1.6 g per kg and says that this is 120 g for the user. Under Related research are links to the two papers the answer used."></td>
-</tr>
-<tr>
-<td valign="top">Log a sentence, ask the coach, preview and apply a plan change</td>
-<td valign="top">Correct one food, or tell the AI what it got wrong</td>
-<td valign="top">Answers from your log and from papers you can open</td>
-</tr>
-</table>
+<p align="center">
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="./docs/images/today.webp"><img src="./docs/images/demo.webp" width="270" alt="Screen recording. On Today, “chicken burrito, apple, 20 min run” becomes three entries, and 1,240 kcal left becomes 465. The coach answers how much protein builds muscle and lists two papers. “Add 2.5 kg to bench, swap pushdowns for dips” gives a preview of the changed workout, which is then applied."></picture>
+<img src="./docs/images/meal-photo.webp" width="270" alt="The page of a photographed salmon plate: 785 kcal marked as an estimate, buttons for how much was eaten, and five foods, each with its own calories and a button to take it out.">
+<img src="./docs/images/coach-answer.webp" width="270" alt="The coach answers a question about protein with 1.6 g per kg and says that this is 120 g for the user. Under Related research are links to the two papers the answer used.">
+</p>
 
-*Real app, fictional data. The AI replies in these pictures are fixed examples, shown without real waiting times; the coach's sources come from the app's own search.*
+*A 24-second tour: log a sentence, ask the coach, preview and apply a plan change. Then a photographed meal to correct, and the coach with the papers it used. Real app, fictional data. The AI replies in these pictures are fixed examples, shown without real waiting times; the coach's sources come from the app's own search.*
 
 ## What is interesting for an AI engineer
 
