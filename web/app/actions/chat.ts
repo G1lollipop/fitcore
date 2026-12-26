@@ -151,8 +151,9 @@ export interface SubmitFeedbackInput {
 }
 
 /**
- * The works under an answer. Each shows a short part of a passage that the model was given, so
- * together they never hold more than all the research one answer can get.
+ * The works under an answer. Each carries a short part of a passage that the model was given
+ * (kept for the training, not shown), so together they never hold more than all the research
+ * one answer can get.
  */
 const citationsSchema = z
   .array(
