@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { sendQuickLog } from '@/lib/utils/quick-log-submit'
 import { DASHBOARD_KEY } from '@/lib/queries/dashboard-key'
-import { addDays, getTodayDate } from '@/lib/utils/date'
+import { addDays, getTodayDate, zonedWallTime } from '@/lib/utils/date'
 import { openQuickLogs } from '@/lib/utils/open-quick-logs'
 import { useOpenQuickLogs } from '../use-open-quick-logs'
 
@@ -76,19 +76,33 @@ async function reload(userId = 'u1') {
   return { foods: result, pass, unmount }
 }
 
-it('shows the entry once the server has stored it, and then reads no more', async () => {
+it('shows the entry once the server has stored it, also when another food came first', async () => {
   quickLog.mockReturnValue(new Promise(() => {}))
   void send()
   const { foods, pass } = await reload()
   await pass(4_000)
   expect(foods.current).toEqual([])
-  server.foods = [{ id: 'f1' }]
+  server.foods = [{ id: 'other' }]
   await pass(3_000)
-  expect(foods.current).toEqual([{ id: 'f1' }])
-  expect(server.reads).toBe(2)
+  expect(foods.current).toEqual([{ id: 'other' }])
+  server.foods = [{ id: 'other' }, { id: 'f1' }]
+  await pass(6_000)
+  expect(foods.current).toEqual([{ id: 'other' }, { id: 'f1' }])
   await pass(120_000)
-  expect(server.reads).toBe(2)
+  expect(server.reads).toBe(4)
   expect(openQuickLogs('u1')).toEqual([])
+})
+
+it('reads the day before once, at the end, when midnight has passed since', async () => {
+  vi.setSystemTime(zonedWallTime(today, 23, 59).getTime() + 58_000)
+  quickLog.mockReturnValue(new Promise(() => {}))
+  void send()
+  const { pass } = await reload()
+  await pass(13_000)
+  expect(server.weekReads).toBe(0)
+  await pass(120_000)
+  expect(server.weekReads).toBe(1)
+  expect(server.reads).toBe(0)
 })
 
 it('stops when nothing comes', async () => {
