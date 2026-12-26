@@ -79,7 +79,7 @@ export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
 
 function FeedbackButtons({ msg }: { msg: Message }) {
   const t = useT()
-  const [rating, setRating] = useState<1 | -1 | null>(null)
+  const [rating, setRating] = useState<1 | -1 | null>(msg.rating ?? null)
   const [pending, setPending] = useState(false)
 
   if (!msg.serverMessageId || msg.isStreaming) return null

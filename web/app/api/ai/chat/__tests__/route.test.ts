@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   readWorkouts: vi.fn(),
   messages: vi.fn(),
   limit: vi.fn(),
+  select: vi.fn(),
+  saved: vi.fn(),
 }))
 vi.mock('@/lib/auth/require-user', () => ({ getUserOrNull: mocks.user }))
 vi.mock('@/lib/auth/guest-ai-credit', () => ({
@@ -19,18 +21,22 @@ vi.mock('@/lib/auth/guest-ai-credit', () => ({
   refundGuestAiCredit: mocks.refund,
 }))
 vi.mock('@/lib/supabaseClient', () => {
-  // `messages` answers the read of the conversation so far; saving answers nothing.
+  // `messages` answers the read of the conversation so far, `saved` a save.
   const query: Record<string, unknown> = {
     then: (resolve: (value: unknown) => void) => resolve(mocks.messages() ?? { data: [], error: null }),
   }
-  for (const method of ['select', 'eq', 'order', 'limit']) query[method] = () => query
+  query.select = (columns: string) => {
+    mocks.select(columns)
+    return query
+  }
+  for (const method of ['eq', 'order', 'limit']) query[method] = () => query
   query.abortSignal = (signal: AbortSignal) => {
     mocks.limit(signal)
     return query
   }
   query.insert = (rows: unknown) => {
     mocks.insert(rows)
-    return query
+    return { select: async () => mocks.saved() ?? { data: [], error: null } }
   }
   return { supabase: { from: () => query } }
 })
@@ -174,6 +180,8 @@ describe('the conversation so far', () => {
     expect(await send(CONVERSATION)).toEqual([...newestFirst].reverse())
     expect(timeout).toHaveBeenCalledWith(CONTEXT_WAIT_MS)
     expect(mocks.limit).toHaveBeenCalledWith(limit)
+    // What the page shows with an answer is not for the model.
+    expect(mocks.select.mock.calls).toEqual([['role,content']])
     timeout.mockRestore()
   })
 
@@ -191,7 +199,9 @@ describe('the conversation so far', () => {
 describe('POST /api/ai/chat errors', () => {
   const savedEmergency = [
     expect.objectContaining({ role: 'user', content: 'I have chest pain', conversation_id: CONVERSATION }),
-    expect.objectContaining({ role: 'assistant', content: expect.stringMatching(/call your local emergency number.*\*\*$/) }),
+    expect.objectContaining({ role: 'assistant', content: expect.stringMatching(/call your local emergency number.*\*\*$/),
+      answer_info: { mode: 'direct', citations: [], emergency: true },
+    }),
   ]
 
   it.each(['DEMO_LIMIT_REACHED', 'DEMO_DAILY_LIMIT'])(
@@ -366,5 +376,46 @@ describe('POST /api/ai/chat time limits', () => {
       expect.objectContaining({ role: 'assistant', content: 'Eat' }),
     ])
     expect(mocks.refund).not.toHaveBeenCalled()
+  })
+})
+
+describe('what is stored with an answer', () => {
+  const work = { title: 'Protein', source: 'protein.txt', snippet: 'Eat enough.' }
+  const ask = async () => {
+    mocks.runAgent.mockResolvedValue({
+      answer: 'Eat',
+      citations: [{ ...work, id: 'c1', score: 0.9 }],
+      mode: 'knowledge',
+      toolsUsed: ['query_knowledge_base'],
+      researchUnavailable: false,
+      usage: { promptCharsApprox: 1 },
+    })
+    return (await post(JSON.stringify({ message: 'hi', conversationId: CONVERSATION }))).text()
+  }
+  /** The trace is an insert too, of one row. */
+  const answers = () => mocks.insert.mock.calls.flatMap(([rows]) => (Array.isArray(rows) ? [rows[1]] : []))
+
+  it('is only what the page shows, and not on the question', async () => {
+    await ask()
+    expect(answers()[0].answer_info).toEqual({ mode: 'knowledge', citations: [work], researchUnavailable: false })
+    expect(mocks.insert.mock.calls[0][0][0]).not.toHaveProperty('answer_info')
+  })
+
+  it.each(['PGRST204', '23514'])('is left out when the database refuses it, and the turn is kept: %s', async (code) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.saved
+      .mockReturnValueOnce({ data: null, error: { code } })
+      .mockReturnValueOnce({ data: [{ id: 'm1', role: 'assistant' }], error: null })
+    expect(await ask()).toContain('"persisted":true,"assistantMessageId":"m1"')
+    expect(answers()).toHaveLength(2)
+    expect(answers()[1]).toMatchObject({ content: 'Eat' })
+    expect(answers()[1]).not.toHaveProperty('answer_info')
+  })
+
+  it('is not sent again after any other failure, which could store the turn twice', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.saved.mockReturnValue({ data: null, error: { code: '' } })
+    expect(await ask()).toContain('"persisted":false')
+    expect(answers()).toHaveLength(1)
   })
 })

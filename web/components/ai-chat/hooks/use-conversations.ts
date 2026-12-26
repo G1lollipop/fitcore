@@ -88,6 +88,7 @@ export function useConversations(userId: string, isOpen: boolean): UseConversati
             role: m.role,
             content: m.content,
             timestamp: '',
+            ...m.stored,
           }))
         )
       } else {

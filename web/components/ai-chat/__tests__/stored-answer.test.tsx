@@ -1,0 +1,84 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MotionGlobalConfig } from 'framer-motion'
+import { afterAll, beforeEach, expect, it, vi } from 'vitest'
+import type { ChatMessage } from '@/app/actions/chat'
+import { en } from '@/lib/i18n/dictionaries/en'
+import { AIChatWidget } from '../ai-chat-widget'
+import { CoachProvider, useCoach } from '../coach-context'
+
+const mocks = vi.hoisted(() => ({ history: vi.fn(), feedback: vi.fn() }))
+vi.mock('@/app/actions/chat', () => ({
+  listChatConversations: async () => ({ success: true, conversations: [] }),
+  getChatHistory: mocks.history,
+  clearChatHistory: vi.fn(),
+  submitMessageFeedback: mocks.feedback,
+}))
+
+const text = en.aiChat
+const CITATION = { title: 'Protein and muscle', source: 'a.txt', snippet: 'Eat enough.' }
+
+function Opener() {
+  const { open } = useCoach()
+  return <button onClick={() => open()}>open</button>
+}
+/** Opens the coach on a stored conversation with one answer. */
+async function reopen(stored?: ChatMessage['stored']) {
+  mocks.history.mockResolvedValue({
+    success: true,
+    messages: [
+      { role: 'user', content: 'How much protein?' },
+      { role: 'assistant', content: 'About 120 g.', ...(stored && { stored }) },
+    ],
+  })
+  render(
+    <CoachProvider>
+      <Opener />
+      <AIChatWidget userId="user-1" />
+    </CoachProvider>
+  )
+  const user = userEvent.setup({ delay: null, pointerEventsCheck: 0 })
+  await user.click(screen.getByText('open'))
+  await screen.findByText('About 120 g.')
+  return user
+}
+const thumb = (name: string) => screen.queryByRole('button', { name })
+
+MotionGlobalConfig.skipAnimations = true
+afterAll(() => {
+  MotionGlobalConfig.skipAnimations = false
+})
+beforeEach(() => {
+  vi.resetAllMocks()
+  localStorage.clear()
+  Element.prototype.scrollIntoView = () => {}
+})
+
+it('shows the works, the label and thumbs that work', async () => {
+  mocks.feedback.mockResolvedValue({ success: true })
+  const user = await reopen({ mode: 'knowledge', citations: [CITATION], serverMessageId: 'm1' })
+  expect(screen.getByText(text.citations)).toBeInTheDocument()
+  expect(screen.getByText(CITATION.title)).toBeInTheDocument()
+  expect(screen.getByText(text.modeLabel.knowledge)).toBeInTheDocument()
+  expect(screen.queryByText(text.researchUnavailable)).not.toBeInTheDocument()
+
+  await user.click(thumb(text.feedback.helpful)!)
+  await waitFor(() => expect(thumb(text.feedback.helpful)).toHaveAttribute('aria-pressed', 'true'))
+  expect(mocks.feedback).toHaveBeenCalledExactlyOnceWith({ messageId: 'm1', rating: 1, citations: [CITATION] })
+})
+
+it('says again that the search failed, and shows the rating given before', async () => {
+  await reopen({ mode: 'direct', citations: [], researchUnavailable: true, serverMessageId: 'm1', rating: -1 })
+  expect(screen.getByText(text.researchUnavailable)).toBeInTheDocument()
+  expect(thumb(text.feedback.notHelpful)).toHaveAttribute('aria-pressed', 'true')
+  expect(thumb(text.feedback.helpful)).toHaveAttribute('aria-pressed', 'false')
+})
+
+it.each<[string, ChatMessage['stored']]>([
+  ['an answer from before', undefined],
+  ['an emergency answer', { mode: 'direct', citations: [], emergency: true, serverMessageId: 'm1' }],
+])('puts nothing below %s', async (_, stored) => {
+  await reopen(stored)
+  expect(screen.queryByText(text.modeLabel.direct)).not.toBeInTheDocument()
+  expect(thumb(text.feedback.helpful)).not.toBeInTheDocument()
+})

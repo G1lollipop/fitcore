@@ -147,6 +147,7 @@ export type Database = {
       }
       chat_messages: {
         Row: {
+          answer_info: Json | null
           content: string | null
           conversation_id: string | null
           created_at: string
@@ -155,6 +156,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          answer_info?: Json | null
           content?: string | null
           conversation_id?: string | null
           created_at?: string
@@ -163,6 +165,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          answer_info?: Json | null
           content?: string | null
           conversation_id?: string | null
           created_at?: string

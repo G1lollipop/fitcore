@@ -3,11 +3,23 @@
 import { supabase } from '@/lib/supabaseClient';
 import type { Json } from '@/lib/database.types';
 import { authedUserId } from '@/lib/auth/require-user';
+import { asAnswerInfo, type AnswerInfo } from '@/lib/ai/answer-info';
 import { conversationTitle } from '@/lib/ai/conversation-title';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  /** What the page showed with an answer. Not there for a question or an older answer. */
+  stored?: AnswerInfo & { serverMessageId: string; rating?: 1 | -1 };
+}
+
+/** `id` and what follows are not there when only the text could be read. */
+interface StoredMessage {
+  role: string | null;
+  content: string | null;
+  id?: string;
+  answer_info?: Json;
+  chat_message_feedback?: { rating: number }[];
 }
 
 export interface ChatConversationSummary {
@@ -83,23 +95,39 @@ export async function getChatHistory(
     // Fetch the newest `limit` rows, then flip back to chronological order —
     // ascending + limit would pin a long conversation to its oldest messages.
     const safeLimit = Math.min(Math.max(Math.trunc(limit) || 50, 1), 200);
-    const { data, error } = await supabase
-      .from('chat_messages')
-      .select('role, content')
-      .eq('user_id', userId)
-      .eq('conversation_id', conversationId)
-      .order('created_at', { ascending: false })
-      .limit(safeLimit);
+    const read = (columns: string) =>
+      supabase
+        .from('chat_messages')
+        .select(columns)
+        .eq('user_id', userId)
+        .eq('conversation_id', conversationId)
+        .order('created_at', { ascending: false })
+        .limit(safeLimit)
+        .overrideTypes<StoredMessage[], { merge: false }>();
+    const full = await read('id, role, content, answer_info, chat_message_feedback(rating)');
+    // Without the column (undefined_column) the conversation is still there as text.
+    const { data, error } = full.error?.code === '42703' ? await read('role, content') : full;
 
     if (error) {
       console.error('[getChatHistory] Query error:', error);
       return { success: false, error: 'Failed to fetch message history' };
     }
 
-    const messages: ChatMessage[] = (data ?? []).reverse().map((row) => ({
-      role: row.role === 'assistant' ? 'assistant' : 'user',
-      content: row.content || '',
-    }));
+    const messages: ChatMessage[] = (data ?? []).reverse().map((row) => {
+      const role = row.role === 'assistant' ? 'assistant' : 'user';
+      const info = role === 'assistant' ? asAnswerInfo(row.answer_info) : null;
+      if (!info || !row.id) return { role, content: row.content || '' };
+      const rating = row.chat_message_feedback?.[0]?.rating;
+      return {
+        role,
+        content: row.content || '',
+        stored: {
+          ...info,
+          serverMessageId: row.id,
+          ...(rating === 1 || rating === -1 ? { rating } : {}),
+        },
+      };
+    });
 
     return { success: true, messages };
   } catch (error) {
