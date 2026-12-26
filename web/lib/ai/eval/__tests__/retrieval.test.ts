@@ -199,6 +199,7 @@ describe('the files', () => {
     }
   })
 
+  // Two searches for each of 214 questions: more than the usual 5 seconds on a slow computer.
   it('rank as the app does with its settings', async () => {
     const corpus = readCorpus()
     expect([corpus.model, corpus.dim]).toEqual([model, dim])
@@ -215,7 +216,7 @@ describe('the files', () => {
         text
       ).toEqual(app.map((h) => [h.id, h.score]))
     }
-  })
+  }, 30_000)
 
   it('reads nested sizes, and refuses what is not one', () => {
     const dir = mkdtempSync(join(tmpdir(), 'retrieval-'))
