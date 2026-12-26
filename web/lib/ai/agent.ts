@@ -37,7 +37,7 @@ import type { StoredWorkout } from "@/lib/ai/training-history"
 import type { Citation, CoachStep, AgentMode, UserContextPayload, CoachChatMessage } from "@/lib/ai/types"
 import { chatWithRagRetrieve, type RagPassage } from "@/lib/ai/rag-client"
 
-/** Whether any of the log could be read: without it, no answer is "from your log". */
+/** Whether any of the log could be read: without it, no answer counts as personal. */
 const hasReadableLog = (ctx: UserContextPayload) =>
   (["meals", "workouts"] as const).some((part) => !ctx.failed.includes(part))
 
@@ -473,7 +473,7 @@ export async function runAgent(params: {
   )
   const generationMs = Date.now() - genStart
 
-  // The label says what the answer rests on, not which tools were tried.
+  // `mode` is for the trace and the evaluation: what was looked up and used, not which tools were tried.
   listed = usedWorks(`${fullAnswer}\n${answer.leftOut}`, answer.marked, citations)
   const hasKnowledge = listed.length > 0
   const hasPersonal = usedHistory || (usedStats && hasReadableLog(userContext))

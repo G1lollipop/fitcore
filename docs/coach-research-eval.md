@@ -168,7 +168,7 @@ Decided on 2026-12-25, after the second model missed its bar. A number beside a 
 
 - **The answer is plain advice.** It shows no source numbers and does not write about research. Only a user who asks for research or a study gets a work named, by its exact title.
 - **Below it stands "Related research":** each work the answer used, once, with its link and first readable sentence. It does not say which sentence rests on which work.
-- **The label "From research" is gone.** Such an answer is a "General answer", or "From your log" when it uses the log.
+- **The label "From research" is gone.** On 2026-12-26 the last two, "General answer" and "From your log", went too: every answer is given the user's profile, goal, targets and day, so neither said anything true about one answer.
 - **The model still marks its sentences with numbers, only for the app,** which needs them to list the right works. They are taken out before a sentence is shown or saved. This costs no extra request.
 
 **This avoids wrong credits; it does not cure them.** The model still marks sentences that say more than the passage, or turn "may" into a fact. The user is no longer told that a source holds them, but the sentence itself can still be too strong.

@@ -95,7 +95,6 @@ function applyEvent(
           ? {
               ...m,
               isStreaming: false,
-              mode: event.mode,
               citations: event.citations ?? [],
               toolsUsed: event.toolsUsed ?? [],
               researchUnavailable: event.researchUnavailable,

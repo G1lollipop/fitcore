@@ -54,12 +54,11 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = () => {}
 })
 
-it('shows the works, the label and thumbs that work', async () => {
+it('shows the works and thumbs that work', async () => {
   mocks.feedback.mockResolvedValue({ success: true })
   const user = await reopen({ mode: 'knowledge', citations: [CITATION], serverMessageId: 'm1' })
   expect(screen.getByText(text.citations)).toBeInTheDocument()
   expect(screen.getByText(CITATION.title)).toBeInTheDocument()
-  expect(screen.getByText(text.modeLabel.knowledge)).toBeInTheDocument()
   expect(screen.queryByText(text.researchUnavailable)).not.toBeInTheDocument()
 
   await user.click(thumb(text.feedback.helpful)!)
@@ -105,6 +104,16 @@ it.each<[string, ChatMessage['stored']]>([
   ['an emergency answer', { mode: 'direct', citations: [], emergency: true, serverMessageId: 'm1' }],
 ])('puts nothing below %s', async (_, stored) => {
   await reopen(stored)
-  expect(screen.queryByText(text.modeLabel.direct)).not.toBeInTheDocument()
+  expect(screen.queryByText(text.citations)).not.toBeInTheDocument()
   expect(thumb(text.feedback.helpful)).not.toBeInTheDocument()
 })
+
+// Every answer is given the profile, the goal and today's numbers, whatever else was looked up.
+it.each(['knowledge', 'personal', 'hybrid', 'direct'] as const)(
+  'does not say what a saved answer with the mode "%s" rests on',
+  async (mode) => {
+    await reopen({ mode, citations: [CITATION], serverMessageId: `mode-${mode}` })
+    const row = thumb(text.feedback.helpful)!.parentElement!.parentElement!
+    expect(row).toHaveTextContent(/^$/)
+  }
+)
