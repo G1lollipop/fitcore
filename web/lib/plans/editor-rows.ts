@@ -1,5 +1,11 @@
 import type { CustomPlanDay } from '@/app/actions/plans'
-import { normalizePlanStructure, type PlanStructure } from './types'
+import { exerciseProblems, type ExerciseField } from './plan-limits'
+import {
+  normalizePlanStructure,
+  type PlanDay,
+  type PlanExercise,
+  type PlanStructure,
+} from './types'
 import { measured, metricOf, PLANNED, type GymUnit, type Measure } from '@/lib/units'
 
 export interface ExerciseRow {
@@ -9,6 +15,8 @@ export interface ExerciseRow {
   repsMax: string
   /** Typed in kg or lb, saved in kg. */
   weight: Measure<GymUnit>
+  /** Added in the form, so it is dropped if nothing is filled in. */
+  isNew?: boolean
 }
 
 export interface DayRow {
@@ -19,7 +27,54 @@ export interface DayRow {
 }
 
 export function blankExerciseRow(): ExerciseRow {
-  return { name: '', sets: '3', repsMin: '8', repsMax: '12', weight: measured(null) }
+  return {
+    name: '',
+    sets: '3',
+    repsMin: '8',
+    repsMax: '12',
+    weight: measured(null),
+    isNew: true,
+  }
+}
+
+const isUntouched = (row: ExerciseRow) => {
+  const blank = blankExerciseRow()
+  return (
+    !!row.isNew &&
+    metricOf(PLANNED, row.weight) === null &&
+    (['sets', 'repsMin', 'repsMax'] as const).every((key) => row[key] === blank[key])
+  )
+}
+
+const toExercise = (row: ExerciseRow): PlanExercise => ({
+  name: row.name.trim(),
+  sets: row.sets ? Number(row.sets) : null,
+  reps_min: row.repsMin ? Number(row.repsMin) : null,
+  reps_max: row.repsMax ? Number(row.repsMax) : null,
+  weight: metricOf(PLANNED, row.weight),
+})
+
+/** What cannot be saved, by day and exercise: `0:2` is the third exercise of Monday. */
+export type RowProblems = Readonly<Record<string, ExerciseField[]>>
+
+/**
+ * `stored`: the days that are saved now. A row without a name is a problem, because leaving
+ * it out would delete an exercise without a word; only an untouched new one is left out.
+ */
+export function rowProblems(rows: DayRow[], stored?: PlanDay[]): RowProblems {
+  const found: Record<string, ExerciseField[]> = {}
+  rows.forEach((day, dayIdx) => {
+    if (day.rest) return
+    day.exercises.forEach((row, exIdx) => {
+      const problems = exerciseProblems(toExercise(row), stored)
+      if (!row.name.trim()) {
+        if (isUntouched(row)) return
+        problems.unshift('name')
+      }
+      if (problems.length > 0) found[`${dayIdx}:${exIdx}`] = problems
+    })
+  })
+  return found
 }
 
 /** Default Mon/Wed/Fri training week used when creating a new plan manually. */
@@ -56,7 +111,8 @@ export function structureToRows(structure: unknown): DayRow[] {
 export function rowsToStructure(rows: DayRow[], blanks: 'null'): PlanStructure
 /**
  * Convert editable rows into `CustomPlanDay[]` using editor semantics:
- * blank strings, `"0"`, and invalid numbers fall back to 3 / 8 / 12, and
+ * blank strings, `"0"`, and invalid numbers fall back to 3 / 8 / 12 (or the
+ * other end of the reps, if that is beyond), and
  * `weight` is omitted so create payloads stay identical.
  */
 export function rowsToStructure(rows: DayRow[], blanks: 'default'): { days: CustomPlanDay[] }
@@ -72,8 +128,8 @@ export function rowsToStructure(
         .map((e) => ({
           name: e.name.trim(),
           sets: Number(e.sets) || 3,
-          reps_min: Number(e.repsMin) || 8,
-          reps_max: Number(e.repsMax) || 12,
+          reps_min: Number(e.repsMin) || Math.min(8, Number(e.repsMax) || 8),
+          reps_max: Number(e.repsMax) || Math.max(12, Number(e.repsMin) || 12),
         }))
       return {
         name: d.name.trim() || `Day ${i + 1}`,
@@ -89,13 +145,7 @@ export function rowsToStructure(
       if (d.rest) return { name: d.name.trim() || 'Rest', rest_day: true, exercises: [] }
       const exercises = d.exercises
         .filter((e) => e.name.trim())
-        .map((e) => ({
-          name: e.name.trim(),
-          sets: e.sets ? Number(e.sets) : null,
-          reps_min: e.repsMin ? Number(e.repsMin) : null,
-          reps_max: e.repsMax ? Number(e.repsMax) : null,
-          weight: metricOf(PLANNED, e.weight),
-        }))
+        .map(toExercise)
       return {
         name: d.name.trim() || `Day ${i + 1}`,
         rest_day: exercises.length === 0,

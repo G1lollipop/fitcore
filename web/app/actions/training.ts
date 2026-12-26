@@ -7,10 +7,8 @@ import { ActionError } from '@/lib/errors'
 import { estimateSession } from '@/lib/metrics/workout-calories'
 import { readWeightKg } from '@/lib/stats/read-weight'
 import { supabase } from '@/lib/supabaseClient'
+import { TRAINING_LIMITS } from '@/lib/training/limits'
 import { getTodayDate } from '@/lib/utils/date'
-
-const MAX_EXERCISES = 100
-const MAX_SETS_PER_EXERCISE = 200
 
 const finishTrainingSchema = z.object({
   // Generated once per session on the device and reused on every retry; the
@@ -22,24 +20,24 @@ const finishTrainingSchema = z.object({
   // database refuses to replace a stored snapshot with an older one.
   revision: z.number().int().min(0).max(2_147_483_647),
   planId: z.guid(),
-  workoutName: z.string().trim().min(1).max(200),
+  workoutName: z.string().trim().min(1).max(TRAINING_LIMITS.nameLength),
   startedAt: z.iso.datetime(),
   exercises: z
     .array(
       z.object({
-        name: z.string().trim().min(1).max(200),
+        name: z.string().trim().min(1).max(TRAINING_LIMITS.nameLength),
         completedSets: z
           .array(
             z.object({
               setNumber: z.number().int().min(1).max(1000),
-              weightKg: z.number().min(0).max(2000).nullable(),
-              reps: z.number().int().min(0).max(10_000).nullable(),
+              weightKg: z.number().min(0).max(TRAINING_LIMITS.weightKg).nullable(),
+              reps: z.number().int().min(0).max(TRAINING_LIMITS.reps).nullable(),
             })
           )
-          .max(MAX_SETS_PER_EXERCISE),
+          .max(TRAINING_LIMITS.sets),
       })
     )
-    .max(MAX_EXERCISES),
+    .max(TRAINING_LIMITS.exercises),
 })
 
 export type FinishTrainingInput = z.infer<typeof finishTrainingSchema>
@@ -53,10 +51,10 @@ export type FinishTrainingInput = z.infer<typeof finishTrainingSchema>
 function listsWithinLimits(input: unknown): boolean {
   const exercises = (input as { exercises?: unknown } | null)?.exercises
   if (!Array.isArray(exercises)) return true
-  if (exercises.length > MAX_EXERCISES) return false
+  if (exercises.length > TRAINING_LIMITS.exercises) return false
   return exercises.every((exercise) => {
     const sets = (exercise as { completedSets?: unknown } | null)?.completedSets
-    return !Array.isArray(sets) || sets.length <= MAX_SETS_PER_EXERCISE
+    return !Array.isArray(sets) || sets.length <= TRAINING_LIMITS.sets
   })
 }
 

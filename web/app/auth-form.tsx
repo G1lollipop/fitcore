@@ -188,11 +188,11 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
               id="password"
               type="password"
               required
-              minLength={6}
+              minLength={isSignUp ? 8 : 6}
               autoComplete={isSignUp ? 'new-password' : 'current-password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={t.auth.passwordPlaceholder}
+              placeholder={isSignUp ? t.auth.newPasswordPlaceholder : t.auth.passwordPlaceholder}
               className="h-12 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus:border-ring focus:ring-1 focus:ring-ring"
             />
           </div>

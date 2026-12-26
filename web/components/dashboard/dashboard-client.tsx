@@ -18,6 +18,7 @@ import { StoredMealPage } from '@/components/dashboard/stored-meal-page'
 import { PhotoRows } from '@/components/dashboard/photo-rows'
 import { QuickLogResultPanel } from '@/components/dashboard/quick-log-result'
 import { useDeleteEntry } from '@/hooks/use-delete-entry'
+import { useOpenQuickLogs } from '@/hooks/use-open-quick-logs'
 import { useRecordVisit } from '@/hooks/use-record-visit'
 import { useMoveEntries } from '@/hooks/use-move-entries'
 import { mergeEntries, type DayEntry } from '@/components/dashboard/entry-row'
@@ -107,6 +108,8 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
     refetch,
   } = useDashboardData(initialDashboardData, userId)
   const { refreshToday, handleLogged, handleDayChanged, handleTargetsSaved } = useLogChanges()
+
+  useOpenQuickLogs(userId)
 
   const displayName = userName || t.greeting.defaultUserName
 

@@ -62,6 +62,8 @@ export const ActionError = {
   DEMO_DAILY_LIMIT: 'DEMO_DAILY_LIMIT',
   /** A guest (demo) account could not be started. */
   DEMO_UNAVAILABLE: 'DEMO_UNAVAILABLE',
+  /** The session could not be ended, so the guest is still signed in. */
+  SIGN_OUT_FAILED: 'SIGN_OUT_FAILED',
 
   // Validation (Zod) codes
   VALIDATION_FAILED: 'VALIDATION_FAILED',
@@ -78,3 +80,7 @@ export const ActionError = {
   CALORIE_TARGET_INVALID: 'CALORIE_TARGET_INVALID',
   MACRO_TARGET_INVALID: 'MACRO_TARGET_INVALID',
 } as const
+
+/** The demo's AI actions are used up. Trying again cannot help, an account can. */
+export const isDemoLimit = (code: string | undefined): boolean =>
+  code === ActionError.DEMO_LIMIT_REACHED || code === ActionError.DEMO_DAILY_LIMIT

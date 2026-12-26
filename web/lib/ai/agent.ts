@@ -5,7 +5,7 @@ import type {
   ChatCompletionToolMessageParam,
 } from "openai/resources/chat/completions"
 import { streamChatCompletion } from "@/lib/ai/chat-completion"
-import { AI_CHAT_MODELS, AI_USES_GOOGLE, cancellationError } from "@/lib/ai/model"
+import { AI_CHAT_MODELS, AI_USES_GOOGLE, cancellationError, isModel } from "@/lib/ai/model"
 import { createAgentPlan } from "@/lib/ai/plan-step"
 import {
   COACH_ANSWER_ATTEMPT_MS,
@@ -129,7 +129,7 @@ export function addToolCallDelta(calls: ToolCall[], delta: ToolCallDelta, fallba
  */
 export function modelsAfter(models: readonly string[], answeredBy: string | undefined): readonly string[] {
   const index = answeredBy
-    ? models.findIndex((m) => answeredBy === m || answeredBy.endsWith(`/${m}`) || answeredBy.startsWith(`${m}-`))
+    ? models.findIndex((m) => isModel(answeredBy, m))
     : -1
   return models.slice(Math.max(index, 0) + 1)
 }

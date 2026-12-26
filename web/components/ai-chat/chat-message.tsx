@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { DemoSignUp } from '@/components/demo/sign-up'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
 import { submitMessageFeedback } from '@/app/actions/chat'
@@ -62,6 +63,9 @@ export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
         <Button type="button" variant="outline" onClick={() => onRetry(msg)} className="mt-3 h-11 md:h-11">
           {t.common.tryAgain}
         </Button>
+      )}
+      {msg.demoOver && (
+        <DemoSignUp className={cn(buttonVariants({ variant: 'outline' }), 'mt-3 h-11 md:h-11')} />
       )}
       <CitationsList citations={msg.citations ?? []} />
       {!msg.emergency && (

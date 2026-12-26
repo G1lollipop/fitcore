@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { useT } from '@/lib/i18n/provider'
 import type { TargetNumbers } from '@/lib/metrics/daily-targets'
 import type { GoalColumns } from '@/lib/metrics/goals'
+import { caloriesMismatch } from '@/lib/validation/nutrition-check'
 
 export type TargetForm = Record<keyof TargetNumbers, string>
 
@@ -41,7 +42,10 @@ export function TargetFields({
   form: TargetForm
   onChange: (form: TargetForm) => void
 }) {
-  const text = useT().plans.dietPlan
+  const t = useT()
+  const text = t.plans.dietPlan
+  const targets = toTargetNumbers(form)
+  const filled = Object.values(form).every((value) => value.trim() !== '')
   return (
     <div className="grid grid-cols-3 gap-3">
       <Field label={text.calories} className="col-span-3">
@@ -64,6 +68,11 @@ export function TargetFields({
           />
         </Field>
       ))}
+      <p role="status" className="col-span-3 -mt-1 text-sm text-muted-foreground empty:hidden">
+        {filled &&
+          caloriesMismatch(targets) &&
+          t.goals.macrosAddUp(4 * targets.protein + 4 * targets.carbs + 9 * targets.fat)}
+      </p>
     </div>
   )
 }

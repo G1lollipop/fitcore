@@ -81,9 +81,9 @@ This loses the foods of meals logged in between. Their entries and all totals st
 
 ### What the page shows with a coach answer
 
-`20261225190000_chat_messages_answer_info.sql` is **not applied to production yet**. It adds the nullable column `chat_messages.answer_info` (label, works, failed search, emergency) with a check that it is an object of at most 16,384 bytes. Existing rows stay null and look as before. The app works with and without the column, so the migration can go before or after the deployment; answers written before it keep only their text for good, so before is better.
+`20261225190000_chat_messages_answer_info.sql` was applied to production on 2026-12-25, with its ledger row. The column, the check, the rights and row level security were checked, and `client_write_rights.sql` returned no rows. It adds the nullable column `chat_messages.answer_info` (label, works, failed search, emergency) with a check that it is an object of at most 16,384 bytes. Existing rows stay null and look as before. The app works with and without the column; answers written before it keep only their text for good.
 
-All steps use the SQL editor of the production project, as `postgres`.
+These were the steps, for another database too. All use the SQL editor of the project, as `postgres`.
 
 1. **Look first** (read-only), and keep the result:
 

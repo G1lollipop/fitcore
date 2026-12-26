@@ -12,17 +12,21 @@ import {
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { TRAINING_LIMITS } from '@/lib/training/limits'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { settle } from '@/lib/utils/settle'
+import { isDemoLimit } from '@/lib/errors'
+import { DemoSignUp } from '@/components/demo/sign-up'
 import { updatePlanStructure } from '@/app/actions/plans'
 import { getTodayDate, weekdayIndex } from '@/lib/utils/date'
 import { previewWorkoutPlan } from '@/app/actions/generatePlan'
 import { planChanges } from '@/lib/plans/plan-changes'
 import {
   isSameVersion,
+  normalizePlanStructure,
   type NoPlan,
   type PlanNotes as Notes,
   type PlanPreviewPayload,
@@ -40,7 +44,7 @@ import {
   PlanSheetFooter,
   RestToggle,
 } from './plan-sheet-parts'
-import { useDragReorder, usePlanRows } from './use-plan-rows'
+import { useDragReorder, usePlanRows, useRowCheck } from './use-plan-rows'
 
 /** Minimal shape needed to open the detail sheet for a plan. */
 export interface DetailPlan {
@@ -86,6 +90,8 @@ interface Outcome {
   title: string
   detail?: string
   failed?: boolean
+  /** A guest has no AI actions left: signing up is the way on. */
+  demoOver?: boolean
   notes?: Notes
   /** Nothing was asked of the plan; said with the way to where it belongs. */
   noPlan?: { reason: Exclude<NoPlan, { kind: 'undo' }>; request: string }
@@ -153,6 +159,17 @@ export function PlanDetailSheet({
       isPreview && before ? planChanges(before.days, rowsToStructure(days, 'null').days) : null,
     [isPreview, before, days]
   )
+  // The same week the server compares with: the one that would be replaced.
+  const { problems, listRef, check, reset: resetCheck } = useRowCheck(
+    days,
+    isPreview ? before?.days : normalizePlanStructure(plan?.structure).days
+  )
+  /** False, with the day open and the reason in it, when a row cannot be saved. */
+  const rowsFit = () => {
+    const wrong = check()
+    if (wrong !== null) setOpenDay(wrong)
+    return wrong === null
+  }
   const changedDays = changes?.filter(Boolean).length ?? 0
   const newName = localPreview && before && localPreview.name !== before.name ? localPreview.name : null
 
@@ -188,6 +205,7 @@ export function PlanDetailSheet({
     setOriginal(rows)
     setInstruction('')
     setOpenDay(null)
+    resetCheck()
     drag.resetDrag()
   }
   if (!localPreview && steps.length) setSteps([])
@@ -237,7 +255,7 @@ export function PlanDetailSheet({
   }
 
   const handleSave = async () => {
-    if (!plan) return
+    if (!plan || !rowsFit()) return
     setSaving(true)
     try {
       const structure = rowsToStructure(days, 'null')
@@ -264,7 +282,7 @@ export function PlanDetailSheet({
     if (!plan || !text || tooLong || busy) return
     // An adjustment builds on the plan as saved, or on the preview as it is on
     // screen, with the weights the user has filled in there.
-    if (!localPreview && !mayDropChanges()) return
+    if (localPreview ? !rowsFit() : !mayDropChanges()) return
     const current = {
       name: localPreview?.name ?? plan.name,
       days: rowsToStructure(localPreview ? days : original, 'null').days,
@@ -310,7 +328,7 @@ export function PlanDetailSheet({
         setInstruction('')
         setOutcome({ title: t.plans.detail.previewGenerated, notes })
       } else {
-        setOutcome({ title: t.plans.detail.aiFailed, detail: tError(t, res.error), failed: true })
+        setOutcome({ title: t.plans.detail.aiFailed, detail: tError(t, res.error), failed: true, demoOver: isDemoLimit(res.error) })
       }
     } finally {
       setAdjusting(false)
@@ -318,7 +336,7 @@ export function PlanDetailSheet({
   }
 
   const handleConfirm = async () => {
-    if (!localPreview) return
+    if (!localPreview || !rowsFit()) return
     const structure = rowsToStructure(days, 'null')
     const updated: PlanPreviewPayload = {
       ...localPreview,
@@ -373,6 +391,9 @@ export function PlanDetailSheet({
                 <>
                   <p className={cn('font-bold', outcome.failed && 'text-destructive')}>{outcome.title}</p>
                   {outcome.detail && <p>{outcome.detail}</p>}
+                  {outcome.demoOver && (
+                    <DemoSignUp className="h-11 font-bold underline underline-offset-4" />
+                  )}
                   <PlanNotes notes={outcome.notes} className="pt-2" />
                 </>
               )
@@ -386,7 +407,7 @@ export function PlanDetailSheet({
             </div>
           )}
 
-          <ol className="-mx-2 mt-3 space-y-1">
+          <ol ref={listRef} className="-mx-2 mt-3 space-y-1">
             {days.map((day, dayIdx) => {
               const open = openDay === dayIdx
               const isToday = dayIdx === todayIdx
@@ -466,6 +487,7 @@ export function PlanDetailSheet({
                           <Input
                             value={day.name}
                             onChange={(e) => patchDay(dayIdx, { name: e.target.value })}
+                            maxLength={TRAINING_LIMITS.nameLength}
                             aria-label={t.plans.detail.dayName}
                             placeholder={t.plans.detail.dayNamePlaceholder}
                             className="flex-1"
@@ -479,6 +501,7 @@ export function PlanDetailSheet({
                           exercises={day.exercises}
                           showWeight
                           drag={drag}
+                          problems={problems}
                           onPatch={patchExercise}
                           onAdd={addExercise}
                           onRemove={removeExercise}

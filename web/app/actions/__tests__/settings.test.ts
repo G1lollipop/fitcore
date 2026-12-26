@@ -131,6 +131,13 @@ describe('the mark for targets typed by hand', () => {
     expect(saved.preferences).not.toHaveProperty('customTargets')
   })
 
+  it('is not set by a fraction that is rounded away', async () => {
+    const { calories, protein, carbs, fat } = suggested
+    const saved = await save({ goal: 'lose' }, { calories: calories + 0.4, protein, carbs, fat })
+    expect(saved).toMatchObject({ target_calories: calories })
+    expect(saved.preferences?.customTargets).toBeUndefined()
+  })
+
   it('is not put on numbers that were only saved again', async () => {
     const same = { calories: 2000, protein: 150, carbs: 200, fat: 70 }
     expect(await save(null, same)).not.toHaveProperty('preferences')

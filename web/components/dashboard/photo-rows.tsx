@@ -1,6 +1,7 @@
 'use client'
 
 import { Loader2, RotateCcw, XIcon } from 'lucide-react'
+import { DemoSignUp } from '@/components/demo/sign-up'
 import { useMealPhoto } from '@/components/log-form/meal-photo-context'
 import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
@@ -39,6 +40,9 @@ export function PhotoRows({ className }: { className?: string }) {
                 <b className="min-w-0 flex-1 text-[15px] leading-snug text-destructive">
                   {failed.title}
                 </b>
+                {failed.demoOver && (
+                  <DemoSignUp className="h-11 shrink-0 rounded-lg px-2 text-sm font-bold transition-colors hover:bg-secondary" />
+                )}
                 {failed.retry && (
                   <button
                     type="button"

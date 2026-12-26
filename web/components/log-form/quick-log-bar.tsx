@@ -4,13 +4,16 @@ import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CornerDownLeft, Mic, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSignUpFromDemo } from '@/components/demo/sign-up'
+import { ToastAction } from '@/components/ui/toast'
 import { useToast } from '@/hooks/use-toast'
+import { isDemoLimit } from '@/lib/errors'
 import { useQuickLog } from '@/hooks/use-quick-log'
 import { useT } from '@/lib/i18n/provider'
 import { tError, type Dictionary } from '@/lib/i18n'
 import { useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
-import { useSpeechInput } from '@/hooks/use-speech-input'
+import { micProblem, useSpeechInput } from '@/hooks/use-speech-input'
 import { getTodayDate } from '@/lib/utils/date'
 import { cn } from '@/lib/utils'
 import { takeRequestId } from '@/lib/utils/quick-log-request-id'
@@ -37,6 +40,7 @@ export function QuickLogBar() {
   const t = useT()
   const { applyQuickLogItems } = useDashboardActions()
   const history = useHistoryActions()
+  const { signUp } = useSignUpFromDemo()
   const inputRef = useRef<HTMLInputElement>(null)
   const speechBaseRef = useRef('')
 
@@ -96,10 +100,14 @@ export function QuickLogBar() {
           toast({
             variant: 'destructive',
             title: t.logForm.quick.logFailed,
-            description:
-              outcome.kind === 'refused'
-                ? tError(t, outcome.error)
-                : t.logForm.quick.tryLater,
+            description: tError(t, outcome.error),
+            ...(isDemoLimit(outcome.error) && {
+              action: (
+                <ToastAction altText={t.demo.signUp} onClick={signUp}>
+                  {t.demo.signUp}
+                </ToastAction>
+              ),
+            }),
           })
         )
         return
@@ -131,7 +139,7 @@ export function QuickLogBar() {
         toast({ title: t.logForm.quick.logged, description })
       )
     })()
-  }, [text, userId, toast, onLogged, onSaved, setOpen, t, applyQuickLogItems, history])
+  }, [text, userId, toast, onLogged, onSaved, setOpen, t, applyQuickLogItems, history, signUp])
 
   const speech = useSpeechInput({
     lang: t.common.locale,
@@ -143,11 +151,7 @@ export function QuickLogBar() {
       if (error === 'no-speech' || error === 'aborted') return
       toast({
         variant: 'destructive',
-        title: t.logForm.quick.micError,
-        description:
-          error === 'not-allowed' || error === 'service-not-allowed'
-            ? t.logForm.quick.micDenied
-            : undefined,
+        title: micProblem(t, error),
       })
     },
   })

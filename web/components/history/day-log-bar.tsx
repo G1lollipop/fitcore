@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Check, Loader2, Plus, RotateCcw, X } from 'lucide-react'
+import { DemoSignUp } from '@/components/demo/sign-up'
 import type { DayEntry } from '@/components/dashboard/entry-row'
 import { Input } from '@/components/ui/input'
 import type { DayLog } from '@/hooks/use-day-log'
@@ -156,16 +157,20 @@ export function DayLogBar({ dayLog, date, entries, onUndone, children }: DayLogB
                   )}
                   {failure.reason}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => dayLog.retry(failure)}
-                  disabled={problem !== null}
-                  aria-label={text.retryAria(retry, failure.sentence)}
-                  className={lineButton}
-                >
-                  <RotateCcw size={13} aria-hidden className="max-sm:hidden" />
-                  {retry}
-                </button>
+                {failure.demoOver ? (
+                  <DemoSignUp className={lineButton} />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => dayLog.retry(failure)}
+                    disabled={problem !== null}
+                    aria-label={text.retryAria(retry, failure.sentence)}
+                    className={lineButton}
+                  >
+                    <RotateCcw size={13} aria-hidden className="max-sm:hidden" />
+                    {retry}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => dayLog.dismiss(failure)}

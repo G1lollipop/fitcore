@@ -26,6 +26,7 @@ import { signOut } from '@/app/actions/auth'
 import { mayLeaveMeals } from '@/lib/utils/unsaved-meals'
 import { getDemoStatus } from '@/app/actions/demo'
 import { updateUserSettings } from '@/app/actions/settings'
+import { DemoSignUp } from '@/components/demo/sign-up'
 import { TargetNotes } from '@/components/goals/target-notes'
 import { useLogChanges } from '@/lib/queries/log-changes'
 import { goalsFromSettings } from '@/lib/metrics/goals'
@@ -515,6 +516,9 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                     This guest account and its data are deleted after three days, or when you sign
                     out.
                   </p>
+                )}
+                {demo?.isGuest && (
+                  <DemoSignUp className="flex h-13 w-full items-center rounded-2xl px-3 text-base font-bold transition-colors hover:bg-accent disabled:opacity-50" />
                 )}
                 <form
                   action={signOut}

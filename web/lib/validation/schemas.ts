@@ -19,6 +19,9 @@ import { GOALS, PROFILE_LIMITS, TYPED_CALORIES } from '@/lib/metrics/daily-targe
  */
 const macro = z.number().min(0).max(100_000);
 
+/** The same for a column that holds whole numbers: a decimal is rounded, not refused. */
+const wholeMacro = macro.transform(Math.round);
+
 export const dietLogInputSchema = z.object({
   // id / logged_at are server-managed in some paths; keep them lenient.
   id: z.string().max(200).optional(),
@@ -27,10 +30,10 @@ export const dietLogInputSchema = z.object({
     .trim()
     .min(1, ActionError.FOOD_NAME_REQUIRED)
     .max(200, ActionError.FOOD_NAME_TOO_LONG),
-  calories: macro,
-  protein: macro,
-  carbs: macro,
-  fat: macro,
+  calories: wholeMacro,
+  protein: wholeMacro,
+  carbs: wholeMacro,
+  fat: wholeMacro,
   logged_at: z.string().max(64).optional(),
   meal: storedMealSchema.nullish(),
 });

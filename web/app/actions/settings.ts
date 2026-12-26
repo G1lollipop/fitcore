@@ -16,7 +16,6 @@ import {
   calculateDailyTargets,
   goalFromPreferences,
   profileFromSettings,
-  sameTargets,
   type UnitChange,
 } from '@/lib/metrics/daily-targets';
 import {
@@ -135,13 +134,13 @@ export async function updateDietPlan(
   const columns = targetColumns(parsed.data);
 
   return writeSettings(userId, (row) => {
-    const unchanged = (Object.keys(columns) as (keyof typeof columns)[]).every(
-      (key) => columns[key] === row?.[key]
-    );
+    const isStored = (other: { [key in keyof typeof columns]?: number | null } | null) =>
+      (Object.keys(columns) as (keyof typeof columns)[]).every((key) => columns[key] === other?.[key]);
+    const unchanged = isStored(row);
     const profile = profileFromSettings(row);
     const suggested =
       profile && calculateDailyTargets(profile, goalFromPreferences(row?.preferences));
-    const customTargets = !suggested || !sameTargets(suggested, parsed.data);
+    const customTargets = !suggested || !isStored(targetColumns(suggested));
     return {
       values: { ...columns, ...(!unchanged && preferencesColumn(row, { customTargets })) },
     };
