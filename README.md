@@ -64,4 +64,4 @@ npm run dev
 
 Without any keys, `npm run test:db` checks the write path on a temporary PostgreSQL.
 
-[Development guide](./DEVELOPMENT.md) · [Evaluation guide](./docs/evaluation.md) · [All documentation](./docs/README.md)
+[Development guide](./DEVELOPMENT.md) · [Evaluation guide](./docs/evaluation.md) · [Project overview](./docs/project-overview.md) · [All documentation](./docs/README.md)
