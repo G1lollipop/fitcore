@@ -1,0 +1,666 @@
+[
+ {
+  "area": "training",
+  "topic": "volume",
+  "label": "Sets a week and muscle growth",
+  "title_query": "(\"training volume\" OR \"weekly sets\" OR \"number of sets\" OR \"set volume\" OR \"low-volume\" OR \"minimum effective\") AND (strength OR hypertrophy OR resistance)",
+  "reviews": 25,
+  "trials": 10
+ },
+ {
+  "area": "training",
+  "topic": "frequency",
+  "label": "How often to train",
+  "title_query": "(\"training frequency\" OR \"sessions per week\" OR \"split routine\" OR \"full-body\" OR \"weekend warrior\")",
+  "reviews": 20,
+  "trials": 8
+ },
+ {
+  "area": "training",
+  "topic": "load",
+  "label": "Light or heavy weights",
+  "title_query": "(\"low-load\" OR \"high-load\" OR \"loading zone\" OR \"repetition range\" OR \"training load\" OR \"training intensity\" OR \"low load\") AND (hypertrophy OR strength OR resistance)",
+  "reviews": 25,
+  "trials": 10
+ },
+ {
+  "area": "training",
+  "topic": "failure_effort",
+  "label": "Training to failure and effort",
+  "title_query": "(\"to failure\" OR \"momentary failure\" OR \"repetitions in reserve\" OR \"proximity to failure\" OR autoregulat* OR \"perceived exertion\") AND (resistance OR strength OR hypertrophy OR training)",
+  "reviews": 25,
+  "trials": 10
+ },
+ {
+  "area": "training",
+  "topic": "rest",
+  "label": "Rest between sets",
+  "title_query": "(\"rest interval\" OR \"rest intervals\" OR \"rest period\" OR \"inter-set\" OR \"between sets\") AND (training OR resistance OR exercise)",
+  "reviews": 15,
+  "trials": 8
+ },
+ {
+  "area": "training",
+  "topic": "methods",
+  "label": "Supersets, drop sets and other methods",
+  "title_query": "(\"drop set\" OR \"drop-set\" OR superset OR supersets OR \"cluster set\" OR \"cluster sets\" OR \"circuit training\" OR \"rest-pause\" OR \"advanced resistance training\" OR \"blood flow restriction\")",
+  "reviews": 40,
+  "trials": 10
+ },
+ {
+  "area": "training",
+  "topic": "rom_tempo",
+  "label": "Range of motion and tempo",
+  "title_query": "(\"range of motion\" OR \"partial range\" OR tempo OR \"time under tension\" OR eccentric OR \"muscle length\" OR \"lengthened\") AND (training OR hypertrophy OR exercise)",
+  "reviews": 30,
+  "trials": 10
+ },
+ {
+  "area": "training",
+  "topic": "periodization",
+  "label": "Planning, overload and deload",
+  "title_query": "(periodization OR periodisation OR periodized OR \"progressive overload\" OR deload* OR tapering OR \"exercise progression\") AND (training OR strength OR exercise OR performance)",
+  "reviews": 30,
+  "trials": 8
+ },
+ {
+  "area": "training",
+  "topic": "selection_order",
+  "label": "Choosing and ordering exercises",
+  "title_query": "(\"exercise order\" OR \"exercise selection\" OR \"free weights\" OR \"free-weight\" OR machine-based OR \"multi-joint\" OR \"single-joint\" OR unilateral OR \"elastic band\" OR \"elastic resistance\" OR kettlebell) AND (training OR exercise OR strength)",
+  "reviews": 30,
+  "trials": 12
+ },
+ {
+  "area": "training",
+  "topic": "hypertrophy",
+  "label": "How muscles grow",
+  "title_query": "(hypertrophy OR \"muscle growth\" OR \"muscle mass\" OR \"muscle thickness\") AND (\"resistance training\" OR \"strength training\" OR \"resistance exercise\")",
+  "reviews": 40,
+  "trials": 15
+ },
+ {
+  "area": "training",
+  "topic": "strength",
+  "label": "Getting stronger",
+  "title_query": "(\"maximal strength\" OR \"muscle strength\" OR \"muscular strength\") AND (\"resistance training\" OR \"strength training\") AND (adults OR review OR healthy)",
+  "reviews": 30,
+  "trials": 10
+ },
+ {
+  "area": "training",
+  "topic": "detraining",
+  "label": "Breaks and losing muscle",
+  "title_query": "(detraining OR \"training cessation\" OR \"muscle memory\" OR retraining OR disuse OR \"bed rest\" OR immobilization) AND (muscle OR strength OR fitness)",
+  "reviews": 25,
+  "trials": 6
+ },
+ {
+  "area": "training",
+  "topic": "time_efficient",
+  "label": "Short workouts and exercise snacks",
+  "title_query": "(\"exercise snack\" OR \"exercise snacks\" OR \"exercise snacking\" OR \"time-efficient\" OR \"minimal dose\" OR \"minimal-dose\" OR \"short bouts\" OR \"accumulated exercise\" OR \"sedentary breaks\" OR \"vigorous intermittent lifestyle\" OR \"breaking up sitting\" OR \"interrupting sitting\" OR \"interrupting prolonged sitting\")",
+  "reviews": 35,
+  "trials": 10
+ },
+ {
+  "area": "training",
+  "topic": "home_bodyweight",
+  "label": "Home and bodyweight training",
+  "title_query": "(\"home-based exercise\" OR \"home-based training\" OR \"home-based resistance\" OR bodyweight OR \"body weight training\" OR calisthenic* OR \"minimal equipment\" OR \"online exercise\" OR \"digital exercise\")",
+  "reviews": 35,
+  "trials": 10
+ },
+ {
+  "area": "training",
+  "topic": "beginners",
+  "label": "Starting out and safety",
+  "title_query": "(untrained OR novice OR beginner* OR \"exercise prescription\" OR \"exercise guidelines\" OR \"physical activity guidelines\" OR \"pre-participation\" OR \"exercise safety\") AND (training OR exercise OR activity)",
+  "reviews": 40,
+  "trials": 6
+ },
+ {
+  "area": "training",
+  "topic": "warmup_stretch",
+  "label": "Warm-up, stretching and mobility",
+  "title_query": "(\"warm-up\" OR \"warm up\" OR stretching OR flexibility OR mobility OR \"foam rolling\" OR \"foam roller\") AND (exercise OR training OR muscle OR performance OR \"range of motion\")",
+  "reviews": 45,
+  "trials": 10
+ },
+ {
+  "area": "technique",
+  "topic": "squat",
+  "label": "Squat and leg press",
+  "title_query": "(squat OR squats OR squatting OR \"leg press\" OR \"knee extension exercise\" OR lunge OR lunges OR \"split squat\")",
+  "reviews": 40,
+  "trials": 0
+ },
+ {
+  "area": "technique",
+  "topic": "deadlift_hinge",
+  "label": "Deadlift, hip thrust and hinge",
+  "title_query": "(deadlift OR deadlifts OR \"hip thrust\" OR \"hip hinge\" OR \"gluteus maximus\" OR \"gluteal\" OR \"hip extension exercise\" OR \"Nordic hamstring\" OR \"back extension exercise\")",
+  "reviews": 40,
+  "trials": 0
+ },
+ {
+  "area": "technique",
+  "topic": "press",
+  "label": "Bench press, push-ups and shoulder press",
+  "title_query": "(\"bench press\" OR \"push-up\" OR \"push-ups\" OR \"overhead press\" OR \"shoulder press\" OR \"lateral raise\" OR \"pectoralis major\" OR \"triceps brachii\") AND (exercise OR activation OR training OR muscle OR review OR press)",
+  "reviews": 40,
+  "trials": 0
+ },
+ {
+  "area": "technique",
+  "topic": "pull",
+  "label": "Rows, pulldowns, pull-ups and curls",
+  "title_query": "(\"pull-up\" OR \"pull-ups\" OR pulldown OR \"lat pull-down\" OR \"rowing exercise\" OR \"biceps curl\" OR \"elbow flexor\" OR \"latissimus dorsi\" OR \"grip strength training\" OR \"face pull\") AND (exercise OR activation OR training OR muscle)",
+  "reviews": 30,
+  "trials": 0
+ },
+ {
+  "area": "technique",
+  "topic": "core_calves",
+  "label": "Core, calves and glute med",
+  "title_query": "(\"core stability\" OR \"core training\" OR \"trunk muscle\" OR plank OR \"abdominal muscle\" OR \"calf raise\" OR \"calf muscle\" OR \"gluteus medius\") AND (exercise OR training OR activation)",
+  "reviews": 35,
+  "trials": 8
+ },
+ {
+  "area": "technique",
+  "topic": "technique_general",
+  "label": "Technique, cues and breathing",
+  "title_query": "(\"lifting technique\" OR \"exercise technique\" OR \"attentional focus\" OR \"external focus\" OR \"mind-muscle\" OR \"verbal instruction\" OR \"Valsalva\" OR \"weightlifting belt\" OR \"resistance training technique\" OR \"movement quality\" OR electromyograph*) AND (exercise OR training OR lifting OR strength)",
+  "reviews": 35,
+  "trials": 5
+ },
+ {
+  "area": "cardio",
+  "topic": "hiit",
+  "label": "Interval training",
+  "title_query": "(\"interval training\" OR HIIT OR \"sprint interval\")",
+  "reviews": 60,
+  "trials": 15
+ },
+ {
+  "area": "cardio",
+  "topic": "running",
+  "label": "Running for beginners and technique",
+  "title_query": "(running OR runners OR marathon OR jogging) AND (recreational OR novice OR injury OR injuries OR technique OR economy OR shoes OR footwear OR \"strength training\" OR health)",
+  "reviews": 60,
+  "trials": 10
+ },
+ {
+  "area": "cardio",
+  "topic": "walking_steps",
+  "label": "Walking and daily steps",
+  "title_query": "(\"step count\" OR \"daily steps\" OR \"steps per day\" OR walking) AND (health OR mortality OR \"weight\" OR older OR exercise OR \"blood pressure\" OR intervention)",
+  "reviews": 60,
+  "trials": 15
+ },
+ {
+  "area": "cardio",
+  "topic": "endurance",
+  "label": "Endurance, zone 2 and VO2max",
+  "title_query": "(\"endurance training\" OR \"aerobic training\" OR \"aerobic exercise\" OR VO2max OR \"cardiorespiratory fitness\" OR \"zone 2\" OR \"polarized training\") AND (adults OR health OR training OR review OR mortality)",
+  "reviews": 60,
+  "trials": 10
+ },
+ {
+  "area": "cardio",
+  "topic": "concurrent",
+  "label": "Cardio and weights together",
+  "title_query": "(\"concurrent training\" OR \"combined training\" OR \"concurrent strength\" OR \"interference effect\" OR \"aerobic and resistance\")",
+  "reviews": 40,
+  "trials": 12
+ },
+ {
+  "area": "cardio",
+  "topic": "cycling_swim_other",
+  "label": "Cycling, swimming, yoga, Pilates and dance",
+  "title_query": "(cycling OR swimming OR yoga OR pilates OR dance OR \"tai chi\" OR \"aquatic exercise\" OR rowing) AND (health OR older OR adults OR pain OR \"body composition\" OR fitness) AND (review OR meta-analysis)",
+  "reviews": 60,
+  "trials": 0
+ },
+ {
+  "area": "cardio",
+  "topic": "wearables",
+  "label": "Watches and trackers",
+  "title_query": "(wearable* OR smartwatch* OR \"activity tracker\" OR \"activity trackers\" OR \"fitness tracker\" OR \"heart rate monitor\") AND (\"physical activity\" OR accuracy OR validity OR exercise OR \"energy expenditure\" OR sleep)",
+  "reviews": 45,
+  "trials": 6
+ },
+ {
+  "area": "nutrition",
+  "topic": "protein",
+  "label": "How much protein",
+  "title_query": "(\"protein intake\" OR \"dietary protein\" OR \"protein supplementation\" OR \"protein requirements\" OR \"high-protein\" OR \"protein ingestion\")",
+  "reviews": 70,
+  "trials": 20
+ },
+ {
+  "area": "nutrition",
+  "topic": "protein_quality",
+  "label": "Protein sources, plant and animal",
+  "title_query": "(\"plant protein\" OR \"plant-based protein\" OR \"plant proteins\" OR \"protein quality\" OR \"animal protein\" OR \"whey protein\" OR \"soy protein\" OR \"essential amino acid\" OR leucine) AND (muscle OR health OR exercise OR human OR diet OR quality)",
+  "reviews": 45,
+  "trials": 12
+ },
+ {
+  "area": "nutrition",
+  "topic": "plant_based",
+  "label": "Vegetarian and vegan diets",
+  "title_query": "(vegan OR vegetarian OR vegans OR vegetarians OR \"plant-based diet\" OR \"plant-based diets\")",
+  "reviews": 60,
+  "trials": 8
+ },
+ {
+  "area": "nutrition",
+  "topic": "carbs",
+  "label": "Carbohydrate, glycogen and glycaemic index",
+  "title_query": "(carbohydrate OR carbohydrates OR glycogen OR \"glycemic index\" OR \"glycaemic index\" OR \"whole grain\" OR \"whole grains\") AND (exercise OR performance OR health OR diet OR intake OR weight)",
+  "reviews": 50,
+  "trials": 10
+ },
+ {
+  "area": "nutrition",
+  "topic": "fat_omega3",
+  "label": "Fats and omega-3",
+  "title_query": "(\"omega-3\" OR \"fish oil\" OR \"saturated fat\" OR \"dietary fat\" OR \"olive oil\" OR \"polyunsaturated fatty acids\") AND (health OR muscle OR exercise OR cardiovascular OR diet OR humans)",
+  "reviews": 45,
+  "trials": 10
+ },
+ {
+  "area": "nutrition",
+  "topic": "fiber_gut",
+  "label": "Fibre and the gut",
+  "title_query": "(\"dietary fiber\" OR \"dietary fibre\" OR \"fiber intake\" OR \"fibre intake\" OR constipation OR \"fermented foods\" OR prebiotic* OR probiotic*) AND (health OR weight OR adults OR exercise OR diet)",
+  "reviews": 45,
+  "trials": 8
+ },
+ {
+  "area": "nutrition",
+  "topic": "diet_patterns",
+  "label": "Mediterranean and other healthy diets",
+  "title_query": "(\"Mediterranean diet\" OR \"DASH diet\" OR \"dietary pattern\" OR \"dietary patterns\" OR \"healthy diet\" OR \"diet quality\" OR \"dietary guidelines\" OR \"food-based dietary\")",
+  "reviews": 70,
+  "trials": 10
+ },
+ {
+  "area": "nutrition",
+  "topic": "meals_everyday",
+  "label": "Breakfast, snacks, cooking and meal prep",
+  "title_query": "(breakfast OR snacking OR snacks OR \"meal preparation\" OR \"home cooking\" OR \"meal planning\" OR \"eating out\" OR \"portion size\" OR \"portion control\" OR \"eating speed\" OR \"eating rate\" OR \"meal frequency\" OR \"late eating\")",
+  "reviews": 60,
+  "trials": 12
+ },
+ {
+  "area": "nutrition",
+  "topic": "fruit_veg_foods",
+  "label": "Everyday foods",
+  "title_query": "(\"fruit and vegetable\" OR vegetables OR nuts OR eggs OR \"egg consumption\" OR dairy OR milk OR legumes OR potatoes OR \"red meat\" OR fish) AND (intake OR consumption) AND (health OR risk OR weight OR cardiovascular)",
+  "reviews": 60,
+  "trials": 0
+ },
+ {
+  "area": "nutrition",
+  "topic": "sugar_upf",
+  "label": "Sugar, sweeteners and ultra-processed food",
+  "title_query": "(\"ultra-processed\" OR \"added sugar\" OR \"added sugars\" OR \"sugar-sweetened\" OR sweeteners OR \"sweetened beverages\" OR \"free sugars\")",
+  "reviews": 60,
+  "trials": 8
+ },
+ {
+  "area": "nutrition",
+  "topic": "salt_bp",
+  "label": "Salt and blood pressure",
+  "title_query": "(sodium OR salt OR potassium OR \"blood pressure\" OR hypertension) AND (diet OR dietary OR intake OR exercise OR lifestyle) AND (review OR meta-analysis OR guideline*)",
+  "reviews": 45,
+  "trials": 0
+ },
+ {
+  "area": "nutrition",
+  "topic": "hydration",
+  "label": "Water, sweat and electrolytes",
+  "title_query": "(hydration OR dehydration OR \"water intake\" OR \"fluid intake\" OR electrolyte* OR \"sports drink\" OR hyponatremia) AND (exercise OR health OR performance OR adults OR sport)",
+  "reviews": 45,
+  "trials": 10
+ },
+ {
+  "area": "nutrition",
+  "topic": "alcohol",
+  "label": "Alcohol",
+  "title_query": "(alcohol OR drinking) AND (exercise OR muscle OR \"body weight\" OR sleep OR \"weight gain\" OR athletes OR performance OR obesity) NOT TITLE:adolescent*",
+  "reviews": 25,
+  "trials": 5
+ },
+ {
+  "area": "nutrition",
+  "topic": "micronutrients",
+  "label": "Vitamin D, iron, magnesium and others",
+  "title_query": "(\"vitamin D\" OR iron OR magnesium OR calcium OR \"vitamin B12\" OR zinc OR iodine OR multivitamin* OR \"vitamin C\") AND (deficiency OR supplementation OR intake OR status) AND (muscle OR exercise OR athletes OR women OR adults OR older OR bone OR vegan OR sleep)",
+  "reviews": 70,
+  "trials": 15
+ },
+ {
+  "area": "nutrition",
+  "topic": "tracking",
+  "label": "Counting calories and food logging",
+  "title_query": "(\"calorie counting\" OR \"self-monitoring\" OR \"food logging\" OR \"food diary\" OR \"dietary self-monitoring\" OR \"diet tracking\" OR \"calorie tracking\" OR \"nutrition app\" OR \"nutrition apps\" OR \"calorie labelling\" OR \"calorie labeling\" OR \"food record\" OR \"dietary assessment\")",
+  "reviews": 45,
+  "trials": 10
+ },
+ {
+  "area": "nutrition",
+  "topic": "sports_nutrition",
+  "label": "Eating around training",
+  "title_query": "(\"sports nutrition\" OR \"nutrient timing\" OR \"pre-exercise\" OR \"post-exercise nutrition\" OR \"nutrition for athletes\" OR \"nutritional strategies\" OR \"pre-sleep\" OR \"energy availability\" OR \"nutritional recommendations\")",
+  "reviews": 50,
+  "trials": 10
+ },
+ {
+  "area": "weight",
+  "topic": "deficit",
+  "label": "Losing weight",
+  "title_query": "(\"weight loss\" OR \"energy restriction\" OR \"calorie restriction\" OR \"caloric restriction\" OR \"energy deficit\") AND (diet OR exercise OR \"lean mass\" OR muscle OR adults OR behavioral OR intervention OR maintenance)",
+  "reviews": 80,
+  "trials": 15
+ },
+ {
+  "area": "weight",
+  "topic": "maintenance",
+  "label": "Keeping the weight off",
+  "title_query": "(\"weight maintenance\" OR \"weight regain\" OR \"weight loss maintenance\" OR \"adaptive thermogenesis\" OR \"metabolic adaptation\" OR \"energy balance\" OR \"energy compensation\" OR \"resting metabolic rate\" OR \"basal metabolic rate\" OR \"energy expenditure\") AND (weight OR exercise OR humans OR adults OR obesity OR review)",
+  "reviews": 50,
+  "trials": 8
+ },
+ {
+  "area": "weight",
+  "topic": "fasting",
+  "label": "Intermittent fasting",
+  "title_query": "(\"intermittent fasting\" OR \"time-restricted eating\" OR \"time-restricted feeding\" OR \"alternate-day fasting\" OR \"alternate day fasting\" OR \"fasted exercise\" OR \"Ramadan\")",
+  "reviews": 60,
+  "trials": 15
+ },
+ {
+  "area": "weight",
+  "topic": "lowcarb",
+  "label": "Low-carb and keto",
+  "title_query": "(ketogenic OR \"low-carbohydrate\" OR \"low carbohydrate\" OR \"low-carb\" OR \"low-fat diet\" OR \"carnivore\")",
+  "reviews": 45,
+  "trials": 12
+ },
+ {
+  "area": "weight",
+  "topic": "recomp_gain",
+  "label": "Body recomposition, gaining and belly fat",
+  "title_query": "(\"body recomposition\" OR \"energy surplus\" OR \"body composition\" OR \"abdominal fat\" OR \"visceral fat\" OR \"belly fat\" OR \"spot reduction\" OR \"lean mass\" OR \"fat-free mass\") AND (exercise OR training OR diet)",
+  "reviews": 60,
+  "trials": 15
+ },
+ {
+  "area": "weight",
+  "topic": "medication",
+  "label": "Weight-loss medicines",
+  "title_query": "(semaglutide OR tirzepatide OR \"GLP-1\" OR \"anti-obesity medication\" OR \"obesity medications\" OR \"incretin\") AND (nutrition OR muscle OR \"lean mass\" OR exercise OR lifestyle OR \"body composition\" OR discontinuation OR diet)",
+  "reviews": 40,
+  "trials": 4
+ },
+ {
+  "area": "weight",
+  "topic": "appetite",
+  "label": "Hunger, cravings and emotional eating",
+  "title_query": "(appetite OR satiety OR hunger OR \"food craving\" OR \"food cravings\" OR \"emotional eating\" OR \"mindful eating\" OR \"intuitive eating\" OR \"binge eating\" OR \"food noise\") AND (exercise OR weight OR diet OR adults OR food OR review)",
+  "reviews": 55,
+  "trials": 10
+ },
+ {
+  "area": "supplements",
+  "topic": "creatine",
+  "label": "Creatine",
+  "title_query": "(creatine) AND (supplementation OR monohydrate OR supplement)",
+  "reviews": 60,
+  "trials": 15
+ },
+ {
+  "area": "supplements",
+  "topic": "caffeine",
+  "label": "Caffeine, coffee and pre-workout",
+  "title_query": "(caffeine OR coffee OR \"pre-workout\" OR \"energy drink\" OR \"energy drinks\") AND (exercise OR performance OR sleep OR health OR supplementation OR consumption)",
+  "reviews": 60,
+  "trials": 10
+ },
+ {
+  "area": "supplements",
+  "topic": "other",
+  "label": "Other supplements",
+  "title_query": "(ashwagandha OR nitrate OR beetroot OR citrulline OR \"beta-alanine\" OR bicarbonate OR HMB OR collagen OR \"branched-chain amino acids\" OR BCAA OR glutamine OR taurine OR ketone OR \"tart cherry\" OR curcumin OR melatonin OR betaine) AND (exercise OR performance OR muscle OR recovery OR sleep OR supplementation)",
+  "reviews": 80,
+  "trials": 10
+ },
+ {
+  "area": "supplements",
+  "topic": "safety",
+  "label": "Supplement safety and doping",
+  "title_query": "(\"dietary supplements\" OR \"sports supplements\" OR \"anabolic steroids\" OR \"anabolic-androgenic\" OR \"supplement contamination\" OR \"SARMs\" OR \"testosterone booster\" OR \"testosterone boosters\") AND (safety OR risk OR adverse OR athletes OR use OR users OR review OR exercise)",
+  "reviews": 40,
+  "trials": 0
+ },
+ {
+  "area": "recovery",
+  "topic": "sleep",
+  "label": "Sleep and recovery",
+  "title_query": "(sleep OR insomnia OR napping OR nap OR \"sleep hygiene\" OR \"sleep duration\") AND (exercise OR athletes OR performance OR muscle OR \"physical activity\" OR weight OR recovery OR adults OR hygiene)",
+  "reviews": 90,
+  "trials": 15
+ },
+ {
+  "area": "recovery",
+  "topic": "soreness_tools",
+  "label": "Soreness, cold, heat and massage",
+  "title_query": "(\"muscle soreness\" OR \"cold water immersion\" OR \"cold-water immersion\" OR \"ice bath\" OR cryotherapy OR sauna OR \"heat therapy\" OR massage OR \"massage gun\" OR \"percussive\" OR \"compression garments\" OR \"active recovery\" OR \"exercise recovery\" OR \"post-exercise recovery\")",
+  "reviews": 60,
+  "trials": 12
+ },
+ {
+  "area": "recovery",
+  "topic": "overtraining",
+  "label": "Fatigue and doing too much",
+  "title_query": "(overtraining OR overreaching OR \"training monotony\" OR \"under-recovery\" OR \"exercise addiction\" OR \"compulsive exercise\" OR \"relative energy deficiency\" OR \"low energy availability\" OR \"heart rate variability\") AND (athletes OR training OR exercise OR sport)",
+  "reviews": 45,
+  "trials": 0
+ },
+ {
+  "area": "recovery",
+  "topic": "illness_heat",
+  "label": "Training when ill, in heat or polluted air",
+  "title_query": "((exercise OR training OR \"physical activity\") AND (\"respiratory infection\" OR \"common cold\" OR influenza OR \"return to exercise\" OR \"immune function\" OR \"heat stress\" OR \"heat illness\" OR \"exertional heat\" OR \"air pollution\" OR \"long COVID\" OR \"post-COVID\"))",
+  "reviews": 45,
+  "trials": 6
+ },
+ {
+  "area": "pain",
+  "topic": "low_back",
+  "label": "Low back pain",
+  "title_query": "(\"low back pain\" OR \"back pain\") AND (exercise OR guideline* OR \"self-management\" OR training OR walking OR prevention OR deadlift OR review)",
+  "reviews": 70,
+  "trials": 12
+ },
+ {
+  "area": "pain",
+  "topic": "knee",
+  "label": "Knee pain and arthritis",
+  "title_query": "((\"knee pain\" OR patellofemoral OR \"knee osteoarthritis\" OR \"hip osteoarthritis\" OR \"meniscal\" OR osteoarthritis) AND (exercise OR training OR rehabilitation OR guideline* OR \"physical activity\" OR management))",
+  "reviews": 70,
+  "trials": 12
+ },
+ {
+  "area": "pain",
+  "topic": "shoulder_neck",
+  "label": "Shoulder and neck pain",
+  "title_query": "((\"shoulder pain\" OR \"rotator cuff\" OR \"subacromial\" OR \"neck pain\" OR \"frozen shoulder\" OR posture) AND (exercise OR training OR rehabilitation OR guideline* OR management OR strengthening))",
+  "reviews": 60,
+  "trials": 12
+ },
+ {
+  "area": "pain",
+  "topic": "tendon_foot_elbow",
+  "label": "Tendons, elbow, shin and foot",
+  "title_query": "((tendinopathy OR \"tennis elbow\" OR \"lateral epicondyl*\" OR \"plantar fasciitis\" OR \"plantar heel pain\" OR \"shin splints\" OR \"medial tibial stress\" OR \"Achilles\" OR \"ankle sprain\" OR \"carpal tunnel\" OR \"wrist pain\" OR \"stress fracture\") AND (exercise OR loading OR management OR treatment OR rehabilitation OR guideline* OR risk OR prevention))",
+  "reviews": 70,
+  "trials": 8
+ },
+ {
+  "area": "pain",
+  "topic": "injury",
+  "label": "Gym injuries and preventing them",
+  "title_query": "((injury OR injuries) AND (\"resistance training\" OR weightlifting OR powerlifting OR \"weight training\" OR CrossFit OR gym OR fitness OR prevention OR \"muscle strain\" OR hamstring OR \"strength training\" OR \"recreational\"))",
+  "reviews": 60,
+  "trials": 6
+ },
+ {
+  "area": "people",
+  "topic": "older",
+  "label": "Older adults",
+  "title_query": "(\"older adults\" OR \"older people\" OR elderly OR ageing OR aging OR \"later life\") AND (\"resistance training\" OR \"strength training\" OR exercise OR \"physical activity\" OR \"power training\" OR balance OR falls)",
+  "reviews": 90,
+  "trials": 20
+ },
+ {
+  "area": "people",
+  "topic": "sarcopenia",
+  "label": "Muscle loss with age",
+  "title_query": "(sarcopenia OR frailty OR \"sarcopenic obesity\") AND (exercise OR nutrition OR protein OR training OR prevention OR guideline*)",
+  "reviews": 60,
+  "trials": 10
+ },
+ {
+  "area": "people",
+  "topic": "bone",
+  "label": "Bones and osteoporosis",
+  "title_query": "(osteoporosis OR \"bone mineral density\" OR \"bone density\" OR \"bone health\" OR osteopenia) AND (exercise OR nutrition OR training OR calcium OR \"physical activity\")",
+  "reviews": 45,
+  "trials": 8
+ },
+ {
+  "area": "people",
+  "topic": "women_cycle",
+  "label": "Women and the menstrual cycle",
+  "title_query": "(\"menstrual cycle\" OR \"oral contraceptive\" OR \"oral contraceptives\" OR \"sex differences\" OR \"female athletes\" OR \"female athlete\" OR premenstrual OR dysmenorrhea OR endometriosis) AND (exercise OR training OR performance OR strength OR nutrition OR hypertrophy)",
+  "reviews": 60,
+  "trials": 8
+ },
+ {
+  "area": "people",
+  "topic": "menopause",
+  "label": "Menopause",
+  "title_query": "(menopause OR menopausal OR postmenopausal OR perimenopausal OR midlife) AND (exercise OR training OR nutrition OR diet OR weight OR \"physical activity\" OR strength)",
+  "reviews": 55,
+  "trials": 12
+ },
+ {
+  "area": "people",
+  "topic": "pregnancy",
+  "label": "Pregnancy, after birth and pelvic floor",
+  "title_query": "((pregnancy OR pregnant OR prenatal OR postpartum OR postnatal OR \"pelvic floor\" OR \"diastasis recti\" OR breastfeeding OR lactation) AND (exercise OR \"physical activity\" OR training OR \"weight retention\" OR nutrition))",
+  "reviews": 60,
+  "trials": 8
+ },
+ {
+  "area": "people",
+  "topic": "pcos",
+  "label": "PCOS",
+  "title_query": "(\"polycystic ovary syndrome\" OR PCOS) AND (exercise OR diet OR lifestyle OR nutrition OR guideline*)",
+  "reviews": 30,
+  "trials": 5
+ },
+ {
+  "area": "people",
+  "topic": "youth",
+  "label": "Teenagers and children",
+  "title_query": "((adolescents OR adolescent OR children OR youth OR \"young people\") AND (\"resistance training\" OR \"strength training\" OR \"muscular fitness\" OR \"physical activity guidelines\" OR \"exercise training\" OR \"sports nutrition\" OR \"eating disorders\"))",
+  "reviews": 45,
+  "trials": 5
+ },
+ {
+  "area": "people",
+  "topic": "men",
+  "label": "Men's health and testosterone",
+  "title_query": "(testosterone OR \"erectile\" OR \"male fertility\" OR \"prostate cancer\" OR \"men's health\") AND (exercise OR training OR lifestyle OR nutrition OR diet OR \"physical activity\")",
+  "reviews": 30,
+  "trials": 4
+ },
+ {
+  "area": "people",
+  "topic": "disability",
+  "label": "Disability and wheelchair users",
+  "title_query": "((wheelchair OR \"spinal cord injury\" OR \"physical disabilities\" OR \"people with disabilities\" OR \"adults with disabilities\" OR amputation OR \"multiple sclerosis\" OR \"Parkinson\") AND (exercise OR \"physical activity\" OR nutrition OR \"strength training\"))",
+  "reviews": 40,
+  "trials": 0
+ },
+ {
+  "area": "health",
+  "topic": "general",
+  "label": "What exercise does for health",
+  "title_query": "((\"physical activity\" OR exercise OR \"resistance training\" OR \"muscle-strengthening\") AND (mortality OR longevity OR \"health benefits\" OR \"chronic disease\" OR \"all-cause\" OR cardiovascular))",
+  "reviews": 80,
+  "trials": 0
+ },
+ {
+  "area": "health",
+  "topic": "diabetes",
+  "label": "Blood sugar and type 2 diabetes",
+  "title_query": "((\"type 2 diabetes\" OR prediabetes OR \"blood glucose\" OR \"glycemic control\" OR \"insulin sensitivity\" OR \"insulin resistance\" OR \"type 1 diabetes\") AND (exercise OR \"physical activity\" OR diet OR walking OR \"resistance training\" OR nutrition))",
+  "reviews": 80,
+  "trials": 10
+ },
+ {
+  "area": "health",
+  "topic": "heart",
+  "label": "Heart, blood pressure and cholesterol",
+  "title_query": "((cholesterol OR lipids OR \"blood pressure\" OR hypertension OR \"coronary heart disease\" OR \"heart failure\" OR \"vascular function\" OR stroke) AND (exercise OR \"resistance training\" OR \"physical activity\" OR walking OR isometric))",
+  "reviews": 70,
+  "trials": 8
+ },
+ {
+  "area": "health",
+  "topic": "mental",
+  "label": "Mood, stress and the brain",
+  "title_query": "((depression OR anxiety OR stress OR \"mental health\" OR \"well-being\" OR cognition OR cognitive OR ADHD) AND (exercise OR \"physical activity\" OR \"resistance training\" OR yoga OR walking) )",
+  "reviews": 90,
+  "trials": 8
+ },
+ {
+  "area": "health",
+  "topic": "conditions",
+  "label": "Exercise with asthma, cancer and other conditions",
+  "title_query": "((asthma OR cancer OR fibromyalgia OR \"chronic pain\" OR \"chronic kidney disease\" OR COPD OR \"fatty liver\" OR \"irritable bowel\" OR migraine OR arthritis OR hypothyroidism OR epilepsy) AND (exercise OR \"physical activity\" OR \"resistance training\"))",
+  "reviews": 80,
+  "trials": 0
+ },
+ {
+  "area": "motivation",
+  "topic": "habits",
+  "label": "Habits, motivation and sticking with it",
+  "title_query": "((adherence OR motivation OR habit OR habits OR \"behavior change\" OR \"behaviour change\" OR barriers OR enjoyment OR \"goal setting\" OR \"social support\" OR gamification) AND (exercise OR \"physical activity\" OR gym OR fitness OR diet OR \"weight loss\"))",
+  "reviews": 90,
+  "trials": 10
+ },
+ {
+  "area": "motivation",
+  "topic": "body_image",
+  "label": "Body image and eating disorders",
+  "title_query": "((\"body image\" OR \"muscle dysmorphia\" OR \"eating disorder\" OR \"eating disorders\" OR orthorexia OR \"disordered eating\") AND (exercise OR athletes OR fitness OR gym OR \"physical activity\" OR \"social media\" OR \"weight loss\" OR prevention))",
+  "reviews": 45,
+  "trials": 0
+ },
+ {
+  "area": "motivation",
+  "topic": "music_env",
+  "label": "Music, gym partners and time of day",
+  "title_query": "((music OR \"group exercise\" OR \"personal trainer\" OR \"training partner\" OR \"time of day\" OR \"morning exercise\" OR \"evening exercise\" OR \"virtual reality\" OR \"exercise supervision\" OR supervised) AND (exercise OR training OR workout OR performance OR \"physical activity\"))",
+  "reviews": 40,
+  "trials": 6
+ }
+]
