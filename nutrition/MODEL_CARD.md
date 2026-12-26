@@ -1,9 +1,10 @@
 # Model card: FitCore nutrition model
 
 **Runtime status (December 2026):** Quick Log runs on Gemini and calls none of these models. Its last resort is an untuned Gemma 4 26B on Google's API.
-The fine-tuned v1 weights are in the Hugging Face repository `G1lollipop/qwen2.5-3b-nutrition-final`.
-The owner can open it, but it is not publicly visible: an anonymous request returned HTTP 401 on
-December 22, 2026. Modal is not needed for Quick Log.
+The fine-tuned v1 weights are public on Hugging Face, in
+[`G1lollipop/qwen2.5-3b-nutrition-final`](https://huggingface.co/G1lollipop/qwen2.5-3b-nutrition-final),
+under the Qwen Research License (research and evaluation only, no commercial use). That page said
+Apache 2.0 until December 26, 2026, by mistake. Modal is not needed for Quick Log.
 
 ## v2 candidate P6: untuned Gemma 4 E4B pipeline (R6.5: criteria met, **no longer used by Quick Log**)
 
@@ -80,7 +81,7 @@ notebook is lost, so everything below comes from deployed artifacts, not from tr
 | --- | --- |
 | Modal app | `fitcore-nutrition-api` (`ap-PGp02RKPDnkKlT57qcOmL8`), deployed 2026-07-11, scaled to zero |
 | Modal volume | `nutrition-model-volume`, created 2026-07-11 |
-| Weights | A Hugging Face cache of `G1lollipop/qwen2.5-3b-nutrition-final`, snapshot `9629a880aa8021ca8d373ac3b65e4267efba1acc`. The Hub repo exists but is not publicly visible (see the runtime status above). |
+| Weights | A Hugging Face cache of `G1lollipop/qwen2.5-3b-nutrition-final`, snapshot `9629a880aa8021ca8d373ac3b65e4267efba1acc`. The Hub repo is public (see the runtime status above). |
 | Modal secret | `huggingface-secret`, presumably used to pull the weights |
 
 ### What the artifacts show

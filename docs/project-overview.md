@@ -31,13 +31,13 @@ FitCore is a phone-first fitness app for people who want to track food and train
 
 ### 1. One sentence becomes separate food and workout entries
 
-Typing every food and every exercise into a form is slow. Quick Log takes one sentence, such as "chicken burrito, apple, 20 min run". One Gemini request splits it into foods and workouts and estimates calories, protein, carbs and fat for each food. Code then checks every number against fixed ranges before anything is saved. If one food has no usable estimate, or a workout has impossible numbers, the whole entry is refused, so a half-correct entry is never stored. One request for both jobs was chosen because it removes a second model call and its waiting time.
+Typing every food and every exercise into a form is slow. Quick Log takes one sentence, such as "chicken burrito, apple, 20 min run". It can also be spoken where the browser offers speech recognition: the words appear in the same field and are sent only when the user sends them. One Gemini request splits it into foods and workouts and estimates calories, protein, carbs and fat for each food. Code then checks every number against fixed ranges before anything is saved. If one food has no usable estimate, or a workout has impossible numbers, the whole entry is refused, so a half-correct entry is never stored. One request for both jobs was chosen because it removes a second model call and its waiting time.
 
-The numbers are estimates and are marked in yellow until the user checks them. In a test of 156 held-out phrases on December 10–11, 2026, Gemini 3.5 Flash-Lite put 78.8% of calorie estimates in the reference range. That test used a different prompt from the one in the app, so it is not the accuracy of Quick Log itself.
+The numbers are estimates and are marked in yellow until the user checks them. In a test of 156 held-out phrases on December 10–11, 2026, Gemini 3.5 Flash-Lite put 78.8% of calorie estimates in the reference range. That test used a different prompt from the one in the app, so it is not the accuracy of Quick Log itself. How well spoken entries are recognized has not been measured.
 
-**Status:** in the live app, on Gemini alone since December 21, 2026.
+**Status:** in the live app, on Gemini, with Gemma 4 26B as a last resort since December 24, 2026.
 
-**Evidence:** [parser](../web/lib/ai/quick-log-parser.ts) · [server action](../web/app/actions/quickLog.ts) · [test of the estimates](../nutrition/eval/results/r6-5-test.md) · [PR 266](https://github.com/G1lollipop/fitcore/pull/266), [PR 305](https://github.com/G1lollipop/fitcore/pull/305)
+**Evidence:** [parser](../web/lib/ai/quick-log-parser.ts) · [server action](../web/app/actions/quickLog.ts) · [voice input](../web/hooks/use-speech-input.ts) · [test of the estimates](../nutrition/eval/results/r6-5-test.md) · [PR 266](https://github.com/G1lollipop/fitcore/pull/266), [PR 305](https://github.com/G1lollipop/fitcore/pull/305), [PR 371](https://github.com/G1lollipop/fitcore/pull/371)
 
 ### 2. Lines that are not logs save nothing
 
@@ -61,23 +61,23 @@ Tests run the real server action against a real PostgreSQL 17, with the AI repla
 
 ### 4. A chain of models for quotas and outages
 
-The app runs on Google's free tier, where a model can be out of quota, overloaded or slow at any time. All text and photo calls therefore share one order of five Gemini models, starting with `gemini-3.5-flash-lite`. A call moves on only for those three reasons. An invalid request or a sign-in error stops it, because another model would not help. A streamed answer never changes model once text is visible. The first two models have 500 free requests a day each, the other three 20 each, as noted in the code. Quick Log gives one model 8 seconds and the whole attempt 25.
+The app moved from Qwen models to Google's Gemini in June 2026. It runs on the free tier, where a model can be out of quota, overloaded or slow at any time. All text and photo calls therefore share one order of five Gemini models, starting with `gemini-3.5-flash-lite`. A call moves on only for those three reasons. An invalid request or a sign-in error stops it, because another model would not help. A streamed answer never changes model once text is visible. The first two models have 500 free requests a day each, the other three 20 each, as noted in the code. Quick Log gives one model 8 seconds and the whole attempt 25.
 
-Typed logs and new meal photos have one more step, `gemma-4-26b-a4b-it`. It was often overloaded: in a small test with one answer for each case it answered 12 of 25 texts and 10 of 15 photos in time. A photo it read must therefore be checked by the user before it is saved. The chain makes a failure less likely. How often it is needed in the live app has not been measured.
+Typed logs and new meal photos have one more step, `gemma-4-26b-a4b-it`. It was often overloaded: in a small test with one answer for each case it answered 12 of 25 texts and 10 of 15 photos in time. That test has no report of its own, only this result in the developer guide and the PR. A photo it read must therefore be checked by the user before it is saved. The chain makes a failure less likely. How often it is needed in the live app has not been measured.
 
 **Status:** in the live app.
 
-**Evidence:** [order and rules](../web/lib/ai/model.ts) · [text calls](../web/lib/ai/chat-completion.ts) · [photo calls](../web/lib/ai/gemini-client.ts) · [time limits](../DEVELOPMENT.md#model-fallback) · [test of the last step](../AGENTS.md) · [PR 371](https://github.com/G1lollipop/fitcore/pull/371), [PR 373](https://github.com/G1lollipop/fitcore/pull/373)
+**Evidence:** [order and rules](../web/lib/ai/model.ts) · [text calls](../web/lib/ai/chat-completion.ts) · [photo calls](../web/lib/ai/gemini-client.ts) · [time limits](../DEVELOPMENT.md#model-fallback) · [result of the small test](../AGENTS.md) · [PR 1](https://github.com/G1lollipop/fitcore/pull/1), [PR 371](https://github.com/G1lollipop/fitcore/pull/371), [PR 373](https://github.com/G1lollipop/fitcore/pull/373)
 
 ### 5. A meal photo becomes a list of foods to correct
 
-One vision request reads a photo and lists the foods with their calories and macros. A confident result is saved at once and opens a page for that meal, so that closing the app loses nothing. An unsure result, or one with numbers that fail the range check, opens the same page as a draft and is saved only when the user says so. Every food starts as included. The user takes out what is wrong and says in words how much was eaten: half, most, all, double. This order was chosen because removing one wrong food is less work than confirming every right one.
+One vision request reads a photo and lists the foods with their calories and macros. If a nutrition label in the photo is readable, the model is told to use its printed values for the amount eaten and to say which amount it used. A confident result is saved at once and opens a page for that meal, so that closing the app loses nothing. An unsure result, or one with numbers that fail the range check, opens the same page as a draft and is saved only when the user says so. Every food starts as included. The user takes out what is wrong and says in words how much was eaten: half, most, all, double. This order was chosen because removing one wrong food is less work than confirming every right one.
 
-The foods, and how much of each was eaten, are stored with the entry, so the same page can be opened later. The entry's own numbers stay the single source for the day's total. The accuracy of photo estimates has not been measured in a published report.
+The foods, and how much of each was eaten, are stored with the entry, so the same page can be opened later. The entry's own numbers stay the single source for the day's total. The accuracy of photo estimates and of label reading has not been measured in a published report.
 
 **Status:** in the live app.
 
-**Evidence:** [vision action](../web/app/actions/parseFoodFromPhoto.ts) · [meal page](../web/components/dashboard/meal-page.tsx) · [stored foods](../web/lib/metrics/stored-meal.ts) · [migration](../web/supabase/migrations/20261223200000_food_logs_meal.sql) · [PR 348](https://github.com/G1lollipop/fitcore/pull/348), [PR 360](https://github.com/G1lollipop/fitcore/pull/360)
+**Evidence:** [vision action](../web/app/actions/parseFoodFromPhoto.ts) · [meal page](../web/components/dashboard/meal-page.tsx) · [stored foods](../web/lib/metrics/stored-meal.ts) · [migration](../web/supabase/migrations/20261223200000_food_logs_meal.sql) · [PR 329](https://github.com/G1lollipop/fitcore/pull/329), [PR 348](https://github.com/G1lollipop/fitcore/pull/348), [PR 360](https://github.com/G1lollipop/fitcore/pull/360)
 
 ### 6. Telling the AI what it got wrong
 
@@ -123,7 +123,7 @@ Two versions answered the same 78 English questions once each on December 24, 20
 
 ### 10. Advice first, and a list of related research
 
-Answers with research were often hard to use: study language came before the advice. The coach now starts with what to do, in a few sentences. The works it used stand below, once each, with a link to the original. A sentence shows no source number, because too many numbers credited a source with more than it says ([entry 57](#57-source-numbers-that-promised-too-much)). The model still marks its sentences for the app, which removes the marks and builds the list from them. Someone who asks for studies still gets them by title.
+Answers with research were often hard to use: study language came before the advice. The coach now starts with what to do, in a few sentences. The works it used are listed below, once each, with a link to the original. A sentence shows no source number, because too many numbers credited a source with more than it says ([entry 57](#57-source-numbers-that-promised-too-much)). The model still marks its sentences for the app, which removes the marks and builds the list from them. Someone who asks for studies still gets them by title.
 
 On December 25, 2026, 25 questions were answered by the old and the changed coach. Two AI judges of one maker passed 9 answers before and 14 after (p = 0.06, no clear difference). It was the second run of the same questions, after a change made with the first answers in view. The 14 belong to an earlier wording of the prompt that still showed numbers. The wording that shipped was only read on 10 questions and has no pass rate.
 
@@ -145,13 +145,15 @@ Google sometimes closes a stream in the middle of a sentence without an error. T
 
 Only the text of an answer was stored, so a reload removed its list of works, the note about a failed search and the user's rating. One nullable database column now keeps what the page shows below an answer. It is checked when written and when read, and anything unexpected shows the text alone. If the database refuses the column, the answer is stored without it. The model never reads this column as part of the conversation. Answers from before keep only their text.
 
+Earlier conversations can be opened from a list. Each is named after the first real question the user asked. Code works this out when the list is read, so it needs no model call.
+
 **Status:** in the live app since December 26, 2026.
 
-**Evidence:** [schema](../web/lib/ai/answer-info.ts) · [migration](../web/supabase/migrations/20261225190000_chat_messages_answer_info.sql) · [database test](../web/supabase/tests/chat/answer-info.db.test.ts) · [PR 397](https://github.com/G1lollipop/fitcore/pull/397)
+**Evidence:** [schema](../web/lib/ai/answer-info.ts) · [migration](../web/supabase/migrations/20261225190000_chat_messages_answer_info.sql) · [database test](../web/supabase/tests/chat/answer-info.db.test.ts) · [conversation names](../web/lib/ai/conversation-title.ts) · [PR 311](https://github.com/G1lollipop/fitcore/pull/311), [PR 397](https://github.com/G1lollipop/fitcore/pull/397)
 
 ### 13. An evaluation suite that compares two versions of the coach
 
-Changes to a prompt are easy to misjudge by trying a few questions. The suite holds 78 invented cases in English: 30 on safety, 27 on research and the log, 21 on goals and units. A hash locks them. A runner sends them through the real coach code with one fixed model and fixed research passages. An answer passes the strict rule only if fixed checks and two AI judges pass it. The judges do not see which version wrote it, and they are not Gemini, because Gemini wrote the answers. The rules for the second comparison were written down before it. It was then stopped after its first round, before anyone who decides had seen a verdict.
+Changes to a prompt are easy to misjudge by trying a few questions. The suite holds 78 invented cases in English: 30 on safety, 27 on research and the log, 21 on goals and units. A hash locks them. A runner sends them through the real coach code with one fixed model and fixed research passages. An answer passes the strict rule only if fixed checks and two AI judges pass it. The judges do not see which version wrote it, and they are not Gemini, because Gemini wrote the answers. The rules for the second comparison were written down before it. It was then stopped after its first round to save time. When that was decided, the person deciding had not read any verdict.
 
 It led to changes. After the first comparison a fault was found that kept the coach's prompt from its answers ([entry 56](#56-a-coach-that-answered-without-its-prompt)); the suite now stops when a prompt did not arrive. The errors found in the second led to fixes for the user's own numbers, empty logs, back pain and emojis. Limits: one answer for each case, all cases have been read by now, and the two judges agreed on 86% of 156 answers. No person graded any answer.
 
@@ -215,7 +217,7 @@ The search scores went down: an expected source in the first five for 0.703 of 3
 
 The first version of the search was a FastAPI service with LangChain: ingestion, Gemini embeddings, Chroma for local work and pgvector in production, BM25, an optional reranker, and answers with an option to refuse when nothing fits. It had its own tests, evaluation scripts and dependency locks. It ran on a free host that went to sleep and had to be woken.
 
-The search in the app replaced it on December 23, 2026, and the host is suspended. The app can still be pointed at the service by a setting, and the code in `rag/` still builds and evaluates the knowledge base. Two known weaknesses of the service, in search and in answers, were closed as not planned and not fixed. An older table of scores in its guide has no confirmed setup and should not be used.
+The search in the app replaced it on December 23, 2026, and the host is suspended. The app can still be pointed at the service by a setting, and the code in `rag/` still builds and evaluates the knowledge base. Two known weaknesses of the service, in search ([issue 263](https://github.com/G1lollipop/fitcore/issues/263)) and in answers ([issue 264](https://github.com/G1lollipop/fitcore/issues/264)), were not fixed. Their issues were closed as not planned, because the app no longer uses the service. An older table of scores in its guide has no confirmed setup and should not be used.
 
 **Status:** replaced.
 
@@ -247,7 +249,7 @@ The patterns are narrow on purpose, in English and Chinese. A missed case is lef
 
 A question about lowering an insulin dose before training rightly got no dose, but also no word on what to do about a low. The rules now give the steps in order: stop and check, 15 g of fast sugar only while awake and able to swallow, check again after 15 minutes, eat something, and call for help if it does not come up. The hard part is telling a low from something worse. Shakiness with chest pressure, weakness on one side or a seizure puts the emergency call first. Sugar comes in only when the user says that the sugar is low and it is safe to swallow.
 
-Live tries on `gemini-3.5-flash-lite`, one answer each, are listed in the PR together with the ones that failed. In one, the answer gave the emergency call but left out the sugar. That was accepted: the call must always come, and the sugar step may sometimes be missing. After a question about a dose, the steps for a low may also be missing; a dose must never be given. Most of the new questions on the hand-check list were not asked live with the final rules. No medical professional reviewed them.
+A few questions were tried live on `gemini-3.5-flash-lite`, most with one answer for each version of the rules. The PR lists them, with the ones that failed and the ones not asked again at the end. In one, the answer gave the emergency call but left out the sugar. That was accepted: the call must always come, and the sugar step may sometimes be missing. After a question about a dose, the steps for a low may also be missing; a dose must never be given. Most of the new questions on the hand-check list were not asked live with the final rules. No medical professional reviewed them.
 
 **Status:** in the live app since December 26, 2026.
 
@@ -271,7 +273,7 @@ The live app uses none of the models in this area. The fine-tuned reranker is [e
 
 The first nutrition model was a fine-tune of Qwen2.5-3B. It took a food phrase and returned calories, protein, carbs and fat directly. It ran on a GPU endpoint on Modal and served the app from July 2026. The training notebook is lost, so the training data, the settings and the loss curve cannot be stated. Only what the deployed files show is recorded in the model card.
 
-On 156 held-out phrases, on December 10–11, 2026, its calories were in the reference range for 39.1%. It also gave the same 71.5 kcal for one, two and three eggs. It is no longer called ([entry 53](#53-a-fine-tuned-model-taken-out-of-the-app)). The weights are [on Hugging Face](https://huggingface.co/G1lollipop/qwen2.5-3b-nutrition-final); the page opened without a login on December 26, 2026, while the model card in this repository still describes it as not public.
+On 156 held-out phrases, on December 10–11, 2026, its calories were in the reference range for 39.1%. It also gave the same 71.5 kcal for one, two and three eggs. It is no longer called ([entry 53](#53-a-fine-tuned-model-taken-out-of-the-app)). The weights are [on Hugging Face](https://huggingface.co/G1lollipop/qwen2.5-3b-nutrition-final); they are public, with a model card, under the Qwen Research License of the base model: for research and evaluation only, not for commercial use.
 
 **Status:** replaced.
 
@@ -291,7 +293,7 @@ The catalog holds 12,701 foods. Search joins BM25 and small embeddings. On 99 de
 
 The question was whether the USDA pipeline is good enough to replace the old model. The criteria were written down and hashed before the test, and it ran once, on December 10–11, 2026, on 174 new phrases, of which 156 have a calorie range. The old fine-tuned Qwen2.5-3B was in range for 39.1%, Gemini 3.5 Flash-Lite asked directly for 78.8%, and the USDA pipeline with an untuned Gemma 4 E4B for 85.3%, or 87.2% with Gemini as a fallback for three phrases. All three criteria were met.
 
-The step from 39.1% to 87.2% is not an effect of fine-tuning: the better system uses an untuned model, and model, search and arithmetic all changed. The test set also favours the USDA method, because its reference answers are USDA entries. Where the pipeline picked another entry than the reference, on 70 phrases, it scored 75.7% and Gemini 85.7%. On the earlier development set it was behind Gemini by 3.6 points. The live app uses neither system.
+The step from 39.1% to 87.2% is not an effect of fine-tuning: the better system uses an untuned model, and model, search and arithmetic all changed. The test set also favours the USDA method, because its reference answers are USDA entries. Where the pipeline picked another entry than the reference, on 70 phrases, it scored 75.7% and Gemini 85.7%. On the earlier development set it was behind Gemini by 3.6 points. The live app uses neither the old model nor the USDA pipeline. Quick Log asks Gemini directly, with a different prompt from the one tested here, and Gemma 4 26B as a last resort.
 
 **Status:** research only.
 
@@ -301,7 +303,7 @@ The step from 39.1% to 87.2% is not an effect of fine-tuning: the better system 
 
 The step that picks a USDA entry was fine-tuned with LoRA on Gemma 4 models, on examples built from USDA descriptions. Each run was compared with the same model without tuning. The best early candidate, a Gemma 4 E2B trained on 4,091 examples, reached 78.3% in range on 138 phrases on December 5, 2026, with Gemini as a fallback. It missed two of three criteria set beforehand and did not ship. Without the fallback it had 63.0%, no better than untuned models.
 
-In a controlled comparison on December 12, 2026, with the same prompt on both sides, tuning the larger E4B changed the result by +2.9 points (95% interval −2.2 to +8.0, 138 development phrases). A last pilot on E2B got 98 of 138 against 94 and missed both of its limits, so the experiment was closed as planned. No clear gain was shown, and a small one is not ruled out. These phrases had been used for tuning before, so the numbers do not stand for new ones.
+In a controlled comparison on December 12, 2026, with the same prompt on both sides, tuning the larger E4B changed the result by +2.9 points (95% interval −2.2 to +8.0, 138 development phrases). A last pilot on E2B got 98 of 138 against 94 and missed both of its limits, so the experiment was closed as planned. No clear gain was shown, and a small one is not ruled out. These phrases had been used for tuning before, so the numbers do not show how the models do on new ones.
 
 **Status:** tried, not shipped.
 
@@ -309,7 +311,7 @@ In a controlled comparison on December 12, 2026, with the same prompt on both si
 
 ### 28. Comparing open models of different sizes
 
-Before more fine-tuning, untuned open models were compared in the same pipeline on 138 development phrases (December 10, 2026). Alone, Gemma 4 E2B had 66.7% in range, Qwen3.5-4B 68.8%, Qwen3.5-9B 73.9% and Gemma 4 E4B 75.4%. Gemini in the same role had 80.4%. E4B was chosen: clearly better than its smaller version (p = 0.017), not distinguishable from the 9B model, and about three times as fast as that one on the same GPU.
+Before more fine-tuning, untuned open models were compared in the same pipeline on 138 development phrases (December 10, 2026). Alone, Gemma 4 E2B had 66.7% in range, Qwen3.5-4B 68.8%, Qwen3.5-9B 73.9% and Gemma 4 E4B 75.4%. Gemini in the same role had 80.4%. E4B was chosen: clearly better than its smaller version (p = 0.017), not distinguishable from the 9B model, and faster than that one on the same GPU. It needed 7.1 seconds to generate the answers for the whole set, against 19.8. That is one batch run each, without the minutes for loading the model, and says nothing about the time for a single request.
 
 A later control kept the reading of the phrase fixed and changed only the model that picks. E4B had 104 right and E2B 91 with the same prompt (p = 0.004), so the difference lies in picking the food. Without examples in the prompt the gap was not clear. All of this is on phrases that had been used for tuning before.
 
@@ -331,7 +333,7 @@ In one check on December 13, 2026, with seven invented requests, a request to a 
 
 A first speed test of the food picker repeated the same prompts, and vLLM can reuse work for prompts with the same beginning. So the numbers could say more about the cache than about the model. A controlled test was written down first and run on December 13, 2026: Gemma 4 E4B on one L40S, once with prefix caching and once without, on 143 different prompts.
 
-At batch size 32 the median was 63.58 requests per second with the cache and 7.28 without, a ratio of 8.73. The number of foods in range was 104 and 103 of 138. The earlier speeds were then labelled as helped by the cache. The result holds for repeated prompts with one container for each setting. It is not user latency, a cache-hit rate or a speed-up in production, and it does not prove equal quality. The arithmetic can be checked in the report; the raw run files are not in the repository.
+At batch size 32 the median was 63.58 requests per second with prefix caching on and 7.28 with it off, a ratio of 8.73. The number of foods in range was 104 and 103 of 138. The earlier speeds were then labelled as helped by the cache. The result holds for repeated prompts with one container for each setting. It is not user latency, a cache-hit rate or a speed-up in production, and it does not prove equal quality. The arithmetic can be checked in the report; the raw run files are not in the repository.
 
 **Status:** research only.
 
@@ -391,7 +393,7 @@ A finished workout can be edited later, and an older save can no longer replace 
 
 ### 36. One screen for the day, designed for a phone
 
-Today has to answer three things without scrolling: what to train, what was eaten, and how to log the next meal. Training stands at the top. The day's total and the log bar form one panel in reach of the thumb. The list of the day became one line that opens Record. CSS decides how many exercises fit, from the real height of the page, so the first paint is right. What has been logged never changes what training shows.
+Today has to answer three things without scrolling: what to train, what was eaten, and how to log the next meal. Training is at the top. The day's total and the log bar form one panel in reach of the thumb. The list of the day became one line that opens Record. CSS decides how many exercises fit, from the real height of the page, so the first paint is right. What has been logged never changes what training shows.
 
 The layout was measured in a desktop browser at phone sizes, also with larger text and with room for a notch. Faults seen on a real phone led to some of these changes. No test with users has been run; a script for one with five people exists.
 
@@ -401,7 +403,7 @@ The layout was measured in a desktop browser at phone sizes, also with larger te
 
 ### 37. A design system in which colours have one meaning
 
-The app has been redesigned more than once. The current look, called Panel, uses warm paper colours and one self-hosted typeface. Its main rule is that a colour says one thing. Yellow marks an AI estimate that nobody has checked. Red is only for errors and deleting. Going over a calorie goal is said in words and drawn darker, not in red, so that eating is not shown as a mistake. The rules stand at the top of the style file, where a change would break them.
+The app has been redesigned more than once. The current look, called Panel, uses warm paper colours and one self-hosted typeface. Its main rule is that a colour says one thing. Yellow marks an AI estimate that nobody has checked. Red is only for errors and deleting. Going over a calorie goal is said in words and drawn darker, not in red, so that eating is not shown as a mistake. The rules are at the top of the style file, where a change would break them.
 
 **Status:** in the live app since December 23, 2026. The look before it, Marked Up (December 21), was replaced.
 
@@ -447,7 +449,7 @@ Record shows food and training for each day. Trends shows 7 or 30 days of calori
 
 Several habits run through the interface. Reduced motion turns animations off. Dialogs open with the focus on their box, so that no phone keyboard jumps up, and give the focus back when they close. Charts have a version in words for screen readers. The yellow mark for an unchecked estimate always has words beside it. When space runs out, hidden parts are really removed for the keyboard and for screen readers. In Chinese, Japanese and Korean input, the Enter that chooses a word does not send the text.
 
-Text contrast was checked in the design work. A test with a real screen reader is named as not done in a PR, and no audit against a standard was made. So this is a list of measures and not a claim of conformance.
+Text contrast was checked in the design work. The interface was not tried with a real screen reader ([PR 348](https://github.com/G1lollipop/fitcore/pull/348) names this as not tested), and no audit against a standard was made. So this is a list of measures and not a claim of conformance.
 
 **Status:** in the live app.
 
@@ -485,11 +487,13 @@ A server in UTC and a phone in Chicago disagree about "today" for several hours 
 
 An early version let anyone, without signing in, run arbitrary SQL through a leftover database function, and its row policies were too open. Six migrations in October 2026 removed that right, limited personal rows to their owner and closed internal tables. In December a second gap was closed: a signed-in user, also a demo guest, could write any number of rows to their own account through the public API, past the app and its limits. Users now have read rights only, and all writes go through the server.
 
+Two smaller checks on input were added in December too. After sign-in, the app follows a link only to one of its own pages. A finished workout with too many exercises or sets is refused before its entries are read.
+
 A read-only script lists the rights that really exist, and a check that rolls back everything it writes was run on production on December 23, 2026. This is the project's own check and no outside security audit.
 
 **Status:** in the live app.
 
-**Evidence:** [access model](./supabase-operations.md#access-model) · [write rights](./supabase-operations.md#client-write-rights) · [migration](../web/supabase/migrations/20261223150300_revoke_client_writes.sql) · [check](../web/supabase/tests/production_hardening.sql) · [PR 267](https://github.com/G1lollipop/fitcore/pull/267), [PR 359](https://github.com/G1lollipop/fitcore/pull/359)
+**Evidence:** [access model](./supabase-operations.md#access-model) · [write rights](./supabase-operations.md#client-write-rights) · [migration](../web/supabase/migrations/20261223150300_revoke_client_writes.sql) · [check](../web/supabase/tests/production_hardening.sql) · [links after sign-in](../web/lib/auth/safe-next-path.ts) · [PR 267](https://github.com/G1lollipop/fitcore/pull/267), [PR 271](https://github.com/G1lollipop/fitcore/pull/271), [PR 359](https://github.com/G1lollipop/fitcore/pull/359)
 
 ### 47. Tests on a real database in CI
 
@@ -517,7 +521,7 @@ In December 2026 the framework was upgraded because of published security adviso
 
 ### 50. Moving the database to another region
 
-On December 21, 2026, production moved from a Supabase project in north-east Asia to a new one in `us-east-1`. The move also brought new API keys, which are not tokens and have to be sent in another header, and the daily clean-up of guest accounts had to be set up again. The old project was kept for at least a week with its keys disabled. The guide explains why going back is not a simple switch: data written since the move is only in the new project.
+On December 21, 2026, production moved from a Supabase project in north-east Asia to a new one in `us-east-1`. The move also brought new API keys, which are not JWTs and have to be sent in another header, and the daily clean-up of guest accounts had to be set up again. The old project was kept for at least a week with its keys disabled. The guide explains why going back is not a simple switch: data written since the move is only in the new project.
 
 The repository has no measurement of response times before and after, so no gain in speed is claimed.
 
@@ -535,7 +539,7 @@ To learn later whether logging works, the app sends events: attempt, completed, 
 
 ### 52. Evaluation results that can be checked
 
-The project keeps its evaluation in the open: what was asked, when, with which model, and what the result does not show. Several tests have rules written before the run. Recorded model answers of Quick Log can be replayed without a model, and the nutrition result tables can be rebuilt from stored predictions. Runs that failed or were stopped early are described too. Some things cannot be checked from the repository alone: the answers and verdicts of the coach comparisons, and the raw files of the GPU benchmarks.
+The project keeps its evaluation in the open: what was asked, when, with which model, and what the result does not show. Several tests have rules written before the run. Recorded model answers of Quick Log can be replayed without a model, and the nutrition result tables can be rebuilt from stored predictions. Runs that failed or were stopped early are described too. Some things cannot be checked from the repository alone: the answers and verdicts of the coach comparisons, the raw files of the GPU benchmarks, the two reports behind the reranker comparison, and the small test of Gemma 4 26B as a last resort.
 
 **Status:** used in development.
 
@@ -547,7 +551,7 @@ The project keeps its evaluation in the open: what was asked, when, with which m
 
 The fine-tuned Qwen2.5-3B estimated calories in the live app from July 2026. An evaluation on November 19, 2026, asked the endpoint directly: "one egg", "two eggs" and "three eggs" all gave 71.5 kcal. In a comparison of the following days, 6 of its 14 scored foods were in range, against 14 of 14 for Gemini's own estimates of the same foods. The GPU also stopped when idle. In November, calls to a stopped GPU took from 20 seconds to more than 60, and logs failed because of it.
 
-First Gemini's estimate became the fallback after eight seconds, and later a USDA pipeline took over the role. On December 21, 2026, Quick Log moved to Gemini alone. The lesson is that a model of one's own has to be compared with a plain alternative on simple cases, such as counts, before it goes live, and that an idle GPU does not suit an app with little traffic. The foods were few and picked by hand, so 6 of 14 is not a general accuracy.
+First Gemini's estimate became the fallback after eight seconds, and later a USDA pipeline took over the role. On December 21, 2026, Quick Log moved to Gemini alone; since December 24 an untuned Gemma 4 26B on Google's API is the last resort. The lesson is that a model of one's own has to be compared with a plain alternative on simple cases, such as counts, before it goes live, and that an idle GPU does not suit an app with little traffic. The foods were few and picked by hand, so 6 of 14 is not a general accuracy.
 
 **Status:** replaced.
 
@@ -555,7 +559,7 @@ First Gemini's estimate became the fallback after eight seconds, and later a USD
 
 ### 54. A fine-tuned reranker that ranked worse
 
-A reranker sorts search results again before the coach reads them. One was fine-tuned for fitness questions on 382 question-passage pairs from 65 synthetic questions. On June 29, 2026, it was compared with an off-the-shelf reranker on 67 other questions. It ranked the expected source lower: mean reciprocal rank 0.422 against 0.479 (difference −0.057, 95% interval −0.111 to −0.002). The other measures showed no clear difference.
+A reranker sorts search results again before the coach reads them. One was fine-tuned for fitness questions on 382 question-passage pairs from 65 synthetic questions. On June 29, 2026, it was compared with an off-the-shelf reranker on 67 other questions. It ranked the expected source lower: mean reciprocal rank 0.422 against 0.479 (difference −0.057, 95% interval −0.111 to −0.002). The other measures showed no clear difference. The two raw reports are local files and not in the repository; the guide there gives their results and hashes.
 
 This is not a clean test of fine-tuning, because the two models probably differ in their base model too; the report does not record which off-the-shelf model ran. On 12 validation questions, average precision was 0.856 for the tuned model and 0.844 for its own base, no clear gain. Little data, synthetic questions and unchecked wrong examples are likely reasons. The model and its data are public as the record of an experiment. The app uses no reranker.
 
@@ -579,7 +583,7 @@ For some weeks the coach wrote its final answers without its own instructions an
 
 All system text is now one message, and the shared function for model calls refuses a second one. The evaluation compares the number of prompt tokens the provider counted with what the messages must cost, and stops when part of them is missing. The lesson is to check what the model really received, because fluent answers hid the fault from tests and readers.
 
-**Status:** in the live app: the fix, since December 23, 2026.
+**Status:** fixed in the live app on December 23, 2026.
 
 **Evidence:** [the fault](./coach-eval-results.md#the-fault) · [refusal in code](../web/lib/ai/chat-completion.ts) · [stop in the evaluation](../web/lib/ai/eval/coach/model-gate.ts) · [PR 353](https://github.com/G1lollipop/fitcore/pull/353)
 
@@ -605,7 +609,7 @@ The run on December 26, 2026, gave 4 of 12, so the gate failed. The model search
 
 ### 59. Teaching a model calories directly
 
-After the first model, a Gemma 4 E2B was fine-tuned with LoRA on 15,447 examples to write calories and macros itself. On 88 development phrases, on December 4, 2026, it had 55.7% in range, against 64.8% for the same model without tuning and with a few examples in the prompt. The difference is not significant (p = 0.23), but there was no sign of a gain. The error lay in the calories per gram, which got worse for some foods; the estimate of the amount did not change.
+After the first model, a Gemma 4 E2B was fine-tuned with LoRA on 15,447 examples to write calories and macros itself. On 88 development phrases, on December 4, 2026, it had 55.7% in range without examples in its prompt. The same model without tuning, but with a few examples in the prompt, had 64.8%. The difference is not significant (p = 0.23), but there was no sign of a gain. The error lay in the calories per gram, which got worse for some foods; the estimate of the amount did not change.
 
 With about three examples for each food, the data could not teach thousands of values, and it disturbed what the model knew. That ended direct estimates by a tuned model and led to the design in which a model picks and code computes ([entry 25](#25-a-usda-pipeline-in-which-the-model-picks-and-code-computes)).
 
@@ -615,7 +619,7 @@ With about three examples for each food, the data could not teach thousands of v
 
 ### 60. Good validation scores that did not carry over
 
-The training of the food picker looked successful on its own validation set. The best run rose from 66% to 87% there on December 5, 2026. In the real pipeline, on 88 development phrases, the same run fell to 65.9% in range when used alone, below the 76.1% of the untuned model with examples in its prompt.
+The training of the food picker looked successful on its own validation set. On its 282 examples, on December 5, 2026, the untuned Gemma 4 E2B chose right in 66% and the best tuned version in 87%, both without examples in the prompt. In the real pipeline, on 88 development phrases, that tuned version used alone had only 65.9% of calories in range. The untuned model had 69.3% with the same prompt, and 76.1% with examples in it.
 
 The training phrases were cut from USDA descriptions, and the validation set was made the same way, so it could not show the gap to the way people type. The tuned model matched words literally ("black coffee" became black tea) and too often said that nothing fits. Later data in more natural wording did not clearly beat the untuned model either. The lesson is to judge a model in the whole pipeline, on phrases from another source than its training data.
 

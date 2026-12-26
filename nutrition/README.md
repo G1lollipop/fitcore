@@ -12,7 +12,8 @@ The v2 design: a model **picks** a USDA entry and a portion from retrieved candi
 **computes** grams and macros. Resolved estimates trace to USDA rows. Gemini supplies a separate
 fallback for unresolved foods. Quick Log does not call this pipeline: it runs
 on Gemini, with an untuned Gemma 4 on Google's API as the last resort. The fine-tuned v1 model
-is in a Hugging Face repository that is not publicly visible ([model card](MODEL_CARD.md)).
+is [public on Hugging Face](https://huggingface.co/G1lollipop/qwen2.5-3b-nutrition-final) under the Qwen
+Research License, for research and evaluation only ([model card](MODEL_CARD.md)).
 
 | Arm (n = 156 scored phrases, fresh set) | kcal in range [95% CI] |
 | --- | --- |
