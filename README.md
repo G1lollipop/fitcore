@@ -7,10 +7,10 @@
 <p align="center">
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="./docs/images/today.webp"><img src="./docs/images/demo.webp" width="270" alt="Screen recording. On Today, “chicken burrito, apple, 20 min run” becomes three entries, and 1,240 kcal left becomes 465. The coach answers how much protein builds muscle and lists two papers. “Add 2.5 kg to bench, swap pushdowns for dips” gives a preview of the changed workout, which is then applied."></picture>
 <img src="./docs/images/meal-photo.webp" width="270" alt="The page of a photographed salmon plate: 785 kcal marked as an estimate, buttons for how much was eaten, and five foods, each with its own calories and a button to take it out.">
-<img src="./docs/images/coach-answer.webp" width="270" alt="The coach answers a question about protein with 1.6 g per kg and says that this is 120 g for the user. Under Related research are links to the two papers the answer used.">
+<img src="./docs/images/plan-change.webp" width="270" alt="Preview of a plan change: bench press goes from 70 to 72.5 kg and dips replace triceps pushdowns. Under Not done, the app says that training seven days a week was left out, so that a rest day stays. Buttons: Discard and Apply plan.">
 </p>
 
-*A 24-second tour: log a sentence, ask the coach, preview and apply a plan change. Then a photographed meal to correct, and the coach with the papers it used. Real app, fictional data. The AI replies in these pictures are fixed examples, shown without real waiting times; the coach's sources come from the app's own search.*
+*A 24-second tour: log a sentence, ask the coach, preview and apply a plan change. Then a photographed meal to correct, and a plan change that says what was not done and why. Real app, fictional data. The AI replies in these pictures are fixed examples, shown without real waiting times; the coach's sources come from the app's own search.*
 
 ## What is interesting for an AI engineer
 
