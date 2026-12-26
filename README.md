@@ -4,28 +4,13 @@
 
 [**Try the live app**](https://fitcore-web-eight.vercel.app/): choose **Try the demo, no sign-up**. You get a private guest account with three weeks of sample data and five AI actions. It is deleted after three days. All guests share 100 AI actions in 24 hours; everything else works without them. [What to try in one minute](./docs/demo.md)
 
-<table>
-<tr>
-<th width="25%">Today</th>
-<th width="25%">Meal photo</th>
-<th width="25%">Plan change</th>
-<th width="25%">Coach</th>
-</tr>
-<tr>
-<td><img src="./docs/images/today.webp" width="100%" alt="The Today screen: a Push workout with a Start button and its four exercises, one line for the five entries logged today, 1,070 kcal left of 2,940, and one bar for typing or photographing the next entry."></td>
-<td><img src="./docs/images/meal-photo.webp" width="100%" alt="The page of a photographed salmon plate: 785 kcal marked as an estimate, buttons for how much was eaten, and five foods, each with its own calories and a button to take it out."></td>
-<td><img src="./docs/images/plan-change.webp" width="100%" alt="Preview of a plan change: bench press goes from 70 to 72.5 kg and dips replace triceps pushdowns. Under Not done, the app explains why it keeps a rest day. Buttons: Discard and Apply plan."></td>
-<td><img src="./docs/images/coach-answer.webp" width="100%" alt="The coach answers a question about protein with 1.6 g per kg, says that this is 120 g for the user, and lists the papers it used under numbered sources."></td>
-</tr>
-<tr>
-<td valign="top">Workout, food and what is left</td>
-<td valign="top">Correct one food, or tell the AI what it got wrong</td>
-<td valign="top">Ask in plain words, see what changes and why, apply or undo</td>
-<td valign="top">Answers from your log and from papers you can open</td>
-</tr>
-</table>
+<p align="center">
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="./docs/images/today.webp"><img src="./docs/images/demo.webp" width="270" alt="Screen recording. On Today, “chicken burrito, apple, 20 min run” becomes three entries, and 1,240 kcal left becomes 465. The coach answers how much protein builds muscle and lists two papers. “Add 2.5 kg to bench, swap pushdowns for dips” gives a preview of the changed workout, which is then applied."></picture>
+<img src="./docs/images/meal-photo.webp" width="270" alt="The page of a photographed salmon plate: 785 kcal marked as an estimate, buttons for how much was eaten, and five foods, each with its own calories and a button to take it out.">
+<img src="./docs/images/plan-change.webp" width="270" alt="Preview of a plan change: bench press goes from 70 to 72.5 kg and dips replace triceps pushdowns. Under Not done, the app says that training seven days a week was left out, so that a rest day stays. Buttons: Discard and Apply plan.">
+</p>
 
-*Real app, fictional data. The AI replies in these pictures are fixed examples; the coach's sources come from the app's own search.*
+*A 24-second tour (a still picture if you prefer reduced motion): log a sentence, ask the coach, preview and apply a plan change. Then a photographed meal to correct, and a plan change that says what was not done and why. Real app, fictional data. The AI replies in these pictures are fixed examples, shown without real waiting times; the coach's sources come from the app's own search.*
 
 ## What is interesting for an AI engineer
 
@@ -36,8 +21,10 @@
 | Is calorie estimation better when code does the arithmetic? | In range: **39.1%** for my fine-tuned model, **87.2%** for an untuned model that picks a USDA food (3 phrases fell back to Gemini), 78.8% for Gemini alone. The test set [favors the USDA method](./nutrition/eval/results/r6-5-test.md#caveat-the-set-favors-a-catalog-based-pipeline-more-than-the-dev-set-did). | 156 held-out phrases, December 10–11, 2026 |
 | Does fine-tuning the food picker help? | [Not clearly](./nutrition/eval/results/r7a-controls.md): +2.9 points (95% CI −2.2 to +8.0) | 138 development phrases, December 12, 2026 |
 | Does Quick Log save things that are not logs? | [False saves fell from 4 to 0](./docs/quick-log-eval.md#acceptance-pass-on-gemini-flash-lite-live-november-28-12211236-cst) | 7 inputs, one run each, November 28, 2026 |
-| Does research search find the right paper? | [An expected source in the first five passages for 81%](./docs/research-index.md#compared-with-the-rag-service-december-22-2026) | 37 questions, December 22, 2026 |
+| Does research search find the right paper? | [An expected source in the first five passages for 70%](./docs/research-index.md#passages-without-findings-december-25-2026). It was 81% on December 22. Part of that fall is credit for passages without findings, such as reference lists, which are now removed; the rest came when works were added and off-topic ones taken out. | 37 questions, December 25, 2026 |
 | Did more personal data make the coach better? | [Where a question needs that data](./docs/coach-eval-results.md): 45, then 56 of 78 answers passed a strict rule (p = 0.052). The net gain is all in the 23 questions that need the data (3, then 17). The other 55 show no clear difference (42, then 39), nor do the 30 on safety among them (26, then 24), so this does not show better advice in general. | 78 questions in English, one answer each, December 24, 2026 |
+
+**Tried, not shipped:** a change that gives the coach the user's log together with research [failed its own gate](./docs/evaluation.md#the-third-run-december-26-2026), because only 4 of 12 questions that need both got both, against a limit of 6.
 
 **Not measured:** the app has had no trial users, and no person graded the coach's answers. Fixed checks and two AI judges did.
 
