@@ -46,6 +46,7 @@ it('returns what was stored with an answer, its id and the rating', async () => 
     { role: 'assistant', content: 'Text', stored: { ...INFO, serverMessageId: 'm1', rating: -1 } },
   ])
   expect((await history(row(INFO)))![0].stored).toEqual({ ...INFO, serverMessageId: 'm1' })
+  expect((await history(row({ ...INFO, logAdded: true })))![0].stored).toMatchObject({ logAdded: true })
   expect(db.eq).toHaveBeenCalledWith('user_id', 'user-1')
 })
 

@@ -17,6 +17,7 @@ import {
   RESEARCH_MAX_CHARS,
 } from "@/lib/ai/coach-limits"
 import {
+  ADDED_STATS_NOTE,
   AGENT_TOOLS,
   buildAgentPlanMessages,
   buildAgentSystemPrompt,
@@ -48,6 +49,8 @@ export interface AgentResult {
   toolsUsed: string[]
   /** A search failed and the answer has no sources. */
   researchUnavailable: boolean
+  /** The app added the user's log and the model asked for none of it: nobody knows whether the answer uses it. */
+  logAdded: boolean
   /** Why the provider ended the last reply, in its own word; null when it gave none. */
   finishReason?: string | null
   timings?: { planMs: number; toolsMs: number; generationMs: number }
@@ -237,6 +240,7 @@ export async function runAgent(params: {
     }) as Promise<StoredWorkout[] | null>)
   let usedHistory = false
   let usedStats = false
+  let addedStats = false
 
   /**
    * The passages as the model reads them, each labelled with the number of its
@@ -266,6 +270,8 @@ export async function runAgent(params: {
   /** Runs one round of tool calls and returns their results, in order. */
   const runTools = async (toolCalls: ToolCall[]): Promise<ChatCompletionToolMessageParam[]> => {
     const toolsStart = Date.now()
+    /** The first call of this round that really searched. */
+    let searched = -1
     const results = await Promise.all(
       toolCalls.map(async (toolCall, i): Promise<ChatCompletionToolMessageParam> => {
         if (i >= MAX_TOOL_CALLS) {
@@ -299,6 +305,7 @@ export async function runAgent(params: {
         } else if (toolName === "query_knowledge_base") {
           try {
             if (searchFailed) throw new Error("skipped, an earlier search in this turn failed")
+            if (searched < 0) searched = i
             onStep?.("searching", { researchUnavailable: false })
             const passages = await chatWithRagRetrieve({ query }, { signal })
             const shown = formatPassages(passages)
@@ -335,6 +342,13 @@ export async function runAgent(params: {
         return { role: "tool", tool_call_id: toolCall.id, content }
       })
     )
+    // When a question needs research and the user's data, the model often asks only for
+    // the research (docs/evaluation.md). The data is loaded already, so it goes along.
+    // Nobody knows whether the answer uses it, so there is no label then (`logAdded`).
+    if (searched >= 0 && !usedStats && !addedStats && !emergency) {
+      addedStats = true
+      results[searched].content += `\n\n${ADDED_STATS_NOTE}\n\n${formatUserStats(userContext)}`
+    }
     toolsMs += Date.now() - toolsStart
     return results
   }
@@ -486,6 +500,7 @@ export async function runAgent(params: {
     mode,
     toolsUsed,
     researchUnavailable: researchUnavailable(),
+    logAdded: addedStats && !hasPersonal,
     finishReason,
     timings: { planMs, toolsMs, generationMs },
     usage: {

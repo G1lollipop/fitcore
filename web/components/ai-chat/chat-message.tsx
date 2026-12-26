@@ -70,7 +70,7 @@ export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
       <CitationsList citations={msg.citations ?? []} />
       {!msg.emergency && (
         <div className="mt-1 flex min-h-11 items-center gap-2 text-[13px] text-muted-foreground">
-          {msg.mode && (
+          {msg.mode && !msg.logAdded && (
             <span>{t.aiChat.modeLabel[msg.mode]}</span>
           )}
           {msg.timestamp && <span>{msg.timestamp}</span>}

@@ -363,13 +363,13 @@ describe('POST /api/ai/chat time limits', () => {
       onStep!('searching', { researchUnavailable: false })
       onStep!('writing', { researchUnavailable: true })
       onToken('Eat')
-      return { answer: 'Eat', citations: [], mode: 'direct', toolsUsed: [], researchUnavailable: true }
+      return { answer: 'Eat', citations: [], mode: 'direct', toolsUsed: [], researchUnavailable: true, logAdded: true }
     })
     expect(events(await (await post(ask)).text())).toMatchObject([
       { type: 'status', step: 'searching', researchUnavailable: false },
       { type: 'status', step: 'writing', researchUnavailable: true },
       { type: 'token', content: 'Eat' },
-      { type: 'done', researchUnavailable: true },
+      { type: 'done', researchUnavailable: true, logAdded: true },
     ])
     expect(mocks.insert).toHaveBeenCalledWith([
       expect.objectContaining({ role: 'user', content: 'hi' }),
@@ -410,6 +410,12 @@ describe('what is stored with an answer', () => {
     expect(answers()).toHaveLength(2)
     expect(answers()[1]).toMatchObject({ content: 'Eat' })
     expect(answers()[1]).not.toHaveProperty('answer_info')
+  })
+
+  it('says that the log was added unasked, so that the label stays away after a reload', async () => {
+    mocks.runAgent.mockResolvedValue({ answer: 'Eat', citations: [], mode: 'knowledge', toolsUsed: [], researchUnavailable: false, logAdded: true })
+    await (await post(JSON.stringify({ message: 'hi', conversationId: CONVERSATION }))).text()
+    expect(answers()[0].answer_info).toEqual({ mode: 'knowledge', citations: [], researchUnavailable: false, logAdded: true })
   })
 
   it('marks an emergency answer that ended well', async () => {

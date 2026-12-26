@@ -67,6 +67,13 @@ it('shows the works, the label and thumbs that work', async () => {
   expect(mocks.feedback).toHaveBeenCalledExactlyOnceWith({ messageId: 'm1', rating: 1, citations: [CITATION] })
 })
 
+it('gives no label when nobody knows whether the answer uses the log', async () => {
+  await reopen({ mode: 'knowledge', citations: [CITATION], logAdded: true, serverMessageId: 'm1' })
+  expect(screen.getByText(CITATION.title)).toBeInTheDocument()
+  for (const label of Object.values(text.modeLabel)) expect(screen.queryByText(label)).not.toBeInTheDocument()
+  expect(thumb(text.feedback.helpful)).toBeInTheDocument()
+})
+
 it('says again that the search failed, and shows the rating given before', async () => {
   await reopen({ mode: 'direct', citations: [], researchUnavailable: true, serverMessageId: 'm2', rating: -1 })
   expect(screen.getByText(text.researchUnavailable)).toBeInTheDocument()

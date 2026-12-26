@@ -43,12 +43,13 @@ describe('useChatStream', () => {
       sseResponse(
         'data: {"type":"token","content":"About 2,600"}\n\n' +
           'data: {"type":"token","content":" kcal a day."}\n\n' +
-          'data: {"type":"done","mode":"knowledge","citations":[{"title":"Guide","source":"kb","snippet":"…"}],"toolsUsed":["query_knowledge_base"],"meta":{}}\n\n'
+          'data: {"type":"done","mode":"knowledge","citations":[{"title":"Guide","source":"kb","snippet":"…"}],"toolsUsed":["query_knowledge_base"],"logAdded":true,"meta":{}}\n\n'
       )
     )
     expect(answer.content).toBe('About 2,600 kcal a day.')
     expect(answer.isStreaming).toBe(false)
     expect(answer.citations).toHaveLength(1)
+    expect(answer.logAdded).toBe(true)
     expect(isTyping).toBe(false)
   })
 

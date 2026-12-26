@@ -160,6 +160,13 @@ export const TOOL_ALIASES: ReadonlyMap<string, "get_training_history" | "get_use
   ["get_todays_workout", "get_user_stats"],
 ])
 
+/**
+ * Stands before the user's log and plan when the app adds them to a search the model
+ * made without asking for them. Most questions with a search are not about the user.
+ */
+export const ADDED_STATS_NOTE =
+  "The app adds the user's log and plan here. Nobody asked for them. Use them only when the question is about the user's own eating, training or plan. For any other question, answer as if they were not here: do not repeat or mention anything from them."
+
 /** The answer to every other made-up name. It says nothing about the user's data. */
 export const UNKNOWN_TOOL =
   `There is no tool with that name. Nothing was looked up, and nothing was logged, changed or deleted. The only tools are ${(AGENT_TOOLS ?? [])

@@ -27,6 +27,8 @@ export type AgentSSEEvent =
       toolsUsed: string[]
       /** A search failed and the answer uses no source. The page says so; the model may not. */
       researchUnavailable?: boolean
+      /** The app added the user's log unasked, so the page cannot say what the answer rests on. */
+      logAdded?: boolean
       meta: AIChatMeta
     }
   | {

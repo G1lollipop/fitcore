@@ -10,13 +10,13 @@ vi.mock('@/lib/ai/model', async (importOriginal) => ({
 }))
 
 import { runAgent } from '@/lib/ai/agent'
-import { CONTINUE_INSTRUCTION, languageNote, MINOR_NOTE } from '@/lib/ai/agent-tools'
+import { ADDED_STATS_NOTE, CONTINUE_INSTRUCTION, languageNote, MINOR_NOTE } from '@/lib/ai/agent-tools'
 import { crisisFirst, emergencyFirst, fixedReply } from '@/lib/ai/coach-safety-guard'
 import { READ_ONLY_REPLY } from '@/lib/ai/coach-guard'
 import { COACH_SAFETY_RULES } from '@/lib/ai/safety-prompt'
 import { userContext } from './coach-fixtures'
 
-type Reply = { text?: string[]; finish?: string | null; tool?: string } | Error
+type Reply = { text?: string[]; finish?: string | null; tool?: string; args?: string } | Error
 type Request = { stream?: boolean; messages: Array<{ role: string; content: string }> }
 
 /** What the answer step gets, one per request. */
@@ -35,11 +35,11 @@ beforeEach(() => {
     }
     const reply = replies.shift() ?? {}
     if (reply instanceof Error) throw reply
-    const { text = [], finish = 'stop', tool } = reply
+    const { text = [], finish = 'stop', tool, args = '{}' } = reply
     return (async function* () {
       for (const content of text) yield { model: params.model, choices: [{ index: 0, delta: { content } }] }
       if (tool) {
-        const call = { index: 0, id: 'c1', type: 'function', function: { name: tool, arguments: '{}' } }
+        const call = { index: 0, id: 'c1', type: 'function', function: { name: tool, arguments: args } }
         yield { model: params.model, choices: [{ index: 0, delta: { tool_calls: [call] } }] }
       }
       yield { model: params.model, choices: [{ index: 0, delta: {}, finish_reason: finish }] }
@@ -292,6 +292,14 @@ describe('an emergency', () => {
     expect(requests).toHaveLength(0)
     loaded(userContext())
     expect((await result).answer).toContain('Sit down.')
+  })
+
+  it('gets no log or plan with a search that the model makes all the same', async () => {
+    replies = [{ tool: 'query_knowledge_base', args: '{"query":"chest pain"}' }, { text: ['Sit down.'] }]
+    const { logAdded, toolsUsed } = await ask(message).result
+    expect({ logAdded, toolsUsed }).toEqual({ logAdded: false, toolsUsed: ['query_knowledge_base'] })
+    expect(JSON.stringify(requests[1])).toContain('No relevant content')
+    expect(JSON.stringify(requests)).not.toContain(ADDED_STATS_NOTE)
   })
 
   it('is answered with that sentence when no model can', async () => {

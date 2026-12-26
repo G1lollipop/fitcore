@@ -6,7 +6,7 @@ vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completi
 vi.mock('@/lib/ai/rag-client', () => ({ chatWithRagRetrieve: mocks.rag }))
 
 import { runAgent } from '@/lib/ai/agent'
-import { HISTORY_UNREAD, TOOL_ALIASES, UNKNOWN_TOOL } from '@/lib/ai/agent-tools'
+import { ADDED_STATS_NOTE, HISTORY_UNREAD, TOOL_ALIASES, UNKNOWN_TOOL } from '@/lib/ai/agent-tools'
 import { HISTORY_WAIT_MS, MAX_TOOL_CALLS, RESEARCH_MAX_CHARS } from '@/lib/ai/coach-limits'
 import type { StoredWorkout } from '@/lib/ai/training-history'
 import type { UserContextPart } from '@/lib/ai/types'
@@ -252,6 +252,47 @@ describe('the label of an answer', () => {
     planTools = ['get_user_stats']
     expect((await ask(context(['meals', 'workouts']))).mode).toBe('direct')
     expect((await ask(context(['meals']))).mode).toBe('personal')
+  })
+})
+
+describe('a search without a look at the log', () => {
+  const eaten = { ...context(), logs: { dietLogs: [{ id: 'f', food_name: 'Lentil soup', calories: 400, protein: 20, carbs: 50, fat: 9, logged_at: `${TODAY}T18:00:00Z` }], workoutLogs: [] } }
+  beforeEach(() => mocks.rag.mockResolvedValue([passage('A', 'Text')]))
+
+  it('gives the answer the log and plan too, in no system text and with no other request', async () => {
+    planTools = ['query_knowledge_base']
+    const { mode, toolsUsed, logAdded } = await ask(eaten)
+    expect(toolResults()).toHaveLength(1)
+    expect(toolResults()[0]).toContain('[1] "A"')
+    expect(toolResults()[0].split(ADDED_STATS_NOTE)[1]).toContain('Lentil soup')
+    expect(answerPrompt[0].content).not.toContain('Lentil soup')
+    expect(mocks.create).toHaveBeenCalledTimes(2)
+    // Nobody knows whether the answer used it.
+    expect({ mode, toolsUsed, logAdded }).toEqual({ mode: 'direct', toolsUsed: ['query_knowledge_base'], logAdded: true })
+  })
+
+  it('adds it once, also when the search failed or the answer step makes another', async () => {
+    mocks.rag.mockRejectedValueOnce(new Error('down'))
+    planTools = ['query_knowledge_base', 'query_knowledge_base']
+    searchesBeforeAnswer = 1
+    await ask(eaten)
+    expect(JSON.stringify(answerPrompt).split('Lentil soup')).toHaveLength(2)
+  })
+
+  it.each([[['get_user_stats']], [['query_knowledge_base', 'get_user_stats']], [['query_knowledge_base', 'get_food_log']], [['get_training_history']], [[]]])('adds nothing after %j', async (tools) => {
+    planTools = tools
+    expect((await ask(eaten)).logAdded).toBe(false)
+    expect(JSON.stringify(answerPrompt)).not.toContain('Nobody asked for them')
+  })
+
+  it('adds nothing to a search that was not run', async () => {
+    planTools = [...Array.from({ length: MAX_TOOL_CALLS }, () => 'get_training_history'), 'query_knowledge_base']
+    expect((await ask(eaten)).logAdded).toBe(false)
+    planTools = ['query_knowledge_base']
+    toolArguments = '{}'
+    expect((await ask(eaten)).logAdded).toBe(false)
+    expect(mocks.rag).not.toHaveBeenCalled()
+    expect(JSON.stringify(answerPrompt)).not.toContain('Nobody asked for them')
   })
 })
 
