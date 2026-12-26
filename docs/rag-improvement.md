@@ -133,17 +133,27 @@ With weight 0 or 1 the app's ranking still puts the passages of the other search
 
 The two "perfect" rows sort by the labels themselves. No reranker can beat them on these labels; they are a ceiling, not a forecast. The settings were tried on few questions and several at once, so none is chosen here. More text read can only raise these two measures: whether the answers get better has to be tested on answers.
 
-## Order of the experiments
+## Goal and order of the experiments
 
-| # | Experiment | Why here, from the errors | Cost | New embeddings |
+**Goal:** a better search and better answers for what they cost. Every experiment reports both sides:
+
+- **Result:** recall@10, nDCG@10, read hit and read recall, with intervals; answer quality for the final combination.
+- **Cost:** time for one question, requests or money, text sent to the model, memory, index size.
+
+| # | Experiment | Expected for the result, from the errors | Expected cost | New embeddings |
 |---|---|---|---|---|
-| 0 | **Larger collection** (under way) | 11 of 15 misses have no answer in the collection | Index size, start time; new passages push old ones down, which `--sizes` shows | Yes, for the new works |
-| 1 | **Character limit and number of passages** | Recall is 0.805 in the first 10 and 0.492 in what is read. Always giving 8 passages changes nothing at 12,000 characters, because they do not fit | No new request; about twice the text for the model at 24,000 characters. Check time to the first word and the quality of answers | No |
-| 2 | **Weight, and words of BM25** | Vectors alone do about as well as both, BM25 alone far worse. BM25 tells "Creatine" from "creatine," | None | No |
-| 3 | **Embedding model**: `gemini-embedding-2` against today's `gemini-embedding-001`, on today's 233 works | Weight 0.7 or 1 does no harm, so the vectors carry the search. All later embeddings should be made once, with the better model | 4,064 embeddings, about 5 days of the free quota. The app's search code has to change with it | **Yes, all** |
-| 4 | **Chunking**: search small parts and give the model the part around them; cut at headings; add the title or a context to what is searched | Passages have 2,710 characters on average, so about 4 fit. Smaller ones would hold more evidence in the same space, an alternative to step 1 | A larger index; a context for each passage needs a model call for each | **Yes, all** |
-| 5 | **Reranking** | Ceiling +0.100 in read hit with today's candidates, +0.125 with 25 of each. 30 candidates without a reranker make it worse | One more step in each search | No |
-| 6 | **Query rewriting** | Only 1 answer is not found by either search, and the planner already rewrites. First look at the questions it does not search for | A longer prompt or one more request | Queries only |
+| 0 | **Larger collection** (under way) | 11 of 15 misses have no answer in the collection. New passages can also push old ones down, which `--sizes` shows | Index and memory grow with the passages; longer start | The new works |
+| 1 | **Character limit and number of passages** | Read recall +0.26 at 24,000 characters. Always giving 8 passages changes nothing at 12,000, because they do not fit | About twice the text for each answer; maybe a later first word. No request, no memory | No |
+| 2 | **Fusion weight, and words of BM25** | Vectors alone do about as well as both, BM25 alone far worse. BM25 tells "Creatine" from "creatine," | None | No |
+| 3 | **Embedding model**: `gemini-embedding-2` against today's `gemini-embedding-001`, on today's 233 works | Unknown. It comes before chunking, so that later embeddings are made once, with the better model | 4,064 embeddings, about 5 days of the free quota. Nothing at run time with the same dimensions | **All** |
+| 4 | **Chunking**: search small parts and give the model the part around them; cut at headings; add the title or a context to what is searched | Passages have 2,710 characters on average, so about 4 fit. Smaller ones would hold more evidence in the same text, an alternative to step 1 | Index and memory grow with the number of parts; a context needs a model call for each passage, once | **All** |
+| 5 | **Reranker** | At most +0.100 in read hit with today's candidates, +0.125 with 25 of each. 30 candidates without one make it worse | Time in every search, and memory for a model or one request for each search | No |
+| 6 | **Query wording** | Only 1 answer is not found by either search, and the planner already rewrites. First look at the questions it does not search for | A longer prompt, or one more request | Queries only |
+| 7 | **The best combination** | Single gains do not simply add up, so it is measured as a whole | All of the above together | No |
+
+A change that gains nothing clear is left out when it costs something. Of two that gain the same, the cheaper one is taken.
+
+**At the end** the combination is scored once on the test part, against the shipped search. Then it is checked on real coach answers: the same development questions answered by the coach with both settings, compared without knowing which is which, for whether the question is answered, whether the works support it, and whether it is safe. This works as in [the test of the research](./coach-research-eval.md), which needed 2 requests for an answer: about 160 for 40 questions.
 
 For step 3, from [Google's page](https://ai.google.dev/gemini-api/docs/embeddings): the newer model is stable, reads up to 8,192 tokens and gives 128 to 3,072 dimensions. It has no `task_type`. The task is written into the text: `task: search result | query: ...` for a query and `title: ... | text: ...` for a passage. The vectors of the two models cannot be mixed, so all passages and all queries have to be made again. Compare both at 768 dimensions with the same passages, questions and settings, and judge what is new in the first places before comparing. The longer window is no gain for today's passages, which are all below 2,000 tokens; it matters only for larger ones. No request has been made for this yet.
 
@@ -167,7 +177,7 @@ The model has to read a whole passage: today's have a median of about 590 tokens
 
 The two benchmarks hold different sets, so 61.8 and 55.3 cannot be compared directly. `multilingual-e5-large-instruct` is in both: Qwen's model is 8.4 points above it, gte-modernbert 2.9. In Qwen's table an experimental Gemini embedding model of March 2025 has 64.4. That is near, but it is not the model that the app uses.
 
-Qwen's model wants an instruction before a query and none before a passage. BGE-M3 wants none. Its vectors are not cut to smaller sizes, because its card does not say that it was trained for that.
+Qwen's model wants an instruction before a query and none before a passage. BGE-M3 wants none. Its vectors are not cut to smaller sizes, because its card does not say that it was trained for that. The older BGE models (`small`, `base` and `large` `en-v1.5`) read only 512 tokens, so they would see less than all of most of today's passages. They fit only an experiment with smaller chunks.
 
 ### Before trusting it
 
@@ -177,87 +187,54 @@ Qwen's model wants an instruction before a query and none before a passage. BGE-
 
 A small trial with 200 passages of today's works is no such check: with so few to choose from, 53% of the first 10 were the same.
 
-### Smaller vectors
+### Running it here
 
-Each vector is made once, with 1,024 dimensions. `join --dims 1024 512 256` cuts it and scales it again, so one run gives an index for each size, and `run.ts --index <folder>/dim-512 --embed <folder>/dim-512/query-vectors.json` compares them. Half the dimensions are half the size of the vectors that the app has to load.
-
-### Running it
-
-[`embed_experiment.py`](../rag/scripts/embed_experiment.py) needs no key and writes only to a folder outside git. It stores a part after every 256 passages; the same command goes on where it stopped, after Ctrl+C or a crash.
+[`embed_experiment.py`](../rag/scripts/embed_experiment.py) needs no key and writes only to a folder outside git. It saves after every 256 passages; the same command goes on where it stopped, after `--minutes`, Ctrl+C or a crash. `--pause 5` lets the computer rest between the parts.
 
 ```sh
 cd rag    # with the Python of .venv
 python scripts/embed_experiment.py cut     --out <folder> --texts <texts> --manifest <manifest.csv>
 python scripts/embed_experiment.py embed   --out <folder> --model <path>/Qwen3-Embedding-0.6B --minutes 10
 python scripts/embed_experiment.py queries --out <folder> --model <path>/Qwen3-Embedding-0.6B
-python scripts/embed_experiment.py join    --out <folder> --dims 1024 512 256
+python scripts/embed_experiment.py join    --out <folder> --model Qwen3-Embedding-0.6B --dims 1024 512 256
 ```
 
-Trial on an RTX 5060 Laptop (8 GB) with 200 passages, 8 at a time: 14 passages a second, 3.2 GB of graphics memory. That is about 5 minutes for today's 4,064 passages and 20 minutes for every 17,000. A long run on a warm laptop may be slower.
+Each vector is made once, at full size; `join` cuts it and scales it again, so one run gives an index for each size. `run.ts --index <folder>/<model>/dim-512 --embed <folder>/<model>/dim-512/query-vectors.json` scores one.
 
-**In Google Colab** (not tried yet): run `cut` here, and put its folder and the script on Google Drive. There, choose a T4 GPU and run:
+Trial of the 0.6B on an RTX 5060 Laptop (8 GB) with 200 of today's passages, 8 at a time: 14 passages a second, 1.8 GB of graphics memory, 85 ms for one query. That is about 5 minutes for today's 4,064 passages and 20 for every 17,000. A long run on a warm laptop may be slower.
 
-```sh
-pip install -q sentence-transformers
-hf download Qwen/Qwen3-Embedding-0.6B --revision 97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3 --local-dir /content/Qwen3-Embedding-0.6B
-python embed_experiment.py embed --out /content/drive/MyDrive/<folder> --model /content/Qwen3-Embedding-0.6B --memory 0.9
-```
+### The 4B in Google Colab
 
-The parts are on Drive, so after a lost connection the same three lines go on where it stopped. `queries` and `join` run there too. Check first that the licences of the texts allow a copy on Drive.
+[`embed_4b.ipynb`](../rag/notebooks/embed_4b.ipynb) needs a T4 (16 GB) and no key. It was not run in Colab yet: only its script and the two zips were tried here, with the 0.6B.
 
-## Small model against large model
+1. Here, after `cut`: `python scripts/embed_experiment.py pack --out <folder> --zip fitcore-embed.zip`. The zip holds the passages, the queries and the script. The texts are not in git, so this is how they get there.
+2. The owner uploads the zip to the top of their Google Drive, [opens the notebook in Colab](https://colab.research.google.com/github/G1lollipop/fitcore/blob/rag-improvement/rag/notebooks/embed_4b.ipynb), chooses **Runtime > Run all** and allows access to Drive.
+3. Parts are saved to Drive, so after a lost connection "Run all" goes on.
+4. The browser downloads `fitcore-embed-4b.zip`. Here: `unpack --out <folder> --zip fitcore-embed-4b.zip`, then `join --model Qwen3-Embedding-4B --dims 2560 1024 512 256`.
 
-**Goal:** measure how much the size of the embedding model matters on this collection, bring a small one as close as possible to a large one, and report what the quality costs. This is a plan. Nothing of it has run, and the 4B model has not been downloaded.
+## The size of the embedding model
 
-The pair is Qwen3-Embedding-0.6B and [Qwen3-Embedding-4B](https://huggingface.co/Qwen/Qwen3-Embedding-4B): one family, the same licence (Apache 2.0) and wording, 1,024 against 2,560 dimensions, about 1.2 against 8 GB of weights. On MTEB English v2 retrieval the 4B has 68.5 and the 0.6B 61.8 (nDCG@10), so a gap of 6.6 points is published. Ours may be smaller or larger.
+How much does a larger embedding model give here, and what does it cost? Two open models of one family answer that. Only size and dimensions are compared; no embedding model is fine-tuned.
 
-### 1. The gap
+**[Qwen3-Embedding-4B](https://huggingface.co/Qwen/Qwen3-Embedding-4B) is measured once, with the basic setup, as a fixed reference line.** No improvement is repeated on it. The question at the end is how **the improved small system compares with the plain 4B**. A better score then does not mean that the small model has become as good as the large one, because the same improvements might help the 4B too.
 
 | | |
 |---|---|
-| Same for both | Passages, questions and planner queries, no instruction, vectors only (weight 1, 10 candidates) |
-| Sizes | 0.6B at 1,024 (its full size), 512, 256; 4B at 2,560 (full), 1,024, 512, 256 |
+| Models | Qwen3-Embedding-0.6B at 1,024 dimensions (its full size), 512 and 256; Qwen3-Embedding-4B at 2,560 (full), 1,024, 512 and 256 |
+| Same for both | Passages, questions, planner queries, and the instruction of the model card |
+| Basic setup | Vectors only (weight 1, 10 candidates), 3, 5 or 8 passages, 12,000 characters |
 | Reference | `gemini-embedding-001` at 768 dimensions, on today's 233 works only |
-| Quality | Recall@10, nDCG@10 and read recall, each with the paired 95% interval |
-| Cost | Time for one query (median and 95%, one at a time, on the same graphics card for both), graphics memory, index size |
+| Result | Recall@10, nDCG@10, read recall, each with the paired 95% interval |
+| Cost | Time for one query, graphics memory, index size |
 
-By calculation, 1,000 passages take 5.1 MB at 2,560 dimensions, 2.0 at 1,024, 1.0 at 512 and 0.5 at 256, with 16-bit numbers.
-
-Before any comparison the first 10 passages of both models are pooled and judged, or the model whose passages were read before wins. If the interval of the difference holds zero, the result is **"no gap shown"**. That is not "no gap", and there is then no share to report in step 2.
-
-### 2. Closing it
-
-One change at a time, on the development part only, in this order:
-
-1. The instruction before the query. Qwen's card says that leaving it out usually costs 1 to 5%.
-2. Smaller chunks for the search, with the part around them given to the model.
-3. The weight of BM25.
-4. A reranker.
-5. Fine-tuning the 0.6B on pairs of question and passage made from the collection, with hard negatives and the 4B as the teacher. A negative that the 4B scores about as high as the right passage is dropped, because it may be right too.
-
-Changes 1 to 4 run on the 4B as well. **A change that helps both models equally does not close the gap**, even when the small model then beats the untouched large one. So two numbers are reported for each change, and the first is the main one:
-
-- **Share of the gap closed** = 1 - (4B with the change - 0.6B with the change) / (4B plain - 0.6B plain), in recall@10. For fine-tuning, both have the best of changes 1 to 4 and only the 0.6B is trained. For changes 2 to 4 read recall is given too, because recall@10 of smaller chunks covers less text.
-- The 0.6B with the change against the plain 4B: whether the small model with some work can replace the large one as it is.
-
-The interval of the share comes from drawing the questions again for all four scores together. A share of a small gap is unsteady, so it always stands beside the difference itself.
-
-### 3. No question of the test in the training pairs
-
-- The training questions are written by a model that sees one passage, and never a question, query or quote of this test.
-- A script compares each training question with all 357 questions and all planner queries. It drops a pair with the same words after lower case and without punctuation, with half or more of its three-word runs in common, or with a similarity above a limit under the 4B model.
-- The limit is set on development questions: 100 pairs around it are read, and it is put below the lowest one that is a paraphrase. For the test part the script only drops and counts; it shows no text.
-- **The works that hold evidence are kept out** of the training pairs, whole, with other versions of the same work (same DOI or title). So a gain cannot come from passages learned by heart. Today that is 77 of 233 works for 45 questions, so training needs the larger collection. The works of the test part can be known only when it is labelled: label it before the pairs are made, and let the script read the file names from the labels.
-- Pairs are split into training and checking by work. The training stops by its own checking pairs, not by the development part.
-- The report gives the number of pairs dropped for each reason. Only works whose licence allows this use are taken.
-
-### 4. The end
-
-At most three candidates, named before: the plain 0.6B, the best 0.6B and the plain 4B, or the best 4B in place of one of them. Each is scored once on the test part.
+- Known before: 0.6B has 1.2 GB of weights and the 4B 8 GB. 1,000 passages take 5.1 MB at 2,560 dimensions, 2.0 at 1,024, 1.0 at 512 and 0.5 at 256. On MTEB English v2 retrieval the 4B has 68.5 and the 0.6B 61.8 (nDCG@10).
+- First the new passages among the first 10 of both models are judged. Otherwise the search whose passages were read before wins.
+- If the interval of a difference holds zero, the result is **"no gap shown"**. That is not "no gap".
+- The time for one query is comparable only on the same card: the 0.6B is measured once more on Colab's T4.
 
 ### What our questions can tell apart
 
-Differences in read recall that would be found 4 times in 5, from the spread in the runs above. Recall@10 and nDCG@10 between two models are not measured yet; expect the same order, and work it out again after step 1.
+Differences that would be found 4 times in 5, from the spread in the runs above. For recall@10 and nDCG@10 between two models it is not measured yet; work it out again after the first run.
 
 | Part | Questions with evidence | Read recall | Read hit (10% / 20% change) |
 |---|---:|---:|---:|
@@ -265,14 +242,15 @@ Differences in read recall that would be found 4 times in 5, from the spread in 
 | Development, all | about 170 | 0.025 to 0.050 | 0.068 / 0.096 |
 | Test, all | about 114 | 0.030 to 0.060 | 0.083 / 0.117 |
 
-- **Step 1** can show a gap of about 5 points or more, once all development questions are labelled. With today's labels only one of about 10.
+- **0.6B against 4B, and the improved small system against the plain 4B:** a difference of about 5 points or more, once all development questions are labelled. With today's labels only one of about 10.
 - **Dimensions:** 256 against full size perhaps; 1,024 against 512 probably not.
-- **Step 2:** a change that closes a gap of 6 points by half is worth 3 points, which is at the edge. A single change that closes a fifth of it (about 1 point) cannot be seen. Differences between two gaps are also less certain than a gap itself. Expect a clear answer only for all changes together and perhaps for fine-tuning.
-- **Step 4** can confirm the whole way from the plain to the best 0.6B if it is 6 points or more. It cannot confirm single changes.
+- **Character limit:** yes, its effect on read recall is far larger than these limits.
+- **Weight, reranker and query wording:** only if they give 3 to 5 points. Smaller steps stay undecided, and then the cheaper setting is kept.
+- **The combination on the test part:** a gain of about 6 points in read recall or more.
 
 ### Where it runs
 
-Not decided by the owner yet. The 0.6B fits this computer. The 4B needs about 8 GB for its weights alone, so it does not fit here; a Colab T4 with 16 GB should hold it with 16-bit numbers and small batches, which has to be tried on 200 passages first. Time for each query is then measured for both models on the T4. The script still needs the 4B in its list, a run without the instruction, and the timing of single queries.
+The small models run on the owner's computer, the 4B in Google Colab. The full runs wait for the final collection.
 
 ## What the test can tell apart
 

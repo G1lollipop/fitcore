@@ -6,18 +6,23 @@ they compare chunkings, sizes and rerankers under one model. See docs/rag-improv
     python scripts/embed_experiment.py cut     --out <folder> [--texts <texts> --manifest <manifest.csv>]
     python scripts/embed_experiment.py embed   --out <folder> --model <model folder> [--minutes 10]
     python scripts/embed_experiment.py queries --out <folder> --model <model folder>
-    python scripts/embed_experiment.py join    --out <folder> [--dims 1024 512 256]
-    python scripts/embed_experiment.py agree   --out <folder> [--dims 1024 512 256]
+    python scripts/embed_experiment.py join    --out <folder> --model <name> [--dims 1024 512 256]
+    python scripts/embed_experiment.py agree   --out <folder> --model <name>
 
-`cut` without texts takes today's works only. It needs the repository; `embed`, `queries` and `join`
-need this file, the folder and the model, so they also run in Google Colab with the folder on Drive.
+`cut` without texts takes today's works only. The passages are in <folder>, what a model made of them
+in <folder>/<name of the model>.
 
 `embed` saves every 256 passages and goes on where it stopped: after Ctrl+C, after --minutes, or
 after a lost connection. It takes at most --memory of the graphics memory and rests --pause seconds
 after each part. --sample 200 embeds that many, drawn at random, and only reports speed and memory.
 
+`queries` embeds them as the model's card says, and times 50 of them one by one (speed.json).
+
 Each vector is made once, at full size. `join` cuts it to each of --dims and makes it one long again,
-in a folder of its own (<folder>/dim-512).
+in a folder of its own (<folder>/<name>/dim-512).
+
+For a model that is too large for this computer: `pack` makes one zip of the passages, the queries
+and this file for notebooks/embed_4b.ipynb. The notebook gives one zip back, for `unpack --zip`.
 No network, no key, no database. The folder stays outside git.
 """
 
@@ -34,6 +39,7 @@ import random
 import shutil
 import sys
 import time
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -57,15 +63,27 @@ SEPARATORS = [
 ]  # as in app/core/constants.py
 PART = 256
 TASK = "Given a question about training, nutrition or health, retrieve passages that answer it"
-# From the model cards: what a query looks like, and the side of the padding. Passages are embedded
-# as they are. Only a model trained for it can have its vectors cut.
+# From the model cards: what a query looks like, the side of the padding and the window. Passages are
+# embedded as they are. Only a model trained for it can have its vectors cut.
+_QWEN = {
+    "query": f"Instruct: {TASK}\nQuery:{{}}",
+    "side": "left",
+    "cut": True,
+    "window": 32768,
+}
+_BGE = {
+    "query": "Represent this sentence for searching relevant passages: {}",
+    "side": "right",
+    "cut": False,
+    "window": 512,  # shorter than half of today's passages: only for smaller chunks
+}
 MODELS: dict[str, dict[str, Any]] = {
-    "Qwen3-Embedding-0.6B": {
-        "query": f"Instruct: {TASK}\nQuery:{{}}",
-        "side": "left",
-        "cut": True,
-    },
-    "bge-m3": {"query": "{}", "side": "right", "cut": False},
+    "Qwen3-Embedding-0.6B": _QWEN,
+    "Qwen3-Embedding-4B": _QWEN,
+    "bge-m3": {"query": "{}", "side": "right", "cut": False, "window": 8192},
+    "bge-small-en-v1.5": _BGE,
+    "bge-base-en-v1.5": _BGE,
+    "bge-large-en-v1.5": _BGE,
 }
 
 
@@ -83,9 +101,8 @@ def _write(path: Path, data: bytes) -> None:
 
 def _whole(vectors: np.ndarray) -> np.ndarray:
     """Each vector as 16-bit integers that use the whole range, as in the shipped index."""
-    vectors = vectors.astype(
-        "f4"
-    )  # the card gives 16-bit floats, which cannot hold the scale
+    # The card gives 16-bit floats, which cannot hold the scale.
+    vectors = vectors.astype("f4")
     scale = 32767 / np.abs(vectors).max(axis=1, keepdims=True)
     if not np.isfinite(scale).all():
         sys.exit("A vector is empty or not a number: nothing of this part was saved")
@@ -147,6 +164,11 @@ def cut(args: argparse.Namespace) -> None:
     print(f"{len(passages)} passages of {len({p['source'] for p in passages})} works")
 
 
+def _made(args: argparse.Namespace) -> Path:
+    """What this model made of the passages."""
+    return args.out / args.model.name
+
+
 def _load(args: argparse.Namespace) -> Any:
     os.environ["HF_HUB_OFFLINE"] = "1"
     import torch
@@ -159,10 +181,14 @@ def _load(args: argparse.Namespace) -> Any:
     model = SentenceTransformer(
         str(args.model),
         device="cuda",
-        model_kwargs={"torch_dtype": torch.float16},
+        # Straight to the card: Colab has little more main memory than the 4B needs.
+        model_kwargs={"torch_dtype": torch.float16, "device_map": "cuda"},
         tokenizer_kwargs={"padding_side": MODELS[args.model.name]["side"]},
     )
     model.max_seq_length = args.tokens
+    model[
+        0
+    ].auto_model.config.use_cache = False  # only for writing text, and it takes memory
     return model
 
 
@@ -181,8 +207,8 @@ def embed(args: argparse.Namespace) -> None:
     passages = _passages(args.out)
     if args.sample:
         return _sample(args, random.Random(1).sample(passages, args.sample))
-    parts = args.out / "parts"
-    parts.mkdir(exist_ok=True)
+    parts = _made(args) / "parts"
+    parts.mkdir(parents=True, exist_ok=True)
     # A part is named after what it was made of: other passages or another model never mix with it.
     made_with = f"{args.model.name} {args.tokens}"
     wanted: list[tuple[Path, list[str]]] = []
@@ -190,7 +216,7 @@ def embed(args: argparse.Namespace) -> None:
         texts = [_searched(p) for p in passages[at : at + PART]]
         name = _key("\n\0".join([made_with, *texts]))
         wanted.append((parts / f"{at:06d}-{name}.npy", texts))
-    _write(args.out / "parts.json", json.dumps([p.name for p, _ in wanted]).encode())
+    _write(_made(args) / "parts.json", json.dumps([p.name for p, _ in wanted]).encode())
     left = [(path, texts) for path, texts in wanted if not path.exists()]
     print(f"{len(wanted) - len(left)} of {len(wanted)} parts are there")
     if not left:
@@ -250,13 +276,29 @@ def _sample(args: argparse.Namespace, passages: list[dict[str, str]]) -> None:
 
 
 def queries(args: argparse.Namespace) -> None:
+    import torch
+
     texts = json.loads((args.out / "asked.json").read_text(encoding="utf-8"))
-    wording = MODELS[args.model.name]["query"]
-    vectors = _whole(
-        _encode(_load(args), [wording.format(t) for t in texts], args.batch)
-    )
-    _write_queries(args.out, args.model.name, [_key(t) for t in texts], vectors)
-    print(f"{len(texts)} queries and questions")
+    asked = [MODELS[args.model.name]["query"].format(t) for t in texts]
+    made = _made(args)
+    made.mkdir(exist_ok=True)
+    model = _load(args)
+    vectors = _whole(_encode(model, asked, args.batch))
+    _write_queries(made, args.model.name, [_key(t) for t in texts], vectors)
+    spent = []
+    for text in asked[:50]:
+        started = time.monotonic()
+        _encode(model, [text], 1)
+        spent.append((time.monotonic() - started) * 1000)
+    speed = {
+        "card": torch.cuda.get_device_name(),
+        "one query, ms (median, 95%)": [
+            round(float(np.percentile(spent, q)), 1) for q in (50, 95)
+        ],
+        "memory of the model, MB": round(torch.cuda.memory_allocated() / 2**20),
+    }
+    _write(made / "speed.json", json.dumps(speed).encode())
+    print(f"{len(texts)} queries and questions; {json.dumps(speed)}")
 
 
 def _write_queries(out: Path, model: str, keys: list[str], vectors: np.ndarray) -> None:
@@ -278,21 +320,32 @@ def _read_queries(
     )
 
 
-def join(args: argparse.Namespace) -> None:
-    names = json.loads((args.out / "parts.json").read_text())
-    missing = [n for n in names if not (args.out / "parts" / n).exists()]
+def _parts(args: argparse.Namespace) -> list[Path]:
+    """The parts of the passages as they are now, or an end when one is missing."""
+    made = _made(args)
+    if not (made / "parts.json").exists():
+        sys.exit("Nothing is embedded yet: run embed")
+    names = json.loads((made / "parts.json").read_text())
+    files = [made / "parts" / n for n in names]
+    missing = sum(not f.exists() for f in files)
     if missing:
-        sys.exit(f"{len(missing)} of {len(names)} parts are missing: run embed again")
-    vectors = np.concatenate([np.load(args.out / "parts" / n) for n in names])
+        sys.exit(f"{missing} of {len(files)} parts are missing: run embed again")
+    if not (made / "query-vectors.json").exists():
+        sys.exit("The queries are missing: run queries")
+    return files
+
+
+def join(args: argparse.Namespace) -> None:
+    made, model = _made(args), args.model.name
+    vectors = np.concatenate([np.load(f) for f in _parts(args)])
     if len(vectors) != len(_passages(args.out)):
         sys.exit("The passages were cut again since: run embed again")
-    model = json.loads((args.out / "query-vectors.json").read_text())["model"]
-    keys, asked = _read_queries(args.out / "query-vectors.json")
+    keys, asked = _read_queries(made / "query-vectors.json")
     full = vectors.shape[1]
     for dim in args.dims or [full]:
         if dim > full or (dim < full and not MODELS[model]["cut"]):
             sys.exit(f"{model} has {full} dimensions and cannot give {dim}")
-        to = args.out / f"dim-{dim}"
+        to = made / f"dim-{dim}"
         to.mkdir(exist_ok=True)
         shutil.copyfile(args.out / "passages.jsonl", to / "passages.jsonl")
         # The runner divides by the length, so scaling anew is all that a cut vector needs.
@@ -302,15 +355,47 @@ def join(args: argparse.Namespace) -> None:
         print(f"{to}: {len(vectors)} vectors of {dim}")
 
 
+def pack(args: argparse.Namespace) -> None:
+    """Without --model: what the notebook needs. With it: what the notebook gives back."""
+    if args.model:
+        made = _made(args)
+        files = [
+            *_parts(args),
+            made / "parts.json",
+            made / "query-vectors.json",
+            made / "speed.json",
+        ]
+        names = [f.relative_to(args.out).as_posix() for f in files]
+    else:
+        files = [
+            args.out / "passages.jsonl",
+            args.out / "asked.json",
+            Path(__file__).resolve(),
+        ]
+        names = [f.name for f in files]
+    part = args.zip.with_name(args.zip.name + ".part")
+    with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as file:
+        for path, name in zip(files, names, strict=True):
+            file.write(path, name)
+    part.replace(args.zip)
+    print(f"{args.zip}: {args.zip.stat().st_size / 2**20:.0f} MB")
+
+
+def unpack(args: argparse.Namespace) -> None:
+    with zipfile.ZipFile(args.zip) as file:
+        file.extractall(args.out)  # leaves out ".." and drives by itself
+    print(f"Unpacked to {args.out}")
+
+
 def agree(args: argparse.Namespace) -> None:
     """How alike this model and Gemini rank today's passages, for the stored queries of both."""
     shipped = [p["text"] for p in _shipped()]
     rows = {p["text"]: i for i, p in enumerate(_passages(args.out))}
     gemini = np.fromfile(SHIPPED / "vectors.bin", dtype="<i2").reshape(len(shipped), -1)
     folders = (
-        [args.out / f"dim-{d}" for d in args.dims]
+        [_made(args) / f"dim-{d}" for d in args.dims]
         if args.dims
-        else sorted(args.out.glob("dim-*"))
+        else sorted(_made(args).glob("dim-*"))
     )
     known = [set(_read_queries(f / "query-vectors.json")[0]) for f in [TEST, *folders]]
     # The searches of the development part only: the test part stays closed.
@@ -351,13 +436,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    tasks = {
-        "cut": cut,
-        "embed": embed,
-        "queries": queries,
-        "join": join,
-        "agree": agree,
-    }
+    tasks = {f.__name__: f for f in (cut, embed, queries, join, agree, pack, unpack)}
     parser.add_argument("task", choices=tasks)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--texts", type=Path)
@@ -367,7 +446,10 @@ def main() -> None:
     parser.add_argument(
         "--fresh", action="store_true", help="cut today's works again too"
     )
-    parser.add_argument("--model", type=Path)
+    parser.add_argument(
+        "--model", type=Path, help="its folder; for join, agree and pack its name"
+    )
+    parser.add_argument("--zip", type=Path)
     parser.add_argument(
         "--tokens", type=int, default=4096, help="window; a longer text is cut"
     )
@@ -384,10 +466,12 @@ def main() -> None:
         "--dims", type=int, nargs="+", help="sizes to cut to; full size without it"
     )
     args = parser.parse_args()
-    if args.task in ("embed", "queries") and (
-        not args.model or args.model.name not in MODELS
-    ):
-        parser.error(f"--model has to be a folder named {' or '.join(MODELS)}")
+    if args.task in ("embed", "queries", "join", "agree") or args.model:
+        if not args.model or args.model.name not in MODELS:
+            parser.error(f"--model has to be a folder named {' or '.join(MODELS)}")
+        args.tokens = min(args.tokens, MODELS[args.model.name]["window"])
+    if args.task in ("pack", "unpack") and not args.zip:
+        parser.error("--zip is needed")
     if bool(args.texts) != bool(args.manifest):
         parser.error("--texts and --manifest belong together")
     tasks[args.task](args)
