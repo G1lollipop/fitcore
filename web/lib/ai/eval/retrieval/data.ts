@@ -89,6 +89,7 @@ export function readSizes(file: string, inCorpus: ReadonlySet<string>): Record<s
       ])
     )
   } else sizes = JSON.parse(text) as Record<string, string[]>
+  if (!Object.keys(sizes).length) throw new Error(`${file} names no size`)
   let before: string[] = []
   for (const [name, sources] of Object.entries(sizes)) {
     const here = new Set(sources)

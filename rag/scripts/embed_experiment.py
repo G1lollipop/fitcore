@@ -83,7 +83,9 @@ def _write(path: Path, data: bytes) -> None:
 
 def _whole(vectors: np.ndarray) -> np.ndarray:
     """Each vector as 16-bit integers that use the whole range, as in the shipped index."""
-    vectors = vectors.astype("f4")  # the card gives 16-bit floats, which cannot hold the scale
+    vectors = vectors.astype(
+        "f4"
+    )  # the card gives 16-bit floats, which cannot hold the scale
     scale = 32767 / np.abs(vectors).max(axis=1, keepdims=True)
     if not np.isfinite(scale).all():
         sys.exit("A vector is empty or not a number: nothing of this part was saved")

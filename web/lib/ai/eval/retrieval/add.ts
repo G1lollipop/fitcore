@@ -37,6 +37,9 @@ added
   .sort((a, b) => (key(a) < key(b) ? -1 : 1))
   .forEach((q, n) => parts[[1, 3].includes(n % 5) ? 'test' : 'dev'].push(q))
 for (const split of SPLITS) {
-  writeQuestions(split, parts[split].sort((a, b) => (a.id < b.id ? -1 : 1)))
+  writeQuestions(
+    split,
+    parts[split].sort((a, b) => (a.id < b.id ? -1 : 1))
+  )
   console.log(`${split}: ${parts[split].filter((q) => q.inScope).length} in scope`)
 }

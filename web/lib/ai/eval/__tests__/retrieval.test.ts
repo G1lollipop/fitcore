@@ -123,6 +123,18 @@ describe('scores', () => {
     expect(
       scoreRanking([passage(quotes[2]!), passage(quotes[0]!)], pieces)['ndcg@10']
     ).toBeLessThan(scoreRanking([passage(quotes[0]!), passage(quotes[2]!)], pieces)['ndcg@10']!)
+    // What was read in vain between two pieces costs too: 3 + 1 / log2(3) of 4.
+    expect(scoreRanking([answer!, other!, help!], evidence)['ndcg@10']).toBeCloseTo(
+      (3 + 1 / Math.log2(3)) / 4
+    )
+    // More than ten pieces in the first ten places never make up for a place read in vain.
+    const many = Array.from({ length: 12 }, (_, i) => `alpha${i} beta${i} gamma${i}`)
+    const helps = many.map((quote) => ({ source: 'a.txt', quote, grade: 1 as const }))
+    const [some, rest] = [passage(many.slice(0, 9).join(' ')), passage(many.slice(9).join(' '))]
+    expect(scoreRanking([some, rest], helps)['ndcg@10']).toBe(1)
+    expect(scoreRanking([some, other!, rest], helps)['ndcg@10']).toBeCloseTo(
+      (9 + 1 / Math.log2(3)) / 10
+    )
     const far = Array.from({ length: 14 }, (_, i) => passage(`nothing number ${i}`))
     expect(scoreRanking([...far, answer!], evidence).mrr).toBeCloseTo(1 / 15)
   })
@@ -148,10 +160,10 @@ describe('the files', () => {
   const all = SPLITS.flatMap(readQuestions)
 
   it('hold every question once, with its searches and their vectors', () => {
-    expect(all.filter((q) => q.inScope)).toHaveLength(150)
+    expect(all.filter((q) => q.inScope)).toHaveLength(327)
     expect(all.filter((q) => !q.inScope)).toHaveLength(30)
-    expect(new Set(all.map((q) => q.id)).size).toBe(180)
-    expect(new Set(all.map((q) => q.question.toLowerCase())).size).toBe(180)
+    expect(new Set(all.map((q) => q.id)).size).toBe(357)
+    expect(new Set(all.map((q) => q.question.toLowerCase())).size).toBe(357)
     for (const q of all) {
       expect(q.queries, q.id).toBeDefined()
       for (const text of [q.question, ...q.queries!])
@@ -219,6 +231,7 @@ describe('the files', () => {
       expect(() => sizesOf('m.csv', `${head}1,small,a,A\n2,all,b,B\n`)).toThrow('number')
       expect(() => sizesOf('s.json', '{"1":["a.txt"],"2":["b.txt"]}')).toThrow('before it')
       expect(() => sizesOf('s.json', '{"1":["c.txt"]}')).toThrow('none of its works')
+      expect(() => sizesOf('s.json', '{}')).toThrow('names no size')
     } finally {
       rmSync(dir, { recursive: true })
     }
