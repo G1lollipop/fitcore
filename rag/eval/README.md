@@ -223,7 +223,7 @@ measured values after the expanded KB is ingested:
 - `rag-ci.yml` — runs `ruff check` + `ruff format --check` + `pytest` (including this directory's metric unit tests) on every PR/push touching `rag/`. No external API calls.
 - `rag-eval.yml` — manual-only live evaluation; no scheduled/PR execution or automatic issue creation. Four jobs cover retrieval, reranking, agent tool selection, and answer/faithfulness/abstention. Retrieval reads the already-ingested Supabase store and only embeds queries. Answer evaluation boots one backend and saves reports plus backend logs, including on failure.
 
-The workflow was disabled in GitHub on 2026-09-23 and is still disabled. #262 (agent startup) is open; #263 (retrieval) and #264 (generation) were closed as not planned, so nobody is working on those two regressions. Normal RAG CI and Web CI remain enabled. Before enabling and manually dispatching this workflow:
+The workflow was disabled in GitHub on 2026-09-23 and is still disabled. #262 (agent startup) was closed as completed on 2026-12-25. #263 (retrieval) and #264 (generation) were closed as not planned, so nobody is working on those two regressions. Normal RAG CI and Web CI remain enabled. Before enabling and manually dispatching this workflow:
 
 1. Merge the maintenance fixes and confirm ordinary CI passes.
 2. Provide sufficient Gemini quota for both generation and judging; the observed 20-request daily allowance cannot cover the full suite. A key in the same project does not create a separate project quota.

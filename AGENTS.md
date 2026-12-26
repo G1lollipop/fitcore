@@ -38,7 +38,7 @@ This is a phone app. **Every main page must fit entirely inside one phone viewpo
 
 - `web/` — Frontend: Next.js 16 (App Router) + React 19 + TypeScript (package manager: npm)
 - `rag/` — Python 3.11 + FastAPI + LangChain RAG service: corpus, ingestion and evaluation. Production does not call it, and its host is suspended. Only `RESEARCH_BACKEND=service` makes the app ask it.
-- `nutrition/` — Nutrition v2, USDA data, evaluation, Modal training and vLLM serving. See `nutrition/README.md` and `nutrition/serve/README.md`. Not used at runtime: Quick Log runs on Gemini, with an untuned Gemma 4 on Google's API as the last resort. The fine-tuned v1 model is in a Hugging Face repository that is not publicly visible (`nutrition/MODEL_CARD.md`).
+- `nutrition/` — Nutrition v2, USDA data, evaluation, Modal training and vLLM serving. See `nutrition/README.md` and `nutrition/serve/README.md`. Not used at runtime: Quick Log runs on Gemini, with an untuned Gemma 4 on Google's API as the last resort. The fine-tuned v1 model is public on Hugging Face under the Qwen Research License (research and evaluation only); see `nutrition/MODEL_CARD.md`.
 
 The subprojects are independent; commands must be run inside the corresponding subdirectory.
 
