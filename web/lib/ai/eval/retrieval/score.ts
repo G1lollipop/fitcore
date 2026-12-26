@@ -1,0 +1,161 @@
+/** Scores of one ranking against the evidence of a question, and what can be said about their differences. */
+import type { Evidence, Judgement, Passage } from './data'
+
+/** Of a quote that is cut by the edge of a passage, this much in one piece still counts as the evidence. */
+const ENOUGH = 0.7
+const SHINGLE = 8
+/** A passage counts as judged when this much of it stands in passages that were read for the question. */
+const SEEN = 0.9
+
+const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []
+const plain = (text: string) => ` ${words(text).join(' ')} `
+
+const plainTexts = new WeakMap<Passage, string>()
+const plainOf = (passage: Passage) => {
+  let text = plainTexts.get(passage)
+  if (text === undefined) plainTexts.set(passage, (text = plain(passage.text)))
+  return text
+}
+
+/** Whether a passage holds a quote: by its words, so that a new chunking, spacing or case changes nothing. */
+export function holds(
+  passage: Passage,
+  { source, quote }: Pick<Evidence, 'source' | 'quote'>,
+  share = ENOUGH
+): boolean {
+  if (passage.source !== source) return false
+  const text = plainOf(passage)
+  const parts = words(quote)
+  const size = Math.ceil(parts.length * share)
+  for (let from = 0; from + size <= parts.length; from++) {
+    if (text.includes(` ${parts.slice(from, from + size).join(' ')} `)) return true
+  }
+  return false
+}
+
+const shingles = (passage: Passage): string[] => {
+  const parts = words(passage.text)
+  if (parts.length <= SHINGLE) return [parts.join(' ')]
+  return parts
+    .slice(0, parts.length - SHINGLE + 1)
+    .map((_, i) => parts.slice(i, i + SHINGLE).join(' '))
+}
+
+export type Judge = (passage: Passage) => boolean
+/** Tells whether a passage was read for the question: itself, or its words in another chunking. */
+export function wasJudged(
+  judgement: Judgement,
+  keyOf: (passage: Passage) => string,
+  textOf: ReadonlyMap<string, Passage>
+): Judge {
+  const seen = new Set(judgement.seen)
+  let known: Set<string> | undefined
+  return (passage) => {
+    if (seen.has(keyOf(passage)) || judgement.evidence.some((e) => holds(passage, e))) return true
+    known ??= new Set(
+      judgement.seen.flatMap((key) => (textOf.has(key) ? shingles(textOf.get(key)!) : []))
+    )
+    const own = shingles(passage)
+    return own.filter((s) => known!.has(s)).length >= SEEN * own.length
+  }
+}
+
+/** What each passage adds: the evidence it is the first to hold. The same quote twice counts once. */
+function newEvidence(ranking: Passage[], evidence: Evidence[]): number[][] {
+  const left = new Set(evidence.keys())
+  return ranking.map((passage) => {
+    const here = [...left].filter((i) => holds(passage, evidence[i]!))
+    here.forEach((i) => left.delete(i))
+    return here
+  })
+}
+
+const discount = (place: number) => 1 / Math.log2(place + 2)
+/** 3 for an answer, 1 for help: one answer is worth more than two pieces that only help. */
+const gain = (grade: number) => 2 ** grade - 1
+
+export const DEPTHS = [1, 3, 5, 8, 10] as const
+const TOP = 10
+
+/**
+ * nDCG by pieces of evidence, not by passages. Each piece is discounted by the passages above its own
+ * that hold nothing new of its grade or better: by what had to be read in vain. So a perfect order
+ * scores 1, and the best possible is the same number however the text is cut: the ten best pieces with
+ * nothing in vain. More than that counts as 1.
+ */
+function ndcg(added: number[][], evidence: Evidence[]): number {
+  const best = added.map((here) => Math.max(0, ...here.map((i) => evidence[i]!.grade)))
+  const dcg = added.flatMap((here, rank) =>
+    here.map((i) => {
+      const { grade } = evidence[i]!
+      return gain(grade) * discount(best.slice(0, rank).filter((other) => other < grade).length)
+    })
+  )
+  const ideal = evidence
+    .map((e) => gain(e.grade))
+    .sort((a, b) => b - a)
+    .slice(0, TOP)
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+  return Math.min(1, sum(dcg) / sum(ideal))
+}
+
+/** All between 0 and 1. `hit` asks for an answer (grade 2) when the question has one, else for any evidence. */
+export function scoreRanking(ranking: Passage[], evidence: Evidence[]): Record<string, number> {
+  const best = Math.max(...evidence.map((e) => e.grade))
+  const wanted = (i: number) => evidence[i]!.grade === best
+  const added = newEvidence(ranking, evidence)
+  const out: Record<string, number> = {}
+  for (const k of DEPTHS) {
+    const found = added.slice(0, k).flat()
+    out[`hit@${k}`] = found.some(wanted) ? 1 : 0
+    out[`recall@${k}`] = found.length / evidence.length
+  }
+  const first = added.findIndex((here) => here.some(wanted))
+  out.mrr = first < 0 ? 0 : 1 / (first + 1)
+  out[`ndcg@${TOP}`] = ndcg(added.slice(0, TOP), evidence)
+  return out
+}
+
+export function scoreRead(read: Passage[], evidence: Evidence[]): Record<string, number> {
+  const best = Math.max(...evidence.map((e) => e.grade))
+  const found = newEvidence(read, evidence).flat()
+  return {
+    'read hit': found.some((i) => evidence[i]!.grade === best) ? 1 : 0,
+    'read recall': found.length / evidence.length,
+  }
+}
+
+/** Numbers that look random and are the same in every run. */
+export function randomNumbers(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32
+  }
+}
+
+export const mean = (values: readonly number[]) =>
+  values.reduce((sum, x) => sum + x, 0) / values.length
+
+/** The mean and its 95% interval, from drawing the questions again with replacement. */
+export function bootstrap(
+  values: readonly number[],
+  draws = 10_000
+): { mean: number; low: number; high: number } {
+  const next = randomNumbers(1)
+  const means = Float64Array.from({ length: draws }, () => {
+    let sum = 0
+    for (let i = 0; i < values.length; i++) sum += values[Math.floor(next() * values.length)]!
+    return sum / values.length
+  }).sort()
+  return {
+    mean: mean(values),
+    low: means[Math.floor(draws * 0.025)]!,
+    high: means[Math.ceil(draws * 0.975) - 1]!,
+  }
+}
+
+/** The smallest true difference that `n` pairs find 4 times in 5, with two sides of 5%. */
+export const detectable = (deviation: number, n: number) => (2.8 * deviation) / Math.sqrt(n)
