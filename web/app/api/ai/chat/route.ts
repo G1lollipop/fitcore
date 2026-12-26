@@ -6,6 +6,7 @@ import { z } from "zod"
 
 import type { AgentSSEEvent, CoachChatMessage } from "@/lib/ai/types"
 import { runAgent, type AgentResult } from "@/lib/ai/agent"
+import { asAnswerInfo, type AnswerInfo } from "@/lib/ai/answer-info"
 import { coachFirst } from "@/lib/ai/coach-safety-guard"
 import { COACH_MESSAGE_MAX_LENGTH, CONTEXT_WAIT_MS } from "@/lib/ai/coach-limits"
 import { CoachTurnStoppedError, CoachTurnTimeoutError, startCoachTurn } from "@/lib/ai/coach-turn"
@@ -60,6 +61,13 @@ const requestSchema = z.object({
 })
 
 /**
+ * Errors that prove that nothing was stored: PostgREST could not read the request or does not
+ * know the column, or PostgreSQL refused the one statement for its data (22), a constraint
+ * (23), a name or right (42) or a limit (54). A lost answer or a timeout proves nothing.
+ */
+const REFUSED = /^(?:PGRST102|PGRST204|(?:22|23|42|54)[0-9A-Z]{3})$/
+
+/**
  * Persist one user → assistant turn as a single insert.
  *
  * Both rows go in one statement (so a turn is never half-saved) with explicit,
@@ -67,13 +75,18 @@ const requestSchema = z.object({
  * and two independent inserts racing each other could store the answer ahead
  * of the question it replies to.
  *
+ * `info` is what the page shows with the answer. When the database refuses it, the
+ * turn is saved without it: the column is not there (yet or any more), or a text in it
+ * cannot be stored.
+ *
  * @returns the assistant row's id, or null when the turn could not be saved.
  */
 async function saveTurn(
   userId: string,
   conversationId: string,
   userContent: string,
-  assistantContent: string
+  assistantContent: string,
+  info: AnswerInfo | null
 ): Promise<string | null> {
   const savedAt = Date.now()
   const { data, error } = await supabase
@@ -90,6 +103,7 @@ async function saveTurn(
         user_id: userId,
         role: "assistant",
         content: assistantContent,
+        ...(info ? { answer_info: info } : {}),
         conversation_id: conversationId,
         created_at: new Date(savedAt + 1).toISOString(),
       },
@@ -97,6 +111,9 @@ async function saveTurn(
     .select("id, role")
   if (error) {
     console.error("[/api/ai/chat] saveTurn error:", error)
+    if (info && REFUSED.test(error.code)) {
+      return saveTurn(userId, conversationId, userContent, assistantContent, null)
+    }
     return null
   }
   return data?.find((row) => row.role === "assistant")?.id ?? null
@@ -110,6 +127,7 @@ async function loadRecentMessages(
 ): Promise<CoachChatMessage[] | null> {
   const { data, error } = await supabase
     .from("chat_messages")
+    // Not `answer_info`: that is for the page.
     .select("role,content")
     .eq("user_id", userId)
     .eq("conversation_id", conversationId)
@@ -251,7 +269,8 @@ export async function POST(request: Request) {
           userId,
           effectiveConversationId,
           message,
-          result.answer
+          result.answer,
+          asAnswerInfo({ ...result, emergency: Boolean(emergency) || undefined })
         )
         const persisted = Boolean(assistantMessageId)
 
@@ -295,7 +314,13 @@ export async function POST(request: Request) {
         // often technical, are only in the log above.
         send(
           emergency && shown
-            ? emergencyDone(await saveTurn(userId, effectiveConversationId, message, shown.trimEnd()))
+            ? emergencyDone(
+                await saveTurn(userId, effectiveConversationId, message, shown.trimEnd(), {
+                  mode: "direct",
+                  citations: [],
+                  emergency: true,
+                })
+              )
             : { type: "error", ...(code ? { code } : {}), message: "" }
         )
         if (code) await refundGuestAiCredit(userId, user.isGuest)

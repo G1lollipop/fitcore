@@ -41,6 +41,7 @@ export const en = {
     emailPlaceholder: 'you@example.com',
     passwordLabel: 'Password',
     passwordPlaceholder: 'At least 6 characters',
+    newPasswordPlaceholder: 'At least 8 characters',
     continueWithGoogle: 'Continue with Google',
     or: 'or',
     submitSignIn: 'Sign in',
@@ -90,6 +91,7 @@ export const en = {
     DEMO_DAILY_LIMIT:
       "The demo's AI allowance for today is used up — the sample data is still yours to explore",
     DEMO_UNAVAILABLE: 'The demo could not be started right now — please try again',
+    SIGN_OUT_FAILED: 'You are still in the demo. Please try again.',
     TARGETS_OUTDATED: 'These targets are out of date. Reload the page and try again.',
     GOAL_UNAVAILABLE:
       'We do not suggest eating less with these details. A doctor or dietitian can help.',
@@ -117,6 +119,12 @@ export const en = {
     PHOTO_READ_FAILED: 'AI could not read this photo. Try again, or add the food by hand.',
     PHOTO_NO_FOOD: 'AI saw no food in this photo. Try a clearer one, or add the food by hand.',
   } as Record<string, string>,
+
+  demo: {
+    signUp: 'Sign up',
+    leaveFailed: 'Could not leave the demo',
+    leave: 'Leave the demo and sign up? What you logged in the demo does not move to your account.',
+  },
 
   /** When a request, a page or the browser's storage lets the user down. */
   resilience: {
@@ -320,7 +328,7 @@ export const en = {
     logged: (day: string) => `Logged to ${day}`,
     /** A retry found the first try stored, with the time chosen then. */
     loggedBefore: 'It was already logged. Check its time below.',
-    lost: 'No answer. Retry will not log it twice.',
+    lost: 'No answer. Check your connection. Retry will not log it twice.',
     notLogged: (day: string) => `Not logged to ${day}`,
     retryInRecord: 'Open that day in Record to try again.',
     movedTo: (day: string) => `Moved to ${day}`,
@@ -482,6 +490,9 @@ export const en = {
       /** The same for one exercise, in a column of its own. */
       setsDone: (done: number, all: number) => `${done} of ${all}`,
       viewWeek: 'Change plan',
+      /** The exercises that a phone has no room for. */
+      moreExercises: (n: number) => `+${n} more`,
+      allExercises: (n: number) => `Show all ${n} exercises`,
       done: 'Done',
       /** "13 sets in 52 min", or whichever is known. */
       result: (sets: number | null, minutes: number) =>
@@ -526,7 +537,10 @@ export const en = {
       /** The short name of the same, beside the date. */
       meals: 'Meals',
       logged: 'Logged today',
-      earlier: (n: number) => `${n} earlier`,
+      /** On phones one line stands for the day's entries. */
+      loggedN: (n: number) => `${n} logged today`,
+      last: (name: string) => `Last: ${name}`,
+      openRecord: 'Open in Record',
       items: (n: number) => `${n} ${n === 1 ? 'item' : 'items'}`,
       pending: 'Working it out…',
       left: (kcal: string) => `${kcal} left`,
@@ -663,7 +677,7 @@ export const en = {
       discardConfirm: 'Discard this workout? Sets that are not saved yet will be lost.',
       saveFailed: 'Could not save your workout. Your sets are still here. Try again.',
       saveConflict:
-        'A different version of this workout was already saved. Your changes are still here.',
+        'This workout was already saved with other sets, in another tab or on another device. Discard this copy. If the saved one lacks sets, add them in Record with Edit sets.',
       inProgress: 'Workout in progress',
       finishEarly: (left: number) => `${left} ${left === 1 ? 'set' : 'sets'} left. Finish anyway?`,
       finishEarlyDesc: (done: number) =>
@@ -755,6 +769,18 @@ export const en = {
       setsShort: 'Sets',
       repsShort: 'Reps',
       dragToReorder: 'Drag to reorder',
+      fewestReps: (name: string) => `${name || 'Exercise'}, fewest reps`,
+      mostReps: (name: string) => `${name || 'Exercise'}, most reps`,
+      deleteExercise: (name: string) => `Delete ${name || 'exercise'}`,
+      /** Why an exercise cannot be saved. */
+      problem: {
+        name: 'Name this exercise, or delete it.',
+        sets: (most: number) => `Sets: a whole number from 1 to ${most}.`,
+        reps: (most: number) =>
+          `Reps: whole numbers from 1 to ${most.toLocaleString('en-US')}, the smaller one first.`,
+        weight: (most: number, unit: string) =>
+          `Weight: from 0 to ${most.toLocaleString('en-US')} ${unit}.`,
+      },
       moveUp: (name: string) => `Move ${name || 'exercise'} up`,
       moveDown: (name: string) => `Move ${name || 'exercise'} down`,
       unsavedConfirm: 'Discard your unsaved changes to this plan?',
@@ -819,7 +845,7 @@ export const en = {
       micStart: 'Voice input',
       micStop: 'Stop listening',
       micListening: 'Listening…',
-      micDenied: 'Microphone access denied',
+      micDenied: 'The microphone is blocked. Allow it in your browser settings.',
       micError: 'Voice input failed',
     },
     frequent: {
@@ -853,6 +879,14 @@ export const en = {
       updated: 'Updated',
       updateFailed: 'Update failed',
       tryLater: 'Please try again later',
+      noCalories: 'Enter the calories, or 0 if it has none.',
+      /** Above what the app takes from an AI estimate for one entry. */
+      tooMuch: {
+        calories: (most: string) => `More than ${most} kcal is a lot for one entry. Is it right?`,
+        protein: (most: string) => `More than ${most} g of protein is a lot for one entry. Is it right?`,
+        carbs: (most: string) => `More than ${most} g of carbs is a lot for one entry. Is it right?`,
+        fat: (most: string) => `More than ${most} g of fat is a lot for one entry. Is it right?`,
+      },
     },
     create: {
       dietTitle: 'Add food',
@@ -1006,6 +1040,8 @@ export const en = {
     /** A typed target below what the app would suggest to anyone. */
     belowFloor: (floor: number) =>
       `This is below ${kcal(floor)} kcal. Only go this low with a doctor or dietitian.`,
+    /** Under targets typed by hand, when the two clearly do not fit. */
+    macrosAddUp: (calories: number) => `These macros add up to ${kcal(calories)} kcal.`,
     saveAnyway: 'Save anyway',
     adjust: 'Adjust',
     undoAdjust: 'Back to suggested',
@@ -1036,9 +1072,13 @@ export const en = {
     welcome: 'What do you want to know?',
     thinking: 'Thinking…',
     cleared: 'This conversation has been cleared. What would you like to ask next?',
+    loadFailed: 'Could not load this conversation.',
+    clearFailed: 'Could not clear this conversation',
     streamError: 'Something went wrong. Please ask again.',
     busy: 'The coach is busy right now. Please ask again in a minute.',
     interrupted: 'The answer was cut off. Please ask again.',
+    /** The question did not get an answer of any kind. */
+    noConnection: 'Could not reach the coach. Check your connection and ask again.',
     timeout: 'The coach took too long to answer. Please ask again.',
     stopped: 'You stopped this answer.',
     /** What the coach is doing before the first word. */

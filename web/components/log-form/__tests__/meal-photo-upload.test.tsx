@@ -322,12 +322,13 @@ describe('logging a meal photo', () => {
     expect(saveDietLog.mock.calls[1]![0].id).toBe(saveDietLog.mock.calls[0]![0].id)
   })
 
-  it('offers no Retry once a demo account has used its AI allowance', async () => {
+  it('offers to sign up, not Retry, once a demo account has used its AI allowance', async () => {
     parseFoodFromPhoto.mockResolvedValue({ success: false, error: 'DEMO_LIMIT_REACHED' })
     const { pick } = open()
     await pick()
     expect(await screen.findByText(text.recognizeFailed)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: text.retry })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: en.demo.signUp })).toBeInTheDocument()
   })
 
   it('reads a photo as soon as it is picked, and shows it until there is an answer', async () => {

@@ -1,13 +1,15 @@
 'use client'
 
 import { ChevronDown, ChevronUp, GripVertical, Plus, Trash2 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Input } from '@/components/ui/input'
+import { TRAINING_LIMITS } from '@/lib/training/limits'
 import { useT } from '@/lib/i18n/provider'
-import type { ExerciseRow } from '@/lib/plans/editor-rows'
+import type { ExerciseRow, RowProblems } from '@/lib/plans/editor-rows'
+import type { ExerciseField } from '@/lib/plans/plan-limits'
 import { PLAN_REQUEST_MAX_LENGTH } from '@/lib/plans/adjust-plan'
 import { useGymUnit } from '@/components/units/units-context'
-import { PLANNED, textOf, typeInto } from '@/lib/units'
+import { liftedIn, PLANNED, textOf, typeInto } from '@/lib/units'
 import { cn } from '@/lib/utils'
 import type { useDragReorder } from './use-plan-rows'
 
@@ -17,6 +19,7 @@ interface ExerciseFieldsProps {
   /** The create form saves no weights, so it does not ask for them. */
   showWeight?: boolean
   drag: ReturnType<typeof useDragReorder<string>>
+  problems?: RowProblems
   onPatch: (dayIdx: number, exIdx: number, patch: Partial<ExerciseRow>) => void
   onAdd: (dayIdx: number) => void
   onRemove: (dayIdx: number, exIdx: number) => void
@@ -33,6 +36,7 @@ export function ExerciseFields({
   exercises,
   showWeight = false,
   drag,
+  problems = {},
   onPatch,
   onAdd,
   onRemove,
@@ -41,9 +45,25 @@ export function ExerciseFields({
   const t = useT()
   const gym = useGymUnit()
   const text = t.plans.detail
+  const id = useId()
+
+  /** What a field with a problem says about itself. */
+  const invalid = (exIdx: number, field: ExerciseField) =>
+    problems[`${dayIdx}:${exIdx}`]?.includes(field) && {
+      'aria-invalid': true,
+      'aria-describedby': `${id}-${exIdx}`,
+    }
+  const say = (field: ExerciseField) =>
+    ({
+      name: text.problem.name,
+      sets: text.problem.sets(TRAINING_LIMITS.sets),
+      reps: text.problem.reps(TRAINING_LIMITS.reps),
+      weight: text.problem.weight(liftedIn(TRAINING_LIMITS.weightKg, gym), gym),
+    })[field]
 
   const number = (exIdx: number, key: 'sets' | 'repsMin' | 'repsMax' | 'weight', label: string) => (
     <Input
+      {...invalid(exIdx, key === 'repsMin' || key === 'repsMax' ? 'reps' : key)}
       value={
         key === 'weight'
           ? textOf(PLANNED, exercises[exIdx]!.weight, gym)
@@ -89,6 +109,7 @@ export function ExerciseFields({
     <div>
       {exercises.map((ex, exIdx) => {
         const dragKey = `${dayIdx}:${exIdx}`
+        const wrong = problems[dragKey]
         return (
           <div
             key={exIdx}
@@ -110,14 +131,16 @@ export function ExerciseFields({
               <Input
                 value={ex.name}
                 onChange={(e) => onPatch(dayIdx, exIdx, { name: e.target.value })}
+                maxLength={TRAINING_LIMITS.nameLength}
                 aria-label={text.exerciseName}
+                {...invalid(exIdx, 'name')}
                 placeholder={text.exercisePlaceholder}
                 className="flex-1 font-semibold placeholder:font-normal md:text-[15px]"
               />
               <button
                 type="button"
                 onClick={() => onRemove(dayIdx, exIdx)}
-                aria-label={t.common.delete}
+                aria-label={text.deleteExercise(ex.name)}
                 className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-destructive"
               >
                 <Trash2 size={16} aria-hidden />
@@ -133,9 +156,9 @@ export function ExerciseFields({
               >
                 <NumberGroup label={text.setsShort}>{number(exIdx, 'sets', text.setsShort)}</NumberGroup>
                 <NumberGroup label={text.repsShort}>
-                  {number(exIdx, 'repsMin', text.repsShort)}
+                  {number(exIdx, 'repsMin', text.fewestReps(ex.name))}
                   <span className="shrink-0 text-sm text-muted-foreground">–</span>
-                  {number(exIdx, 'repsMax', text.repsShort)}
+                  {number(exIdx, 'repsMax', text.mostReps(ex.name))}
                 </NumberGroup>
                 {showWeight && (
                   <NumberGroup label={gym}>
@@ -144,6 +167,18 @@ export function ExerciseFields({
                 )}
               </div>
             </div>
+            {wrong && (
+              <div
+                id={`${id}-${exIdx}`}
+                role="alert"
+                data-row-problem
+                className="pt-2 pl-7 text-sm font-medium text-destructive max-[359px]:pl-0 pointer-coarse:pl-7"
+              >
+                {wrong.map((field) => (
+                  <p key={field}>{say(field)}</p>
+                ))}
+              </div>
+            )}
           </div>
         )
       })}

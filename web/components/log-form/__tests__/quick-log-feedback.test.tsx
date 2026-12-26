@@ -167,8 +167,10 @@ describe('Quick Log feedback, placeholder lifecycle, and telemetry', () => {
       })
       const { user, submitHome, homeInput, onLogged, dashboardToday } = setup()
       await submitHome('chicken tacos')
-      const retry = await screen.findByRole('button', { name: text.retry })
-      await user.click(within(retry.parentElement!).getByRole('button', { name: text.manual }))
+      // A guest without AI actions cannot retry, but can sign up.
+      const wayOn = error === 'AI_UNAVAILABLE' ? text.retry : en.demo.signUp
+      const first = await screen.findByRole('button', { name: wayOn })
+      await user.click(within(first.parentElement!).getByRole('button', { name: text.manual }))
 
       const dialog = await screen.findByRole('dialog')
       expect(within(dialog).getByDisplayValue('chicken tacos')).toBeInTheDocument()
@@ -265,9 +267,9 @@ describe('Quick Log feedback, placeholder lifecycle, and telemetry', () => {
     })
 
     mocks.track.mockReset()
-    mocks.quickLog.mockRejectedValueOnce(new Error('network down'))
+    mocks.quickLog.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     await submitHome('soup')
-    await waitFor(() => expect(screen.getByText(text.tryLater)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(en.errors.NO_ANSWER!)).toBeInTheDocument())
     expect(screen.getByText(text.retry)).toBeInTheDocument()
     expect(mocks.track.mock.calls.map(([event]) => event)).toEqual([
       'FitCore Logging Attempt',
@@ -351,13 +353,13 @@ describe('Quick Log feedback, placeholder lifecycle, and telemetry', () => {
 
     // lost
     mocks.track.mockReset()
-    mocks.quickLog.mockRejectedValueOnce(new Error('offline'))
+    mocks.quickLog.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     await openFloatingAndSubmit('toast')
     await waitFor(() => expect(mocks.dismiss).toHaveBeenCalledTimes(4))
     expect(mocks.toast).toHaveBeenLastCalledWith({
       variant: 'destructive',
       title: text.logFailed,
-      description: text.tryLater,
+      description: en.errors.NO_ANSWER,
     })
   })
 

@@ -1,5 +1,6 @@
 'use server';
 
+import { z } from 'zod';
 import { supabase } from '@/lib/supabaseClient';
 import { getTodayDate, resolveLogTimestamp } from '@/lib/utils/date';
 import { resolveLogWhen } from '@/lib/utils/log-when';
@@ -43,6 +44,11 @@ export async function saveDietLog(
   if (!parsed.success) {
     return { success: false, error: firstZodError(parsed.error) };
   }
+  if (item.id !== undefined && !z.guid().safeParse(item.id).success) {
+    return { success: false, error: ActionError.VALIDATION_FAILED };
+  }
+  const { food_name, calories, protein, carbs, fat } = parsed.data;
+  const values = { food_name, calories, protein, carbs, fat };
 
   // Back-date when a target day is supplied; otherwise keep today + the
   // caller's precise timestamp (preserves existing photo-flow behavior).
@@ -58,11 +64,7 @@ export async function saveDietLog(
     id: item.id,
     user_id: userId,
     date,
-    food_name: item.food_name,
-    calories: item.calories,
-    protein: item.protein,
-    carbs: item.carbs,
-    fat: item.fat,
+    ...values,
     logged_at: loggedAt,
     ...(parsed.data.meal && { meal: parsed.data.meal as unknown as Json }),
   });
@@ -77,7 +79,7 @@ export async function saveDietLog(
       .eq('user_id', userId)
       .maybeSingle();
     const same = (['food_name', 'calories', 'protein', 'carbs', 'fat'] as const).every(
-      (field) => stored?.[field] === item[field]
+      (field) => stored?.[field] === values[field]
     );
     // Another time was chosen since: the form then updates the stored entry.
     const sameTime =
@@ -96,5 +98,5 @@ export async function saveDietLog(
 
   await recomputeDailyStats(userId, date);
 
-  return { success: true, data: { ...item, logged_at: loggedAt } };
+  return { success: true, data: { ...item, ...values, logged_at: loggedAt } };
 }

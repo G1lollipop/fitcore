@@ -1,6 +1,6 @@
 'use client'
 
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { ArrowUp, Square } from 'lucide-react'
 import { COACH_MESSAGE_MAX_LENGTH } from '@/lib/ai/coach-limits'
 import { useT } from '@/lib/i18n/provider'
@@ -20,6 +20,17 @@ interface ChatInputProps {
 export function ChatInput({ input, setInput, onSend, onStop, isTyping, placeholder }: ChatInputProps) {
   const t = useT()
   const noteId = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
+  // Ready to type in when the coach opens. Only with a mouse, since a touch screen would
+  // bring up its keyboard, and never away from something that is being typed.
+  useEffect(() => {
+    if (
+      window.matchMedia?.('(hover: hover) and (pointer: fine)').matches &&
+      !document.activeElement?.matches('input, textarea, select, [contenteditable]')
+    ) {
+      inputRef.current?.focus({ preventScroll: true })
+    }
+  }, [])
   const length = input.trim().length
   const tooLong = length > COACH_MESSAGE_MAX_LENGTH
 
@@ -34,6 +45,7 @@ export function ChatInput({ input, setInput, onSend, onStop, isTyping, placehold
     <div className="shrink-0 px-[max(1rem,calc(50%-21rem))] pt-2 pb-3 md:pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <div className="flex h-14 items-center rounded-2xl border-[1.5px] border-input bg-card pr-1.5 focus-within:ring-[3px] focus-within:ring-ring/60">
         <input
+          ref={inputRef}
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}

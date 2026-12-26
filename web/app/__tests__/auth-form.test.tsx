@@ -12,14 +12,25 @@ vi.mock('@/app/actions/demo', () => ({
 
 import { AuthForm } from '../auth-form'
 
+const page = (mode: 'sign-in' | 'sign-up') => (
+  <QueryClientProvider client={new QueryClient()}>
+    <AuthForm mode={mode} />
+  </QueryClientProvider>
+)
+
 it('says that the demo failed beside its button, not in the form for an account', async () => {
-  render(
-    <QueryClientProvider client={new QueryClient()}>
-      <AuthForm mode="sign-in" />
-    </QueryClientProvider>
-  )
+  render(page('sign-in'))
   const demo = screen.getByRole('button', { name: en.auth.tryDemo })
   await userEvent.click(demo)
   expect(await within(demo.parentElement!).findByRole('alert')).not.toBeEmptyDOMElement()
   expect(screen.getAllByRole('alert')).toHaveLength(1)
+})
+
+it('asks for the 8 characters the server wants from a new password, and leaves sign-in as it is', () => {
+  const { unmount } = render(page('sign-up'))
+  expect(screen.getByLabelText(en.auth.passwordLabel)).toHaveAttribute('minlength', '8')
+  expect(screen.getByPlaceholderText('At least 8 characters')).toBeInTheDocument()
+  unmount()
+  render(page('sign-in'))
+  expect(screen.getByLabelText(en.auth.passwordLabel)).toHaveAttribute('minlength', '6')
 })

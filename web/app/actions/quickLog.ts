@@ -13,7 +13,7 @@ import {
 } from '@/lib/ai/quick-log-parser';
 import { Database, Json } from '@/lib/database.types';
 import { getTodayDate } from '@/lib/utils/date';
-import { resolveLogWhen, type LogWhen } from '@/lib/utils/log-when';
+import { resolveLogWhen, withinMinute, type LogWhen } from '@/lib/utils/log-when';
 import { authedUserId } from '@/lib/auth/require-user';
 import { QUICK_LOG_MODELS } from '@/lib/ai/model';
 import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
@@ -203,10 +203,16 @@ export async function quickLog(
     return { success: false, error: ActionError.AI_PARSE_EMPTY };
   }
 
-  const { date, loggedAt } = chosen ?? {
-    date: getTodayDate(),
-    loggedAt: new Date().toISOString(),
-  };
+  const now = Date.now();
+  const { date, loggedAt } = chosen
+    ? {
+        date: chosen.date,
+        // Several sentences for one chosen time stay apart, each in one piece.
+        loggedAt: new Date(
+          Math.min(now, Date.parse(chosen.loggedAt) + withinMinute(new Date(now).toISOString()))
+        ).toISOString(),
+      }
+    : { date: getTodayDate(), loggedAt: new Date(now).toISOString() };
   const { dietLogs, workoutLogs, results } = toQuickLogItems(segments, loggedAt);
 
   const foodRows: FoodLogInsert[] = dietLogs.map((d) => ({

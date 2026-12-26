@@ -34,6 +34,8 @@ interface DayTimelineProps {
   markedIds?: ReadonlySet<string>
   /** An entry was opened and saved. */
   onChecked?: (id: string) => void
+  /** A tap on an entry. True: it was opened elsewhere. */
+  onOpen?: (entry: DayEntry) => boolean
   className?: string
 }
 
@@ -49,6 +51,7 @@ export function DayTimeline({
   onChange,
   markedIds = NONE,
   onChecked,
+  onOpen,
   className,
 }: DayTimelineProps) {
   const t = useT()
@@ -112,6 +115,7 @@ export function DayTimeline({
   const closeEditor = () => setEditing(null)
 
   const open = (entry: DayEntry) => {
+    if (onOpen?.(entry)) return
     if (entry.kind === 'workout') return setViewing(entry.log)
     if (entry.log.meal) return setOpenMeal(entry.log.id)
     setByHand(false)

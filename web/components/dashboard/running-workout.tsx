@@ -16,6 +16,8 @@ interface RunningWorkoutProps {
   onResume: () => void
   /** Open the active plan's full week, if there is one. */
   onExpand?: () => void
+  /** Rows that something under it needs. */
+  below?: number
 }
 
 function formatElapsed(s: number): string {
@@ -36,7 +38,7 @@ function Elapsed({ since }: { since: Date }) {
 }
 
 /** A minimized workout that is still going on: how far it is, and the way back to it. */
-export function RunningWorkout({ userId, session, onResume, onExpand }: RunningWorkoutProps) {
+export function RunningWorkout({ userId, session, onResume, onExpand, below = 0 }: RunningWorkoutProps) {
   const t = useT()
   const gym = useGymUnit()
   const text = t.dashboard.todayPlan
@@ -51,10 +53,11 @@ export function RunningWorkout({ userId, session, onResume, onExpand }: RunningW
     <TrainingBlock
       title={session.dayName}
       status={t.training.mode.inProgress}
+      below={below}
       summary={
         <>
           {text.setsOf(countDone(session.exercises), planned)}
-          <span className="max-[359px]:hidden">
+          <span className="max-[374px]:hidden">
             {' · '}
             <Elapsed since={session.startedAt} />
           </span>
@@ -62,6 +65,8 @@ export function RunningWorkout({ userId, session, onResume, onExpand }: RunningW
       }
       onWeek={onExpand}
       weekLinkOnly
+      onMore={onResume}
+      current={Math.max(0, nextIndex)}
       action={
         <Button onClick={onResume} className="h-12 px-5 text-base font-bold md:h-12">
           {text.continue}

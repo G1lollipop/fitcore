@@ -35,12 +35,12 @@ beforeEach(() => {
 })
 
 describe('quickLogItemsToRows', () => {
-  it('splits food and workout results into cache row shapes using the provided timestamp', () => {
+  it('splits food and workout results into cache rows, a millisecond apart in the typed order', () => {
     const ts = '2026-07-15T18:00:00.000Z'
     const { foods, workouts } = quickLogItemsToRows(sampleItems, ts)
     expect(foods).toEqual([
       { id: 'f1', food_name: 'rice', calories: 200, protein: 4, carbs: 45, fat: 0, logged_at: ts },
-      { id: 'f2', food_name: 'egg', calories: 70, protein: 6, carbs: 0, fat: 5, logged_at: ts },
+      { id: 'f2', food_name: 'egg', calories: 70, protein: 6, carbs: 0, fat: 5, logged_at: '2026-07-15T18:00:00.001Z' },
     ])
     expect(workouts).toEqual([
       {
@@ -49,7 +49,7 @@ describe('quickLogItemsToRows', () => {
         sets: null,
         duration_minutes: 25,
         calories_burned: 110,
-        logged_at: ts,
+        logged_at: '2026-07-15T18:00:00.002Z',
       },
     ])
   })
@@ -146,7 +146,17 @@ describe('sendQuickLog', () => {
       entryPoint: 'floating_quick_log',
       startedAt: 0,
     })
-    expect(lost).toEqual({ kind: 'lost' })
+    expect(lost).toEqual({ kind: 'lost', error: 'UNEXPECTED_ANSWER' })
     expect(takeFailedRequest('u1', 'req-lost-1')).toBe('req-lost-1')
+
+    mocks.quickLog.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const offline = await sendQuickLog({
+      userId: 'u1',
+      text: 'jam',
+      requestId: 'req-lost-2',
+      entryPoint: 'home_log_bar',
+      startedAt: 0,
+    })
+    expect(offline).toEqual({ kind: 'lost', error: 'NO_ANSWER' })
   })
 })

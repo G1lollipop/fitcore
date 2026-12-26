@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { DemoSignUp } from '@/components/demo/sign-up'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
 import { submitMessageFeedback } from '@/app/actions/chat'
@@ -63,6 +64,9 @@ export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
           {t.common.tryAgain}
         </Button>
       )}
+      {msg.demoOver && (
+        <DemoSignUp className={cn(buttonVariants({ variant: 'outline' }), 'mt-3 h-11 md:h-11')} />
+      )}
       <CitationsList citations={msg.citations ?? []} />
       {!msg.emergency && (
         <div className="mt-1 flex min-h-11 items-center gap-2 text-[13px] text-muted-foreground">
@@ -77,24 +81,38 @@ export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
   )
 }
 
+/**
+ * The thumbs given since the page was loaded, by message id. Closing the coach unmounts its
+ * answers, and opening it again does not read them again. They are not written into the
+ * messages, because a change there scrolls the conversation to its end.
+ */
+const given = new Map<string, 1 | -1 | null>()
+
 function FeedbackButtons({ msg }: { msg: Message }) {
   const t = useT()
-  const [rating, setRating] = useState<1 | -1 | null>(null)
+  const [rating, setRating] = useState<1 | -1 | null>(
+    () => given.get(msg.serverMessageId ?? '') ?? msg.rating ?? null
+  )
   const [pending, setPending] = useState(false)
 
   if (!msg.serverMessageId || msg.isStreaming) return null
 
+  const id = msg.serverMessageId
+  const show = (value: 1 | -1 | null) => {
+    given.set(id, value)
+    setRating(value)
+  }
   const send = async (value: 1 | -1) => {
     if (pending || rating === value) return
     setPending(true)
     const previous = rating
-    setRating(value)
+    show(value)
     const res = await submitMessageFeedback({
-      messageId: msg.serverMessageId!,
+      messageId: id,
       rating: value,
       citations: msg.citations ?? [],
-    })
-    if (!res.success) setRating(previous)
+    }).catch(() => null)
+    if (!res?.success) show(previous)
     setPending(false)
   }
 

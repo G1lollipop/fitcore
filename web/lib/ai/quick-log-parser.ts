@@ -20,9 +20,10 @@
 
 import { randomUUID } from 'crypto'
 import { createChatCompletion, type ChatClient } from '@/lib/ai/chat-completion'
-import { AI_FAST_MODELS, failoverReason, LAST_RESORT_MODEL } from '@/lib/ai/model'
+import { AI_FAST_MODELS, failoverReason, isModel, LAST_RESORT_MODEL } from '@/lib/ai/model'
 import { parseModelJson } from '@/lib/ai/model-json'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
+import { itemLoggedAt } from '@/lib/utils/log-when'
 import { aiWorkoutSchema } from '@/lib/validation/schemas'
 import { z } from 'zod'
 
@@ -213,7 +214,9 @@ export async function splitQuickLog(
     segments: (items ?? [])
       .filter((it) => it && (it.kind === 'food' || it.kind === 'workout'))
       .map((it) =>
-        model === LAST_RESORT_MODEL && it.kind === 'food' ? { ...it, nutrition_source: 'gemma-4' } : it
+        model && isModel(model, LAST_RESORT_MODEL) && it.kind === 'food'
+          ? { ...it, nutrition_source: 'gemma-4' }
+          : it
       ),
     model,
     nothingToLog: items !== null && items.length === 0,
@@ -282,14 +285,16 @@ export function displayFoodName(raw: string | undefined): string {
  * Normalize parsed segments into the food/workout rows and the results the
  * action returns: names trimmed (with "Unknown …" fallbacks), numbers rounded,
  * a workout without sets keeps `null`. `addNutrition` has already refused
- * segments with missing or impossible numbers. Every item gets a fresh id.
+ * segments with missing or impossible numbers. Every item gets a fresh id, and a time that
+ * keeps the typed order (`itemLoggedAt`).
  */
 export function toQuickLogItems(segments: ParsedSegment[], nowIso: string): QuickLogItems {
   const dietLogs: DietLogItem[] = []
   const workoutLogs: WorkoutLogItem[] = []
   const results: QuickLogResult[] = []
 
-  for (const seg of segments) {
+  for (const [i, seg] of segments.entries()) {
+    const logged_at = itemLoggedAt(nowIso, i)
     if (seg.kind === 'food') {
       const id = randomUUID()
       const name = displayFoodName(seg.food_name)
@@ -297,7 +302,7 @@ export function toQuickLogItems(segments: ParsedSegment[], nowIso: string): Quic
       const protein = Math.round(Number(seg.protein) || 0)
       const carbs = Math.round(Number(seg.carbs) || 0)
       const fat = Math.round(Number(seg.fat) || 0)
-      dietLogs.push({ id, food_name: name, calories, protein, carbs, fat, logged_at: nowIso })
+      dietLogs.push({ id, food_name: name, calories, protein, carbs, fat, logged_at })
       results.push({
         kind: 'food',
         id,
@@ -320,7 +325,7 @@ export function toQuickLogItems(segments: ParsedSegment[], nowIso: string): Quic
         sets,
         duration_minutes: duration,
         calories_burned: calories,
-        logged_at: nowIso,
+        logged_at,
       })
       results.push({
         kind: 'workout',

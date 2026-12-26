@@ -30,7 +30,8 @@ vi.mock('@/lib/supabaseClient', () => ({
   },
 }))
 
-const item = { id: 'a', food_name: 'Rice', calories: 200, protein: 4, carbs: 45, fat: 1, logged_at: '2026-12-21T18:00:00Z' }
+const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
+const item = { id: id(1), food_name: 'Rice', calories: 200, protein: 4, carbs: 45, fat: 1, logged_at: '2026-12-21T18:00:00Z' }
 
 beforeEach(() => {
   db.rows = []
@@ -44,8 +45,8 @@ describe('the foods of a meal', () => {
 
   it('are stored with it, and are not named for a food without', async () => {
     expect(await saveDietLog({ ...item, meal })).toMatchObject({ success: true, data: { meal } })
-    await saveDietLog({ ...item, id: 'b' })
-    await saveDietLog({ ...item, id: 'c', meal: null })
+    await saveDietLog({ ...item, id: id(2) })
+    await saveDietLog({ ...item, id: id(3), meal: null })
     expect(db.rows[0]!.meal).toEqual(meal)
     expect(db.rows.slice(1).some((row) => 'meal' in row)).toBe(false)
   })
@@ -60,7 +61,7 @@ describe('the foods of a meal', () => {
 describe('saveDietLog sent twice with one id', () => {
   it('confirms the stored entry and refreshes the totals, without a second row', async () => {
     const first = await saveDietLog(item)
-    expect(await saveDietLog(item)).toMatchObject({ success: true, data: { id: 'a', logged_at: first.data!.logged_at } })
+    expect(await saveDietLog(item)).toMatchObject({ success: true, data: { id: id(1), logged_at: first.data!.logged_at } })
     expect(db.rows).toHaveLength(1)
     expect(recompute).toHaveBeenCalledTimes(2)
   })
@@ -70,5 +71,23 @@ describe('saveDietLog sent twice with one id', () => {
     expect(await saveDietLog({ ...item, calories: 300 })).toEqual({ success: false, error: 'DB_INSERT_FAILED' })
     db.rows[0]!.user_id = 'user-2'
     expect(await saveDietLog(item)).toEqual({ success: false, error: 'DB_INSERT_FAILED' })
+  })
+})
+
+describe('what is stored', () => {
+  const typed = { ...item, food_name: '  Rice ', calories: 95.5, protein: 3.4, carbs: 0.2, fat: 0 }
+  const clean = { food_name: 'Rice', calories: 96, protein: 3, carbs: 0, fat: 0 }
+
+  it('has the name trimmed and whole numbers, and the page gets the same', async () => {
+    expect(await saveDietLog(typed)).toMatchObject({ success: true, data: clean })
+    expect(db.rows[0]).toMatchObject(clean)
+    // Sent again after a lost answer, it is still the same entry.
+    expect(await saveDietLog(typed)).toMatchObject({ success: true, data: clean })
+    expect(db.rows).toHaveLength(1)
+  })
+
+  it('never has an id that is not one', async () => {
+    expect(await saveDietLog({ ...item, id: 'not-even-a-uuid' })).toEqual({ success: false, error: 'VALIDATION_FAILED' })
+    expect(db.rows).toEqual([])
   })
 })

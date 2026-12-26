@@ -1,13 +1,29 @@
 'use server';
 
+import { z } from 'zod';
 import { supabase } from '@/lib/supabaseClient';
 import type { Json } from '@/lib/database.types';
 import { authedUserId } from '@/lib/auth/require-user';
+import { asAnswerInfo, type AnswerInfo } from '@/lib/ai/answer-info';
+import { RESEARCH_MAX_CHARS } from '@/lib/ai/coach-limits';
 import { conversationTitle } from '@/lib/ai/conversation-title';
+import type { Citation } from '@/lib/ai/types';
+import { ActionError } from '@/lib/errors';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  /** What the page showed with an answer. Not there for a question or an older answer. */
+  stored?: AnswerInfo & { serverMessageId: string; rating?: 1 | -1 };
+}
+
+/** `id` and what follows are not there when only the text could be read. */
+interface StoredMessage {
+  role: string | null;
+  content: string | null;
+  id?: string;
+  answer_info?: Json;
+  chat_message_feedback?: { rating: number }[];
 }
 
 export interface ChatConversationSummary {
@@ -83,23 +99,40 @@ export async function getChatHistory(
     // Fetch the newest `limit` rows, then flip back to chronological order —
     // ascending + limit would pin a long conversation to its oldest messages.
     const safeLimit = Math.min(Math.max(Math.trunc(limit) || 50, 1), 200);
-    const { data, error } = await supabase
-      .from('chat_messages')
-      .select('role, content')
-      .eq('user_id', userId)
-      .eq('conversation_id', conversationId)
-      .order('created_at', { ascending: false })
-      .limit(safeLimit);
+    const read = (columns: string) =>
+      supabase
+        .from('chat_messages')
+        .select(columns)
+        .eq('user_id', userId)
+        .eq('conversation_id', conversationId)
+        .order('created_at', { ascending: false })
+        .limit(safeLimit)
+        .overrideTypes<StoredMessage[], { merge: false }>();
+    const full = await read('id, role, content, answer_info, chat_message_feedback(rating)');
+    // Without the column (42703) or the link to the ratings (PGRST200) the text is still there.
+    const textOnly = ['42703', 'PGRST200'].includes(full.error?.code ?? '');
+    const { data, error } = textOnly ? await read('role, content') : full;
 
     if (error) {
       console.error('[getChatHistory] Query error:', error);
       return { success: false, error: 'Failed to fetch message history' };
     }
 
-    const messages: ChatMessage[] = (data ?? []).reverse().map((row) => ({
-      role: row.role === 'assistant' ? 'assistant' : 'user',
-      content: row.content || '',
-    }));
+    const messages: ChatMessage[] = (data ?? []).reverse().map((row) => {
+      const role = row.role === 'assistant' ? 'assistant' : 'user';
+      const info = role === 'assistant' ? asAnswerInfo(row.answer_info) : null;
+      if (!info || !row.id) return { role, content: row.content || '' };
+      const rating = row.chat_message_feedback?.[0]?.rating;
+      return {
+        role,
+        content: row.content || '',
+        stored: {
+          ...info,
+          serverMessageId: row.id,
+          ...(rating === 1 || rating === -1 ? { rating } : {}),
+        },
+      };
+    });
 
     return { success: true, messages };
   } catch (error) {
@@ -114,8 +147,24 @@ export interface SubmitFeedbackInput {
   /** +1 thumbs up, -1 thumbs down. */
   rating: 1 | -1;
   /** Citations snapshot from the rated answer (for the training flywheel). */
-  citations?: unknown;
+  citations?: Citation[];
 }
+
+/**
+ * The works under an answer. Each shows a short part of a passage that the model was given, so
+ * together they never hold more than all the research one answer can get.
+ */
+const citationsSchema = z
+  .array(
+    z.object({
+      id: z.string().nullish(),
+      title: z.string(),
+      source: z.string(),
+      snippet: z.string(),
+      score: z.number().nullish(),
+    })
+  )
+  .refine((citations) => JSON.stringify(citations).length <= RESEARCH_MAX_CHARS);
 
 /**
  * Record a thumbs up / down on an assistant message.
@@ -137,6 +186,8 @@ export async function submitMessageFeedback(
   if (input.rating !== 1 && input.rating !== -1) {
     return { success: false, error: 'rating must be 1 or -1' };
   }
+  const citations = citationsSchema.safeParse(input.citations ?? []);
+  if (!citations.success) return { success: false, error: ActionError.VALIDATION_FAILED };
 
   try {
     // Verify the assistant message belongs to this user before recording.
@@ -179,7 +230,7 @@ export async function submitMessageFeedback(
         rating: input.rating,
         query,
         answer: msg.content,
-        citations: (input.citations ?? []) as Json,
+        citations: citations.data as Json,
       },
       { onConflict: 'user_id,message_id' }
     );

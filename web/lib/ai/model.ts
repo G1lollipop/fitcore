@@ -38,6 +38,12 @@ const SECOND_FLASH_LITE = "gemini-3.1-flash-lite"
  */
 export const LAST_RESORT_MODEL = "gemma-4-26b-a4b-it"
 
+/** Whether a reply names this model: Google may add "models/" before it, or a version after it. */
+export function isModel(answeredBy: string, model: string): boolean {
+  const name = answeredBy.slice(answeredBy.lastIndexOf("/") + 1)
+  return name === model || name.startsWith(`${model}-`)
+}
+
 /**
  * Former defaults. Environments still carry them from when the example env
  * files spelled the default out (`AI_CHAT_MODEL=gemini-2.5-flash`), so a value
