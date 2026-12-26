@@ -1,0 +1,284 @@
+#!/usr/bin/env npx tsx
+/* eslint-disable no-console -- CLI: console output is the intended report surface */
+/**
+ * The pooled judging of the retrieval test. Run it again after the collection grew: only passages
+ * nobody has read for a question are shown. See docs/rag-improvement.md.
+ *
+ *   npx tsx lib/ai/eval/retrieval/pool.ts show --topics protein,creatine --out <sheet.txt>
+ *   npx tsx lib/ai/eval/retrieval/pool.ts take --sheet <sheet.txt> --answers <answers.txt>
+ *   npx tsx lib/ai/eval/retrieval/pool.ts agreement
+ *
+ * `show` puts together what several searches find first, shuffles it and writes the passages with
+ * numbered sentences. It does not say which search found one, nor any score, only the questions to
+ * judge it for. A line of the answers names a passage, a question, the grade and the sentences:
+ *   P07 r012 2 4-5
+ * What is not named holds nothing for its questions. `take` stores the sentences word for word.
+ *
+ * Options of `show`: --split dev, --ids r001,r002, --index <folder>, --depth 5 (of each search),
+ * --deep 10 (of the app's own), --rankings <file,...> (other searches: {"r001": ["passage id"]}),
+ * --max 40 (passages in a sheet; the rest is left for the next), --repeat 40 (passages judged before,
+ * drawn at random, to be judged again), --embed <query vectors of another model>.
+ */
+import { readFileSync, writeFileSync } from 'node:fs'
+import { parseArgs } from 'node:util'
+import {
+  fromBase64,
+  readCorpus,
+  readJudgements,
+  readQuestions,
+  readVectors,
+  textKey,
+  writeJudgements,
+  type Evidence,
+  type Grade,
+  type Passage,
+  type Question,
+  type Split,
+} from './data'
+import { createSearcher, SHIPPED } from './rank'
+import { holds, randomNumbers, wasJudged } from './score'
+
+const { positionals, values: args } = parseArgs({
+  allowPositionals: true,
+  options: {
+    split: { type: 'string', default: 'dev' },
+    topics: { type: 'string' },
+    ids: { type: 'string' },
+    index: { type: 'string' },
+    depth: { type: 'string', default: '5' },
+    deep: { type: 'string', default: '10' },
+    rankings: { type: 'string' },
+    max: { type: 'string', default: '40' },
+    repeat: { type: 'string' },
+    embed: { type: 'string' },
+    out: { type: 'string' },
+    sheet: { type: 'string' },
+    answers: { type: 'string' },
+  },
+})
+const split = args.split as Split
+const SMALL_WORDS =
+  /\b(?:a|am|an|and|any|are|as|at|be|been|before|but|by|can|do|does|for|from|get|has|have|how|i|if|in|is|it|just|m|me|my|not|of|on|one|or|s|should|so|t|than|that|the|them|there|they|this|to|was|what|when|which|who|why|will|with|you|your)\b/g
+
+/** Where each sentence starts and ends. The same text always gives the same numbers. */
+function sentencesOf(text: string): [number, number][] {
+  const spans: [number, number][] = []
+  let from = 0
+  for (const end of text.matchAll(
+    /(?<!\b(?:et al|vs|i\.e|e\.g|Fig|approx|ca|no))[.!?]["”)\]]*(?=\s+[A-Z(“"])|\n+|$/g
+  )) {
+    const to = end.index + end[0].trimEnd().length
+    const part = text.slice(from, to)
+    if (part.trim()) spans.push([from + part.search(/\S/), to])
+    from = to
+  }
+  return spans
+}
+
+/** For reading only: without cited works and the statistics in brackets, and rows of figures cut short. */
+const shorter = (text: string) =>
+  (text.replace(/[^\d.,±–|%()-]/g, '').length > text.length * 0.3 ? text.slice(0, 160) : text)
+    .replace(/\s*\((?:[^()]*\b(?:19|20)\d\d[a-z]?\b[^()]*)\)/g, '')
+    .replace(/\s*\((?:[^()]*(?:\bp\s*[=<>]|\bCI\b|\bSD\b|\bFig|\bTable|I2|et al)[^()]*)\)/gi, '')
+    .replace(/\s*\[[\d\s,;–-]+\]/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\s+/g, ' ')
+
+const shuffled = <T>(items: T[], seed: number): T[] => {
+  const next = randomNumbers(seed)
+  return items
+    .map((item) => [next(), item] as const)
+    .sort((a, b) => a[0] - b[0])
+    .map(([, item]) => item)
+}
+
+function show() {
+  const corpus = readCorpus(args.index)
+  const byKey = new Map(corpus.passages.map((p) => [textKey(p.text), p]))
+  const byId = new Map(corpus.passages.map((p) => [p.id, p]))
+  const judged = readJudgements(split)
+  const again = readJudgements(split, 2)
+  const ids = args.ids?.split(',')
+  const topics = args.topics?.split(',')
+  const questions = readQuestions(split).filter(
+    (q) => q.inScope && (!ids || ids.includes(q.id)) && (!topics || topics.includes(q.topic))
+  )
+  /** Each passage with the questions it has to be read for. */
+  const open = new Map<string, Set<string>>()
+  const ask = (key: string, id: string) =>
+    (open.get(key) ?? open.set(key, new Set()).get(key)!).add(id)
+
+  if (args.repeat) {
+    const pairs = questions.flatMap((q) =>
+      (judged[q.id]?.seen ?? [])
+        .filter((key) => byKey.has(key) && !again[q.id]?.seen.includes(key))
+        .map((key) => [key, q.id] as const)
+    )
+    for (const [key, id] of shuffled(pairs, 7).slice(0, Number(args.repeat))) ask(key, id)
+  } else {
+    const searcher = createSearcher(corpus)
+    // The app's word search takes "Creatine" and "creatine," for other words than "creatine".
+    const simple = (text: string) => (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ')
+    const simpleWords = createSearcher({
+      ...corpus,
+      passages: corpus.passages.map((p) => ({ ...p, search: simple(p.search ?? p.text) })),
+    })
+    const { vectors } = readVectors(args.embed)
+    const others = (args.rankings?.split(',') ?? []).map(
+      (file) => JSON.parse(readFileSync(file, 'utf8')) as Record<string, string[]>
+    )
+    const depth = Number(args.depth)
+    for (const q of questions) {
+      const found: Passage[] = []
+      for (const text of new Set([...(q.queries ?? []), q.question])) {
+        const vector = fromBase64(vectors[textKey(text)]!)
+        // By every word of a whole sentence it finds interviews ("I", "my", "do"), so that is left out there.
+        if (q.queries?.includes(text)) {
+          found.push(
+            ...searcher
+              .search(text, vector, SHIPPED)
+              .slice(0, Number(args.deep))
+              .map((h) => h.passage),
+            ...[0.3, 0.7].flatMap((weight) =>
+              searcher
+                .search(text, vector, { ...SHIPPED, weight })
+                .slice(0, depth)
+                .map((h) => h.passage)
+            ),
+            ...searcher.byWords(text, depth).map((h) => h.passage)
+          )
+        }
+        found.push(
+          ...searcher.byVector(vector, depth).map((h) => h.passage),
+          ...simpleWords
+            .byWords(simple(text).replace(SMALL_WORDS, ''), depth)
+            .map((h) => byId.get(h.passage.id)!)
+        )
+      }
+      for (const ranking of others)
+        found.push(...(ranking[q.id] ?? []).slice(0, depth).map((id) => byId.get(id)!))
+      const isJudged = wasJudged(
+        judged[q.id] ?? { seen: [], evidence: [] },
+        (p) => textKey(p.text),
+        byKey
+      )
+      for (const passage of found) if (!isJudged(passage)) ask(textKey(passage.text), q.id)
+    }
+  }
+
+  const sheet = shuffled([...open], 11).slice(0, Number(args.max))
+  // Passages of one work together: a table or a result is easier to judge beside its text.
+  sheet.sort(([a], [b]) => byKey.get(a)!.source.localeCompare(byKey.get(b)!.source))
+  const asked = questions.filter((q) => sheet.some(([, forIds]) => forIds.has(q.id)))
+  const head = asked.map((q: Question) => `${q.id} ${q.question}`).join('\n')
+  const body = sheet.map(([key, forIds], i) => {
+    const { text } = byKey.get(key)!
+    const sentences = sentencesOf(text).map(
+      ([from, to], n) => `${n + 1}|${shorter(text.slice(from, to))}`
+    )
+    return `=== P${String(i + 1).padStart(2, '0')} ${key} ${[...forIds].join(' ')}\n${sentences.join('\n')}`
+  })
+  writeFileSync(
+    args.out!,
+    `${args.repeat ? 'SECOND ' : ''}SHEET ${split}\n${head}\n\n${body.join('\n')}\n`
+  )
+  console.log(
+    `${sheet.length} of ${open.size} passages, ${asked.length} of ${questions.length} questions, ${sheet.reduce((n, [, x]) => n + x.size, 0)} judgements`
+  )
+}
+
+function take() {
+  const sheet = readFileSync(args.sheet!, 'utf8')
+  const round = sheet.startsWith('SECOND') ? 2 : 1
+  const of = /SHEET (\w+)/.exec(sheet)![1] as Split
+  const byKey = new Map(readCorpus(args.index).passages.map((p) => [textKey(p.text), p]))
+  const judged = readJudgements(of, round)
+  const shown = new Map(
+    [...sheet.matchAll(/^=== (P\d+) (\w+) (.*)$/gm)].map(([, name, key, ids]) => [
+      name!,
+      { key: key!, ids: ids!.trim().split(' ') },
+    ])
+  )
+  const known = new Set(readQuestions(of).map((q) => q.id))
+  const found: { key: string; id: string; evidence: Evidence }[] = []
+  for (const line of readFileSync(args.answers!, 'utf8').split(/\r?\n/)) {
+    if (!line.trim() || line.startsWith('#')) continue
+    const [name = '', id = '', grade, range = ''] = line.trim().split(/\s+/)
+    const item = shown.get(name)
+    const [from = 0, to = from] = range.split('-').map(Number)
+    if (!item || !known.has(id) || !['1', '2'].includes(grade!) || !from)
+      throw new Error(`Cannot read: ${line}`)
+    const passage = byKey.get(item.key)!
+    const spans = sentencesOf(passage.text)
+    if (!spans[from - 1] || !spans[to - 1]) throw new Error(`No such sentence: ${line}`)
+    const quote = passage.text.slice(spans[from - 1]![0], spans[to - 1]![1])
+    found.push({
+      key: item.key,
+      id,
+      evidence: { source: passage.source, quote, grade: Number(grade) as Grade },
+    })
+  }
+  for (const { key, ids } of shown.values()) {
+    for (const id of ids) {
+      const entry = (judged[id] ??= { seen: [], evidence: [] })
+      if (!entry.seen.includes(key)) entry.seen.push(key)
+    }
+  }
+  let added = 0
+  for (const { key, id, evidence } of found) {
+    const entry = (judged[id] ??= { seen: [], evidence: [] })
+    if (!entry.seen.includes(key)) entry.seen.push(key)
+    // Passages overlap, so the same words can be found twice.
+    if (
+      round === 1 &&
+      entry.evidence.some((e) => e.source === evidence.source && e.quote === evidence.quote)
+    )
+      continue
+    entry.evidence.push(evidence)
+    added++
+  }
+  writeJudgements(of, judged, round)
+  console.log(`${shown.size} passages taken, ${added} pieces of evidence`)
+}
+
+/** How often two readings of the same passage for the same question agree, and Cohen's kappa. */
+function agreement() {
+  const byKey = new Map(readCorpus(args.index).passages.map((p) => [textKey(p.text), p]))
+  const first = readJudgements(split)
+  const second = readJudgements(split, 2)
+  const gradeOf = (evidence: Evidence[], passage: Passage) =>
+    Math.max(0, ...evidence.filter((e) => holds(passage, e)).map((e) => e.grade))
+  const table = [0, 1, 2].map(() => [0, 0, 0])
+  for (const [id, { seen, evidence }] of Object.entries(second)) {
+    for (const key of seen) {
+      const passage = byKey.get(key)
+      if (passage && first[id]?.seen.includes(key))
+        table[gradeOf(first[id].evidence, passage)]![gradeOf(evidence, passage)]!++
+    }
+  }
+  const total = table.flat().reduce((a, b) => a + b, 0)
+  const kappa = (groups: number[][]) => {
+    const cell = (a: number[], b: number[]) =>
+      a.flatMap((i) => b.map((j) => table[i]![j]!)).reduce((x, y) => x + y, 0) / total
+    const same = groups.reduce((sum, g) => sum + cell(g, g), 0)
+    const chance = groups.reduce((sum, g) => sum + cell(g, [0, 1, 2]) * cell([0, 1, 2], g), 0)
+    return { same: same.toFixed(3), kappa: ((same - chance) / (1 - chance)).toFixed(3) }
+  }
+  const all = Object.values(first).reduce((n, { seen }) => n + seen.length, 0)
+  console.log(
+    `${total} of ${all} judgements were made twice (${((100 * total) / all).toFixed(1)}%)`
+  )
+  ;(console.log('First reading down, second across, grades 0 1 2'), console.table(table))
+  console.log(
+    'Same grade',
+    kappa([[0], [1], [2]]),
+    'Any evidence or none',
+    kappa([[0], [1, 2]]),
+    'Answer or not',
+    kappa([[0, 1], [2]])
+  )
+}
+
+const task = { show, take, agreement }[positionals[0] ?? '']
+if (!task) throw new Error('Say show, take or agreement')
+task()
