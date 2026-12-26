@@ -20,4 +20,6 @@ export interface Message {
   /** A guest has no AI actions left: signing up is the way on. */
   demoOver?: boolean
   serverMessageId?: string
+  /** The thumb the user gave the answer before the page was loaded. */
+  rating?: 1 | -1
 }

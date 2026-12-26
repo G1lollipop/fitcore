@@ -17,6 +17,7 @@ Production server-side AI modules for FitCore's web app live directly in this di
 | `safety-prompt.ts` | Safety sections of the coach, plan and onboarding prompts. Hand checks: [`docs/coach-safety-checks.md`](../../../docs/coach-safety-checks.md). |
 | `coach-guard.ts` | Splits an answer into sentences and finds a false claim to have saved or changed data, in English and Chinese. Pure. |
 | `coach-safety-guard.ts` | A net for the plainest cases below the prompt, in English and Chinese: the fixed first sentence in a clear emergency, who is under 18, and the check of each sentence of an answer. Pure. |
+| `answer-info.ts` | What is stored with an answer for the page (label, works, failed search), and the check when it is read back. |
 | `answer-text.ts` | The answer on its way to the user: whole, checked sentences only. Tells whether a reply without a finish reason is whole. |
 | `visible-text.ts` | Whether a reply shows anything. One of only spaces or invisible characters counts as empty. |
 | `coach-limits.ts` | Longest coach question and most research text per answer. Browser-safe. |
