@@ -41,9 +41,14 @@ export async function startDemo(): Promise<{ success: true } | { success: false;
     userId = data.user.id
   }
 
-  const { data: settings } = isNew
-    ? { data: null }
+  const { data: settings, error: readError } = isNew
+    ? { data: null, error: null }
     : await supabase.from('user_settings').select('user_id').eq('user_id', userId).maybeSingle()
+  // Seeding clears the account first, so a failed read must never look like one without data.
+  if (readError) {
+    console.error('[startDemo] settings lookup failed:', readError.message)
+    return { success: false, error: ActionError.DEMO_UNAVAILABLE }
+  }
 
   if (!settings) {
     try {

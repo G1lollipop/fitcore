@@ -4,12 +4,14 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { parseFoodFromPhoto, type ParsedMealPhoto } from '@/app/actions/parseFoodFromPhoto'
 import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
-import { Button } from '@/components/ui/button'
+import { DemoSignUp } from '@/components/demo/sign-up'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { ActionError } from '@/lib/errors'
+import { ActionError, isDemoLimit } from '@/lib/errors'
 import { tError } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/provider'
 import type { MealPart } from '@/lib/metrics/meal-parts'
+import { cn } from '@/lib/utils'
 import { settle } from '@/lib/utils/settle'
 
 interface TellAiProps {
@@ -54,6 +56,7 @@ export function TellAi({
   const text = t.dashboard.mealPage.tell
   const [words, setWords] = useState('')
   const [asking, setAsking] = useState(false)
+  const [demoOver, setDemoOver] = useState(false)
   const [failed, setFailed] = useState<string>()
   /** An answer that was read but not saved: trying again only has to save it. */
   const [unsaved, setUnsaved] = useState<{ words: string; parsed: ParsedMealPhoto }>()
@@ -106,6 +109,7 @@ export function TellAi({
       const result = await settle(parseFoodFromPhoto(fd))
       if (!page.current) return
       if (!result.success || !result.data || result.data.problems.length > 0) {
+        setDemoOver(isDemoLimit(result.error))
         setFailed(
           result.success
             ? text.unusable
@@ -163,12 +167,16 @@ export function TellAi({
         </p>
       )}
       <div className="flex gap-2">
+        {failed && demoOver ? (
+          <DemoSignUp className={cn(buttonVariants(), 'h-11 px-5 md:h-11')} />
+        ) : (
         <Button type="submit" className="h-11 px-5 md:h-11" disabled={!said || asking}>
           {asking && <Loader2 className="animate-spin" aria-hidden />}
           <span aria-live="polite">
             {storing ? text.saving : asking ? text.asking : failed || unsaved ? t.common.tryAgain : text.send}
           </span>
         </Button>
+        )}
         <Button
           type="button"
           variant="ghost"

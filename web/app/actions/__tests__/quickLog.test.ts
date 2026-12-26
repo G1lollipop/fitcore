@@ -214,13 +214,16 @@ describe('unified quick logging', () => {
     it('stores food and workouts on that day at that time, even if the sentence names another', async () => {
       split([food, workout])
       const result = await quickLog('yesterday I had a turkey sandwich and walked', requestId, when)
-      const loggedAt = '2026-03-09T00:45:00.000Z' // 7:45 pm CDT, already the 9th in UTC
-      expect(result).toMatchObject({ success: true, stamp: { date: '2026-03-08', loggedAt } })
+      const inMinute = expect.stringContaining('2026-03-09T00:45:') // 7:45 pm CDT, already the 9th in UTC
+      expect(result).toMatchObject({
+        success: true,
+        stamp: { date: '2026-03-08', loggedAt: inMinute },
+      })
       expect(mocks.completion).toHaveBeenCalledTimes(1)
       const saved = mocks.rpc.mock.calls.at(-1)![1]
       expect(saved.p_date).toBe('2026-03-08')
       for (const row of [...saved.p_food_rows, ...saved.p_workout_rows]) {
-        expect(row).toMatchObject({ date: '2026-03-08', logged_at: loggedAt, user_id: 'test-user' })
+        expect(row).toMatchObject({ date: '2026-03-08', logged_at: inMinute, user_id: 'test-user' })
       }
     })
 

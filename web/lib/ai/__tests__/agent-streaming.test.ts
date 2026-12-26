@@ -318,12 +318,12 @@ describe('coach answer streaming', () => {
         extra_content: { google: { thought_signature: 'sig-1' } },
       },
     }
-    streams = { [FIRST]: [[search], ['Take 3–5 g a day.']] }
+    streams = { [FIRST]: [[search], ['Take 3–5 g a day (ISSN creatine).']] }
     const { tokens, result } = ask()
 
     const answer = await result
-    expect(answer.answer).toBe('Take 3–5 g a day.')
-    expect(tokens).toEqual(['Take 3–5 g a day.'])
+    expect(answer.answer).toBe('Take 3–5 g a day (ISSN creatine).')
+    expect(tokens).toEqual(['Take 3–5 g a day (ISSN creatine).'])
     expect(answer.toolsUsed).toEqual(['query_knowledge_base'])
     expect(answer.citations).toEqual([{ title: 'ISSN creatine', source: 'issn.txt', snippet: '3–5 g a day' }])
     // The app chooses the number of passages, whatever the model writes.
@@ -368,8 +368,8 @@ describe('coach answer streaming', () => {
 
     const answer = await ask().result
 
-    // The list the user sees: each source once, in first-seen order.
-    expect(answer.citations.map((c) => c.title)).toEqual(['A', 'B', 'C', 'D', 'E'])
+    // The list the user sees: only what the answer uses.
+    expect(answer.citations.map((c) => c.title)).toEqual(['A', 'D'])
     // Labels the model saw: repeats keep their first number, new ones follow on.
     const toolResults = (answerPrompts[1].at(-1) as { content: string }).content.split('---').map((content) => ({ content }))
     const labels = (text: string) => [...text.matchAll(/\[(\d+)\] "(\w)"/g)].map(([, n, title]) => `${n}${title}`)
@@ -471,12 +471,15 @@ describe('a coach turn in time', () => {
     expect(JSON.stringify(answerPrompts.at(-1)).match(/The knowledge base could not be searched right now\. Answer from general fitness knowledge, say that you could not check the research, and do not cite a source for it\./g)).toHaveLength(2)
   })
 
-  it('does not call research unavailable when an earlier search found sources', async () => {
+  it.each([
+    ['uses what an earlier search found', '3 to 5 g [1].', false],
+    ['uses none of it', '3 to 5 g.', true],
+  ])('calls research unavailable after a failed search unless the answer %s', async (_label, text, unavailable) => {
     planSearch = 'creatine dose'
     rag.mockResolvedValueOnce([{ text: '3–5 g', citation: { title: 'ISSN', source: 'i', snippet: '3–5 g' } }])
     rag.mockRejectedValue(new Error('asleep'))
-    streams = { [FIRST]: [[search('creatine loading')], ['3 to 5 g.']] }
-    expect((await askWithSteps().result).researchUnavailable).toBe(false)
+    streams = { [FIRST]: [[search('creatine loading')], [text]] }
+    expect((await askWithSteps().result).researchUnavailable).toBe(unavailable)
   })
 
   it('moves planning to the next model after its short limit, and gives up on it in time', async () => {

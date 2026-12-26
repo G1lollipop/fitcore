@@ -1,6 +1,7 @@
 # Live API evaluation, by hand only. The workflow is switched off in GitHub since
 # 2026-09-23. #263 and #264 are closed as not planned: the app no longer uses the
-# Python service they tested. #262 (tool selection) is open. See docs/evaluation.md.
+# Python service they tested. #262 (tool selection) is closed too, but the last live run
+# failed its gate. See docs/evaluation.md.
 # Normal RAG CI and Web CI remain automatic.
 name: RAG Eval
 

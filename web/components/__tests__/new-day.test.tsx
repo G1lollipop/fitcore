@@ -163,12 +163,15 @@ describe('an app left open overnight', () => {
   it("shows the new day's total, plan and Record day when the page is shown again", async () => {
     const user = await openApp()
     expect(eaten()).toHaveTextContent('700')
+    const line = () => screen.getByRole('button', { name: /^1 logged today/ })
+    expect(line()).toHaveTextContent('Rice bowl')
     expect(screen.getByText('Push')).toBeInTheDocument()
 
     at(MORNING)
     await returnToPage()
 
     await waitFor(() => expect(eaten()).toHaveTextContent('300'))
+    expect(line()).toHaveTextContent('Oatmeal')
     expect(screen.getByText('Tuesday, December 22')).toBeInTheDocument()
     expect(screen.queryByText('Push')).not.toBeInTheDocument()
     expect(screen.getByText('Pull')).toBeInTheDocument()

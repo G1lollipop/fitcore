@@ -96,6 +96,77 @@ describe('PlanDetailSheet characterization', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
+  describe('before saving', () => {
+    const text = en.plans.detail
+    const openLower = async () => {
+      const user = userEvent.setup({ delay: null })
+      render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} />)
+      const day = () => user.click(screen.getByRole('button', { name: text.editDayAria('Lower') }))
+      await day()
+      const type = async (field: HTMLElement, value: string) => {
+        await user.clear(field)
+        if (value) await user.type(field, value)
+      }
+      const save = () => user.click(screen.getByRole('button', { name: text.save }))
+      return { user, type, save, day }
+    }
+
+    it('says at each field what cannot be planned, also in a day that was closed', async () => {
+      const { type, save, day } = await openLower()
+      await type(screen.getByLabelText(text.setsShort), '201')
+      await type(screen.getByLabelText(text.fewestReps('Squat')), '15')
+      await type(screen.getByLabelText(text.mostReps('Squat')), '3')
+      await type(screen.getByLabelText('kg'), '9999')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      await day()
+      await save()
+      expect(mocks.updatePlanStructure).not.toHaveBeenCalled()
+      const { problem } = text
+      for (const line of [problem.sets(200), problem.reps(10_000), problem.weight(2000, 'kg')]) {
+        expect(screen.getByRole('alert')).toHaveTextContent(line)
+      }
+      for (const name of [text.setsShort, text.mostReps('Squat'), 'kg']) {
+        expect(screen.getByLabelText(name)).toBeInvalid()
+      }
+
+      await type(screen.getByLabelText(text.setsShort), '5')
+      await type(screen.getByLabelText(text.fewestReps('Squat')), '3')
+      await type(screen.getByLabelText('kg'), '100')
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      await save()
+      await waitFor(() => expect(mocks.updatePlanStructure).toHaveBeenCalledTimes(1))
+    })
+
+    it('does not delete an exercise whose name was cleared', async () => {
+      const { user, type, save } = await openLower()
+      await type(screen.getByLabelText(text.exerciseName), '')
+      await save()
+      expect(mocks.updatePlanStructure).not.toHaveBeenCalled()
+      expect(screen.getByLabelText(text.exerciseName)).toHaveAccessibleDescription(text.problem.name)
+      await user.type(screen.getByLabelText(text.exerciseName), 'Front Squat')
+      await save()
+      await waitFor(() => expect(mocks.updatePlanStructure).toHaveBeenCalledTimes(1))
+      expect(mocks.updatePlanStructure.mock.calls[0]![1].days[2].exercises).toEqual([
+        { name: 'Front Squat', sets: 4, reps_min: 5, reps_max: 5, weight: 100 },
+      ])
+    })
+
+    it('leaves out a new row that nobody filled in, but not one with a number', async () => {
+      const { user, type, save } = await openLower()
+      await user.click(screen.getByRole('button', { name: text.addExercise }))
+      await user.click(screen.getByRole('button', { name: text.addExercise }))
+      await type(screen.getAllByLabelText('kg')[2]!, '40')
+      await type(screen.getAllByLabelText('kg')[0]!, '105')
+      await save()
+      expect(mocks.updatePlanStructure).not.toHaveBeenCalled()
+      expect(screen.getAllByRole('alert')).toHaveLength(1)
+      await user.click(screen.getAllByRole('button', { name: text.deleteExercise('') })[1]!)
+      await save()
+      await waitFor(() => expect(mocks.updatePlanStructure).toHaveBeenCalledTimes(1))
+      expect(mocks.updatePlanStructure.mock.calls[0]![1].days[2].exercises).toHaveLength(1)
+    })
+  })
+
   it('reorders exercises by drag and drop and toggles rest days', async () => {
     const user = userEvent.setup({ delay: null })
     render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} />)
@@ -175,6 +246,43 @@ describe('PlanDetailSheet characterization', () => {
     expect(await screen.findByRole('heading', { name })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: en.plans.detail.applyPlan })).toBeInTheDocument()
     expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('keeps what it shows until it is gone, and its buttons do nothing more', async () => {
+    mocks.previewWorkoutPlan.mockResolvedValue({
+      success: true,
+      data: { name: 'New name', frequency_per_week: 1, days: [{ name: 'Walk', rest_day: false, exercises: [] }] },
+    })
+    const user = userEvent.setup({ delay: null })
+    const sheet = (plan: DetailPlan | null) => (
+      <PlanDetailSheet plan={plan} onOpenChange={vi.fn()} onSaved={vi.fn()} onConfirm={vi.fn()} />
+    )
+    // jsdom has no animations; with one running, the sheet stays on the page while it closes.
+    const real = window.getComputedStyle.bind(window)
+    const style = vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) =>
+      Object.defineProperty(real(element, pseudo), 'animationName', {
+        get: () => ((element as HTMLElement).dataset.state === 'closed' ? 'exit' : 'enter'),
+      })
+    )
+    const { rerender } = render(sheet(samplePlan))
+    await user.type(screen.getByPlaceholderText(en.plans.detail.aiPlaceholder), 'walk')
+    await user.click(screen.getByRole('button', { name: en.plans.detail.aiAdjust }))
+    await screen.findByRole('heading', { name: 'New name' })
+    const box = screen.getByRole('dialog')
+    const shown = box.textContent
+    try {
+      rerender(sheet(null))
+      expect(box).toBeInTheDocument()
+      expect(box).toHaveAttribute('data-state', 'closed')
+      expect(box.textContent).toBe(shown)
+      expect(box).toHaveAttribute('inert')
+    } finally {
+      style.mockRestore()
+    }
+    // Opened again, it shows the plan as saved.
+    rerender(sheet(samplePlan))
+    expect(screen.getByRole('heading', { name: samplePlan.name })).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('inert')
   })
 
   it('supports repeated same-name AI adjustments, edited preview Apply, Discard, and failed save recovery', async () => {

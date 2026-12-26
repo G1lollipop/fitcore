@@ -22,7 +22,8 @@ import { estimateFood } from '@/app/actions/estimateFood'
 import { updateDietLog } from '@/app/actions/updateDietLog'
 import { saveDietLog } from '@/app/actions/saveDietLog'
 import type { DietLogItem } from '@/app/actions/types'
-import { ActionError } from '@/lib/errors'
+import { DemoSignUp } from '@/components/demo/sign-up'
+import { ActionError, isDemoLimit } from '@/lib/errors'
 import { formatDayLabel, getTodayDate } from '@/lib/utils/date'
 import { scalePart, type Portion } from '@/lib/metrics/meal-parts'
 import { mealSlotOf } from '@/lib/utils/meal-slot'
@@ -31,6 +32,7 @@ import { isUnanswered, settle, type Unanswered } from '@/lib/utils/settle'
 import { PortionPicker } from './portion-picker'
 import { useEntryWhen, WhenFields, type EntryDays } from './when-fields'
 import { cn } from '@/lib/utils'
+import { NUTRITION_LIMITS } from '@/lib/validation/nutrition-check'
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
 
 interface DietLogEditDialogProps {
@@ -77,6 +79,13 @@ type EditFields = Pick<DietLogItem, 'food_name' | 'calories' | 'protein' | 'carb
 
 const NUMBERS = ['calories', 'protein', 'carbs', 'fat'] as const
 
+/** The server read these and stored nothing. */
+const REFUSED: readonly (string | undefined)[] = [
+  ActionError.FOOD_NAME_REQUIRED,
+  ActionError.FOOD_NAME_TOO_LONG,
+  ActionError.VALIDATION_FAILED,
+]
+
 const EMPTY_FIELDS: EditFields = { food_name: '', calories: 0, protein: 0, carbs: 0, fat: 0 }
 
 /**
@@ -119,10 +128,13 @@ export function DietLogEditDialog({
   /** The name and numbers are showing. From there on they are what is typed, not a portion. */
   const [byHand, setByHand] = useState(isCreate)
   const when = useEntryWhen()
+  const [noCalories, setNoCalories] = useState(false)
+  /** Why Save did not save. More than is likely for one entry is saved by a second tap. */
+  const [stop, setStop] = useState<{ text: string; anyway?: boolean } | null>(null)
   const [saving, setSaving] = useState(false)
   /** The name the numbers belong to: the entry's own, or the one the AI was last asked about. */
   const [numbersOf, setNumbersOf] = useState<EditFields>(EMPTY_FIELDS)
-  const [estimate, setEstimate] = useState<'asking' | 'updated' | { error: string } | null>(null)
+  const [estimate, setEstimate] = useState<'asking' | 'updated' | { error: string; demoOver: boolean } | null>(null)
   /** Changes with every opening, and with every name typed: an answer to an older one is dropped. */
   const estimateFor = useRef(0)
   const editStartedAtRef = useRef<number | null>(null)
@@ -158,6 +170,8 @@ export function DietLogEditDialog({
       setOpened(start)
       setNumbersOf(start)
       setEstimate(null)
+      setNoCalories(false)
+      setStop(null)
       setPortion(1)
       setByHand(isCreate || startByHand || !!onDraft)
       when.start(isCreate ? undefined : log?.logged_at, dateStr)
@@ -169,6 +183,7 @@ export function DietLogEditDialog({
     setFields((prev) => (prev ? { ...prev, [key]: value } : prev))
     estimateFor.current++
     setEstimate(null)
+    setStop(null)
   }
 
   // Another food with the numbers of the old one is most likely not what was meant.
@@ -190,16 +205,20 @@ export function DietLogEditDialog({
       setEstimate({
         error:
           result.error === ActionError.AI_UNAVAILABLE ? t.amounts.aiBusy : tError(t, result.error),
+        demoOver: isDemoLimit(result.error),
       })
       return
     }
     setNumbersOf({ food_name, ...result.data })
     setFields((prev) => prev && { ...prev, ...result.data })
+    setNoCalories(false)
+    setStop(null)
     setEstimate('updated')
   }
 
   const choosePortion = (next: Portion) => {
     setPortion(next)
+    setStop(null)
     setFields((prev) => prev && { ...prev, ...scalePart(opened, next) })
   }
 
@@ -211,6 +230,15 @@ export function DietLogEditDialog({
 
   const handleSave = async () => {
     if (!fields || when.problem) return
+    if (noCalories) return setStop({ text: t.logForm.edit.noCalories })
+    const tooMuch = NUMBERS.find(
+      (field) =>
+        fields[field] > NUTRITION_LIMITS[field] && (isCreate || fields[field] !== opened[field])
+    )
+    if (tooMuch && !stop?.anyway) {
+      const most = NUTRITION_LIMITS[tooMuch].toLocaleString('en-US')
+      return setStop({ text: t.logForm.edit.tooMuch[tooMuch](most), anyway: true })
+    }
     estimateFor.current++
     // Its answer is dropped, so if the save fails it can be asked for again.
     if (estimate === 'asking') setEstimate(null)
@@ -277,7 +305,7 @@ export function DietLogEditDialog({
     const next: DietLogItem = {
       id: log.id,
       logged_at: when.loggedAt,
-      food_name: fields.food_name,
+      food_name: fields.food_name.trim(),
       calories: fields.calories,
       protein: fields.protein,
       carbs: fields.carbs,
@@ -288,9 +316,11 @@ export function DietLogEditDialog({
     )
     if (!result.success) {
       setSaving(false)
-      // Also after a refusal: the server may have stored it and then met an error.
-      draftRef.current.unanswered = true
-      when.unconfirmed()
+      // Also after most errors: the server may have stored it and then met one.
+      if (!REFUSED.includes(result.error)) {
+        draftRef.current.unanswered = true
+        when.unconfirmed()
+      }
       toast({
         variant: 'destructive',
         title: t.logForm.edit.updateFailed,
@@ -300,7 +330,7 @@ export function DietLogEditDialog({
     }
     const changedFieldCount = (
       ['food_name', 'calories', 'protein', 'carbs', 'fat'] as const
-    ).filter((field) => fields[field] !== log[field]).length
+    ).filter((field) => next[field] !== log[field]).length
     const { days, moved } = when
     if (changedFieldCount > 0 || when.chosen) {
       trackLoggingEvent('FitCore Logging Correction', {
@@ -372,6 +402,9 @@ export function DietLogEditDialog({
                     ) : (
                       <div className="flex flex-wrap items-center gap-x-2">
                         <span className="text-muted-foreground">{t.amounts.renamed.ask}</span>
+                        {estimate && typeof estimate === 'object' && estimate.demoOver ? (
+                          <DemoSignUp className="h-11 font-semibold underline underline-offset-4" />
+                        ) : (
                         <button
                           type="button"
                           onClick={() => void updateNumbers()}
@@ -385,6 +418,7 @@ export function DietLogEditDialog({
                               ? t.common.tryAgain
                               : t.amounts.renamed.update}
                         </button>
+                        )}
                       </div>
                     )}
                     {estimate && typeof estimate === 'object' && (
@@ -398,8 +432,13 @@ export function DietLogEditDialog({
                 <div className="grid grid-cols-3 gap-3">
                   <Field label={t.logForm.edit.calories} className="col-span-3">
                     <NumberInput
-                      value={fields.calories}
-                      onValueChange={(v) => setField('calories', v === '' ? 0 : v)}
+                      value={noCalories ? '' : fields.calories}
+                      allowEmpty
+                      onValueChange={(v) => {
+                        setNoCalories(v === '')
+                        setField('calories', v === '' ? 0 : v)
+                      }}
+                      aria-invalid={noCalories && !!stop}
                       disabled={saving}
                       className="h-14 text-2xl font-bold md:h-14 md:text-2xl"
                     />
@@ -492,16 +531,27 @@ export function DietLogEditDialog({
           </div>
         )}
 
+        {stop && (
+          <p
+            role="alert"
+            className={cn('text-[15px] font-medium', !stop.anyway && 'text-destructive')}
+          >
+            {stop.text}
+          </p>
+        )}
+
         <DialogFooter>
           <Button variant="outline" onClick={handleClose} disabled={saving}>
             {t.common.cancel}
           </Button>
           <Button
             onClick={handleSave}
-            disabled={saving || when.problem !== null || ((isCreate || !!onDraft) && !fields?.food_name.trim())}
+            disabled={saving || when.problem !== null || !fields?.food_name.trim()}
           >
             {saving && <Loader2 className="animate-spin" />}
-            {isCreate
+            {stop?.anyway
+              ? t.goals.saveAnyway
+              : isCreate
               ? t.logForm.create.save
               : onDraft
                 ? t.amounts.useNumbers

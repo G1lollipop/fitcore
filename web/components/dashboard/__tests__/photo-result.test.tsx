@@ -1064,6 +1064,19 @@ describe('a meal photo on Today', () => {
       expect(confirm).toHaveBeenCalledTimes(1)
     })
 
+    it('closes the editor over it with Back first, and asks only then', async () => {
+      const user = await logPhoto({ confidence: 0.5 })
+      await findPanel()
+      await editNumbers(user)
+      await screen.findByLabelText(en.logForm.edit.calories)
+      act(() => window.history.back())
+      await waitFor(() => expect(screen.queryByLabelText(en.logForm.edit.calories)).toBeNull())
+      expect(panel()).not.toBeNull()
+      expect(screen.queryByText(pageText.discardAsk)).not.toBeInTheDocument()
+      act(() => window.history.back())
+      expect(await screen.findByText(pageText.discardAsk)).toBeInTheDocument()
+    })
+
     it('cannot be thrown away with Back while it is being saved', async () => {
       const user = await logPhoto({ confidence: 0.5 })
       await findPanel()

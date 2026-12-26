@@ -168,20 +168,25 @@ describe('what the coach window shows', () => {
     expect(screen.getByRole('status')).toHaveTextContent(en.aiChat.step.searching)
   })
 
+  it('shows no marker of an answer that was saved with some', () => {
+    show([question, answer({ content: 'Eat more protein [1]. Sleep well [2, 3].' })])
+    expect(screen.getByRole('status')).toHaveTextContent('Eat more protein. Sleep well.')
+  })
+
   it('says itself that research was not available', () => {
     show([question, answer({ content: 'Eat more protein.', researchUnavailable: true })])
     expect(screen.getByText(en.aiChat.researchUnavailable)).toBeInTheDocument()
   })
 
   it('shows only the text of an emergency answer', () => {
-    const finished = { content: 'Call 911 now.', mode: 'direct', timestamp: '9:41', serverMessageId: 'm1' } as const
+    const finished = { content: 'Call 911 now.', timestamp: '9:41', serverMessageId: 'm1' } as const
     const { unmount } = show([question, answer(finished)])
-    expect(screen.getByText(en.aiChat.modeLabel.direct)).toBeInTheDocument()
+    expect(screen.getByText('9:41')).toBeInTheDocument()
     unmount()
 
     show([question, answer({ ...finished, emergency: true })])
     expect(screen.getByText('Call 911 now.')).toBeInTheDocument()
-    expect(screen.queryByText(en.aiChat.modeLabel.direct)).not.toBeInTheDocument()
+    expect(screen.queryByText('9:41')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: en.aiChat.feedback.helpful })).not.toBeInTheDocument()
   })
 

@@ -38,39 +38,17 @@ describe('the sources under an answer', () => {
     }
   )
 
-  it('lists a work once, under the number of each of its passages', () => {
-    const [[source, title], [other, otherTitle]] = works as [[string, string], [string, string]]
-    const passage = (source: string, title: string, snippet: string) => ({ source, title, snippet })
-    render(
-      <CitationsList
-        citations={[
-          passage(source, title, 'First'),
-          passage(other, otherTitle, 'Other'),
-          passage(source, title, 'Again'),
-        ]}
-      />
-    )
-    expect(screen.getAllByRole('listitem').map((item) => item.firstChild?.textContent)).toEqual(['1, 3', '2'])
-    expect(screen.getAllByRole('link')).toHaveLength(2)
-    expect(screen.queryByText('Again')).not.toBeInTheDocument()
+  it('is headed as related, and shows no numbers', () => {
+    render(<CitationsList citations={['Sleep', 'Protein'].map((title) => ({ source: `${title}.txt`, title, snippet: '' }))} />)
+    expect(screen.getByRole('heading')).toHaveTextContent('Related research')
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Sleep', 'Protein'])
   })
 
-  it.each([
-    ['## Protein timing Thanks to **a lot** of work', 'Protein timing Thanks to a lot of work'],
-    ['end of it. ### 3.2. Carbohydrates The _addition_', 'end of it. 3.2. Carbohydrates The addition'],
-    ['Effects of <i>Withania</i>, p < 0.05, # = different, vitamin_b_12', 'Effects of Withania, p < 0.05, # = different, vitamin_b_12'],
-  ])('shows the preview "%s" as plain text', (snippet, shown) => {
-    render(<CitationsList citations={[{ title: 'Protein', source: 'a', snippet }]} />)
-    expect(screen.getByText(shown)).toBeInTheDocument()
+  it('shows no sentence out of a passage, which can be beside the question', () => {
+    const snippet = 'Energy balance decides whether body weight changes.'
+    render(<CitationsList citations={[{ title: 'Protein', source: 'auto_issn_protein.txt', snippet }]} />)
+    expect(screen.getByRole('listitem')).toHaveTextContent(/^Protein \(opens in a new tab\)$/)
   })
-
-  it.each(['', '| Group | Time | T1 | T2 | |---|---|---|---| | pre | post | 2 h | 24 h |', 'Table 7 | Subgroup name | SMD |'])(
-    'shows only the title for the preview "%s"',
-    (snippet) => {
-      render(<CitationsList citations={[{ title: 'Protein', source: 'a', snippet }]} />)
-      expect(screen.getByRole('listitem')).toHaveTextContent(/^1Proteina$/)
-    }
-  )
 
   it('opens a source that is an address itself', () => {
     render(<CitationsList citations={[{ title: 'Protein', source: ' https://example.org/a ', snippet: '' }]} />)

@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { coachFitsBeside, useCoach } from '@/components/ai-chat/coach-context'
 import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
@@ -10,21 +11,30 @@ interface TopBarProps {
   activeNav: string
   onNavChange: (id: string) => void
   userName: string
+  /** On phones, in place of the wordmark. */
+  phoneTitle?: ReactNode
 }
 
 /**
- * Wordmark and account at every width; from md up also the navigation, which
+ * Wordmark (on phones Today has its date there) and account at every width; from md up also the navigation, which
  * phones get from the tab bar instead. The coach is a toggle here, and Today or
  * Record stays the current page: with room for both it opens beside that.
  */
-export function TopBar({ activeNav, onNavChange, userName }: TopBarProps) {
+export function TopBar({ activeNav, onNavChange, userName, phoneTitle }: TopBarProps) {
   const t = useT()
   const coach = useCoach()
+  // The coach takes the page's place on phones, and with it the title's.
+  const title = coach.isOpen ? null : phoneTitle
 
   return (
     <header className="sticky top-0 z-30 bg-background pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-(--topbar-h) w-full max-w-6xl items-center gap-10 px-4 md:h-16 md:px-8">
-        <span className="font-display text-xl font-bold text-foreground">FitCore</span>
+      <div className="mx-auto flex h-(--topbar-h) w-full max-w-6xl items-center gap-3 px-4 md:gap-10 md:h-16 md:px-8">
+        <span
+          className={cn('font-display text-xl font-bold text-foreground', title && 'max-md:hidden')}
+        >
+          FitCore
+        </span>
+        {title && <div className="min-w-0 flex-1 md:hidden">{title}</div>}
 
         <nav aria-label={t.nav.main} className="hidden flex-1 gap-1 md:flex">
           {NAV_ITEMS.map(({ id, labelKey }) => {
@@ -57,7 +67,7 @@ export function TopBar({ activeNav, onNavChange, userName }: TopBarProps) {
           })}
         </nav>
 
-        <div className="ml-auto">
+        <div className="ml-auto shrink-0">
           <AccountMenu userName={userName} />
         </div>
       </div>

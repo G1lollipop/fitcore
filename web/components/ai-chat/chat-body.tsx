@@ -2,6 +2,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import { useRef, type RefObject } from 'react'
+import { LoadFailed } from '@/components/ui/load-failed'
 import { useT } from '@/lib/i18n/provider'
 import { ChatInput } from './chat-input'
 import { ChatMessage } from './chat-message'
@@ -11,6 +12,8 @@ import type { Message } from './types'
 
 interface ChatBodyProps {
   messages: Message[]
+  /** Given when the earlier messages could not be read. */
+  onRetryHistory?: () => void
   isTyping: boolean
   input: string
   setInput: (v: string) => void
@@ -22,6 +25,7 @@ interface ChatBodyProps {
 
 export function ChatBody({
   messages,
+  onRetryHistory,
   isTyping,
   input,
   setInput,
@@ -43,6 +47,15 @@ export function ChatBody({
         // Lines stay readable where the coach is as wide as the window.
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth px-[max(1.25rem,calc(50%-21rem))] py-5 [overflow-anchor:none]"
       >
+        {onRetryHistory && (
+          // Reading them again would replace an answer that is being written.
+          <LoadFailed
+            message={t.aiChat.loadFailed}
+            onRetry={onRetryHistory}
+            disabled={isTyping}
+            className="mb-5"
+          />
+        )}
         <div data-messages className="space-y-4">
           {messages.map((msg, i) => (
             <ChatMessage
@@ -59,7 +72,7 @@ export function ChatBody({
           )}
         </div>
 
-        {!isTyping && !hasQuestion && (
+        {!isTyping && !hasQuestion && !onRetryHistory && (
           <div className={cn('[&>ul]:space-y-1.5 [&>ul]:border-0', messages.length > 0 && 'mt-6')}>
             {messages.length === 0 && (
               <h2 className="font-display mb-5 text-[1.9rem] leading-[1.08] font-bold text-balance">

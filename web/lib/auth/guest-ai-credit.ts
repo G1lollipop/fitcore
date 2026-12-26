@@ -65,17 +65,26 @@ export async function refundGuestAiCredit(
   isGuest: boolean | undefined
 ): Promise<void> {
   if (!isGuest) return;
-  const { data, error } = await supabase
-    .from('guest_ai_usage')
-    .select('id')
-    .eq('user_id', userId)
-    .order('used_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error || !data) {
-    if (error) console.error('[guestAiCredit] refund lookup failed:', error.message);
-    return;
+  // Two actions that fail at once find the same row, and only one of them deletes it. The
+  // other looks again: every round that deletes nothing means another refund took a row.
+  for (let i = 0; i < GUEST_AI_LIMIT; i++) {
+    const { data, error } = await supabase
+      .from('guest_ai_usage')
+      .select('id')
+      .eq('user_id', userId)
+      .order('used_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) {
+      if (error) console.error('[guestAiCredit] refund lookup failed:', error.message);
+      return;
+    }
+    const { data: deleted, error: deleteError } = await supabase
+      .from('guest_ai_usage')
+      .delete()
+      .eq('id', data.id)
+      .select('id');
+    if (deleteError) console.error('[guestAiCredit] refund failed:', deleteError.message);
+    if (deleteError || deleted.length > 0) return;
   }
-  const { error: deleteError } = await supabase.from('guest_ai_usage').delete().eq('id', data.id);
-  if (deleteError) console.error('[guestAiCredit] refund failed:', deleteError.message);
 }

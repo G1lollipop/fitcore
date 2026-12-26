@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { adjustmentMessage, exerciseKey, reconcileWeek } from '../adjust-plan'
 import { planChanges } from '../plan-changes'
+import { fitsPlanLimits } from '../plan-limits'
 import type { PlanDay, PlanExercise } from '../types'
 
 const ex = (name: string, weight: number | null = null, sets: number | null = 3, min: number | null = 8, max: number | null = 12): PlanExercise => ({
@@ -214,6 +215,18 @@ describe('matching the reply to the current week', () => {
     ['nothing to train', echo().map((d) => ({ ...d, rest_day: true, exercises: [] }))],
   ])('refuses a reply with %s', (_what, reply) => {
     expect(reconcileWeek(week(), reply)).toBeNull()
+  })
+
+  it('cuts names and lists that are too long to what can be stored', () => {
+    const reply = echo()
+    reply[0]!.name = 'Push and pull '.repeat(20)
+    reply[0]!.exercises!.push({ name: 'Curl '.repeat(50) })
+    reply[4]!.exercises!.push(...Array.from({ length: 120 }, (_, i) => ({ name: `Exercise ${i}` })))
+    const now = reconcileWeek(week(), reply)!
+    expect(fitsPlanLimits(now, week())).toBe(true)
+    expect(now[0]!.exercises.map((e) => e.name.slice(0, 11))).toEqual(['Bench Press', 'Overhead Pr', 'Dips', 'Curl Curl C'])
+    expect(now[4]!.exercises).toHaveLength(100)
+    expect(weights(now[4]!).slice(0, 2)).toEqual([['Squat', 80], ['Row', 50]])
   })
 
   it('survives junk inside a reply', () => {

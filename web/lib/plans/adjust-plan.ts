@@ -10,7 +10,9 @@
  */
 
 import type { Weigher } from './said-weights'
+import { TRAINING_LIMITS } from '@/lib/training/limits'
 import { weekdayIndex } from '@/lib/utils/date'
+import { cutName } from './plan-limits'
 import type { PlanDay, PlanExercise } from './types'
 
 /** Longest plan goal or adjustment request, in characters. */
@@ -133,7 +135,7 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
 /** An exercise the AI came up with. It has a weight only if the user named one. */
 export function newExercise(raw: unknown, weigher?: Weigher): PlanExercise | null {
   const ex = asRecord(raw)
-  const name = asText(ex.name)
+  const name = cutName(asText(ex.name))
   if (!name) return null
   const repsMin = clampInt(ex.reps_min, 1, 50, 8)
   return {
@@ -323,10 +325,13 @@ export function reconcileWeek(
               other.key === item.key && (other.matched || j < i) && sameNumbers(other.result!, item.result!)
           )
       )
-    const exercises = limited ? withinSets(d, listed) : listed.map((item) => item.result!)
+    const exercises = (limited ? withinSets(d, listed) : listed.map((item) => item.result!)).slice(
+      0,
+      Math.max(TRAINING_LIMITS.exercises, day.exercises.length)
+    )
     const rest = exercises.length === 0
     if (rest && day.rest_day) return day
-    const said = asText(raw.name)
+    const said = asText(raw.name) === day.name ? day.name : cutName(asText(raw.name))
     const name = !rest && /^rest( day)?$/i.test(said) ? '' : said
     return {
       name:

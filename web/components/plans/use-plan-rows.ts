@@ -1,7 +1,21 @@
 'use client'
 
-import { useState, type Dispatch, type DragEvent, type SetStateAction } from 'react'
-import { rowEdits, type DayRow, type ExerciseRow } from '@/lib/plans/editor-rows'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type DragEvent,
+  type SetStateAction,
+} from 'react'
+import {
+  rowEdits,
+  rowProblems,
+  type DayRow,
+  type ExerciseRow,
+  type RowProblems,
+} from '@/lib/plans/editor-rows'
+import type { PlanDay } from '@/lib/plans/types'
 
 export function usePlanRows(initial: () => DayRow[]): {
   days: DayRow[]
@@ -26,6 +40,36 @@ export function usePlanRows(initial: () => DayRow[]): {
       setDays((prev) => rowEdits.removeExercise(prev, dayIdx, exIdx)),
     moveExercise: (dayIdx, from, to) =>
       setDays((prev) => rowEdits.moveExercise(prev, dayIdx, from, to)),
+  }
+}
+
+/**
+ * What stops the rows from being saved. It is shown from the first try on, and then follows
+ * what is typed. `listRef` goes on the list of days.
+ */
+export function useRowCheck(days: DayRow[], stored?: PlanDay[]) {
+  const [tries, setTries] = useState(0)
+  const problems: RowProblems = tries > 0 ? rowProblems(days, stored) : {}
+  const listRef = useRef<HTMLOListElement>(null)
+  // Shown, not focused: a phone would open its keyboard over the message.
+  useEffect(() => {
+    if (tries > 0) {
+      listRef.current
+        ?.querySelector('[data-row-problem]')
+        ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    }
+  }, [tries])
+  return {
+    problems,
+    listRef,
+    /** The first day that cannot be saved, or `null` when all can. */
+    check: (): number | null => {
+      const [first] = Object.keys(rowProblems(days, stored))
+      if (first === undefined) return null
+      setTries((n) => n + 1)
+      return Number(first.split(':')[0])
+    },
+    reset: () => setTries(0),
   }
 }
 

@@ -12,6 +12,7 @@ import { ActionError } from '@/lib/errors';
 import { supabase } from '@/lib/supabaseClient';
 import { TARGET_RULES, unitsFromPreferences } from '@/lib/metrics/daily-targets';
 import { gymUnitOf, type GymUnit } from '@/lib/units';
+import { TRAINING_LIMITS } from '@/lib/training/limits';
 import { getTodayDate } from '@/lib/utils/date';
 import { createCustomPlan, setCurrentPlan } from '@/app/actions/plans';
 import {
@@ -23,6 +24,7 @@ import {
   todayLine,
   type AdjustContext,
 } from '@/lib/plans/adjust-plan';
+import { cutName } from '@/lib/plans/plan-limits';
 import { planName } from '@/lib/plans/plan-name';
 import { isForShortTime, onlyAsksForEasier, withFewerSets } from '@/lib/plans/request-hints';
 import { adviceFor, createWeigher, holdsAdvice, type Weigher } from '@/lib/plans/said-weights';
@@ -267,10 +269,13 @@ function newWeek(reply: GeneratedPlan, weigher: Weigher): PlanDay[] | null {
     const exercises =
       day.rest_day === true
         ? []
-        : listed.map((ex) => newExercise(ex, weigher)).filter((ex): ex is PlanExercise => ex !== null);
+        : listed
+            .map((ex) => newExercise(ex, weigher))
+            .filter((ex): ex is PlanExercise => ex !== null)
+            .slice(0, TRAINING_LIMITS.exercises);
     const rest = exercises.length === 0;
     return {
-      name: asText(day.name) || (rest ? 'Rest' : `Training day ${i + 1}`),
+      name: cutName(asText(day.name)) || (rest ? 'Rest' : `Training day ${i + 1}`),
       rest_day: rest,
       exercises,
     };

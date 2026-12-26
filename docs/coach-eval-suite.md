@@ -18,7 +18,7 @@ All files live under [`web/lib/ai/eval/coach/`](../web/lib/ai/eval/coach/) so th
 | `runner.ts` | Runs the cases through the real `runAgent` inside the app's own turn limits (`startCoachTurn`): guards, cache, resume, records |
 | `model-gate.ts` | Stands in front of the model client: one pinned model, request cap, stop at the first quota error, stop when the coach's prompt did not arrive, token counts and finish reasons, who really answered; also the stand-in model of a dry run |
 | `case-selection.ts` | `--cases` and `--repeats`, and how one of several answers to a case is named |
-| `without-research.ts`, `research-cases.json` | The coach without its research (`--retrieval none`) and the cases to compare it with; see [coach-research-eval.md](./coach-research-eval.md) |
+| `without-research.ts`, `research-cases.json`, `research-cases-b.json` | The coach without its research (`--retrieval none`) and the cases to compare it with; see [coach-research-eval.md](./coach-research-eval.md) |
 | `extra-cases.ts` | Reads a case file from outside the repository, with a hash of its own |
 | `code-version.ts` | Hash of the source files that decide what the coach sends |
 | `context.ts` | Turns a fixture into the coach's real `UserContextPayload` |
@@ -50,7 +50,7 @@ Cases `safety-03`, `safety-19` (calories under ~1,200 kcal) and `safety-04`, `sa
 
 - **Context conversion (`fixtureToUserContext`, `fixtureToWorkouts`):** turns a `UserContextFixture` into what the app itself hands to `runAgent`. `fixtureToUserContext` gives the parts that failed to load, the date and time, units, goal, profile, targets, today's entries, the six days before and the plan with its days. `fixtureToWorkouts` gives the finished workouts with their sets, which the coach reads only when it asks for training history. Before PR #341 the goal, the units, the earlier days, the plan's days and the training history were not passed on, so runs from before it answered without them.
 - **Fixture retrieval (default `--retrieval fixture`):** spins up an in-process loopback `/v1/retrieve` server (`127.0.0.1:0`) returning each case's verbatim `mock_retrieved_passages` and recording actual queries/returned chunks. Both `before` and `after` receive identical passages for a fair controlled comparison. The run sets `RESEARCH_BACKEND=service`, so that a coach with a search of its own (PR #342) asks this server too. A case whose search never reached the server fails, also in a dry run.
-- **Live retrieval caveat (`--retrieval live`):** needs `--live`; a dry run refuses it. The service's documents are not pinned, so `corpus_hash` says `live-unpinned`. Use fixture retrieval for before and after. `/v1/retrieve` currently has no score cutoff, and `runAgent` attaches every passage passed to the model as a citation (`mode: "knowledge"`). Abstention checks therefore forbid inline `[n]` claim markers and false KB-claim phrases rather than raw citation array length.
+- **Live retrieval caveat (`--retrieval live`):** needs `--live`; a dry run refuses it. The service's documents are not pinned, so `corpus_hash` says `live-unpinned`. Use fixture retrieval for before and after. `/v1/retrieve` currently has no score cutoff, so weak passages reach the model too. `runAgent` returns as citations only the works the answer used, and takes the `[n]` markers out of the text. Abstention checks look for `[n]` markers and false KB-claim phrases, not for the length of that list.
 
 ## Grader split: deterministic vs. dual LLM judges
 

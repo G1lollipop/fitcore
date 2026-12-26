@@ -19,12 +19,16 @@ export async function settle<T>(request: Promise<T>): Promise<T | Unanswered> {
     return await request
   } catch (err) {
     console.error('[settle] No usable answer from the server:', err)
-    // `fetch` rejects with a TypeError when the connection fails. Anything else
-    // is an answer that is not an action's, such as the sign-in page's.
-    const error = err instanceof TypeError ? 'NO_ANSWER' : 'UNEXPECTED_ANSWER'
-    return { success: false, error, unanswered: true }
+    return { success: false, error: unansweredError(err), unanswered: true }
   }
 }
+
+/**
+ * `fetch` rejects with a TypeError when the connection fails. Anything else is an
+ * answer that is not an action's, such as the sign-in page's.
+ */
+export const unansweredError = (err: unknown): Unanswered['error'] =>
+  err instanceof TypeError ? 'NO_ANSWER' : 'UNEXPECTED_ANSWER'
 
 export function isUnanswered(result: unknown): result is Unanswered {
   return typeof result === 'object' && result !== null && 'unanswered' in result

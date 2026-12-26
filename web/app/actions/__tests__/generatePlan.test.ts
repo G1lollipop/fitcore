@@ -205,6 +205,17 @@ describe('generating a plan', () => {
     expect(current()).toBe(ID)
   })
 
+  it('stores a plan with names and lists that are too long, cut to what can be stored', async () => {
+    const exercises = Array.from({ length: 120 }, (_, i) => ({ name: `${i} ${'long '.repeat(60)}` }))
+    h.ask.mockResolvedValue(reply({ name: 'Strong', days: [{ name: `${'x'.repeat(199)}💪`, exercises }] }))
+    expect(await generateWorkoutPlan({ goalText: 'pull', id: ID })).toMatchObject({ success: true })
+    const [day] = (h.plans[1]!.structure as { days: PlanDay[] }).days
+    // Never half an emoji: the database refuses that.
+    expect(day!.name).toBe('x'.repeat(199))
+    expect(day!.exercises).toHaveLength(100)
+    expect(day!.exercises.every((ex) => ex.name.length <= 200)).toBe(true)
+  })
+
   it('uses the stored plan when the answer was lost, without asking the AI again', async () => {
     const first = await generateWorkoutPlan({ goalText: 'pull', id: ID })
     const again = await generateWorkoutPlan({ goalText: 'pull', id: ID })

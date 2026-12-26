@@ -9,7 +9,9 @@ import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { isComposing } from '@/lib/utils/composing'
-import { ActionError } from '@/lib/errors'
+import { ActionError, isDemoLimit } from '@/lib/errors'
+import { useSignUpFromDemo } from '@/components/demo/sign-up'
+import { ToastAction } from '@/components/ui/toast'
 import type { NoPlan } from '@/lib/plans/types'
 import { newId } from '@/lib/utils/new-id'
 import { isUnanswered, settle } from '@/lib/utils/settle'
@@ -51,6 +53,7 @@ export function PlanGeneratorCard({
 }: PlanGeneratorCardProps) {
   const t = useT()
   const { toast } = useToast()
+  const { signUp } = useSignUpFromDemo()
   const [goal, setGoal] = useState(initialGoal)
   const generateRef = useRef<HTMLButtonElement>(null)
   const [isPending, startTransition] = useTransition()
@@ -106,6 +109,13 @@ export function PlanGeneratorCard({
           variant: 'destructive',
           title: inactive ? t.resilience.planInactiveTitle : t.plans.ai.failed,
           description: inactive ? t.resilience.planInactiveDesc : tError(t, res.error),
+          ...(isDemoLimit(res.error) && {
+            action: (
+              <ToastAction altText={t.demo.signUp} onClick={signUp}>
+                {t.demo.signUp}
+              </ToastAction>
+            ),
+          }),
         })
         if (isUnanswered(res) || res.error === ActionError.PLAN_SUPERSEDED) onGenerated()
         return

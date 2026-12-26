@@ -1,3 +1,4 @@
+import { quickLogItemsToRows } from '@/lib/queries/quick-log-rows'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The default client only needs to import; split tests pass their own.
@@ -138,6 +139,19 @@ describe('addNutrition on workouts', () => {
 })
 
 describe('toQuickLogItems', () => {
+  it('gives the items times in the order they were typed, the same ones the page shows', () => {
+    const at = '2026-11-20T00:00:00.999Z'
+    const saved = toQuickLogItems(addNutrition([eggs, run, eggs, eggs]), at)
+    const shown = quickLogItemsToRows(saved.results, at)
+    expect(shown.foods.map((row) => row.logged_at)).toEqual([
+      '2026-11-20T00:00:00.999Z',
+      '2026-11-20T00:00:01.001Z',
+      '2026-11-20T00:00:01.002Z',
+    ])
+    expect(shown.foods).toEqual(saved.dietLogs)
+    expect(shown.workouts).toEqual(saved.workoutLogs)
+  })
+
   it('records Gemini as the nutrition source', () => {
     const { results } = toQuickLogItems(addNutrition([eggs, run]), '2026-11-20T00:00:00.000Z')
     expect(results.map((r) => (r.kind === 'food' ? r.nutritionSource : r.kind))).toEqual([

@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion'
 import { ChevronDown, Loader2, Trash2, X } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/lib/i18n/provider'
 import type { ChatConversationSummary } from '@/app/actions/chat'
@@ -14,6 +14,9 @@ interface ChatWindowProps {
   conversationId: string
   sessionOptions: ChatConversationSummary[]
   isLoadingHistory: boolean
+  /** What the conversation holds could not be read. */
+  historyFailed?: boolean
+  onRetryHistory?: () => void
   messages: Message[]
   isTyping: boolean
   input: string
@@ -37,6 +40,8 @@ export function ChatWindow({
   conversationId,
   sessionOptions,
   isLoadingHistory,
+  historyFailed,
+  onRetryHistory,
   messages,
   isTyping,
   input,
@@ -56,6 +61,18 @@ export function ChatWindow({
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, isTyping])
 
+  // Closing gives the focus back to what opened the coach.
+  const panelRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const panel = panelRef.current
+    const opener = document.activeElement
+    return () => {
+      if (panel?.contains(document.activeElement) && opener instanceof HTMLElement) {
+        opener.focus({ preventScroll: true })
+      }
+    }
+  }, [])
+
   // Escape closes the coach, as it does every other sheet and dialog.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -67,6 +84,7 @@ export function ChatWindow({
 
   return (
     <motion.aside
+      ref={panelRef}
       aria-label={t.aiChat.coach}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -107,6 +125,7 @@ export function ChatWindow({
         ) : (
           <ChatBody
             messages={messages}
+            onRetryHistory={historyFailed ? onRetryHistory : undefined}
             isTyping={isTyping}
             input={input}
             setInput={setInput}

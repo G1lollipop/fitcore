@@ -35,6 +35,25 @@ function open() {
   return { user: userEvent.setup({ delay: null }), onOpenChange, onSaved }
 }
 
+it('says what the macros add up to only when the typed calories clearly do not fit', async () => {
+  const { user } = open()
+  const type = async (label: string, value: string) => {
+    await user.clear(await screen.findByLabelText(label))
+    if (value) await user.type(screen.getByLabelText(label), value)
+  }
+  const line = () => screen.queryByText(/These macros add up/)
+  await calories()
+  expect(line()).not.toBeInTheDocument()
+  await type(text.calories, '1900')
+  expect(line()).not.toBeInTheDocument()
+  await type(text.calories, '900')
+  expect(line()).toHaveTextContent(en.goals.macrosAddUp(2030))
+  // It changes no number, and an empty field is not compared.
+  expect(screen.getByLabelText(text.protein)).toHaveValue(150)
+  await type(text.protein, '')
+  expect(line()).not.toBeInTheDocument()
+})
+
 describe('NutritionTargetsDialog without an answer from the server', () => {
   it('unlocks after saving, keeps the numbers and says so', async () => {
     const label = text.save

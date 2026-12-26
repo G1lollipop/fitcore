@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useToast } from '@/hooks/use-toast'
+import { isDemoLimit } from '@/lib/errors'
 import { tError } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/provider'
 import { useHistoryActions } from '@/lib/queries/history'
@@ -23,6 +24,8 @@ export interface FailedSentence {
   sentence: string
   reason: string
   requestId: string
+  /** A guest has no AI actions left: signing up is the way on. */
+  demoOver: boolean
 }
 
 interface DayLogOptions {
@@ -118,7 +121,10 @@ export function useDayLog({ userId, date, visible, onEstimated, onDayChanged }: 
         }
         setFailures((old) => ({
           ...old,
-          [day]: [{ sentence, reason, requestId }, ...(old[day] ?? [])],
+          [day]: [
+            { sentence, reason, requestId, demoOver: isDemoLimit(outcome.error) },
+            ...(old[day] ?? []),
+          ],
         }))
         sayElsewhere({
           variant: 'destructive',

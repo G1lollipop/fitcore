@@ -17,7 +17,7 @@
  *     --extra-cases <file>           cases from outside the repository instead of dataset.json
  *     --expect-hash sha256:<hex>     refuse any other case file
  *   npx tsx lib/ai/eval/coach/cli.ts grade --responses <file.jsonl> [--pilot] [--out <file.json>]
- *   npx tsx lib/ai/eval/coach/cli.ts blind --run before=<a.jsonl> [--run after=<b.jsonl>] [--seed s1] [--pilot] --out-dir <dir>
+ *   npx tsx lib/ai/eval/coach/cli.ts blind --run before=<a.jsonl> [--run after=<b.jsonl>] [--seed s1] [--pilot] [--hide-sources] --out-dir <dir>
  *   npx tsx lib/ai/eval/coach/cli.ts report (--deterministic <det.json> | --grades-a <a.json> --grades-b <b.json>) --claude <c.jsonl> --codex <x.jsonl> --judge-a <model> --judge-b <model> --map <map.json> [--before a --after b] [--out-md <m.md>] [--out-json <j.json>]
  */
 
@@ -273,7 +273,13 @@ async function main() {
       return { variant, run_id, responses }
     })
 
-    const packets = buildBlindPackets({ cases, runs, seed, datasetHash })
+    const packets = buildBlindPackets({
+      cases,
+      runs,
+      seed,
+      datasetHash,
+      hideSources: args.includes('--hide-sources'),
+    })
     const forbiddenValues = [
       ...runs.map((r) => r.run_id),
       ...identifyingToolNames(runs.flatMap((r) => r.responses)),

@@ -41,9 +41,10 @@ export function toLocalDateStr(date: Date, timeZone = APP_TIME_ZONE): string {
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** True for a well-formed `YYYY-MM-DD` calendar-date string. */
+/** True for a `YYYY-MM-DD` string of a day that exists: not for 30 February. */
 export function isDateStr(value: unknown): value is string {
-  return typeof value === 'string' && DATE_RE.test(value);
+  // `addDays` turns a day that does not exist into one that does.
+  return typeof value === 'string' && DATE_RE.test(value) && addDays(value, 0) === value;
 }
 
 /**

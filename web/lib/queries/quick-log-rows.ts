@@ -1,5 +1,6 @@
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
+import { itemLoggedAt } from '@/lib/utils/log-when'
 
 /** Convert parsed Quick Log items into optimistic diet/workout cache rows. */
 export function quickLogItemsToRows(
@@ -8,7 +9,8 @@ export function quickLogItemsToRows(
 ): { foods: DietLogItem[]; workouts: WorkoutLogItem[] } {
   const foods: DietLogItem[] = []
   const workouts: WorkoutLogItem[] = []
-  for (const item of items) {
+  for (const [i, item] of items.entries()) {
+    const logged_at = itemLoggedAt(loggedAt, i)
     if (item.kind === 'food') {
       foods.push({
         id: item.id,
@@ -17,7 +19,7 @@ export function quickLogItemsToRows(
         protein: item.protein,
         carbs: item.carbs,
         fat: item.fat,
-        logged_at: loggedAt,
+        logged_at,
       })
     } else {
       workouts.push({
@@ -26,7 +28,7 @@ export function quickLogItemsToRows(
         sets: item.sets,
         duration_minutes: item.durationMinutes,
         calories_burned: item.caloriesBurned,
-        logged_at: loggedAt,
+        logged_at,
       })
     }
   }

@@ -44,6 +44,13 @@ describe('the last resort of Quick Log', () => {
     expect(addNutrition(split.segments)).toEqual([{ ...egg, nutrition_source: 'gemma-4' }])
   })
 
+  it.each([`models/${LAST_RESORT_MODEL}`, `${LAST_RESORT_MODEL}-001`])('is recorded when it calls itself %s', async (model) => {
+    const create = async () => ({ model, choices: [{ message: { content: fenced } }] })
+    const chatClient = { chat: { completions: { create } } } as unknown as ChatClient
+    const { segments } = await splitQuickLog('an egg', { chatClient, models: QUICK_LOG_MODELS })
+    expect(addNutrition(segments)).toMatchObject([{ nutrition_source: 'gemma-4' }])
+  })
+
   it('is not asked by a caller that does not name it', async () => {
     const { asked, chatClient } = client([fenced])
     await expect(splitQuickLog('an egg', { chatClient })).rejects.toMatchObject({ status: 429 })

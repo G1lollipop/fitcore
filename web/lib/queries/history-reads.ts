@@ -1,7 +1,8 @@
-import { queryOptions } from '@tanstack/react-query'
+import { queryOptions, type QueryClient } from '@tanstack/react-query'
 import { getNutritionByDate, getNutritionRange, getWorkoutHistory } from '@/app/actions/history'
 import { addDays } from '@/lib/utils/date'
-import { nutritionRangeKey, workoutsRangeKey } from './history'
+import type { NutritionDayData } from '@/app/actions/history'
+import { nutritionKey, nutritionRangeKey, workoutsRangeKey } from './history'
 
 /**
  * The history actions as React Query reads. The actions answer a failed read
@@ -16,15 +17,25 @@ function loaded<T extends object>(data: T | null): T {
 
 export const readNutritionDay = async (date: string) => loaded(await getNutritionByDate(date))
 
-export const readNutritionRange = async (start: string, end: string) =>
-  loaded(await getNutritionRange(start, end))
+/** Lines still being parsed are only known here, so a read keeps them (as `syncDay` does). */
+export async function readNutritionRange(qc: QueryClient, start: string, end: string) {
+  const days = loaded(await getNutritionRange(start, end))
+  return Object.fromEntries(
+    Object.entries(days).map(([date, day]) => {
+      const pending = (
+        qc.getQueryData<NutritionDayData>(nutritionKey(date))?.dietLogs ?? []
+      ).filter((log) => log.pending)
+      return [date, pending.length ? { ...day, dietLogs: [...day.dietLogs, ...pending] } : day]
+    })
+  )
+}
 
 /** The last seven days of food, up to `today`. Record reads it in the background after login. */
 export const recordWeekNutrition = (today: string) => {
   const start = addDays(today, -6)
   return queryOptions({
     queryKey: [...nutritionRangeKey, start, today],
-    queryFn: () => readNutritionRange(start, today),
+    queryFn: ({ client }) => readNutritionRange(client, start, today),
     staleTime: 5 * 60 * 1000,
   })
 }
@@ -42,7 +53,7 @@ export const recordOlderDays = (today: string) => {
   return {
     food: queryOptions({
       queryKey: [...nutritionRangeKey, start, end],
-      queryFn: () => readNutritionRange(start, end),
+      queryFn: ({ client }) => readNutritionRange(client, start, end),
       staleTime: 5 * 60 * 1000,
     }),
     workouts: queryOptions({

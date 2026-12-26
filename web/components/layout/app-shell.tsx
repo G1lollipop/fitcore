@@ -17,6 +17,8 @@ interface AppShellProps {
   onNavChange: (id: string) => void
   userName: string
   children: ReactNode
+  /** On phones the page's title, in place of the wordmark. */
+  phoneTitle?: ReactNode
   /** Optional overlay slot (the coach panel and the meal-photo dialog). */
   overlay?: ReactNode
   /** The user's units, for every weight below. */
@@ -38,6 +40,7 @@ export function AppShell({
   userName,
   children,
   overlay,
+  phoneTitle,
   units,
   userId,
   onQuickLogged,
@@ -50,7 +53,12 @@ export function AppShell({
           <MealPhotoProvider>
             <SettingsProvider>
               <Frame>
-                <TopBar activeNav={activeNav} onNavChange={onNavChange} userName={userName} />
+                <TopBar
+                  activeNav={activeNav}
+                  onNavChange={onNavChange}
+                  userName={userName}
+                  phoneTitle={phoneTitle}
+                />
 
                 {/* The phone's 1rem of vertical padding and the tab bar are what
                     `--page-h` in globals.css subtracts; keep the two in step. */}

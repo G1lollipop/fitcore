@@ -12,12 +12,14 @@ import {
   loadOrCreateConversationId,
   persistConversationId,
 } from '@/lib/ai/conversation-id'
+import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import type { Dictionary } from '@/lib/i18n'
+import { tError } from '@/lib/i18n'
+import { isUnanswered, settle } from '@/lib/utils/settle'
 import type { Message } from '../types'
 import { nowLabel } from '../utils'
 
-/** Initial assistant greeting shown for fresh conversations. */
 /** Message shown right after the user clears their conversation. */
 function clearedMessage(t: Dictionary): Message {
   return {
@@ -36,6 +38,9 @@ export interface UseConversationsResult {
   setMessages: React.Dispatch<React.SetStateAction<Message[]>>
   /** True until the first open has loaded the conversation, and while switching. */
   isLoadingHistory: boolean
+  /** The conversation could not be read, so what it holds is not known. */
+  historyFailed: boolean
+  retryHistory: () => void
   switchConversation: (cid: string) => void
   startNewChat: () => void
   clearHistory: () => Promise<void>
@@ -52,6 +57,7 @@ export interface UseConversationsResult {
  */
 export function useConversations(userId: string, isOpen: boolean): UseConversationsResult {
   const t = useT()
+  const { toast } = useToast()
   // Lazy-init from persisted storage (this hook only runs client-side — the
   // widget is dynamically imported with ssr:false), avoiding a setState in the
   // mount effect.
@@ -61,9 +67,11 @@ export function useConversations(userId: string, isOpen: boolean): UseConversati
   const [conversations, setConversations] = useState<ChatConversationSummary[]>([])
   const [messages, setMessages] = useState<Message[]>([])
   const [isLoadingHistory, setIsLoadingHistory] = useState(true)
+  const [historyFailed, setHistoryFailed] = useState(false)
 
   const refreshSummaries = useCallback(async () => {
-    const r = await listChatConversations()
+    // Without an answer the picker keeps the list it has.
+    const r = await settle(listChatConversations())
     if (r.success && r.conversations) setConversations(r.conversations)
   }, [])
 
@@ -81,18 +89,19 @@ export function useConversations(userId: string, isOpen: boolean): UseConversati
         return null
       })
       if (load !== latestLoad.current) return
-      if (result?.success && result.messages && result.messages.length > 0) {
+      // After a failure the page keeps what was asked meanwhile.
+      if (result?.success) {
         setMessages(
-          result.messages.map((m, i) => ({
+          (result.messages ?? []).map((m, i) => ({
             id: `history-${i}`,
             role: m.role,
             content: m.content,
             timestamp: '',
+            ...m.stored,
           }))
         )
-      } else {
-        setMessages([])
       }
+      setHistoryFailed(!result?.success)
       setIsLoadingHistory(false)
     },
     []
@@ -102,6 +111,7 @@ export function useConversations(userId: string, isOpen: boolean): UseConversati
   const showLocal = useCallback((next: Message[]) => {
     latestLoad.current++
     setMessages(next)
+    setHistoryFailed(false)
     setIsLoadingHistory(false)
   }, [])
 
@@ -137,6 +147,7 @@ export function useConversations(userId: string, isOpen: boolean): UseConversati
       if (!cid || cid === conversationId) return
       persistConversationId(userId, cid)
       setConversationId(cid)
+      setMessages([])
       void loadHistoryFor(cid)
       void refreshSummaries()
     },
@@ -155,15 +166,22 @@ export function useConversations(userId: string, isOpen: boolean): UseConversati
     if (!conversationId) return
     if (!confirm(t.aiChat.confirmClear)) return
 
-    const result = await clearChatHistory(conversationId)
-    if (!result.success) return
+    const result = await settle(clearChatHistory(conversationId))
+    if (!result.success) {
+      toast({
+        variant: 'destructive',
+        title: t.aiChat.clearFailed,
+        description: isUnanswered(result) ? tError(t, result.error) : t.logForm.edit.tryLater,
+      })
+      return
+    }
 
     const next = createConversationId(userId)
     persistConversationId(userId, next)
     setConversationId(next)
     showLocal([clearedMessage(t)])
     void refreshSummaries()
-  }, [userId, conversationId, showLocal, refreshSummaries, t])
+  }, [userId, conversationId, showLocal, refreshSummaries, t, toast])
 
   return {
     conversationId,
@@ -171,6 +189,8 @@ export function useConversations(userId: string, isOpen: boolean): UseConversati
     messages,
     setMessages,
     isLoadingHistory,
+    historyFailed,
+    retryHistory: () => void loadHistoryFor(conversationId),
     switchConversation,
     startNewChat,
     clearHistory,

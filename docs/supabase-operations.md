@@ -79,6 +79,59 @@ commit;
 
 This loses the foods of meals logged in between. Their entries and all totals stay.
 
+### What the page shows with a coach answer
+
+`20261225190000_chat_messages_answer_info.sql` was applied to production on 2026-12-25, with its ledger row. The column, the check, the rights and row level security were checked, and `client_write_rights.sql` returned no rows. It adds the nullable column `chat_messages.answer_info` (label, works, failed search, emergency) with a check that it is an object of at most 16,384 bytes. Existing rows stay null and look as before. The app works with and without the column; answers written before it keep only their text for good.
+
+These were the steps, for another database too. All use the SQL editor of the project, as `postgres`.
+
+1. **Look first** (read-only), and keep the result:
+
+   ```sql
+   select (select count(*) from public.chat_messages) as messages,
+     (select count(*) from information_schema.columns where table_schema = 'public'
+       and table_name = 'chat_messages' and column_name = 'answer_info') as has_column,
+     (select relrowsecurity from pg_class where oid = 'public.chat_messages'::regclass) as rls,
+     (select string_agg(policyname || ' ' || cmd || ' ' || roles::text, '; ') from pg_policies
+       where schemaname = 'public' and tablename = 'chat_messages') as policies,
+     (select string_agg(grantee || ' ' || privilege_type, ', ' order by grantee, privilege_type)
+       from information_schema.role_table_grants
+       where table_schema = 'public' and table_name = 'chat_messages') as grants;
+   ```
+
+   Expect `has_column` 0, `rls` true, one policy (`own chat_messages`), for `authenticated` only `SELECT`, and nothing for `anon`. Otherwise stop.
+2. **Apply:** run the whole migration file as one query. After a lock timeout (`55P03`) run `rollback;` and look whether `has_column` is still 0. If so, nothing has changed: run the file again. If it is 1, only the last part is missing: run `begin; set local lock_timeout = '5s'; alter table public.chat_messages validate constraint chat_messages_answer_info_check; commit;`.
+3. **Add the ledger row:**
+
+   ```sql
+   insert into supabase_migrations.schema_migrations (version, name)
+   values ('20261225190000', 'chat_messages_answer_info');
+   ```
+4. **Check:**
+   - The query of step 1 again: `has_column` 1, everything else the same (`messages` may have grown).
+   - This returns one row, `jsonb`, `YES`, `true`, `0`. The last number is 0 only until the new app version has saved an answer:
+
+     ```sql
+     select c.data_type, c.is_nullable,
+       (select convalidated from pg_constraint where conname = 'chat_messages_answer_info_check') as validated,
+       (select count(answer_info) from public.chat_messages) as filled
+     from information_schema.columns as c
+     where c.table_schema = 'public' and c.table_name = 'chat_messages' and c.column_name = 'answer_info';
+     ```
+   - `web/supabase/tests/client_write_rights.sql` returns no rows, and `web/supabase/tests/production_hardening.sql` ends in "refused client writes passed".
+   - With the new app version, as a demo guest: ask the coach a research question, reload, and see "Related research" again; then clear the conversation.
+
+To undo it, at any time and with either app version. Only the works, labels and notes under stored answers are lost, their text stays:
+
+```sql
+begin;
+set local lock_timeout = '5s';
+alter table public.chat_messages drop column if exists answer_info;
+delete from supabase_migrations.schema_migrations where version = '20261225190000';
+notify pgrst, 'reload schema';
+commit;
+```
+
 ### The ledger
 
 The earlier schema was maintained manually and its five June migration versions were not recorded in the old project's ledger. In the new project's ledger, only the six October versions and `20261223200000` have been confirmed. **Do not run a blanket `db push` or replay those historical scripts.** In particular, the old plan migration deletes plan rows. Baseline reconciliation requires a separate schema review; an empty/missing historical ledger is not permission to rerun destructive SQL.

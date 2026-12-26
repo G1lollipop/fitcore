@@ -66,6 +66,8 @@ export function AIChatWidget({ userId }: AIChatWidgetProps) {
           conversationId={conv.conversationId}
           sessionOptions={conv.sessionOptions}
           isLoadingHistory={conv.isLoadingHistory}
+          historyFailed={conv.historyFailed}
+          onRetryHistory={conv.retryHistory}
           messages={conv.messages}
           isTyping={isTyping}
           input={input}

@@ -8,6 +8,8 @@ const db = vi.hoisted(() => ({
   closed: false,
   /** Whether the edit may take its revision. */
   taken: true,
+  /** Whether it still has it when the sets are written. */
+  kept: true,
   weight: 78 as number | null,
   /** Makes one write fail, as `table op`. */
   fail: '',
@@ -29,6 +31,7 @@ vi.mock('@/lib/supabaseClient', () => {
       if (table === 'user_settings') return { data: { weight: db.weight }, error: null }
       if (table === 'training_session_closures') return { data: db.closed ? {} : null, error: null }
       if (call.op === 'update' && 'or' in call.filters) return { data: db.taken ? [{ id: 'w' }] : [], error: null }
+      if (call.op === 'update' && call.filters.session_revision) return { data: db.kept ? [{ id: 'w' }] : [], error: null }
       return { data: call.op === 'select' ? db.log : null, error: null }
     }
     const builder = {
@@ -78,7 +81,7 @@ const input = (change: Partial<EditWorkoutSetsInput> = {}): EditWorkoutSetsInput
 const writes = () => db.calls.filter((call) => call.op !== 'select')
 
 beforeEach(() => {
-  Object.assign(db, { log: log(), closed: false, taken: true, weight: 78, fail: '', calls: [] })
+  Object.assign(db, { log: log(), closed: false, taken: true, kept: true, weight: 78, fail: '', calls: [] })
   db.auth.mockReset().mockResolvedValue({ ok: true, userId: 'user-1' })
   db.rpc.mockReset().mockResolvedValue({ data: { status: 'saved' }, error: null })
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -169,6 +172,18 @@ describe('a workout that was edited in Record', () => {
     expect(writes()).toHaveLength(1)
   })
 
+  it('stops, and says so, when a newer edit takes the revision while the sets are written', async () => {
+    db.closed = true
+    db.kept = false
+    db.log = log({ workout_set_logs: stored(5), sets: 5 })
+    expect(await editWorkoutSets(input())).toEqual({ success: false, error: 'SAVE_CONFLICT' })
+    // The number of sets is written only under this edit's own revision, and nothing is removed.
+    expect(writes().map((call) => `${call.table} ${call.op}`)).toEqual([
+      'workout_logs update', 'workout_set_logs upsert', 'workout_logs update',
+    ])
+    expect(writes()[2]!.filters.session_revision).toBe(1_000_008)
+  })
+
   it('writes the same rows when it is repeated while the first save still runs', async () => {
     db.closed = true
     const rowsWritten = () =>
@@ -195,7 +210,7 @@ describe('a workout that was edited in Record', () => {
     db.closed = true
     db.log = log({ workout_set_logs: stored(5), sets: 5 })
     await editWorkoutSets(input())
-    expect(writes()[2]).toMatchObject({
+    expect(writes()[3]).toMatchObject({
       table: 'workout_set_logs',
       op: 'delete',
       filters: { workout_log_id: id, id: ['set-3', 'set-4'] },

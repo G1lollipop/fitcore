@@ -4,17 +4,18 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { Camera, Check, CornerDownLeft, Loader2, Mic, PencilLine, RotateCcw } from 'lucide-react'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
-import { ActionError } from '@/lib/errors'
+import { ActionError, isDemoLimit } from '@/lib/errors'
 import { useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
 import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { useFrequentFoods } from '@/lib/queries/frequent-foods'
 import { useMealPhoto } from '@/components/log-form/meal-photo-context'
+import { DemoSignUp } from '@/components/demo/sign-up'
 import { FrequentFoods } from '@/components/dashboard/frequent-foods'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { withoutNote } from '@/lib/utils/photo-note'
 import { getTodayDate } from '@/lib/utils/date'
-import { useSpeechInput } from '@/hooks/use-speech-input'
+import { micProblem, useSpeechInput } from '@/hooks/use-speech-input'
 import type { QuickLogContextValue } from '@/hooks/use-quick-log'
 import type { QuickLogResult } from '@/app/actions/quickLog'
 import type { DietLogItem } from '@/app/actions/types'
@@ -46,8 +47,6 @@ interface HomeLogBarProps {
   showExamples?: boolean
   /** Nothing was ever logged: one example that fills the bar, instead of the list. */
   firstLog?: boolean
-  /** On phones the page shows an entry that is still being read, so the bar need not say it. */
-  pendingInList?: boolean
   className?: string
 }
 
@@ -58,8 +57,11 @@ type Feedback =
   | {
       kind: 'error'
       text: string
-      /** `byHand`: surely not saved, so adding it by hand cannot store it twice. */
-      retry?: { text: string; requestId: string; byHand: boolean }
+      /**
+       * `byHand`: surely not saved, so adding it by hand cannot store it twice.
+       * `demoOver`: a guest has no AI actions left, so signing up is the way on.
+       */
+      retry?: { text: string; requestId: string; byHand: boolean; demoOver: boolean }
     }
 
 /**
@@ -80,7 +82,6 @@ export function HomeLogBar({
   onSaved,
   showExamples = true,
   firstLog = false,
-  pendingInList = false,
   className,
 }: HomeLogBarProps) {
   const t = useT()
@@ -199,14 +200,14 @@ export function HomeLogBar({
             restoreInput(trimmed, requestId)
             showFeedback({
               kind: 'error',
-              text:
-                outcome.kind === 'refused' ? tError(t, outcome.error) : t.logForm.quick.tryLater,
+              text: tError(t, outcome.error),
               retry: {
                 text: trimmed,
                 requestId,
                 // Without an answer, or when the database gave none, it may be saved.
                 byHand:
                   outcome.kind === 'refused' && outcome.error !== ActionError.DB_INSERT_FAILED,
+                demoOver: isDemoLimit(outcome.error),
               },
             })
             return
@@ -265,7 +266,7 @@ export function HomeLogBar({
     },
     onError: (error) => {
       if (error === 'no-speech' || error === 'aborted') return
-      showFeedback({ kind: 'error', text: t.logForm.quick.micError })
+      showFeedback({ kind: 'error', text: micProblem(t, error) })
     },
   })
 
@@ -344,7 +345,7 @@ export function HomeLogBar({
   )
 
   const busy = pendingCount > 0
-  const sendingInBar = busy && !pendingInList && !text && !speech.listening
+  const sendingInBar = busy && !text && !speech.listening
   // Shares its line with what else is said there, so it takes no room from those.
   const showCameraHint = !text.trim() && !feedback && !busy
   const example = t.dashboard.firstStep.example(nowMinutes)
@@ -374,14 +375,18 @@ export function HomeLogBar({
           </p>
           {feedback.kind === 'error' && feedback.retry ? (
             <span className="-ml-2 flex">
-              <button
-                type="button"
-                onClick={() => submit(feedback.retry!.text, feedback.retry!.requestId)}
-                className={feedbackButton}
-              >
-                <RotateCcw size={14} aria-hidden />
-                {t.logForm.quick.retry}
-              </button>
+              {feedback.retry.demoOver ? (
+                <DemoSignUp className={feedbackButton} />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => submit(feedback.retry!.text, feedback.retry!.requestId)}
+                  className={feedbackButton}
+                >
+                  <RotateCcw size={14} aria-hidden />
+                  {t.logForm.quick.retry}
+                </button>
+              )}
               {/* Needs no AI, so it is a way on when that failed or is used up. */}
               {feedback.retry.byHand && (
                 <button
@@ -399,7 +404,7 @@ export function HomeLogBar({
       ) : busy ? (
         <p
           role="status"
-          // Phones show it in the list, or in the bar itself.
+          // Phones show it in the bar itself.
           className="flex items-center gap-1.5 px-1 text-[13px] font-medium text-muted-foreground max-md:sr-only"
         >
           <Loader2 size={13} className="animate-spin" />
@@ -539,7 +544,7 @@ export function HomeLogBar({
       {showCameraHint && (
         <p
           id={cameraHintId}
-          // On phones only while the day is empty: after that the list needs the line.
+          // On phones only while the day is empty: after that the page needs the line.
           className={cn(
             'px-1 text-[13px] text-muted-foreground',
             !showExamples && 'max-md:sr-only'

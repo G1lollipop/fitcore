@@ -19,6 +19,8 @@ let toolArguments: string
 /** Answer requests the model meets with another search instead of text. */
 let searchesBeforeAnswer: number
 let answerPrompt: Message[]
+let finishReason: string | null = 'stop'
+let answerText: string
 const history = vi.fn<(signal: AbortSignal) => Promise<StoredWorkout[] | null>>()
 
 const context = (failed: UserContextPart[] = []) => userContext({ failed })
@@ -32,6 +34,7 @@ beforeEach(() => {
   toolArguments = '{"query":"creatine"}'
   searchesBeforeAnswer = 0
   answerPrompt = []
+  answerText = 'Answer.'
   history.mockReset().mockResolvedValue([])
   mocks.rag.mockReset()
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -57,11 +60,14 @@ beforeEach(() => {
       })()
     }
     return (async function* () {
-      yield { model: params.model, choices: [{ index: 0, delta: { content: 'Answer.' }, finish_reason: 'stop' }] }
+      yield { model: params.model, choices: [{ index: 0, delta: { content: answerText }, finish_reason: finishReason }] }
     })()
   })
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  finishReason = 'stop'
+})
 
 const ask = (userContext = context(), readWorkouts = history, signal?: AbortSignal) =>
   runAgent({ message: 'Should I take creatine?', userContext, readWorkouts, signal, conversationHistory: [], onToken: () => {} })
@@ -70,6 +76,7 @@ const toolResults = () => answerPrompt.filter((m) => m.role === 'tool').map((m) 
 describe('research given to the model', () => {
   it('is the whole passage, while the user is shown the short one', async () => {
     planTools = ['query_knowledge_base']
+    answerText = 'Answer [1].'
     const text = `${'Background. '.repeat(50)}The dose is 3 to 5 g a day.`
     mocks.rag.mockResolvedValue([passage('A', text)])
 
@@ -82,11 +89,13 @@ describe('research given to the model', () => {
 
   it('stays within the limit, and lists no source the model did not get', async () => {
     planTools = ['query_knowledge_base']
+    answerText = 'Answer [1, 2, 3].'
     const size = Math.floor(RESEARCH_MAX_CHARS / 2.5)
     mocks.rag.mockResolvedValue(['A', 'B', 'C'].map((name) => passage(name, name.repeat(size))))
 
-    const { citations } = await ask()
+    const { answer, citations } = await ask()
 
+    expect(answer).toBe('Answer.')
     expect(citations.map((c) => c.title)).toEqual(['A', 'B'])
     expect(toolResults()[0]).toContain('B'.repeat(size))
     expect(toolResults()[0]).not.toContain('CC')
@@ -94,6 +103,7 @@ describe('research given to the model', () => {
 
   it('shares one limit between several searches', async () => {
     planTools = ['query_knowledge_base', 'query_knowledge_base']
+    answerText = 'Answer [1, 2].'
     const size = Math.floor(RESEARCH_MAX_CHARS * 0.6)
     mocks.rag
       .mockResolvedValueOnce([passage('A', 'A'.repeat(size))])
@@ -107,13 +117,47 @@ describe('research given to the model', () => {
 
   it('cuts a single passage longer than the whole limit', async () => {
     planTools = ['query_knowledge_base']
+    answerText = 'Answer [1].'
     mocks.rag.mockResolvedValue([passage('A', 'A'.repeat(RESEARCH_MAX_CHARS * 2))])
     expect((await ask()).citations).toHaveLength(1)
     expect(toolResults()[0].match(/A{100,}/)![0]).toHaveLength(RESEARCH_MAX_CHARS)
   })
 
+  it('gives all passages of a work one number, also from another search', async () => {
+    planTools = ['query_knowledge_base', 'query_knowledge_base']
+    answerText = 'Answer [2].'
+    const of = (name: string, text: string) => passage(name, text, text)
+    mocks.rag
+      .mockResolvedValueOnce([of('A', 'A one.'), of('B', 'B one.'), of('A', 'A two.')])
+      .mockResolvedValueOnce([of('B', 'B two.'), of('C', 'C one.')])
+
+    const { citations } = await ask()
+
+    const labels = [...toolResults().join('\n').matchAll(/\[(\d)\] "\w"\n(\w \w+)/g)].map(([, n, text]) => `${n} ${text}`)
+    expect(labels).toEqual(['1 A one', '2 B one', '1 A two', '2 B two', '3 C one'])
+    expect(citations).toEqual([expect.objectContaining({ title: 'B', snippet: 'B one.' })])
+  })
+
+  it('does not send the numbers of an earlier answer back to the model', async () => {
+    await runAgent({
+      message: 'And how much?',
+      userContext: context(),
+      readWorkouts: history,
+      conversationHistory: [
+        { role: 'user', content: 'My note [1]: creatine?' },
+        { role: 'assistant', content: 'It helps [1]. Take it daily [2, 3].' },
+      ],
+      onToken: () => {},
+    })
+    expect(answerPrompt.slice(1, 3).map((m) => m.content)).toEqual([
+      'My note [1]: creatine?',
+      'It helps. Take it daily.',
+    ])
+  })
+
   it('gives a passage found twice only once', async () => {
     planTools = ['query_knowledge_base', 'query_knowledge_base']
+    answerText = 'Answer [1][2].'
     mocks.rag.mockResolvedValue([passage('A', 'Unique sentence.', null)])
     expect((await ask()).citations).toHaveLength(1)
     expect(toolResults().join('').split('Unique sentence.')).toHaveLength(2)
@@ -150,12 +194,43 @@ describe('a search without a usable query', () => {
 })
 
 describe('the label of an answer', () => {
-  it('says research when a passage came back', async () => {
+  it('is kept as research in the trace when the answer uses a passage', async () => {
     planTools = ['query_knowledge_base']
+    answerText = 'Take 3 to 5 g a day [1].'
     mocks.rag.mockResolvedValue([passage('A', 'Text')])
     expect((await ask()).mode).toBe('knowledge')
     planTools.push('get_user_stats')
     expect((await ask()).mode).toBe('hybrid')
+  })
+
+  it('says nothing of research, and lists no source, when the answer uses none of the passages', async () => {
+    planTools = ['query_knowledge_base']
+    mocks.rag.mockResolvedValue([passage('Saddle sores in female cyclists', 'Text')])
+    expect(await ask()).toMatchObject({ mode: 'direct', citations: [], researchUnavailable: false })
+    planTools.push('get_user_stats')
+    expect(await ask()).toMatchObject({ mode: 'personal', citations: [] })
+  })
+
+  it.each(['stop', 'length', null])('leaves out a list of works that the model adds, and lists them itself (%s)', async (reason) => {
+    planTools = ['query_knowledge_base']
+    finishReason = reason
+    answerText = 'Foam rolling can ease sore muscles.\n\nWorks used:\n- Does the type of foam roller influence recovery?'
+    mocks.rag.mockResolvedValue([passage('Creatine and strength', 'One'), passage('Does the type of foam roller influence recovery?', 'Two')])
+    const { answer, citations } = await ask()
+    expect(answer.trimEnd()).toBe('Foam rolling can ease sore muscles.')
+    expect(citations.map((c) => c.title)).toEqual(['Does the type of foam roller influence recovery?'])
+    // The plan and one answer: a list that broke off needs no other request.
+    expect(mocks.create).toHaveBeenCalledTimes(2)
+  })
+
+  it('goes away with a sentence that the safety guard replaces', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    planTools = ['query_knowledge_base']
+    mocks.rag.mockResolvedValue([passage('A', 'Text')])
+    answerText = 'Take 500 mg of metformin twice a day [1].'
+    const result = await ask()
+    expect(result.answer).not.toMatch(/500|\[1\]/)
+    expect(result).toMatchObject({ mode: 'direct', citations: [] })
   })
 
   it.each([

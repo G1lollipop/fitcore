@@ -2,7 +2,7 @@
 
 import { useT } from '@/lib/i18n/provider'
 
-/** Goals are `null` when they could not be read: then only what was eaten is shown. */
+/** Without a goal, or with one of 0, only what was eaten is shown, as on Today and in Trends. */
 interface TodayMetricsProps {
   protein?: number
   proteinGoal?: number | null
@@ -41,7 +41,7 @@ export function TodayMetrics({
           <p className="text-lg leading-tight font-bold whitespace-nowrap text-foreground md:text-xl">
             {Math.round(value)}
             <span className="text-xs font-medium text-muted-foreground md:text-sm">
-              {goal === null ? ' g' : `/${Math.round(goal)}g`}
+              {!goal ? ' g' : `/${Math.round(goal)}g`}
             </span>
           </p>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary">

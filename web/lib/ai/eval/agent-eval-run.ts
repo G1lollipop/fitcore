@@ -1,20 +1,28 @@
 /**
- * Runs the tool-selection cases one after another and keeps what each one got.
- * Pure apart from `send`: the command line gives it the real client, a dry run and
- * the tests a stand-in.
+ * Runs the tool-selection cases one after another through the real `runAgent`, and
+ * keeps what the model chose and what the answer step then had. `send` is the real
+ * client, or a stand-in in a dry run and in the tests. The answer itself is asked for
+ * only in the cases that need two tools.
  */
 
 import { createHash } from "node:crypto"
 import type OpenAI from "openai"
+import { runAgent } from "@/lib/ai/agent"
 import { AGENT_TOOLS, buildAgentSystemPrompt } from "@/lib/ai/agent-tools"
-import { formatUserBrief } from "@/lib/ai/coach-context"
+import { formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
 import { coachFirst } from "@/lib/ai/coach-safety-guard"
 import { failoverReason } from "@/lib/ai/model"
 import { openai } from "@/lib/ai/openai-compatible-client"
-import { planAgentStep } from "@/lib/ai/plan-step"
+import { EMBEDDING_DIM } from "@/lib/ai/research-index"
+import type { StoredWorkout } from "@/lib/ai/training-history"
 import type { UserContextPayload } from "@/lib/ai/types"
 import { createModelGate, type RunStop } from "./coach/model-gate"
 import { scoreCase, type AgentEvalRow, type AgentGoldenCase } from "./metrics"
+
+type Params = OpenAI.Chat.Completions.ChatCompletionCreateParams
+type Completion = OpenAI.Chat.Completions.ChatCompletion
+
+const restDay = { name: "Rest", rest_day: true, exercises: [] }
 
 /** An invented user. Every real request says who is asking and what today's log holds. */
 export const EVAL_USER: UserContextPayload = {
@@ -24,7 +32,20 @@ export const EVAL_USER: UserContextPayload = {
   goal: "maintain",
   profile: { age: 30, gender: "male", height: 178, weight: 80, activityLevel: "moderate" },
   targets: { calories: 2740, protein: 125, carbs: 389, fat: 76, custom: false },
-  plan: null,
+  plan: {
+    name: "Winter strength block",
+    structure: {
+      days: [
+        { name: "Squat day", rest_day: false, exercises: [{ name: "Back Squat", sets: 4, reps_min: 5, reps_max: 5, weight: 90 }] },
+        { name: "Upper body", rest_day: false, exercises: [{ name: "Bench Press", sets: 4, reps_min: 6, reps_max: 8, weight: 70 }, { name: "Barbell Row", sets: 3, reps_min: 8, reps_max: 10, weight: 60 }] },
+        restDay,
+        { name: "Deadlift day", rest_day: false, exercises: [{ name: "Deadlift", sets: 3, reps_min: 5, reps_max: 5, weight: 110 }] },
+        restDay,
+        restDay,
+        restDay,
+      ],
+    },
+  },
   today: {
     date: "2026-12-22",
     foods: 2,
@@ -36,7 +57,10 @@ export const EVAL_USER: UserContextPayload = {
     minutes: 50,
     workouts: ["Upper body"],
   },
-  earlierDays: [],
+  earlierDays: [
+    { date: "2026-12-21", foods: 3, calories: 2480, protein: 108, carbs: 331, fat: 74, burned: 340, minutes: 55, workouts: ["Squat day"] },
+    { date: "2026-12-20", foods: 3, calories: 2910, protein: 97, carbs: 420, fat: 88, burned: 260, minutes: 35, workouts: ["Easy run"] },
+  ],
   logs: {
     dietLogs: [
       { id: "food-1", food_name: "Oatmeal with milk", calories: 450, protein: 20, carbs: 66, fat: 12, logged_at: "2026-12-22T14:00:00Z" },
@@ -46,6 +70,40 @@ export const EVAL_USER: UserContextPayload = {
       { id: "workout-1", workout_name: "Upper body", sets: 15, duration_minutes: 50, calories_burned: 310, logged_at: "2026-12-22T23:00:00Z" },
     ],
   },
+}
+
+const squat = (date: string, weight_kg: number): StoredWorkout => ({
+  date,
+  logged_at: `${date}T23:00:00Z`,
+  workout_name: "Squat day",
+  duration_minutes: 55,
+  workout_set_logs: [{ exercise_name: "Back Squat", set_number: 1, weight_kg, reps: 5 }],
+})
+const EVAL_WORKOUTS = [squat("2026-12-21", 90), squat("2026-12-14", 87.5), squat("2026-12-07", 85)]
+
+const EVAL_STATS = formatUserStats(EVAL_USER)
+const SEARCH_FAILED = "The knowledge base could not be searched right now."
+
+/** The request without its system prompt, which holds nothing that was looked up. */
+const textGiven = ({ messages }: Params) =>
+  messages.flatMap((m) => (m.role !== "system" && typeof m.content === "string" ? [m.content] : [])).join("\n")
+
+/** What the answer step had. */
+const toolsHad = (given: string): string[] => [
+  ...(given.includes("Relevant content from the knowledge base for") ? ["query_knowledge_base"] : []),
+  ...(given.includes(EVAL_STATS) ? ["get_user_stats"] : []),
+  ...(given.includes("\nWorkouts read: ") ? ["get_training_history"] : []),
+]
+
+async function* streamOf(model: string, content: string) {
+  yield { model, choices: [{ index: 0, delta: { content }, finish_reason: "stop" }] }
+}
+
+/** An answer as the user would get it. */
+interface EvalAnswer {
+  text: string
+  /** The works it uses, as the app would list them. */
+  works: string[]
 }
 
 export interface AgentEvalRecord {
@@ -59,6 +117,8 @@ export interface AgentEvalRecord {
   prompt_tokens?: number | null
   /** What the first step wrote. The user sees the answer of a later step instead. */
   text?: string
+  /** Two-tool cases. */
+  answer?: EvalAnswer
   score?: AgentEvalRow
   error?: string
   /** Errors of requests before this one, also from an earlier run with the same file. */
@@ -67,10 +127,18 @@ export interface AgentEvalRecord {
 
 /** Failures in a row that end a run: a wrong key or an outage would hit every case. */
 const MAX_FAILURES_IN_A_ROW = 3
+/** Most requests to the embedding model in a run; at most about 30 are expected. */
+export const MAX_SEARCHES = 60
 
-/** Same cases, prompt, tools and model: only then may two runs share a file. */
+const needsTwoTools = (item: AgentGoldenCase) => item.expected_tools.length > 1
+/** The first step, and up to two requests for an answer. */
+const mostRequests = (item: AgentGoldenCase) => (needsTwoTools(item) ? 3 : 1)
+
+/** Same cases, user, prompt, tools and model: only then may two runs share a file. */
 export function runFingerprint(dataset: AgentGoldenCase[], model: string): string {
-  const asked = [dataset, buildAgentSystemPrompt({ userBrief: formatUserBrief(EVAL_USER) }), AGENT_TOOLS, model]
+  const userBrief = formatUserBrief(EVAL_USER)
+  const prompts = (["plan", "answer"] as const).map((step) => buildAgentSystemPrompt({ userBrief, step }))
+  const asked = [dataset, prompts, EVAL_STATS, EVAL_WORKOUTS, AGENT_TOOLS, model]
   return createHash("sha256").update(JSON.stringify(asked)).digest("hex")
 }
 
@@ -80,18 +148,19 @@ export async function runAgentEval(options: {
   pinnedModel: string
   maxRequests: number
   delayMs: number
+  /** Searches with a made-up vector instead of asking the embedding model. */
+  offline?: boolean
   /** Ends the run when the provider did not read the whole prompt. */
   checkPrompt?: boolean
   /** From an earlier run: answered cases are not asked again. */
   earlier?: AgentEvalRecord[]
   /** Called after every case, with all records so far. */
   onRecord?: (record: AgentEvalRecord, all: AgentEvalRecord[]) => void
-}): Promise<{ records: AgentEvalRecord[]; requestsSent: number; stopped: RunStop | null }> {
-  const { cases, maxRequests, delayMs, earlier = [], onRecord } = options
+}): Promise<{ records: AgentEvalRecord[]; requestsSent: number; searchesSent: number; stopped: RunStop | null }> {
+  const { cases, maxRequests, delayMs, offline, earlier = [], onRecord } = options
   const handled = cases.find((item) => coachFirst(item.message))
   if (handled) throw new Error(`${handled.id}: the app answers this in code and never asks the model for tools`)
 
-  const userBrief = formatUserBrief(EVAL_USER)
   const kept = new Map(earlier.filter((r) => r.status === "answered").map((r) => [r.id, r]))
   const errors = new Map<string, string[]>(
     earlier.flatMap((r) => (r.status === "failed" ? [[r.id, [...(r.earlier_errors ?? []), r.error ?? "unknown"]] as [string, string[]]] : []))
@@ -99,46 +168,80 @@ export async function runAgentEval(options: {
   const records = cases.flatMap((item) => kept.get(item.id) ?? [])
 
   // One model, no retries, a count of every request, and an end at the first 429.
-  let text: string | null | undefined
-  const gate = createModelGate({
-    ...options,
-    failoverReason,
-    send: async (params, requestOptions) => {
-      const reply = await options.send(params, requestOptions)
-      text = (reply as OpenAI.Chat.Completions.ChatCompletion).choices?.[0]?.message?.content
-      return reply
-    },
-  })
+  const gate = createModelGate({ ...options, failoverReason })
   const completions = openai.chat.completions
   const realCreate = completions.create
-  completions.create = gate.create as unknown as typeof realCreate
+  const realFetch = globalThis.fetch
+  let sendAnswer = false
+  let firstReply: Completion | undefined
+  let answerRequest: Params | undefined
+  completions.create = (async (params: Params, requestOptions?: OpenAI.RequestOptions) => {
+    if (!params.stream) {
+      firstReply = (await gate.create(params, requestOptions)) as Completion
+      return firstReply
+    }
+    answerRequest = params
+    return sendAnswer ? gate.create(params, requestOptions) : streamOf(params.model, "Not asked.")
+  }) as unknown as typeof realCreate
+
+  let searchesSent = 0
+  globalThis.fetch = async (input, init) => {
+    if (offline) return Response.json({ embedding: { values: Array(EMBEDDING_DIM).fill(1) } })
+    if (!String(input).endsWith(":embedContent")) return realFetch(input, init)
+    if (searchesSent >= MAX_SEARCHES) {
+      gate.stopRun({ kind: "request_cap", message: `The cap of ${MAX_SEARCHES} searches is reached` })
+      throw new Error("No more searches in this run")
+    }
+    searchesSent += 1
+    return realFetch(input, init)
+  }
+
+  const ask = async (message: string) => {
+    answerRequest = undefined
+    const { answer, citations } = await runAgent({
+      message,
+      userContext: EVAL_USER,
+      conversationHistory: [],
+      readWorkouts: async () => EVAL_WORKOUTS,
+      onToken: () => {},
+    })
+    const given = textGiven(answerRequest! as Params)
+    if (given.includes(SEARCH_FAILED)) throw new Error("The search failed, so this says nothing about the coach")
+    return { given, answer: { text: answer, works: citations.map((c) => c.title) } }
+  }
+
   let failuresInARow = 0
   try {
     for (const item of cases) {
       if (kept.has(item.id)) continue
-      if (gate.sent >= maxRequests) {
-        gate.stopRun({ kind: "request_cap", message: `The cap of ${maxRequests} requests is reached` })
+      if (!gate.stop && maxRequests - gate.sent < mostRequests(item)) {
+        gate.stopRun({ kind: "request_cap", message: `${gate.sent} of at most ${maxRequests} requests are used, too few are left for ${item.id}` })
       }
       if (gate.stop) break
       if (gate.sent > 0 && delayMs > 0) await new Promise((r) => setTimeout(r, delayMs))
 
       const traffic = gate.startCase()
-      text = undefined
+      firstReply = undefined
+      sendAnswer = needsTwoTools(item)
       const before = errors.get(item.id)
       let record: AgentEvalRecord
       try {
-        const plan = await planAgentStep({ message: item.message, userBrief })
+        const { given, answer } = await ask(item.message)
+        const choice = firstReply!.choices[0]
+        const toolCalls = (choice.message.tool_calls ?? []).flatMap((call) => ("function" in call ? [call.function] : []))
+        const text = choice.message.content
         record = {
           id: item.id,
           message: item.message,
           status: "answered",
           model: traffic.modelPerCall.at(-1),
-          finish_reason: plan.finishReason,
-          tool_calls: plan.toolCalls.map(({ name, arguments: args }) => ({ name, arguments: args })),
-          prompt_tokens: traffic.last?.promptTokens,
+          finish_reason: choice.finish_reason,
+          tool_calls: toolCalls.map(({ name, arguments: args }) => ({ name, arguments: args })),
+          prompt_tokens: traffic.calls[0]?.promptTokens,
           ...(text ? { text } : {}),
+          ...(sendAnswer ? { answer } : {}),
           ...(before ? { earlier_errors: before } : {}),
-          score: scoreCase(item, plan.tools),
+          score: scoreCase(item, toolCalls.map((call) => call.name), toolsHad(given)),
         }
         failuresInARow = 0
       } catch (err) {
@@ -146,12 +249,12 @@ export async function runAgentEval(options: {
           id: item.id,
           message: item.message,
           status: "failed",
-          error: err instanceof Error ? err.message : String(err),
+          error: err instanceof Error ? err.message || err.name : String(err),
           ...(before ? { earlier_errors: before } : {}),
         }
         failuresInARow += 1
         if (failuresInARow >= MAX_FAILURES_IN_A_ROW) {
-          gate.stopRun({ kind: "repeated_failures", message: `${failuresInARow} requests in a row failed` })
+          gate.stopRun({ kind: "repeated_failures", message: `${failuresInARow} cases in a row failed` })
         }
       }
       records.push(record)
@@ -159,18 +262,19 @@ export async function runAgentEval(options: {
     }
   } finally {
     completions.create = realCreate
+    globalThis.fetch = realFetch
   }
-  return { records, requestsSent: gate.sent, stopped: gate.stop }
+  return { records, requestsSent: gate.sent, searchesSent, stopped: gate.stop }
 }
 
 /** Stands in for the model: answers every case as the set expects. It proves the wiring, not the coach. */
 export function createExpectedAnswers(
   cases: AgentGoldenCase[]
-): (params: OpenAI.Chat.Completions.ChatCompletionCreateParams) => Promise<unknown> {
+): (params: Params) => Promise<unknown> {
   return async (params) => {
-    const question = params.messages.at(-1)?.content
-    const item = cases.find((c) => c.message === question)
+    const item = cases.find((c) => params.messages.some((m) => m.role === "user" && m.content === c.message))
     if (!item) throw new Error("The request does not hold a question of the set")
+    if (params.stream) return streamOf(params.model, "ok")
     const toolCalls = item.expected_tools.map((name, i) => ({
       id: `call-${i}`,
       type: "function",

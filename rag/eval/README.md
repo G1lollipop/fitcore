@@ -155,6 +155,9 @@ RERANKER_ENABLED=true LOCAL_RERANKER_MODEL_PATH=./models/reranker-ft \
 #### Recorded result (June 29, 2026)
 
 **The fine-tuned reranker did not beat the off-the-shelf one.** Production keeps reranking off.
+The [fine-tuned model](https://huggingface.co/G1lollipop/bge-reranker-base-fitness) and its
+[training and validation pairs](https://huggingface.co/datasets/G1lollipop/fitness-reranker-pairs)
+are public.
 
 | Metric, 67 in-scope questions | Off-the-shelf | Fine-tuned | Difference [95% CI] |
 | --- | ---: | ---: | --- |
@@ -168,11 +171,15 @@ per-question metrics on December 22, 2026. Only the MRR interval excludes zero.
 
 - **Training data:** 382 query-passage pairs from 65 questions, one positive per question and the
   rest mined negatives. Another 72 pairs from 12 questions were used for validation.
+- **Validation pairs:** on these 72 pairs (12 questions), average precision is 0.856 for the
+  fine-tuned model and 0.844 for its base, which shows no clear gain.
 - **Setup:** Chroma, the `reranker` variant, no LLM judge. Production uses Supabase and Gemini
   embeddings, so these scores do not describe it.
-- **Not a clean test of fine-tuning.** The saved checkpoint is an XLM-RoBERTa model, not the MiniLM
-  that `train_reranker.py` uses by default. The reports do not record which off-the-shelf model ran;
-  the command above names MiniLM. The two arms therefore probably differ in base model too.
+- **Not a clean test of fine-tuning.** The base model of the saved checkpoint is
+  `BAAI/bge-reranker-base`, not the MiniLM that `train_reranker.py` uses by default: their weights
+  are nearly identical (cosine above 0.9998 in the four tensors compared, including the classifier).
+  The reports do not record which off-the-shelf model ran; the command above names MiniLM. The two
+  arms therefore probably differ in base model too.
 - **Anchors are incomplete labels.** A lower rank for the labelled source does not prove a worse
   passage. That needs the `--judge` run, which has not been done.
 - **Where the numbers come from:** two local reports that are not in git,

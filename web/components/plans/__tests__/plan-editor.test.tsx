@@ -39,7 +39,7 @@ afterEach(() => {
 })
 
 describe('PlanEditor characterization', () => {
-  it('starts with Mon/Wed/Fri training days and converts blank or 0 numbers to 3/8/12 without weight keys', async () => {
+  it('starts with Mon/Wed/Fri training days and converts blank numbers to 3/8/12 without weight keys', async () => {
     const user = userEvent.setup({ delay: null })
     const onCreated = vi.fn()
     const onOpenChange = vi.fn()
@@ -52,12 +52,10 @@ describe('PlanEditor characterization', () => {
     // Enter name only on Day 1 (leave Day 2 & Day 3 blank so they drop and become rest).
     await user.type(exerciseInputs[0]!, 'Bench Press')
     const setsInputs = screen.getAllByLabelText(en.plans.detail.setsShort)
-    const repsInputs = screen.getAllByLabelText(en.plans.detail.repsShort)
+    const { fewestReps, mostReps } = en.plans.detail
     await user.clear(setsInputs[0]!)
-    await user.type(setsInputs[0]!, '0')
-    await user.clear(repsInputs[0]!) // blank -> 8
-    await user.clear(repsInputs[1]!)
-    await user.type(repsInputs[1]!, '0') // '0' -> 12
+    await user.clear(screen.getByLabelText(fewestReps('Bench Press'))) // blank -> 8
+    await user.clear(screen.getByLabelText(mostReps('Bench Press'))) // blank -> 12
 
     await user.click(screen.getByRole('button', { name: en.plans.editor.create }))
 
@@ -81,6 +79,41 @@ describe('PlanEditor characterization', () => {
     })
     expect(onCreated).toHaveBeenCalledTimes(1)
     expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('says which numbers cannot be planned, and stores nothing until they are changed', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<PlanEditor open onOpenChange={vi.fn()} onCreated={vi.fn()} />)
+    const create = () => user.click(screen.getByRole('button', { name: en.plans.editor.create }))
+    await user.type(screen.getAllByPlaceholderText(en.plans.detail.exercisePlaceholder)[0]!, 'Squat')
+    const sets = screen.getAllByLabelText(en.plans.detail.setsShort)[0]!
+    await user.clear(sets)
+    await user.type(sets, '0')
+    await create()
+    expect(mocks.createCustomPlan).not.toHaveBeenCalled()
+    expect(sets).toHaveAccessibleDescription(en.plans.detail.problem.sets(200))
+    expect(sets).toBeInvalid()
+
+    await user.type(sets, '{Backspace}4')
+    expect(sets).toBeValid()
+    await create()
+    await waitFor(() => expect(mocks.createCustomPlan).toHaveBeenCalledTimes(1))
+  })
+
+  it('keeps the reps in order when only one end is typed', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<PlanEditor open onOpenChange={vi.fn()} onCreated={vi.fn()} />)
+    await user.type(screen.getAllByPlaceholderText(en.plans.detail.exercisePlaceholder)[0]!, 'Calves')
+    await user.clear(screen.getByLabelText(en.plans.detail.mostReps('Calves')))
+    const fewest = screen.getByLabelText(en.plans.detail.fewestReps('Calves'))
+    await user.clear(fewest)
+    await user.type(fewest, '20')
+    await user.click(screen.getByRole('button', { name: en.plans.editor.create }))
+    await waitFor(() => expect(mocks.createCustomPlan).toHaveBeenCalledTimes(1))
+    expect(mocks.createCustomPlan.mock.calls[0]![0].days[0].exercises[0]).toMatchObject({
+      reps_min: 20,
+      reps_max: 20,
+    })
   })
 
   it('toggles rest days, supports drag reordering, and preserves order on save', async () => {

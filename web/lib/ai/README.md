@@ -17,11 +17,13 @@ Production server-side AI modules for FitCore's web app live directly in this di
 | `safety-prompt.ts` | Safety sections of the coach, plan and onboarding prompts. Hand checks: [`docs/coach-safety-checks.md`](../../../docs/coach-safety-checks.md). |
 | `coach-guard.ts` | Splits an answer into sentences and finds a false claim to have saved or changed data, in English and Chinese. Pure. |
 | `coach-safety-guard.ts` | A net for the plainest cases below the prompt, in English and Chinese: the fixed first sentence in a clear emergency, who is under 18, and the check of each sentence of an answer. Pure. |
+| `answer-info.ts` | What is stored with an answer for the page (label, works, failed search), and the check when it is read back. |
 | `answer-text.ts` | The answer on its way to the user: whole, checked sentences only. Tells whether a reply without a finish reason is whole. |
 | `visible-text.ts` | Whether a reply shows anything. One of only spaces or invisible characters counts as empty. |
 | `coach-limits.ts` | Longest coach question and most research text per answer. Browser-safe. |
 | `coach-turn.ts` | The one clock of a coach turn: ends it when the first word is late, the turn is too long or the user stops. |
 | `plan-step.ts` | Coach Step 1 planning-only LLM call (tool selection without execution). |
+| `cited-sources.ts` | The `[n]` markers the model writes for the app: which works an answer used (only those are listed), and taking every marker out before the user sees it. |
 | `rag-client.ts` | Research search for the coach, 8 s timeout. Embeds the query with Gemini and searches the shipped index; `RESEARCH_BACKEND=service` calls the FastAPI RAG service's `/v1/retrieve` instead (`RAG_SERVICE_URL`, optional `RAG_API_KEY` header). Sends only the query. |
 | `research-index.ts`, `retrieval-k.ts` | Loads `web/research-index/` once per server instance and ranks passages by vectors and BM25 ([details](../../../docs/research-index.md)). |
 | `user-context.ts` | Server-side Supabase reader of the user's settings, active plan and last seven days for the coach, naming the parts that failed. Server-only. |

@@ -7,7 +7,7 @@ import { tError } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
 import { formatClock, getTodayDate, toLocalDateStr } from '@/lib/utils/date'
-import { EARLIER_DAY_TIME, resolveLogWhen, type LogMove, type LogWhen } from '@/lib/utils/log-when'
+import { EARLIER_DAY_TIME, resolveLogWhen, withinMinute, type LogMove, type LogWhen } from '@/lib/utils/log-when'
 
 /** The day an entry was on, and the one it is on now. */
 export interface EntryDays {
@@ -43,7 +43,9 @@ export function useEntryWhen() {
   const { date, time, opened, storedAt, tried } = state
   const changed = date !== opened.date || time !== opened.time
   const isChosen = changed || tried.length > 0 || (!storedAt && date < getTodayDate())
-  const resolved = isChosen ? resolveLogWhen({ date, time }) : null
+  // Only another day: it keeps its place among the entries of the same minute.
+  const within = storedAt && time === opened.time ? { within: withinMinute(storedAt) } : {}
+  const resolved = isChosen ? resolveLogWhen({ date, time, ...within }) : null
 
   return {
     date,
@@ -63,7 +65,7 @@ export function useEntryWhen() {
     },
     set: (part: Partial<LogWhen>) => setState((old) => ({ ...old, ...part })),
     /** What to send, when the time is not simply left alone. */
-    chosen: resolved?.ok ? ({ date, time, from: opened.date } satisfies LogMove) : undefined,
+    chosen: resolved?.ok ? ({ date, time, ...within, from: opened.date } satisfies LogMove) : undefined,
     /** Why it cannot be saved like this. */
     problem: resolved && !resolved.ok ? resolved.error : null,
     /** The time the entry has once it is saved. */

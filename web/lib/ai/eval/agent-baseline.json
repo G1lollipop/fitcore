@@ -1,8 +1,9 @@
 {
-  "_comment": "Agent Step-1 tool-selection regression floors. Conservative — catches real regressions without flaking on LLM variance.",
+  "_comment": "Regression floors. The first two are about the tools chosen in the first step. two_tools_had is about the cases that need research and the user's data: the share whose answer step had both, which does not say that the answer used both. Set on 2026-12-25 before any run of it, for a change of the coach that then failed it (4 of 12) and was not shipped. The coach without that change is expected to fail it too: 2 of 12 with the choices of run 2, 0 of 12 with those of run 3. See docs/evaluation.md.",
   "dataset": "agent-golden-set.json",
   "thresholds": {
     "tool_selection_accuracy": 0.72,
-    "max_false_tool_call_rate": 0.25
+    "max_false_tool_call_rate": 0.25,
+    "two_tools_had": 0.5
   }
 }

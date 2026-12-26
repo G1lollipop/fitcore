@@ -8,8 +8,11 @@ import {
 } from '@/app/actions/quickLog'
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
 import type { Dictionary } from '@/lib/i18n'
+import { getTodayDate } from '@/lib/utils/date'
 import type { LogWhen } from '@/lib/utils/log-when'
+import { forgetOpenQuickLog, rememberOpenQuickLog } from '@/lib/utils/open-quick-logs'
 import { rememberFailedRequest } from '@/lib/utils/quick-log-request-id'
+import { unansweredError, type Unanswered } from '@/lib/utils/settle'
 
 export type QuickLogEntryPoint = 'home_log_bar' | 'floating_quick_log' | 'record_day_bar'
 
@@ -17,7 +20,7 @@ export type QuickLogOutcome =
   | { kind: 'saved'; items: QuickLogResult[]; stamp?: QuickLogStamp }
   | { kind: 'nothingToLog' }
   | { kind: 'refused'; error: string }
-  | { kind: 'lost' }
+  | { kind: 'lost'; error: Unanswered['error'] }
 
 /**
  * Run a non-transport step (telemetry, cache patch, callback, toast/feedback
@@ -80,9 +83,18 @@ export async function sendQuickLog(params: {
 }): Promise<QuickLogOutcome> {
   const { userId, text, requestId, entryPoint, startedAt, when } = params
   let res: QuickLogResponse
+  // Forgotten once there is an answer; without one it may still be stored.
+  runSafely('remember request', () =>
+    rememberOpenQuickLog({
+      userId,
+      requestId,
+      date: when?.date ?? getTodayDate(),
+      sentAt: Date.now(),
+    })
+  )
   try {
     res = await (when ? quickLog(text, requestId, when) : quickLog(text, requestId))
-  } catch {
+  } catch (err) {
     rememberFailedRequest(userId, text, requestId, when?.date)
     runSafely('failure telemetry', () => {
       trackLoggingEvent('FitCore Logging Failed', {
@@ -92,8 +104,9 @@ export async function sendQuickLog(params: {
         elapsed_ms: elapsedLoggingMs(startedAt),
       })
     })
-    return { kind: 'lost' }
+    return { kind: 'lost', error: unansweredError(err) }
   }
+  runSafely('forget request', () => forgetOpenQuickLog(requestId))
 
   if (!res.success) {
     rememberFailedRequest(userId, text, requestId, when?.date)

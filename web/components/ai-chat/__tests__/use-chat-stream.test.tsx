@@ -131,8 +131,27 @@ describe('useChatStream', () => {
 
   it('keeps the text that arrived when the connection drops', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { answer } = await ask(new TypeError('network error'))
-    expect(answer.content).toBe(en.aiChat.interrupted)
-    expect(answer.content).not.toContain('network error')
+    let reads = 0
+    const { answer } = await ask(
+      new Response(
+        new ReadableStream({
+          pull(stream) {
+            if (reads++ > 0) stream.error(new TypeError('network error'))
+            else {
+              const token = 'data: {"type":"token","content":"Eat more"}\n\n'
+              stream.enqueue(new TextEncoder().encode(token))
+            }
+          },
+        })
+      )
+    )
+    expect(answer.content).toBe(`Eat more\n\n${en.aiChat.interrupted}`)
+  })
+
+  it('names the connection when nothing came back, and can ask again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { answer } = await ask(new TypeError('Failed to fetch'))
+    expect(answer.content).toBe(en.aiChat.noConnection)
+    expect(answer.retry).toBe('How many calories should I eat?')
   })
 })

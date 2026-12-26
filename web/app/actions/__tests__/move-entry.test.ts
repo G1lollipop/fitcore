@@ -115,3 +115,10 @@ describe.each([
     expect(db.rows).toHaveLength(1)
   })
 })
+
+it('stores a corrected food with its name trimmed and whole numbers', async () => {
+  db.rows = [{ ...meal, id, user_id: 'user-1', date: '2026-07-07', logged_at }]
+  const next = { id, logged_at, food_name: ' Brown rice ', calories: 210.5, protein: 4.4, carbs: 45, fat: 1 }
+  expect(await updateDietLog(id, next)).toEqual({ success: true })
+  expect(db.rows[0]).toMatchObject({ food_name: 'Brown rice', calories: 211, protein: 4, carbs: 45, fat: 1 })
+})

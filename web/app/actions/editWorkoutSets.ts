@@ -7,6 +7,7 @@ import type { Json } from '@/lib/database.types'
 import { ActionError } from '@/lib/errors'
 import { inSavedOrder } from '@/lib/metrics/training-history'
 import { estimateSession } from '@/lib/metrics/workout-calories'
+import { TRAINING_LIMITS } from '@/lib/training/limits'
 import { recomputeDailyStats } from '@/lib/stats/recompute-daily-stats'
 import { readWeightKg } from '@/lib/stats/read-weight'
 import { supabase } from '@/lib/supabaseClient'
@@ -58,22 +59,22 @@ const editSchema = z.object({
   exercises: z
     .array(
       z.object({
-        name: z.string().trim().min(1).max(200),
+        name: z.string().trim().min(1).max(TRAINING_LIMITS.nameLength),
         sets: z
           .array(
             z
               .object({
-                weightKg: z.number().min(0).max(2000).nullable(),
-                reps: z.number().int().min(0).max(10_000).nullable(),
+                weightKg: z.number().min(0).max(TRAINING_LIMITS.weightKg).nullable(),
+                reps: z.number().int().min(0).max(TRAINING_LIMITS.reps).nullable(),
               })
               .refine((set) => set.weightKg !== null || set.reps !== null)
           )
           .min(1)
-          .max(200),
+          .max(TRAINING_LIMITS.sets),
       })
     )
     .min(1)
-    .max(100),
+    .max(TRAINING_LIMITS.exercises),
 })
 
 export type EditWorkoutSetsInput = z.infer<typeof editSchema>
@@ -90,8 +91,10 @@ export type EditWorkoutSetsInput = z.infer<typeof editSchema>
  * That function never touches a workout that was edited in Record. Those rows are written
  * here. First the edit takes its revision by the same rule, so another one gets the same
  * `SAVE_CONFLICT`. Then all sets are written in one statement, over the rows that are there,
- * and what is left over is removed. Stopped anywhere, it reports a failure, and the same call
- * again, also while the first still runs, ends with the same rows.
+ * the workout gets their number, and what is left over is removed. Stopped anywhere, it reports
+ * a failure, and the same call again, also while the first still runs, ends with the same rows.
+ * When a newer edit takes the revision while the sets are written, this one stops there: the
+ * number stays that of the newer edit, none of its sets are removed, and the user is told.
  */
 export async function editWorkoutSets(
   input: EditWorkoutSetsInput
@@ -214,20 +217,23 @@ export async function editWorkoutSets(
       logged_at: new Date(start + i).toISOString(),
     }))
   )
-  const extra = stored.slice(sets.length)
-  const { error: extraError } =
-    setsError || extra.length === 0
-      ? { error: setsError }
-      : await supabase.from('workout_set_logs').delete().eq('workout_log_id', id).in('id', extra)
-  const { error: logError } = extraError
-    ? { error: extraError }
+  const { data: kept, error: logError } = setsError
+    ? { data: null, error: setsError }
     : await supabase
         .from('workout_logs')
         .update({ sets: sets.length, calories_burned: calories })
         .eq('id', id)
         .eq('user_id', userId)
-  if (logError) {
-    console.error('[editWorkoutSets] Write error:', logError.message)
+        .eq('session_revision', revision)
+        .select('id')
+  if (kept?.length === 0) return { success: false, error: ActionError.SAVE_CONFLICT }
+  const extra = stored.slice(sets.length)
+  const { error: extraError } =
+    logError || extra.length === 0
+      ? { error: logError }
+      : await supabase.from('workout_set_logs').delete().eq('workout_log_id', id).in('id', extra)
+  if (extraError) {
+    console.error('[editWorkoutSets] Write error:', extraError.message)
     return { success: false, error: ActionError.DB_UPDATE_FAILED }
   }
   await recomputeDailyStats(userId, log.date)

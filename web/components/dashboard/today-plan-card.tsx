@@ -97,10 +97,13 @@ export function TodayPlanCard({
           <>
             <b className="text-foreground">{text.done}</b>
             {' · '}
-            <span className="min-[360px]:hidden">
-              {done.sets ? text.setsN(done.sets) : text.result(null, done.duration_minutes)}
+            {/* The widest one, "24 sets in 120 min", does not fit beside the rest. */}
+            <span className="min-[390px]:hidden">
+              {done.duration_minutes > 0
+                ? text.result(null, done.duration_minutes)
+                : text.result(done.sets, 0)}
             </span>
-            <span className="max-[359px]:hidden">
+            <span className="max-[389px]:hidden">
               {text.result(done.sets, done.duration_minutes)}
             </span>
           </>
