@@ -44,22 +44,11 @@ describe('the sources under an answer', () => {
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Sleep', 'Protein'])
   })
 
-  it.each([
-    ['## Protein timing Thanks to **a lot** of work', 'Protein timing Thanks to a lot of work'],
-    ['end of it. ### 3.2. Carbohydrates The _addition_', 'end of it. 3.2. Carbohydrates The addition'],
-    ['Effects of <i>Withania</i>, p < 0.05, # = different, vitamin_b_12', 'Effects of Withania, p < 0.05, # = different, vitamin_b_12'],
-  ])('shows the preview "%s" as plain text', (snippet, shown) => {
-    render(<CitationsList citations={[{ title: 'Protein', source: 'a', snippet }]} />)
-    expect(screen.getByText(shown)).toBeInTheDocument()
+  it('shows no sentence out of a passage, which can be beside the question', () => {
+    const snippet = 'Energy balance decides whether body weight changes.'
+    render(<CitationsList citations={[{ title: 'Protein', source: 'auto_issn_protein.txt', snippet }]} />)
+    expect(screen.getByRole('listitem')).toHaveTextContent(/^Protein \(opens in a new tab\)$/)
   })
-
-  it.each(['', '| Group | Time | T1 | T2 | |---|---|---|---| | pre | post | 2 h | 24 h |', 'Table 7 | Subgroup name | SMD |'])(
-    'shows only the title for the preview "%s"',
-    (snippet) => {
-      render(<CitationsList citations={[{ title: 'Protein', source: 'a', snippet }]} />)
-      expect(screen.getByRole('listitem')).toHaveTextContent(/^Proteina$/)
-    }
-  )
 
   it('opens a source that is an address itself', () => {
     render(<CitationsList citations={[{ title: 'Protein', source: ' https://example.org/a ', snippet: '' }]} />)
