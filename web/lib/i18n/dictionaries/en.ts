@@ -801,7 +801,7 @@ export const en = {
       undoAlt: 'Bring back the plan from before',
       undone: 'Plan from before is back',
       undoFailed: 'Could not bring back the plan',
-      undoChanged: 'Your plan was changed again since, so it stays as it is.',
+      undoChanged: 'It was changed again since, so it stays.',
       discard: 'Discard',
       deletePlan: 'Delete this plan',
       deleting: 'Deleting…',

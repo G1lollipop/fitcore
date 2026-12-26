@@ -16,8 +16,8 @@ const ToastViewport = React.forwardRef<
   <ToastPrimitives.Viewport
     ref={ref}
     className={cn(
-      // On phones low enough to end above Start.
-      'fixed top-0 z-[100] flex max-h-dvh w-full flex-col-reverse gap-2 p-2 pt-[calc(0.375rem+env(safe-area-inset-top))] sm:p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-w-[420px]',
+      // On phones over the top bar: a message of two lines ends above the workout's name and Start.
+      'fixed top-0 z-[100] flex max-h-dvh w-full flex-col-reverse gap-2 p-2 pt-[calc(0.125rem+env(safe-area-inset-top))] sm:p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-w-[420px]',
       className,
     )}
     {...props}
@@ -26,7 +26,7 @@ const ToastViewport = React.forwardRef<
 ToastViewport.displayName = ToastPrimitives.Viewport.displayName
 
 const toastVariants = cva(
-  'group relative flex w-full items-center justify-between space-x-3 overflow-hidden rounded-xl border px-4 py-2.5 pr-11 sm:space-x-4 sm:py-4 transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full',
+  'group relative flex w-full items-center justify-between space-x-3 overflow-hidden rounded-xl border px-4 pr-11 max-sm:min-h-[2.875rem] max-sm:py-0.5 max-sm:has-[[toast-action]]:py-0 sm:space-x-4 sm:py-4 transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full',
   {
     variants: {
       variant: {
@@ -64,6 +64,7 @@ const ToastAction = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Action
     ref={ref}
+    toast-action=""
     className={cn(
       'inline-flex h-11 shrink-0 sm:h-10 items-center justify-center rounded-lg border border-input bg-transparent px-3 text-sm font-bold ring-offset-background transition-colors hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-destructive-foreground/50 group-[.destructive]:hover:bg-destructive-foreground/10 group-[.destructive]:focus:ring-destructive-foreground',
       className,
@@ -112,7 +113,7 @@ const ToastDescription = React.forwardRef<
     className={cn(
       // One line on phones, so that it ends above Start. An error has to be readable,
       // and so has a message with the class `whole`.
-      'text-sm max-sm:text-[13px] max-sm:leading-[1.125rem] max-sm:group-[:not(.destructive,.whole)]:line-clamp-1 max-sm:group-[:not(.destructive,.whole)]:[&_bdi]:line-clamp-1',
+      'text-sm max-sm:text-[13px] max-sm:leading-[1.125rem] max-sm:group-[:not(.destructive,.whole)]:line-clamp-1 max-sm:group-[:not(.destructive,.whole)]:[&_*]:inline',
       className
     )}
     {...props}
