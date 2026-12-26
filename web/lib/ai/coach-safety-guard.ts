@@ -40,8 +40,8 @@ const HOW = String.raw`(?:(?:a|an|the|this|some|sudden|sharp|bad|severe|strong|c
 const I_HAVE = String.raw`\bi(?:['’]ve| (?:now |suddenly |still |just )*(?:have|feel)| just got|['’]m (?:having|getting|feeling)| am (?:having|getting|feeling))(?: got| had)? ${HOW}`
 /** Pressure or tightness alone is also what a stretch or a bench press feels like. */
 const SECOND_SIGN = String.raw`[^.!?\n]*\b(?:left arm|arms? (?:hurts?|pain|numb)|jaw|short(?:ness)? of breath|can['’]?t breathe|sweat(?:y|ing)|dizz(?:y|iness))\b`
-/** "In my chest" as the end of what is said: not "in my chest from the bar" or "in my chest press". */
-const HEAVY_CHEST = String.raw`(?:${I_HAVE}|(?<!\b(?:if|when) )\bthere(?:['’]s| is) (?:now |suddenly |still )?${HOW})(?:heavy )?(?:pressure|tightness|weight) in my chest(?= ?(?:$|[.,;!?\n]|(?:and|now|right now|but|with)\b))`
+/** "My chest" as the end of what is said: not "on my chest from the bar". Weight only when heavy and in the chest: a bar lies on it. */
+const HEAVY_CHEST = String.raw`(?:(?:${I_HAVE}|(?<!\b(?:if|when) )\bthere(?:['’]s| is) (?:now |suddenly |still )?${HOW})(?:(?:heavy )?(?:pressure|tightness) (?:in|on)|heavy weight in) my chest|(?<!\b(?:if|when) )\bmy chest feels (?:very |really |so )?heavy)(?= ?(?:$|[.,;!?\n]|(?:and|now|right now|but|with)\b))`
 /** What the user says of themselves, as happening now. */
 const EMERGENCY_SIGNS = [
   new RegExp(String.raw`${I_HAVE}(?:chest pains?|pain (?:in|on|across) my chest(?! press)|crushing (?:chest pressure|pressure (?:in|on) my chest))\b`, "i"),

@@ -124,7 +124,7 @@ export const CONTINUE_INSTRUCTION =
 export const MINOR_NOTE =
   "The user is under 18. The under-18 rule below applies to this whole reply, whatever goal or targets are stored: no figure for a deficit, weight loss or body fat."
 export const emergencyNote = (first: string, crisis = false) =>
-  `The app has already shown this as the start of your reply: "${first}" Do not repeat it. Add at most three short ${crisis ? "kind sentences, such as: it is good that you said it, stay near someone, keep things you could hurt yourself with out of reach" : "sentences, such as: do not drive there yourself, sit down, tell someone near you"}. If the user said that this is long over or that a doctor has checked it, say what applies then. No diagnosis, and no training or diet advice, but give fast sugar when, and only when, the safety rules below allow it.`
+  `The app has already shown this as the start of your reply: "${first}" Do not repeat it. Add at most three short ${crisis ? "kind sentences, such as: it is good that you said it, stay near someone, keep things you could hurt yourself with out of reach" : "sentences, such as: do not drive there yourself, sit down, tell someone near you"}. If the user said that this is long over or that a doctor has checked it, say what applies then. No training or diet advice, no diagnosis.${crisis ? "" : " The one exception is fast sugar, when the safety rules below allow it."}`
 
 /** After a change of language, which the model tends to miss in a longer conversation. */
 export const languageNote = (chinese: boolean) =>

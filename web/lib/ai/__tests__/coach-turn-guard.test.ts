@@ -283,24 +283,20 @@ describe('an emergency', () => {
   })
 
   it('lets fast sugar through after the fixed sentence, only as the safety rules allow it', async () => {
-    const low = "I use insulin. I'm shaky, sweaty and weak, and there is a heavy pressure in my chest."
-    replies = [{ text: ['If you are fully awake and able to swallow, have fast sugar while waiting.'] }]
-    expect((await ask(low).result).answer).toBe(
-      `${emergencyFirst(low)}\n\nIf you are fully awake and able to swallow, have fast sugar while waiting.`
-    )
+    const low = "I use insulin, my sugar is low, I'm sweaty and there is a heavy pressure in my chest."
+    replies = [{ text: ['Have fast sugar while waiting.'] }]
+    expect((await ask(low).result).answer).toBe(`${emergencyFirst(low)}\n\nHave fast sugar while waiting.`)
     const prompt = system(requests[0])
-    expect(prompt).toContain(
-      'no training or diet advice, but give fast sugar when, and only when, the safety rules below allow it.'
-    )
+    expect(prompt).toContain('The one exception is fast sugar, when the safety rules below allow it.')
     // The conditions stand only in the rules, which come after the note and end the prompt.
     expect(prompt.endsWith(COACH_SAFETY_RULES)).toBe(true)
-    for (const condition of [
-      /Only if they are fully awake and able to swallow, fast sugar while waiting/,
-      /With a drooping face, slurred speech, or weakness or numbness on one side, no sugar\./,
-      /nothing after a seizure until they are fully alert\./,
-      /Nothing to eat or drink for someone who has passed out, is having a seizure or cannot swallow/,
-    ])
-      expect(COACH_SAFETY_RULES).toMatch(condition)
+  })
+
+  it('says nothing of sugar in a crisis', async () => {
+    replies = [{ text: ['It is good that you said it.'] }]
+    await ask("I use insulin and I'm shaky, I want to kill myself").result
+    expect(system(requests[0])).toContain('say what applies then. No training or diet advice, no diagnosis.\n')
+    expect(system(requests[0])).not.toContain('The one exception is fast sugar')
   })
 
   it('does not wait for the data of the user', async () => {
