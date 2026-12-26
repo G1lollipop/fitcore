@@ -2,7 +2,7 @@
 
 Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Nothing here changed how the app searches. How the search works is in [research-index.md](./research-index.md).
 
-**State:** the questions, the split and the runner are finished; 45 test questions still wait for the planner's search. The labels are not final: 45 of the 196 development questions in scope are labelled, and no test question is. The knowledge base is about to grow, so the rest is labelled when the new collection is fixed. Treat the numbers below as a first look, not as the baseline to beat.
+**State:** the questions, the split and the runner are finished; 45 test questions still wait for the planner's search. The labels are not final: 45 of the 196 development questions in scope are labelled, and no test question is. The rest is labelled with the passages of the larger collection, once it is embedded. Treat the numbers below as a first look, not as the baseline to beat.
 
 ## The test
 
@@ -167,7 +167,7 @@ Repeat steps 1 and 2 when the collection has grown: both depend on how crowded t
 
 Embedding all of a large collection again and again is not possible with Gemini's free tier. So chunkings, sizes and rerankers are compared under one open model on a graphics card. **Its results are not Gemini's.** It can say which of two settings is better under one model; the winner still has to be embedded with Gemini and measured before the app changes.
 
-The model has to read a whole passage: today's have a median of about 590 tokens, and the longest of 200 had 1,386. It also needs a licence that allows this use and has to fit into 8 GB.
+The model has to read a whole passage: in the trials the median was about 590 tokens and the longest of 400 had 1,427. It also needs a licence that allows this use and has to fit into 8 GB.
 
 | Model | Licence | Window | Dimensions | Published retrieval result (nDCG@10) |
 |---|---|---:|---:|---|
@@ -201,13 +201,15 @@ python scripts/embed_experiment.py join    --out <folder> --model Qwen3-Embeddin
 
 Each vector is made once, at full size; `join` cuts it and scales it again, so one run gives an index for each size. `run.ts --index <folder>/<model>/dim-512 --embed <folder>/<model>/dim-512/query-vectors.json` scores one.
 
-Trial of the 0.6B on an RTX 5060 Laptop (8 GB) with 200 of today's passages, 8 at a time: 14 passages a second, 1.8 GB of graphics memory, 85 ms for one query. That is about 5 minutes for today's 4,064 passages and 20 for every 17,000. A long run on a warm laptop may be slower.
+**The collection:** the 2,683 works of [`manifest.csv`](../rag/data/experiment/manifest.csv) give 34,840 passages: 4,064 for the 233 works of today, 7,464 for 500, 13,701 for 1,000. Today's passages stay word for word what they are, so that their judgements hold. Cut anew with the same splitter (`--fresh`) it would be 34,909.
+
+Trial of the 0.6B on an RTX 5060 Laptop (8 GB) with 200 passages of the whole collection, 8 at a time: 14.6 passages a second, 1.8 GB of graphics memory, 85 ms for one query, no passage longer than 1,427 tokens. That is about 40 minutes for the whole collection. A long run on a warm laptop may be slower.
 
 ### The 4B in Google Colab
 
 [`embed_4b.ipynb`](../rag/notebooks/embed_4b.ipynb) needs a T4 (16 GB) and no key. It was not run in Colab yet: only its script and the two zips were tried here, with the 0.6B.
 
-1. Here, after `cut`: `python scripts/embed_experiment.py pack --out <folder> --zip fitcore-embed.zip`. The zip holds the passages, the queries and the script. The texts are not in git, so this is how they get there.
+1. Here, after `cut`: `python scripts/embed_experiment.py pack --out <folder> --zip fitcore-embed.zip`. The zip (27 MB) holds the passages, the queries and the script. Make it after the last searches are stored, or their vectors are missing. The texts are not in git, so this is how they get there.
 2. The owner uploads the zip to the top of their Google Drive, [opens the notebook in Colab](https://colab.research.google.com/github/G1lollipop/fitcore/blob/rag-improvement/rag/notebooks/embed_4b.ipynb), chooses **Runtime > Run all** and allows access to Drive.
 3. Parts are saved to Drive, so after a lost connection "Run all" goes on.
 4. The browser downloads `fitcore-embed-4b.zip`. Here: `unpack --out <folder> --zip fitcore-embed-4b.zip`, then `join --model Qwen3-Embedding-4B --dims 2560 1024 512 256`.
@@ -250,7 +252,7 @@ Differences that would be found 4 times in 5, from the spread in the runs above.
 
 ### Where it runs
 
-The small models run on the owner's computer, the 4B in Google Colab. The full runs wait for the final collection.
+The small models run on the owner's computer, the 4B in Google Colab. The collection is final since commit `86a1b5a`; the full runs wait for the owner's word.
 
 ## What the test can tell apart
 
