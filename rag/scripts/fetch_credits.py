@@ -171,7 +171,9 @@ def credit_from_crossref(doi: str) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--files", type=Path, default=DATA / "cloud_keep.txt")
-    ap.add_argument("--works", type=Path, help="more works, as in harvested_sources.json")
+    ap.add_argument(
+        "--works", type=Path, help="more works, as in harvested_sources.json"
+    )
     ap.add_argument("--out", type=Path, default=DATA / "credits.json")
     args = ap.parse_args(argv)
 
