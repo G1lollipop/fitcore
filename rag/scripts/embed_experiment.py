@@ -9,6 +9,11 @@ they compare chunkings, sizes and rerankers under one model. See docs/rag-improv
     python scripts/embed_experiment.py join    --out <folder> --model <name> [--dims 1024 512 256]
     python scripts/embed_experiment.py agree   --out <folder> --model <name>
 
+    python scripts/embed_experiment.py run     --out <folder> <folder> --model <model folder> [--dims ...]
+
+`run` does `queries`, `embed` and `join` for one folder after the other and loads the model once.
+What is there already is not made again, so the same command goes on after any stop.
+
 `cut` without texts takes today's works only. The passages are in <folder>, what a model made of them
 in <folder>/<name of the model>.
 
@@ -170,25 +175,38 @@ def _made(args: argparse.Namespace) -> Path:
     return args.out / args.model.name
 
 
+_loaded: dict[Path, Any] = {}
+
+
 def _load(args: argparse.Namespace) -> Any:
+    if args.model in _loaded:
+        return _loaded[args.model]
     os.environ["HF_HUB_OFFLINE"] = "1"
+    # Without it a Fortran library ends the program at Ctrl+C before Python can.
+    os.environ["FOR_DISABLE_CONSOLE_CTRL_HANDLER"] = "1"
     import torch
     from sentence_transformers import SentenceTransformer
 
-    if not torch.cuda.is_available():
+    if not args.cpu and not torch.cuda.is_available():
         sys.exit("No graphics card. In Colab: Runtime, Change runtime type, T4 GPU")
     torch.set_num_threads(max(1, (os.cpu_count() or 2) // 4))
-    torch.cuda.set_per_process_memory_fraction(args.memory)
+    if not args.cpu:
+        torch.cuda.set_per_process_memory_fraction(args.memory)
+    device = "cpu" if args.cpu else "cuda"
     model = SentenceTransformer(
         str(args.model),
-        device="cuda",
+        device=device,
         # Straight to the card: Colab has little more main memory than the 4B needs.
-        model_kwargs={"dtype": torch.float16, "device_map": "cuda"},
+        model_kwargs={
+            "dtype": torch.float32 if args.cpu else torch.float16,
+            "device_map": device,
+        },
         tokenizer_kwargs={"padding_side": MODELS[args.model.name]["side"]},
     )
     model.max_seq_length = args.tokens
     # Only for writing text, and it takes memory.
     model[0].auto_model.config.use_cache = False
+    _loaded[args.model] = model
     return model
 
 
@@ -306,7 +324,7 @@ def queries(args: argparse.Namespace) -> None:
         _encode(model, [text], 1)
         spent.append((time.monotonic() - started) * 1000)
     speed = {
-        "card": torch.cuda.get_device_name(),
+        "card": "none" if args.cpu else torch.cuda.get_device_name(),
         "one query, ms (median, 95%)": [
             round(float(np.percentile(spent, q)), 1) for q in (50, 95)
         ],
@@ -375,6 +393,22 @@ def join(args: argparse.Namespace) -> None:
         _write_queries(to, model, keys, _whole(asked[:, :dim]), MODELS[model]["query"])
         _write(to / "index.json", json.dumps({"model": model, "dim": dim}).encode())
         print(f"{to}: {len(vectors)} vectors of {dim}")
+
+
+def run(args: argparse.Namespace) -> None:
+    ends = time.monotonic() + args.minutes * 60
+    for out in args.out:
+        one = argparse.Namespace(**{**vars(args), "out": out})
+        print(f"\n{out}", flush=True)
+        queries(one)
+        if args.minutes:
+            one.minutes = max(0.01, (ends - time.monotonic()) / 60)
+        embed(one)
+        names = json.loads((_made(one) / "parts.json").read_text())
+        if not all((_made(one) / "parts" / n).exists() for n in names):
+            return
+        join(one)
+    print("\nAll done")
 
 
 def pack(args: argparse.Namespace) -> None:
@@ -458,9 +492,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    tasks = {f.__name__: f for f in (cut, embed, queries, join, agree, pack, unpack)}
+    tasks = {
+        f.__name__: f for f in (cut, run, embed, queries, join, agree, pack, unpack)
+    }
     parser.add_argument("task", choices=tasks)
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--out", type=Path, nargs="+", required=True, help="more than one: only for run"
+    )
     parser.add_argument("--texts", type=Path)
     parser.add_argument("--manifest", type=Path)
     parser.add_argument("--size", type=int, default=3500, help="characters")
@@ -484,11 +522,12 @@ def main() -> None:
         "--pause", type=float, default=0, help="seconds of rest after each part"
     )
     parser.add_argument("--sample", type=int, default=0)
+    parser.add_argument("--cpu", action="store_true", help="only to try a few passages")
     parser.add_argument(
         "--dims", type=int, nargs="+", help="sizes to cut to; full size without it"
     )
     args = parser.parse_args()
-    if args.task in ("embed", "queries", "join", "agree") or args.model:
+    if args.task in ("run", "embed", "queries", "join", "agree") or args.model:
         if not args.model or args.model.name not in MODELS:
             parser.error(f"--model has to be a folder named {' or '.join(MODELS)}")
         args.tokens = min(args.tokens, MODELS[args.model.name]["window"])
@@ -496,7 +535,16 @@ def main() -> None:
         parser.error("--zip is needed")
     if bool(args.texts) != bool(args.manifest):
         parser.error("--texts and --manifest belong together")
-    tasks[args.task](args)
+    if args.task != "run":
+        if len(args.out) > 1:
+            parser.error("Only run takes more than one --out")
+        args.out = args.out[0]
+    elif args.sample:
+        parser.error("--sample belongs to embed")
+    try:
+        tasks[args.task](args)
+    except KeyboardInterrupt:
+        sys.exit("Stopped. What was finished is saved; the same command goes on")
 
 
 if __name__ == "__main__":

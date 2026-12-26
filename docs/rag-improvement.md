@@ -215,7 +215,7 @@ So the published gap between Qwen's 4B and 0.6B is 0.044 here, large enough to b
 cd web    # <data>: nfcorpus.zip from the BEIR page, unpacked outside the repository
 npx tsx lib/ai/eval/retrieval/nfcorpus.ts run     --data <data> --words plain
 npx tsx lib/ai/eval/retrieval/nfcorpus.ts prepare --data <data> --out <folder>
-# then embed, queries and join of rag/scripts/embed_experiment.py with --out <folder>
+# then rag/scripts/embed_experiment.py run --out <folder> --model <model>
 npx tsx lib/ai/eval/retrieval/nfcorpus.ts run     --data <data> --index <folder>/<model>/dim-512 --weight 0.7
 ```
 
@@ -257,19 +257,17 @@ A small trial with 200 passages of today's works is no such check: with so few t
 
 ### Running it here
 
-[`embed_experiment.py`](../rag/scripts/embed_experiment.py) needs no key and writes only to a folder outside git. It saves after every 256 passages; the same command goes on where it stopped, after `--minutes`, Ctrl+C or a crash. `--pause 5` lets the computer rest between the parts.
+[`embed_experiment.py`](../rag/scripts/embed_experiment.py) needs no key and writes only to a folder outside git. It saves after every 256 passages (about 20 seconds of work). `run` embeds one folder after the other, with the queries, and writes an index for each size of the vectors. The same command goes on where it stopped: after Ctrl+C, a closed window, a crash or `--minutes 10`. `--pause 5` lets the computer rest between the parts.
 
 ```sh
 cd rag    # with the Python of .venv
 python scripts/embed_experiment.py cut     --out <folder> --texts <texts> --manifest <manifest.csv>
-python scripts/embed_experiment.py embed   --out <folder> --model <path>/Qwen3-Embedding-0.6B --minutes 10
-python scripts/embed_experiment.py queries --out <folder> --model <path>/Qwen3-Embedding-0.6B
-python scripts/embed_experiment.py join    --out <folder> --model Qwen3-Embedding-0.6B --dims 1024 512 256
+python scripts/embed_experiment.py run     --out <nfcorpus folder> <folder> --model <path>/Qwen3-Embedding-0.6B --dims 1024 512 256
 ```
 
-Each vector is made once, at full size; `join` cuts it and scales it again, so one run gives an index for each size. `run.ts --index <folder>/<model>/dim-512 --embed <folder>/<model>/dim-512/query-vectors.json` scores one.
+The first folder is what `nfcorpus.ts prepare` wrote. Each vector is made once, at full size, then cut and scaled again for the smaller sizes. When searches are added later, `cut` and the same `run` embed only those. `run.ts --index <folder>/<model>/dim-512 --embed <folder>/<model>/dim-512/query-vectors.json` scores one.
 
-**The collection:** the 2,683 works of [`manifest.csv`](../rag/data/experiment/manifest.csv) give 34,840 passages: 4,064 for the 233 works of today, 7,464 for 500, 13,701 for 1,000. Today's passages stay word for word what they are, so that their judgements hold. Cut anew with the same splitter (`--fresh`) it would be 34,909.
+**The collection:** the 2,730 works of [`manifest.csv`](../rag/data/experiment/manifest.csv) give 35,135 passages: 4,064 for the 233 works of today, 7,458 for 500, 13,608 for 1,000. Today's passages stay word for word what they are, so that their judgements hold. Cut anew with the same splitter (`--fresh`) it would be 35,204.
 
 Trial of the 0.6B on an RTX 5060 Laptop (8 GB) with 200 passages of the whole collection, 8 at a time: 14.6 passages a second, 1.8 GB of graphics memory, 85 ms for one query, no passage longer than 1,427 tokens. That is about 40 minutes for the whole collection. A long run on a warm laptop may be slower.
 
@@ -277,7 +275,7 @@ Trial of the 0.6B on an RTX 5060 Laptop (8 GB) with 200 passages of the whole co
 
 [`embed_4b.ipynb`](../rag/notebooks/embed_4b.ipynb) needs a T4 (16 GB) and no key. It was not run in Colab yet: only its script and the two zips were tried here, with the 0.6B.
 
-1. Here, after `cut`: `python scripts/embed_experiment.py pack --out <folder> --zip fitcore-embed.zip`. The zip (27 MB) holds the passages, the queries and the script. Make it after the last searches are stored, or their vectors are missing. The texts are not in git, so this is how they get there.
+1. Here, after `cut`: `python scripts/embed_experiment.py pack --out <folder> --zip fitcore-embed.zip`. The zip (about 27 MB) holds the passages, the queries and the script. Make it after the last searches are stored, or their vectors are missing. The texts are not in git, so this is how they get there.
 2. The owner uploads the zip to the top of their Google Drive, [opens the notebook in Colab](https://colab.research.google.com/github/G1lollipop/fitcore/blob/rag-improvement/rag/notebooks/embed_4b.ipynb), chooses **Runtime > Run all** and allows access to Drive.
 3. Parts are saved to Drive, so after a lost connection "Run all" goes on.
 4. The browser downloads `fitcore-embed-4b.zip`. Here: `unpack --out <folder> --zip fitcore-embed-4b.zip`, then `join --model Qwen3-Embedding-4B --dims 2560 1024 512 256`.
@@ -321,7 +319,7 @@ Differences that would be found 4 times in 5, from the spread in the runs above.
 
 ### Where it runs
 
-The small models run on the owner's computer, the 4B in Google Colab. The full runs wait for the last addition to the collection (about 40 nutrition chapters, so the numbers of passages above change a little) and for the owner's word.
+The small models run on the owner's computer, the 4B in Google Colab. The collection is final (`2652e1a`); the full runs wait for the owner's word.
 
 ## What the test can tell apart
 
