@@ -11,9 +11,11 @@ import {
   readCorpus,
   readJudgements,
   readQuestions,
+  readSizes,
   readVectors,
   SPLITS,
   textKey,
+  textsByKey,
   type Passage,
 } from '@/lib/ai/eval/retrieval/data'
 import { createSearcher, howMany, readUnder, SHIPPED } from '@/lib/ai/eval/retrieval/rank'
@@ -43,6 +45,28 @@ describe('evidence', () => {
     expect(judge(passage(words.slice(10, 40).join(' ')))).toBe(true)
     expect(judge(passage([...words.slice(40), ...words.map((w) => `${w}x`)].join(' ')))).toBe(false)
   })
+
+  it('does not ask again for a passage that was read before the index was cut anew', () => {
+    const shipped = readCorpus()
+    const [id, { seen, evidence }] = Object.entries(readJudgements('dev')).find(
+      ([, j]) => j.seen.length > j.evidence.length
+    )!
+    const old = textsByKey(shipped)
+    const nothing = seen
+      .map((key) => old.get(key)!)
+      .find((p) => p.text.length > 1500 && !evidence.some((e) => holds(p, e)))!
+    const cut = { ...nothing, id: 'new', text: nothing.text.slice(100, -100) }
+    const unread = {
+      ...cut,
+      text: shipped.passages.find((p) => !seen.includes(textKey(p.text)))!.text,
+    }
+    const anew = { ...shipped, passages: [cut, unread] }
+    const judge = wasJudged({ seen, evidence }, (p) => textKey(p.text), textsByKey(shipped, anew))
+    expect([judge(cut), judge(unread)], id).toEqual([true, false])
+    // The words of the new index alone do not know it.
+    const without = wasJudged({ seen, evidence }, (p) => textKey(p.text), textsByKey(anew))
+    expect(without(cut)).toBe(false)
+  })
 })
 
 describe('scores', () => {
@@ -58,10 +82,49 @@ describe('scores', () => {
 
   it('asks for an answer, and counts the same evidence once', () => {
     const scores = scoreRanking([other!, help!, answer!, passage('one two three again')], evidence)
-    expect(scores).toMatchObject({ 'hit@1': 0, 'hit@3': 1, 'recall@3': 1, mrr: 1 / 3 })
-    expect(scores['ndcg@10']).toBeCloseTo((1 / Math.log2(3) + 3 / 2) / (3 + 1 / Math.log2(3)))
-    expect(scoreRanking([answer!, help!], evidence)['ndcg@10']).toBe(1)
+    expect(scores).toMatchObject({
+      'hit@1': 0,
+      'hit@3': 1,
+      'recall@1': 0,
+      'recall@3': 1,
+      mrr: 1 / 3,
+    })
+    // The help has one passage above it that was read in vain, the answer two.
+    expect(scores['ndcg@10']).toBeCloseTo((1 / Math.log2(3) + 3 / 2) / 4)
     expect(scoreRead([help!], evidence)).toEqual({ 'read hit': 0, 'read recall': 0.5 })
+  })
+
+  it('never loses recall further down, and gives a perfect order 1 in any cut', () => {
+    const quotes = ['one two three', 'four five six', 'seven eight nine', 'ten eleven twelve']
+    const pieces = quotes.map((quote, i) => ({
+      source: 'a.txt',
+      quote,
+      grade: (i < 2 ? 2 : 1) as 1 | 2,
+    }))
+    // Two pieces in one passage, or each in its own; best first.
+    const cuts = [
+      [`${quotes[0]} ${quotes[2]}`, `${quotes[1]} ${quotes[3]}`],
+      [`${quotes[0]} ${quotes[1]}`, `${quotes[2]} ${quotes[3]}`],
+      quotes,
+    ].map((texts) => texts.map((t) => passage(t)))
+    for (const cut of cuts) {
+      const perfect = scoreRanking([...cut, other!], pieces)
+      expect(perfect['ndcg@10']).toBe(1)
+      expect(perfect['recall@10']).toBe(1)
+      const late = scoreRanking([other!, ...cut], pieces)
+      // One passage in vain costs the same in every cut.
+      expect(late['ndcg@10']).toBeCloseTo(1 / Math.log2(3))
+      for (const scores of [perfect, late]) {
+        const recalls = [1, 3, 5, 8, 10].map((k) => scores[`recall@${k}`]!)
+        expect(recalls).toEqual([...recalls].sort((a, b) => a - b))
+      }
+    }
+    // Help before an answer costs, and so does an answer that comes late.
+    expect(
+      scoreRanking([passage(quotes[2]!), passage(quotes[0]!)], pieces)['ndcg@10']
+    ).toBeLessThan(scoreRanking([passage(quotes[0]!), passage(quotes[2]!)], pieces)['ndcg@10']!)
+    const far = Array.from({ length: 14 }, (_, i) => passage(`nothing number ${i}`))
+    expect(scoreRanking([...far, answer!], evidence).mrr).toBeCloseTo(1 / 15)
   })
 
   it('reads whole passages up to the limit, and a shorter one after one that does not fit', () => {
@@ -139,6 +202,25 @@ describe('the files', () => {
         ours.map((h) => [h.passage.id, h.score]),
         text
       ).toEqual(app.map((h) => [h.id, h.score]))
+    }
+  })
+
+  it('reads nested sizes, and refuses what is not one', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'retrieval-'))
+    try {
+      const sizesOf = (name: string, text: string) => {
+        writeFileSync(join(dir, name), text)
+        return readSizes(join(dir, name), new Set(['a.txt', 'b.txt']))
+      }
+      const head = 'place,size,id,title\n'
+      const both = { '1': ['a.txt'], all: ['a.txt', 'b.txt'] }
+      expect(sizesOf('m.csv', `${head}1,1,a,A\n2,all,b,B\n`)).toEqual(both)
+      expect(sizesOf('s.json', JSON.stringify(both))).toEqual(both)
+      expect(() => sizesOf('m.csv', `${head}1,small,a,A\n2,all,b,B\n`)).toThrow('number')
+      expect(() => sizesOf('s.json', '{"1":["a.txt"],"2":["b.txt"]}')).toThrow('before it')
+      expect(() => sizesOf('s.json', '{"1":["c.txt"]}')).toThrow('none of its works')
+    } finally {
+      rmSync(dir, { recursive: true })
     }
   })
 

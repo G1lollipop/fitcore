@@ -12,12 +12,14 @@
  * numbered sentences. It does not say which search found one, nor any score, only the questions to
  * judge it for. A line of the answers names a passage, a question, the grade and the sentences:
  *   P07 r012 2 4-5
+ * `r012+` stands for a question that the passage was not shown for, but does speak to.
  * What is not named holds nothing for its questions. `take` stores the sentences word for word.
  *
  * Options of `show`: --split dev, --ids r001,r002, --index <folder>, --depth 5 (of each search),
  * --deep 10 (of the app's own), --rankings <file,...> (other searches: {"r001": ["passage id"]}),
  * --max 40 (passages in a sheet; the rest is left for the next), --repeat 40 (passages judged before,
- * drawn at random, to be judged again), --embed <query vectors of another model>.
+ * drawn at random, to be judged again), --embed <query vectors of another model>, --judged
+ * <folder,...> (other indexes that passages were judged in; the shipped one and --index always count).
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
@@ -28,6 +30,7 @@ import {
   readQuestions,
   readVectors,
   textKey,
+  textsByKey,
   writeJudgements,
   type Evidence,
   type Grade,
@@ -51,6 +54,7 @@ const { positionals, values: args } = parseArgs({
     max: { type: 'string', default: '40' },
     repeat: { type: 'string' },
     embed: { type: 'string' },
+    judged: { type: 'string' },
     out: { type: 'string' },
     sheet: { type: 'string' },
     answers: { type: 'string' },
@@ -128,6 +132,11 @@ function show() {
       (file) => JSON.parse(readFileSync(file, 'utf8')) as Record<string, string[]>
     )
     const depth = Number(args.depth)
+    const judgedTexts = textsByKey(
+      readCorpus(),
+      corpus,
+      ...(args.judged?.split(',') ?? []).map((folder) => readCorpus(folder))
+    )
     for (const q of questions) {
       const found: Passage[] = []
       for (const text of new Set([...(q.queries ?? []), q.question])) {
@@ -160,7 +169,7 @@ function show() {
       const isJudged = wasJudged(
         judged[q.id] ?? { seen: [], evidence: [] },
         (p) => textKey(p.text),
-        byKey
+        judgedTexts
       )
       for (const passage of found) if (!isJudged(passage)) ask(textKey(passage.text), q.id)
     }
@@ -203,11 +212,15 @@ function take() {
   const found: { key: string; id: string; evidence: Evidence }[] = []
   for (const line of readFileSync(args.answers!, 'utf8').split(/\r?\n/)) {
     if (!line.trim() || line.startsWith('#')) continue
-    const [name = '', id = '', grade, range = ''] = line.trim().split(/\s+/)
+    const [name = '', asked = '', grade, range = ''] = line.trim().split(/\s+/)
+    const id = asked.replace('+', '')
     const item = shown.get(name)
     const [from = 0, to = from] = range.split('-').map(Number)
     if (!item || !known.has(id) || !['1', '2'].includes(grade!) || !from)
       throw new Error(`Cannot read: ${line}`)
+    if (asked === id && !item.ids.includes(id))
+      throw new Error(`${name} was not shown for ${id}. If it is meant, write ${id}+: ${line}`)
+    if (to < from) throw new Error(`The last sentence is before the first: ${line}`)
     const passage = byKey.get(item.key)!
     const spans = sentencesOf(passage.text)
     if (!spans[from - 1] || !spans[to - 1]) throw new Error(`No such sentence: ${line}`)
