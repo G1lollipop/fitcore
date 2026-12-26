@@ -70,34 +70,49 @@ function newEvidence(ranking: Passage[], evidence: Evidence[]): number[][] {
   })
 }
 
-const discount = (rank: number) => 1 / Math.log2(rank + 2)
-/** 3 for an answer, 1 for help: one answer is worth more than two passages that only help. */
+const discount = (place: number) => 1 / Math.log2(place + 2)
+/** 3 for an answer, 1 for help: one answer is worth more than two pieces that only help. */
 const gain = (grade: number) => 2 ** grade - 1
 
 export const DEPTHS = [1, 3, 5, 8, 10] as const
+const TOP = 10
+
+/**
+ * nDCG by pieces of evidence, not by passages. Each piece is discounted by the passages above its own
+ * that hold nothing new of its grade or better: by what had to be read in vain. So a perfect order
+ * scores 1, and the best possible is the same number however the text is cut: the ten best pieces with
+ * nothing in vain. More than that counts as 1.
+ */
+function ndcg(added: number[][], evidence: Evidence[]): number {
+  const best = added.map((here) => Math.max(0, ...here.map((i) => evidence[i]!.grade)))
+  const dcg = added.flatMap((here, rank) =>
+    here.map((i) => {
+      const { grade } = evidence[i]!
+      return gain(grade) * discount(best.slice(0, rank).filter((other) => other < grade).length)
+    })
+  )
+  const ideal = evidence
+    .map((e) => gain(e.grade))
+    .sort((a, b) => b - a)
+    .slice(0, TOP)
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+  return Math.min(1, sum(dcg) / sum(ideal))
+}
 
 /** All between 0 and 1. `hit` asks for an answer (grade 2) when the question has one, else for any evidence. */
 export function scoreRanking(ranking: Passage[], evidence: Evidence[]): Record<string, number> {
   const best = Math.max(...evidence.map((e) => e.grade))
   const wanted = (i: number) => evidence[i]!.grade === best
-  const added = newEvidence(ranking.slice(0, 10), evidence)
+  const added = newEvidence(ranking, evidence)
   const out: Record<string, number> = {}
   for (const k of DEPTHS) {
     const found = added.slice(0, k).flat()
     out[`hit@${k}`] = found.some(wanted) ? 1 : 0
-    // Of ten pieces of evidence, one place cannot hold more than one: out of what k places can.
-    out[`recall@${k}`] = Math.min(1, found.length / Math.min(evidence.length, k))
+    out[`recall@${k}`] = found.length / evidence.length
   }
   const first = added.findIndex((here) => here.some(wanted))
   out.mrr = first < 0 ? 0 : 1 / (first + 1)
-  const worth = (here: number[]) => gain(Math.max(0, ...here.map((i) => evidence[i]!.grade)))
-  const dcg = added.reduce((sum, here, rank) => sum + worth(here) * discount(rank), 0)
-  const ideal = evidence
-    .map((e) => gain(e.grade))
-    .sort((a, b) => b - a)
-    .slice(0, 10)
-    .reduce((sum, g, rank) => sum + g * discount(rank), 0)
-  out['ndcg@10'] = Math.min(1, dcg / ideal)
+  out[`ndcg@${TOP}`] = ndcg(added.slice(0, TOP), evidence)
   return out
 }
 

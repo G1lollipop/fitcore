@@ -62,6 +62,45 @@ export interface Corpus {
   vectors: Int16Array
 }
 
+/**
+ * The text of every passage that may have been read, by `textKey`: of the shipped index and of the
+ * others given. A passage of a new cut is known by these words, so the index that a judgement was
+ * made in has to be among them.
+ */
+export const textsByKey = (...corpora: Corpus[]): Map<string, Passage> =>
+  new Map(corpora.flatMap(({ passages }) => passages.map((p) => [textKey(p.text), p] as const)))
+
+/** The works of each nested size, from a `sizes.json` or a `manifest.csv`: see run.ts. */
+export function readSizes(file: string, inCorpus: ReadonlySet<string>): Record<string, string[]> {
+  const text = readFileSync(file, 'utf8')
+  let sizes: Record<string, string[]>
+  if (file.endsWith('.csv')) {
+    const rows = [...text.matchAll(/^\d+,([^,\r\n]*),([\w.-]+),/gm)].map(([, size, id]) => ({
+      size: size === 'all' ? Infinity : Number(size || NaN),
+      source: `${id}.txt`,
+    }))
+    if (!rows.length || rows.some((r) => !(r.size > 0)))
+      throw new Error(`${file}: a size has to be a number or "all"`)
+    const steps = [...new Set(rows.map((r) => r.size))].sort((a, b) => a - b)
+    sizes = Object.fromEntries(
+      steps.map((step) => [
+        step === Infinity ? 'all' : String(step),
+        rows.filter((r) => r.size <= step).map((r) => r.source),
+      ])
+    )
+  } else sizes = JSON.parse(text) as Record<string, string[]>
+  let before: string[] = []
+  for (const [name, sources] of Object.entries(sizes)) {
+    const here = new Set(sources)
+    if (!sources.some((s) => inCorpus.has(s)))
+      throw new Error(`Size ${name}: none of its works is in the index`)
+    if (before.some((s) => !here.has(s)))
+      throw new Error(`Size ${name} does not hold the size before it`)
+    before = sources
+  }
+  return sizes
+}
+
 const at = (name: string) => join(HERE, name)
 const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8')) as T
 /** One item a line, so that a change shows only what it changed. */

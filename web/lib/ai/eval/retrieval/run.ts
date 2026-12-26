@@ -13,6 +13,7 @@
  *   --embed <query vectors of the index's model>, --rankings <file> (an order made elsewhere, such as
  *   by a reranker: {"r001": ["passage id", ...]}; it replaces the search)
  * Compared with: --against shipped (the shipped index and settings), or a file written with --save
+ * --judged <folder,...>: other indexes whose passages were judged, so that they are known under a new cut
  * Others: --split dev|test, --causes (each miss and why), --save <file>
  * sizes.json: {"233": ["a.txt", ...], "1000": [...]}, smallest first; each holds the ones before it.
  *   Or a manifest.csv that starts with the columns place,size,id: a work belongs to its size and all larger ones.
@@ -27,8 +28,10 @@ import {
   readCorpus,
   readJudgements,
   readQuestions,
+  readSizes,
   readVectors,
   textKey,
+  textsByKey,
   type Corpus,
   type Judgement,
   type Passage,
@@ -52,6 +55,7 @@ const { values: args } = parseArgs({
     against: { type: 'string' },
     save: { type: 'string' },
     sizes: { type: 'string' },
+    judged: { type: 'string' },
     causes: { type: 'boolean', default: false },
   },
 })
@@ -69,7 +73,8 @@ const NONE: Judgement = { seen: [], evidence: [] }
 const judgementOf = (q: Question) => judgements[q.id] ?? NONE
 
 /** What the judged passages say, also when the index under test is cut in another way. */
-const judgedTexts = new Map(readCorpus().passages.map((p) => [textKey(p.text), p]))
+const folders = [args.index, ...(args.judged?.split(',') ?? [])].filter((f) => f !== undefined)
+const judgedTexts = textsByKey(readCorpus(), ...[...new Set(folders)].map((f) => readCorpus(f)))
 const keys = new WeakMap<Passage, string>()
 const keyOf = (p: Passage) => {
   if (!keys.has(p)) keys.set(p, textKey(p.text))
@@ -199,7 +204,7 @@ function causeOf(q: Question, run: Run, corpus: Corpus): string {
   const isHeld = (list: Passage[]) => list.some((p) => answers.some((e) => holds(p, e)))
   if (isHeld(run.read)) return q.queries?.length ? '0 read' : '0 read, if the coach had searched'
   if (isHeld(run.given)) return '1 found, cut by the limit'
-  if (isHeld(run.ranking.slice(0, 20))) return '2 found, ranked too low'
+  if (isHeld(run.ranking)) return '2 found, ranked too low'
   if (!isHeld(corpus.passages)) return '4 split between passages, or not in this index'
   return '3 not found by either search'
 }
@@ -219,7 +224,9 @@ function difference(now: Scores, before: Scores) {
   for (const name of names) {
     const deltas = both.map((id) => now[id]![name]! - before[id]![name]!)
     const { mean: d, low, high } = bootstrap(deltas)
-    const deviation = Math.sqrt(mean(deltas.map((x) => (x - d) ** 2)))
+    const deviation = Math.sqrt(
+      deltas.reduce((sum, x) => sum + (x - d) ** 2, 0) / (deltas.length - 1)
+    )
     const up = deltas.filter((x) => x > 0).length
     const down = deltas.filter((x) => x < 0).length
     const sign = (x: number) => (x < 0 ? '' : '+') + fixed(x)
@@ -227,23 +234,6 @@ function difference(now: Scores, before: Scores) {
       `  ${name.padEnd(12)} ${sign(d)} [${sign(low)}, ${sign(high)}]  better ${up}, worse ${down}  detectable ${deviation ? fixed(detectable(deviation, both.length)) : '-'}${low > 0 || high < 0 ? '  *' : ''}`
     )
   }
-}
-
-function readSizes(file: string): Record<string, string[]> {
-  const text = readFileSync(file, 'utf8')
-  if (!file.endsWith('.csv')) return JSON.parse(text) as Record<string, string[]>
-  const rows = [...text.matchAll(/^\d+,(\w+),([\w.-]+),/gm)].map(([, size, id]) => ({
-    size: size!,
-    source: `${id}.txt`,
-  }))
-  const number = (size: string) => (size === 'all' ? Infinity : Number(size))
-  const names = [...new Set(rows.map((r) => r.size))].sort((a, b) => number(a) - number(b))
-  return Object.fromEntries(
-    names.map((name) => [
-      name,
-      rows.filter((r) => number(r.size) <= number(name)).map((r) => r.source),
-    ])
-  )
 }
 
 /** Two effects of a larger collection: questions that get evidence, and evidence that is pushed down. */
@@ -347,7 +337,7 @@ function main() {
   )
 
   if (args.sizes) {
-    bySize(corpus, readSizes(args.sizes))
+    bySize(corpus, readSizes(args.sizes, new Set(corpus.passages.map((p) => p.source))))
     return console.log(`\n${((performance.now() - started) / 1000).toFixed(1)} s`)
   }
 
