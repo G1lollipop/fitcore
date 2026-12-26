@@ -8,7 +8,9 @@ import {
 } from '@/app/actions/quickLog'
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
 import type { Dictionary } from '@/lib/i18n'
+import { getTodayDate } from '@/lib/utils/date'
 import type { LogWhen } from '@/lib/utils/log-when'
+import { forgetOpenQuickLog, rememberOpenQuickLog } from '@/lib/utils/open-quick-logs'
 import { rememberFailedRequest } from '@/lib/utils/quick-log-request-id'
 import { unansweredError, type Unanswered } from '@/lib/utils/settle'
 
@@ -81,6 +83,15 @@ export async function sendQuickLog(params: {
 }): Promise<QuickLogOutcome> {
   const { userId, text, requestId, entryPoint, startedAt, when } = params
   let res: QuickLogResponse
+  // Forgotten once there is an answer; without one it may still be stored.
+  runSafely('remember request', () =>
+    rememberOpenQuickLog({
+      userId,
+      requestId,
+      date: when?.date ?? getTodayDate(),
+      sentAt: Date.now(),
+    })
+  )
   try {
     res = await (when ? quickLog(text, requestId, when) : quickLog(text, requestId))
   } catch (err) {
@@ -95,6 +106,7 @@ export async function sendQuickLog(params: {
     })
     return { kind: 'lost', error: unansweredError(err) }
   }
+  runSafely('forget request', () => forgetOpenQuickLog(requestId))
 
   if (!res.success) {
     rememberFailedRequest(userId, text, requestId, when?.date)
