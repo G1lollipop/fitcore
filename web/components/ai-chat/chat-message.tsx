@@ -77,24 +77,38 @@ export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
   )
 }
 
+/**
+ * The thumbs given since the page was loaded, by message id. Closing the coach unmounts its
+ * answers, and opening it again does not read them again. They are not written into the
+ * messages, because a change there scrolls the conversation to its end.
+ */
+const given = new Map<string, 1 | -1 | null>()
+
 function FeedbackButtons({ msg }: { msg: Message }) {
   const t = useT()
-  const [rating, setRating] = useState<1 | -1 | null>(null)
+  const [rating, setRating] = useState<1 | -1 | null>(
+    () => given.get(msg.serverMessageId ?? '') ?? msg.rating ?? null
+  )
   const [pending, setPending] = useState(false)
 
   if (!msg.serverMessageId || msg.isStreaming) return null
 
+  const id = msg.serverMessageId
+  const show = (value: 1 | -1 | null) => {
+    given.set(id, value)
+    setRating(value)
+  }
   const send = async (value: 1 | -1) => {
     if (pending || rating === value) return
     setPending(true)
     const previous = rating
-    setRating(value)
+    show(value)
     const res = await submitMessageFeedback({
-      messageId: msg.serverMessageId!,
+      messageId: id,
       rating: value,
       citations: msg.citations ?? [],
-    })
-    if (!res.success) setRating(previous)
+    }).catch(() => null)
+    if (!res?.success) show(previous)
     setPending(false)
   }
 

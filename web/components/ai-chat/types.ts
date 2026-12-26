@@ -18,4 +18,6 @@ export interface Message {
   /** The question, on an answer that failed or was stopped and can be asked for again. */
   retry?: string
   serverMessageId?: string
+  /** The thumb the user gave the answer before the page was loaded. */
+  rating?: 1 | -1
 }
