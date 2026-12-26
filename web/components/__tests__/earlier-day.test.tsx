@@ -135,6 +135,9 @@ const barTime = (date = yesterday) => screen.getByLabelText(text.timeOf(label(da
 
 Element.prototype.hasPointerCapture ??= () => false
 
+/** A chosen time is kept to the minute; within it, sentences stay in the order they came. */
+const inMinute = (time: Date) => expect.stringContaining(time.toISOString().slice(0, 17))
+
 async function openYesterday() {
   const initial = await getDashboardData()
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
@@ -195,7 +198,7 @@ it('logs a sentence to the day on screen at the time shown, marks it, and undoes
   expect(row('Burrito')).toHaveTextContent('7:30 pm')
   expect(row('Walk')).toHaveTextContent('7:30 pm')
   expect(row('Burrito')!.querySelector('mark')).toHaveTextContent('700')
-  expect(foods(yesterday)).toMatchObject([{ logged_at: zonedWallTime(yesterday, 19, 30).toISOString() }])
+  expect(foods(yesterday)).toMatchObject([{ logged_at: inMinute(zonedWallTime(yesterday, 19, 30)) }])
   expect([total(yesterday), foods(today).length]).toEqual([700, 1])
   expect(ask).toHaveBeenCalledTimes(1)
   expect(charge).toHaveBeenCalledTimes(1)
@@ -249,7 +252,7 @@ it('stores nothing twice when the answer is lost, also with another time', async
   fireEvent.change(barTime(), { target: { value: '08:00' } })
   await user.click(within(alert.closest('section')!).getByRole('button', { name: en.logForm.quick.submit }))
   await screen.findByText(text.loggedBefore)
-  expect(foods(yesterday)).toMatchObject([{ logged_at: noon(yesterday) }])
+  expect(foods(yesterday)).toMatchObject([{ logged_at: inMinute(zonedWallTime(yesterday, 12)) }])
   await waitFor(() => expect(row('Burrito')).toHaveTextContent('12 pm'))
   expect(ask).toHaveBeenCalledTimes(1)
   expect(charge).toHaveBeenCalledTimes(1)
@@ -316,7 +319,7 @@ it('retries at the time the field shows, and not at one that is not real', async
   expect(retry).toHaveAccessibleName(retryName('7:30 pm', 'a burrito'))
   await user.click(retry)
   await screen.findByText(text.logged(label(yesterday)))
-  expect(foods(yesterday)).toMatchObject([{ logged_at: zonedWallTime(yesterday, 19, 30).toISOString() }])
+  expect(foods(yesterday)).toMatchObject([{ logged_at: inMinute(zonedWallTime(yesterday, 19, 30)) }])
   expect(row('Burrito')).toHaveTextContent('7:30 pm')
 })
 
@@ -333,7 +336,7 @@ it('says so when a later retry finds the first try stored with another time', as
   db.down = false
   await user.click(await retry())
   await screen.findByText(text.loggedBefore)
-  expect(foods(yesterday)).toMatchObject([{ logged_at: noon(yesterday) }])
+  expect(foods(yesterday)).toMatchObject([{ logged_at: inMinute(zonedWallTime(yesterday, 12)) }])
 })
 
 it('keeps a failed sentence until it is retried, whatever happens to the others', async () => {
@@ -488,14 +491,19 @@ describe('a sentence about the day before, logged on Today', () => {
     expect([total(today), total(yesterday)]).toEqual([1300, undefined])
     expect(screen.getByText(past.ask(label(yesterday)))).toBeInTheDocument()
 
+    const typedAt = stored('Burrito')!.logged_at
+    const apart = () =>
+      Date.parse(stored('Walk')!.logged_at as string) - Date.parse(stored('Burrito')!.logged_at as string)
     await user.click(button(past.moveAll))
     await screen.findByText(text.movedTo(label(yesterday)))
     await waitFor(() => expect(client.isFetching()).toBe(0))
     expect([total(today), total(yesterday)]).toEqual([600, 700])
     expect(eaten()).toBe('600 eaten')
-    const evening = { date: yesterday, logged_at: zonedWallTime(yesterday, 19).toISOString() }
+    const evening = { date: yesterday, logged_at: inMinute(zonedWallTime(yesterday, 19)) }
     expect(stored('Burrito')).toMatchObject(evening)
     expect(stored('Walk')).toMatchObject(evening)
+    // In the order they were typed.
+    expect(apart()).toBe(1)
     // Still an unchecked estimate, now in Record's yesterday.
     await user.click(screen.getByText('Record tab'))
     expect(row('Burrito')).toHaveTextContent('7 pm')
@@ -508,6 +516,7 @@ describe('a sentence about the day before, logged on Today', () => {
     expect([total(today), total(yesterday)]).toEqual([1300, 0])
     expect(eaten()).toBe('1,300 eaten')
     expect(stored('Walk')).toMatchObject({ date: today })
+    expect([stored('Burrito')!.logged_at, apart()]).toEqual([typedAt, 1])
 
     // The result is back, and its own Undo still deletes everything.
     await user.click(within(screen.getByRole('region', { name: en.dashboard.result.title })).getByRole('button', { name: en.dashboard.result.undo }))

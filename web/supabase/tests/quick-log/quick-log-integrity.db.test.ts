@@ -207,7 +207,7 @@ describe('an entry for an earlier day', () => {
     const first = await quickLog(TEXT, requestId, { date: day, time: '19:45' })
     expect(first).toMatchObject({ success: true, stamp: { date: day } })
     const saved = {
-      times: Array(2).fill('2026-03-09T00:45:00.000Z'),
+      times: Array(2).fill(expect.stringContaining('2026-03-09T00:45:')),
       totals: [{ total_calories: 348, calories_burned: 330 }],
     }
     expect(await onDay()).toEqual(saved)

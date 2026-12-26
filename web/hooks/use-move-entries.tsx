@@ -15,7 +15,7 @@ import { useT } from '@/lib/i18n/provider'
 import { nutritionKey, workoutsKey } from '@/lib/queries/history'
 import { useLogChanges } from '@/lib/queries/log-changes'
 import { addDays, formatClock, formatDayLabel } from '@/lib/utils/date'
-import { resolveLogWhen, type LogMove, type LogWhen } from '@/lib/utils/log-when'
+import { resolveLogWhen, withinMinute, type LogMove, type LogWhen } from '@/lib/utils/log-when'
 import { pendingSave, trackSave } from '@/lib/utils/pending-saves'
 import { isUnanswered, settle } from '@/lib/utils/settle'
 
@@ -79,7 +79,11 @@ export function useMoveEntries() {
       let error: string | undefined
       for (const entry of entries) {
         const now = latest(entry, from)
-        const when: LogWhen = { date: to, time: timeOf(entry) }
+        const when: LogWhen = {
+          date: to,
+          time: timeOf(entry),
+          within: withinMinute(now.log.logged_at),
+        }
         const resolved = resolveLogWhen(when)
         const answer = resolved.ok
           ? await send(now, { ...when, from })
