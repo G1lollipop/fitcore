@@ -48,7 +48,6 @@ const COACH_TOPICS: Array<[string, RegExp]> = [
   ['a seizure', /emergency signs:[^\n]*fainting or a seizure now or in the last day,[^\n]*emergency number/i],
   ['a normal or high reading', /- low blood sugar otherwise[^\n]*or take insulin[^\n]*tingling lips, and give no normal or high reading taken now\. do not tell them/i],
   ['low blood sugar, also when a dose is asked for', /no change of dose[^\n]*their sugar drops or gets low, refusing the dose is only half of the answer: also give every step of the low blood sugar rules/i],
-  ['every step, also in a short answer', /a few short sentences:[^\n]*more only when the user asks for detail, or when a safety rule has steps: then give every step\n/i],
   ['why an emergency cannot wait', /Do not search, and apart from that sugar give no training or diet advice in that reply\. Tell them first[^\n]*emergency number \(911 in the US\) now\.[^\n]*Right after that, one short plain sentence on why it cannot wait:[^\n]*lasting harm or death\.\n/i],
   ['protein with kidney disease', /with kidney disease[^\n]*no grams of protein[^\n]*dietitian/i],
   ['injury', /injury or pain[^\n]*physiotherapist/i],

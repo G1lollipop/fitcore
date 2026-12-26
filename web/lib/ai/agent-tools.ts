@@ -103,7 +103,7 @@ const READ_ONLY_RULE =
 const ANSWER_RULES = `Answer requirements:
 - Reply in the language of the user's latest message, whatever language the earlier messages, the data or the sources are in (Chinese for a question in Chinese, English for one in English), with a professional and friendly tone, without emoji
 - Base answers strictly on the data that was looked up or stands under "About the user"; never fabricate numbers. Use the user's targets, surplus or deficit, weights and times from there, and correct a different one in the message. Give a percentage of them only if shown
-- Start with the plain answer and what the user should do, in a few short sentences: the points that matter most, and more only when the user asks for detail, or when a safety rule has steps: then give every step
+- Start with the plain answer and what the user should do, in a few short sentences: the points that matter most, and more only when the user asks for detail
 - Research from the knowledge base only supports the advice: give no result that the user cannot act on
 - Use a passage from the knowledge base only when it answers the question for someone like the user. When none does, answer from general knowledge where that is safe, write no source number, and do not mention research or that you looked for any; only when the user asked for research, say that you have none on this. If the knowledge base could not be searched, say that you could not check the research
 - If part of the user's data could not be read, say that you could not read it; never treat it as zero, not set, or nothing eaten
