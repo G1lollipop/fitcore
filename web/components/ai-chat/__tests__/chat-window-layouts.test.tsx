@@ -93,7 +93,6 @@ describe('ChatWindow', () => {
         role: 'assistant',
         content: 'Aim for 1.6-2.2 g/kg.',
         timestamp: '10:01',
-        mode: 'hybrid',
         toolsUsed: ['get_user_stats'],
         citations: [
           { title: 'Protein Guide', source: 'ISSN Position Stand', snippet: '1.6-2.2 g/kg' },
@@ -105,7 +104,6 @@ describe('ChatWindow', () => {
 
     const { container } = render(<ChatWindow {...props} messages={messages} input="Tell me more" />)
     expect(screen.getByText(/Aim for 1\.6-2\.2 g\/kg\./)).toBeInTheDocument()
-    expect(screen.getByText(en.aiChat.modeLabel.hybrid!)).toBeInTheDocument()
     // The names of the coach's tools mean nothing to the user.
     expect(container.innerHTML).not.toContain('get_user_stats')
     expect(screen.getByText(/ISSN Position Stand/)).toBeInTheDocument()

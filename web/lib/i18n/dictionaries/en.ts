@@ -801,7 +801,7 @@ export const en = {
       undoAlt: 'Bring back the plan from before',
       undone: 'Plan from before is back',
       undoFailed: 'Could not bring back the plan',
-      undoChanged: 'Your plan was changed again since, so it stays as it is.',
+      undoChanged: 'It was changed again since, so it stays.',
       discard: 'Discard',
       deletePlan: 'Delete this plan',
       deleting: 'Deleting…',
@@ -1090,13 +1090,6 @@ export const en = {
     researchUnavailable: 'The research could not be searched for this answer.',
     citations: 'Related research',
     opensInNewTab: '(opens in a new tab)',
-    /** Research gets no label: the list only says what is related, not what is proven. */
-    modeLabel: {
-      knowledge: 'General answer',
-      personal: 'From your log',
-      hybrid: 'From your log',
-      direct: 'General answer',
-    } as Record<string, string>,
     feedback: {
       helpful: 'Helpful',
       notHelpful: 'Not helpful',

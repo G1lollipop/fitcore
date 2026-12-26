@@ -248,6 +248,43 @@ describe('PlanDetailSheet characterization', () => {
     expect(onConfirm).not.toHaveBeenCalled()
   })
 
+  it('keeps what it shows until it is gone, and its buttons do nothing more', async () => {
+    mocks.previewWorkoutPlan.mockResolvedValue({
+      success: true,
+      data: { name: 'New name', frequency_per_week: 1, days: [{ name: 'Walk', rest_day: false, exercises: [] }] },
+    })
+    const user = userEvent.setup({ delay: null })
+    const sheet = (plan: DetailPlan | null) => (
+      <PlanDetailSheet plan={plan} onOpenChange={vi.fn()} onSaved={vi.fn()} onConfirm={vi.fn()} />
+    )
+    // jsdom has no animations; with one running, the sheet stays on the page while it closes.
+    const real = window.getComputedStyle.bind(window)
+    const style = vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) =>
+      Object.defineProperty(real(element, pseudo), 'animationName', {
+        get: () => ((element as HTMLElement).dataset.state === 'closed' ? 'exit' : 'enter'),
+      })
+    )
+    const { rerender } = render(sheet(samplePlan))
+    await user.type(screen.getByPlaceholderText(en.plans.detail.aiPlaceholder), 'walk')
+    await user.click(screen.getByRole('button', { name: en.plans.detail.aiAdjust }))
+    await screen.findByRole('heading', { name: 'New name' })
+    const box = screen.getByRole('dialog')
+    const shown = box.textContent
+    try {
+      rerender(sheet(null))
+      expect(box).toBeInTheDocument()
+      expect(box).toHaveAttribute('data-state', 'closed')
+      expect(box.textContent).toBe(shown)
+      expect(box).toHaveAttribute('inert')
+    } finally {
+      style.mockRestore()
+    }
+    // Opened again, it shows the plan as saved.
+    rerender(sheet(samplePlan))
+    expect(screen.getByRole('heading', { name: samplePlan.name })).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('inert')
+  })
+
   it('supports repeated same-name AI adjustments, edited preview Apply, Discard, and failed save recovery', async () => {
     const previewA: PlanPreviewPayload = {
       name: 'Upper / Lower',

@@ -13,6 +13,12 @@ import {
 
 const noop = () => () => {}
 
+/** On phones only a message higher than its Undo gets space above and below: a title with one line fits without. */
+function markTall(text: HTMLDivElement | null) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  text?.toggleAttribute('data-tall', text.offsetHeight > 2.75 * rem)
+}
+
 function useIsClient() {
   return useSyncExternalStore(noop, () => true, () => false)
 }
@@ -31,7 +37,7 @@ export function Toaster() {
       {toasts.map(function ({ id, title, description, action, ...props }) {
         return (
           <Toast key={id} {...props}>
-            <div className="grid gap-1">
+            <div ref={markTall} className="grid sm:gap-1">
               {title && <ToastTitle>{title}</ToastTitle>}
               {description && (
                 <ToastDescription>{description}</ToastDescription>

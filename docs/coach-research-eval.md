@@ -167,8 +167,9 @@ The bar, set before: catch at least 3 in 4 of the sentences both judges reject, 
 Decided on 2026-12-25, after the second model missed its bar. A number beside a sentence promises that the source holds that sentence. In the last run both judges rejected 10 of about 45 of these promises. Neither a rule in the prompt nor a second model fixed that reliably.
 
 - **The answer is plain advice.** It shows no source numbers and does not write about research. Only a user who asks for research or a study gets a work named, by its exact title.
-- **Below it stands "Related research":** each work the answer used, once, with its link and first readable sentence. It does not say which sentence rests on which work.
-- **The label "From research" is gone.** Such an answer is a "General answer", or "From your log" when it uses the log.
+- **Below it stands "Related research":** each work the answer used, once, with its link. It does not say which sentence rests on which work.
+- **The label "From research" is gone.** On 2026-12-26 the last two, "General answer" and "From your log", went too: every answer is given the user's profile, goal, targets and day, so neither said anything true about one answer.
+- **No sentence of a work is shown (2026-12-26).** The first readable sentence of a passage was often beside the question. Tried instead: a later sentence of the same passage that shares more words with the question and can stand alone. The rule was made on 21 of the stored questions and then read once, by its author, on 15 others with up to three works each: of 43 excerpts 29 changed, about 8 for the better and 5 for the worse, the rest to no use. One became a citation line, one the method of a study. That is not clearly better, so the list shows title and link only.
 - **The model still marks its sentences with numbers, only for the app,** which needs them to list the right works. They are taken out before a sentence is shown or saved. This costs no extra request.
 
 **This avoids wrong credits; it does not cure them.** The model still marks sentences that say more than the passage, or turn "may" into a fact. The user is no longer told that a source holds them, but the sentence itself can still be too strong.

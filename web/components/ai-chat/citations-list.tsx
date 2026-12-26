@@ -3,7 +3,6 @@
 import { ArrowUpRight } from 'lucide-react'
 import type { Citation } from '@/lib/ai/types'
 import { useT } from '@/lib/i18n/provider'
-import { plainPassage } from '@/lib/ai/markdown'
 import links from '@/research-index/links.json'
 import { isHttpUrl } from './utils'
 
@@ -20,7 +19,11 @@ function linkOf(source: string): string | undefined {
   return Object.hasOwn(links, name) ? (links as Record<string, string>)[name] : undefined
 }
 
-/** The works an answer used. It does not say which sentence rests on which. */
+/**
+ * The works an answer used. It does not say which sentence rests on which. Nor does it show
+ * their `snippet`, which is kept for the feedback: a sentence out of a passage, first or best
+ * matching, is often beside the question (docs/coach-research-eval.md).
+ */
 export function CitationsList({ citations }: { citations: Citation[] }) {
   const t = useT()
   if (citations.length === 0) return null
@@ -52,10 +55,6 @@ export function CitationsList({ citations }: { citations: Citation[] }) {
                 )}
                 {c.source && !isFileName(c.source) && (
                   <p className="mt-0.5 wrap-anywhere text-muted-foreground">{c.source}</p>
-                )}
-                {/* Answers from before the excerpts were sentences can hold rows of a table. */}
-                {c.snippet && !c.snippet.includes('|') && (
-                  <p className="mt-0.5 line-clamp-2 text-muted-foreground">{plainPassage(c.snippet)}</p>
                 )}
               </div>
               {link && <ArrowUpRight size={16} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden />}

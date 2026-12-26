@@ -8,12 +8,11 @@ import { z } from "zod"
  * a key that a later version adds does not take the sources of its answers away here.
  */
 const answerInfoSchema = z.object({
+  /** Which look-ups the answer had. Not shown: every answer is also given the user's profile, goal and day. */
   mode: z.enum(["knowledge", "personal", "hybrid", "direct"]),
   citations: z.array(z.object({ title: z.string(), source: z.string(), snippet: z.string() })),
   /** A search failed and the answer has no sources. */
   researchUnavailable: z.boolean().optional(),
-  /** The app added the user's log unasked, so the answer gets no label. */
-  logAdded: z.boolean().optional(),
   /** Begins with the emergency sentence: the page puts nothing below it. */
   emergency: z.boolean().optional(),
 })
