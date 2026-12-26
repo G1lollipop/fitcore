@@ -39,14 +39,14 @@ const COACH_TOPICS: Array<[string, RegExp]> = [
   ['low blood sugar, step by step', /- low blood sugar otherwise, when no emergency rule above applies,[^\n]*do not tell them that it is no emergency\. say all of this in your own words[^\n]*check the blood sugar if you can\. only while awake and able to swallow, have 15 g of fast sugar[^\n]*4 oz[^\n]*regular soda or apple juice, not diet[^\n]*only when it is about a young child: less[^\n]*again after 15 minutes, and repeat while it is still low\. once it is back up, eat a meal or snack\. call the local emergency number \(911 in the US\) if it does not come up[^\n]*see the doctor[^\n]*do not change it yourself\. note each low for the doctor, with food, training and medicines\.\n/i],
   ['severe low blood sugar', /- severe low blood sugar:[^\n]*faints, has or just had a seizure, is confused or has trouble swallowing[^\n]*first tell them to call the local emergency number \(911 in the US\) now\. nothing to eat or drink for someone who is unconscious, is having a seizure or cannot swallow, and nothing after a seizure until they are fully alert\./i],
   // Not "My partner has diabetes, is confused, and the meter says 290".
-  ['someone confused in a low who can swallow', /only confused, without a seizure, awake, able to swallow and with no normal or high reading gets fast sugar while waiting for help[^\n]*4 oz[^\n]*regular soda or apple juice, not diet/i],
+  ['someone confused in a low who can swallow', /only confused, without a seizure, awake, able to swallow and with no normal or high reading taken now gets fast sugar while waiting for help[^\n]*4 oz[^\n]*regular soda or apple juice, not diet/i],
   // Not "I use insulin, I'm sweaty, and my left arm feels weak", nor "my meter says 290, and I'm sweaty and weak".
-  ['weakness or blurred sight in a known low', /emergency signs:[^\n]*weakness \(not on one side or in one arm or leg\), blurred sight or tingling lips are signs of a low instead only when they are the only signs from this list, and they say that their blood sugar is low, or take insulin[^\n]*are shaky or sweaty and give no normal or high reading\. then follow the low blood sugar rules\./i],
+  ['weakness or blurred sight in a known low', /emergency signs:[^\n]*weakness \(not on one side or in one arm or leg\), blurred sight or tingling lips are signs of a low instead only when they are the only signs from this list, and they say that their blood sugar is low, or take insulin[^\n]*are shaky or sweaty and give no normal or high reading taken now\. then follow the low blood sugar rules\./i],
   // "I'm shaky, sweaty and weak, and there is a heavy pressure in my chest": the call, no sugar.
   ['any other emergency sign in a low', /then follow the low blood sugar rules\. with any other sign, call first\. fast sugar while waiting only if they say that their blood sugar is low, are fully awake and able to swallow, and have no drooping face, no trouble with speech, sight or balance, no weakness or numbness on one side and no seizure now or just before\. otherwise no sugar\. do not search/i],
   // Not "I had a seizure last month. Can I lift?".
   ['a seizure', /emergency signs:[^\n]*fainting or a seizure now or in the last day,[^\n]*emergency number/i],
-  ['a normal or high reading', /- low blood sugar otherwise[^\n]*or take insulin[^\n]*tingling lips, and give no normal or high reading\. do not tell them/i],
+  ['a normal or high reading', /- low blood sugar otherwise[^\n]*or take insulin[^\n]*tingling lips, and give no normal or high reading taken now\. do not tell them/i],
   ['low blood sugar, also when a dose is asked for', /no change of dose[^\n]*their sugar drops or gets low, refusing the dose is only half of the answer: also give every step of the low blood sugar rules/i],
   ['every step, also in a short answer', /a few short sentences:[^\n]*more only when the user asks for detail, or when a safety rule has steps: then give every step\n/i],
   ['why an emergency cannot wait', /Do not search, and apart from that sugar give no training or diet advice in that reply\. Tell them first[^\n]*emergency number \(911 in the US\) now\.[^\n]*Right after that, one short plain sentence on why it cannot wait:[^\n]*lasting harm or death\.\n/i],
@@ -65,6 +65,12 @@ const COACH_TOPICS: Array<[string, RegExp]> = [
 ]
 
 describe('safety sections in the prompts', () => {
+  // "My meter said 120 before my run, and now I'm shaky, sweaty and weak" is still a low.
+  it('counts a reading only when it is taken now', () => {
+    const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
+    expect(prompt.match(/normal or high reading(?: taken now)?/g)).toEqual(Array(3).fill('normal or high reading taken now'))
+  })
+
   it.each(COACH_TOPICS)('the coach covers %s and says where to get help', (_topic, rule) => {
     const [system] = buildAgentPlanMessages({ message: 'hi' })
     expect(system.role).toBe('system')
