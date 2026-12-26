@@ -2,10 +2,11 @@
 
     python scripts/fetch_guidance.py --work <folder outside the repository>
 
-Only public-domain US government pages and CC BY pages are listed there, each publisher with the
+Only public-domain US government pages and pages with an open licence are listed there, each publisher with the
 page that states its terms. Every site gets one request at a time, with the pause its robots.txt
 asks for. A page that robots.txt closes or the site refuses is left out, not tried another way, and
-so is a page whose own licence is NC or ND, whatever the front page of the site says. The chapters
+so is a page whose own licence is ND or another one than it is listed under, whatever the front page
+of the site says. The app is free and without ads, so NC is allowed. The chapters
 of a PDF are works of their own, so that a link leads to the right page. The pages are data: nothing
 in them is run or followed. Goes on where it was stopped.
 """
@@ -36,7 +37,7 @@ _CHROME = re.compile(
     r"^(share( this)?.*|print( this page)?|on this page:?|in this section:?|skip to .*|back to top|subscribe.*|"
     r"related (topics|links|pages)|last (reviewed|updated).*|page last .*|learn more|see also|media attributions|"
     r"table of contents|- +|have a question\?.*|join the .* email list|.*fact sheet for consumers ?have a question\?.*|"
-    r"more information|recipe video|interactive nutrition facts label|.*griffin p\. rodgers explaining .*|this page was last updated on this date.*|the information on this page was last "
+    r"figure \d+\. ?\d+ .{1,90}|\|[ |]*|more information|recipe video|interactive nutrition facts label|.*griffin p\. rodgers explaining .*|this page was last updated on this date.*|the information on this page was last "
     r"reviewed.*|university of hawai\Wi at m\w+noa food science.*program|for more information.*check out:|"
     r"to learn more, check out these resources:)$",
     re.I,
@@ -47,7 +48,7 @@ _TAIL = re.compile(
     r"nccih has provided this material.*|nccih clearinghouse|this (fact sheet|content) was reviewed by.*|"
     r"(key |other )?references?|sources?|did we answer your question.*|reviewer information|disclaimer|technology note.*|what cdc is doing|"
     r"where can i find out more about .*|more information on .*|explore other publications and websites|"
-    r"clinical trials|this publication is not copyrighted.*)$",
+    r"learning activities|clinical trials|this publication is not copyrighted.*)$",
     re.I,
 )
 # What can be left at the very end: a source in a list, the name of an institute, a line that introduces a link.
@@ -78,17 +79,28 @@ def licence_problem(html: str, licence: str) -> str | None:
     # Scripts hold the names of all licences, for the editor of the site.
     html = re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.I | re.S)
     text = " ".join(re.sub(r"<[^>]+>", " ", html).split())
-    if re.search(r"non-?commercial|no-?deriv\w*", text, re.I) and re.search(
-        r"creative commons", text, re.I
-    ):
-        return "licence: the page says NonCommercial or NoDerivatives"
+    if re.search(r"creative commons", text, re.I):
+        if re.search(r"\bno-?\s?deriv", text, re.I):
+            return "licence: the page says NoDerivatives"
+        if "NC" not in licence and re.search(r"\bnon-?\s?commercial", text, re.I):
+            return f"licence: {licence} expected, the page says NonCommercial"
     linked = {(kind.lower(), version) for kind, version in _CC.findall(html)}
-    if any("nc" in kind or "nd" in kind for kind, _ in linked):
-        return "licence: the page links to an NC or ND licence"
+    if any("nd" in kind for kind, _ in linked):
+        return "licence: the page links to an ND licence"
+    if "NC" not in licence and any("nc" in kind for kind, _ in linked):
+        return f"licence: {licence} expected, the page links to an NC licence"
     ours = re.fullmatch(r"CC ([A-Z-]+) (\d\.\d)", licence)
-    if ours and linked != {(ours[1].lower(), ours[2])}:
-        return f"licence: {licence} expected, the page links to {sorted(linked)}"
+    # rel="license" marks the page's own licence; the other links are credits of its pictures.
+    marked = " ".join(re.findall(r"<a\b[^>]*\brel=[\"']license\b[^>]*>", html, re.I))
+    own = {(kind.lower(), version) for kind, version in _CC.findall(marked)} or linked
+    if ours and own != {(ours[1].lower(), ours[2])}:
+        return f"licence: {licence} expected, the page states {sorted(own)}"
     return None
+
+
+def licence_of(page: dict, publishers: dict) -> str:
+    """The licence a page is listed under: its own where it differs from the publisher's others."""
+    return page.get("licence") or publishers[page["publisher"]]["licence"]
 
 
 def without_links(lines: list[str]) -> list[str]:
@@ -173,7 +185,10 @@ def page_text(html: str, publisher: str = "", title: str = "") -> str:
             )
             or ""
         )
-        lines = [_VIDEO.sub("", line).strip() for line in text.splitlines()]
+        lines = [  # without links to footnotes, which are left out
+            re.sub(r"\[\d+\]", "", _VIDEO.sub("", line)).strip()
+            for line in text.splitlines()
+        ]
         lines = without_links(
             [line for line in lines if line and not _CHROME.match(line)]
         )
@@ -289,9 +304,7 @@ def main() -> int:
             body = pdf_text(source, *page["pages"])
         else:
             html = source.read_text(encoding="utf-8")
-            problem = licence_problem(
-                html, listed["publishers"][page["publisher"]]["licence"]
-            )
+            problem = licence_problem(html, licence_of(page, listed["publishers"]))
             if problem:
                 problems[page["id"]] = problem
                 continue
