@@ -13,6 +13,11 @@ PubMed Central can say CC BY where the publisher says CC BY-NC-ND, so every lice
 with the one the publisher gave Crossref. When they differ, the stricter one is written, which
 keeps the work out of the index, and the script ends with an error.
 
+To look at works before they are taken in, name them in another list and write somewhere else;
+`--works` adds works that are in neither registry yet, in the form of harvested_sources.json:
+
+    ... scripts/fetch_credits.py --files <list> --works <works.json> --out <credits.json>
+
 An id must belong to the very text in data/, not to an earlier edition of the same work:
 position stands are updated under nearly the same title, by other authors and sometimes
 under another licence.
@@ -20,6 +25,7 @@ under another licence.
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import time
@@ -162,7 +168,13 @@ def credit_from_crossref(doi: str) -> dict[str, Any]:
     }
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--files", type=Path, default=DATA / "cloud_keep.txt")
+    ap.add_argument("--works", type=Path, help="more works, as in harvested_sources.json")
+    ap.add_argument("--out", type=Path, default=DATA / "credits.json")
+    args = ap.parse_args(argv)
+
     works = {
         s["file"]: s
         for s in json.loads(
@@ -171,7 +183,10 @@ def main() -> int:
     }
     listed = yaml.safe_load((DATA / "sources.yaml").read_text(encoding="utf-8"))
     works |= {f"auto_{s['id']}.txt": s for s in listed["sources"]}
-    files = (DATA / "cloud_keep.txt").read_text(encoding="utf-8").split()
+    if args.works:
+        more = json.loads(args.works.read_text(encoding="utf-8"))
+        works |= {s["file"]: s for s in more}
+    files = args.files.read_text(encoding="utf-8").split()
 
     pmcids = [works[f]["pmcid"] for f in files if works[f].get("pmcid")]
     by_pmcid: dict[str, dict[str, Any]] = {}
@@ -230,7 +245,7 @@ def main() -> int:
             )
             credit.update(_license({strictest}, file))
 
-    (DATA / "credits.json").write_text(
+    args.out.write_text(
         json.dumps(credits, ensure_ascii=False, indent=1) + "\n",
         encoding="utf-8",
         newline="\n",

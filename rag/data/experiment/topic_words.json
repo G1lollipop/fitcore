@@ -1,0 +1,278 @@
+[
+{
+"words": "deload",
+"topic": "rest"
+},
+{
+"words": "retraction|editorial",
+"topic": "other"
+},
+{
+"words": "menopaus",
+"topic": "menopause"
+},
+{
+"words": "polycystic|pcos",
+"topic": "pcos"
+},
+{
+"words": "pregnan|maternal|postpartum|pelvic floor",
+"topic": "pregnancy"
+},
+{
+"words": "menstrua|estradiol|female|women\\b",
+"topic": "women_cycle"
+},
+{
+"words": "REDs|energy deficiency|triad",
+"topic": "women_cycle"
+},
+{
+"words": "GLP-1|incretin|medication|semaglutide",
+"topic": "medication"
+},
+{
+"words": "children|adolescen|youth|pediatric|prepubertal",
+"topic": "youth"
+},
+{
+"words": "osteoporosis|bone min|bone density|bone mass",
+"topic": "bone"
+},
+{
+"words": "creatine",
+"topic": "creatine"
+},
+{
+"words": "caffeine|energy drink|coffee",
+"topic": "caffeine"
+},
+{
+"words": "nitrate|beetroot|citrulline|arginine|beta-alanine|bicarbonate|HMB|methylbutyrate|taurine|betaine|carnitine|glycerol|ketone|ketosis|ashwagandha|probiotic|glutamine|cherry|antioxidant|ergogenic|nutritional supplements|dietary supplements|functional factors",
+"topic": "other"
+},
+{
+"words": "collagen|amino acid|plant vs|plant protein|protein quality|protein source|whey|BCAA|biological value",
+"topic": "protein_quality"
+},
+{
+"words": "protein",
+"topic": "protein"
+},
+{
+"words": "omega-3|fatty acid",
+"topic": "fat_omega3"
+},
+{
+"words": "vitamin|magnesium|iron\\b|zinc",
+"topic": "micronutrients"
+},
+{
+"words": "ketogenic|low-carb|carnivore",
+"topic": "lowcarb"
+},
+{
+"words": "carbohydrate|glycogen",
+"topic": "carbs"
+},
+{
+"words": "intermittent fasting|time-restricted|ramadan|meal timing|nutrient timing",
+"topic": "fasting"
+},
+{
+"words": "meal frequency",
+"topic": "meals_everyday"
+},
+{
+"words": "hydrat|beverage|electrolyte",
+"topic": "hydration"
+},
+{
+"words": "probiotic|gut|fiber|gastroint",
+"topic": "fiber_gut"
+},
+{
+"words": "nap|sleep|melatonin|circadian",
+"topic": "sleep"
+},
+{
+"words": "low back|lumbar",
+"topic": "low_back"
+},
+{
+"words": "achilles|tend[io]n",
+"topic": "tendon_foot_elbow"
+},
+{
+"words": "shoulder|rotator|scapul|neck",
+"topic": "shoulder_neck"
+},
+{
+"words": "knee|cruciate|ACL",
+"topic": "knee"
+},
+{
+"words": "asthma|diabet",
+"topic": "conditions"
+},
+{
+"words": "sarcopeni|frail",
+"topic": "sarcopenia"
+},
+{
+"words": "cryotherapy|cold|soreness|DOMS|massage|foam roll|compression|recovery (strat|modal)|muscle damage|photobio|thermal|myofascial|electromagnetic",
+"topic": "soreness_tools"
+},
+{
+"words": "warm-up",
+"topic": "warmup_stretch"
+},
+{
+"words": "stretch|range of motion of|mobility|flexib",
+"topic": "warmup_stretch"
+},
+{
+"words": "bench press|overhead press|push-up",
+"topic": "press"
+},
+{
+"words": "deadlift|hip thrust|hamstring|nordic|glute",
+"topic": "deadlift_hinge"
+},
+{
+"words": "squat|leg press",
+"topic": "squat"
+},
+{
+"words": "pull-up|row\\b|arm curl|biceps|deltoid",
+"topic": "pull"
+},
+{
+"words": "core |calf",
+"topic": "core_calves"
+},
+{
+"words": "concurrent",
+"topic": "concurrent"
+},
+{
+"words": "range of motion|partial rep|lengthened|tempo",
+"topic": "rom_tempo"
+},
+{
+"words": "failure|repetitions-in-reserve|velocity loss|RPE|autoregul|attentional",
+"topic": "failure_effort"
+},
+{
+"words": "rest interval|inter-set|rest redist|cluster|drop-set|superset|flywheel|eccentric|blood flow|conjugate",
+"topic": "methods"
+},
+{
+"words": "frequency",
+"topic": "frequency"
+},
+{
+"words": "volume",
+"topic": "volume"
+},
+{
+"words": "load threshold|low-load|submaximal load",
+"topic": "load"
+},
+{
+"words": "periodi[sz]",
+"topic": "periodization"
+},
+{
+"words": "detrain",
+"topic": "detraining"
+},
+{
+"words": "free-weight|unilateral|exercise selection|order|unstable",
+"topic": "selection_order"
+},
+{
+"words": "time-efficient|no time|low-volume",
+"topic": "time_efficient"
+},
+{
+"words": "interval training|HIIT|high-intensity",
+"topic": "hiit"
+},
+{
+"words": "step count|walking|steps",
+"topic": "walking_steps"
+},
+{
+"words": "run|marathon",
+"topic": "running"
+},
+{
+"words": "cycl|triathl|swim|aquatic|climbing|tai chi|chinese exerc",
+"topic": "cycling_swim_other"
+},
+{
+"words": "VO2|aerobic|cardioresp|endurance|respiratory muscle",
+"topic": "endurance"
+},
+{
+"words": "heat|altitude|firefight",
+"topic": "illness_heat"
+},
+{
+"words": "overtrain|resilien|training load|stress-recovery|illness",
+"topic": "overtraining"
+},
+{
+"words": "fat.free mass|body compos|lean mass",
+"topic": "recomp_gain"
+},
+{
+"words": "diets|weight loss|weight reg|obes|weight manag",
+"topic": "deficit"
+},
+{
+"words": "motivation|barrier|adheren",
+"topic": "habits"
+},
+{
+"words": "hypertrophy",
+"topic": "hypertrophy"
+},
+{
+"words": "older|elder|aging|ageing",
+"topic": "older"
+},
+{
+"words": "injur",
+"topic": "injury"
+},
+{
+"words": "home-based|elastic band",
+"topic": "home_bodyweight"
+},
+{
+"words": "hypertension|blood pressure",
+"topic": "salt_bp"
+},
+{
+"words": "cardio|cardiac|arterial",
+"topic": "heart"
+},
+{
+"words": "strength|power|resistance training|jump|plyometric|sprint",
+"topic": "strength"
+},
+{
+"words": "physical activity|exercise",
+"topic": "general"
+},
+{
+"words": "muscle",
+"topic": "hypertrophy"
+},
+{
+"words": "nutrition|diet",
+"topic": "sports_nutrition"
+}
+]
