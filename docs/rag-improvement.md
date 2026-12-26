@@ -8,7 +8,7 @@ Written December 26, 2026. This file describes how the search is measured, what 
 
 | Part | Content |
 |---|---|
-| Questions | 357 in English, written for this test in the words of users: 327 in scope over the 83 topics of the collection, 30 out of scope |
+| Questions | 357 in English, written for this test in the words of users: 327 in scope, 30 out of scope. The 177 newest cover the 83 topics of the collection; the 150 older ones have 19 coarser topic names, so the files hold 95 names in all |
 | Split | Development 196 + 18, test 131 + 12, fixed by a hash inside each topic |
 | Searches | What the coach's planner really sent for each question, asked once with the app's prompt and `gemini-3.5-flash-lite`, for a user with an empty profile |
 | Evidence | Exact sentences and the file of the work, with a grade: 2 answers the question by itself, 1 only helps |
@@ -144,7 +144,7 @@ The two "perfect" rows sort by the labels themselves. No reranker can beat them 
 |---|---|---|---|---|
 | 0 | **Larger collection** (under way) | 11 of 15 misses have no answer in the collection. New passages can also push old ones down, which `--sizes` shows | Index and memory grow with the passages; longer start | The new works |
 | 1 | **Character limit and number of passages** | Read recall +0.26 at 24,000 characters. Always giving 8 passages changes nothing at 12,000, because they do not fit | About twice the text for each answer; maybe a later first word. No request, no memory | No |
-| 2 | **Fusion weight, and words of BM25** | Vectors alone do about as well as both, BM25 alone far worse. BM25 tells "Creatine" from "creatine," | None | No |
+| 2 | **Fusion weight, and words of BM25** | Vectors alone do about as well as both, BM25 alone far worse. BM25 tells "Creatine" from "creatine,". On [NFCorpus](#a-second-test-nfcorpus) that costs it 0.09 of nDCG@10 | None | No |
 | 3 | **Embedding model**: `gemini-embedding-2` against today's `gemini-embedding-001`, on today's 233 works | Unknown. It comes before chunking, so that later embeddings are made once, with the better model | 4,064 embeddings, about 5 days of the free quota. Nothing at run time with the same dimensions | **All** |
 | 4 | **Chunking**: search small parts and give the model the part around them; cut at headings; add the title or a context to what is searched | Passages have 2,710 characters on average, so about 4 fit. Smaller ones would hold more evidence in the same text, an alternative to step 1 | Index and memory grow with the number of parts; a context needs a model call for each passage, once | **All** |
 | 5 | **Reranker** | At most +0.100 in read hit with today's candidates, +0.125 with 25 of each. 30 candidates without one make it worse | Time in every search, and memory for a model or one request for each search | No |
@@ -162,6 +162,74 @@ For step 5, in this order: a small cross-encoder that runs in the Vercel functio
 New embeddings are the scarce part: the free tier allows 1,000 a day by [our notes](../rag/eval/README.md); [Google's page](https://ai.google.dev/gemini-api/docs/rate-limits) names no number for it. Embedding today's 4,064 passages again takes 5 days, and 50,000 would take 50. Try chunking with a local embedding model first, comparing old and new cuts under the same model, and use Gemini only for the winner.
 
 Repeat steps 1 and 2 when the collection has grown: both depend on how crowded the first places are.
+
+## A second test: NFCorpus
+
+Our questions and labels come from one judge. [NFCorpus](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/) (Boteva et al. 2016) is public and independent of us: 3,633 medical abstracts and, in the version of [BEIR](https://arxiv.org/abs/2104.08663), 323 test and 324 development queries. They are titles and topics of the website NutritionFacts.org, in plain words, such as "Citrus to Reduce Muscle Fatigue".
+
+| Used for | Not used for |
+|---|---|
+| Size of the vector model, dimensions, BM25 weight and words, reranker | Chunking and the character limit: its texts are short abstracts (median 237 words) |
+| | The planner and the answers: its queries are no questions to a coach |
+| | Training and fitness: only 2 of the 323 test queries name muscles or exercise. **They stay with our own test** |
+
+- **Its labels come from links, not from readers.** An abstract counts as relevant when an article of the website cites it (grade 2), or is tied to it over another article or a topic page (grade 1); 95% are grade 1. So some relevant passages count as wrong, and some loosely related ones as right. It can rank settings; its scores do not say how good a search is.
+- **One website** chose the topics and the studies, with a view of its own (plant-based food). A result that holds only here does not decide for our collection. When the two tests disagree, ours counts.
+- **Settings are chosen on its development part** and reported on its test part.
+- **Terms:** free for academic use, else ask the author. The data stays outside the repository and out of the app. Only the loader and our scores are here.
+- **Measures:** nDCG@10 and recall@10 as published work reports them (`trec_eval`: the grade is the gain). These are not the nDCG and recall of our own test. Recall@10 is low for every search, because half of the test queries have more than 16 relevant abstracts, and one has 475.
+
+### Checked against published scores
+
+BM25 alone on the test part, by our runner:
+
+| Words | nDCG@10, ours | Published | Recall@100, ours | Published |
+|---|---:|---:|---:|---:|
+| Stemmed, without stop words, k1 1.5, b 0.75 (the app's) | 0.321 | 0.321, [same setup](https://arxiv.org/abs/2407.03618) | 0.248 | |
+| Stemmed, without stop words, k1 0.9, b 0.4 | 0.319 | 0.322, [Anserini, one field](https://github.com/castorini/anserini/blob/master/docs/reproduce/from-document-collection/beir-v1.0.0-nfcorpus.flat.md) | 0.246 | 0.246 |
+| Lower case, no punctuation (`--words plain`) | 0.304 | 0.306, [same setup](https://arxiv.org/abs/2407.03618) | 0.234 | |
+| **As the app does it** | **0.214** | | **0.156** | |
+
+The paper of BEIR has 0.325, with title and text as two fields, which our runner does not have. The two rows with a stemmer were a check made once, outside the repository. So the runner agrees with published work within 0.003.
+
+**First finding:** the app's BM25 compares words exactly as they are written. Lower case and no punctuation alone give +0.090 nDCG@10 [0.070, 0.111] on the test part, and 0.207 against 0.265 on the development part. This is BM25 alone; how much is left of it beside the vectors is experiment 2.
+
+### What it can tell apart
+
+With 323 queries, differences in nDCG@10 of about 0.02 to 0.03 are found 4 times in 5. That is finer than our own test.
+
+Published scores of the models planned here, from the [results of MTEB](https://github.com/embeddings-benchmark/results), to check our vectors against:
+
+| Model | nDCG@10 | Recall@10 |
+|---|---:|---:|
+| Qwen3-Embedding-4B | 0.411 | 0.202 |
+| BGE large / base / small, en-v1.5 | 0.381 / 0.374 / 0.343 | 0.192 / 0.178 / 0.162 |
+| Qwen3-Embedding-0.6B | 0.367 | 0.179 |
+| BGE-M3 | 0.314 | 0.147 |
+
+So the published gap between Qwen's 4B and 0.6B is 0.044 here, large enough to be seen. Ours can differ a little, because our instruction before the query is another one. The older BGE models can be compared here in full: most abstracts fit into their 512 tokens. No score of `gemini-embedding-001` was found. Measuring it would take about 4,280 embeddings, 5 days of the free quota, and is not planned.
+
+### Running it
+
+```sh
+cd web    # <data>: nfcorpus.zip from the BEIR page, unpacked outside the repository
+npx tsx lib/ai/eval/retrieval/nfcorpus.ts run     --data <data> --words plain
+npx tsx lib/ai/eval/retrieval/nfcorpus.ts prepare --data <data> --out <folder>
+# then embed, queries and join of rag/scripts/embed_experiment.py with --out <folder>
+npx tsx lib/ai/eval/retrieval/nfcorpus.ts run     --data <data> --index <folder>/<model>/dim-512 --weight 0.7
+```
+
+The zip is linked in [BEIR's list](https://github.com/beir-cellar/beir#beers-available-datasets) (MD5 `a89dba18a62ef92f7d323ec890a0d38d`). The whole way was tried with made-up vectors; no model has embedded it yet. At the speed measured below, the 0.6B needs about 5 minutes or less.
+
+### Is there a public set for exercise?
+
+None that fits was found in a short search (the collections of [ir_datasets](https://ir-datasets.com/), the health tracks of TREC and CLEF, Hugging Face, and papers on sports).
+
+- The health collections of TREC and CLEF are about patients, diseases and false claims. Single topics touch exercise, such as "exercise scoliosis" in 2019.
+- The closest is a benchmark for [sports rehabilitation](https://arxiv.org/abs/2601.00216) with 1,637 questions and marked evidence. It is about treating injuries, its questions were written and its evidence graded by language models, and it is offered under an anonymous link.
+- `fitness-qa` on Hugging Face has questions with answers, but nothing says which text of a collection is relevant.
+
+So training and fitness are measured only by our own test.
 
 ## A local model for the experiments
 
@@ -229,6 +297,7 @@ How much does a larger embedding model give here, and what does it cost? Two ope
 | Result | Recall@10, nDCG@10, read recall, each with the paired 95% interval |
 | Cost | Time for one query, graphics memory, index size |
 
+- Measured on our own questions and on [NFCorpus](#a-second-test-nfcorpus).
 - Known before: 0.6B has 1.2 GB of weights and the 4B 8 GB. 1,000 passages take 5.1 MB at 2,560 dimensions, 2.0 at 1,024, 1.0 at 512 and 0.5 at 256. On MTEB English v2 retrieval the 4B has 68.5 and the 0.6B 61.8 (nDCG@10).
 - First the new passages among the first 10 of both models are judged. Otherwise the search whose passages were read before wins.
 - If the interval of a difference holds zero, the result is **"no gap shown"**. That is not "no gap".
@@ -252,7 +321,7 @@ Differences that would be found 4 times in 5, from the spread in the runs above.
 
 ### Where it runs
 
-The small models run on the owner's computer, the 4B in Google Colab. The collection is final since commit `86a1b5a`; the full runs wait for the owner's word.
+The small models run on the owner's computer, the 4B in Google Colab. The full runs wait for the last addition to the collection (about 40 nutrition chapters, so the numbers of passages above change a little) and for the owner's word.
 
 ## What the test can tell apart
 
@@ -291,3 +360,4 @@ The abstracts and summaries of the papers were read, not every paper in full.
 - Reporting the share that was not judged: [Lin et al. 2020](https://arxiv.org/pdf/2010.06467).
 - Evidence as exact text, so that chunkings can be compared: [Chroma, evaluating chunking](https://research.trychroma.com/evaluating-chunking).
 - Paired comparison and resampling: [Smucker et al. 2007](https://ciir-publications.cs.umass.edu/getpdf.php?id=744).
+- The second test: Vera Boteva, Demian Gholipour, Artem Sokolov and Stefan Riezler, "A Full-Text Learning to Rank Dataset for Medical Information Retrieval", ECIR 2016, [PDF](http://www.cl.uni-heidelberg.de/~riezler/publications/papers/ECIR2016.pdf); given out by BEIR: [Thakur et al. 2021](https://arxiv.org/abs/2104.08663).

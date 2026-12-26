@@ -39,7 +39,8 @@ import {
   type Split,
 } from './data'
 import { createSearcher, howMany, readUnder, SHIPPED, type Settings } from './rank'
-import { bootstrap, detectable, holds, mean, scoreRanking, scoreRead, wasJudged } from './score'
+import { column, difference, fixed, table, type Scores } from './report'
+import { holds, mean, scoreRanking, scoreRead, wasJudged } from './score'
 
 const { values: args } = parseArgs({
   options: {
@@ -141,7 +142,6 @@ function search(
 }
 
 const inScope = questions.filter((q) => q.inScope)
-type Scores = Record<string, Record<string, number>>
 
 /** Only questions that have evidence in the collection can be found or missed. */
 function scoresOf(
@@ -158,9 +158,6 @@ function scoresOf(
     })
   )
 }
-
-const fixed = (x: number, digits = 3) => (Number.isFinite(x) ? x.toFixed(digits) : '-')
-const column = (scores: Scores, name: string) => Object.values(scores).map((row) => row[name]!)
 
 /** What nobody has read counts as wrong above; here is how much of it there is, for the questions with judgements. */
 function unjudged(runs: Map<string, Run>) {
@@ -207,33 +204,6 @@ function causeOf(q: Question, run: Run, corpus: Corpus): string {
   if (isHeld(run.ranking)) return '2 found, ranked too low'
   if (!isHeld(corpus.passages)) return '4 split between passages, or not in this index'
   return '3 not found by either search'
-}
-
-function table(title: string, rows: Record<string, unknown>) {
-  console.log(`\n${title}`)
-  for (const [name, value] of Object.entries(rows))
-    console.log(`  ${name.padEnd(50)} ${String(value)}`)
-}
-
-function difference(now: Scores, before: Scores) {
-  const both = Object.keys(now).filter((id) => before[id])
-  const names = Object.keys(Object.values(now)[0] ?? {})
-  console.log(
-    `\nDifference on ${both.length} questions (95% interval; smallest true difference found 4 times in 5)`
-  )
-  for (const name of names) {
-    const deltas = both.map((id) => now[id]![name]! - before[id]![name]!)
-    const { mean: d, low, high } = bootstrap(deltas)
-    const deviation = Math.sqrt(
-      deltas.reduce((sum, x) => sum + (x - d) ** 2, 0) / (deltas.length - 1)
-    )
-    const up = deltas.filter((x) => x > 0).length
-    const down = deltas.filter((x) => x < 0).length
-    const sign = (x: number) => (x < 0 ? '' : '+') + fixed(x)
-    console.log(
-      `  ${name.padEnd(12)} ${sign(d)} [${sign(low)}, ${sign(high)}]  better ${up}, worse ${down}  detectable ${deviation ? fixed(detectable(deviation, both.length)) : '-'}${low > 0 || high < 0 ? '  *' : ''}`
-    )
-  }
 }
 
 /** Two effects of a larger collection: questions that get evidence, and evidence that is pushed down. */

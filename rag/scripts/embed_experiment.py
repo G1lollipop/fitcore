@@ -16,7 +16,8 @@ in <folder>/<name of the model>.
 after a lost connection. It takes at most --memory of the graphics memory and rests --pause seconds
 after each part. --sample 200 embeds that many, drawn at random, and only reports speed and memory.
 
-`queries` embeds them as the model's card says, and times 50 of them one by one (speed.json).
+`queries` embeds those that have no vector yet, as the model's card says, and times 50 of them one by
+one (speed.json).
 
 Each vector is made once, at full size. `join` cuts it to each of --dims and makes it one long again,
 in a folder of its own (<folder>/<name>/dim-512).
@@ -182,13 +183,12 @@ def _load(args: argparse.Namespace) -> Any:
         str(args.model),
         device="cuda",
         # Straight to the card: Colab has little more main memory than the 4B needs.
-        model_kwargs={"torch_dtype": torch.float16, "device_map": "cuda"},
+        model_kwargs={"dtype": torch.float16, "device_map": "cuda"},
         tokenizer_kwargs={"padding_side": MODELS[args.model.name]["side"]},
     )
     model.max_seq_length = args.tokens
-    model[
-        0
-    ].auto_model.config.use_cache = False  # only for writing text, and it takes memory
+    # Only for writing text, and it takes memory.
+    model[0].auto_model.config.use_cache = False
     return model
 
 
@@ -279,12 +279,27 @@ def queries(args: argparse.Namespace) -> None:
     import torch
 
     texts = json.loads((args.out / "asked.json").read_text(encoding="utf-8"))
-    asked = [MODELS[args.model.name]["query"].format(t) for t in texts]
+    wording = MODELS[args.model.name]["query"]
+    asked = [wording.format(t) for t in texts]
     made = _made(args)
     made.mkdir(exist_ok=True)
+    file = made / "query-vectors.json"
+    keys = [_key(t) for t in texts]
+    # Those of another wording are made again.
+    stored: dict[str, np.ndarray] = {}
+    if file.exists() and json.loads(file.read_text()).get("wording") == wording:
+        stored = dict(zip(*_read_queries(file), strict=True))
+    left = [i for i, k in enumerate(keys) if k not in stored]
+    print(f"{len(keys) - len(left)} of {len(keys)} queries are there")
+    if not left and (made / "speed.json").exists():
+        return
     model = _load(args)
-    vectors = _whole(_encode(model, asked, args.batch))
-    _write_queries(made, args.model.name, [_key(t) for t in texts], vectors)
+    if left:
+        vectors = _whole(_encode(model, [asked[i] for i in left], args.batch))
+        stored |= {keys[i]: v for i, v in zip(left, vectors, strict=True)}
+    _write_queries(
+        made, args.model.name, keys, np.stack([stored[k] for k in keys]), wording
+    )
     spent = []
     for text in asked[:50]:
         started = time.monotonic()
@@ -298,15 +313,22 @@ def queries(args: argparse.Namespace) -> None:
         "memory of the model, MB": round(torch.cuda.memory_allocated() / 2**20),
     }
     _write(made / "speed.json", json.dumps(speed).encode())
-    print(f"{len(texts)} queries and questions; {json.dumps(speed)}")
+    print(json.dumps(speed))
 
 
-def _write_queries(out: Path, model: str, keys: list[str], vectors: np.ndarray) -> None:
+def _write_queries(
+    out: Path, model: str, keys: list[str], vectors: np.ndarray, wording: str
+) -> None:
     stored = {
         k: base64.b64encode(v.tobytes()).decode()
         for k, v in zip(keys, vectors, strict=True)
     }
-    file = {"model": model, "dim": vectors.shape[1], "vectors": stored}
+    file = {
+        "model": model,
+        "dim": vectors.shape[1],
+        "wording": wording,
+        "vectors": stored,
+    }
     _write(out / "query-vectors.json", json.dumps(file).encode())
 
 
@@ -350,7 +372,7 @@ def join(args: argparse.Namespace) -> None:
         shutil.copyfile(args.out / "passages.jsonl", to / "passages.jsonl")
         # The runner divides by the length, so scaling anew is all that a cut vector needs.
         _write(to / "vectors.bin", _whole(vectors[:, :dim]).tobytes())
-        _write_queries(to, model, keys, _whole(asked[:, :dim]))
+        _write_queries(to, model, keys, _whole(asked[:, :dim]), MODELS[model]["query"])
         _write(to / "index.json", json.dumps({"model": model, "dim": dim}).encode())
         print(f"{to}: {len(vectors)} vectors of {dim}")
 
