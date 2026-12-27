@@ -305,7 +305,7 @@ def queries(args: argparse.Namespace) -> None:
     keys = [_key(t) for t in texts]
     # Those of another wording are made again.
     stored: dict[str, np.ndarray] = {}
-    if file.exists() and json.loads(file.read_text()).get("wording") == wording:
+    if file.exists() and json.loads(file.read_text(encoding="utf-8")).get("wording") == wording:
         stored = dict(zip(*_read_queries(file), strict=True))
     left = [i for i, k in enumerate(keys) if k not in stored]
     print(f"{len(keys) - len(left)} of {len(keys)} queries are there")
@@ -328,7 +328,9 @@ def queries(args: argparse.Namespace) -> None:
         "one query, ms (median, 95%)": [
             round(float(np.percentile(spent, q)), 1) for q in (50, 95)
         ],
-        "memory of the model, MB": round(torch.cuda.memory_allocated() / 2**20),
+        "memory of the model, MB": 0
+        if args.cpu
+        else round(torch.cuda.memory_allocated() / 2**20),
     }
     _write(made / "speed.json", json.dumps(speed).encode())
     print(json.dumps(speed))
@@ -365,7 +367,7 @@ def _parts(args: argparse.Namespace) -> list[Path]:
     made = _made(args)
     if not (made / "parts.json").exists():
         sys.exit("Nothing is embedded yet: run embed")
-    names = json.loads((made / "parts.json").read_text())
+    names = json.loads((made / "parts.json").read_text(encoding="utf-8"))
     files = [made / "parts" / n for n in names]
     missing = sum(not f.exists() for f in files)
     if missing:
@@ -404,7 +406,7 @@ def run(args: argparse.Namespace) -> None:
         if args.minutes:
             one.minutes = max(0.01, (ends - time.monotonic()) / 60)
         embed(one)
-        names = json.loads((_made(one) / "parts.json").read_text())
+        names = json.loads((_made(one) / "parts.json").read_text(encoding="utf-8"))
         if not all((_made(one) / "parts" / n).exists() for n in names):
             return
         join(one)
@@ -462,7 +464,7 @@ def agree(args: argparse.Namespace) -> None:
     first = _ranks(_read_queries(TEST / "query-vectors.json", keys)[1], gemini)
     print(f"{len(keys)} searches of the development part, {len(shipped)} passages")
     for folder in folders:
-        dim = json.loads((folder / "index.json").read_text())["dim"]
+        dim = json.loads((folder / "index.json").read_text(encoding="utf-8"))["dim"]
         here = np.fromfile(folder / "vectors.bin", dtype="<i2").reshape(-1, dim)
         ours = here[[rows[t] for t in shipped]]
         second = _ranks(_read_queries(folder / "query-vectors.json", keys)[1], ours)
