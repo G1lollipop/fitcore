@@ -20,9 +20,9 @@ const WANTED_LIGHT_DAY = new RegExp(
   'i'
 )
 
-/** The opposite of a wish: "it is not too hard", "I never feel tired", "don't make it easier". */
+/** The opposite of a wish: "it is not too hard", "I never feel tired", "don't make it easier". "Make sure it is not too hard" and "a plan that's not too hard" are wishes. */
 const NOT_A_WISH =
-  /(?<!\b(?:sure|so) (?:that )?(?:it|this) ?)(?:\b(?:is|are|am|was|were|do|does|did|i)|['’](?:s|re|m))(?:n['’]?t| not| never)(?: (?:feel|felt|get|getting|really|even|that|so|too|very))* (?:hard|tiring|tired|heavy|much|difficult|intense|exhausting|exhausted|demanding)\b|\b(?:do not|don['’]?t) (?:make|want) (?:(?:it|this|the plan|my plan|anything) )?(?:easier|lighter)\b/gi
+  /(?<!\b(?:(?:en)?sure|so) (?:that )?)\b(?:(?:it|this|i|they)(?: (?:is|are|am|was|were|do|does|did)|['’](?:s|re|m))(?:n['’]?t| not| never)|i never)(?: (?:feel|felt|get|getting|really|even|that|so|too|very))* (?:hard|tiring|tired|heavy|much|difficult|intense|exhausting|exhausted|demanding)\b|\b(?:do not|don['’]?t) (?:make|want) (?:(?:it|this|the plan|my plan|anything) )?(?:easier|lighter)\b/gi
 
 export const asksForEasier = (text: string) => EASIER.test(text.replace(NOT_A_WISH, ' '))
 /** Clearly asks to put a light day in the week, which a day of rest may then become. */

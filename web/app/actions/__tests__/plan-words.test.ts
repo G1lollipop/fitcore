@@ -632,6 +632,7 @@ describe('the review of 77539a6', () => {
   it.each([
     'my knee hurts', 'I am pregnant, make it easier', 'I have the flu', 'make monday easier', 'lower the intensity', 'reduce the intensity',
     'easy week please', 'light week please', 'make sure it is not too hard', 'go easy on me', 'keep it light', 'my knee hurts, bench 5 sets of 10',
+    'Make sure the plan is not too hard', "Make it a plan that's not too hard", 'I want workouts that are not too hard', "Change it to something that isn't too tiring",
   ])('nothing gets harder: %s', async (text) => {
     const { days, notes } = await adjusted(text, harder)
     expect(days).toEqual(BASE)
