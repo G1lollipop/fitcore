@@ -109,7 +109,13 @@ export function ChatWindow({
         onStartNewChat={onStartNewChat}
         rightControls={
           <>
-            <IconButton onClick={onClearHistory} ariaLabel={t.aiChat.clearSession} tone="destructive">
+            <IconButton
+              onClick={onClearHistory}
+              // The answer being written would be saved after the clear.
+              disabled={isTyping}
+              ariaLabel={t.aiChat.clearSession}
+              tone="destructive"
+            >
               <Trash2 size={18} />
             </IconButton>
             <IconButton onClick={onClose} ariaLabel={t.aiChat.closeChat}>
@@ -142,19 +148,21 @@ export function ChatWindow({
 
 interface IconButtonProps {
   onClick: () => void
+  disabled?: boolean
   ariaLabel: string
   tone?: 'default' | 'destructive'
   children: React.ReactNode
 }
 
-function IconButton({ onClick, ariaLabel, tone = 'default', children }: IconButtonProps) {
+function IconButton({ onClick, disabled, ariaLabel, tone = 'default', children }: IconButtonProps) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       aria-label={ariaLabel}
       className={cn(
-        'flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors max-[359px]:size-10 md:size-10',
+        'flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors disabled:opacity-50 max-[359px]:size-10 md:size-10',
         tone === 'destructive' ? 'hover:text-destructive' : 'hover:text-foreground'
       )}
     >
