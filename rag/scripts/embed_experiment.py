@@ -141,6 +141,28 @@ def _asked() -> list[str]:
     return sorted({t for q in both for t in [q["question"], *q.get("queries", [])]})
 
 
+def _places(text: str, pieces: list[str], overlap: int) -> list[int]:
+    """Where each piece of the splitter starts in the text it was cut from.
+
+    The same words can stand in several places, so the first find is not enough. A piece starts in the
+    last `overlap` characters of the one before it, or after it with only white space between, and
+    ends after it.
+    """
+    places: list[int] = []
+    before = 0
+    for piece in pieces:
+        at = text.find(piece, max(0, before - overlap))
+        while 0 <= at <= before - len(piece):
+            at = text.find(piece, at + 1)
+        if at < 0 or text[before:at].strip():
+            raise ValueError(f"No place in the text: {piece[:60]!r}")
+        places.append(at)
+        before = at + len(piece)
+    if text[before:].strip():
+        raise ValueError("The pieces do not reach the end of the text")
+    return places
+
+
 def _cut_again(args: argparse.Namespace, splitter: Any) -> list[dict[str, Any]]:
     """Exactly the text that today's passages cover, in another cut.
 
@@ -175,14 +197,10 @@ def _cut_again(args: argparse.Namespace, splitter: Any) -> list[dict[str, Any]]:
             else:
                 runs.append([start, end])
         for start, end in runs:
-            at = start
-            for piece in splitter.split_text(text[start:end]):
-                if not piece.strip():
-                    continue
-                found = text.find(piece, at, end)
-                if found < 0:
-                    sys.exit(f"{source}: a piece has no place in the text")
-                at, to = found + 1, found + len(piece)
+            own_pieces = splitter.split_text(text[start:end])
+            places = _places(text[start:end], own_pieces, args.overlap)
+            for piece, place in zip(own_pieces, places, strict=True):
+                found, to = start + place, start + place + len(piece)
                 most = max(spans, key=lambda s: min(s[1], to) - max(s[0], found))
                 pieces.append(
                     {

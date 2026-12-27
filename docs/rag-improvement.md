@@ -181,7 +181,7 @@ Difference from the shipped search on the same 172 questions. In **bold** the in
 
 | # | Experiment | Expected for the result, from the errors | Expected cost | New embeddings |
 |---|---|---|---|---|
-| 0 | **Larger collection** (under way) | 78 of 97 misses have no answer in the collection. [Step 1 of the list to ship holds one for about half of them](#b-what-a-larger-collection-would-add). New passages can also push old ones down, which `--sizes` shows | Index and memory grow with the passages; longer start | The new works |
+| 0 | **Larger collection** (under way) | 77 of 97 misses have no answer in the collection. [Step 1 of the list to ship holds one for about half of them](#b-what-a-larger-collection-would-add). New passages can also push old ones down, which `--sizes` shows | Index and memory grow with the passages; longer start | The new works |
 | 1 | **Character limit and number of passages**: [done](#a-settings) | Read recall +0.174 and read hit +0.093 with 24,000 characters and up to 12 passages | About twice the text for each answer; maybe a later first word. No request, no memory | No |
 | 2 | **Fusion weight, and words of BM25**: [done](#a-settings) | No gain in what the coach reads. Left as it is | None | No |
 | 3 | **Embedding model**: `gemini-embedding-2` against today's `gemini-embedding-001`, on today's 233 works | Unknown. It comes before chunking, so that later embeddings are made once, with the better model | 4,064 embeddings, about 5 days of the free quota. Nothing at run time with the same dimensions | **All** |
@@ -444,7 +444,9 @@ The text itself stays at about 3.5 MB. The vectors are held in memory too. Handi
 
 - **1,800 characters look promising where little text is given,** although a quarter of its pieces were never judged and count as nothing. At 24,000, the recommended limit, no gain is shown.
 - **The losses of the other rows are not settled.** Between a tenth and a half of what they read is unjudged. These passages were not judged now: a list from BM25 alone would have to be judged again once the vectors are there.
-- Read hit changes in no row for 1,800 or 1,000 given as pieces. Handing over today's passage lowers it: by 0.052 [-0.105, 0.000] for 1,800 and **0.105 [0.041, 0.169]** for 1,000 at 24,000.
+- Read hit changes in no row for 1,800 or 1,000 given as pieces. Handing over today's passage lowers it. For 1,800 the differences at the three limits are -0.035 [-0.087, 0.017], **-0.064 [-0.116, -0.012]** and -0.052 [-0.105, 0.000]; for 1,000 they are **-0.134 [-0.198, -0.076]**, **-0.093 [-0.157, -0.035]** and **-0.105 [-0.169, -0.041]**.
+- The number of pieces is not limited here, only the characters. At 24,000 characters the coach gets 18 pieces of 1,800, or 33 of 1,000, on average. The app's limit of passages would have to grow with a smaller cut.
+- 44 pieces of the 1,800 cut and 70 of the 1,000 cut first had a wrong place in their work, because their words stand there twice. Every piece has been checked since. The preview was made again and no number changed.
 
 ### What was not measured
 

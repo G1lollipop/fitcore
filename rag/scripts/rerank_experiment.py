@@ -82,9 +82,9 @@ def _cross_encoder(args: argparse.Namespace) -> Scorer:
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     pad = tokenizer.pad_token_id
     # A pair without its marks still gets a number, but a wrong one.
-    if _pairs_of(tokenizer, window, "a b", ["c d"])[0] != [
-        tokenizer("a b", "c d")["input_ids"]
-    ]:
+    rows, types, _ = _pairs_of(tokenizer, window, "a b", ["c d"])
+    own = tokenizer("a b", "c d")
+    if rows != [own["input_ids"]] or types != [own.get("token_type_ids", types[0])]:
         raise SystemExit("The pairs are not written as the model's own tokenizer does")
     if args.onnx:
         import onnxruntime as ort
@@ -170,6 +170,9 @@ def _qwen(args: argparse.Namespace) -> Scorer:
                 return_tensors="pt",
                 add_special_tokens=False,
             ).to(device)
+            # Cut off, a pair would lose the end of the prompt, where the answer is read.
+            if fed["input_ids"].shape[1] > WINDOWS[args.model.name]:
+                raise SystemExit(f"A pair is too long: {query!r}")
             with torch.inference_mode():
                 last = model(**fed, logits_to_keep=1).logits[:, -1].float()
             scores[some] = (last[:, yes] - last[:, no]).cpu().numpy()
@@ -193,7 +196,7 @@ def score(args: argparse.Namespace, scorer: Scorer) -> None:
         whole = [
             x
             for x in file.read_text(encoding="utf-8").splitlines(True)
-            if x[-1] == "\n"
+            if x[-1] == "\n" and x.strip()
         ]
         file.write_text("".join(whole), encoding="utf-8")
         done = {json.loads(x)["query"] for x in whole}
