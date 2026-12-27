@@ -2,7 +2,7 @@
 
 Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Nothing here changed how the app searches. How the search works is in [research-index.md](./research-index.md).
 
-**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers](#round-2-reranking-and-chunking) as far as a CPU allows. The cuts are ready but wait for a graphics card. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
+**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. Smaller pieces won under the open 0.6B model; Gemini's vectors still have to confirm that. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
 
 ## The test
 
@@ -44,7 +44,16 @@ The app does not search with the user's question. The planner writes a query, so
 
   Of the 22 differences Sonnet was higher in 18. Of its 25 answers in this sample Opus called 17 an answer and 8 only a help. So the number of answers is rather too high than too low.
 - **A fourth round** came with [round 2](#round-2-reranking-and-chunking): the 194 pairs that a reranker put in front of the coach and nobody had read. Because the third round was too generous with answers, **the rules for a 2 were made stricter first**. The quoted sentences alone have to name the very thing that was asked (not only its class), state the answer itself, rest on more than one small study, and hold for the person who asks. The border between help and nothing stayed. Sonnet gave 0 to 163 pairs, 1 to 23 and 2 to 8. Opus read 24 of them (12%) blind: 21 the same grade, 3 one lower, none an answer for either. So few answers cannot show whether the new border holds. Older labels were not read again, so an answer found from now on has a harder test than one found before.
-- **The result on today's works:** 1,792 pieces of evidence, 592 of them answers. 119 questions have an answer, 53 only help, 24 have nothing. With the works of the larger collection that were judged it is 2,554 pieces and 874 answers.
+- **A fifth round** came with the smaller cuts and the larger rerankers of round 2: all 4,000 pairs that one of them put in front of the coach and nobody had read, with the rules of the fourth round. Sonnet gave 0 to 3,595, 1 to 362 and 2 to 43. Opus read 401 of them (10%) blind:
+
+| Fifth round | Agreement | Kappa |
+|---|---:|---:|
+| Same grade (0, 1 or 2) | 97.5% | 0.84 |
+| Evidence or none | 97.5% | 0.84 |
+| Answer or not | 100% (4 answers) | 1.00 |
+
+  All 10 differences are between help and nothing, and Sonnet was higher in 9. So this round holds a little too much weak help, and that favours the smaller cuts: at 24,000 characters today's cut reads none of this round's evidence, the 1,800 cut 98 pieces and the 1,000 cut 191. [How much of their gain rests on it](#b-chunking) is checked beside the result. Most of these passages hold nothing, which makes agreement easier than in the rounds before.
+- **The result on today's works:** 2,212 pieces of evidence, 638 of them answers. 121 questions have an answer, 57 only help, 18 have nothing. With the works of the larger collection that were judged it is 2,974 pieces and 920 answers.
 - `pool.ts agreement` puts all rounds together, but leaves out passages that are not in the index it reads. To count those of the larger collection too, add `--index <folder of the collection>`.
 - **Known flaws, left as they are:** `r052` quotes "1–4 g/kg/day", which looks like a typo in the paper itself. Several quotes of one work can say the same thing, and each counts. The runner leaves out evidence from works that the index under test does not hold.
 
@@ -117,7 +126,9 @@ December 27, 2026. Development part, 4,064 passages of 233 works, weight 0.5, 3,
 | **Read recall** | **0.316 [0.280, 0.354]** |
 | Passages read, mean | 4.1 (10,995 characters) |
 
-**After the fourth round of labels** the same search has hit@10 0.884, nDCG@10 0.440, read hit 0.779 and read recall 0.311. The tables of round 2 use those; everything above and in round 1 is as it was measured then.
+**After the fourth round of labels** the same search has hit@10 0.884, nDCG@10 0.440, read hit 0.779 and read recall 0.311. Everything above and in round 1 is as it was measured then.
+
+**After the fifth round** it has hit@10 0.848, nDCG@10 0.404, read hit 0.747 and read recall 0.258, now over 178 questions. Again the search did not change: the round found 420 more pieces of evidence, most of which it misses. **The tables of round 2 use these labels,** so compare them with each other, not with round 1.
 
 The search did not change, but the values in the tables are up to 0.03 lower than when they were first measured (nDCG@10 was 0.456, read recall 0.331): the third round found more evidence that this search misses.
 
@@ -185,8 +196,8 @@ Difference from the shipped search on the same 172 questions. In **bold** the in
 | 1 | **Character limit and number of passages**: [done](#a-settings) | Read recall +0.174 and read hit +0.093 with 24,000 characters and up to 12 passages | About twice the text for each answer; maybe a later first word. No request, no memory | No |
 | 2 | **Fusion weight, and words of BM25**: [done](#a-settings) | No gain in what the coach reads. Left as it is | None | No |
 | 3 | **Embedding model**: `gemini-embedding-2` against today's `gemini-embedding-001`, on today's 233 works | Unknown. It comes before chunking, so that later embeddings are made once, with the better model | 4,064 embeddings, about 5 days of the free quota. Nothing at run time with the same dimensions | **All** |
-| 4 | **Chunking** ([prepared, waits for a card](#b-chunking)): search small parts and give the model the part around them; cut at headings; add the title or a context to what is searched | Passages have 2,710 characters on average, so about 4 fit. Smaller ones would hold more evidence in the same text, an alternative to step 1 | Index and memory grow with the number of parts; a context needs a model call for each passage, once | **All** |
-| 5 | **Reranker**: [small ones done](#a-reranking) | No gain: the one that fits into the function makes what the coach reads worse. [A perfect one](#what-to-try-next) would read as much in 12,000 characters as today's order in 24,000 | Time in every search, and memory for a model or one request for each search | No |
+| 4 | **Chunking**: [compared under the 0.6B](#b-chunking) | Pieces of about 1,800 characters: read recall +0.118 at 24,000 characters, +0.067 with only the labels from before the fifth round. Handing over the passage around them shows no gain. To be confirmed with Gemini's vectors. Headings and added context are not tried | 8,648 embeddings, 9 days of the free quota; 7 MB more vectors; about 22 pieces for each answer | **All** |
+| 5 | **Reranker**: [done](#a-reranking), but for Gemini as the picker | The two good ones sort better, but the coach reads no more answers; the one that fits into the function makes it worse | Time in every search, and a graphics card or one request for each search | No |
 | 6 | **Query wording** | Little: 4 answers are lost by the planner's query and 4 are not found by either search. The user's words alone are far worse | A longer prompt, or one more request | Queries only |
 | 7 | **The best combination** | Single gains do not simply add up, so it is measured as a whole | All of the above together | No |
 
@@ -316,19 +327,26 @@ The best a reranker could do, with the candidates sorted by the labels themselve
 
 1. **Ship step 1 of the larger collection.** It can give answers to more questions than any setting: up to 39 against 8.
 2. **A reranker, against the larger limit.** A perfect one reads as much evidence in 12,000 characters as today's order in 24,000. So it is worth a try at 12,000 and 16,000 characters first, where it could save the text that the recommended setting costs.
-3. **Smaller chunks,** for the same reason: more evidence in the same text.
+3. **Smaller chunks,** for the same reason: more evidence in the same text. ([Round 2](#round-2-reranking-and-chunking) tried this and the rerankers.)
 4. **Real answers with 12,000 and 24,000 characters,** compared blind, before the limit is changed in the app. If they are no better, or the first word comes clearly later, 16,000 with 10 passages is the cheaper step.
 
 ## Round 2: reranking and chunking
 
 December 27, 2026. Development part only, no request to a model, nothing changed in the app.
 
-**Recommended, all together: up to 24,000 characters and 12 passages, the order of today, no reranker, today's cut (3,500 / 100).** That is what round 1 recommended. No reranker that was measured improves it. The cut is kept only because no other one could be compared under a vector model yet: Google gave no graphics card.
+**Recommended now: up to 24,000 characters and 12 passages, the order of today, no reranker, today's cut (3,500 / 100).** This is the only setting measured with the app's own vectors.
 
-| | Read hit | Read recall | Answer read, of 196 | Cost against today |
+**Recommended next: cut the works into pieces of about 1,800 characters, embed them with Gemini once and measure again.** Under the open 0.6B model this cut gives the coach more evidence in the same text: read recall +0.118 with all labels, and a cautious +0.067 [0.035, 0.100] with only the labels from before the fifth round. That is a result for the 0.6B. **It is not shown for Gemini's vectors**, so the app's cut should not change before that check.
+
+| Measured with the app's vectors | Read hit | Read recall | Answer read, of 196 | Cost against today |
 |---|---:|---:|---:|---|
-| The app today | 0.779 | 0.311 | 99 | |
-| **Recommended** | 0.872, **+0.093 [0.052, 0.140]** | 0.483, **+0.172 [0.152, 0.191]** | 107 | About 2,600 more tokens for each answer. No request, no memory, no new embeddings |
+| The app today | 0.747 | 0.258 | 99 | |
+| **Recommended now** | 0.837, **+0.090 [0.051, 0.135]** | 0.399, **+0.141 [0.124, 0.158]** | 107 | About 2,600 more tokens for each answer. No request, no memory, no new embeddings |
+
+| Measured with the 0.6B, 24,000 characters | Read hit | Read recall | Answer read, of 196 | Cost against today's cut |
+|---|---:|---:|---:|---|
+| Today's cut | 0.815 | 0.352 | 107 | |
+| **1,800, to be confirmed** | 0.876, **+0.062 [0.011, 0.112]** | 0.470, **+0.118 [0.087, 0.151]**; cautious: **+0.067 [0.035, 0.100]** | 112 | 8,648 Gemini embeddings once (9 days of the free quota), 7 MB more vectors in memory. The same text for the coach, in about 22 pieces instead of 9 |
 
 **The rule, written down before any score was seen:** compare at the same number of characters given to the coach. Choose by read recall, with read hit as the check, and nDCG@10 only for the order. When no difference is shown, the cheaper option wins.
 
@@ -342,52 +360,49 @@ A reranker reads the question and each candidate together and sorts the candidat
 |---|---:|---:|---|---|
 | [ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2), 22.7 million parameters | 23 MB (8 bit) | 512 tokens | 74.3, TREC DL 2019 | Yes |
 | [gte-reranker-modernbert-base](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base), 149 million | 151 MB (8 bit) | 8,192 | 56.7, BEIR | By size, just |
-| [Qwen3-Reranker-0.6B](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B), 0.6 billion | 1.2 GB | 32,000 | 65.8, MTEB-R | No, a reference only |
+| [Qwen3-Reranker-0.6B](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B), 0.6 billion | 1.2 GB | 32,000 | 65.8, MTEB-R | No |
 
 All three are under Apache 2.0. The three published numbers are from different sets and cannot be compared.
 
-**Long passages.** A passage has 2,704 characters on average, and MiniLM reads 512 tokens together with the question. So a longer passage is cut into windows that overlap by a quarter, and **the best window counts**. gte and Qwen read every passage whole. What the first window alone would give is in the table too.
+**Long passages.** A passage has 2,704 characters on average, and MiniLM reads 512 tokens together with the question. So a longer passage is cut into windows that overlap by a quarter, and **the best window counts**. gte and Qwen read every passage whole.
 
-**Result for MiniLM,** 196 questions, 172 with evidence. The difference is to the app's order **at the same limit**, with its paired 95% interval; in **bold** it does not hold zero. It compares with the planner's query.
+**Result,** 196 questions, 178 with evidence, all on the labels of the fifth round. The difference is to the app's order **at the same limit**, with its paired 95% interval; in **bold** it does not hold zero. Each compares with the planner's query. Qwen and gte ran with their original weights on a T4, MiniLM with its 8-bit file on the CPU. The candidates are the app's own, from Gemini's vectors, so **this table holds for the app**.
 
-| Candidates | Characters, passages | Read hit | Read recall | Answer read | Not judged |
-|---|---|---|---|---:|---:|
-| **The app's order** | 12,000, 10 | 0.779 | 0.315 | 99 | 0 of 823 |
-| | 16,000, 10 | 0.814 | 0.376 | 101 | 0 of 1,075 |
-| | 24,000, 12 | 0.872 | 0.483 | 107 | 0 of 1,633 |
-| **MiniLM, first 20** (10 of each search) | 12,000, 10 | 0.750, -0.029 [-0.087, 0.029] | 0.282, **-0.033 [-0.069, -0.001]** | 96 | 0 of 776 |
-| | 16,000, 10 | 0.791, -0.023 [-0.081, 0.035] | 0.340, **-0.036 [-0.073, -0.001]** | 102 | 0 of 1,032 |
-| | 24,000, 12 | 0.814, **-0.058 [-0.105, -0.012]** | 0.446, **-0.037 [-0.071, -0.007]** | 104 | 1 of 1,559 |
-| **MiniLM, 25 + 25** | 12,000, 10 | 0.750, -0.029 [-0.093, 0.035] | 0.278, **-0.036 [-0.073, -0.002]** | 94 | 0 of 761 |
-| | 16,000, 10 | 0.779, -0.035 [-0.099, 0.029] | 0.332, **-0.044 [-0.083, -0.008]** | 99 | 0 of 1,027 |
-| | 24,000, 12 | 0.814, -0.058 [-0.116, 0.000] | 0.422, **-0.061 [-0.098, -0.026]** | 104 | 2 of 1,542 |
+| First 20 candidates (10 of each search) | Characters, passages | Read hit | Read recall | Answer read |
+|---|---|---|---|---:|
+| **The app's order** | 12,000, 10 | 0.747 | 0.261 | 99 |
+| | 16,000, 10 | 0.781 | 0.312 | 101 |
+| | 24,000, 12 | 0.837 | 0.399 | 107 |
+| **Qwen3-Reranker-0.6B** | 12,000, 10 | 0.753, +0.006 [-0.051, 0.056] | 0.265, +0.004 [-0.020, 0.026] | 99 |
+| | 16,000, 10 | 0.775, -0.006 [-0.056, 0.045] | 0.322, +0.010 [-0.016, 0.035] | 101 |
+| | 24,000, 12 | 0.826, -0.011 [-0.045, 0.022] | 0.429, **+0.030 [0.008, 0.051]** | 105 |
+| **gte** | 12,000, 10 | 0.775, +0.028 [-0.022, 0.079] | 0.276, +0.016 [-0.013, 0.045] | 101 |
+| | 16,000, 10 | 0.815, +0.034 [-0.017, 0.084] | 0.328, +0.016 [-0.011, 0.045] | 106 |
+| | 24,000, 12 | 0.831, -0.006 [-0.045, 0.034] | 0.421, +0.022 [-0.005, 0.049] | 107 |
+| **MiniLM** | 12,000, 10 | 0.719, -0.028 [-0.084, 0.028] | 0.235, -0.026 [-0.056, 0.001] | 96 |
+| | 16,000, 10 | 0.758, -0.022 [-0.079, 0.034] | 0.282, **-0.030 [-0.061, -0.002]** | 102 |
+| | 24,000, 12 | 0.781, **-0.056 [-0.101, -0.011]** | 0.368, **-0.031 [-0.061, -0.005]** | 104 |
 
-**Result for gte,** the stronger one, with the first 20 candidates. It is too slow here for everything, so it scored 130 of the 172 questions with evidence, drawn at random. All rows are over these 130, so they do not compare with the table above.
+| The order alone, nDCG@10 (the app: 0.404) | First 20 | 25 + 25 |
+|---|---|---|
+| Qwen3-Reranker-0.6B | 0.444, **+0.040 [0.016, 0.065]** | 0.436, **+0.032 [0.004, 0.062]** |
+| gte | 0.452, **+0.048 [0.021, 0.075]** | 0.424, +0.020 [-0.008, 0.049] |
+| MiniLM | 0.409, +0.005 [-0.020, 0.030] | 0.395, -0.009 [-0.037, 0.018] |
 
-| Order | Characters, passages | Read hit | Read recall | Answer read, of 130 | Not judged |
-|---|---|---|---|---:|---:|
-| **The app's order** | 12,000, 10 | 0.777 | 0.305 | 72 | 0 of 542 |
-| | 16,000, 10 | 0.815 | 0.364 | 74 | 0 of 707 |
-| | 24,000, 12 | 0.877 | 0.468 | 78 | 0 of 1,076 |
-| **gte, first 20** | 12,000, 10 | 0.738, -0.038 [-0.108, 0.031] | 0.287, -0.018 [-0.055, 0.015] | 66 | 1 of 544 |
-| | 16,000, 10 | 0.808, -0.008 [-0.069, 0.054] | 0.349, -0.016 [-0.046, 0.013] | 73 | 1 of 711 |
-| | 24,000, 12 | 0.854, -0.023 [-0.062, 0.015] | 0.466, -0.001 [-0.028, 0.024] | 77 | 1 of 1,071 |
-| **MiniLM, first 20** | 12,000, 10 | 0.746, -0.031 [-0.100, 0.038] | 0.262, **-0.044 [-0.089, -0.004]** | 69 | 0 of 512 |
-| | 16,000, 10 | 0.792, -0.023 [-0.092, 0.046] | 0.318, **-0.046 [-0.092, -0.005]** | 74 | 0 of 686 |
-| | 24,000, 12 | 0.808, **-0.069 [-0.123, -0.015]** | 0.424, **-0.043 [-0.086, -0.005]** | 75 | 1 of 1,036 |
+With 25 + 25 candidates no reranker adds read recall that can be shown at any limit: at 24,000 characters Qwen has +0.019 [-0.011, 0.048], gte -0.003 [-0.031, 0.026] and MiniLM **-0.049 [-0.081, -0.019]**. Two of the passages that were read count as unjudged there, because they repeat judged ones almost word for word. With the first 20 it is one read passage each for Qwen, gte and MiniLM at 24,000 characters, and one for gte at 16,000. That is too few to matter.
 
-- **gte shows no difference from the app's order,** in nothing that was measured (nDCG@10 -0.006 [-0.035, 0.023]). A gain of more than about 0.02 in read recall is unlikely. It costs far more time, so it is not taken.
-- Its 8-bit file is less exact than the original weights: on the example of its page it gives 2.46, 2.26 and 0.04, not 2.14, 2.46 and -1.68, and its scores change a little with what is in the same batch. So it ran one window at a time, and **the original weights may do better**. They wait for a card.
-- A first run of gte was thrown away: our script had left out the marks between question and passage. It now stops when a pair is not written as the model's own tokenizer does. MiniLM was not affected.
+- **Qwen and gte sort better, but no difference is shown in how many answers the coach reads.** The intervals are wide; the largest difference is gte at 16,000 characters, 106 against 101, +0.026 [-0.010, 0.061]. Good passages move up inside a set that it mostly reads anyway. The one gain in what is read is Qwen's +0.030 at 24,000 characters. It is small beside the smaller cut, one of twelve comparisons of these two models, and read hit does not follow it.
+- **Neither can run in the app.** Qwen is five times the size of a whole bundle, and gte would be too slow on the function's CPU (below). A service with a graphics card would have to be paid for or kept awake. For this gain that is not worth it.
+- **MiniLM, the one that fits, makes what the coach reads worse** at 16,000 and 24,000 characters; at 12,000 no difference is shown. A likely reason, not tested: it was trained on short web passages for web searches.
+- **The 8-bit file of gte is not the original.** Its scores order the same candidates differently (rank correlation 0.59 to 0.94 in the check before the run). On 130 questions, with the labels of the fourth round, it showed no difference from the app's order, and nDCG@10 was -0.006 [-0.035, 0.023]. The gain in the order belongs to the original weights only.
+- Measured with the labels of the fourth round and not repeated: MiniLM with the first window alone, or with the user's own words instead of the planner's query, was no better either.
+- The labels favour the app's order a little: answers found since the fourth round had a stricter test. The same holds for today's cut below.
 
-- **MiniLM makes what the coach reads worse,** at every limit and with both sets of candidates. nDCG@10 does not change in a way that can be shown (+0.002 [-0.026, 0.030] and -0.017 [-0.048, 0.014]), and hit@10 falls from 0.884 to 0.849 and 0.837.
-- **Other ways to use it do not help.** With the first window alone (first 20): read recall -0.048 [-0.086, -0.012], -0.036 [-0.071, -0.004] and -0.021 [-0.050, 0.006] at the three limits. With the user's own words instead of the planner's query: -0.053, -0.062 and -0.045, all shown.
-- A likely reason, not tested: it was trained on short web passages for web searches, and the app's order already joins two searches that agree on the good passages.
-- The labels favour the app's order a little: passages that only MiniLM found were judged with the stricter rules for an answer. Read recall counts help as well as answers, and that border did not change.
+**Cost for one question on a T4:** Qwen about 5.4 s and gte about 1.1 s for 43.5 candidates; for the first 20 (17.8 on average) that is about 2.2 s and 0.4 s, worked out from the time for each pair.
 
-**Cost for one question,** on one thread of the computer here (Ryzen 7 H 260); a thread at Vercel can be slower.
+**On one thread of the computer here** (Ryzen 7 H 260); a thread at Vercel can be slower.
 
-| | MiniLM, 20 candidates | MiniLM, 50 | gte, 20 |
+| | MiniLM, 20 candidates | MiniLM, 50 | gte (8 bit), 20 |
 |---|---:|---:|---:|
 | Time, median / longest | 5.4 / 6.7 s | 12.0 / 15.4 s | about 20 s |
 | Memory of the process | 170 MB | 190 MB | 1.1 GB |
@@ -409,11 +424,11 @@ MiniLM ran in Node with `onnxruntime-node`, one window after the other, 5 questi
 
 - Both sets need 392 requests, plus repeats after errors. By [our notes](../AGENTS.md) the model has 500 free ones a day, shared with the app, so the test should be spread over days or done with one set only.
 - In use it would take the third request of every answer that searches from the same 500, and the user would wait for it before the first word. How long was not measured.
-- **If it is tried, then with the first 20 first.** A perfect order would read 0.491 of the evidence in 12,000 characters, against 0.316 (round 1), so there is something to win, but a small model did not find it.
+- **If it is tried, then with the first 20 first.** A perfect order would read 0.491 of the evidence in 12,000 characters, against 0.316 (round 1), so there is something to win, but no reranker here found it.
 
 ### B. Chunking
 
-**Not decided: this waits for a graphics card.** The cuts have to be compared under one vector model. Gemini's vectors exist only for today's cut, and the 0.6B embeds about 220 tokens a second on the CPU here, which is about 3.5 hours for each cut. The cuts and the scripts are ready, [with the commands](#what-was-not-measured).
+**Pieces of about 1,800 characters win under the 0.6B.** The cuts have to be compared under one vector model, and Gemini's vectors exist only for today's cut. So all were embedded with Qwen3-Embedding-0.6B and searched as the app does it, vectors and BM25 together at 0.5.
 
 | Cut | Pieces | Characters, mean | Vectors in the app (768) | New Gemini embeddings for it | Days of the free quota (1,000 a day) |
 |---|---:|---:|---:|---:|---:|
@@ -431,7 +446,50 @@ The text itself stays at about 3.5 MB. The vectors are held in memory too. Handi
 4. **What nobody read is judged as the passage of today around it,** never as a piece. So all cuts are measured with one set of labels.
 5. **A check without a change:** today's size cut anew (`3,500, anew`) differs only in where the borders fall. What it wins or loses is noise.
 
-**A preview with BM25 alone.** This is not the app's search. It can only say whether smaller pieces deserve the card. Difference in read recall from today's cut:
+**Result with the 0.6B,** 196 questions, 178 with evidence, labels of the fifth round. No piece counts as unjudged, but at 24,000 characters 45 of 4,282 pieces of the 1,800 cut and 15 of 7,573 of the 1,000 cut reach into a passage nobody read. They count as judged because they hold known evidence; more evidence there could only help the smaller cuts. The pieces fill the limit; their number is not capped, also not for today's cut. The difference is to today's cut **at the same characters**.
+
+| Cut | Characters | Read hit | Read recall | Answer read | Pieces read, of works |
+|---|---|---|---|---:|---:|
+| **Today's (3,500)** | 12,000 | 0.708 | 0.231 | 95 | 4.9 of 3.2 |
+| | 16,000 | 0.742 | 0.276 | 101 | 6.3 of 3.9 |
+| | 24,000 | 0.815 | 0.352 | 107 | 9.1 of 5.1 |
+| **1,800** | 12,000 | 0.758, +0.051 [-0.011, 0.112] | 0.307, **+0.076 [0.049, 0.104]** | 100 | 12.1 of 7.0 |
+| | 16,000 | 0.809, **+0.067 [0.017, 0.118]** | 0.360, **+0.084 [0.055, 0.112]** | 106 | 15.3 of 8.3 |
+| | 24,000 | 0.876, **+0.062 [0.011, 0.112]** | 0.470, **+0.118 [0.087, 0.151]** | 112 | 21.8 of 11.0 |
+| **1,000** | 12,000 | 0.770, +0.062 [-0.006, 0.129] | 0.334, **+0.103 [0.067, 0.139]** | 101 | 20.8 of 10.3 |
+| | 16,000 | 0.803, **+0.062 [0.006, 0.124]** | 0.401, **+0.125 [0.090, 0.161]** | 105 | 26.9 of 12.8 |
+| | 24,000 | 0.860, +0.045 [-0.006, 0.096] | 0.498, **+0.146 [0.112, 0.182]** | 110 | 38.6 of 16.5 |
+| 1,800 to search, today's passage to read | 12,000 | 0.691, -0.017 [-0.079, 0.045] | 0.224, -0.007 [-0.028, 0.013] | 92 | 4.5 of 3.1 |
+| | 16,000 | 0.730, -0.011 [-0.067, 0.045] | 0.271, -0.005 [-0.031, 0.020] | 97 | 5.8 of 3.9 |
+| | 24,000 | 0.803, -0.011 [-0.056, 0.034] | 0.354, +0.002 [-0.021, 0.027] | 104 | 8.7 of 5.3 |
+| 1,000 to search, today's passage to read | 12,000 | 0.629, **-0.079 [-0.146, -0.017]** | 0.221, -0.010 [-0.038, 0.017] | 84 | 4.5 of 3.2 |
+| | 16,000 | 0.680, **-0.062 [-0.118, -0.006]** | 0.260, -0.016 [-0.046, 0.014] | 92 | 5.9 of 3.9 |
+| | 24,000 | 0.775, -0.039 [-0.096, 0.017] | 0.343, -0.009 [-0.041, 0.023] | 105 | 8.7 of 5.3 |
+
+**Does the gain rest on the new labels?** The fifth round was a little too generous, and only the smaller cuts read its evidence at 24,000 characters. So the result was worked out again with less of it:
+
+| 24,000 characters, against today's cut | 1,800, read recall | 1,800, read hit | 1,000, read recall |
+|---|---|---|---|
+| All labels (the table above) | **+0.118 [0.087, 0.151]** | **+0.062 [0.011, 0.112]** | **+0.146 [0.112, 0.182]** |
+| 27% of the new grade 1 taken away (Opus gave 0 to 9 of Sonnet's 33) | **+0.110 [0.078, 0.142]** | **+0.056 [0.006, 0.107]** | **+0.132 [0.099, 0.168]** |
+| Half of all new evidence taken away | **+0.095 [0.066, 0.127]** | +0.051 [0.000, 0.102] | **+0.118 [0.083, 0.154]** |
+| Only evidence from before the fifth round | **+0.067 [0.035, 0.100]** | +0.023 [-0.023, 0.070] | **+0.078 [0.041, 0.116]** |
+
+The gain in read recall holds in every row. The gain in read hit at 24,000 characters is not shown without the new labels. The last row is strict on the smaller cuts, because what only they found counts as nothing.
+
+- **1,800 and not 1,000.** At 24,000 characters, the recommended limit, 1,000 against 1,800 has +0.028 [-0.000, 0.056] in read recall and -0.017 [-0.062, 0.028] in read hit: no difference shown, so the cheaper cut wins by the rule. At 16,000 the 1,000 cut does read more (+0.041 [0.010, 0.073]). It needs almost twice the embeddings and vectors, and gives the coach 39 scraps to work with.
+- **It could also save text.** 1,800 at 16,000 characters reads about as much as today's cut at 24,000 (read recall 0.360 and 0.352, read hit 0.809 and 0.815).
+- **The gain seems to come from reading less around the evidence, not from finding better passages.** When today's passage around the best small pieces is handed over, no gain is shown, and the 1,000 cut then loses read hit at 12,000 and 16,000 characters.
+- **No growth in the number of answers is shown:** at 24,000 characters 1,800 gains 10 questions and loses 5, +0.026 [-0.010, 0.066]; 1,000 has +0.015 [-0.015, 0.051]. Most of the gain in read recall is more help and more works for the same question.
+- **Not in these numbers:** whether the coach writes better answers from 22 short pieces than from 9 long ones. A short piece can lose what its paragraph was about, for example which group was studied.
+
+**What holds only for the 0.6B.** Its vectors are weaker than Gemini's on our questions ([compared](#on-our-own-questions)), and a weaker model may gain more, or less, from short pieces. So neither the size of the gain nor the winner is proven for the app. What speaks for it: [BM25 alone](#a-preview-with-bm25-alone), which has no vectors, pointed the same way at 12,000 and 16,000 characters. **The check:** embed the 1,800 cut with Gemini (8,648 requests, 9 days of the free quota) and run `cuts.ts` on it. If step 3 (`gemini-embedding-2`) is still wanted, decide it first, so that the pieces are embedded only once.
+
+**What would have to change in the app for it:** the index is built anew, each search puts forward about 21 pieces instead of 10, and up to about 25 pieces are given instead of 12, still within 24,000 characters.
+
+#### A preview with BM25 alone
+
+Made before the card was there, with the labels of the fourth round. This is not the app's search. Difference in read recall from today's cut:
 
 | Cut | 12,000 characters | 16,000 | 24,000 | Not judged, of those read at 12,000 |
 |---|---|---|---|---:|
@@ -442,47 +500,37 @@ The text itself stays at about 3.5 MB. The vectors are held in memory too. Handi
 | 1,800 to search, today's passage to read | +0.003 [-0.025, 0.030] | -0.018 [-0.044, 0.007] | **-0.033 [-0.058, -0.010]** | 118 of 846 |
 | 1,000 to search, today's passage to read | **-0.043 [-0.079, -0.009]** | **-0.046 [-0.081, -0.011]** | **-0.071 [-0.105, -0.038]** | 202 of 867 |
 
-- **1,800 characters look promising where little text is given,** although a quarter of its pieces were never judged and count as nothing. At 24,000, the recommended limit, no gain is shown.
-- **The losses of the other rows are not settled.** Between a tenth and a half of what they read is unjudged. These passages were not judged now: a list from BM25 alone would have to be judged again once the vectors are there.
+- Between a tenth and a half of what the other rows read was unjudged then, so their losses were not settled. The table above settles it for vectors and BM25 together. This preview was not judged to the end.
 - Read hit changes in no row for 1,800 or 1,000 given as pieces. Handing over today's passage lowers it. For 1,800 the differences at the three limits are -0.035 [-0.087, 0.017], **-0.064 [-0.116, -0.012]** and -0.052 [-0.105, 0.000]; for 1,000 they are **-0.134 [-0.198, -0.076]**, **-0.093 [-0.157, -0.035]** and **-0.105 [-0.169, -0.041]**.
-- The number of pieces is not limited here, only the characters. At 24,000 characters the coach gets 18 pieces of 1,800, or 33 of 1,000, on average. The app's limit of passages would have to grow with a smaller cut.
 - 44 pieces of the 1,800 cut and 70 of the 1,000 cut first had a wrong place in their work, because their words stand there twice. Every piece has been checked since. The preview was made again and no number changed.
 
 ### What was not measured
 
 | Open | Waits for |
 |---|---|
-| All cuts under the 0.6B, with the vectors and BM25 together | A graphics card, then the judging of new pieces |
-| Qwen3-Reranker-0.6B, so what a small reranker loses | A graphics card |
-| gte with its original weights, with 25 + 25, and on the other 42 questions with evidence | A graphics card |
-| The last 4,415 passages of the 4B, and 44 query vectors of both models | A graphics card |
+| The 1,800 cut under Gemini's vectors | 8,648 embeddings, on the owner's word |
+| Today's size cut anew under the 0.6B, as a measure of noise | A card for about 5 minutes. With BM25 it changed read recall by at most 0.013 |
+| A reranker on the smaller pieces | A card, and judging again |
 | Gemini as the picker | 196 or 392 requests, on the owner's word |
 | Time and memory inside a real Vercel function | A deployment |
 | Whether answers get better | [Real answers](#goal-and-order-of-the-experiments), compared blind |
 
-**What a T4 has to do, in one go.** Nothing has to be decided in between. The times are estimates from the speeds measured on a T4 before (13 passages a second with the 0.6B, 3.1 with the 4B); those of the rerankers assume the speed of the 0.6B, because neither ran there yet. With the downloads it is about an hour and a quarter.
+**What the run took.** One free T4 at Kaggle, December 27, 2026: 0.70 hours of the weekly quota, with the check before it.
 
-| Step | Work | On a T4, about |
+| Step | Work | Time |
 |---|---|---:|
-| 1 | Both cuts with the 0.6B | 12 min |
-| 2 | Qwen3-Reranker-0.6B, 8,524 pairs (25 + 25) | 11 min |
-| 3 | gte, the same pairs | up to 11 min |
-| 4 | Missing query vectors of both models | 1 min |
-| 5 | Missing 18 parts of the 4B | 24 min |
+| 1 | The 1,800 cut / the 1,000 cut with the 0.6B | 8.0 / 7.2 min |
+| 2 | Qwen3-Reranker-0.6B, 8,524 pairs (25 + 25) | 17.5 min |
+| 3 | gte with its original weights, the same pairs | 3.6 min |
+| 4 | The last 4,415 passages of the 4B, and the missing query vectors of both models | 28.5 min |
+
+The kernel had two T4s, and steps ran side by side, so the times do not add up to the hours. Vectors made there and the ones stored before agree (cosine at least 0.99999).
 
 ```sh
-# 1. asked.json (from the collection's folder) has to be in both cuts
-python embed_experiment.py run --out c1000 c1800 --model Qwen3-Embedding-0.6B --dims 1024 --memory 0.9 --batch 32
-# 2 and 3
+python embed_experiment.py run --out c1000 c1800 --model Qwen3-Embedding-0.6B --dims 1024 --memory 0.9 --batch 32    # asked.json has to be in both
 python rerank_experiment.py score --pairs pairs-p25.json --passages passages.jsonl --model Qwen3-Reranker-0.6B --out scores --batch 16
 python rerank_experiment.py score --pairs pairs-p25.json --passages passages.jsonl --model gte-reranker-modernbert-base --out scores --batch 16
-# 4 and 5, in the folder of the whole collection
-python embed_experiment.py queries --out A --model Qwen3-Embedding-0.6B --memory 0.95
-python embed_experiment.py queries --out A --model Qwen3-Embedding-4B --memory 0.95
-python embed_experiment.py embed --out A --model Qwen3-Embedding-4B --memory 0.95 --batch 8
 ```
-
-Afterwards here, without a card, seconds each: `rerank.ts --scores scores/Qwen3-Reranker-0.6B.jsonl,scores/gte-reranker-modernbert-base.jsonl` and `cuts.ts --today <c0> --cuts <c1800>/Qwen3-Embedding-0.6B/dim-1024,<c1000>/Qwen3-Embedding-0.6B/dim-1024 --embed <c0>/query-vectors.json`, both with `--todo`. Then what nobody read is judged, and both run again. `cuts.ts` was tried with made-up vectors, so that this path works.
 
 ### Running it
 
@@ -496,7 +544,7 @@ npx tsx lib/ai/eval/retrieval/rerank.ts --scores <scores>/<model>.jsonl
 npx tsx lib/ai/eval/retrieval/cuts.ts --today <c0> --cuts <c1800>,<c1000> --words-only    # or --embed <query vectors>
 ```
 
-Models as used: MiniLM `233902d`, gte `f7481e6`, both with the 8-bit file of their own page. Planned: Qwen3-Reranker-0.6B `e61197e`.
+Models as used: MiniLM `233902d`, gte `f7481e6`, both with the 8-bit file of their own page, gte also with its original weights; Qwen3-Reranker-0.6B `e61197e`.
 
 ## A second test: NFCorpus
 
@@ -729,7 +777,7 @@ The last column is an estimate: Gemini has no vectors for the new works, so it t
 
 ### Where it runs
 
-All runs are made in Google Colab on the free T4, started from the command line with [Google's Colab CLI](https://github.com/googlecolab/google-colab-cli), because the graphics card of the owner's computer is in use. The script is the same. The collection is final (`2652e1a`). With the 0.6B all 35,135 passages took 44 minutes. The 4B needs about 3.2 hours; 30,720 passages are done, among them all of the 1,000-work size. The last 4,415 are missing: the Colab session was lost twice, and on December 27 no free T4 was to be had. The 44 newest searches, all of the test part, have no vectors of either open model yet. The same `run` makes only what is missing. For round 2 a T4 was asked for twice more on December 27 (03:39 and 04:07) and refused both times.
+On a free T4, because the graphics card of the owner's computer is in use: first in Google Colab, started with [Google's Colab CLI](https://github.com/googlecolab/google-colab-cli), and since December 27 at [Kaggle](https://www.kaggle.com/docs/notebooks), started with [its command line tool](https://github.com/Kaggle/kaggle-cli), when Colab had no free T4 to give. The data goes there as a private dataset, and the scripts are the same. The collection is final (`2652e1a`). With the 0.6B all 35,135 passages took 44 minutes, and the 4B needs about 3.2 hours. **Both models have now all passages and all 686 searches.** The parts of the 4B are not joined to an index yet (`join`, no card needed).
 
 ## What the test can tell apart
 
