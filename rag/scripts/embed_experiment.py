@@ -305,7 +305,10 @@ def queries(args: argparse.Namespace) -> None:
     keys = [_key(t) for t in texts]
     # Those of another wording are made again.
     stored: dict[str, np.ndarray] = {}
-    if file.exists() and json.loads(file.read_text(encoding="utf-8")).get("wording") == wording:
+    if (
+        file.exists()
+        and json.loads(file.read_text(encoding="utf-8")).get("wording") == wording
+    ):
         stored = dict(zip(*_read_queries(file), strict=True))
     left = [i for i, k in enumerate(keys) if k not in stored]
     print(f"{len(keys) - len(left)} of {len(keys)} queries are there")
