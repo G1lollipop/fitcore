@@ -2,7 +2,7 @@
 
 Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Nothing here changed how the app searches. How the search works is in [research-index.md](./research-index.md).
 
-**State:** the questions, the split and the runner are finished; 45 test questions still wait for the planner's search. The labels are not final: 45 of the 196 development questions in scope are labelled, and no test question is. The rest is labelled with the passages of the larger collection, once it is embedded. Treat the numbers below as a first look, not as the baseline to beat.
+**State:** the questions, the split and the runner are finished, and every question has its searches and their vectors. The labels are not final: 45 of the 196 development questions in scope are labelled, and no test question is. The rest is labelled with the passages of the larger collection, once it is embedded. Treat the numbers below as a first look, not as the baseline to beat.
 
 ## The test
 
@@ -46,12 +46,12 @@ The format of the answers is at the top of [`pool.ts`](../web/lib/ai/eval/retrie
 
 | File | SHA-256 |
 |---|---|
-| `questions.test.json` | `a26f41fefe852bee2825edbc83af14a5075e8f1cdbbd4995096d3f61a96a9041` |
+| `questions.test.json` | `8c0fa8f6fc64108f72ab24f4333f6354a15c6ad4d3026aa63459abf9258ab1b4` |
 | `judgements.test.json` | not made yet |
 
 Opened so far: never. There are no test labels, so there is no test baseline yet.
 
-**The question file was changed once after it was frozen**, on December 26 and 27, 2026: 71 questions were added to its 60 in scope. That was fair only because no test question had a label and no search result of the test part had been looked at. All 177 new questions were written and split before any of them was searched, by the same draw ([`add.ts`](../web/lib/ai/eval/retrieval/add.ts)), and no older question moved. The hash changes once more when the last searches are stored. `add.ts` refuses to run once there are test labels.
+**The question file was changed once after it was frozen**, on December 26 and 27, 2026: 71 questions were added to its 60 in scope. That was fair only because no test question had a label and no search result of the test part had been looked at. All 177 new questions were written and split before any of them was searched, by the same draw ([`add.ts`](../web/lib/ai/eval/retrieval/add.ts)), and no older question moved. The hash changed a last time when the planner's searches for the last 45 were stored; no question changed. `add.ts` refuses to run once there are test labels.
 
 ## Running it
 
@@ -265,7 +265,7 @@ python scripts/embed_experiment.py cut     --out <folder> --texts <texts> --mani
 python scripts/embed_experiment.py run     --out <nfcorpus folder> <folder> --model <path>/Qwen3-Embedding-0.6B --dims 1024 512 256
 ```
 
-The first folder is what `nfcorpus.ts prepare` wrote. Each vector is made once, at full size, then cut and scaled again for the smaller sizes. When searches are added later, `cut` and the same `run` embed only those. `run.ts --index <folder>/<model>/dim-512 --embed <folder>/<model>/dim-512/query-vectors.json` scores one.
+The first folder is what `nfcorpus.ts prepare` wrote. Each vector is made once, at full size, then cut and scaled again for the smaller sizes. The files hold 16-bit integers scaled to their largest value, as in the shipped index, not vectors of length 1: the runner divides by the length, and anything else that reads them has to do so too. When searches are added later, `cut` and the same `run` embed only those. `run.ts --index <folder>/<model>/dim-512 --embed <folder>/<model>/dim-512/query-vectors.json` scores one.
 
 **The collection:** the 2,730 works of [`manifest.csv`](../rag/data/experiment/manifest.csv) give 35,135 passages: 4,064 for the 233 works of today, 7,458 for 500, 13,608 for 1,000. Today's passages stay word for word what they are, so that their judgements hold. Cut anew with the same splitter (`--fresh`) it would be 35,204.
 
@@ -356,7 +356,7 @@ Differences that would be found 4 times in 5, from the spread in the runs above.
 
 ### Where it runs
 
-All runs are made in Google Colab on the free T4, started from the command line with [Google's Colab CLI](https://github.com/googlecolab/google-colab-cli), because the graphics card of the owner's computer is in use. The script is the same. The collection is final (`2652e1a`). With the 0.6B all 35,135 passages took 44 minutes. The 4B needs about 3.2 hours; 30,720 passages are done, among them all of the 1,000-work size. The last 4,415 are missing, because the Colab session was lost twice.
+All runs are made in Google Colab on the free T4, started from the command line with [Google's Colab CLI](https://github.com/googlecolab/google-colab-cli), because the graphics card of the owner's computer is in use. The script is the same. The collection is final (`2652e1a`). With the 0.6B all 35,135 passages took 44 minutes. The 4B needs about 3.2 hours; 30,720 passages are done, among them all of the 1,000-work size. The last 4,415 are missing: the Colab session was lost twice, and on December 27 no free T4 was to be had. The 44 newest searches, all of the test part, have no vectors of either open model yet. Nothing that is measured next needs these; the same `run` makes only what is missing.
 
 ## What the test can tell apart
 
@@ -385,7 +385,7 @@ Use read recall and nDCG@10 to choose, and read hit as the check that nothing br
 
 ## Requests used
 
-314 requests to the planner's model and 639 embeddings until now, all in the free tier. The planner's daily quota ran out on December 26 with 45 test questions open; they and the vectors of the last 47 searches follow after its reset. The queries' vectors are stored; the runner uses none. After a change of questions, [`ask.ts`](../web/lib/ai/eval/retrieval/ask.ts) asks only for what is missing and can be stopped and started again.
+359 requests to the planner's model and 686 embeddings, all in the free tier, on December 26 and 27. The queries' vectors are stored; the runner uses none. After a change of questions, [`ask.ts`](../web/lib/ai/eval/retrieval/ask.ts) asks only for what is missing and can be stopped and started again.
 
 ## Practice this follows
 
