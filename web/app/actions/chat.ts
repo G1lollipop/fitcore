@@ -247,18 +247,19 @@ export async function submitMessageFeedback(
   }
 }
 
+/** Deletes one conversation. */
 export async function clearChatHistory(
-  conversationId?: string | null
+  conversationId: string
 ): Promise<{ success: boolean; error?: string }> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
   const userId = a.userId;
   try {
-    let q = supabase.from('chat_messages').delete().eq('user_id', userId);
-    if (conversationId?.trim()) {
-      q = q.eq('conversation_id', conversationId.trim());
-    }
-    const { error } = await q;
+    const { error } = await supabase
+      .from('chat_messages')
+      .delete()
+      .eq('user_id', userId)
+      .eq('conversation_id', conversationId);
 
     if (error) {
       console.error('[clearChatHistory] Clear error:', error);

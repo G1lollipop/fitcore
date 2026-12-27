@@ -59,7 +59,6 @@ vi.mock('@/lib/auth/require-user', () => ({ getUserIdOrNull: async () => 'user-1
 vi.mock('@/app/actions/quickLog', () => ({ quickLog }))
 vi.mock('@/app/actions/generatePlan', () => ({
   previewWorkoutPlan: vi.fn(),
-  confirmWorkoutPlan: vi.fn(),
   generateWorkoutPlan: vi.fn(),
 }))
 vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), updatePlanStructure: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))

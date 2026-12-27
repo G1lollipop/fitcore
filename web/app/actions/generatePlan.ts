@@ -248,13 +248,11 @@ function toPreview(
             : null,
       };
   return {
-    id: randomUUID(),
     name,
     ...about,
     frequency_per_week: frequency,
     days,
     aiPrompt,
-    isAiGenerated: true,
   };
 }
 
@@ -334,8 +332,8 @@ export async function generateWorkoutPlan(
   ) {
     return failure(ActionError.PLAN_SUPERSEDED);
   }
-  const confirmed = await confirmWorkoutPlan({ ...preview.data, id });
-  return confirmed.success ? { ...confirmed, notes: preview.notes } : confirmed;
+  const stored = await storeNewPlan(preview.data, id);
+  return stored.success ? { ...stored, notes: preview.notes } : stored;
 }
 
 export interface PreviewPlanInput {
@@ -424,8 +422,7 @@ async function previewAdjustment(
 
 /**
  * Build a plan preview from a free-text goal, or from the current plan and what
- * to change in it. Does not persist anything — the caller must confirm via
- * `confirmWorkoutPlan`.
+ * to change in it. Stores nothing: the caller does that.
  */
 export async function previewWorkoutPlan(input: PreviewPlanInput): Promise<PreviewResult> {
   const a = await authedUserId();
@@ -500,19 +497,8 @@ async function activate(plan: {
   return { success: true, data: { id, name, frequency_per_week } };
 }
 
-/**
- * Persist a previously generated plan preview and make it current. Confirming
- * the same preview again, after a lost answer or a failed activation, stores no
- * second plan.
- */
-export async function confirmWorkoutPlan(preview: PlanPreviewPayload): Promise<ConfirmResult> {
-  const a = await authedUserId();
-  if (!a.ok) return a.result;
-
-  if (!preview?.name?.trim() || !Array.isArray(preview.days) || preview.days.length === 0) {
-    return failure(ActionError.MISSING_PARAMS);
-  }
-
+/** Store a new plan and make it the current one. */
+async function storeNewPlan(preview: PlanPreviewPayload, id: string): Promise<ConfirmResult> {
   const created = await createCustomPlan(
     {
       name: preview.name,
@@ -524,11 +510,11 @@ export async function confirmWorkoutPlan(preview: PlanPreviewPayload): Promise<C
       days: preview.days,
     },
     {
-      isAiGenerated: preview.isAiGenerated ?? true,
+      isAiGenerated: true,
       aiPrompt: preview.aiPrompt ?? undefined,
       aiModelVersion: AI_CHAT_MODEL,
     },
-    preview.id
+    id
   );
   return created.success ? activate(created.data) : created;
 }

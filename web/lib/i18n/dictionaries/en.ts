@@ -349,7 +349,6 @@ export const en = {
   },
 
   history: {
-    title: 'Record',
     last7Days: 'Last 7 days',
     pickDay: 'Pick a day',
     eatenOf: (eaten: string, goal: string | null) =>
@@ -732,7 +731,6 @@ export const en = {
       generatedDesc: (name: string, days: number) =>
         `${name} · ${days} ${days === 1 ? 'day' : 'days'} a week, set as current plan`,
       failed: 'Generation failed',
-      tryLater: 'Please try again or rephrase',
       orManual: 'or create manually',
       starts: 'Start from a goal',
       /** Shown as they are, and written into the request as they are. */
@@ -821,7 +819,6 @@ export const en = {
       logged: 'Logged',
       nothingToLog: 'Nothing to log',
       logFailed: 'Log failed',
-      tryLater: 'Please try again later',
       srTitle: 'Quick Log',
       close: 'Close',
       submit: 'Log',

@@ -55,31 +55,7 @@ function parsePlanChoice(planChoice: {
   return { tools, finishReason, toolCalls }
 }
 
-export async function planAgentStep(params: {
-  message: string
-  conversationHistory?: CoachChatMessage[] | null
-  userBrief?: string
-  model?: string
-  signal?: AbortSignal
-}): Promise<AgentPlanResult> {
-  const messages = buildAgentPlanMessages({
-    message: params.message,
-    conversationHistory: params.conversationHistory,
-    userBrief: params.userBrief,
-  })
-
-  const planResponse = await createChatCompletion(modelsFor(params.model), {
-    messages,
-    tools: AGENT_TOOLS,
-    tool_choice: "auto",
-    temperature: 0.2,
-    max_tokens: 300,
-  }, { signal: params.signal })
-
-  return parsePlanChoice(planResponse.choices[0])
-}
-
-/** Full planner response — used by runAgent to avoid a second LLM call. */
+/** The planner's answer, and the messages it was asked with. */
 export async function createAgentPlan(params: {
   message: string
   conversationHistory?: CoachChatMessage[] | null

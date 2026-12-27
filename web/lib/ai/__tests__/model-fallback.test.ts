@@ -12,7 +12,6 @@ import {
   GEMINI_GENERATION_MODELS,
   GOOGLE_OPENAI_BASE_URL,
   failoverReason,
-  isQuotaError,
   resolveModelChain,
   withModelFallback,
   withoutUnsupportedSampling,
@@ -147,8 +146,6 @@ describe('failoverReason', () => {
     expect(failoverReason({ response: { status: 429 } })).toBe('quota')
     // A stream that fails part-way reports only the body.
     expect(failoverReason(new Error('{"error":{"status":"RESOURCE_EXHAUSTED"}}'))).toBe('quota')
-    expect(isQuotaError(rateLimited())).toBe(true)
-    expect(isQuotaError(overloaded())).toBe(false)
   })
 
   it('moves on for an unavailable model: HTTP 503 or UNAVAILABLE', () => {

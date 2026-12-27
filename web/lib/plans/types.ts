@@ -32,8 +32,6 @@ export interface PlanStructure {
 
 /** Plan preview payload carried from the AI coach to the plan detail sheet. */
 export interface PlanPreviewPayload {
-  /** What the plan is stored under, so that applying it again cannot store it twice. */
-  id?: string
   name: string
   description?: string | null
   goal?: string | null
@@ -43,7 +41,6 @@ export interface PlanPreviewPayload {
   days: PlanDay[]
   /** The goal the user first typed. An adjustment does not replace it. */
   aiPrompt?: string | null
-  isAiGenerated?: boolean
 }
 
 /** What an adjustment changes of a stored plan; the rest of the row stays as it is. */
@@ -170,16 +167,4 @@ export function repsLabel(min?: number | null, max?: number | null): string | nu
   if (min == null && max == null) return null
   if (min == null || max == null || min === max) return String(min ?? max)
   return `${min}–${max}`
-}
-
-/** Human-readable one-line summary of an exercise (name + sets×reps + weight). */
-export function formatPlanExercise(ex: PlanExercise): string {
-  let text = ex.name
-  if (ex.sets && ex.sets > 0) {
-    text += ` ${ex.sets} sets`
-    if (ex.reps_min && ex.reps_max) text += ` ${ex.reps_min}-${ex.reps_max} reps`
-    else if (ex.reps_min) text += ` ${ex.reps_min} reps`
-  }
-  if (ex.weight) text += ` ${ex.weight}kg`
-  return text
 }

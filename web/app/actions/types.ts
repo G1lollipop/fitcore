@@ -52,7 +52,6 @@ export type TodayStats = {
 
 export type WeeklyTrendDay = {
   dateIso: string;          // 'YYYY-MM-DD'
-  dayLabel: string;         // 'Mon'..'Sun'
   kcalIntake: number;
   kcalBurn: number;
   workoutMinutes: number;
@@ -67,7 +66,7 @@ export type WeeklyTrendData = {
 export type TodayWorkoutInfo = {
   plan: { id: string; name: string } | null;
   todayDay: { id: string; name: string; isRestDay: boolean } | null;
-  exercises: { id: string; text: string; exerciseName: string; sets?: number; repsMin?: number; repsMax?: number; weight?: number }[];
+  exercises: { id: string; exerciseName: string; sets?: number; repsMin?: number; repsMax?: number; weight?: number }[];
 } | null;
 
 /** The active plan with its whole week, as the plan sheet shows and edits it. */

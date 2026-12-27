@@ -8,7 +8,6 @@
 
 import { exerciseKey } from './adjust-plan'
 import {
-  formatPlanExercise,
   normalizePlanStructure,
   type PlanDay,
   type PlanStructure,
@@ -17,8 +16,6 @@ import {
 export interface TodayWorkoutExercise {
   /** Synthetic, stable-per-render id (no DB rows anymore). */
   id: string
-  /** Pre-formatted "name N sets A-B reps" line. */
-  text: string
   exerciseName: string
   sets?: number | null
   repsMin?: number | null
@@ -60,7 +57,6 @@ export function calculateTodayWorkout(
     ? []
     : day.exercises.map((ex, i) => ({
         id: `${idx}-${i}`,
-        text: formatPlanExercise(ex),
         exerciseName: ex.name,
         sets: ex.sets ?? undefined,
         repsMin: ex.reps_min ?? undefined,

@@ -232,7 +232,7 @@ async function runParse(
 // ── Live: record every attempt ───────────────────────────────────────────────
 
 async function liveClients(budget: { left: number }, onlyModel?: string) {
-  const { openai } = await import('../../openaiClient')
+  const { openai } = await import('../openai-compatible-client')
   const { AttemptTimeoutError, QUICK_LOG_MODELS } = await import('../model')
   const chat: ChatAttempt[] = []
   // An attempt abandoned on timeout settles after the next model has started

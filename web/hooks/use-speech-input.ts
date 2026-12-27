@@ -81,7 +81,6 @@ export interface UseSpeechInputResult {
   stop: () => void
   /** Stops, and drops what was heard but not delivered yet. */
   cancel: () => void
-  toggle: () => void
 }
 
 /**
@@ -179,11 +178,6 @@ export function useSpeechInput({
     }
   }, [])
 
-  const toggle = useCallback(() => {
-    if (recognitionRef.current) stop()
-    else start()
-  }, [start, stop])
-
   // Tear down any active session on unmount.
   useEffect(() => {
     return () => {
@@ -192,5 +186,5 @@ export function useSpeechInput({
     }
   }, [])
 
-  return { supported, listening, start, stop, cancel, toggle }
+  return { supported, listening, start, stop, cancel }
 }

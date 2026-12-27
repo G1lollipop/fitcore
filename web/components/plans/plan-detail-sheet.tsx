@@ -75,8 +75,6 @@ interface PlanDetailSheetProps {
   onDelete?: () => void
   /** Whether a delete is in flight (disables the sheet + shows a spinner). */
   deleting?: boolean
-  /** Optional AI-generated plan preview for the review-and-confirm flow. */
-  preview?: PlanPreviewPayload | null
   /** Fired when the user applies a preview, with the version of the plan it was made from. */
   onConfirm?: (preview: PlanPreviewPayload, before: PlanVersion | null) => void
   /** The plan before the last applied change, while it can still be brought back. */
@@ -119,7 +117,6 @@ export function PlanDetailSheet({
   onSaved,
   onDelete,
   deleting = false,
-  preview,
   onConfirm,
   confirming = false,
   previousVersion,
@@ -151,8 +148,7 @@ export function PlanDetailSheet({
   const [openDay, setOpenDay] = useState<number | null>(null)
   const drag = useDragReorder<string>()
 
-  // Local preview state lets the user iterate with several requests without
-  // forcing the parent to re-render for every regeneration.
+  // The adjusted plan under review, until it is applied or discarded.
   const [localPreview, setLocalPreview] = useState<PlanPreviewPayload | null>(null)
   const isPreview = localPreview !== null
   // The plan an adjustment started from. Not read from `plan`: that becomes the
@@ -180,17 +176,9 @@ export function PlanDetailSheet({
   const changedDays = changes?.filter(Boolean).length ?? 0
   const newName = localPreview && before && localPreview.name !== before.name ? localPreview.name : null
 
-  // Sync local preview with the external preview prop at render time.
-  const previewKey = preview ? `preview:${preview.name}` : null
-  const [syncedPreviewKey, setSyncedPreviewKey] = useState<string | null>(null)
-  if (previewKey !== syncedPreviewKey) {
-    setSyncedPreviewKey(previewKey)
-    setLocalPreview(preview ?? null)
-  }
-
   // A preview lasts for one opening: once the parent closes the sheet (plan
-  // applied, Escape, X), drop it, or it would hold the sheet open.
-  if (!plan && !preview && localPreview) setLocalPreview(null)
+  // applied, Escape, X), drop it, or the next opening would show it.
+  if (!plan && localPreview) setLocalPreview(null)
 
   // Seed editable state whenever the source plan or preview changes.
   // When a preview is active it takes precedence, so the sheet shows the
@@ -354,15 +342,11 @@ export function PlanDetailSheet({
   }
 
   const handleDiscard = () => {
-    if (plan) {
-      setLocalPreview(null)
-      setOutcome(null)
-    } else {
-      onOpenChange(false)
-    }
+    setLocalPreview(null)
+    setOutcome(null)
   }
 
-  const open = plan != null || localPreview != null
+  const open = plan != null
   const todayIdx = todayWeekdayIndex()
   const trainingDays = days.filter((d) => !d.rest).length
 
