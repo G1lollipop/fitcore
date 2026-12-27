@@ -57,7 +57,8 @@ export function readBeir(folder: string) {
 }
 
 /** As trec_eval counts, which BEIR reports: the grade itself is the gain. Not the nDCG of score.ts. */
-export function scoreList(ranking: string[], labels: ReadonlyMap<string, number>) {
+export function scoreList(list: string[], labels: ReadonlyMap<string, number>) {
+  const ranking = [...new Set(list)]
   const dcg = (grades: number[]) =>
     grades.slice(0, 10).reduce((sum, grade, i) => sum + grade / Math.log2(i + 2), 0)
   const found = (k: number) => ranking.slice(0, k).filter((id) => labels.has(id)).length

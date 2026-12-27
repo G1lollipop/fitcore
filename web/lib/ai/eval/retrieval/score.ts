@@ -75,16 +75,18 @@ const discount = (place: number) => 1 / Math.log2(place + 2)
 const gain = (grade: number) => 2 ** grade - 1
 
 export const DEPTHS = [1, 3, 5, 8, 10] as const
-const TOP = 10
+/** nDCG at these depths. */
+const TOPS = [5, 10] as const
 
 /**
  * nDCG by pieces of evidence, not by passages. Each piece is discounted by the passages above its own
  * that hold nothing new of its grade or better: by what had to be read in vain. So a perfect order
- * scores 1, and the best possible is the same number however the text is cut: the ten best pieces with
- * nothing in vain. Ten passages can hold more pieces than that, so of what was found the ten that count
- * most are taken too.
+ * scores 1, and the best possible is the same number however the text is cut: the `top` best pieces
+ * with nothing in vain. That many passages can hold more pieces, so of what was found the `top` that
+ * count most are taken too.
  */
-function ndcg(added: number[][], evidence: Evidence[]): number {
+function ndcg(all: number[][], evidence: Evidence[], top: number): number {
+  const added = all.slice(0, top)
   const best = added.map((here) => Math.max(0, ...here.map((i) => evidence[i]!.grade)))
   const dcg = added.flatMap((here, rank) =>
     here.map((i) => {
@@ -92,12 +94,12 @@ function ndcg(added: number[][], evidence: Evidence[]): number {
       return gain(grade) * discount(best.slice(0, rank).filter((other) => other < grade).length)
     })
   )
-  const tenBest = (values: number[]) =>
+  const topBest = (values: number[]) =>
     values
       .sort((a, b) => b - a)
-      .slice(0, TOP)
+      .slice(0, top)
       .reduce((a, b) => a + b, 0)
-  return tenBest(dcg) / tenBest(evidence.map((e) => gain(e.grade)))
+  return topBest(dcg) / topBest(evidence.map((e) => gain(e.grade)))
 }
 
 /** All between 0 and 1. `hit` asks for an answer (grade 2) when the question has one, else for any evidence. */
@@ -113,7 +115,7 @@ export function scoreRanking(ranking: Passage[], evidence: Evidence[]): Record<s
   }
   const first = added.findIndex((here) => here.some(wanted))
   out.mrr = first < 0 ? 0 : 1 / (first + 1)
-  out[`ndcg@${TOP}`] = ndcg(added.slice(0, TOP), evidence)
+  for (const top of TOPS) out[`ndcg@${top}`] = ndcg(added, evidence, top)
   return out
 }
 

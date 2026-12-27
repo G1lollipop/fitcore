@@ -14,7 +14,8 @@
  *   by a reranker: {"r001": ["passage id", ...]}; it replaces the search)
  * Compared with: --against shipped (the shipped index and settings), or a file written with --save
  * --judged <folder,...>: other indexes whose passages were judged, so that they are known under a new cut
- * Others: --split dev|test, --causes (each miss and why), --save <file>
+ * Others: --split dev|test, --causes (each miss and why), --groups (scores by kind of question),
+ *   --save <file>
  * sizes.json: {"233": ["a.txt", ...], "1000": [...]}, smallest first; each holds the ones before it.
  *   Or a manifest.csv that starts with the columns place,size,id: a work belongs to its size and all larger ones.
  */
@@ -38,8 +39,17 @@ import {
   type Question,
   type Split,
 } from './data'
-import { createSearcher, howMany, readUnder, SHIPPED, type Settings } from './rank'
-import { column, difference, fixed, table, type Scores } from './report'
+import {
+  createSearcher,
+  howMany,
+  readUnder,
+  searchedAs,
+  SHIPPED,
+  takeTurns,
+  type Settings,
+} from './rank'
+import { AREAS } from './areas'
+import { column, difference, fixed, table, withInterval, type Scores } from './report'
 import { holds, mean, scoreRanking, scoreRead, wasJudged } from './score'
 
 const { values: args } = parseArgs({
@@ -58,6 +68,7 @@ const { values: args } = parseArgs({
     sizes: { type: 'string' },
     judged: { type: 'string' },
     causes: { type: 'boolean', default: false },
+    groups: { type: 'boolean', default: false },
   },
 })
 
@@ -93,17 +104,8 @@ interface Run {
   top: number
 }
 
-/** The searches of one answer. A question the coach answers without a search is searched as it is typed. */
 const queriesOf = (q: Question, how: string | undefined) =>
-  how === 'coach' && q.queries?.length ? q.queries : [q.question]
-
-/** One after the other in each place, each passage once. */
-function takeTurns(lists: Passage[][]): Passage[] {
-  const all = Array.from({ length: Math.max(...lists.map((l) => l.length)) }, (_, i) =>
-    lists.flatMap((l) => l[i] ?? [])
-  ).flat()
-  return [...new Map(all.map((p) => [p.text, p])).values()]
-}
+  how === 'coach' ? searchedAs(q) : [q.question]
 
 function search(
   corpus: Corpus,
@@ -192,18 +194,21 @@ function falseRetrieval(runs: Map<string, Run>) {
   }
 }
 
-function causeOf(q: Question, run: Run, corpus: Corpus): string {
+/** `asTyped` is the same search with the user's words: when that reads an answer, the planner's query was the loss. */
+function causeOf(q: Question, run: Run, asTyped: Run, corpus: Corpus): string {
   const { evidence } = judgementOf(q)
   const answers = evidence.filter((e) => e.grade === 2)
   if (!evidence.length)
-    return judgements[q.id] ? '6 no evidence in the collection' : '7 not judged yet'
-  if (!answers.length) return '5 the collection only helps, no answer'
+    return judgements[q.id] ? '7 no evidence in the collection' : '8 not judged yet'
+  if (!answers.length) return '6 the collection only helps, no answer'
   const isHeld = (list: Passage[]) => list.some((p) => answers.some((e) => holds(p, e)))
   if (isHeld(run.read)) return q.queries?.length ? '0 read' : '0 read, if the coach had searched'
-  if (isHeld(run.given)) return '1 found, cut by the limit'
-  if (isHeld(run.ranking)) return '2 found, ranked too low'
-  if (!isHeld(corpus.passages)) return '4 split between passages, or not in this index'
-  return '3 not found by either search'
+  if (isHeld(asTyped.read))
+    return '1 the words of the user find it, the query of the planner does not'
+  if (isHeld(run.given)) return '2 found, cut by the limit'
+  if (isHeld(run.ranking)) return '3 found, ranked too low'
+  if (!isHeld(corpus.passages)) return '5 split between passages, or not in this index'
+  return '4 not found by either search'
 }
 
 /** Two effects of a larger collection: questions that get evidence, and evidence that is pushed down. */
@@ -231,6 +236,7 @@ function bySize(corpus: Corpus, sizes: Record<string, string[]>) {
     'recall@5',
     'recall@10',
     'mrr',
+    'ndcg@5',
     'ndcg@10',
     'read hit',
     'read recall',
@@ -286,6 +292,32 @@ function bySize(corpus: Corpus, sizes: Record<string, string[]>) {
   })
 }
 
+function byGroup(scores: Scores) {
+  const kinds: [string, (q: Question) => string][] = [
+    ['By area', (q) => AREAS[q.topic] ?? 'no area'],
+    ['By wording', (q) => q.style],
+  ]
+  for (const [title, kindOf] of kinds) {
+    const groups = new Map<string, Question[]>()
+    for (const q of inScope) groups.set(kindOf(q), [...(groups.get(kindOf(q)) ?? []), q])
+    for (const [group, list] of [...groups].sort()) {
+      const own = Object.fromEntries(
+        list.flatMap((q) => (scores[q.id] ? [[q.id, scores[q.id]!]] : []))
+      )
+      const answered = list.filter((q) => judgementOf(q).evidence.some((e) => e.grade === 2))
+      table(
+        `${title}: ${group}, ${list.length} questions, ${answered.length} with an answer, ${Object.keys(own).length} with evidence`,
+        Object.fromEntries(
+          ['hit@5', 'recall@10', 'ndcg@10', 'read hit', 'read recall'].map((n) => [
+            n,
+            withInterval(column(own, n)),
+          ])
+        )
+      )
+    }
+  }
+}
+
 function main() {
   const started = performance.now()
   const corpus = readCorpus(args.index)
@@ -319,8 +351,9 @@ function main() {
   const reads = inScope.map((q) => runs.get(q.id)!.read)
   table(
     `Scores of the ${Object.keys(scores).length} questions with evidence`,
-    Object.fromEntries(names.map((n) => [n, fixed(mean(column(scores, n)))]))
+    Object.fromEntries(names.map((n) => [n, withInterval(column(scores, n))]))
   )
+  if (args.groups) byGroup(scores)
   table('What the model reads', {
     'passages (mean, fewest, most)': `${fixed(mean(reads.map((r) => r.length)), 1)}, ${Math.min(...reads.map((r) => r.length))}, ${Math.max(...reads.map((r) => r.length))}`,
     'characters (mean)': Math.round(
@@ -330,9 +363,10 @@ function main() {
   table('Not judged, counted as wrong', unjudged(runs))
   table('Out of scope', falseRetrieval(runs))
 
+  const typed = args.rankings ? runs : search(corpus, settings, { ...args, query: 'user' })
   const causes = new Map<string, Question[]>()
   for (const q of inScope) {
-    const cause = causeOf(q, runs.get(q.id)!, corpus)
+    const cause = causeOf(q, runs.get(q.id)!, typed.get(q.id)!, corpus)
     causes.set(cause, [...(causes.get(cause) ?? []), q])
   }
   table(

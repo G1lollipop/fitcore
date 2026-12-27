@@ -20,8 +20,13 @@
  * --max 40 (passages in a sheet; the rest is left for the next), --repeat 40 (passages judged before,
  * drawn at random, to be judged again), --embed <query vectors of another model>, --judged
  * <folder,...> (other indexes that passages were judged in; the shipped one and --index always count).
+ *
+ * For a baseline, `show --first 10 --models <folder,...>` takes the first 10 of each search instead, by
+ * the planner's queries as `run.ts` does: the app's own, its vectors alone, BM25 as the app does it and
+ * without case and punctuation, and the vectors of each model (indexes of the same passages).
  */
 import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
   fromBase64,
@@ -32,13 +37,14 @@ import {
   textKey,
   textsByKey,
   writeJudgements,
+  type Corpus,
   type Evidence,
   type Grade,
   type Passage,
   type Question,
   type Split,
 } from './data'
-import { createSearcher, SHIPPED } from './rank'
+import { createSearcher, searchedAs, SHIPPED, takeTurns, type Hit } from './rank'
 import { holds, randomNumbers, wasJudged } from './score'
 
 const { positionals, values: args } = parseArgs({
@@ -55,6 +61,8 @@ const { positionals, values: args } = parseArgs({
     repeat: { type: 'string' },
     embed: { type: 'string' },
     judged: { type: 'string' },
+    first: { type: 'string' },
+    models: { type: 'string' },
     out: { type: 'string' },
     sheet: { type: 'string' },
     answers: { type: 'string' },
@@ -96,6 +104,43 @@ const shuffled = <T>(items: T[], seed: number): T[] => {
     .map(([, item]) => item)
 }
 
+// The app's word search takes "Creatine" and "creatine," for other words than "creatine".
+const simple = (text: string) => (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ')
+const withSimpleWords = (corpus: Corpus) =>
+  createSearcher({
+    ...corpus,
+    passages: corpus.passages.map((p) => ({ ...p, search: simple(p.search ?? p.text) })),
+  })
+
+/** The first `count` of each search on its own, for every question. */
+function firstOfEach(corpus: Corpus, questions: Question[], count: number, models: string[]) {
+  const app = createSearcher(corpus)
+  const words = withSimpleWords(corpus)
+  const own = readVectors().vectors
+  const searches: ((text: string) => Hit[])[] = [
+    (text) => app.search(text, fromBase64(own[textKey(text)]!), SHIPPED),
+    (text) => app.byVector(fromBase64(own[textKey(text)]!), count),
+    (text) => app.byWords(text, count),
+    (text) => words.byWords(simple(text), count),
+    ...models.map((folder) => {
+      const searcher = createSearcher(readCorpus(folder))
+      const { vectors } = readVectors(join(folder, 'query-vectors.json'))
+      return (text: string) => searcher.byVector(fromBase64(vectors[textKey(text)]!), count)
+    }),
+  ]
+  const byId = new Map(corpus.passages.map((p) => [p.id, p]))
+  return new Map(
+    questions.map((q) => [
+      q.id,
+      searches.flatMap((search) =>
+        takeTurns(
+          searchedAs(q).map((text) => search(text).map((h) => byId.get(h.passage.id)!))
+        ).slice(0, count)
+      ),
+    ])
+  )
+}
+
 function show() {
   const corpus = readCorpus(args.index)
   const byKey = new Map(corpus.passages.map((p) => [textKey(p.text), p]))
@@ -121,12 +166,7 @@ function show() {
     for (const [key, id] of shuffled(pairs, 7).slice(0, Number(args.repeat))) ask(key, id)
   } else {
     const searcher = createSearcher(corpus)
-    // The app's word search takes "Creatine" and "creatine," for other words than "creatine".
-    const simple = (text: string) => (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ')
-    const simpleWords = createSearcher({
-      ...corpus,
-      passages: corpus.passages.map((p) => ({ ...p, search: simple(p.search ?? p.text) })),
-    })
+    const simpleWords = withSimpleWords(corpus)
     const { vectors } = readVectors(args.embed)
     const others = (args.rankings?.split(',') ?? []).map(
       (file) => JSON.parse(readFileSync(file, 'utf8')) as Record<string, string[]>
@@ -137,9 +177,12 @@ function show() {
       corpus,
       ...(args.judged?.split(',') ?? []).map((folder) => readCorpus(folder))
     )
+    const formal =
+      args.first &&
+      firstOfEach(corpus, questions, Number(args.first), args.models?.split(',') ?? [])
     for (const q of questions) {
-      const found: Passage[] = []
-      for (const text of new Set([...(q.queries ?? []), q.question])) {
+      const found: Passage[] = formal ? [...formal.get(q.id)!] : []
+      for (const text of formal ? [] : new Set([...(q.queries ?? []), q.question])) {
         const vector = fromBase64(vectors[textKey(text)]!)
         // By every word of a whole sentence it finds interviews ("I", "my", "do"), so that is left out there.
         if (q.queries?.includes(text)) {

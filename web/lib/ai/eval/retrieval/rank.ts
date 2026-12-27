@@ -4,7 +4,7 @@
  */
 import { adaptiveK } from '@/lib/ai/retrieval-k'
 import { RESEARCH_MAX_CHARS } from '@/lib/ai/coach-limits'
-import type { Corpus, Passage } from './data'
+import type { Corpus, Passage, Question } from './data'
 
 export interface Settings {
   /** Share of the vector search; the rest is BM25. */
@@ -156,6 +156,17 @@ export function createSearcher(
         .map(({ at, score }) => ({ passage: passage(at), score }))
     },
   }
+}
+
+/** The searches of one answer. A question the coach answers without a search is searched as it is typed. */
+export const searchedAs = (q: Question) => (q.queries?.length ? q.queries : [q.question])
+
+/** The lists of several searches as one: one after the other in each place, each passage once. */
+export function takeTurns(lists: Passage[][]): Passage[] {
+  const all = Array.from({ length: Math.max(...lists.map((l) => l.length)) }, (_, i) =>
+    lists.flatMap((l) => l[i] ?? [])
+  ).flat()
+  return [...new Map(all.map((p) => [p.text, p])).values()]
 }
 
 export const howMany = (query: string, k: Settings['k']) =>

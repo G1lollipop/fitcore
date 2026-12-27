@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { AREAS } from '@/lib/ai/eval/retrieval/areas'
 import {
   fromBase64,
   judgementsFile,
@@ -91,6 +92,10 @@ describe('scores', () => {
     })
     // The help has one passage above it that was read in vain, the answer two.
     expect(scores['ndcg@10']).toBeCloseTo((1 / Math.log2(3) + 3 / 2) / 4)
+    // Whole passages below the depth count for nothing.
+    const deep = scoreRanking([...Array(5).fill(other!), answer!, help!], evidence)
+    expect(deep['ndcg@5']).toBe(0)
+    expect(deep['ndcg@10']).toBeGreaterThan(0)
     expect(scoreRead([help!], evidence)).toEqual({ 'read hit': 0, 'read recall': 0.5 })
   })
 
@@ -169,6 +174,11 @@ describe('the files', () => {
       for (const text of [q.question, ...q.queries!])
         expect(vectors[textKey(text)], text).toBeDefined()
     }
+  })
+
+  it('put every question in scope in an area', () => {
+    const topics = readQuestions('dev').flatMap((q) => (q.inScope ? [q.topic] : []))
+    expect(topics.filter((topic) => !AREAS[topic])).toEqual([])
   })
 
   it('quote passages of the shipped index word for word', () => {

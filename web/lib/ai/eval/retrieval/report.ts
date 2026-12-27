@@ -15,6 +15,12 @@ export function table(title: string, rows: Record<string, unknown>) {
     console.log(`  ${name.padEnd(50)} ${String(value)}`)
 }
 
+/** `0.592 [0.531, 0.652]`: the mean and its 95% interval. */
+export function withInterval(values: readonly number[]): string {
+  const { mean, low, high } = bootstrap(values)
+  return `${fixed(mean)} [${fixed(low)}, ${fixed(high)}]`
+}
+
 export function difference(now: Scores, before: Scores) {
   const both = Object.keys(now).filter((id) => before[id])
   const names = Object.keys(Object.values(now)[0] ?? {})
