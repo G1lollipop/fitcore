@@ -235,7 +235,7 @@ Today's 233 works, 196 questions. Hit and recall are over the 172 with evidence,
 | **Plain, 0.9, 25** (best nDCG@10) | **+0.044 [0.019, 0.067]** | **-0.064 [-0.105, -0.023]** | -0.012 [-0.064, 0.041] | -0.003 [-0.036, 0.028] | **-0.052 [-0.099, -0.006]** | 96 / 102 |
 | 1 (vectors), 10 or 25 | +0.028 [-0.001, 0.056] | **-0.076 [-0.122, -0.035]** | -0.017 [-0.070, 0.035] | +0.002 [-0.030, 0.031] | not looked at | 95 / not looked at |
 
-- **The best order by nDCG@10 is not taken.** The rule, fixed before any score was seen, was to choose by nDCG@10 on one half of the questions and measure on the other. That gain is real: +0.034 [0.009, 0.058] over both halves. But it does not reach the coach: no order reads more evidence, and this one finds an answer less often. Read hit was the check that nothing breaks, and it failed.
+- **The best order by nDCG@10 is not taken.** The rule, fixed before any score of this table was seen, was to choose by nDCG@10 on one half of the questions and measure on the other. That gain is real: +0.034 [0.009, 0.058] over both halves. But it does not reach the coach: no order reads more evidence, and this one finds an answer less often. Read hit was the check that nothing breaks, and it failed.
 - **Weights from 0.6 on find an answer less often among the first 10.** With 10 candidates every one of them loses 0.076 in hit@10, because a passage that only BM25 finds then falls behind all that the vectors find. With 25 candidates the loss is 0.035 to 0.064, and not always shown.
 - **Plain words make no difference that can be shown,** neither better nor worse. They would make `passages.json.gz` smaller, 4.5 instead of 5.0 MB. That is no reason for a change now, but one to try again when the index is built anew for other reasons.
 - **Not tried:** stemming, because the runner has none; and joining several searches, because the planner never wrote more than one for these questions.
@@ -260,7 +260,7 @@ For 79 questions no search had found an answer in today's works. They were searc
 | Without 8 weak ones | 79 | 0 | 34 | 40 | 49 |
 
 - **Step 1 brings most of it:** 39 of the 57, for 2,171 passages. The rest of B adds 6, the other 1,914 works 12.
-- Every answer that was found was read once more. For 8 questions it is weaker than the rules ask (`r025`, `r113`, `r140`, `r224`, `r236`, `r244`, `r313`, `r353`). The labels were left as they are; the last row counts without them.
+- Every answer that was found was read once more, not blind. For 8 questions it is weaker than the rules ask (`r025`, `r113`, `r140`, `r224`, `r236`, `r244`, `r313`, `r353`). The labels were left as they are; the last row counts without them.
 - The answer in today's works (`r244`) came up while the settings were judged.
 
 **Other works that would add most.** Outside B no work answers more than one of the open questions. These nine are clear answers:
