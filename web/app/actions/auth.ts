@@ -8,10 +8,14 @@ import { createAuthServerClient } from '@/lib/supabase/server'
  * Sign the current user out and send them to the sign-in screen.
  *
  * Runs as a Server Action so the auth cookies are cleared server-side via the
- * SSR client before the redirect.
+ * SSR client before the redirect. When Supabase cannot be told, this device is still
+ * signed out.
  */
 export async function signOut() {
-  await endSession()
+  if (await endSession()) {
+    const supabase = await createAuthServerClient()
+    await supabase.auth.signOut({ scope: 'local' })
+  }
   redirect('/sign-in')
 }
 
