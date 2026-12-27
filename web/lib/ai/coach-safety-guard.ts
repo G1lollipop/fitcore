@@ -154,7 +154,7 @@ export function coachFirst(message: string): { text: string; crisis: boolean } |
 
 /** The user's own age, said plainly. A child, a pupil or a count is not the user. */
 const OWN_AGE_UNDER_18 = [
-  /\b(?:i['’]?m|i am) (?:only |just )?1[0-7](?= ?(?:years?[- ]old\b|y\/?o\b|[.,!?\n]|$)| and (?:i|want)\b)/i,
+  /\b(?:i['’]?m|i am) (?:only |just )?1[0-7](?:\.\d+)?(?= ?(?:years?[- ]old\b|y\/?o\b|\.(?!\d)|[,!?\n]|$)| and (?:i|want)\b)/i,
   /\bi (?:just )?turned 1[0-7]\b(?![^.,!?\n]*\bago\b)/i,
   /\bas a 1[0-7][- ]years?[- ]old,|^\W*1[0-7] ?y\/?o\b|\bmy age is 1[0-7]\b/i,
   /\bi(?:['’]?m| am) under (?:18|eighteen)\b/i,
