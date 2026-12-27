@@ -7,7 +7,7 @@ import type { GymUnit } from '@/lib/units'
 import type { PlanDay } from './types'
 
 const EASIER =
-  /\b(?:(?<!\b(?:feels|felt|getting|is|got) )easier|easier(?! (?:now|already|lately|these days)\b)|gentler|lighter|lighten|less (?:intense|hard|tiring|demanding|exhausting)|too (?:hard|tiring|heavy|much|difficult|intense|exhausting|demanding)|(?:so|very|really|always|too|i['’]?m|i am|feel(?:ing)?) (?:tired|exhausted|worn out|burn(?:ed|t) out)(?! of\b)|exhausted|(?:low(?:er)?|reduced?|decrease|less|drop|cut)(?: (?:the|my|its|overall))* intensity|(?<!too )(?:easy|light|gentle|recovery) (?:week|day|workout|session)|(?:take|make|keep) it (?:easy|light)|go (?:easy|light)|ease (?:up|off)|(?:scale|cut) (?:it )?back|tone (?:it )?down|dial (?:it )?back|deload)\b/i
+  /\b(?:(?<!\b(?:feels|felt|getting|is|got) )easier|easier(?! (?:now|already|lately|these days)\b)|gentler|lighter|lighten|less (?:intense|hard|tiring|demanding|exhausting)|too (?:hard|tiring|heavy|much|difficult|intense|exhausting|demanding)|(?:so|very|really|always|too|i['’]?m|i am|feel(?:ing)?) (?:tired|exhausted|worn out|burn(?:ed|t) out)(?! of\b)|exhausted|(?:low(?:er)?|reduced?|decrease|less|drop|cut)(?: (?:the|my|its|overall))* intensity|(?<!\b(?:too|the) )(?:easy|light|gentle|recovery) (?:week|day|workout|session)|(?:take|make|keep) it (?:easy|light)|go (?:easy|light)|ease (?:up|off)|(?:scale|cut) (?:it )?back(?! squats?\b)|tone (?:it )?down|dial (?:it )?back|deload)\b/i
 const ILL =
   /\b(?:illness|(?:am|['’]?m|get|feel(?:ing)?|been|was|got|fell) (?:\w+ )?(?:sick|ill)(?! of\b)|unwell|flu|fever|covid|(?:a|bad) cold|under the weather|infection|virus|migraines?|asthma|diabet\w*|cancer|chemo\w*|arthritis|disease)\b/i
 
@@ -20,7 +20,11 @@ const WANTED_LIGHT_DAY = new RegExp(
   'i'
 )
 
-export const asksForEasier = (text: string) => EASIER.test(text)
+/** The opposite of a wish: "it is not too hard", "I never feel tired", "don't make it easier". */
+const NOT_A_WISH =
+  /(?<!\b(?:sure|so) (?:that )?(?:it|this) ?)(?:\b(?:is|are|am|was|were|do|does|did|i)|['’](?:s|re|m))(?:n['’]?t| not| never)(?: (?:feel|felt|get|getting|really|even|that|so|too|very))* (?:hard|tiring|tired|heavy|much|difficult|intense|exhausting|exhausted|demanding)\b|\b(?:do not|don['’]?t) (?:make|want) (?:(?:it|this|the plan|my plan|anything) )?(?:easier|lighter)\b/gi
+
+export const asksForEasier = (text: string) => EASIER.test(text.replace(NOT_A_WISH, ' '))
 /** Clearly asks to put a light day in the week, which a day of rest may then become. */
 export const wantsLightDay = (text: string) => WANTED_LIGHT_DAY.test(text)
 export const namesIllness = (text: string) => ILL.test(text)
@@ -71,7 +75,8 @@ export interface DumbbellLimit {
 /** Not "bump my dumbbells up to 26 kg", which is a new weight. */
 export const NOT_RAISED = String.raw`(?<!\b(?:bump|raise|increase|move|bring|take|put|push) (?:(?:up|my|the|all|both) )*)`
 const DUMBBELLS = String.raw`${NOT_RAISED}\b(?:dumbbells|dbs)\b`
-const AMOUNT = String.raw`(\d+(?:\.\d+)?)\s*(kgs?|kilos?|lbs?|pounds?)?\b(?!\s*(?:reps?|sets?|min|x))`
+/** A weight, and not a count: "up to 3 times a week", "max 5 exercises", "30 seconds rest". */
+const AMOUNT = String.raw`(\d+(?:\.\d+)?)\s*(kgs?|kilos?|lbs?|pounds?)?\b(?!\s*(?:reps?|sets?|min|sec|x|times?|days?|weeks?|exercises?|workouts?|sessions?|(?:per|an?) (?:day|week|workout|session)))`
 const UP_TO = String.raw`\b(?:up to|max(?:imum)?(?: of)?|at most|no (?:more|heavier) than|(?:only )?go(?:es)? (?:up )?to)`
 const LIMITS = [
   new RegExp(String.raw`${DUMBBELLS}[^.;!?\n\d]{0,25}?${UP_TO}\s*${AMOUNT}`, 'i'),
