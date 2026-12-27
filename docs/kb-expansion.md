@@ -1,6 +1,6 @@
 # A larger knowledge base: what to add, and what it costs
 
-December 26, 2026. Preparation only: nothing here was stored in a database, embedded for the app or added to the shipped index.
+December 26, 2026. Preparation only: nothing here was stored in a database or added to the shipped index. Step 1 of the list is being prepared to ship since December 27: [what is left of it, and how to go on](#step-1-december-27-2026).
 
 There are two collections, kept apart:
 
@@ -93,8 +93,8 @@ The same was checked in the PubMed Central record of all papers of A and of the 
 | US Army, ATP 7-22.02 | 13 | [work of the US government](https://www.copyright.gov/title17/92chap1.html#105), "distribution unlimited" |
 | FDA | 12 | [public domain](https://www.fda.gov/about-fda/about-website/website-policies) |
 
-¹ Read only as a search engine shows it, because the page refuses a plain client. **Read it in a browser before shipping.** It asks for credit, no hint of endorsement and a note that the material is free on CDC's site.
-² ODS: "provided the content has not been changed or modified". NHLBI: no restriction, but it asks that its publications are not changed. Our texts are cut into passages and lose menus and site notes. Whether that counts is a question for the owner.
+¹ Read only as a search engine shows it, because the page refuses a plain client. It asks for credit, no hint of endorsement and a note that the material is free on CDC's site. Not enough to ship: [step 1](#step-1-december-27-2026).
+² ODS: "provided the content has not been changed or modified". NHLBI: no restriction, but it asks that its publications are not changed. Our texts are cut into passages and lose menus and site notes. For ODS that is open, so its pages are not shipped. The request of NHLBI is no condition.
 
 Not used: the National Institute on Aging and NIAMS (refuse automated clients), wger (closed by robots.txt). The UK's NHS pages would fit under the Open Government Licence, which is not on our list of licences. WHO publications were left out for their non-commercial licence (CC BY-NC-SA 3.0 IGO) and could be looked at again; nothing new was searched for after the decision above.
 
@@ -174,9 +174,75 @@ The smallest useful step is the 23 chapters of the Army manual and the Physical 
 
 ### Needed before shipping, not done here
 
-- `mayShip` in `web/scripts/build-research-index.mjs` lets only CC BY and CC BY-SA through. It needs to allow public domain, CC BY-NC and CC BY-NC-SA: 375 of the 583 works. Then it also lets in two works that are already in the database and were held back only for NC (PMC12302384, PMC13202672); decide on them first.
-- `SOURCES.md` has to name the licence of each NC and ShareAlike work and what it asks for (`conditions`).
-- `SOURCES.md` prints a year. Pages have none in their credits.
-- Read the CDC terms (¹), and decide on ².
-- Read the full text of single small studies in B before they ship, and of PMC13372946: it names 12 included studies in one place and 5 in the summary.
+For step 1 see below. For the rest of B:
+
+- Decide on ¹ and ²: 1 more page of CDC, 31 of ODS.
+- Read the full text of single small studies.
 - New questions for the new topics, written before any search.
+
+## Step 1 (December 27, 2026)
+
+**State: the vectors are being made, on the free quota, over three days. The shipped index is still today's.** Everything else is ready.
+
+| | Works | Passages |
+|---|---:|---:|
+| Step 1 as listed | 326 | 2,171 |
+| Left out: CDC | −13 | −29 |
+| Left out: ODS | −3 | −25 |
+| Left out: PMC13372946 | −1 | −10 |
+| Left out: passages with nothing but the header of their file | | −230 |
+| Left out: three more without content | | −3 |
+| **To embed** | **309** | **1,874** |
+| Already in the database with vectors: PMC12302384, PMC13202672 | +2 | +27 |
+| **Index after step 1** | **544** | **5,965** |
+
+Reasons, by work and passage, are in [`not_shipped.json`](../rag/data/kb_expansion/not_shipped.json).
+
+- **CDC.** Our texts came through its syndication interface. The [guidelines of that interface](https://tools.cdc.gov/medialibrary/index.aspx#/usageguidelines/info) do not allow a changed wording or passing the content on; the [general policy](https://www.cdc.gov/other/agencymaterials.html) says public domain, but answers a plain client with 403. The two do not fit together, so it stays out.
+- **ODS.** ["Provided the content has not been changed or modified"](https://ods.od.nih.gov/About/Site_Policies.aspx), and nothing says whether cutting is a change. **This one costs something:** 13 of the 25 passages are the page on supplements for exercise and performance. A short question to ODS could settle it.
+- **PMC13372946**, read in full. The 12 and the 5 are explained (12 studies reviewed, 5 pooled), but the same pooled result has 154 people in one place and 182 in another, and the numbers of records do not add up.
+- **PMC12302384 and PMC13202672** come in: PubMed Central and Crossref both say CC BY-NC 4.0.
+- **Passages with only a header.** In 242 works the title, link and licence of the file became a passage of their own, because a blank line follows them. Such a passage says nothing and would take a place in an answer. The live index has 12 of them; they stay, so that today's passages do not change.
+- The four single experiments of step 1 (calf raises, lateral raises, curls, protein before bed) were checked in summary, limits and conclusion, not in full: they agree with themselves and name their limits.
+
+### Going on with the vectors
+
+From `rag/`, once a day, after midnight in California:
+
+```sh
+python scripts/embed_step.py embed --out <folder> --env <env file with the key>
+```
+
+It sends at most 700 texts a day and 30 a minute, counts them in `usage.json` before sending, saves after each batch and ends by itself. The key is the live site's: what is left of the day's quota is for the coach. `check` embedded three of today's passages again, and the vectors were the stored ones.
+
+When it says 0 left:
+
+```sh
+python scripts/embed_step.py rows --out <folder>
+cd ../web && node scripts/build-research-index.mjs --add <folder>/rows.jsonl <rag_kb_chunks.jsonl>
+```
+
+**Keep `rows.jsonl`.** These rows are not in the database, so every later build needs the file again, until somebody ingests them there.
+
+Then: today's 4,064 passages and vectors are compared byte for byte, the development questions are run, and the limit "passages shared with the old service" in `research-index.test.ts` is set anew. With made-up vectors for the new works it already fell from 0.87 to 0.71 by the word search alone, because new works take places. All other tests passed with them.
+
+### Size and speed
+
+With the real texts and made-up vectors, on a development computer, three runs each:
+
+| | Today | With step 1 |
+|---|---:|---:|
+| `passages.json.gz` | 5.0 MB | 7.3 MB |
+| `vectors.bin` | 6.2 MB | 9.2 MB |
+| Files of the coach's function, from the trace of `next build` | | 19.5 MB of [250 MB](https://vercel.com/docs/functions/limitations) |
+| Reading the index, once per server | 0.15–0.16 s | 0.19–0.22 s |
+| Ranking, median | 12–13 ms | 15–17 ms |
+| Memory of the process | 152 MB | 199 MB of 2 GB |
+| Links and credits in the browser, compressed | 3 KB, links only | 19 KB |
+
+### What a user notices
+
+- Questions on alcohol, everyday food, common injuries, pregnancy, starting out and how to do an exercise can rest on a source where there was none. The experiments found an answer for up to 39 of 79 such development questions; that was with all of step 1, before the works above were left out.
+- "Related research" names other kinds of sources: pages of MedlinePlus or NIDDK, a textbook, an army manual, recipes. Under each title there is now who wrote it and the licence, also for today's works.
+- The titles of public pages end with their publisher, "Body Weight (MedlinePlus)". Besides being clearer, it keeps the app from listing a page because an answer says "body weight" in passing.
+- No difference in speed: about 50 ms once per server.

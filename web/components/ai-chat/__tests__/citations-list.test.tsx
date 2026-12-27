@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import bylines from '@/research-index/bylines.json'
 import links from '@/research-index/links.json'
 import titles from '@/research-index/titles.json'
 import { CitationsList } from '../citations-list'
@@ -47,7 +48,13 @@ describe('the sources under an answer', () => {
   it('shows no sentence out of a passage, which can be beside the question', () => {
     const snippet = 'Energy balance decides whether body weight changes.'
     render(<CitationsList citations={[{ title: 'Protein', source: 'auto_issn_protein.txt', snippet }]} />)
-    expect(screen.getByRole('listitem')).toHaveTextContent(/^Protein \(opens in a new tab\)$/)
+    expect(screen.getByRole('listitem')).toHaveTextContent(/^Protein \(opens in a new tab\)Ralf Jäger et al\. · CC BY 4\.0$/)
+  })
+
+  it('says whose each work is and under which licence', () => {
+    for (const [source] of works) expect((bylines as Record<string, string>)[source], source).toMatch(/^.+ · (CC BY|Public domain)/)
+    render(<CitationsList citations={[{ title: 'Protein', source: 'auto_issn_protein.txt', snippet: '' }]} />)
+    expect(screen.getByText(/^Ralf Jäger et al\. · CC BY 4\.0$/)).toBeInTheDocument()
   })
 
   it('opens a source that is an address itself', () => {

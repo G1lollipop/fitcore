@@ -11,6 +11,7 @@ import {
   type IndexFile,
   type ResearchIndex,
 } from '@/lib/ai/research-index'
+import { bylineOf, mayShip, titleOf } from '@/scripts/credit-lines.mjs'
 import fixture from '@/lib/ai/eval/fixtures/research-queries.json'
 
 /** A vector that points along one axis. */
@@ -53,25 +54,46 @@ describe('ranking', () => {
   })
 })
 
+describe('credits', () => {
+  it('lets through public domain and Creative Commons, but no ND and nothing unknown', () => {
+    for (const license of ['CC BY 4.0', 'CC BY-SA 4.0', 'CC BY-NC 4.0', 'CC BY-NC-SA 4.0', 'Public domain (US government)'])
+      expect(mayShip({ license }), license).toBe(true)
+    const refused = ['CC BY-ND 4.0', 'CC BY-NC-ND 4.0', 'CC BY-NC-SA 4.0, CC BY-ND 4.0', 'Public domain', 'All rights reserved', '']
+    for (const license of refused) expect(mayShip({ license }), license).toBe(false)
+    expect(mayShip({})).toBe(false)
+  })
+
+  it('names the publisher in the title of a page, and one or two authors in full', () => {
+    const page = { title: 'Body Weight', authors: ['National Library of Medicine, MedlinePlus'], license: 'Public domain (US government)' }
+    expect(titleOf(page)).toBe('Body Weight (MedlinePlus)')
+    expect(titleOf({ ...page, authors: ["Office on Women's Health"] })).toBe("Body Weight (Office on Women's Health)")
+    const paper = { title: 'Sleep', authors: ['A', 'B'], license: 'CC BY 4.0' }
+    expect(titleOf(paper)).toBe('Sleep')
+    expect(bylineOf(paper)).toBe('A and B · CC BY 4.0')
+    expect(bylineOf({ ...paper, authors: ['A', 'B', 'C'] })).toBe('A et al. · CC BY 4.0')
+  })
+})
+
 describe('the shipped index', () => {
   let index: ResearchIndex
   beforeAll(async () => {
     index = await loadResearchIndex()
   })
 
-  it('credits every source, and ships none whose licence forbids commercial use or changes', () => {
-    const credits = JSON.parse(readFileSync(join(process.cwd(), '../rag/data/credits.json'), 'utf8')) as Record<
+  it('credits every source, and ships none whose licence forbids changes', () => {
+    const read = (path: string) => JSON.parse(readFileSync(join(process.cwd(), '../rag/data', path), 'utf8'))
+    const credits = { ...read('kb_expansion/credits.json'), ...read('credits.json') } as Record<
       string,
-      { authors: string[]; url: string; license: string; license_url: string }
+      { authors: string[]; year?: number; url: string; license: string; license_url: string }
     >
     const [shipped] = readFileSync(join(process.cwd(), 'research-index', 'SOURCES.md'), 'utf8').split('## Left out')
     const lines = shipped!.split(/\r?\n/).filter((line) => line.startsWith('- '))
     expect(lines).toHaveLength(index.file.sources.length)
     index.file.sources.forEach((source, i) => {
-      const { authors, url, license, license_url } = credits[source]!
-      expect(license).toMatch(/^CC BY(-SA)? \d\.\d$/)
+      const { authors, year, url, license, license_url } = credits[source]!
+      expect(mayShip({ license }), source).toBe(true)
       expect(lines[i]!.startsWith(`- ${authors.join(', ')}. [`)).toBe(true)
-      expect(lines[i]).toContain(`](${url}) (`)
+      expect(lines[i]).toContain(`](${url})${year ? ` (${year})` : ''}. [`)
       expect(lines[i]!.endsWith(`[${license}](${license_url}). \`${source}\``)).toBe(true)
     })
   })
