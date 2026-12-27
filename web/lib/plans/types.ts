@@ -165,6 +165,13 @@ export function normalizePlanStructure(raw: unknown): PlanStructure {
   return { days }
 }
 
+/** "8–12", "5", or null when the plan sets no reps. */
+export function repsLabel(min?: number | null, max?: number | null): string | null {
+  if (min == null && max == null) return null
+  if (min == null || max == null || min === max) return String(min ?? max)
+  return `${min}–${max}`
+}
+
 /** Human-readable one-line summary of an exercise (name + sets×reps + weight). */
 export function formatPlanExercise(ex: PlanExercise): string {
   let text = ex.name

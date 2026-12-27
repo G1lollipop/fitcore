@@ -103,6 +103,28 @@ describe('opening the coach for the first time', () => {
     expect(mocks.fetch).toHaveBeenCalledTimes(1)
   })
 
+  it('sends a prompt at once when the coach is open already', async () => {
+    const { click } = setup()
+    await click('open')
+    await waitFor(() => expect(log()).toHaveTextContent('Earlier question'))
+    await click('ask')
+    await waitFor(() => expect(log()).toHaveTextContent('How much protein?|150 g'))
+    await click('close')
+    expect(mocks.fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a prompt that comes while an answer is written until that has ended', async () => {
+    const { click } = setup()
+    let end!: (value: Response) => void
+    mocks.fetch.mockReturnValueOnce(new Promise<Response>((resolve) => (end = resolve)))
+    await click('ask')
+    await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(1))
+    await click('ask')
+    expect(mocks.fetch).toHaveBeenCalledTimes(1)
+    await act(async () => end(new Response('data: {"type":"token","content":"1"}\n\ndata: {"type":"done"}\n\n')))
+    await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(2))
+  })
+
   it('still sends the queued prompt when the coach is closed before the history arrives', async () => {
     const { click } = setup()
     const release = holdHistory()

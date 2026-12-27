@@ -5,7 +5,7 @@ import { ChevronDown, Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { motion, AnimatePresence, useIsPresent } from 'framer-motion'
 import { useT } from '@/lib/i18n/provider'
-import type { PlanDay } from '@/lib/plans/types'
+import { repsLabel, type PlanDay } from '@/lib/plans/types'
 import {
   createTrainingSession,
   logSet,
@@ -44,7 +44,7 @@ import { cn } from '@/lib/utils'
 import { getTodayDate } from '@/lib/utils/date'
 import { settle } from '@/lib/utils/settle'
 import { LastTime } from './last-time'
-import { repsLabel, SetLogger } from './set-logger'
+import { SetLogger } from './set-logger'
 import { RestTimer } from './rest-timer'
 
 interface TrainingModeProps {

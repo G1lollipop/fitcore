@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useGymUnit } from '@/components/units/units-context'
 import { useT } from '@/lib/i18n/provider'
 import type { NextWorkout } from '@/lib/plans/today-workout'
-import type { PlanExercise } from '@/lib/plans/types'
+import { repsLabel, type PlanExercise } from '@/lib/plans/types'
 import { plannedIn, type GymUnit } from '@/lib/units'
 import { addDays, formatCalendarDate, formatDayLabel, getTodayDate } from '@/lib/utils/date'
 
@@ -27,10 +27,8 @@ interface TodayPlanCardProps {
 }
 
 /** "3 × 8–10", or whichever half is known. */
-function setsByReps({ sets, reps_min: min, reps_max: max }: PlanExercise): string {
-  const reps = min == null ? null : max != null && max !== min ? `${min}–${max}` : `${min}`
-  return [sets, reps].filter((part) => part != null).join(' × ')
-}
+const setsByReps = ({ sets, reps_min, reps_max }: PlanExercise): string =>
+  [sets, repsLabel(reps_min, reps_max)].filter((part) => part != null).join(' × ')
 
 const linesOf = (exercises: PlanExercise[], gym: GymUnit): ExerciseLine[] =>
   exercises.map((exercise, i) => ({
