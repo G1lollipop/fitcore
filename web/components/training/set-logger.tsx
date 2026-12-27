@@ -18,6 +18,7 @@ import {
   type Measure,
 } from '@/lib/units'
 import type { SetValues } from '@/lib/metrics/training-history'
+import { repsLabel } from '@/lib/plans/types'
 import type { CompletedSet } from '@/lib/training/session-state'
 
 interface SetLoggerProps {
@@ -37,13 +38,6 @@ interface SetLoggerProps {
   onAdd: () => void
   onLogSet: (setNumber: number, weightKg: number | null, reps: number | null) => void
   onRemoveSet: (setNumber: number) => void
-}
-
-/** "8–12", "5", or null when the plan sets no reps. */
-export function repsLabel(min?: number | null, max?: number | null): string | null {
-  if (min == null && max == null) return null
-  if (min == null || max == null || min === max) return String(min ?? max)
-  return `${min}–${max}`
 }
 
 function Stepper({

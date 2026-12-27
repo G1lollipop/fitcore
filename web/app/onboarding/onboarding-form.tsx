@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { ChoiceRow, Field } from "@/components/ui/field"
 import { LoadFailed } from "@/components/ui/load-failed"
 import { cn } from "@/lib/utils"
+import { holdTaps } from "@/lib/utils/hold-taps"
 import { isUnanswered, settle } from "@/lib/utils/settle"
 import { ActionError } from "@/lib/errors"
 import { tError } from "@/lib/i18n"
@@ -299,6 +300,8 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     }
     setError(null)
     setCurrentStep(currentStep + 1)
+    // Save comes up where Next was: a double tap must not save targets nobody has seen.
+    if (currentStep + 1 === TOTAL_STEPS) holdTaps()
   }
 
   const handleBack = () => {

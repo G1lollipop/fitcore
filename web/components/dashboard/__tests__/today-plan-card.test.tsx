@@ -91,6 +91,11 @@ describe('training on Today', () => {
     }
   )
 
+  it('shows the reps when only the most are planned', () => {
+    const block = show({ ...push, exercises: [{ name: 'Dips', sets: 3, reps_min: null, reps_max: 12, weight: null }] })
+    expect(block.getByRole('listitem')).toHaveTextContent(/^Dips3 × 12$/)
+  })
+
   it('starts the workout, and opens the week', async () => {
     const block = show(push)
     await userEvent.click(block.getByRole('button', { name: 'Change plan' }))
