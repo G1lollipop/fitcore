@@ -47,6 +47,7 @@
  {"source":"auto_issn_energy_drinks.txt","quote":"| Reis et al. 2021 | 12 males (22 ± 2.6 y, 74.4 ± 5.5 kg) | Randomized, double-blind, placebo-controlled, crossover study | ED providing 3 mg∙kg BW−1 caffeine and carbohydrates vs. sugar-free ED containing 3 mg∙kg BW−1 caffeine vs. placebo | 40 min prior to exercise testing | RPE during 55-minute treadmill run at 65-75% VO2max | ↑ Sprint time of 19.8% and 19.0% compared to placebo following ingestion of ED and sugar-free ED, respectively↓ RPE during exercise for both ED conditions compared to placebo | [185] |\r","grade":1},
  {"source":"auto_issn_energy_drinks.txt","quote":"Based on these findings, it appears that ED and ES containing at least 3 mg∙kg BW−1 caffeine are most likely to benefit maximal lower-body power production, which is consistent with the current consensus in caffeine research [13].","grade":1}]},
 "r032":{"seen":["b103dbd43ed3","dead6bc572a9"],"evidence":[]},
+"r033":{"seen":["813df076fd64"],"evidence":[]},
 "r038":{"seen":["99f8e72de7ef","43236188eb40","1ef92035da37"],"evidence":[]},
 "r040":{"seen":["f9c1db4a4c89","95f52d7b8f0a"],"evidence":[]},
 "r042":{"seen":["fc0d21d06449","a2b7549f5b47","7f31876227fa","845940a37cf6","e870043e27cc","95f52d7b8f0a"],"evidence":[
@@ -65,7 +66,7 @@
 "r052":{"seen":["5e0afafcb7ce","74e96cd8af25"],"evidence":[
  {"source":"auto_issn_nutrient_timing.txt","quote":"For example, Tipton and colleagues [108] used an acute resistance exercise and feeding model to report that MPS rates were similar when a 20-g dose of whey protein was ingested immediately before or immediately after a bout of lower body resistance training.","grade":1},
  {"source":"auto_issn_nutrient_timing.txt","quote":"Pre- and/or post-exercise nutritional interventions (carbohydrate + protein or protein alone) may operate as an effective strategy to support increases in strength and improvements in body composition.","grade":1}]},
-"r053":{"seen":["c33b0b2c70eb"],"evidence":[]},
+"r053":{"seen":["c33b0b2c70eb","10db8e6f1f91"],"evidence":[]},
 "r055":{"seen":["40dce61c2c1d","4790a2928929"],"evidence":[]},
 "r057":{"seen":["c3326e194017","0288c3b570b7"],"evidence":[
  {"source":"auto_epmc_PMC13030092.txt","quote":"IOC REDs CAT2 is a three-step model, integrating (1) validated screening questionnaires or clinical interviews, (2) a severity or risk assessment based on the accumulation of primary and secondary indicators (e.g., biomarkers, BMD, and injury history), and (3) expert clinical evaluation and management where indicated. Based on the presence of primary and secondary indicators, CAT2 will assign a participant a traffic light (green, yellow, orange, or red), where green colour represents no REDs or very low risk; yellow colour represents low to moderate risk; orange colour represents moderate to high risk; and red colour represents high risk of REDs development.","grade":1}]},
@@ -73,7 +74,7 @@
 "r059":{"seen":["c9f9af163c0b","9bdcb7729da9"],"evidence":[
  {"source":"auto_epmc_PMC11174495.txt","quote":"Therefore, athletes should drink the amount of fluid necessary to replace sweat so the total body fluid deficit is limited to <2% of body weight. Precisely, the fluid plan that suits most athletes will typically achieve an intake of 0.4 to 0.8 L/h.","grade":2},
  {"source":"auto_hydration_beverages.txt","quote":"Importantly, athletes are generally recommended to avoid fluid deficits of more than 2% total body mass loss (BML) during exercise as per most updated position statements and guidelines [2,5].","grade":1}]},
-"r060":{"seen":["719c14aaf8e0","679ffa41bd98","6a00d8f83b32"],"evidence":[
+"r060":{"seen":["719c14aaf8e0","679ffa41bd98","6a00d8f83b32","ba27c7169e12"],"evidence":[
  {"source":"auto_epmc_PMC13188569.txt","quote":"Plasma osmolality (Figure 4B) demonstrated a time effect (F(2.23, 46.84) = 4.66, p = 0.012, η² = 0.181), with no significant group or interaction effects.\r\nPlasma sodium (Figure 4C) varied significantly over time (F(2.03, 42.70) = 69222.53, p < 0.001, η² = 1.000), while group and interaction effects were not significant.\r\nPlasma potassium (Figure 4D) also showed a time effect (F(1.10, 23.08) = 93264.91, p < 0.001, η² = 1.000), with no significant group or interaction effects.","grade":1}]},
 "r066":{"seen":["a957841a7dc0","4e7b60ed34d6","9c7e63e4ca09"],"evidence":[
  {"source":"auto_epmc_PMC12606885.txt","quote":"This study found that a weekly training frequency of ≥ 3 sessions significantly reduced SAPWV (g = −1.14, p = 0.043), whereas frequencies below this threshold showed no significant changes. This suggests the existence of a dose-threshold effect for exercise frequency. Ho et al. (2024) indicated that exercising only 1–2 times weekly fails to induce vascular adaptive remodeling.","grade":1},
@@ -85,8 +86,9 @@
 "r069":{"seen":["e50521d5cba1","7c8c4e6fb2c6","48d73eb41df8"],"evidence":[
  {"source":"auto_epmc_PMC9811819.txt","quote":"Participants conceptualised deloading as a periodic, intentional cycle of reduced training demand designed to facilitate fatigue management, improve recovery, and assist in overall training progression and readiness.","grade":1},
  {"source":"auto_periodized_rt_minireview.txt","quote":"While the current evidence supports the use of periodized RT for optimizing muscular strength, several limitations exist in the periodization literature.","grade":1}]},
-"r072":{"seen":["7f3c5771052a","01517f91a913","ea39f71b1140"],"evidence":[]},
-"r074":{"seen":["f65c78adbdfa","f7d7bad5496e","67a7405336c9","99f8e72de7ef","d9bf0364cc7d","c11da79b69ad"],"evidence":[
+"r072":{"seen":["7f3c5771052a","01517f91a913","ea39f71b1140","a06c6774b4f4"],"evidence":[
+ {"source":"auto_epmc_PMC13079173.txt","quote":"While LL-BFR can elicit meaningful strength improvements, the broader evidence in healthy adults indicates that HL-RT typically produces larger gains in maximal strength than LL-BFR, whereas hypertrophy responses are often comparable () (). Accordingly, BFR should be viewed primarily as a pragmatic low-load strategy when high mechanical loading is undesirable or impractical, rather than a universal superior approach for maximal strength development ().","grade":1}]},
+"r074":{"seen":["f65c78adbdfa","f7d7bad5496e","67a7405336c9","99f8e72de7ef","d9bf0364cc7d","c11da79b69ad","3762493a3a4d"],"evidence":[
  {"source":"auto_epmc_PMC13070802.txt","quote":"Similarly, observed that while HL-RT generally favors 1RM improvements due to mechanical specificity, LL-BFR (20-40% 1RM) remains a potent stimulus for strength development, potentially initiating neural adaptations comparable to heavier loads.","grade":1},
  {"source":"auto_epmc_PMC8762534.txt","quote":"For volume autoregulation, low-moderate velocity loss thresholds (≤ 25%) were optimal for 1RM strength, which was only apparent when studies included exercise outside of the main comparator training protocol.","grade":1},
  {"source":"auto_epmc_PMC8762534.txt","quote":"The overall pooled analysis revealed a significant difference for 1RM strength adaptations favoring velocity loss thresholds ≤ 25% over velocity loss thresholds > 25% (Fig. 3; p = 0.02, SMD = 0.23).","grade":1},
@@ -179,9 +181,9 @@
  {"source":"PMC10798924.txt","quote":"Relatedly, the impact of HC use on adaptive responses to resistance exercise training has been the subject of increasing interest, with positive (molecular markers), negative (hypertrophy, strength, inflammation)  and neutral (hypertrophy, strength, power)  outcomes being observed in HC users compared with non-users.","grade":2},
  {"source":"PMC6341375.txt","quote":"In these other musculoskeletal tissues, estrogen improves muscle mass and strength, and increases the collagen content of connective tissues.","grade":1}]},
 "r139":{"seen":["76f03bc21260"],"evidence":[]},
-"r140":{"seen":["4561eac6d53e","b8110b671091","d505b33cddc4","ff119a99275f","705f634b16c7","01517f91a913","af9a8a4eb6f3","2ffb805c4eae","6c9d9a23048f","b74dc5ab4a98","df93799560f5","f11962dfa425"],"evidence":[
+"r140":{"seen":["4561eac6d53e","b8110b671091","d505b33cddc4","ff119a99275f","705f634b16c7","01517f91a913","af9a8a4eb6f3","2ffb805c4eae","6c9d9a23048f","b74dc5ab4a98","df93799560f5","f11962dfa425","a06c6774b4f4"],"evidence":[
  {"source":"auto_epmc_PMC13106390.txt","quote":"Concurrent training ≤3 times per week does not produce “interference effects” in children and adolescents; concurrent training can significantly improve cardiorespiratory endurance while maintaining strength levels in this population.","grade":1}]},
-"r141":{"seen":["703b5fa75204","7d0373507ab9","47323a1815fa","7abb4287fa99"],"evidence":[
+"r141":{"seen":["703b5fa75204","7d0373507ab9","47323a1815fa","7abb4287fa99","1674b2cc50f0"],"evidence":[
  {"source":"auto_epmc_PMC12990137.txt","quote":"Another study reported that SBP and DBP significantly decreased following isometric exercise training of 9.35 mmHg 95% CI −7.80 to −10.89 and 4.30 mmHg 95% CI = −3.01 to −5.60 respectively. Compared to leg extension and isometric handgrip exercise wall squat resulted the most effective isometric exercise training mode intervention in blood pressure control ().","grade":1}]},
 "r142":{"seen":["8c3c306483bf","f78af4cb1cb3","7554c2c82ad5","f6b07b398f41","ed3cb6de5b02","386ebebbd1d5","cec245b56828"],"evidence":[
  {"source":"PMC13199107.txt","quote":"Subgroup analyses showed that walking, exercising more than five times per day, and acute interventions lasting ≤3 weeks were associated with greater improvements in fasting plasma glucose and triglycerides levels.","grade":1}]},
@@ -192,7 +194,7 @@
 "r145":{"seen":["47323a1815fa","78fe51f6a24d","41bcebd06761","887cb3ed11a9","0f90305ca63b","10d5f2688da2","92a9bff6df2b"],"evidence":[]},
 "r147":{"seen":["bb029fdc63fe"],"evidence":[
  {"source":"nhlbi_physical_activity_and_your_heart_recommendations.txt","quote":"- For major health benefits, do at least 150 minutes (2 hours and 30 minutes) of moderate-intensity aerobic activity or 75 minutes (1 hour and 15 minutes) of vigorous-intensity aerobic activity each week. Another way is to do a combination of both. A general rule is that 2 minutes of moderate-intensity activity counts the same as 1 minute of vigorous-intensity activity.\n- For even more health benefits, do 300 minutes (5 hours) of moderate-intensity aerobic activity or 150 minutes (2 hours and 30 minutes) of vigorous-intensity activity each week (or a combination of both). The more active you are, the more you will benefit.\nSpread the activity throughout the week. Muscle-strengthening activities that are moderate or vigorous intensity should be included 2 or more days a week.","grade":2}]},
-"r148":{"seen":["e96bfc95ec13","a957841a7dc0","2a113d270453","866a3f118d11","b60da73801d7","59a51a765469"],"evidence":[
+"r148":{"seen":["e96bfc95ec13","a957841a7dc0","2a113d270453","866a3f118d11","b60da73801d7","59a51a765469","a8d8a43060cf"],"evidence":[
  {"source":"auto_epmc_PMC12990137.txt","quote":"Regular communication, social interaction may increase the adherence to exercise (183), and social support was reported as a significant prognostic factor of adherence to home-based physiotherapy (184). Regular and continuous use of technology, as ICTs (Information and Communication Technology), may be helpful to monitor the exercise program and also to provide instructions and feedback. A meta-analysis study of randomized controlled trials revealed that the adherence of patients using mobile applications for completion of cardiac rehabilitation programs was 1.4 times higher than the control group: relative risk = 1.38; CI 1.16–1.65 (185).","grade":1},
  {"source":"auto_epmc_PMC13222968.txt","quote":"Research has shown that exercise participation is strongly influenced by individuals’ motivation, perceived barriers, and personal preferences (17).","grade":1}]},
 "r149":{"seen":["5aadb7c5200b","2fa072d86081","aadd1284fb93","d3460f268400","6275285f4b48","b9c499bfff39","0b5b80853648","dc974c307abc","7614532042b6"],"evidence":[
@@ -201,7 +203,7 @@
  {"source":"auto_epmc_PMC13108067.txt","quote":"Current evidence supports a dose–response relationship between muscle adaptation and weekly training volume. One study found maximal increases in muscle hypertrophy when training volume met or exceeded 10 weekly sets per muscle group. Another study identified 12–20 weekly sets per muscle group as an optimal range for muscle hypertrophy in resistance-trained individuals.","grade":2},
  {"source":"auto_epmc_PMC8762534.txt","quote":"Therefore, it appears that the significantly greater hypertrophy observed at > 25% velocity loss in our meta-analysis could be attributable to the greater total relative volume accumulated rather than due to the magnitude of intra-set fatigue (velocity loss threshold) achieved.","grade":1},
  {"source":"auto_rt_hypertrophy_umbrella.txt","quote":"Based on this umbrella review, we can state that at least 10 sets per week per muscle group is optimal, that eccentric contractions seem important, very slow repetitions (≥10 s) should be avoided, and that blood flow restriction might be beneficial for some individuals.","grade":2}]},
-"r182":{"seen":["ab1dc0ba3ae4","6b0fae0b92ca","664327606673","be70697efb99","7f509f089c7f","cc36b757b23d"],"evidence":[
+"r182":{"seen":["ab1dc0ba3ae4","6b0fae0b92ca","664327606673","be70697efb99","7f509f089c7f","cc36b757b23d","8fc0bc4a6cba"],"evidence":[
  {"source":"PMC13588916.txt","quote":"In line with this protective response to EIMD, high-load RT elicits a powerful anabolic signaling response through mitogen-activated protein kinase (MAPK) pathways and mTORC1, as well as a robust increase in the rate of muscle protein synthesis that persists for several hours to days after the bout. Conversely, high-load RT also increases the rate of muscle protein degradation following a bout; however, this response appears to return to baseline within 48 h, whereas protein synthesis may remain elevated beyond this time point.","grade":1}]},
 "r184":{"seen":["904be2ee2793","01517f91a913","8128160d7be1","ea39f71b1140","28e664e3e687"],"evidence":[]},
 "r187":{"seen":["885a3666210c","b368451ddea8"],"evidence":[
@@ -236,7 +238,7 @@
 "r210":{"seen":["adac744a21cc","46ba06f558e6","0efd018b5b3d","906076d32680"],"evidence":[
  {"source":"auto_epmc_PMC13120384.txt","quote":"A significant increase in active ADF-ROM was observed following all three interventions, with IASTM producing the most substantial gains (50.7%), followed by FR (35.4%) and SSS (21.5%) compared to baseline measurements.","grade":1},
  {"source":"PMC12820588.txt","quote":"Heel-elevated enhances dorsiflexion, increases squat depth, and substantially boosts quadriceps activation, making it suitable for strength development or mobility-limited individuals.","grade":1}]},
-"r212":{"seen":["7d1585b80163","d6c15e545569","0b153fa31510","01517f91a913","d350c0b044ec"],"evidence":[
+"r212":{"seen":["7d1585b80163","d6c15e545569","0b153fa31510","01517f91a913","d350c0b044ec","2329d615b443"],"evidence":[
  {"source":"auto_epmc_PMC7046193.txt","quote":"On the contrary, whether your goal is to maximize anterior thigh and lower back muscle activity, Deadlift would be the exercise of choice. Hexagonal Bar Deadlift also elicits a great anterior thigh muscle activity, but with a reduction on erector spinae muscle activity, turning this exercise into an appropriate Deadlift variant when athletes have lower back issues.","grade":1},
  {"source":"auto_epmc_PMC7046193.txt","quote":"- Erector spinae and quadriceps muscles are more activated than gluteus maximus and biceps femoris muscles within Deadlift exercises (9/19).\r","grade":1}]},
 "r213":{"seen":["c4973449d8f3","5032b40c2697","b8221fcf1b7d","27bb1d936170"],"evidence":[]},
@@ -256,8 +258,8 @@
  {"source":"auto_epmc_PMC13215823.txt","quote":"Previous studies have shown that HIIT can improve glycaemic regulation, cardiorespiratory fitness, and some cardiometabolic outcomes.","grade":1},
  {"source":"auto_epmc_PMC13222968.txt","quote":"This structured pattern of exertion and rest rapidly elevates heart rate, activates major muscle groups, enhances cardiovascular function, promotes fat oxidation, and improves muscular strength and endurance.","grade":1},
  {"source":"PMC12566838.txt","quote":"Regular use of HIIT protocols can contribute to increased aerobic capacity, improved cardiac minute volume and autonomic regulation. In individuals with reduced physical activity and excessive body weight, HIIT can lead to significant improvements in cardiometabolic indices and weight reduction, with a concomitant increase in cardiovascular efficiency.","grade":1}]},
-"r224":{"seen":["02b549949f68","17e527f895d6","93f991e48e71","9c7e63e4ca09","0038f30ab154","1a7dc9c5d4c5","0f90305ca63b"],"evidence":[]},
-"r226":{"seen":["73956ad8e42e","7d0373507ab9","fa04574119a6","f27dd9b8c6c7","59a51a765469","93f991e48e71","4555a0107567","c160bb691355","90a11ede6b7f","0f90305ca63b"],"evidence":[
+"r224":{"seen":["02b549949f68","17e527f895d6","93f991e48e71","9c7e63e4ca09","0038f30ab154","1a7dc9c5d4c5","0f90305ca63b","0ae47d237d20"],"evidence":[]},
+"r226":{"seen":["73956ad8e42e","7d0373507ab9","fa04574119a6","f27dd9b8c6c7","59a51a765469","93f991e48e71","4555a0107567","c160bb691355","90a11ede6b7f","0f90305ca63b","6576924182bc"],"evidence":[
  {"source":"niddk_healthy_eating_physical_activity_for_life_health_tips_for_adults.txt","quote":"If you’re breathing hard but can still have a conversation easily—but you can’t sing—then you’re doing moderate-intensity activity. If you can only say a few words before pausing for a breath, then you’re at the vigorous level. Start with moderate-intensity activities and then work up to vigorous-intensity activities to avoid injuries.","grade":1}]},
 "r230":{"seen":["01bd07c5d5db","f27dd9b8c6c7","93f991e48e71","cc7b5b956b85","c31ca27123dc","fd76d95acef6"],"evidence":[]},
 "r231":{"seen":["9982cbfb8af2","d4d6f0deea2e","00b701d3889b","62d5ac9ca061"],"evidence":[
@@ -267,7 +269,7 @@
 "r234":{"seen":["b9ff3346f321","615e7d4f6445","6b0fae0b92ca","4c5c665312ec"],"evidence":[
  {"source":"pag_older_adults.txt","quote":"Recreational activities such as dancing, yoga, tai chi, gardening, or sports can also be considered multicomponent because they often incorporate multiple types of physical activity.","grade":1}]},
 "r236":{"seen":["3a1594e0b902","d4d6f0deea2e","7a91b3ce4ccc","a1bdd63edd2c","28d1710d6922","dfcd71b7213a","113053b5b4d6"],"evidence":[]},
-"r238":{"seen":["9742c54130f9","866a3f118d11","d328f6c095fc","c14b67e7b4be","9115ec4d743b"],"evidence":[
+"r238":{"seen":["9742c54130f9","866a3f118d11","d328f6c095fc","c14b67e7b4be","9115ec4d743b","3475c44f489c"],"evidence":[
  {"source":"PMC13558122.txt","quote":"While short‑term effects on step count were characterised by very low certainty and substantial heterogeneity, activity trackers probably increase daily step count at around 12 months, based on moderate certainty evidence.","grade":2}]},
 "r240":{"seen":["6da8819b1fbe","478779f7d0b2"],"evidence":[
  {"source":"auto_issn_protein.txt","quote":"In addition to soy, other plant sources (e.g., pea, rice, hemp, etc.) have garnered interest as potential protein sources to consider. Unfortunately, research that examines the ability of these protein sources to modulate exercise performance and training adaptations is limited at this time.","grade":1}]},
@@ -287,13 +289,13 @@
 "r249":{"seen":["869f8ef622c6","52a01f049180"],"evidence":[]},
 "r250":{"seen":["127d23e80cbd","b9a25dd36f10","7e5c2f620dc2"],"evidence":[
  {"source":"auto_epmc_PMC13212259.txt","quote":"Finally, the research found that not only can the animal-derived functional factor kefir enhance physical strength by adjusting the gut microbiota, but plant-derived polysaccharide functional factors such as konjac oligosaccharide polysaccharides can also alter the gut microbial structure in mice.","grade":1}]},
-"r251":{"seen":["f78af4cb1cb3","6edac407c5e1","770849510ebc","39a4e13f8852","ac713dd04246","454522cd62bf"],"evidence":[
+"r251":{"seen":["f78af4cb1cb3","6edac407c5e1","770849510ebc","39a4e13f8852","ac713dd04246","454522cd62bf","92e6def7a162"],"evidence":[
  {"source":"PMC12735701.txt","quote":"In conjunction with the observed positive changes in lipid profile and blood pressure levels associated with Mediterranean diets, it is reasonable to conclude that Mediterranean diets have an impact on reducing overall cardiovascular risk, as cardiovascular disease continues to be the number one cause of death in individuals diagnosed with Type 2 diabetes.","grade":2}]},
 "r253":{"seen":["47323a1815fa","770849510ebc","39a4e13f8852","59a51a765469","6f40989d5350","3c854d35d374"],"evidence":[
  {"source":"nhlbi_heart_healthy_living_choose_heart_healthy_foods.txt","quote":"Your doctor may recommend the heart-healthy Dietary Approaches to Stop Hypertension (DASH) eating plan because it has been proven to lower high blood pressure and “bad” LDL cholesterol in the blood.","grade":1},
  {"source":"PMC13165054.txt","quote":"In contrast, diets rich in fruits, vegetables, whole grains, and healthy fats are linked to lower cardiovascular risk. Conversely, adherence to dietary patterns such as the Mediterranean diet has been shown to significantly reduce cardiovascular events, underscoring the importance of nutrition in disease prevention.","grade":1}]},
 "r254":{"seen":["1ef92035da37"],"evidence":[]},
-"r258":{"seen":["869f8ef622c6","68f5317a8f30","8c43153c6f8a","52a01f049180","38edf4287d09"],"evidence":[]},
+"r258":{"seen":["869f8ef622c6","68f5317a8f30","8c43153c6f8a","52a01f049180","38edf4287d09","22e9408090b6"],"evidence":[]},
 "r259":{"seen":["f4bc2eb01e2f","a23bc815bef3","70ff03354509","52a01f049180","0dc40a19ac41","f738f14ad323","deafde142c42","824709cc7833","df93799560f5","13e3d0fbd2d7","6d5657c12f06"],"evidence":[
  {"source":"PMC11224539.txt","quote":"In Tajima et al.'s study, fruit intake was negatively correlated with the fatty liver index in the elderly, whose dietary fructose mainly came from fruits. Despite inquiries about fruit intake in studies, younger individuals might mistakenly count industrial fructose and fruit juice consumption as fruit intake. This could mean that, among the younger population, the harmful effects of industrial fructose and soft drinks on NAFLD might outweigh the protective effects of fruits on NAFLD.","grade":1},
  {"source":"uh_manoa_14_late_adolescence.txt","quote":"Added sugars include not only sugar added to food at the table, but also are ingredients in items such as bread, cookies, cakes, pies, jams, and soft drinks. The added sugar in store-bought items may be listed as white sugar, brown sugar, high-fructose corn syrup, honey, malt syrup, maple syrup, molasses, anhydrous dextrose, crystal dextrose, and concentrated fruit juice. (Not included are sugars that occur naturally in foods, such as the lactose in milk or the fructose in fruits.)","grade":2},
@@ -306,7 +308,7 @@
  {"source":"uh_manoa_18_comparing_diets.txt","quote":"DASH tips to lower sodium include:\n- Using spices instead of salt to add flavor\n- Reading sodium content on processed or canned food labels, and choosing low-sodium options\n- Removing some sodium from canned foods (such as beans) by rinsing the product before consumption\n- Avoiding salt when cooking","grade":2}]},
 "r266":{"seen":["f4bc2eb01e2f"],"evidence":[]},
 "r267":{"seen":["719c14aaf8e0","f4bc2eb01e2f","5c1efe64e1b0","00c9ffcd7298"],"evidence":[]},
-"r269":{"seen":["15625548411a","ede18d9aa0a3","76f03bc21260","bad063faf2b4","b7ab6f99f762","8cc65c573bcf"],"evidence":[]},
+"r269":{"seen":["15625548411a","ede18d9aa0a3","76f03bc21260","bad063faf2b4","b7ab6f99f762","8cc65c573bcf","bc40d0295a0d"],"evidence":[]},
 "r270":{"seen":["866a3f118d11","6edac407c5e1","770849510ebc","e22682c4dea0"],"evidence":[
  {"source":"PMC13364079.txt","quote":"However, the role of wine within cardioprotective dietary patterns remains controversial. Beyond CVD, the assessment of all-cause mortality as an outcome is crucial, as the adverse effects of ethanol on cancer risk could potentially counteract cardiovascular benefits of moderate wine consumption. In this context, some cohort studies found that removing alcohol from the MedDiet score attenuated its inverse association with both all-cause mortality, and CVD incidence.","grade":1}]},
 "r271":{"seen":["6dc4be05be6c","e15a23003862","0be9525b72d2","c8f40670c2dc","1e7f03108b45","ef27dd0d1de0"],"evidence":[
@@ -328,8 +330,8 @@
  {"source":"auto_issn_diets.txt","quote":"Lean mass retention has been a surprisingly positive effect of ADF [94,95,96, 97]. However, lean mass loss in ADF conditions has also been observed by other investigators [98,99, 100].","grade":2},
  {"source":"auto_issn_weight_loss_diets.txt","quote":"Although the findings in this area are mixed, muscle retention in hypocaloric conditions is unlikely to be meaningfully compromised with lower meal frequencies, as seen in TRE trials involving resistance training.","grade":2}]},
 "r287":{"seen":["904be2ee2793","b4a97b45015e"],"evidence":[]},
-"r290":{"seen":["ff56462b2915","2ffb805c4eae"],"evidence":[]},
-"r291":{"seen":["dbfb9428c0a9","58a90feec31d","51d9f65bf6ca","705f634b16c7","c78319645d5e","946d64b9a548","df9d53768828"],"evidence":[]},
+"r290":{"seen":["ff56462b2915","2ffb805c4eae","cd487d183609"],"evidence":[]},
+"r291":{"seen":["dbfb9428c0a9","58a90feec31d","51d9f65bf6ca","705f634b16c7","c78319645d5e","946d64b9a548","df9d53768828","38d3d18ab995"],"evidence":[]},
 "r292":{"seen":["a9943404638e","43236188eb40","ff56462b2915","ede18d9aa0a3"],"evidence":[
  {"source":"auto_epmc_PMC13259188.txt","quote":"For clinical practice, structured exercise may be especially important to preserve or improve physical function during pharmacologically induced weight reduction. Resistance training, aerobic training, and combined exercise may have different implications for lean mass, cardiorespiratory fitness, insulin sensitivity, and long-term weight maintenance.","grade":1},
  {"source":"auto_glp1_nutrition_review.txt","quote":"Clinicians should ideally consider recommending nutrient-dense, high-quality protein intake of 1.2–1.5 g/kg/day based on adjusted body weight and distributed evenly across meals to minimize lean mass loss, which aligns with guidelines for surgical weight loss patients and nutritional priorities to support GLP-1 therapy for obesity.","grade":2},
@@ -338,12 +340,12 @@
  {"source":"PMC9320927.txt","quote":"In our study, seven studies included participants with stress‐eating or binge‐eating habits of which six reported significantly lower emotional eating tendencies in participants who received ACT (Afari et al.,; Cesa et al.,; Kristeller et al.,; Meekums et al.,), CBT, mindfulness‐based eating awareness training and dance movement than those who received standard behavioural treatment therapy or no treatment.","grade":1}]},
 "r295":{"seen":["1ef92035da37"],"evidence":[
  {"source":"auto_issn_diets.txt","quote":"Antonio et al.’s findings collectively suggest that the known thermic, satiating, and LM-preserving effects of dietary protein might be amplified in trained subjects undergoing progressive resistance exercise.\r","grade":1}]},
-"r296":{"seen":["eb7cdb0f1596","6275285f4b48","940da062792a","88d746273643","b91bbaca3208"],"evidence":[
+"r296":{"seen":["eb7cdb0f1596","6275285f4b48","940da062792a","88d746273643","b91bbaca3208","3c3d7b7b2d4e"],"evidence":[
  {"source":"auto_issn_creatine.txt","quote":"Once muscle creatine stores are fully saturated, creatine stores can generally be maintained by ingesting 3–5 g/day, although some studies indicate that larger athletes may need to ingest as much as 5–10 g/day in order to maintain creatine stores [7, 8, 10, 46,47, 48].","grade":1}]},
 "r297":{"seen":["ce0194f3ebb1","940da062792a"],"evidence":[]},
 "r298":{"seen":["5c1efe64e1b0","de2fec7b1f99","00c9ffcd7298"],"evidence":[
  {"source":"auto_issn_energy_drinks.txt","quote":"In healthy adults, the Food and Drug Administration (FDA) within the United States suggests that a caffeine intake of 400 mg∙d−1 is not commonly associated with adverse effects, while the American Medical Association recommends a limit of 500 mg∙d−1 for adults and 100 mg∙d−1 for adolescents [11,15,16].","grade":2}]},
-"r300":{"seen":["9982cbfb8af2","8cc73b57418a"],"evidence":[
+"r300":{"seen":["9982cbfb8af2","8cc73b57418a","177021cc198d"],"evidence":[
  {"source":"auto_epmc_PMC12986965.txt","quote":"An improvement in muscle recovery, as well as in levels of free and total testosterone, was also documented with daily administration of 600 mg daily to healthy younger volunteers for two months. The above studies are summarized by a meta-analysis on physical performance and ashwagandha, concluding that ashwagandha supplementation was more efficacious than the placebo for improving variables related to physical performance in healthy men and females. Recently, a 12-month study comprising 191 healthy volunteers with an age range of 18–65 years old, treated with 600 mg of ashwagandha KSM66 daily, likewise showed an improvement in serum testosterone levels, possibly due to a stress-reducing effect.","grade":1},
  {"source":"ods_dietarysupplements.txt","quote":"Dietary supplements are not required by federal law to be tested for safety and effectiveness before they are marketed, so the amount of scientific evidence available for various supplement ingredients varies widely.","grade":1}]},
 "r302":{"seen":["76f4e81c8db5","7efe7da8b509","bbf6980d6153","e2896e3dd7af","f9c1db4a4c89","119cd7e54ddc"],"evidence":[
@@ -354,12 +356,12 @@
 "r307":{"seen":["b103dbd43ed3","02bae32e827f","7093c247d9ab"],"evidence":[
  {"source":"auto_epmc_PMC12349088.txt","quote":"The study results highlight the differential impacts of CWI and MAS on pain management and recovery dynamics following structured exercise. Our findings clearly demonstrate that CWI significantly reduces pain prevalence, both at rest and during exercise, as evidenced by the absence of pain reports from participants 48 hours after the intervention.","grade":1}]},
 "r308":{"seen":["bdeb0619c0f4","b8558f0fd506","6b0fae0b92ca","ecf9c04cca1a","9c93bce9dfa1"],"evidence":[]},
-"r311":{"seen":["77c1e46a6e26","599bef118057","de4a94d79683","4790a2928929","01bd07c5d5db","93f991e48e71"],"evidence":[]},
+"r311":{"seen":["77c1e46a6e26","599bef118057","de4a94d79683","4790a2928929","01bd07c5d5db","93f991e48e71","5822e1d6762b"],"evidence":[]},
 "r312":{"seen":["de4a94d79683","917b3a8b2d9d","73b37cd58d71","6e98e2f01e7c","d3a5a327fcdd","49e1e867c8a0","ef67bd5951e8"],"evidence":[
  {"source":"cdc_heat_related_illnesses.txt","quote":"Symptoms of heat stroke include:\n- Confusion, altered mental status, slurred speech\n- Loss of consciousness (coma)\n- Hot, dry skin or profuse sweating\n- Seizures\n- Very high body temperature\n- Fatal if treatment delayed","grade":2}]},
 "r313":{"seen":["845940a37cf6","5032b40c2697","f93303533e6f","bdeb0619c0f4","9d4a36275c10","a915ef9b4f83"],"evidence":[
  {"source":"auto_low_back_pain_guidelines.txt","quote":"Most LBP patients experience self-limited episodes of pain, with improvements occurring within the first month.","grade":1}]},
-"r315":{"seen":["6f65bce159f6","5032b40c2697","6e98e2f01e7c","b8221fcf1b7d","b1efeb4466ff"],"evidence":[]},
+"r315":{"seen":["6f65bce159f6","5032b40c2697","6e98e2f01e7c","b8221fcf1b7d","b1efeb4466ff","39f24cdd5c95"],"evidence":[]},
 "r318":{"seen":["ce0194f3ebb1","5032b40c2697","59a51a765469","f30c927c552c","e3b04fdd41ab","b63f3a0c7929","7450f777d2dd","03d6b752ea5f","a79a1e1e903c"],"evidence":[]},
 "r319":{"seen":["f18996b68825","64fdd8da5f43","452fe12bddd1","c1e3390a5a2d","9293e2d83bbd","ac96da4f7e3e","1e956e5f10b8","1c1498b26791","4c5c665312ec","0d2f5b26d835","2b0cc6f3633a","503ec14350f4"],"evidence":[
  {"source":"auto_epmc_PMC12452313.txt","quote":"Conclusions: Home-based resistance exercises studied and implemented in this review offer several general health benefits, including pain reduction, improved functionality, increased muscle strength, and enhanced motor control.\r","grade":1},
@@ -381,14 +383,15 @@
  {"source":"PMC12790778.txt","quote":"Our results suggest that females fatigue slower than males during multiple sets of bench press yet appear to recover from training at the same rate in spite of completing a higher relative workload.","grade":1},
  {"source":"PMC12790778.txt","quote":"Furthermore, a recent systematic review reported that fatigue and recovery following resistance training are typically similar in males and females, even when workloads are matched.","grade":1}]},
 "r326":{"seen":["1f532ca8a893","1436677cd420","9377f5a80f1f","a462ef65ddb0","ca3cd6cbb980","c38503ddb91d"],"evidence":[]},
-"r328":{"seen":["ff119a99275f","ca5f64408f8a","382af74537ea"],"evidence":[
+"r328":{"seen":["ff119a99275f","ca5f64408f8a","382af74537ea","0b7f5de585ef"],"evidence":[
  {"source":"auto_epmc_PMC12252045.txt","quote":"In older adults and people with chronic diseases, the protein requirement may increase to 1.0–1.2 g/kg/day to preserve muscle mass.","grade":1},
- {"source":"auto_issn_weight_loss_diets.txt","quote":"The current RDA for protein (0.8 g/kg/day), while generally sufficient to meet the basic protein requirements of healthy, sedentary adults, is unlikely to be optimal – and may be insufficient for preserving or maximizing lean mass and optimizing body composition – in many populations and physiological states, particularly during exercise training, aging, and energy restriction.","grade":1}]},
+ {"source":"auto_issn_weight_loss_diets.txt","quote":"The current RDA for protein (0.8 g/kg/day), while generally sufficient to meet the basic protein requirements of healthy, sedentary adults, is unlikely to be optimal – and may be insufficient for preserving or maximizing lean mass and optimizing body composition – in many populations and physiological states, particularly during exercise training, aging, and energy restriction.","grade":1},
+ {"source":"auto_epmc_PMC12655512.txt","quote":"Much of the existing evidence is derived from studies in young, resistance-trained men, leaving sex-specific responses, the role of menstrual cycle phases, and post-menopausal needs in women underexplored.","grade":1}]},
 "r331":{"seen":["29b5bd73a893"],"evidence":[]},
 "r333":{"seen":["1f532ca8a893","a9943404638e","95f52d7b8f0a","39a4e13f8852"],"evidence":[]},
 "r335":{"seen":["ca699082bf9f","622d2e77221c","88f5817f937f","f8464e288b27"],"evidence":[
  {"source":"PMC13190194.txt","quote":"Early specialization in a single game like Sanda can lead to physical burnout and mental fatigue. Professionals suggest a multi-recreation technique throughout the early years of schooling, allowing youth athletes to increase an extensive range of movement skills and athleticism. By way of taking part in other sports, inclusive of swimming, track and field, or crew sports, youth athletes can construct a well-rounded athletic foundation, with a view to enhancing their long-term overall performance in Sanda.","grade":2}]},
-"r336":{"seen":["7abb4287fa99","ca699082bf9f","2e3a3c4f9188","8392c6a8837a"],"evidence":[]},
+"r336":{"seen":["7abb4287fa99","ca699082bf9f","2e3a3c4f9188","8392c6a8837a","cfcef58adc7a"],"evidence":[]},
 "r338":{"seen":["a957841a7dc0","51d9f65bf6ca","73956ad8e42e","d4d6f0deea2e","78fe51f6a24d","033a273dfb67","7a91b3ce4ccc","59a51a765469","00c9ffcd7298","c6085bf8a61f","8f150837b9b7","75ae77b40f75","91b2edf46981","39e0bc585845"],"evidence":[
  {"source":"auto_epmc_PMC12990137.txt","quote":"| Type a.Endurance exercise: walking, running, cycling, swimming, rowing continuous or high intensity interval training, arm ergometer.b.Resistance exercise: free weights, resistance machines, functional body weight exercisedc.Flexibility exercise: static or dynamic\r","grade":1},
  {"source":"pag_considerations.txt","quote":"For example, a person with a disability or condition affecting leg function may get aerobic activity from an arm ergometer or from wheelchair walking.","grade":2}]},

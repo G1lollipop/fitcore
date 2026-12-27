@@ -162,3 +162,26 @@ export function bootstrap(
 
 /** The smallest true difference that `n` pairs find 4 times in 5, with two sides of 5%. */
 export const detectable = (deviation: number, n: number) => (2.8 * deviation) / Math.sqrt(n)
+
+/** A piece of another cut: its place in the work, and the passage of today around it. */
+export type Piece = Passage & { at: [number, number]; within?: string }
+
+/** Pieces of one work that touch or overlap, as one text. */
+export function joined(read: Piece[]): Piece[] {
+  const out: Piece[] = []
+  for (const piece of [...read].sort((a, b) =>
+    a.source === b.source ? a.at[0] - b.at[0] : a.source < b.source ? -1 : 1
+  )) {
+    const last = out.at(-1)
+    // The splitter drops the spaces between two pieces.
+    if (!last || last.source !== piece.source || piece.at[0] > last.at[1] + 4) {
+      out.push({ ...piece })
+      continue
+    }
+    if (piece.at[1] <= last.at[1]) continue
+    const overlap = Math.max(0, last.at[1] - piece.at[0])
+    last.text += (overlap ? '' : ' ') + piece.text.slice(overlap)
+    last.at = [last.at[0], piece.at[1]]
+  }
+  return out
+}
