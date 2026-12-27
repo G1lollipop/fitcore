@@ -219,7 +219,7 @@ npx tsx lib/ai/eval/retrieval/nfcorpus.ts prepare --data <data> --out <folder>
 npx tsx lib/ai/eval/retrieval/nfcorpus.ts run     --data <data> --index <folder>/<model>/dim-512 --weight 0.7
 ```
 
-The zip is linked in [BEIR's list](https://github.com/beir-cellar/beir#beers-available-datasets) (MD5 `a89dba18a62ef92f7d323ec890a0d38d`). The whole way was tried with made-up vectors; no model has embedded it yet. At the speed measured below, the 0.6B needs about 5 minutes or less.
+The zip is linked in [BEIR's list](https://github.com/beir-cellar/beir#beers-available-datasets) (MD5 `a89dba18a62ef92f7d323ec890a0d38d`). On a T4 the 0.6B needs 3 minutes for it and the 4B 12. The results are [below](#first-results-on-nfcorpus).
 
 ### Is there a public set for exercise?
 
@@ -273,7 +273,7 @@ Trial of the 0.6B on an RTX 5060 Laptop (8 GB) with 200 passages of the whole co
 
 ### The 4B in Google Colab
 
-[`embed_4b.ipynb`](../rag/notebooks/embed_4b.ipynb) needs a T4 (16 GB) and no key. It was not run in Colab yet: only its script and the two zips were tried here, with the 0.6B.
+[`embed_4b.ipynb`](../rag/notebooks/embed_4b.ipynb) needs a T4 (16 GB) and no key. The notebook itself was not run: the runs so far used the same script and settings from the command line. It stays as the way without the CLI.
 
 1. Here, after `cut`: `python scripts/embed_experiment.py pack --out <folder> --zip fitcore-embed.zip`. The zip (about 27 MB) holds the passages, the queries and the script. Make it after the last searches are stored, or their vectors are missing. The texts are not in git, so this is how they get there.
 2. The owner uploads the zip to the top of their Google Drive, [opens the notebook in Colab](https://colab.research.google.com/github/G1lollipop/fitcore/blob/rag-improvement/rag/notebooks/embed_4b.ipynb), chooses **Runtime > Run all** and allows access to Drive.
@@ -301,6 +301,43 @@ How much does a larger embedding model give here, and what does it cost? Two ope
 - If the interval of a difference holds zero, the result is **"no gap shown"**. That is not "no gap".
 - The time for one query is comparable only on the same card: the 0.6B is measured once more on Colab's T4.
 
+### First results, on NFCorpus
+
+December 26, 2026, on a free T4 in Colab. Test part, vectors alone, 323 queries. The difference is to the 0.6B at 1,024 dimensions, with its 95% interval.
+
+| Model and dimensions | nDCG@10 | Difference | Recall@10 | 1,000 passages |
+|---|---:|---|---:|---:|
+| **4B, 2,560** | **0.414** | +0.047 [0.033, 0.063] | 0.204 | 5.1 MB |
+| 4B, 1,024 | 0.404 | +0.037 [0.022, 0.052] | 0.195 | 2.0 MB |
+| 4B, 512 | 0.389 | +0.022 [0.007, 0.037] | 0.187 | 1.0 MB |
+| 4B, 256 | 0.370 | +0.003 [-0.012, 0.019] | 0.180 | 0.5 MB |
+| **0.6B, 1,024** | **0.367** | | 0.181 | 2.0 MB |
+| 0.6B, 512 | 0.353 | -0.014 [-0.021, -0.008] | 0.176 | 1.0 MB |
+| 0.6B, 256 | 0.343 | -0.024 [-0.034, -0.013] | 0.168 | 0.5 MB |
+
+Both models agree with their published scores (0.411 and 0.367), so the embedding is right.
+
+| Cost on the T4 | 0.6B | 4B |
+|---|---:|---:|
+| One query, median / 95% | 46 / 59 ms | 57 / 91 ms |
+| Graphics memory of the model alone | 1.1 GB | 7.7 GB |
+| Passages of our collection a second | 13 | 3.1 |
+
+- The larger model is better, by 0.047. Cut to 256 dimensions it loses all of that.
+- For the 0.6B, half the dimensions cost 0.014. That is a small loss for half the index.
+
+**With BM25 beside the vectors** (0.6B, 1,024 dimensions, 100 candidates of each search), nDCG@10:
+
+| Share of the vectors | BM25 as the app does it | Without case and punctuation |
+|---|---|---|
+| 0.5 (the app) | 0.297, -0.070 [-0.089, -0.051] | 0.345, -0.022 [-0.037, -0.008] |
+| 0.7 | 0.321, -0.046 [-0.062, -0.031] | 0.345, -0.022 [-0.035, -0.010] |
+| 1, vectors alone | 0.367 | 0.367 |
+
+Every mix is worse than the vectors alone here, and the exact words of the app cost the most. The development part says the same. This is one test, about nutrition and with another model than the app's, so it is a reason to look at the weight and the words first, not yet a reason to change them.
+
+**On our own questions nothing can be said yet.** On today's 233 works the 0.6B and Gemini share only 38% of their first 10 passages, and with vectors alone 77 of the 208 passages that the 0.6B gives to the model were never judged. They have to be judged before the two are compared.
+
 ### What our questions can tell apart
 
 Differences that would be found 4 times in 5, from the spread in the runs above. For recall@10 and nDCG@10 between two models it is not measured yet; work it out again after the first run.
@@ -319,7 +356,7 @@ Differences that would be found 4 times in 5, from the spread in the runs above.
 
 ### Where it runs
 
-The small models run on the owner's computer, the 4B in Google Colab. The collection is final (`2652e1a`); the full runs wait for the owner's word.
+All runs are made in Google Colab on the free T4, started from the command line with [Google's Colab CLI](https://github.com/googlecolab/google-colab-cli), because the graphics card of the owner's computer is in use. The script is the same. The collection is final (`2652e1a`). With the 0.6B all 35,135 passages took 44 minutes; the 4B needs about 3.2 hours.
 
 ## What the test can tell apart
 
