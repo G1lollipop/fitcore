@@ -1,4 +1,6 @@
+import { ActionError } from '@/lib/errors';
 import { createAuthServerClient } from '@/lib/supabase/server';
+import { isAuthOutage } from './auth-outage';
 
 /**
  * Server-only auth guard for Server Actions.
@@ -6,7 +8,7 @@ import { createAuthServerClient } from '@/lib/supabase/server';
  * Returns the Supabase-authenticated user id (a UUID), deriving it from the
  * request session cookie rather than trusting a client-supplied value. Throws
  * `UNAUTHORIZED` when there is no signed-in user so callers can map it to a
- * uniform failure response.
+ * uniform failure response, and `AUTH_UNAVAILABLE` when Supabase Auth gave no answer.
  *
  * `getUser()` revalidates the JWT against Supabase Auth on each call, so the
  * returned id is trustworthy. Never accept `userId` from the client and pass it
@@ -25,17 +27,16 @@ export async function requireUser(): Promise<{ id: string; isGuest: boolean }> {
   const supabase = await createAuthServerClient();
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
   if (!user) {
-    throw new Error('UNAUTHORIZED');
+    throw new Error(isAuthOutage(error) ? ActionError.AUTH_UNAVAILABLE : ActionError.UNAUTHORIZED);
   }
   return { id: user.id, isGuest: user.is_anonymous === true };
 }
 
-/**
- * Sentinel error code thrown by {@link requireUserId} when no user is signed in.
- */
-export const UNAUTHORIZED = 'UNAUTHORIZED';
+const isUnavailable = (error: unknown) =>
+  error instanceof Error && error.message === ActionError.AUTH_UNAVAILABLE;
 
 /**
  * Auth template for "result-shaped" Server Actions (those returning
@@ -56,8 +57,14 @@ export async function authedUserId(): Promise<
   try {
     const user = await requireUser();
     return { ok: true, userId: user.id, isGuest: user.isGuest };
-  } catch {
-    return { ok: false, result: { success: false, error: UNAUTHORIZED } };
+  } catch (error) {
+    return {
+      ok: false,
+      result: {
+        success: false,
+        error: isUnavailable(error) ? ActionError.AUTH_UNAVAILABLE : ActionError.UNAUTHORIZED,
+      },
+    };
   }
 }
 
@@ -77,11 +84,26 @@ export async function getUserIdOrNull(): Promise<string | null> {
   }
 }
 
-/** {@link requireUser} for callers that handle "not signed in" themselves. */
+/**
+ * {@link requireUser} for callers that handle "not signed in" themselves. When Supabase Auth
+ * gave no answer it still throws: a guest must not be taken for someone with an account.
+ */
 export async function getUserOrNull(): Promise<{ id: string; isGuest: boolean } | null> {
   try {
     return await requireUser();
-  } catch {
+  } catch (error) {
+    if (isUnavailable(error)) throw error;
     return null;
   }
+}
+
+/**
+ * The signed-in user for a page, or `null` for the sign-in screen. When Supabase Auth gives
+ * no answer it throws, so that the error page offers Try again.
+ */
+export async function pageUser() {
+  const supabase = await createAuthServerClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (isAuthOutage(error)) throw new Error(ActionError.AUTH_UNAVAILABLE);
+  return data.user;
 }
