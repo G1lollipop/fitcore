@@ -75,9 +75,13 @@ export function useRowCheck(days: DayRow[], stored?: PlanDay[]) {
 
 export function useDragReorder<K>() {
   const [overKey, setOverKey] = useState<K | null>(null)
-  const itemProps = (key: K, index: number, onMove: (from: number, to: number) => void) => ({
+  // What is dragged. Another day's row, text or a file is not dropped here.
+  const dragged = useRef<{ list: number; index: number } | null>(null)
+  const itemProps = (key: K, list: number, index: number, onMove: (from: number, to: number) => void) => ({
     draggable: true,
     onDragStart: (e: DragEvent<HTMLDivElement>) => {
+      dragged.current = { list, index }
+      // Firefox starts no drag without data.
       e.dataTransfer.setData('text/plain', String(index))
       e.dataTransfer.effectAllowed = 'move'
     },
@@ -87,11 +91,14 @@ export function useDragReorder<K>() {
     },
     onDrop: (e: DragEvent<HTMLDivElement>) => {
       e.preventDefault()
-      const from = Number(e.dataTransfer.getData('text/plain'))
-      onMove(from, index)
+      if (dragged.current?.list === list) onMove(dragged.current.index, index)
+      dragged.current = null
       setOverKey(null)
     },
-    onDragEnd: () => setOverKey(null),
+    onDragEnd: () => {
+      dragged.current = null
+      setOverKey(null)
+    },
     onDragLeave: () => setOverKey(null),
   })
   return { overKey, resetDrag: () => setOverKey(null), itemProps }

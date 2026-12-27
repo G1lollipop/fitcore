@@ -113,7 +113,7 @@ export function ExerciseFields({
         return (
           <div
             key={exIdx}
-            {...drag.itemProps(dragKey, exIdx, (from, to) => onMove(dayIdx, from, to))}
+            {...drag.itemProps(dragKey, dayIdx, exIdx, (from, to) => onMove(dayIdx, from, to))}
             className={cn(
               'rounded-2xl py-3 transition-colors',
               drag.overKey === dragKey && 'bg-accent'

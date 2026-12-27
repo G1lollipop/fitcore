@@ -116,6 +116,20 @@ describe('PlanEditor characterization', () => {
     })
   })
 
+  it('leaves both days as they are when a row is dropped on another day', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<PlanEditor open onOpenChange={vi.fn()} onCreated={vi.fn()} />)
+    for (const day of [0, 1]) await user.click(screen.getAllByRole('button', { name: en.plans.detail.addExercise })[day]!)
+    const names = () => screen.getAllByPlaceholderText<HTMLInputElement>(en.plans.detail.exercisePlaceholder).slice(0, 4)
+    for (const [i, name] of ['Mon A', 'Mon B', 'Wed A', 'Wed B'].entries()) await user.type(names()[i]!, name)
+
+    const rows = screen.getAllByRole('button', { name: en.plans.detail.dragToReorder }).map((handle) => handle.parentElement!)
+    const dt = createDataTransfer()
+    fireEvent.dragStart(rows[1]!, { dataTransfer: dt })
+    fireEvent.drop(rows[2]!, { dataTransfer: dt })
+    expect(names().map((input) => input.value)).toEqual(['Mon A', 'Mon B', 'Wed A', 'Wed B'])
+  })
+
   it('toggles rest days, supports drag reordering, and preserves order on save', async () => {
     const user = userEvent.setup({ delay: null })
     render(<PlanEditor open onOpenChange={vi.fn()} onCreated={vi.fn()} />)
