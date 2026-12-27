@@ -8,7 +8,8 @@ The pairs are {"text of a query": ["passage id", ...]}. `score` writes <out>/<mo
 each query, and goes on where it stopped. A model that reads less than a passage gets it in windows that
 overlap by a quarter, and the best window counts; what the first one alone gives is kept as `first`.
 --onnx <file> runs that file on the CPU, as a function without a card would (needs onnxruntime, which
-is not in requirements.txt; `time` needs psutil too). No network, no key. See docs/rag-improvement.md.
+is not in requirements.txt; `time` needs psutil too). Without it a graphics card is used when there is
+one; CUDA_VISIBLE_DEVICES=-1 keeps the model off it. No network, no key. See docs/rag-improvement.md.
 """
 
 from __future__ import annotations
@@ -59,12 +60,14 @@ def _pairs_of(
     tokenizer: Any, window: int, query: str, texts: list[str]
 ) -> tuple[list[list[int]], list[list[int]], list[int]]:
     ids = tokenizer(query, add_special_tokens=False)["input_ids"]
-    # Three marks for BERT, and one more to be safe with other models.
+    start, end = tokenizer.cls_token_id, tokenizer.sep_token_id
+    # Three marks, and one place to spare.
     room = window - len(ids) - 4
     rows, types, owner = [], [], []
     for i, tokens in enumerate(tokenizer(texts, add_special_tokens=False)["input_ids"]):
         for part in _windows(tokens, room):
-            row = tokenizer.build_inputs_with_special_tokens(ids, part)
+            # By hand: `build_inputs_with_special_tokens` adds no marks for ModernBERT.
+            row = [start, *ids, end, *part, end]
             rows.append(row)
             types.append([0] * (len(row) - len(part) - 1) + [1] * (len(part) + 1))
             owner.append(i)
@@ -78,6 +81,11 @@ def _cross_encoder(args: argparse.Namespace) -> Scorer:
     window = WINDOWS[args.model.name]
     tokenizer = AutoTokenizer.from_pretrained(args.model)
     pad = tokenizer.pad_token_id
+    # A pair without its marks still gets a number, but a wrong one.
+    if _pairs_of(tokenizer, window, "a b", ["c d"])[0] != [
+        tokenizer("a b", "c d")["input_ids"]
+    ]:
+        raise SystemExit("The pairs are not written as the model's own tokenizer does")
     if args.onnx:
         import onnxruntime as ort
 
