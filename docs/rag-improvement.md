@@ -2,7 +2,7 @@
 
 Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Nothing here changed how the app searches. How the search works is in [research-index.md](./research-index.md).
 
-**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, and the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
+**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers](#round-2-reranking-and-chunking) as far as a CPU allows. The cuts are ready but wait for a graphics card. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
 
 ## The test
 
@@ -43,7 +43,10 @@ The app does not search with the user's question. The planner writes a query, so
 | Answer or not | 95.6% | 0.75 |
 
   Of the 22 differences Sonnet was higher in 18. Of its 25 answers in this sample Opus called 17 an answer and 8 only a help. So the number of answers is rather too high than too low.
-- **The result on today's works:** 1,758 pieces of evidence, 583 of them answers. 118 questions have an answer, 54 only help, 24 have nothing. With the works of the larger collection that were judged it is 2,520 pieces and 865 answers. The runner leaves out evidence from works that the index under test does not hold.
+- **A fourth round** came with [round 2](#round-2-reranking-and-chunking): the 194 pairs that a reranker put in front of the coach and nobody had read. Because the third round was too generous with answers, **the rules for a 2 were made stricter first**. The quoted sentences alone have to name the very thing that was asked (not only its class), state the answer itself, rest on more than one small study, and hold for the person who asks. The border between help and nothing stayed. Sonnet gave 0 to 163 pairs, 1 to 23 and 2 to 8. Opus read 24 of them (12%) blind: 21 the same grade, 3 one lower, none an answer for either. So few answers cannot show whether the new border holds. Older labels were not read again, so an answer found from now on has a harder test than one found before.
+- **The result on today's works:** 1,792 pieces of evidence, 592 of them answers. 119 questions have an answer, 53 only help, 24 have nothing. With the works of the larger collection that were judged it is 2,554 pieces and 874 answers.
+- `pool.ts agreement` puts all rounds together, but leaves out passages that are not in the index it reads. To count those of the larger collection too, add `--index <folder of the collection>`.
+- **Known flaws, left as they are:** `r052` quotes "1–4 g/kg/day", which looks like a typo in the paper itself. Several quotes of one work can say the same thing, and each counts. The runner leaves out evidence from works that the index under test does not hold.
 
 What nobody has read is not evidence of anything. The runner counts it as wrong in the scores, and always prints how much of it there is. When a new search shows much more of it than the old one, judge first and compare then.
 
@@ -114,7 +117,9 @@ December 27, 2026. Development part, 4,064 passages of 233 works, weight 0.5, 3,
 | **Read recall** | **0.316 [0.280, 0.354]** |
 | Passages read, mean | 4.1 (10,995 characters) |
 
-The search did not change, but these values are up to 0.03 lower than when they were first measured (nDCG@10 was 0.456, read recall 0.331): the third round found more evidence that this search misses.
+**After the fourth round of labels** the same search has hit@10 0.884, nDCG@10 0.440, read hit 0.779 and read recall 0.311. The tables of round 2 use those; everything above and in round 1 is as it was measured then.
+
+The search did not change, but the values in the tables are up to 0.03 lower than when they were first measured (nDCG@10 was 0.456, read recall 0.331): the third round found more evidence that this search misses.
 
 A hit asks for an answer when the question has one, else for help. For the 118 questions that do have an answer in the collection, one is read for 99 (84%). Of all 196 questions, that is half.
 
@@ -180,8 +185,8 @@ Difference from the shipped search on the same 172 questions. In **bold** the in
 | 1 | **Character limit and number of passages**: [done](#a-settings) | Read recall +0.174 and read hit +0.093 with 24,000 characters and up to 12 passages | About twice the text for each answer; maybe a later first word. No request, no memory | No |
 | 2 | **Fusion weight, and words of BM25**: [done](#a-settings) | No gain in what the coach reads. Left as it is | None | No |
 | 3 | **Embedding model**: `gemini-embedding-2` against today's `gemini-embedding-001`, on today's 233 works | Unknown. It comes before chunking, so that later embeddings are made once, with the better model | 4,064 embeddings, about 5 days of the free quota. Nothing at run time with the same dimensions | **All** |
-| 4 | **Chunking**: search small parts and give the model the part around them; cut at headings; add the title or a context to what is searched | Passages have 2,710 characters on average, so about 4 fit. Smaller ones would hold more evidence in the same text, an alternative to step 1 | Index and memory grow with the number of parts; a context needs a model call for each passage, once | **All** |
-| 5 | **Reranker** | [A perfect one](#what-to-try-next) reads as much in 12,000 characters as today's order in 24,000. 30 candidates without one gain nothing | Time in every search, and memory for a model or one request for each search | No |
+| 4 | **Chunking** ([prepared, waits for a card](#b-chunking)): search small parts and give the model the part around them; cut at headings; add the title or a context to what is searched | Passages have 2,710 characters on average, so about 4 fit. Smaller ones would hold more evidence in the same text, an alternative to step 1 | Index and memory grow with the number of parts; a context needs a model call for each passage, once | **All** |
+| 5 | **Reranker**: [small ones done](#a-reranking) | No gain: the one that fits into the function makes what the coach reads worse. [A perfect one](#what-to-try-next) would read as much in 12,000 characters as today's order in 24,000 | Time in every search, and memory for a model or one request for each search | No |
 | 6 | **Query wording** | Little: 4 answers are lost by the planner's query and 4 are not found by either search. The user's words alone are far worse | A longer prompt, or one more request | Queries only |
 | 7 | **The best combination** | Single gains do not simply add up, so it is measured as a whole | All of the above together | No |
 
@@ -190,8 +195,6 @@ A change that gains nothing clear is left out when it costs something. Of two th
 **At the end** the combination is scored once on the test part, against the shipped search. Then it is checked on real coach answers: the same development questions answered by the coach with both settings, compared without knowing which is which, for whether the question is answered, whether the works support it, and whether it is safe. This works as in [the test of the research](./coach-research-eval.md), which needed 2 requests for an answer: about 160 for 40 questions.
 
 For step 3, from [Google's page](https://ai.google.dev/gemini-api/docs/embeddings): the newer model is stable, reads up to 8,192 tokens and gives 128 to 3,072 dimensions. It has no `task_type`. The task is written into the text: `task: search result | query: ...` for a query and `title: ... | text: ...` for a passage. The vectors of the two models cannot be mixed, so all passages and all queries have to be made again. Compare both at 768 dimensions with the same passages, questions and settings, and judge what is new in the first places before comparing. The longer window is no gain for today's passages, which are all below 2,000 tokens; it matters only for larger ones. No request has been made for this yet.
-
-For step 5, in this order: a small cross-encoder that runs in the Vercel function without a GPU (check the size of the model, the start time, and that it can read a whole passage), the fine-tuned reranker from `rag/` measured offline through `--rankings`, and an LLM reranker, which costs one request for each search from the shared daily quota.
 
 New embeddings are the scarce part: the free tier allows 1,000 a day by [our notes](../rag/eval/README.md); [Google's page](https://ai.google.dev/gemini-api/docs/rate-limits) names no number for it. Embedding today's 4,064 passages again takes 5 days, and 50,000 would take 50. Try chunking with a local embedding model first, comparing old and new cuts under the same model, and use Gemini only for the winner.
 
@@ -215,7 +218,7 @@ Today's 233 works, 196 questions. Hit and recall are over the 172 with evidence,
 | 12,000, 10 | 0.785, 0 | 0.320, **+0.003 [0.001, 0.007]** | 99 | 11,360 / 11,944 | 2,440 / 2,560 |
 | 16,000, 10 | 0.820, **+0.035 [0.012, 0.064]** | 0.382, **+0.066 [0.053, 0.079]** | 101 | 15,125 / 15,955 | 3,250 / 3,420 |
 | 20,000, 12 | 0.843, **+0.058 [0.023, 0.093]** | 0.447, **+0.130 [0.114, 0.147]** | 102 | 19,209 / 19,962 | 4,120 / 4,280 |
-| 24,000, 3 to 8 | 0.855, **+0.070 [0.035, 0.110]** | 0.462, **+0.146 [0.127, 0.165]** | 105 | 21,811 / 23,700 | 4,680 / 5,090 |
+| 24,000, 3 to 8 | 0.855, **+0.070 [0.035, 0.110]** | 0.462, **+0.146 [0.126, 0.165]** | 105 | 21,811 / 23,700 | 4,680 / 5,090 |
 | **24,000, 12** | 0.878, **+0.093 [0.052, 0.140]** | 0.490, **+0.174 [0.154, 0.194]** | 107 | 23,207 / 23,950 | 4,980 / 5,140 |
 
 - **The limit binds almost always:** today it leaves out a passage for 194 of the 196 questions. So the number of passages hardly matters at 12,000. At 24,000 it does: 12 instead of 3 to 8 gives 0.028 more read recall.
@@ -257,11 +260,12 @@ For 79 questions no search had found an answer in today's works. They were searc
 | Training | 28 | 0 | 9 | 11 | 15 |
 | Health, recovery, special groups | 30 | 0 | 15 | 17 | 23 |
 | **All** | **79** | **1** | **39** | **45** | **57** |
-| Without 8 weak ones | 79 | 0 | 34 | 40 | 49 |
+| Without 9 weak ones | 79 | 0 | 33 | 39 | 48 |
 
 - **Step 1 brings most of it:** 39 of the 57, for 2,171 passages. The rest of B adds 6, the other 1,914 works 12.
-- Every answer that was found was read once more, not blind. For 8 questions it is weaker than the rules ask (`r025`, `r113`, `r140`, `r224`, `r236`, `r244`, `r313`, `r353`). The labels were left as they are; the last row counts without them.
-- The answer in today's works (`r244`) came up while the settings were judged.
+- Every answer that was found was read once more, not blind. For 9 questions it is weaker than the rules ask (`r025`, `r113`, `r140`, `r147`, `r224`, `r236`, `r244`, `r313`, `r353`); `r147` was added after a review, because its guidelines do not name walking. The labels were left as they are; the last row counts without them.
+- Two answers need care when the coach uses them: `r313` ("my back went out") rests on general advice for sprains, not on advice for the back, and the tip sheet behind `r209` (skipping the cool down) promises more against injuries than reviews show.
+- The answer in today's works (`r244`) came up while the settings were judged. Round 2 found another there, for `r199` (is a 10 minute workout better than nothing), which the table does not count.
 
 **Other works that would add most.** Outside B no work answers more than one of the open questions. These nine are clear answers:
 
@@ -314,6 +318,183 @@ The best a reranker could do, with the candidates sorted by the labels themselve
 2. **A reranker, against the larger limit.** A perfect one reads as much evidence in 12,000 characters as today's order in 24,000. So it is worth a try at 12,000 and 16,000 characters first, where it could save the text that the recommended setting costs.
 3. **Smaller chunks,** for the same reason: more evidence in the same text.
 4. **Real answers with 12,000 and 24,000 characters,** compared blind, before the limit is changed in the app. If they are no better, or the first word comes clearly later, 16,000 with 10 passages is the cheaper step.
+
+## Round 2: reranking and chunking
+
+December 27, 2026. Development part only, no request to a model, nothing changed in the app.
+
+**Recommended, all together: up to 24,000 characters and 12 passages, the order of today, no reranker, today's cut (3,500 / 100).** That is what round 1 recommended. No reranker that was measured improves it. The cut is kept only because no other one could be compared under a vector model yet: Google gave no graphics card.
+
+| | Read hit | Read recall | Answer read, of 196 | Cost against today |
+|---|---:|---:|---:|---|
+| The app today | 0.779 | 0.311 | 99 | |
+| **Recommended** | 0.872, **+0.093 [0.052, 0.140]** | 0.483, **+0.172 [0.152, 0.191]** | 107 | About 2,600 more tokens for each answer. No request, no memory, no new embeddings |
+
+**The rule, written down before any score was seen:** compare at the same number of characters given to the coach. Choose by read recall, with read hit as the check, and nDCG@10 only for the order. When no difference is shown, the cheaper option wins.
+
+### A. Reranking
+
+A reranker reads the question and each candidate together and sorts the candidates anew. Its order replaces the app's.
+
+**What could run in the function.** A Vercel function on the free plan has [2 GB of memory and 1 CPU](https://vercel.com/docs/functions/configuring-functions/memory), a [bundle of up to 250 MB](https://vercel.com/docs/functions/limitations) and [4 hours of active CPU a month](https://vercel.com/docs/plans/hobby). `onnxruntime-node` takes 48 MB for Linux alone, and the index 11 MB.
+
+| Model | Size of the file | Reads | Published, nDCG@10 | Fits |
+|---|---:|---:|---|---|
+| [ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2), 22.7 million parameters | 23 MB (8 bit) | 512 tokens | 74.3, TREC DL 2019 | Yes |
+| [gte-reranker-modernbert-base](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base), 149 million | 151 MB (8 bit) | 8,192 | 56.7, BEIR | By size, just |
+| [Qwen3-Reranker-0.6B](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B), 0.6 billion | 1.2 GB | 32,000 | 65.8, MTEB-R | No, a reference only |
+
+All three are under Apache 2.0. The three published numbers are from different sets and cannot be compared.
+
+**Long passages.** A passage has 2,704 characters on average, and MiniLM reads 512 tokens together with the question. So a longer passage is cut into windows that overlap by a quarter, and **the best window counts**. gte and Qwen read every passage whole. What the first window alone would give is in the table too.
+
+**Result for MiniLM,** 196 questions, 172 with evidence. The difference is to the app's order **at the same limit**, with its paired 95% interval; in **bold** it does not hold zero. It compares with the planner's query.
+
+| Candidates | Characters, passages | Read hit | Read recall | Answer read | Not judged |
+|---|---|---|---|---:|---:|
+| **The app's order** | 12,000, 10 | 0.779 | 0.315 | 99 | 0 of 823 |
+| | 16,000, 10 | 0.814 | 0.376 | 101 | 0 of 1,075 |
+| | 24,000, 12 | 0.872 | 0.483 | 107 | 0 of 1,633 |
+| **MiniLM, first 20** (10 of each search) | 12,000, 10 | 0.750, -0.029 [-0.087, 0.029] | 0.282, **-0.033 [-0.069, -0.001]** | 96 | 0 of 776 |
+| | 16,000, 10 | 0.791, -0.023 [-0.081, 0.035] | 0.340, **-0.036 [-0.073, -0.001]** | 102 | 0 of 1,032 |
+| | 24,000, 12 | 0.814, **-0.058 [-0.105, -0.012]** | 0.446, **-0.037 [-0.071, -0.007]** | 104 | 1 of 1,559 |
+| **MiniLM, 25 + 25** | 12,000, 10 | 0.750, -0.029 [-0.093, 0.035] | 0.278, **-0.036 [-0.073, -0.002]** | 94 | 0 of 761 |
+| | 16,000, 10 | 0.779, -0.035 [-0.099, 0.029] | 0.332, **-0.044 [-0.083, -0.008]** | 99 | 0 of 1,027 |
+| | 24,000, 12 | 0.814, -0.058 [-0.116, 0.000] | 0.422, **-0.061 [-0.098, -0.026]** | 104 | 2 of 1,542 |
+
+**Result for gte,** the stronger one, with the first 20 candidates. It is too slow here for everything, so it scored 130 of the 172 questions with evidence, drawn at random. All rows are over these 130, so they do not compare with the table above.
+
+| Order | Characters, passages | Read hit | Read recall | Answer read, of 130 | Not judged |
+|---|---|---|---|---:|---:|
+| **The app's order** | 12,000, 10 | 0.777 | 0.305 | 72 | 0 of 542 |
+| | 16,000, 10 | 0.815 | 0.364 | 74 | 0 of 707 |
+| | 24,000, 12 | 0.877 | 0.468 | 78 | 0 of 1,076 |
+| **gte, first 20** | 12,000, 10 | 0.738, -0.038 [-0.108, 0.031] | 0.287, -0.018 [-0.055, 0.015] | 66 | 1 of 544 |
+| | 16,000, 10 | 0.808, -0.008 [-0.069, 0.054] | 0.349, -0.016 [-0.046, 0.013] | 73 | 1 of 711 |
+| | 24,000, 12 | 0.854, -0.023 [-0.062, 0.015] | 0.466, -0.001 [-0.028, 0.024] | 77 | 1 of 1,071 |
+| **MiniLM, first 20** | 12,000, 10 | 0.746, -0.031 [-0.100, 0.038] | 0.262, **-0.044 [-0.089, -0.004]** | 69 | 0 of 512 |
+| | 16,000, 10 | 0.792, -0.023 [-0.092, 0.046] | 0.318, **-0.046 [-0.092, -0.005]** | 74 | 0 of 686 |
+| | 24,000, 12 | 0.808, **-0.069 [-0.123, -0.015]** | 0.424, **-0.043 [-0.086, -0.005]** | 75 | 1 of 1,036 |
+
+- **gte shows no difference from the app's order,** in nothing that was measured (nDCG@10 -0.006 [-0.035, 0.023]). A gain of more than about 0.02 in read recall is unlikely. It costs far more time, so it is not taken.
+- Its 8-bit file is less exact than the original weights: on the example of its page it gives 2.46, 2.26 and 0.04, not 2.14, 2.46 and -1.68, and its scores change a little with what is in the same batch. So it ran one window at a time, and **the original weights may do better**. They wait for a card.
+- A first run of gte was thrown away: our script had left out the marks between question and passage. It now stops when a pair is not written as the model's own tokenizer does. MiniLM was not affected.
+
+- **MiniLM makes what the coach reads worse,** at every limit and with both sets of candidates. nDCG@10 does not change in a way that can be shown (+0.002 [-0.026, 0.030] and -0.017 [-0.048, 0.014]), and hit@10 falls from 0.884 to 0.849 and 0.837.
+- **Other ways to use it do not help.** With the first window alone (first 20): read recall -0.048 [-0.086, -0.012], -0.036 [-0.071, -0.004] and -0.021 [-0.050, 0.006] at the three limits. With the user's own words instead of the planner's query: -0.053, -0.062 and -0.045, all shown.
+- A likely reason, not tested: it was trained on short web passages for web searches, and the app's order already joins two searches that agree on the good passages.
+- The labels favour the app's order a little: passages that only MiniLM found were judged with the stricter rules for an answer. Read recall counts help as well as answers, and that border did not change.
+
+**Cost for one question,** on one thread of the computer here (Ryzen 7 H 260); a thread at Vercel can be slower.
+
+| | MiniLM, 20 candidates | MiniLM, 50 | gte, 20 |
+|---|---:|---:|---:|
+| Time, median / longest | 5.4 / 6.7 s | 12.0 / 15.4 s | about 20 s |
+| Memory of the process | 170 MB | 190 MB | 1.1 GB |
+| Start of the model | 1.3 s | 1.3 s | not measured |
+| Questions in the 4 free hours of CPU a month, about | 2,700 | 1,200 | 700 |
+
+MiniLM ran in Node with `onnxruntime-node`, one window after the other, 5 questions. gte ran in Python, so its memory in Node can be lower; its time is worked out from 10 candidates (9.8 s). Even the small model would keep a user waiting for more than 5 seconds before the coach starts.
+
+**One request to Gemini that picks: designed, not run.** After the search, one more request goes to the coach's own model, [`gemini-3.5-flash-lite`](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite). It gets the question, the planner's query and the numbered candidates in full. It returns up to 12 numbers in order, as structured output. The passages come from the index, never from its reply. On an error, a wrong number, or after a short time limit, the app's order is used.
+
+| | First 20 | 25 + 25 |
+|---|---:|---:|
+| Candidates, mean | 17.8 | 43.5 |
+| Text sent, median | 51,000 characters, about 11,000 tokens | 127,000 characters, about 27,200 tokens |
+| 95% stay below | 13,000 tokens | 31,500 tokens |
+| At the [paid price](https://aistudio.google.com/docs/pricing) ($0.30 in, $2.50 out for a million tokens) | $0.003 a question | $0.008 a question |
+| Requests for a coach answer | 3 instead of 2 | 3 instead of 2 |
+| **Requests to test it** | **196** | **196** |
+
+- Both sets need 392 requests, plus repeats after errors. By [our notes](../AGENTS.md) the model has 500 free ones a day, shared with the app, so the test should be spread over days or done with one set only.
+- In use it would take the third request of every answer that searches from the same 500, and the user would wait for it before the first word. How long was not measured.
+- **If it is tried, then with the first 20 first.** A perfect order would read 0.491 of the evidence in 12,000 characters, against 0.316 (round 1), so there is something to win, but a small model did not find it.
+
+### B. Chunking
+
+**Not decided: this waits for a graphics card.** The cuts have to be compared under one vector model. Gemini's vectors exist only for today's cut, and the 0.6B embeds about 220 tokens a second on the CPU here, which is about 3.5 hours for each cut. The cuts and the scripts are ready, [with the commands](#what-was-not-measured).
+
+| Cut | Pieces | Characters, mean | Vectors in the app (768) | New Gemini embeddings for it | Days of the free quota (1,000 a day) |
+|---|---:|---:|---:|---:|---:|
+| **3,500 / 100 (today)** | 4,064 | 2,704 | 6.2 MB | 0 | 0 |
+| 1,800 / 100 | 8,648 | 1,275 | 13.3 MB | 8,648 | 9 |
+| 1,000 / 100 | 16,306 | 680 | 25.0 MB | 16,306 | 17 |
+
+The text itself stays at about 3.5 MB. The vectors are held in memory too. Handing over today's passage around a small piece costs the same as the small cut.
+
+**So that no cut wins or loses only by the labels:**
+
+1. **The same text.** Today's passages leave out parts of some works. Every other cut is made from exactly the text they cover.
+2. **Evidence is a quote, not a passage.** It counts as read in any cut that holds its words. Pieces that touch are put together first, because a quote that was cut in two was read when both halves were.
+3. **The same characters** are given to the coach, and each search puts forward the same amount of text: 10 pieces of today, 21 of about 1,800, 40 of about 1,000.
+4. **What nobody read is judged as the passage of today around it,** never as a piece. So all cuts are measured with one set of labels.
+5. **A check without a change:** today's size cut anew (`3,500, anew`) differs only in where the borders fall. What it wins or loses is noise.
+
+**A preview with BM25 alone.** This is not the app's search. It can only say whether smaller pieces deserve the card. Difference in read recall from today's cut:
+
+| Cut | 12,000 characters | 16,000 | 24,000 | Not judged, of those read at 12,000 |
+|---|---|---|---|---:|
+| **Today's** | 0.218 | 0.284 | 0.370 | 22 of 827 |
+| 3,500, anew | +0.013 [-0.002, 0.031] | -0.010 [-0.031, 0.006] | -0.008 [-0.022, 0.006] | 89 of 851 |
+| **1,800** | **+0.056 [0.028, 0.085]** | **+0.039 [0.005, 0.072]** | +0.021 [-0.009, 0.048] | 466 of 1,845 |
+| 1,000 | +0.036 [-0.005, 0.075] | +0.011 [-0.030, 0.050] | -0.024 [-0.063, 0.012] | 1,236 of 3,324 |
+| 1,800 to search, today's passage to read | +0.003 [-0.025, 0.030] | -0.018 [-0.044, 0.007] | **-0.033 [-0.058, -0.010]** | 118 of 846 |
+| 1,000 to search, today's passage to read | **-0.043 [-0.079, -0.009]** | **-0.046 [-0.081, -0.011]** | **-0.071 [-0.105, -0.038]** | 202 of 867 |
+
+- **1,800 characters look promising where little text is given,** although a quarter of its pieces were never judged and count as nothing. At 24,000, the recommended limit, no gain is shown.
+- **The losses of the other rows are not settled.** Between a tenth and a half of what they read is unjudged. These passages were not judged now: a list from BM25 alone would have to be judged again once the vectors are there.
+- Read hit changes in no row for 1,800 or 1,000 given as pieces. Handing over today's passage lowers it: by 0.052 [-0.105, 0.000] for 1,800 and **0.105 [0.041, 0.169]** for 1,000 at 24,000.
+
+### What was not measured
+
+| Open | Waits for |
+|---|---|
+| All cuts under the 0.6B, with the vectors and BM25 together | A graphics card, then the judging of new pieces |
+| Qwen3-Reranker-0.6B, so what a small reranker loses | A graphics card |
+| gte with its original weights, with 25 + 25, and on the other 42 questions with evidence | A graphics card |
+| The last 4,415 passages of the 4B, and 44 query vectors of both models | A graphics card |
+| Gemini as the picker | 196 or 392 requests, on the owner's word |
+| Time and memory inside a real Vercel function | A deployment |
+| Whether answers get better | [Real answers](#goal-and-order-of-the-experiments), compared blind |
+
+**What a T4 has to do, in one go.** Nothing has to be decided in between. The times are estimates from the speeds measured on a T4 before (13 passages a second with the 0.6B, 3.1 with the 4B); those of the rerankers assume the speed of the 0.6B, because neither ran there yet. With the downloads it is about an hour and a quarter.
+
+| Step | Work | On a T4, about |
+|---|---|---:|
+| 1 | Both cuts with the 0.6B | 12 min |
+| 2 | Qwen3-Reranker-0.6B, 8,524 pairs (25 + 25) | 11 min |
+| 3 | gte, the same pairs | up to 11 min |
+| 4 | Missing query vectors of both models | 1 min |
+| 5 | Missing 18 parts of the 4B | 24 min |
+
+```sh
+# 1. asked.json (from the collection's folder) has to be in both cuts
+python embed_experiment.py run --out c1000 c1800 --model Qwen3-Embedding-0.6B --dims 1024 --memory 0.9 --batch 32
+# 2 and 3
+python rerank_experiment.py score --pairs pairs-p25.json --passages passages.jsonl --model Qwen3-Reranker-0.6B --out scores --batch 16
+python rerank_experiment.py score --pairs pairs-p25.json --passages passages.jsonl --model gte-reranker-modernbert-base --out scores --batch 16
+# 4 and 5, in the folder of the whole collection
+python embed_experiment.py queries --out A --model Qwen3-Embedding-0.6B --memory 0.95
+python embed_experiment.py queries --out A --model Qwen3-Embedding-4B --memory 0.95
+python embed_experiment.py embed --out A --model Qwen3-Embedding-4B --memory 0.95 --batch 8
+```
+
+Afterwards here, without a card, seconds each: `rerank.ts --scores scores/Qwen3-Reranker-0.6B.jsonl,scores/gte-reranker-modernbert-base.jsonl` and `cuts.ts --today <c0> --cuts <c1800>/Qwen3-Embedding-0.6B/dim-1024,<c1000>/Qwen3-Embedding-0.6B/dim-1024 --embed <c0>/query-vectors.json`, both with `--todo`. Then what nobody read is judged, and both run again. `cuts.ts` was tried with made-up vectors, so that this path works.
+
+### Running it
+
+```sh
+cd rag    # the works' texts are not in git
+python scripts/embed_experiment.py cut --again --texts <texts> --out <c1800> --size 1800    # --size 0: today's passages
+python scripts/rerank_experiment.py score --pairs <pairs.json> --passages <passages.jsonl> --model <folder> --onnx <file> --out <scores>
+cd ../web
+npx tsx lib/ai/eval/retrieval/rerank.ts --pairs <pairs.json>              # what a reranker has to score
+npx tsx lib/ai/eval/retrieval/rerank.ts --scores <scores>/<model>.jsonl
+npx tsx lib/ai/eval/retrieval/cuts.ts --today <c0> --cuts <c1800>,<c1000> --words-only    # or --embed <query vectors>
+```
+
+Models as used: MiniLM `233902d`, gte `f7481e6`, both with the 8-bit file of their own page. Planned: Qwen3-Reranker-0.6B `e61197e`.
 
 ## A second test: NFCorpus
 
@@ -546,7 +727,7 @@ The last column is an estimate: Gemini has no vectors for the new works, so it t
 
 ### Where it runs
 
-All runs are made in Google Colab on the free T4, started from the command line with [Google's Colab CLI](https://github.com/googlecolab/google-colab-cli), because the graphics card of the owner's computer is in use. The script is the same. The collection is final (`2652e1a`). With the 0.6B all 35,135 passages took 44 minutes. The 4B needs about 3.2 hours; 30,720 passages are done, among them all of the 1,000-work size. The last 4,415 are missing: the Colab session was lost twice, and on December 27 no free T4 was to be had. The 44 newest searches, all of the test part, have no vectors of either open model yet. Nothing that is measured next needs these; the same `run` makes only what is missing.
+All runs are made in Google Colab on the free T4, started from the command line with [Google's Colab CLI](https://github.com/googlecolab/google-colab-cli), because the graphics card of the owner's computer is in use. The script is the same. The collection is final (`2652e1a`). With the 0.6B all 35,135 passages took 44 minutes. The 4B needs about 3.2 hours; 30,720 passages are done, among them all of the 1,000-work size. The last 4,415 are missing: the Colab session was lost twice, and on December 27 no free T4 was to be had. The 44 newest searches, all of the test part, have no vectors of either open model yet. The same `run` makes only what is missing. For round 2 a T4 was asked for twice more on December 27 (03:39 and 04:07) and refused both times.
 
 ## What the test can tell apart
 
@@ -575,7 +756,7 @@ Use read recall and nDCG@10 to choose, and read hit as the check that nothing br
 
 ## Requests used
 
-Round 1 used none. Before it: 359 requests to the planner's model and 686 embeddings, all in the free tier, on December 26 and 27. The queries' vectors are stored; the runner uses none. After a change of questions, [`ask.ts`](../web/lib/ai/eval/retrieval/ask.ts) asks only for what is missing and can be stopped and started again.
+Rounds 1 and 2 used none. Before them: 359 requests to the planner's model and 686 embeddings, all in the free tier, on December 26 and 27. The queries' vectors are stored; the runner uses none. After a change of questions, [`ask.ts`](../web/lib/ai/eval/retrieval/ask.ts) asks only for what is missing and can be stopped and started again.
 
 ## Practice this follows
 
@@ -583,6 +764,7 @@ The abstracts and summaries of the papers were read, not every paper in full.
 
 - Pooling several searches, and its limits: [Zobel 1998](https://www.cs.cornell.edu/courses/cs574/2002fa/assignments.org/zobel-sigir98.pdf); pools are biased in large collections: [Buckley et al. 2007](https://link.springer.com/article/10.1007/s10791-007-9032-x).
 - Reporting the share that was not judged: [Lin et al. 2020](https://arxiv.org/pdf/2010.06467).
+- A long passage scored by its best window: [Dai and Callan 2019](https://arxiv.org/abs/1905.09217).
 - Evidence as exact text, so that chunkings can be compared: [Chroma, evaluating chunking](https://research.trychroma.com/evaluating-chunking).
 - Paired comparison and resampling: [Smucker et al. 2007](https://ciir-publications.cs.umass.edu/getpdf.php?id=744).
 - The second test: Vera Boteva, Demian Gholipour, Artem Sokolov and Stefan Riezler, "A Full-Text Learning to Rank Dataset for Medical Information Retrieval", ECIR 2016, [PDF](http://www.cl.uni-heidelberg.de/~riezler/publications/papers/ECIR2016.pdf); given out by BEIR: [Thakur et al. 2021](https://arxiv.org/abs/2104.08663).
