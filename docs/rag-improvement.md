@@ -498,6 +498,38 @@ npx tsx lib/ai/eval/retrieval/cuts.ts --today <c0> --cuts <c1800>,<c1000> --word
 
 Models as used: MiniLM `233902d`, gte `f7481e6`, both with the 8-bit file of their own page. Planned: Qwen3-Reranker-0.6B `e61197e`.
 
+## Round 3: real answers with twice the text
+
+**Does the coach answer better with up to 24,000 characters and 12 passages (B) than with today's 12,000 and 3 to 8 (A)?** Rounds 1 and 2 only show that the text then holds more evidence. The app is not changed by this test.
+
+### The rule, written down before the first answer
+
+**What is asked.** 100 of the 189 development questions in scope whose stored first step asks for a search, drawn with a fixed seed ([`data.ts`](../web/lib/ai/eval/answers/data.ts)). Each is answered once with A and once with B by the app's own answer step (`runAgent`), with its prompt, guards and time limits, for a user of whom nothing is known. The searches, their vectors and the index are the stored ones. Only the limit and the number of passages differ. A and B take turns in going first.
+
+- **Only `gemini-3.5-flash-lite` answers.** A request that fails is sent again later. How often that was needed is reported for each arm.
+- **A question is left out** when the model wants another search in either arm, because no vector is stored for it. The next one of the draw takes its place, and the number is reported.
+
+**What is judged.** `claude-opus-5-6` and `claude-sonnet-5-6`, each in fresh sessions with one sheet, without the design, the arms or each other's work ([`sheets.ts`](../web/lib/ai/eval/answers/sheets.ts) holds their full instructions):
+
+1. **Pairs.** Both answers as the user sees them, left and right at random, with all passages that either was given, each once. Which one serves the person better, or no real difference: in all, and for answering the question, being correct, and being useful and concise. 20 pairs come again on another sheet with the sides swapped.
+2. **Claims.** Each answer alone, with exactly the passages it was given and their numbers. For every sentence that names a source: do those passages say it, does another given passage, or none?
+
+**What counts.** All intervals are 95%, from drawing the questions again with replacement.
+
+- **Main measure:** the overall verdict, +1 for B, -1 for A, 0 for no real difference, as the mean of both judges for each question.
+- **B is better** when the interval of its mean is above 0 and each judge alone leans to B. **B is worse** when the interval is below 0, or the one for "correct" is. Anything else is **no difference shown**.
+- **Unsupported claims:** the sentences of an answer that none of its passages holds, as the mean of both judges, B against A for each question. Clearly more or fewer means that the interval does not hold 0.
+- **Slower:** the median of the differences in time to the first text.
+
+| Result | Recommendation |
+|---|---|
+| B is better, without clearly more unsupported claims, and its first text comes at most 1 second later | Change the app to 24,000 and 12 |
+| B is better, but later than that | Keep today's setting; 16,000 and 10 passages is the next to measure |
+| No difference shown | **Keep today's setting,** because B costs more. Only when unsupported claims are clearly fewer, their share of all such sentences is not higher, and the first text comes at most 1 second later: change |
+| B is worse, or has clearly more unsupported claims | Keep today's setting |
+
+Reported besides, but not deciding: the questions where B adds a passage with a direct answer (grade 2) and those where it adds none, each judge alone with a sign test, tokens, length, and works cited. With 100 questions only a difference of about 0.2 in the main measure is found 4 times in 5, so "no difference shown" does not mean "the same".
+
 ## A second test: NFCorpus
 
 Our questions and labels come from one judge. [NFCorpus](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/) (Boteva et al. 2016) is public and independent of us: 3,633 medical abstracts and, in the version of [BEIR](https://arxiv.org/abs/2104.08663), 323 test and 324 development queries. They are titles and topics of the website NutritionFacts.org, in plain words, such as "Citrus to Reduce Muscle Fatigue".

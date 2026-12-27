@@ -55,28 +55,8 @@ async function askQueries() {
   const { createAgentPlan } = await import('@/lib/ai/plan-step')
   const { formatUserBrief } = await import('@/lib/ai/coach-context')
   const { coachFirst } = await import('@/lib/ai/coach-safety-guard')
-  const day = {
-    foods: 0,
-    calories: 0,
-    protein: 0,
-    carbs: 0,
-    fat: 0,
-    burned: 0,
-    minutes: 0,
-    workouts: [],
-  }
-  const userBrief = formatUserBrief({
-    failed: [],
-    now: { date: '2026-12-22', time: '17:30' },
-    units: { body: 'metric', gym: null },
-    goal: null,
-    profile: {},
-    targets: { custom: false },
-    plan: null,
-    today: { date: '2026-12-22', ...day },
-    earlierDays: [],
-    logs: { dietLogs: [], workoutLogs: [] },
-  } as unknown as Parameters<typeof formatUserBrief>[0])
+  const { UNKNOWN_USER } = await import('./unknown-user')
+  const userBrief = formatUserBrief(UNKNOWN_USER)
 
   let sent = 0
   for (const split of SPLITS) {
