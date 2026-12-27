@@ -336,7 +336,7 @@ Both models agree with their published scores (0.411 and 0.367), so the embeddin
 
 Every mix is worse than the vectors alone here, and the exact words of the app cost the most. The development part says the same. This is one test, about nutrition and with another model than the app's, so it is a reason to look at the weight and the words first, not yet a reason to change them.
 
-**On our own questions nothing can be said yet.** On today's 233 works the 0.6B and Gemini share only 38% of their first 10 passages, and with vectors alone 77 of the 208 passages that the 0.6B gives to the model were never judged. They have to be judged before the two are compared.
+**On our own questions nothing can be said yet.** On today's 233 works, Gemini shares 43% of its first 10 passages with the 4B and 38% with the 0.6B. With vectors alone, 62 of the 192 passages that the 4B gives to the model were never judged, 77 of 208 for the 0.6B, and 21 of 190 for Gemini. They count as wrong until they are read, which favours Gemini. So the new passages are judged first.
 
 ### What our questions can tell apart
 
@@ -356,7 +356,7 @@ Differences that would be found 4 times in 5, from the spread in the runs above.
 
 ### Where it runs
 
-All runs are made in Google Colab on the free T4, started from the command line with [Google's Colab CLI](https://github.com/googlecolab/google-colab-cli), because the graphics card of the owner's computer is in use. The script is the same. The collection is final (`2652e1a`). With the 0.6B all 35,135 passages took 44 minutes; the 4B needs about 3.2 hours.
+All runs are made in Google Colab on the free T4, started from the command line with [Google's Colab CLI](https://github.com/googlecolab/google-colab-cli), because the graphics card of the owner's computer is in use. The script is the same. The collection is final (`2652e1a`). With the 0.6B all 35,135 passages took 44 minutes. The 4B needs about 3.2 hours; 30,720 passages are done, among them all of the 1,000-work size. The last 4,415 are missing, because the Colab session was lost twice.
 
 ## What the test can tell apart
 
