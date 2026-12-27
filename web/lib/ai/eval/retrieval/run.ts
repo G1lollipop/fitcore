@@ -9,7 +9,8 @@
  *   npx tsx lib/ai/eval/retrieval/run.ts --index <folder>             another chunking or model
  *   npx tsx lib/ai/eval/retrieval/run.ts --sizes <sizes.json>         one collection in nested sizes
  *
- * Settings: --weight 0.5, --candidates 10, --k adaptive, --limit 12000, --query coach|user,
+ * Settings: --weight 0.5, --candidates 10, --k adaptive, --limit 12000, --words app|plain (of BM25),
+ *   --query coach|user,
  *   --embed <query vectors of the index's model>, --rankings <file> (an order made elsewhere, such as
  *   by a reranker: {"r001": ["passage id", ...]}; it replaces the search)
  * Compared with: --against shipped (the shipped index and settings), or a file written with --save
@@ -42,10 +43,12 @@ import {
 import {
   createSearcher,
   howMany,
+  plainWords,
   readUnder,
   searchedAs,
   SHIPPED,
   takeTurns,
+  withPlainWords,
   type Settings,
 } from './rank'
 import { AREAS } from './areas'
@@ -63,6 +66,7 @@ const { values: args } = parseArgs({
     candidates: { type: 'string' },
     k: { type: 'string' },
     limit: { type: 'string' },
+    words: { type: 'string', default: 'app' },
     against: { type: 'string' },
     save: { type: 'string' },
     sizes: { type: 'string' },
@@ -78,11 +82,18 @@ const settings: Settings = {
   candidates: Number(args.candidates ?? SHIPPED.candidates),
   k: args.k && args.k !== 'adaptive' ? Number(args.k) : 'adaptive',
   limit: Number(args.limit ?? SHIPPED.limit),
+  words: args.words as Settings['words'],
 }
+if (!['app', 'plain'].includes(settings.words)) throw new Error('--words is app or plain')
 const questions = readQuestions(split)
 const judgements = readJudgements(split)
 const NONE: Judgement = { seen: [], evidence: [] }
 const judgementOf = (q: Question) => judgements[q.id] ?? NONE
+/** The evidence that an index can hold: works of the larger collection are judged too. */
+const evidenceIn = (corpus: Corpus) => {
+  const sources = new Set(corpus.passages.map((p) => p.source))
+  return (q: Question) => judgementOf(q).evidence.filter((e) => sources.has(e.source))
+}
 
 /** What the judged passages say, also when the index under test is cut in another way. */
 const folders = [args.index, ...(args.judged?.split(',') ?? [])].filter((f) => f !== undefined)
@@ -119,7 +130,8 @@ function search(
     throw new Error(
       `The passages are embedded with ${corpus.model} (${corpus.dim}), the queries with ${stored.model} (${stored.dim}): give --embed`
     )
-  const searcher = createSearcher(corpus, rows)
+  const plain = how.words === 'plain'
+  const searcher = createSearcher(plain ? withPlainWords(corpus) : corpus, rows)
   const orders =
     options.rankings &&
     (JSON.parse(readFileSync(options.rankings, 'utf8')) as Record<string, string[]>)
@@ -135,7 +147,11 @@ function search(
       const lists =
         orders && byId
           ? [(orders[q.id] ?? []).flatMap((id) => byId.get(id) ?? [])]
-          : queries.map((text, i) => searcher.search(text, vectors[i]!, how).map((h) => h.passage))
+          : queries.map((text, i) =>
+              searcher
+                .search(plain ? plainWords(text) : text, vectors[i]!, how)
+                .map((h) => h.passage)
+            )
       const given = lists.flatMap((list, i) => list.slice(0, howMany(queries[i]!, how.k)))
       const top = Math.max(...vectors.map((v) => searcher.byVector(v, 1)[0]!.score!))
       return [q.id, { ranking: takeTurns(lists), given, read: readUnder(how.limit, given), top }]
@@ -143,13 +159,11 @@ function search(
   )
 }
 
+type EvidenceOf = (q: Question) => Judgement['evidence']
 const inScope = questions.filter((q) => q.inScope)
 
 /** Only questions that have evidence in the collection can be found or missed. */
-function scoresOf(
-  runs: Map<string, Run>,
-  evidenceOf: (q: Question) => Judgement['evidence']
-): Scores {
+function scoresOf(runs: Map<string, Run>, evidenceOf: EvidenceOf): Scores {
   return Object.fromEntries(
     inScope.flatMap((q) => {
       const evidence = evidenceOf(q)
@@ -177,9 +191,9 @@ function unjudged(runs: Map<string, Run>) {
 }
 
 /** How well the best similarity tells questions the collection should not answer from the others. */
-function falseRetrieval(runs: Map<string, Run>) {
+function falseRetrieval(runs: Map<string, Run>, evidenceOf: EvidenceOf) {
   const top = (list: Question[]) => list.map((q) => runs.get(q.id)!.top).sort((a, b) => a - b)
-  const answered = top(inScope.filter((q) => judgementOf(q).evidence.length))
+  const answered = top(inScope.filter((q) => evidenceOf(q).length))
   const out = questions.filter((q) => !q.inScope)
   const wrong = top(out)
   const pairs = answered.flatMap((a) => wrong.map((b) => (a > b ? 1 : a === b ? 0.5 : 0)))
@@ -195,8 +209,13 @@ function falseRetrieval(runs: Map<string, Run>) {
 }
 
 /** `asTyped` is the same search with the user's words: when that reads an answer, the planner's query was the loss. */
-function causeOf(q: Question, run: Run, asTyped: Run, corpus: Corpus): string {
-  const { evidence } = judgementOf(q)
+function causeOf(
+  q: Question,
+  run: Run,
+  asTyped: Run,
+  corpus: Corpus,
+  evidence: Judgement['evidence']
+): string {
   const answers = evidence.filter((e) => e.grade === 2)
   if (!evidence.length)
     return judgements[q.id] ? '7 no evidence in the collection' : '8 not judged yet'
@@ -292,7 +311,7 @@ function bySize(corpus: Corpus, sizes: Record<string, string[]>) {
   })
 }
 
-function byGroup(scores: Scores) {
+function byGroup(scores: Scores, evidenceOf: EvidenceOf) {
   const kinds: [string, (q: Question) => string][] = [
     ['By area', (q) => AREAS[q.topic] ?? 'no area'],
     ['By wording', (q) => q.style],
@@ -304,7 +323,7 @@ function byGroup(scores: Scores) {
       const own = Object.fromEntries(
         list.flatMap((q) => (scores[q.id] ? [[q.id, scores[q.id]!]] : []))
       )
-      const answered = list.filter((q) => judgementOf(q).evidence.some((e) => e.grade === 2))
+      const answered = list.filter((q) => evidenceOf(q).some((e) => e.grade === 2))
       table(
         `${title}: ${group}, ${list.length} questions, ${answered.length} with an answer, ${Object.keys(own).length} with evidence`,
         Object.fromEntries(
@@ -344,8 +363,7 @@ function main() {
   }
 
   const runs = search(corpus, settings, args)
-  const sources = new Set(corpus.passages.map((p) => p.source))
-  const evidenceOf = (q: Question) => judgementOf(q).evidence.filter((e) => sources.has(e.source))
+  const evidenceOf = evidenceIn(corpus)
   const scores = scoresOf(runs, evidenceOf)
   const names = Object.keys(Object.values(scores)[0] ?? {})
   const reads = inScope.map((q) => runs.get(q.id)!.read)
@@ -353,7 +371,7 @@ function main() {
     `Scores of the ${Object.keys(scores).length} questions with evidence`,
     Object.fromEntries(names.map((n) => [n, withInterval(column(scores, n))]))
   )
-  if (args.groups) byGroup(scores)
+  if (args.groups) byGroup(scores, evidenceOf)
   table('What the model reads', {
     'passages (mean, fewest, most)': `${fixed(mean(reads.map((r) => r.length)), 1)}, ${Math.min(...reads.map((r) => r.length))}, ${Math.max(...reads.map((r) => r.length))}`,
     'characters (mean)': Math.round(
@@ -361,12 +379,12 @@ function main() {
     ),
   })
   table('Not judged, counted as wrong', unjudged(runs))
-  table('Out of scope', falseRetrieval(runs))
+  table('Out of scope', falseRetrieval(runs, evidenceOf))
 
   const typed = args.rankings ? runs : search(corpus, settings, { ...args, query: 'user' })
   const causes = new Map<string, Question[]>()
   for (const q of inScope) {
-    const cause = causeOf(q, runs.get(q.id)!, typed.get(q.id)!, corpus)
+    const cause = causeOf(q, runs.get(q.id)!, typed.get(q.id)!, corpus, evidenceOf(q))
     causes.set(cause, [...(causes.get(cause) ?? []), q])
   }
   table(
@@ -398,10 +416,8 @@ function main() {
     if (other.split !== split) throw new Error(`${args.against} is of the ${other.split} part`)
     difference(scores, other.scores)
   } else if (!isShipped) {
-    difference(
-      scores,
-      scoresOf(search(readCorpus(), SHIPPED, { query: 'coach' }), (q) => judgementOf(q).evidence)
-    )
+    const shipped = readCorpus()
+    difference(scores, scoresOf(search(shipped, SHIPPED, { query: 'coach' }), evidenceIn(shipped)))
   }
   console.log(`\n${((performance.now() - started) / 1000).toFixed(1)} s`)
 }

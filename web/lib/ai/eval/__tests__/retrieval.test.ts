@@ -19,12 +19,35 @@ import {
   textsByKey,
   type Passage,
 } from '@/lib/ai/eval/retrieval/data'
-import { createSearcher, howMany, readUnder, SHIPPED } from '@/lib/ai/eval/retrieval/rank'
+import {
+  createSearcher,
+  howMany,
+  joinByRank,
+  plainWords,
+  readUnder,
+  SHIPPED,
+} from '@/lib/ai/eval/retrieval/rank'
 import { bootstrap, holds, scoreRanking, scoreRead, wasJudged } from '@/lib/ai/eval/retrieval/score'
 import { loadResearchIndex, searchIndex } from '@/lib/ai/research-index'
 
 const passage = (text: string, source = 'a.txt'): Passage => ({ id: text, source, text })
 const quote = 'Four sets a week are enough for most beginners, and ten sets give more growth.'
+
+describe('settings to try', () => {
+  it('compare words without case and punctuation', () => {
+    expect(plainWords('Creatine (3-5 g/day), "Zone 2"; VO₂max.')).toBe(
+      'creatine 3 5 g day zone 2 vo₂max'
+    )
+  })
+
+  it('give each list its share, and a passage in both lists counts for both', () => {
+    const hit = (text: string) => ({ passage: passage(text), score: null })
+    const order = (weight: number) =>
+      joinByRank([hit('a'), hit('b')], [hit('c'), hit('b')], weight).map((h) => h.passage.text)
+    expect(order(0.5)).toEqual(['b', 'a', 'c'])
+    expect(order(1).slice(0, 2)).toEqual(['a', 'b'])
+  })
+})
 
 describe('evidence', () => {
   const evidence = { source: 'a.txt', quote }
@@ -181,17 +204,24 @@ describe('the files', () => {
     expect(topics.filter((topic) => !AREAS[topic])).toEqual([])
   })
 
-  it('quote passages of the shipped index word for word', () => {
+  // Works of the larger collection were judged too. Their text is not in the repository, only the list.
+  it('quote passages of the shipped index word for word, or name a work of the larger collection', () => {
     const { passages } = readCorpus()
     const bySource = Map.groupBy(passages, (p) => p.source)
+    const collection = new Set(
+      readFileSync(join(process.cwd(), '../rag/data/experiment/manifest.csv'), 'utf8')
+        .split(/\r?\n/)
+        .map((line) => `${line.split(',')[2]}.txt`)
+    )
     for (const split of SPLITS) {
       const ids = new Set(readQuestions(split).map((q) => q.id))
       for (const [id, { evidence }] of Object.entries(readJudgements(split))) {
         expect(ids.has(id), id).toBe(true)
         for (const { source, quote } of evidence) {
+          const shipped = bySource.get(source)
           expect(
-            bySource.get(source)?.some((p) => p.text.includes(quote)),
-            `${id}: ${quote}`
+            shipped ? shipped.some((p) => p.text.includes(quote)) : collection.has(source),
+            `${id}: ${source}: ${quote}`
           ).toBe(true)
         }
       }

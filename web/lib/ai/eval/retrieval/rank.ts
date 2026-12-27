@@ -15,12 +15,15 @@ export interface Settings {
   k: number | 'adaptive'
   /** Most characters the model reads in one answer. */
   limit: number
+  /** What BM25 compares: words as they are written, or in lower case and without punctuation. */
+  words: 'app' | 'plain'
 }
 export const SHIPPED: Settings = {
   weight: 0.5,
   candidates: 10,
   k: 'adaptive',
   limit: RESEARCH_MAX_CHARS,
+  words: 'app',
 }
 
 const RRF_C = 60
@@ -46,6 +49,15 @@ export interface Searcher {
 }
 
 const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean)
+
+/** The app's word search takes "Creatine" and "creatine," for other words than "creatine". */
+export const plainWords = (text: string) =>
+  (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(' ')
+/** The same passages for a search by plain words. The query has to go through `plainWords` too. */
+export const withPlainWords = (corpus: Corpus): Corpus => ({
+  ...corpus,
+  passages: corpus.passages.map((p) => ({ ...p, search: plainWords(p.search ?? p.text) })),
+})
 
 export function createSearcher(
   { passages, vectors, dim }: Corpus,
@@ -137,25 +149,32 @@ export function createSearcher(
       best(bm25(query), most, (x) => x > 0).map((i) => ({ passage: passage(i), score: null })),
     search: (query, vector, { weight, candidates }) => {
       const similarity = cosines(vector)
-      const joined = new Map<string, { at: number; rank: number; score: number | null }>()
-      const add = (list: number[], share: number, score: (i: number) => number | null) =>
-        list.forEach((i, position) => {
-          const { text } = passage(i)
-          const hit = joined.get(text) ?? { at: i, rank: 0, score: score(i) }
-          hit.rank += share / (position + 1 + RRF_C)
-          joined.set(text, hit)
-        })
-      add(best(similarity, candidates, Number.isFinite), weight, (i) => similarity[i]!)
-      add(
-        best(bm25(query), candidates, (x) => x > 0),
-        1 - weight,
-        () => null
+      const hits = (list: number[], score: (i: number) => number | null): Hit[] =>
+        list.map((i) => ({ passage: passage(i), score: score(i) }))
+      return joinByRank(
+        hits(best(similarity, candidates, Number.isFinite), (i) => similarity[i]!),
+        hits(
+          best(bm25(query), candidates, (x) => x > 0),
+          () => null
+        ),
+        weight
       )
-      return [...joined.values()]
-        .sort((a, b) => b.rank - a.rank)
-        .map(({ at, score }) => ({ passage: passage(at), score }))
     },
   }
+}
+
+/** Weighted reciprocal rank, as in the app. The same text counts once. */
+export function joinByRank(byVector: Hit[], byWords: Hit[], weight: number): Hit[] {
+  const joined = new Map<string, { hit: Hit; rank: number }>()
+  const add = (list: Hit[], share: number) =>
+    list.forEach((hit, position) => {
+      const entry = joined.get(hit.passage.text) ?? { hit, rank: 0 }
+      entry.rank += share / (position + 1 + RRF_C)
+      joined.set(hit.passage.text, entry)
+    })
+  add(byVector, weight)
+  add(byWords, 1 - weight)
+  return [...joined.values()].sort((a, b) => b.rank - a.rank).map(({ hit }) => hit)
 }
 
 /** The searches of one answer. A question the coach answers without a search is searched as it is typed. */

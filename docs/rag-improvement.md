@@ -2,7 +2,7 @@
 
 Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Nothing here changed how the app searches. How the search works is in [research-index.md](./research-index.md).
 
-**State:** all 196 development questions in scope are labelled on today's 233 works, and the [baseline](#baseline-the-shipped-search) is measured. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
+**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, and the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
 
 ## The test
 
@@ -34,7 +34,16 @@ The app does not search with the user's question. The planner writes a query, so
 | Answer or not | 97.7% | 0.81 |
 
   No pair was an answer for one and nothing for the other. Of the 48 differences, 28 were graded higher by Sonnet and 20 by Opus. Most are about whether a sentence still helps a little. The first grades were kept. Both judges are models of one family, so this shows that the rules can be followed, not that the labels are right.
-- **The result:** 1,674 pieces of evidence, 573 of them answers. 117 questions have an answer, 54 only help, 25 have nothing.
+- **A third round** came with [round 1 of the experiments](#round-1-settings-and-what-a-larger-collection-adds): 2,244 pairs, read by Sonnet with the same rules. 232 were for new settings on today's works, the rest for the larger collection. Opus read 227 of them (10%) blind:
+
+| Third round | Agreement | Kappa |
+|---|---:|---:|
+| Same grade (0, 1 or 2) | 90.3% | 0.80 |
+| Evidence or none | 94.7% | 0.88 |
+| Answer or not | 95.6% | 0.75 |
+
+  Of the 22 differences Sonnet was higher in 18. Of its 25 answers in this sample Opus called 17 an answer and 8 only a help. So the number of answers is rather too high than too low.
+- **The result on today's works:** 1,758 pieces of evidence, 583 of them answers. 118 questions have an answer, 54 only help, 24 have nothing. With the works of the larger collection that were judged it is 2,520 pieces and 865 answers. The runner leaves out evidence from works that the index under test does not hold.
 
 What nobody has read is not evidence of anything. The runner counts it as wrong in the scores, and always prints how much of it there is. When a new search shows much more of it than the old one, judge first and compare then.
 
@@ -48,7 +57,7 @@ npx tsx lib/ai/eval/retrieval/pool.ts show --index <folder> --ids r001,r003 --ou
 npx tsx lib/ai/eval/retrieval/pool.ts take --index <folder> --sheet <sheet.txt> --answers <answers.txt>
 ```
 
-For a baseline, `show --first 10 --models <folder,...>` takes the first 10 of each search. The format of the answers is at the top of [`pool.ts`](../web/lib/ai/eval/retrieval/pool.ts). `take` only adds; an answer taken by mistake has to be removed from the file by hand.
+`--rankings <file> --only` shows nothing but the passages named in the file. For a baseline, `show --first 10 --models <folder,...>` takes the first 10 of each search. The format of the answers is at the top of [`pool.ts`](../web/lib/ai/eval/retrieval/pool.ts). `take` only adds; an answer taken by mistake has to be removed from the file by hand.
 
 ### Rules for the test part
 
@@ -72,7 +81,8 @@ No key and no network are needed. One setting takes about 2 seconds, 4 with the 
 ```sh
 cd web
 npx tsx lib/ai/eval/retrieval/run.ts --causes                 # the shipped search
-npx tsx lib/ai/eval/retrieval/run.ts --weight 0.7 --limit 24000
+npx tsx lib/ai/eval/retrieval/run.ts --weight 0.7 --limit 24000 --words plain
+npx tsx lib/ai/eval/retrieval/settings.ts                     # all settings of round 1
 npx tsx lib/ai/eval/retrieval/run.ts --index <folder> --embed <query vectors of its model>
 npx tsx lib/ai/eval/retrieval/run.ts --index <folder> --sizes <sizes.json, or the manifest.csv of the collection>
 ```
@@ -89,35 +99,37 @@ Every setting is compared with the shipped one, question by question, with a 95%
 
 ## Baseline: the shipped search
 
-December 27, 2026. Development part, 4,064 passages of 233 works, weight 0.5, 3, 5 or 8 passages, 12,000 characters. 171 of the 196 questions have evidence, and nothing among the first 10 or among what is read is unjudged. **This is the baseline to beat.** 95% intervals in brackets.
+December 27, 2026. Development part, 4,064 passages of 233 works, weight 0.5, 3, 5 or 8 passages, 12,000 characters. 172 of the 196 questions have evidence, and nothing among the first 10 or among what is read is unjudged. **This is the baseline to beat.** 95% intervals in brackets.
 
 | Measure | At 5 | At 10 |
 |---|---|---|
-| Hit | 0.825 [0.766, 0.877] | 0.901 [0.854, 0.942] |
-| Recall | 0.390 [0.351, 0.429] | 0.580 [0.542, 0.618] |
-| nDCG | 0.490 [0.448, 0.533] | 0.456 [0.421, 0.490] |
+| Hit | 0.814 [0.756, 0.866] | 0.890 [0.837, 0.930] |
+| Recall | 0.368 [0.332, 0.407] | 0.550 [0.512, 0.586] |
+| nDCG | 0.481 [0.438, 0.522] | 0.444 [0.409, 0.477] |
 
 | Measure | Value |
 |---|---|
-| MRR | 0.659 [0.601, 0.717] |
-| **Read hit** | **0.795 [0.731, 0.854]** |
-| **Read recall** | **0.331 [0.294, 0.370]** |
+| MRR | 0.649 [0.589, 0.707] |
+| **Read hit** | **0.785 [0.721, 0.843]** |
+| **Read recall** | **0.316 [0.280, 0.354]** |
 | Passages read, mean | 4.1 (10,995 characters) |
 
-A hit asks for an answer when the question has one, else for help. For the 117 questions that do have an answer in the collection, one is read for 99 (85%). Of all 196 questions, that is half.
+The search did not change, but these values are up to 0.03 lower than when they were first measured (nDCG@10 was 0.456, read recall 0.331): the third round found more evidence that this search misses.
 
-Recall is lower than in the first look at 45 questions (read recall 0.492) because the pool is deeper now: a question has 9 pieces of evidence at the median, and 26 at most. Do not compare the two.
+A hit asks for an answer when the question has one, else for help. For the 118 questions that do have an answer in the collection, one is read for 99 (84%). Of all 196 questions, that is half.
+
+Recall is lower than in the first look at 45 questions (read recall 0.492) because the pool is deeper now: a question has 10 pieces of evidence at the median. Do not compare the two.
 
 | Questions | All | With an answer | With evidence | Read hit | Read recall | nDCG@10 |
 |---|---:|---:|---:|---|---|---|
-| Training | 68 | 40 | 57 | 0.825 [0.719, 0.912] | 0.359 [0.293, 0.430] | 0.470 [0.411, 0.530] |
-| Food and drink | 36 | 23 | 31 | 0.839 [0.710, 0.968] | 0.341 [0.251, 0.442] | 0.466 [0.382, 0.550] |
-| Supplements | 20 | 17 | 20 | 0.900 [0.750, 1.000] | 0.381 [0.311, 0.459] | 0.542 [0.479, 0.601] |
-| Body weight | 20 | 15 | 20 | 0.800 [0.600, 0.950] | 0.262 [0.177, 0.367] | 0.499 [0.394, 0.608] |
-| Health, recovery, special groups | 52 | 22 | 43 | 0.674 [0.535, 0.814] | 0.297 [0.219, 0.383] | 0.369 [0.303, 0.437] |
-| Worded short | 16 | 11 | 15 | 0.733 [0.467, 0.933] | 0.279 [0.172, 0.410] | 0.450 [0.313, 0.587] |
-| Worded in detail | 156 | 89 | 137 | 0.803 [0.737, 0.869] | 0.349 [0.306, 0.395] | 0.458 [0.420, 0.495] |
-| Worded vaguely | 24 | 17 | 19 | 0.789 [0.579, 0.947] | 0.245 [0.187, 0.303] | 0.447 [0.362, 0.527] |
+| Training | 68 | 40 | 57 | 0.825 [0.719, 0.912] | 0.343 [0.280, 0.413] | 0.462 [0.403, 0.521] |
+| Food and drink | 36 | 24 | 31 | 0.806 [0.645, 0.935] | 0.336 [0.245, 0.439] | 0.462 [0.378, 0.546] |
+| Supplements | 20 | 17 | 20 | 0.900 [0.750, 1.000] | 0.364 [0.294, 0.441] | 0.532 [0.469, 0.594] |
+| Body weight | 20 | 15 | 20 | 0.800 [0.600, 0.950] | 0.255 [0.170, 0.360] | 0.483 [0.371, 0.598] |
+| Health, recovery, special groups | 52 | 22 | 44 | 0.659 [0.523, 0.795] | 0.274 [0.202, 0.354] | 0.350 [0.289, 0.412] |
+| Worded short | 16 | 11 | 15 | 0.733 [0.467, 0.933] | 0.276 [0.168, 0.408] | 0.450 [0.313, 0.587] |
+| Worded in detail | 156 | 90 | 138 | 0.790 [0.725, 0.855] | 0.332 [0.289, 0.377] | 0.443 [0.404, 0.480] |
+| Worded vaguely | 24 | 17 | 19 | 0.789 [0.579, 0.947] | 0.231 [0.177, 0.287] | 0.444 [0.360, 0.522] |
 
 The groups are small and their intervals overlap, so only one thing stands out: health, recovery and special groups have the lowest scores, and only 22 of their 52 questions have an answer in the collection at all.
 
@@ -130,40 +142,30 @@ The groups are small and their intervals overlap, so only one thing stands out: 
 | Cause | Questions of 196 |
 |---|---:|
 | An answer is read | 99 (2 of them only if the planner had searched) |
-| **Not in the collection:** it only helps | 54 |
-| **Not in the collection:** no evidence at all | 25 |
-| Planner's query off target: the user's own words read an answer | 3 |
+| **Not found in any pool:** the collection only helps | 54 |
+| **Not found in any pool:** no evidence at all | 24 |
+| Planner's query off target: the user's own words read an answer | 4 |
 | Found, but cut by the 12,000 characters | 5 |
 | Found, but ranked too low | 6 |
 | Not found by either search | 4 |
 
-- **79 of the 97 misses are the collection's, not the search's.** "Not in the collection" means that no search had an answer among its first 10. A passage that none of them finds can still be there.
-- Each miss has one cause, the first that fits in the order of the table. Of the three queries that are off target, only one loses the answer altogether (`r074`: "stronger, not bigger" became "neural adaptations"). For the other two the answer stands in place 5 and 6.
-- The user's own words were not judged in full, so three is the least.
+- **78 of the 97 misses are the collection's, not the search's.** "Not found in any pool" means that no search had an answer among the passages that were judged. One that none of them finds can still be there.
+- Each miss has one cause, the first that fits in the order of the table. Of the four queries that are off target, two lose the answer altogether (`r074`: "stronger, not bigger" became "neural adaptations", and `r244`). For the other two the answer stands in place 5 and 6.
+- The user's own words were not judged in full, so four is the least.
 - The larger loss is a quieter one: an answer is usually read, but only a third of the known evidence is.
 
 ### What some settings do
 
-Difference from the shipped search on the same 171 questions. In **bold** the interval does not hold zero.
+Difference from the shipped search on the same 172 questions. In **bold** the interval does not hold zero. The limit, the weight and the words of BM25 are in [round 1](#round-1-settings-and-what-a-larger-collection-adds).
 
 | Setting | Read hit | Read recall | nDCG@10 | Not judged, among those read |
 |---|---|---|---|---:|
-| 24,000 characters | **+0.070 [0.035, 0.111]** | **+0.157 [0.135, 0.180]** | 0 | 0 of 1,465 |
-| Always 8 passages, 12,000 characters | 0 | 0 | 0 | 0 of 802 |
-| Always 8 passages, 24,000 characters | **+0.076 [0.041, 0.117]** | **+0.167 [0.146, 0.190]** | 0 | 0 of 1,509 |
-| Weight 0.7 | -0.029 [-0.076, 0.012] | -0.001 [-0.031, 0.026] | **+0.024 [0.001, 0.046]** | 0 of 806 |
-| Weight 1 (vectors) | -0.018 [-0.070, 0.035] | +0.003 [-0.029, 0.034] | +0.027 [-0.002, 0.056] | 0 of 813 |
-| Weight 0 (BM25) | **-0.158 [-0.234, -0.082]** | **-0.104 [-0.140, -0.067]** | **-0.131 [-0.163, -0.098]** | 0 of 773 |
-| 30 candidates of each search | -0.047 [-0.105, 0.012] | -0.024 [-0.060, 0.008] | -0.014 [-0.030, 0.003] | 38 of 784 |
-| The user's words as the query | **-0.146 [-0.216, -0.076]** | **-0.125 [-0.162, -0.090]** | **-0.170 [-0.200, -0.140]** | 282 of 751 |
-| Perfect order of today's candidates | **+0.146 [0.094, 0.199]** | **+0.191 [0.159, 0.227]** | **+0.395 [0.366, 0.425]** | 0 of 796 |
-| Perfect order of 25 candidates of each search | **+0.158 [0.105, 0.216]** | **+0.209 [0.175, 0.246]** | **+0.463 [0.431, 0.495]** | 14 of 790 |
+| Weight 0 (BM25) | **-0.157 [-0.233, -0.081]** | **-0.100 [-0.133, -0.069]** | **-0.129 [-0.159, -0.098]** | 0 of 773 |
+| 30 candidates of each search | -0.041 [-0.099, 0.017] | -0.012 [-0.046, 0.022] | +0.007 [-0.012, 0.028] | 11 of 784 |
+| The user's words as the query | **-0.134 [-0.203, -0.064]** | **-0.109 [-0.147, -0.072]** | **-0.155 [-0.185, -0.125]** | 273 of 751 |
 
 - With weight 0 or 1 the app's ranking still puts the passages of the other search at the end when places are left, and the runner does the same.
-- **BM25 helps in one place only:** with vectors alone an answer is among the first 10 less often (hit@10 -0.076 [-0.123, -0.035]). For what is read, no difference is shown.
 - More than a third of what the user's own words find was never judged and counts as wrong, so that loss is smaller than it looks.
-- The two "perfect" rows sort by the labels themselves. No reranker can beat them on these labels; they are a ceiling, not a forecast.
-- Several settings were tried at once, so none is chosen here. More text read can only raise read hit and read recall: whether the answers get better has to be tested on answers.
 
 ## Goal and order of the experiments
 
@@ -174,13 +176,13 @@ Difference from the shipped search on the same 171 questions. In **bold** the in
 
 | # | Experiment | Expected for the result, from the errors | Expected cost | New embeddings |
 |---|---|---|---|---|
-| 0 | **Larger collection** (under way) | 79 of 97 misses have no answer in the collection. New passages can also push old ones down, which `--sizes` shows | Index and memory grow with the passages; longer start | The new works |
-| 1 | **Character limit and number of passages** | Read recall +0.157 and read hit +0.070 at 24,000 characters. Always giving 8 passages changes nothing at 12,000, because they do not fit | About twice the text for each answer; maybe a later first word. No request, no memory | No |
-| 2 | **Fusion weight, and words of BM25** | Vectors alone do about as well as both, BM25 alone far worse. BM25 tells "Creatine" from "creatine,". On [NFCorpus](#a-second-test-nfcorpus) that costs it 0.09 of nDCG@10 | None | No |
+| 0 | **Larger collection** (under way) | 78 of 97 misses have no answer in the collection. [Step 1 of the list to ship holds one for about half of them](#b-what-a-larger-collection-would-add). New passages can also push old ones down, which `--sizes` shows | Index and memory grow with the passages; longer start | The new works |
+| 1 | **Character limit and number of passages**: [done](#a-settings) | Read recall +0.174 and read hit +0.093 with 24,000 characters and up to 12 passages | About twice the text for each answer; maybe a later first word. No request, no memory | No |
+| 2 | **Fusion weight, and words of BM25**: [done](#a-settings) | No gain in what the coach reads. Left as it is | None | No |
 | 3 | **Embedding model**: `gemini-embedding-2` against today's `gemini-embedding-001`, on today's 233 works | Unknown. It comes before chunking, so that later embeddings are made once, with the better model | 4,064 embeddings, about 5 days of the free quota. Nothing at run time with the same dimensions | **All** |
 | 4 | **Chunking**: search small parts and give the model the part around them; cut at headings; add the title or a context to what is searched | Passages have 2,710 characters on average, so about 4 fit. Smaller ones would hold more evidence in the same text, an alternative to step 1 | Index and memory grow with the number of parts; a context needs a model call for each passage, once | **All** |
-| 5 | **Reranker** | At most +0.146 in read hit with today's candidates, +0.158 with 25 of each. 30 candidates without one gain nothing | Time in every search, and memory for a model or one request for each search | No |
-| 6 | **Query wording** | Little: 3 answers are lost by the planner's query and 4 are not found by either search. The user's words alone are far worse | A longer prompt, or one more request | Queries only |
+| 5 | **Reranker** | [A perfect one](#what-to-try-next) reads as much in 12,000 characters as today's order in 24,000. 30 candidates without one gain nothing | Time in every search, and memory for a model or one request for each search | No |
+| 6 | **Query wording** | Little: 4 answers are lost by the planner's query and 4 are not found by either search. The user's words alone are far worse | A longer prompt, or one more request | Queries only |
 | 7 | **The best combination** | Single gains do not simply add up, so it is measured as a whole | All of the above together | No |
 
 A change that gains nothing clear is left out when it costs something. Of two that gain the same, the cheaper one is taken.
@@ -194,6 +196,124 @@ For step 5, in this order: a small cross-encoder that runs in the Vercel functio
 New embeddings are the scarce part: the free tier allows 1,000 a day by [our notes](../rag/eval/README.md); [Google's page](https://ai.google.dev/gemini-api/docs/rate-limits) names no number for it. Embedding today's 4,064 passages again takes 5 days, and 50,000 would take 50. Try chunking with a local embedding model first, comparing old and new cuts under the same model, and use Gemini only for the winner.
 
 Repeat steps 1 and 2 when the collection has grown: both depend on how crowded the first places are.
+
+## Round 1: settings, and what a larger collection adds
+
+December 27, 2026. Development part only, no request to a model, nothing changed in the app. Run it with [`settings.ts`](../web/lib/ai/eval/retrieval/settings.ts) (about 40 seconds).
+
+**Recommended: give the coach up to 24,000 characters and 12 passages, and leave the ranking as it is.** An answer is then read for 107 questions, not 99, and half of the known evidence, not a third. It costs about 2,600 more tokens for each answer.
+
+### A. Settings
+
+Today's 233 works, 196 questions. Hit and recall are over the 172 with evidence, with the paired 95% interval of the difference from the app. In **bold** it does not hold zero.
+
+**The limit, with the order of today.** hit@10 (0.890) and nDCG@10 (0.444) are the same in every row, because the order is.
+
+| Characters, passages | Read hit | Read recall | Answer read, of 196 | Characters given, median / 95% | Tokens, about |
+|---|---|---|---:|---:|---:|
+| **12,000, 3 to 8 (the app)** | 0.785 | 0.316 | 99 | 11,165 / 11,942 | 2,400 / 2,560 |
+| 12,000, 10 | 0.785, 0 | 0.320, **+0.003 [0.001, 0.007]** | 99 | 11,360 / 11,944 | 2,440 / 2,560 |
+| 16,000, 10 | 0.820, **+0.035 [0.012, 0.064]** | 0.382, **+0.066 [0.053, 0.079]** | 101 | 15,125 / 15,955 | 3,250 / 3,420 |
+| 20,000, 12 | 0.843, **+0.058 [0.023, 0.093]** | 0.447, **+0.130 [0.114, 0.147]** | 102 | 19,209 / 19,962 | 4,120 / 4,280 |
+| 24,000, 3 to 8 | 0.855, **+0.070 [0.035, 0.110]** | 0.462, **+0.146 [0.127, 0.165]** | 105 | 21,811 / 23,700 | 4,680 / 5,090 |
+| **24,000, 12** | 0.878, **+0.093 [0.052, 0.140]** | 0.490, **+0.174 [0.154, 0.194]** | 107 | 23,207 / 23,950 | 4,980 / 5,140 |
+
+- **The limit binds almost always:** today it leaves out a passage for 194 of the 196 questions. So the number of passages hardly matters at 12,000. At 24,000 it does: 12 instead of 3 to 8 gives 0.028 more read recall.
+- The number shown is the smallest whose read recall is within 0.005 of the best at that limit. 5, 6, 8, 10, 12 and 15 were tried.
+- The gain holds in both halves of the questions: +0.186 [0.156, 0.217] and +0.162 [0.139, 0.186] in read recall for the last row.
+- More text can only raise these two measures. **Whether the answers get better is not shown here.**
+- Tokens are counted with Qwen's tokenizer, 4.66 characters each. Gemini's count can differ.
+
+**The order.** BM25 with the words as in the app or in lower case without punctuation (plain), weights of the vectors from 0.5 to 1, 10 or 25 candidates of each search: 24 orders. The difference from the app, with 12,000 characters unless named:
+
+| Words, weight, candidates | nDCG@10 | hit@10 | Read hit | Read recall | Read hit, both with 24,000 and 12 | Answer read, 12,000 / 24,000 |
+|---|---|---|---|---|---|---:|
+| **App, 0.5, 10 (the app)** | 0.444 | 0.890 | 0.785 | 0.316 | 0.878 | 99 / 107 |
+| App, 0.5, 25 | +0.013 [-0.005, 0.033] | +0.023 [0.000, 0.052] | -0.029 [-0.087, 0.029] | -0.006 [-0.041, 0.027] | -0.006 [-0.041, 0.035] | 92 / 104 |
+| Plain, 0.5, 10 | +0.010 [-0.007, 0.028] | +0.006 [-0.029, 0.041] | +0.006 [-0.029, 0.047] | +0.005 [-0.011, 0.022] | 0.000 [-0.035, 0.035] | 97 / 107 |
+| Plain, 0.5, 25 | +0.019 [0.000, 0.038] | +0.012 [-0.023, 0.047] | -0.012 [-0.070, 0.047] | -0.009 [-0.043, 0.024] | -0.017 [-0.064, 0.029] | 95 / 104 |
+| **Plain, 0.9, 25** (best nDCG@10) | **+0.044 [0.019, 0.067]** | **-0.064 [-0.105, -0.023]** | -0.012 [-0.064, 0.041] | -0.003 [-0.036, 0.028] | **-0.052 [-0.099, -0.006]** | 96 / 102 |
+| 1 (vectors), 10 or 25 | +0.028 [-0.001, 0.056] | **-0.076 [-0.122, -0.035]** | -0.017 [-0.070, 0.035] | +0.002 [-0.030, 0.031] | not looked at | 95 / not looked at |
+
+- **The best order by nDCG@10 is not taken.** The rule, fixed before any score was seen, was to choose by nDCG@10 on one half of the questions and measure on the other. That gain is real: +0.034 [0.009, 0.058] over both halves. But it does not reach the coach: no order reads more evidence, and this one finds an answer less often. Read hit was the check that nothing breaks, and it failed.
+- **Weights from 0.6 on find an answer less often among the first 10.** With 10 candidates every one of them loses 0.076 in hit@10, because a passage that only BM25 finds then falls behind all that the vectors find. With 25 candidates the loss is 0.035 to 0.064, and not always shown.
+- **Plain words make no difference that can be shown,** neither better nor worse. They would make `passages.json.gz` smaller, 4.5 instead of 5.0 MB. That is no reason for a change now, but one to try again when the index is built anew for other reasons.
+- **Not tried:** stemming, because the runner has none; and joining several searches, because the planner never wrote more than one for these questions.
+- Nothing that these orders show among the first 10 is unjudged, except one passage with the app's words and 25 candidates.
+
+**Cost besides the text:** no setting needs a request more or another index, and `vectors.bin` stays at 6.2 MB. One search takes 4 ms in the runner with every order (95%: 5 ms), so no difference in time was measured. How much later the first word comes with twice the text was not measured.
+
+### B. What a larger collection would add
+
+**This says what could be found, not what the app would find.** Other searches were used than the app's, and how much a larger collection pushes down was not measured.
+
+For 79 questions no search had found an answer in today's works. They were searched in the [collection of 2,730 works](./kb-expansion.md) with the 0.6B, BM25 with plain words, and the 4B (30,720 of the 35,135 passages), and the first 10 of each were judged. The questions still open were then searched once more in the works of the list to ship (B) and of its step 1 alone.
+
+| Questions about | Without an answer before | Today's 233 works | With step 1 (326 more) | With all of B (583 more) | With all 2,730 |
+|---|---:|---:|---:|---:|---:|
+| Food and drink | 13 | 1 | 12 | 13 | 13 |
+| Supplements | 3 | 0 | 1 | 1 | 2 |
+| Body weight | 5 | 0 | 2 | 3 | 4 |
+| Training | 28 | 0 | 9 | 11 | 15 |
+| Health, recovery, special groups | 30 | 0 | 15 | 17 | 23 |
+| **All** | **79** | **1** | **39** | **45** | **57** |
+| Without 8 weak ones | 79 | 0 | 34 | 40 | 49 |
+
+- **Step 1 brings most of it:** 39 of the 57, for 2,171 passages. The rest of B adds 6, the other 1,914 works 12.
+- Every answer that was found was read once more. For 8 questions it is weaker than the rules ask (`r025`, `r113`, `r140`, `r224`, `r236`, `r244`, `r313`, `r353`). The labels were left as they are; the last row counts without them.
+- The answer in today's works (`r244`) came up while the settings were judged.
+
+**Other works that would add most.** Outside B no work answers more than one of the open questions. These nine are clear answers:
+
+| Question | Work |
+|---|---|
+| `r048` fasted cardio in the morning | PMC13814716, trial of exercise timing |
+| `r068` full body or push pull legs | PMC8372753, trial of split and full body |
+| `r108` train again while still sore | PMC12358485, trial on soreness |
+| `r110` sauna after training | PMC12488549, systematic review of heat after exercise |
+| `r122` shin splints | PMC7602098, systematic review of the condition in runners |
+| `r219` hold the breath on heavy lifts | PMC13097349, trial of breathing in squats |
+| `r223` is tabata legit | PMC13840725, trial of intervals |
+| `r315` stiff neck from the computer | PMC11658605, systematic review of neck exercises |
+| `r335` only one sport for kids | PMC12582918, on examining young athletes |
+
+**What is still missing.** 22 questions have no answer in any of the 2,730 works, as far as these searches show:
+
+| Topic | Questions | What is asked |
+|---|---:|---|
+| Technique and choice of exercise | 5 | Rows or pulldowns, the best curl, elbows on the bench press, heels that come up in a squat, checking one's own form |
+| Running and endurance | 4 | Out of breath after 2 minutes, pace of easy runs, getting fitness back, intervals per week |
+| Pain, soreness, illness | 4 | Shoulder that pinches overhead, how sore is too sore, training with a cold, how risky lifting is beside other sports |
+| Training methods and progress | 4 | Pyramid sets, burn and pump as a sign, a first 100 kg bench press, rest days |
+| Everyday facts | 3 | Walking after dinner and blood sugar, ab exercises and belly fat, creatine on rest days |
+| Habits | 2 | How long until it is a habit, the same time every day |
+
+Most of these are practical how-to questions, which research papers rarely answer. Guides of public bodies or texts of our own would fit better than more reviews.
+
+| Cost | Today | With step 1 | With all of B | With all of A |
+|---|---:|---:|---:|---:|
+| Passages | 4,133 | 6,304 | 8,440 | 35,204 |
+| Index in the app | 11 MB | 17 MB | 23 MB | 94 MB |
+| New Gemini embeddings | | 2,171 | 4,307 | 31,071 |
+
+The passages and sizes are those of [the list](./kb-expansion.md), cut anew, so today's works give 4,133 there and 4,064 in the shipped index.
+
+### What to try next
+
+The best a reranker could do, with the candidates sorted by the labels themselves. This is a ceiling, not a forecast:
+
+| Text given | Order | Read hit | Read recall | Answer read |
+|---|---|---:|---:|---:|
+| 12,000, 3 to 8 passages | The app's | 0.785 | 0.316 | 99 |
+| 12,000, 3 to 8 passages | Perfect, 10 candidates of each search | 0.930 | 0.491 | 112 |
+| 24,000, 12 passages | The app's | 0.878 | 0.490 | 107 |
+| 24,000, 12 passages | Perfect, 10 candidates of each search | 0.930 | 0.674 | 112 |
+| 24,000, 12 passages | Perfect, 25 candidates of each search | 0.953 | 0.744 | 115 |
+
+1. **Ship step 1 of the larger collection.** It can give answers to more questions than any setting: up to 39 against 8.
+2. **A reranker, against the larger limit.** A perfect one reads as much evidence in 12,000 characters as today's order in 24,000. So it is worth a try at 12,000 and 16,000 characters first, where it could save the text that the recommended setting costs.
+3. **Smaller chunks,** for the same reason: more evidence in the same text.
+4. **Real answers with 12,000 and 24,000 characters,** compared blind, before the limit is changed in the app. If they are no better, or the first word comes clearly later, 16,000 with 10 passages is the cheaper step.
 
 ## A second test: NFCorpus
 
@@ -224,7 +344,7 @@ BM25 alone on the test part, by our runner:
 
 The paper of BEIR has 0.325, with title and text as two fields, which our runner does not have. The two rows with a stemmer were a check made once, outside the repository. So the runner agrees with published work within 0.003.
 
-**First finding:** the app's BM25 compares words exactly as they are written. Lower case and no punctuation alone give +0.090 nDCG@10 [0.070, 0.111] on the test part, and 0.207 against 0.265 on the development part. This is BM25 alone; how much is left of it beside the vectors is experiment 2.
+**First finding:** the app's BM25 compares words exactly as they are written. Lower case and no punctuation alone give +0.090 nDCG@10 [0.070, 0.111] on the test part, and 0.207 against 0.265 on the development part. This is BM25 alone; beside the vectors, on our own questions, [nothing is left of it that can be shown](#a-settings).
 
 ### What it can tell apart
 
@@ -370,7 +490,7 @@ Every mix is worse than the vectors alone here, and the exact words of the app c
 
 ### On our own questions
 
-Vectors alone (weight 1), today's 233 works, the 171 development questions with evidence.
+Vectors alone (weight 1), today's 233 works, the 171 development questions with evidence. Measured before the third round of labels, so the values are a little higher than with today's.
 
 | Model and dimensions | Recall@10 | nDCG@5 | nDCG@10 | Hit@10 | MRR | Read hit | Read recall | Not judged, first 10 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -420,6 +540,8 @@ New pairs of a question and a passage for the larger collection, for the 196 dev
 | 1,000 | 13,608 | 2,857 | 2,062 | about 3,400 |
 | 2,730 (all) | 35,135 | 3,378, without the 4B | 2,817 | about 4,600 |
 
+[Round 1](#b-what-a-larger-collection-would-add) has judged this for the 79 questions without an answer. The table was counted before that, so the 117 others are left.
+
 The last column is an estimate: Gemini has no vectors for the new works, so it takes the overlap of the searches on today's works. The two sizes share some pairs, so both together are fewer than the sum. For comparison: the 5,130 pairs of this round took 30 runs of Sonnet, about 4 million tokens.
 
 ### Where it runs
@@ -440,7 +562,7 @@ The smallest true difference that is found 4 times in 5 (paired, two-sided 5%), 
 
 In the runs above 0 to 27% changed in read hit. **Even 327 questions are too few for small steps:** a gain of 5 points in read hit needs about 310 questions with evidence when 10% change, and about 630 when 20% change. Read recall and nDCG@10 are finer ([above](#what-our-questions-can-tell-apart)).
 
-Use read recall and nDCG@10 to choose, and read hit as the check that nothing broke. The questions now are 327 in scope, 196 for development and 131 for the test. With evidence for 171 of the 196, that finds about 7 to 10 points in read hit on the development part. Smaller gains than that should be reported as undecided.
+Use read recall and nDCG@10 to choose, and read hit as the check that nothing broke. The questions now are 327 in scope, 196 for development and 131 for the test. With evidence for 172 of the 196, that finds about 7 to 10 points in read hit on the development part. Smaller gains than that should be reported as undecided.
 
 ## Limits of this test
 
@@ -453,7 +575,7 @@ Use read recall and nDCG@10 to choose, and read hit as the check that nothing br
 
 ## Requests used
 
-359 requests to the planner's model and 686 embeddings, all in the free tier, on December 26 and 27. The queries' vectors are stored; the runner uses none. After a change of questions, [`ask.ts`](../web/lib/ai/eval/retrieval/ask.ts) asks only for what is missing and can be stopped and started again.
+Round 1 used none. Before it: 359 requests to the planner's model and 686 embeddings, all in the free tier, on December 26 and 27. The queries' vectors are stored; the runner uses none. After a change of questions, [`ask.ts`](../web/lib/ai/eval/retrieval/ask.ts) asks only for what is missing and can be stopped and started again.
 
 ## Practice this follows
 
