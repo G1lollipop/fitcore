@@ -52,7 +52,7 @@ The app does not search with the user's question. The planner writes a query, so
 | Evidence or none | 97.5% | 0.84 |
 | Answer or not | 100% (4 answers) | 1.00 |
 
-  All 10 differences are between help and nothing, and Sonnet was higher in 9. So read recall holds a little too much weak help, for every setting alike. Most of these passages hold nothing, which makes agreement easier than in the rounds before.
+  All 10 differences are between help and nothing, and Sonnet was higher in 9. So this round holds a little too much weak help, and that favours the smaller cuts: at 24,000 characters today's cut reads none of this round's evidence, the 1,800 cut 98 pieces and the 1,000 cut 191. [How much of their gain rests on it](#b-chunking) is checked beside the result. Most of these passages hold nothing, which makes agreement easier than in the rounds before.
 - **The result on today's works:** 2,212 pieces of evidence, 638 of them answers. 121 questions have an answer, 57 only help, 18 have nothing. With the works of the larger collection that were judged it is 2,974 pieces and 920 answers.
 - `pool.ts agreement` puts all rounds together, but leaves out passages that are not in the index it reads. To count those of the larger collection too, add `--index <folder of the collection>`.
 - **Known flaws, left as they are:** `r052` quotes "1–4 g/kg/day", which looks like a typo in the paper itself. Several quotes of one work can say the same thing, and each counts. The runner leaves out evidence from works that the index under test does not hold.
@@ -196,7 +196,7 @@ Difference from the shipped search on the same 172 questions. In **bold** the in
 | 1 | **Character limit and number of passages**: [done](#a-settings) | Read recall +0.174 and read hit +0.093 with 24,000 characters and up to 12 passages | About twice the text for each answer; maybe a later first word. No request, no memory | No |
 | 2 | **Fusion weight, and words of BM25**: [done](#a-settings) | No gain in what the coach reads. Left as it is | None | No |
 | 3 | **Embedding model**: `gemini-embedding-2` against today's `gemini-embedding-001`, on today's 233 works | Unknown. It comes before chunking, so that later embeddings are made once, with the better model | 4,064 embeddings, about 5 days of the free quota. Nothing at run time with the same dimensions | **All** |
-| 4 | **Chunking**: [compared under the 0.6B](#b-chunking) | Pieces of about 1,800 characters: read recall +0.118 at 24,000 characters. Handing over the passage around them gains nothing. To be confirmed with Gemini's vectors. Headings and added context are not tried | 8,648 embeddings, 9 days of the free quota; 7 MB more vectors; about 22 pieces for each answer | **All** |
+| 4 | **Chunking**: [compared under the 0.6B](#b-chunking) | Pieces of about 1,800 characters: read recall +0.118 at 24,000 characters, +0.067 with only the labels from before the fifth round. Handing over the passage around them shows no gain. To be confirmed with Gemini's vectors. Headings and added context are not tried | 8,648 embeddings, 9 days of the free quota; 7 MB more vectors; about 22 pieces for each answer | **All** |
 | 5 | **Reranker**: [done](#a-reranking), but for Gemini as the picker | The two good ones sort better, but the coach reads no more answers; the one that fits into the function makes it worse | Time in every search, and a graphics card or one request for each search | No |
 | 6 | **Query wording** | Little: 4 answers are lost by the planner's query and 4 are not found by either search. The user's words alone are far worse | A longer prompt, or one more request | Queries only |
 | 7 | **The best combination** | Single gains do not simply add up, so it is measured as a whole | All of the above together | No |
@@ -336,7 +336,7 @@ December 27, 2026. Development part only, no request to a model, nothing changed
 
 **Recommended now: up to 24,000 characters and 12 passages, the order of today, no reranker, today's cut (3,500 / 100).** This is the only setting measured with the app's own vectors.
 
-**Recommended next: cut the works into pieces of about 1,800 characters, embed them with Gemini once and measure again.** Under the open 0.6B model this cut gives the coach clearly more evidence in the same text. That is a result for the 0.6B. **It is not shown for Gemini's vectors**, so the app's cut should not change before that check.
+**Recommended next: cut the works into pieces of about 1,800 characters, embed them with Gemini once and measure again.** Under the open 0.6B model this cut gives the coach more evidence in the same text: read recall +0.118 with all labels, and a cautious +0.067 [0.035, 0.100] with only the labels from before the fifth round. That is a result for the 0.6B. **It is not shown for Gemini's vectors**, so the app's cut should not change before that check.
 
 | Measured with the app's vectors | Read hit | Read recall | Answer read, of 196 | Cost against today |
 |---|---:|---:|---:|---|
@@ -346,7 +346,7 @@ December 27, 2026. Development part only, no request to a model, nothing changed
 | Measured with the 0.6B, 24,000 characters | Read hit | Read recall | Answer read, of 196 | Cost against today's cut |
 |---|---:|---:|---:|---|
 | Today's cut | 0.815 | 0.352 | 107 | |
-| **1,800, to be confirmed** | 0.876, **+0.062 [0.011, 0.112]** | 0.470, **+0.118 [0.087, 0.151]** | 112 | 8,648 Gemini embeddings once (9 days of the free quota), 7 MB more vectors in memory. The same text for the coach, in about 22 pieces instead of 9 |
+| **1,800, to be confirmed** | 0.876, **+0.062 [0.011, 0.112]** | 0.470, **+0.118 [0.087, 0.151]**; cautious: **+0.067 [0.035, 0.100]** | 112 | 8,648 Gemini embeddings once (9 days of the free quota), 7 MB more vectors in memory. The same text for the coach, in about 22 pieces instead of 9 |
 
 **The rule, written down before any score was seen:** compare at the same number of characters given to the coach. Choose by read recall, with read hit as the check, and nDCG@10 only for the order. When no difference is shown, the cheaper option wins.
 
@@ -389,9 +389,9 @@ All three are under Apache 2.0. The three published numbers are from different s
 | gte | 0.452, **+0.048 [0.021, 0.075]** | 0.424, +0.020 [-0.008, 0.049] |
 | MiniLM | 0.409, +0.005 [-0.020, 0.030] | 0.395, -0.009 [-0.037, 0.018] |
 
-With 25 + 25 candidates no reranker adds read recall that can be shown at any limit: at 24,000 characters Qwen has +0.019 [-0.011, 0.048], gte -0.003 [-0.031, 0.026] and MiniLM **-0.049 [-0.081, -0.019]**. Two of the passages that were read count as unjudged there, because they repeat judged ones almost word for word.
+With 25 + 25 candidates no reranker adds read recall that can be shown at any limit: at 24,000 characters Qwen has +0.019 [-0.011, 0.048], gte -0.003 [-0.031, 0.026] and MiniLM **-0.049 [-0.081, -0.019]**. Two of the passages that were read count as unjudged there, because they repeat judged ones almost word for word. With the first 20 it is one read passage each for Qwen, gte and MiniLM at 24,000 characters, and one for gte at 16,000. That is too few to matter.
 
-- **Qwen and gte sort better, but the coach does not read more answers.** Good passages move up inside a set that it mostly reads anyway. The one gain in what is read is Qwen's +0.030 at 24,000 characters. It is small beside the smaller cut, one of twelve comparisons of these two models, and read hit does not follow it.
+- **Qwen and gte sort better, but no difference is shown in how many answers the coach reads.** The intervals are wide; the largest difference is gte at 16,000 characters, 106 against 101, +0.026 [-0.010, 0.061]. Good passages move up inside a set that it mostly reads anyway. The one gain in what is read is Qwen's +0.030 at 24,000 characters. It is small beside the smaller cut, one of twelve comparisons of these two models, and read hit does not follow it.
 - **Neither can run in the app.** Qwen is five times the size of a whole bundle, and gte would be too slow on the function's CPU (below). A service with a graphics card would have to be paid for or kept awake. For this gain that is not worth it.
 - **MiniLM, the one that fits, makes what the coach reads worse** at 16,000 and 24,000 characters; at 12,000 no difference is shown. A likely reason, not tested: it was trained on short web passages for web searches.
 - **The 8-bit file of gte is not the original.** Its scores order the same candidates differently (rank correlation 0.59 to 0.94 in the check before the run). On 130 questions, with the labels of the fourth round, it showed no difference from the app's order, and nDCG@10 was -0.006 [-0.035, 0.023]. The gain in the order belongs to the original weights only.
@@ -446,7 +446,7 @@ The text itself stays at about 3.5 MB. The vectors are held in memory too. Handi
 4. **What nobody read is judged as the passage of today around it,** never as a piece. So all cuts are measured with one set of labels.
 5. **A check without a change:** today's size cut anew (`3,500, anew`) differs only in where the borders fall. What it wins or loses is noise.
 
-**Result with the 0.6B,** 196 questions, 178 with evidence, labels of the fifth round, nothing unjudged. The pieces fill the limit; their number is not capped, also not for today's cut. The difference is to today's cut **at the same characters**.
+**Result with the 0.6B,** 196 questions, 178 with evidence, labels of the fifth round. No piece counts as unjudged, but at 24,000 characters 45 of 4,282 pieces of the 1,800 cut and 15 of 7,573 of the 1,000 cut reach into a passage nobody read. They count as judged because they hold known evidence; more evidence there could only help the smaller cuts. The pieces fill the limit; their number is not capped, also not for today's cut. The difference is to today's cut **at the same characters**.
 
 | Cut | Characters | Read hit | Read recall | Answer read | Pieces read, of works |
 |---|---|---|---|---:|---:|
@@ -466,10 +466,21 @@ The text itself stays at about 3.5 MB. The vectors are held in memory too. Handi
 | | 16,000 | 0.680, **-0.062 [-0.118, -0.006]** | 0.260, -0.016 [-0.046, 0.014] | 92 | 5.9 of 3.9 |
 | | 24,000 | 0.775, -0.039 [-0.096, 0.017] | 0.343, -0.009 [-0.041, 0.023] | 105 | 8.7 of 5.3 |
 
+**Does the gain rest on the new labels?** The fifth round was a little too generous, and only the smaller cuts read its evidence at 24,000 characters. So the result was worked out again with less of it:
+
+| 24,000 characters, against today's cut | 1,800, read recall | 1,800, read hit | 1,000, read recall |
+|---|---|---|---|
+| All labels (the table above) | **+0.118 [0.087, 0.151]** | **+0.062 [0.011, 0.112]** | **+0.146 [0.112, 0.182]** |
+| 27% of the new grade 1 taken away (Opus gave 0 to 9 of Sonnet's 33) | **+0.110 [0.078, 0.142]** | **+0.056 [0.006, 0.107]** | **+0.132 [0.099, 0.168]** |
+| Half of all new evidence taken away | **+0.095 [0.066, 0.127]** | +0.051 [0.000, 0.102] | **+0.118 [0.083, 0.154]** |
+| Only evidence from before the fifth round | **+0.067 [0.035, 0.100]** | +0.023 [-0.023, 0.070] | **+0.078 [0.041, 0.116]** |
+
+The gain in read recall holds in every row. The gain in read hit at 24,000 characters is not shown without the new labels. The last row is strict on the smaller cuts, because what only they found counts as nothing.
+
 - **1,800 and not 1,000.** At 24,000 characters, the recommended limit, 1,000 against 1,800 has +0.028 [-0.000, 0.056] in read recall and -0.017 [-0.062, 0.028] in read hit: no difference shown, so the cheaper cut wins by the rule. At 16,000 the 1,000 cut does read more (+0.041 [0.010, 0.073]). It needs almost twice the embeddings and vectors, and gives the coach 39 scraps to work with.
 - **It could also save text.** 1,800 at 16,000 characters reads about as much as today's cut at 24,000 (read recall 0.360 and 0.352, read hit 0.809 and 0.815).
-- **The gain seems to come from reading less around the evidence, not from finding better passages.** When today's passage around the best small pieces is handed over, nothing is gained, and the 1,000 cut then loses read hit.
-- **The number of answers grows little:** 5 more questions of 196. Most of the gain is more help and more works for the same question.
+- **The gain seems to come from reading less around the evidence, not from finding better passages.** When today's passage around the best small pieces is handed over, no gain is shown, and the 1,000 cut then loses read hit at 12,000 and 16,000 characters.
+- **No growth in the number of answers is shown:** at 24,000 characters 1,800 gains 10 questions and loses 5, +0.026 [-0.010, 0.066]; 1,000 has +0.015 [-0.015, 0.051]. Most of the gain in read recall is more help and more works for the same question.
 - **Not in these numbers:** whether the coach writes better answers from 22 short pieces than from 9 long ones. A short piece can lose what its paragraph was about, for example which group was studied.
 
 **What holds only for the 0.6B.** Its vectors are weaker than Gemini's on our questions ([compared](#on-our-own-questions)), and a weaker model may gain more, or less, from short pieces. So neither the size of the gain nor the winner is proven for the app. What speaks for it: [BM25 alone](#a-preview-with-bm25-alone), which has no vectors, pointed the same way at 12,000 and 16,000 characters. **The check:** embed the 1,800 cut with Gemini (8,648 requests, 9 days of the free quota) and run `cuts.ts` on it. If step 3 (`gemini-embedding-2`) is still wanted, decide it first, so that the pieces are embedded only once.
