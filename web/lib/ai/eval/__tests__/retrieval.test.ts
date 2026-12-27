@@ -27,7 +27,14 @@ import {
   readUnder,
   SHIPPED,
 } from '@/lib/ai/eval/retrieval/rank'
-import { bootstrap, holds, scoreRanking, scoreRead, wasJudged } from '@/lib/ai/eval/retrieval/score'
+import {
+  bootstrap,
+  holds,
+  joined,
+  scoreRanking,
+  scoreRead,
+  wasJudged,
+} from '@/lib/ai/eval/retrieval/score'
 import { loadResearchIndex, searchIndex } from '@/lib/ai/research-index'
 
 const passage = (text: string, source = 'a.txt'): Passage => ({ id: text, source, text })
@@ -60,6 +67,24 @@ describe('evidence', () => {
     // Most of it in one piece is enough, half of it is not.
     expect(holds(passage(quote.split(' ').slice(3).join(' ')), evidence)).toBe(true)
     expect(holds(passage(quote.split(' ').slice(8).join(' ')), evidence)).toBe(false)
+  })
+
+  it('is read when the two halves of it are, in pieces that touch', () => {
+    const text = `Before it there is some more text. ${quote} After it too.`
+    const piece = (from: number, to: number, source?: string) => ({
+      ...passage(text.slice(from, to), source),
+      at: [from, to] as [number, number],
+    })
+    const middle = text.indexOf('beginners')
+    const halves = [piece(middle, text.length), piece(0, middle - 1)]
+    expect(halves.some((p) => holds(p, evidence))).toBe(false)
+    expect(joined(halves)).toMatchObject([{ text, at: [0, text.length] }])
+    expect(holds(joined(halves)[0]!, evidence)).toBe(true)
+    // Words in both of two pieces that overlap are there once.
+    expect(joined([piece(0, middle + 9), piece(middle, text.length)])[0]!.text).toBe(text)
+    // Not over a gap, and not over two works.
+    expect(joined([piece(0, 30), piece(middle, text.length)])).toHaveLength(2)
+    expect(joined([piece(0, middle - 1), piece(middle, text.length, 'b.txt')])).toHaveLength(2)
   })
 
   it('knows a passage that was read under another cut', () => {

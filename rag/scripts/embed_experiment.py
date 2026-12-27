@@ -141,14 +141,89 @@ def _asked() -> list[str]:
     return sorted({t for q in both for t in [q["question"], *q.get("queries", [])]})
 
 
+def _places(text: str, pieces: list[str], overlap: int) -> list[int]:
+    """Where each piece of the splitter starts in the text it was cut from.
+
+    The same words can stand in several places, so the first find is not enough. A piece starts in the
+    last `overlap` characters of the one before it, or after it with only white space between, and
+    ends after it.
+    """
+    places: list[int] = []
+    before = 0
+    for piece in pieces:
+        at = text.find(piece, max(0, before - overlap))
+        while 0 <= at <= before - len(piece):
+            at = text.find(piece, at + 1)
+        if at < 0 or text[before:at].strip():
+            raise ValueError(f"No place in the text: {piece[:60]!r}")
+        places.append(at)
+        before = at + len(piece)
+    if text[before:].strip():
+        raise ValueError("The pieces do not reach the end of the text")
+    return places
+
+
+def _cut_again(args: argparse.Namespace, splitter: Any) -> list[dict[str, Any]]:
+    """Exactly the text that today's passages cover, in another cut.
+
+    Today's passages leave out parts of some works. Another cut must not find more or less text, or it
+    would win or lose by that. `at` is the place in the work, `within` the passage of today that holds
+    most of the piece.
+    """
+    works: dict[str, list[dict[str, str]]] = {}
+    for passage in _shipped():
+        works.setdefault(passage["source"], []).append(passage)
+    pieces: list[dict[str, Any]] = []
+    for source, own in works.items():
+        text = (args.texts / source).read_bytes().decode().replace("\r\n", "\n")
+        spans: list[tuple[int, int, str]] = []
+        for passage in own:
+            wanted = passage["text"].replace("\r\n", "\n")
+            start = text.find(wanted)
+            if start < 0:
+                sys.exit(f"{source}: passage {passage['id']} is not in the text")
+            spans.append((start, start + len(wanted), passage["id"]))
+        spans.sort()
+        if not args.size:
+            pieces += [
+                {"id": i, "source": source, "text": text[a:b], "at": [a, b]}
+                for a, b, i in spans
+            ]
+            continue
+        runs: list[list[int]] = []
+        for start, end, _ in spans:
+            if runs and not text[runs[-1][1] : start].strip():
+                runs[-1][1] = max(runs[-1][1], end)
+            else:
+                runs.append([start, end])
+        for start, end in runs:
+            own_pieces = splitter.split_text(text[start:end])
+            places = _places(text[start:end], own_pieces, args.overlap)
+            for piece, place in zip(own_pieces, places, strict=True):
+                found, to = start + place, start + place + len(piece)
+                most = max(spans, key=lambda s: min(s[1], to) - max(s[0], found))
+                pieces.append(
+                    {
+                        "id": f"{source[:-4]}-{found}",
+                        "source": source,
+                        "text": piece,
+                        "at": [found, to],
+                        "within": most[2],
+                    }
+                )
+    return pieces
+
+
 def cut(args: argparse.Namespace) -> None:
     from langchain_text_splitters import RecursiveCharacterTextSplitter
 
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=args.size, chunk_overlap=args.overlap, separators=SEPARATORS
+        chunk_size=args.size or 3500, chunk_overlap=args.overlap, separators=SEPARATORS
     )
     # Today's passages stay word for word what they are, so that their judgements hold.
-    passages = [] if args.fresh else _shipped()
+    passages: list[dict[str, Any]] = [] if args.fresh else _shipped()
+    if args.again:
+        passages = _cut_again(args, splitter)
     done = {p["source"] for p in passages}
     works: list[dict[str, str]] = []
     if args.manifest:
@@ -512,6 +587,12 @@ def main() -> None:
         "--fresh", action="store_true", help="cut today's works again too"
     )
     parser.add_argument(
+        "--again",
+        action="store_true",
+        help="with --texts: only today's works, exactly the text of today's passages;\n"
+        "--size 0 gives those passages themselves, with their places",
+    )
+    parser.add_argument(
         "--model", type=Path, help="its folder; for join, agree and pack its name"
     )
     parser.add_argument("--zip", type=Path)
@@ -538,7 +619,9 @@ def main() -> None:
         args.tokens = min(args.tokens, MODELS[args.model.name]["window"])
     if args.task in ("pack", "unpack") and not args.zip:
         parser.error("--zip is needed")
-    if bool(args.texts) != bool(args.manifest):
+    if args.again and not args.texts:
+        parser.error("--again needs --texts")
+    if not args.again and bool(args.texts) != bool(args.manifest):
         parser.error("--texts and --manifest belong together")
     if args.task != "run":
         if len(args.out) > 1:
