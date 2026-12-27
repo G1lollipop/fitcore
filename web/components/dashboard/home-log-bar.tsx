@@ -168,8 +168,9 @@ export function HomeLogBar({
       if (feedbackTimer.current) clearTimeout(feedbackTimer.current)
 
       // Clear + keep the input usable immediately — the user can log again
-      // without waiting for the model.
-      setDraft({ text: '' })
+      // without waiting for the model. A Retry or an example leaves words that
+      // are not sent yet.
+      setDraft((current) => (current.text.trim() === trimmed ? { text: '' } : current))
 
       const today = getTodayDate()
       const tempId = `pending-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
@@ -288,6 +289,8 @@ export function HomeLogBar({
   const partlySent = unsent !== text.trim()
   const submitText = () => {
     if (!unsent) return
+    // Words heard after this would come back into the empty field.
+    speech.cancel()
     submit(unsent)
     // The photo may still fail, so its words stay.
     if (partlySent) setDraft({ text: withoutNote(text, unsent) ?? '' })
