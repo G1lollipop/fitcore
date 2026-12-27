@@ -129,6 +129,15 @@ describe('a new user', () => {
     expect(client.getQueryData(['user-settings'])).toBeUndefined()
   })
 
+  it('ignores taps for a moment when Save takes the place of Next', async () => {
+    const { classList } = document.documentElement
+    classList.remove('pointer-events-none')
+    await answer(open())
+    expect(button(text.startJourney)).toBeInTheDocument()
+    expect(classList).toContain('pointer-events-none')
+    await waitFor(() => expect(classList).not.toContain('pointer-events-none'))
+  })
+
   it('opens Today with a page load, because the router remembers that "/" led here', async () => {
     const user = open()
     await answer(user)
