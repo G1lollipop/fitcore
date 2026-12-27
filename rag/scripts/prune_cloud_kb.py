@@ -62,7 +62,7 @@ def main() -> int:
     ap.add_argument("--out", default="data/cloud_keep.txt")
     args = ap.parse_args()
 
-    all_txt = sorted(p.name for p in DATA.glob("*.txt"))
+    all_txt = sorted(p.name for p in DATA.glob("auto_*.txt"))
     core = [n for n in all_txt if not n.startswith("auto_epmc_")]
 
     # eval anchors (en dataset is the canonical eval set)
@@ -99,18 +99,20 @@ def main() -> int:
                 cursors[t] += 1
                 progressed = True
 
-    keep_existing = sorted(f for f in keep if (DATA / f).exists())
+    # The harvested texts are not in git: the manifest says which ones exist.
+    known = set(all_txt) | {m["file"] for m in manifest}
+    kept = sorted(keep & known)
     out_path = RAG_ROOT / args.out
-    out_path.write_text("\n".join(keep_existing) + "\n", encoding="utf-8")
+    out_path.write_text("\n".join(kept) + "\n", encoding="utf-8")
 
     # report by primary tag
     tag_of = {m["file"]: _primary_tag(m.get("tags", "")) for m in manifest}
     dist: dict[str, int] = defaultdict(int)
-    for f in keep_existing:
+    for f in kept:
         dist[tag_of.get(f, "core/curated")] += 1
-    print(f"[prune] wrote {out_path} with {len(keep_existing)} docs")
+    print(f"[prune] wrote {out_path} with {len(kept)} docs")
     print(
-        f"[prune] core/curated kept: {sum(1 for f in keep_existing if not f.startswith('auto_epmc_'))}"
+        f"[prune] core/curated kept: {sum(1 for f in kept if not f.startswith('auto_epmc_'))}"
     )
     top = sorted(dist.items(), key=lambda kv: -kv[1])[:15]
     print("[prune] top topics:", ", ".join(f"{k}:{v}" for k, v in top))

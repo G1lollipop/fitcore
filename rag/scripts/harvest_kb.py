@@ -4,9 +4,9 @@ Discovery via Europe PMC (open-access + CC license, restricted to publishers we
 can reliably extract). Fetch via requests(browser UA) + trafilatura on publisher
 HTML. Trailing back-matter (References/Abbreviations/Funding/...) is trimmed.
 
-Writes data/auto_epmc_<pmcid>.txt with a provenance header and rebuilds
-data/harvested_sources.json. Re-runs are idempotent: PMCIDs already on disk are
-skipped, so it only tops up toward TARGET.
+Writes data/auto_epmc_<pmcid>.txt with a provenance header and adds it to
+data/harvested_sources.json. The texts are not in git, the manifest is: PMCIDs
+in either are skipped, so a re-run only tops up toward TARGET.
 
 Usage (from rag/):
   ./.venv/Scripts/python scripts/harvest_kb.py          # top up to TARGET
@@ -531,37 +531,44 @@ def fetch_one(cand):
     return {**cand, "url": url, "body": trim_refs(body)}
 
 
-def rebuild_manifest():
-    out = []
+def listed_works():
+    """The manifest's entries by file name."""
+    if not MANIFEST.exists():
+        return {}
+    return {m["file"]: m for m in json.loads(MANIFEST.read_text(encoding="utf-8"))}
+
+
+def update_manifest():
+    """Add the texts on disk. Works listed without a text here stay listed."""
+    works = listed_works()
     for p in sorted(DATA.glob("auto_epmc_*.txt")):
         head = {}
         for ln in p.read_text(encoding="utf-8").splitlines()[:4]:
             if ":" in ln:
                 k, v = ln.split(":", 1)
                 head[k.strip().lower()] = v.strip()
-        out.append(
-            {
-                "file": p.name,
-                "pmcid": p.name[10:-4],
-                "title": head.get("title", ""),
-                "url": head.get("source url", ""),
-                "license": head.get("license", ""),
-                "tags": head.get("tags", ""),
-            }
-        )
+        works[p.name] = {
+            "file": p.name,
+            "pmcid": p.name[10:-4],
+            "title": head.get("title", ""),
+            "url": head.get("source url", ""),
+            "license": head.get("license", ""),
+            "tags": head.get("tags", ""),
+        }
+    out = [works[name] for name in sorted(works)]
     MANIFEST.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     return len(out)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument(
-        "--target", type=int, default=90, help="total epmc docs on disk to reach"
-    )
+    ap.add_argument("--target", type=int, default=90, help="total epmc docs to reach")
     args = ap.parse_args()
 
     seen = {p.name[10:-4] for p in DATA.glob("auto_epmc_*.txt")}
-    print(f"[init] {len(seen)} epmc docs on disk; target {args.target}", flush=True)
+    seen |= {m["pmcid"] for m in listed_works().values()}
+    count = len(seen)
+    print(f"[init] {count} epmc docs; target {args.target}", flush=True)
 
     cands = []
     for key, query, kws, tags in TOPICS:
@@ -589,7 +596,6 @@ def main():
             got += 1
     print(f"[fetch] {len(cands)} candidates, parallel...", flush=True)
 
-    count = len(list(DATA.glob("auto_epmc_*.txt")))
     import collections
 
     per_topic = collections.Counter()
@@ -617,8 +623,8 @@ def main():
     finally:
         ex.shutdown(wait=False, cancel_futures=True)
 
-    total = rebuild_manifest()
-    print(f"[done] epmc docs on disk={total}", flush=True)
+    total = update_manifest()
+    print(f"[done] epmc docs listed={total}", flush=True)
 
 
 if __name__ == "__main__":
