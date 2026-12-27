@@ -99,8 +99,12 @@ async function askQueries() {
         writeQuestions(split, questions)
       } catch (err) {
         const { status, message } = err as { status?: number; message: string }
-        console.warn(`${item.id}: ${status ?? ''} ${message.slice(0, 160)}`)
-        if (status === 429) return console.log(`Quota reached after ${sent} requests`)
+        console.warn(`${item.id}: ${status ?? ''} ${message.slice(0, status === 429 ? 3000 : 160)}`)
+        if (status === 429) {
+          // Which limit it was: only the one for the day means waiting for the reset.
+          const limit = message.match(/PerDay|PerMinute/)?.[0] ?? 'not named'
+          return console.log(`Quota reached after ${sent} requests, limit: ${limit}`)
+        }
       }
     }
   }

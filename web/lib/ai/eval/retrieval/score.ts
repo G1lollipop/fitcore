@@ -81,7 +81,8 @@ const TOP = 10
  * nDCG by pieces of evidence, not by passages. Each piece is discounted by the passages above its own
  * that hold nothing new of its grade or better: by what had to be read in vain. So a perfect order
  * scores 1, and the best possible is the same number however the text is cut: the ten best pieces with
- * nothing in vain. More than that counts as 1.
+ * nothing in vain. Ten passages can hold more pieces than that, so of what was found the ten that count
+ * most are taken too.
  */
 function ndcg(added: number[][], evidence: Evidence[]): number {
   const best = added.map((here) => Math.max(0, ...here.map((i) => evidence[i]!.grade)))
@@ -91,12 +92,12 @@ function ndcg(added: number[][], evidence: Evidence[]): number {
       return gain(grade) * discount(best.slice(0, rank).filter((other) => other < grade).length)
     })
   )
-  const ideal = evidence
-    .map((e) => gain(e.grade))
-    .sort((a, b) => b - a)
-    .slice(0, TOP)
-  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
-  return Math.min(1, sum(dcg) / sum(ideal))
+  const tenBest = (values: number[]) =>
+    values
+      .sort((a, b) => b - a)
+      .slice(0, TOP)
+      .reduce((a, b) => a + b, 0)
+  return tenBest(dcg) / tenBest(evidence.map((e) => gain(e.grade)))
 }
 
 /** All between 0 and 1. `hit` asks for an answer (grade 2) when the question has one, else for any evidence. */
