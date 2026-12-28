@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Camera, CornerDownLeft, Loader2, Mic, PencilLine } from 'lucide-react'
 import { useT } from '@/lib/i18n/provider'
 import { useDashboardActions } from '@/lib/queries/dashboard'
