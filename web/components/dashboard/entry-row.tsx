@@ -79,9 +79,7 @@ export function EntryRow({
         <span className="line-clamp-2 min-w-0 flex-1 text-[17px] leading-snug text-muted-foreground wrap-anywhere">
           {name}
         </span>
-        <span className="shrink-0 animate-pulse text-[13px] text-muted-foreground">
-          {t.dashboard.overview.pending}
-        </span>
+        <span className="shrink-0 animate-pulse text-[13px] text-muted-foreground">{t.dashboard.overview.pending}</span>
       </div>
     )
   }
@@ -89,11 +87,7 @@ export function EntryRow({
   const value = entry.kind === 'food' ? entry.log.calories : entry.log.calories_burned
   const detail =
     entry.kind === 'food'
-      ? t.nutrition.macroLine(
-          Math.round(entry.log.protein),
-          Math.round(entry.log.carbs),
-          Math.round(entry.log.fat)
-        )
+      ? t.nutrition.macroLine(Math.round(entry.log.protein), Math.round(entry.log.carbs), Math.round(entry.log.fat))
       : entry.log.duration_minutes > 0
         ? `${entry.log.duration_minutes} min`
         : null
@@ -116,28 +110,20 @@ export function EntryRow({
       {timeBelow ? (
         <span className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 max-[359px]:gap-x-2 md:items-center md:gap-x-2">
           {time}
-          <span className="text-[17px] leading-snug wrap-anywhere max-md:col-span-2 max-md:row-start-1">
-            {name}
-          </span>
-          {detailed && detail && (
-            <span className="text-sm text-muted-foreground md:col-start-2">{detail}</span>
-          )}
+          <span className="text-[17px] leading-snug wrap-anywhere max-md:col-span-2 max-md:row-start-1">{name}</span>
+          {detailed && detail && <span className="text-sm text-muted-foreground md:col-start-2">{detail}</span>}
         </span>
       ) : (
         <>
           {time}
           <span className="min-w-0 flex-1">
             <span className="block text-[17px] leading-snug wrap-anywhere">{name}</span>
-            {detailed && detail && (
-              <span className="block text-sm text-muted-foreground">{detail}</span>
-            )}
+            {detailed && detail && <span className="block text-sm text-muted-foreground">{detail}</span>}
           </span>
         </>
       )}
       {entry.kind === 'workout' && (
-        <span className="shrink-0 text-sm text-muted-foreground">
-          {t.dashboard.overview.burned}
-        </span>
+        <span className="shrink-0 text-sm text-muted-foreground">{t.dashboard.overview.burned}</span>
       )}
       <span className="shrink-0 text-[17px] font-bold">
         {marked ? (
@@ -151,11 +137,7 @@ export function EntryRow({
         )}
       </span>
       {expanded !== undefined && (
-        <ChevronDown
-          size={16}
-          aria-hidden
-          className={cn('shrink-0 text-muted-foreground', expanded && 'rotate-180')}
-        />
+        <ChevronDown size={16} aria-hidden className={cn('shrink-0 text-muted-foreground', expanded && 'rotate-180')} />
       )}
     </button>
   )

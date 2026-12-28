@@ -27,9 +27,7 @@ function show(...calories: number[]) {
 describe('TrendCharts', () => {
   it('leaves the unfinished day out of the average and keeps the streak', () => {
     show(1900, 1800, 2000, 0)
-    expect(
-      screen.getByText('Average 1,900 a day over 3 days, goal 2,000. Logged 3 days in a row.')
-    ).toBeInTheDocument()
+    expect(screen.getByText('Average 1,900 a day over 3 days, goal 2,000. Logged 3 days in a row.')).toBeInTheDocument()
     expect(screen.getByText('Average 100 g a day over 3 days, goal 150 g')).toBeInTheDocument()
   })
 
@@ -63,7 +61,12 @@ describe('TrendCharts', () => {
   it('puts training right after calories, before the macros, with the strength lines under it', () => {
     render(<TrendCharts week={buildWeek(TODAY, {}, {}, 7)} goals={goals} strength={<h3>Lines</h3>} />)
     expect(screen.getAllByRole('heading').map((title) => title.textContent)).toEqual([
-      'Calories', 'Training minutes', 'Lines', 'Protein', 'Carbs', 'Fat',
+      'Calories',
+      'Training minutes',
+      'Lines',
+      'Protein',
+      'Carbs',
+      'Fat',
     ])
   })
 
@@ -88,9 +91,7 @@ describe('TrendCharts', () => {
     const day = (calories: number, macro: number): Record<string, NutritionDayData> => ({
       [TODAY]: {
         goals,
-        dietLogs: [
-          { id: 'x', food_name: 'x', calories, protein: macro, carbs: macro, fat: macro, logged_at: '' },
-        ],
+        dietLogs: [{ id: 'x', food_name: 'x', calories, protein: macro, carbs: macro, fat: macro, logged_at: '' }],
       },
     })
     const draw = (diet: Record<string, NutritionDayData>) =>
@@ -98,7 +99,9 @@ describe('TrendCharts', () => {
     const macros = draw(day(1900, 250))
     expect(screen.getAllByText('250')).toHaveLength(3)
     // One bar each. The part past the goal would be a second one, in ink.
-    expect(macros.container.querySelectorAll('li .bg-chart-1[style*="height"]:not([style*="height: 0%"])')).toHaveLength(4)
+    expect(
+      macros.container.querySelectorAll('li .bg-chart-1[style*="height"]:not([style*="height: 0%"])')
+    ).toHaveLength(4)
     expect(macros.container.querySelectorAll('li .bg-foreground')).toHaveLength(0)
     macros.unmount()
     const over = draw(day(2300, 50))

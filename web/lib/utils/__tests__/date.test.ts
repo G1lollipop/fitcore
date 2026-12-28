@@ -59,7 +59,15 @@ describe('calendar-date helpers', () => {
   })
 
   it('refuses days that do not exist', () => {
-    for (const day of ['2026-02-30', '2027-02-29', '2026-13-01', '2026-00-10', '2026-04-31', '0000-00-00', '9999-99-99']) {
+    for (const day of [
+      '2026-02-30',
+      '2027-02-29',
+      '2026-13-01',
+      '2026-00-10',
+      '2026-04-31',
+      '0000-00-00',
+      '9999-99-99',
+    ]) {
       expect(isDateStr(day), day).toBe(false)
     }
     expect(isDateStr('2028-02-29')).toBe(true)
@@ -71,12 +79,10 @@ describe('calendar-date helpers', () => {
 
   it('formats a calendar date the same in every zone', () => {
     // A date-only value must not slide to the previous day west of UTC.
-    expect(
-      formatCalendarDate('2026-07-08', 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-    ).toBe('Wednesday, July 8')
-    expect(formatCalendarDate('2026-03-01', 'en-US', { weekday: 'short', day: 'numeric' })).toBe(
-      '1 Sun'
+    expect(formatCalendarDate('2026-07-08', 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })).toBe(
+      'Wednesday, July 8'
     )
+    expect(formatCalendarDate('2026-03-01', 'en-US', { weekday: 'short', day: 'numeric' })).toBe('1 Sun')
     expect(formatCalendarDate('2026-01-01', 'en-US', { month: 'long' })).toBe('January')
   })
 })
@@ -207,9 +213,7 @@ describe('resolveLogTimestamp', () => {
       loggedAt: '2026-01-05T18:00:00.000Z',
     })
     // Another zone can still be asked for explicitly.
-    expect(resolveLogTimestamp('2026-07-05', 'Asia/Shanghai').loggedAt).toBe(
-      '2026-07-05T04:00:00.000Z'
-    )
+    expect(resolveLogTimestamp('2026-07-05', 'Asia/Shanghai').loggedAt).toBe('2026-07-05T04:00:00.000Z')
   })
 
   it('keeps a back-dated entry on the day it was entered for', () => {

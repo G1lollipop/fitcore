@@ -1,8 +1,21 @@
+# The evaluations: experiments change them, and some of their files are frozen by a hash
+lib/ai/eval/
+
+# Generated files, and lock files
 .next
 node_modules
-public
 package-lock.json
 lib/database.types.ts
-# One item a line; the test part is frozen by its hash
-lib/ai/eval/retrieval/*.json
-lib/ai/eval/answers/*.json
+next-env.d.ts
+research-index/
+# Next.js writes this one by itself
+tsconfig.json
+
+# Data: stored replies of models, for tests
+**/__tests__/fixtures/
+
+# Files that are served as they are
+public
+
+# Text is wrapped and laid out by hand
+*.md

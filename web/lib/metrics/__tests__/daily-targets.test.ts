@@ -31,51 +31,11 @@ const man = person('male', 30, 180, 80, 'moderate')
 
 // Section 5 of the research the owner approved, number by number.
 const EXAMPLES: [string, TargetProfile, Goal, number, string, number, number[]][] = [
-  [
-    'A typical loss',
-    person('female', 34, 165, 78, 'light'),
-    'lose',
-    2035,
-    'percent',
-    1730,
-    [110, 48, 215],
-  ],
-  [
-    'B large, active',
-    person('male', 30, 190, 125, 'moderate'),
-    'lose',
-    3553,
-    'cap',
-    3060,
-    [145, 85, 429],
-  ],
-  [
-    'C small, older',
-    person('female', 62, 155, 55, 'sedentary'),
-    'lose',
-    1257,
-    'floor',
-    1200,
-    [90, 33, 136],
-  ],
-  [
-    'D muscle gain',
-    person('male', 26, 180, 72, 'moderate'),
-    'gain',
-    2666,
-    'percent',
-    2930,
-    [115, 81, 435],
-  ],
-  [
-    'E underweight',
-    person('female', 22, 170, 52, 'light'),
-    'lose',
-    1803,
-    'lowWeight',
-    1800,
-    [85, 50, 253],
-  ],
+  ['A typical loss', person('female', 34, 165, 78, 'light'), 'lose', 2035, 'percent', 1730, [110, 48, 215]],
+  ['B large, active', person('male', 30, 190, 125, 'moderate'), 'lose', 3553, 'cap', 3060, [145, 85, 429]],
+  ['C small, older', person('female', 62, 155, 55, 'sedentary'), 'lose', 1257, 'floor', 1200, [90, 33, 136]],
+  ['D muscle gain', person('male', 26, 180, 72, 'moderate'), 'gain', 2666, 'percent', 2930, [115, 81, 435]],
+  ['E underweight', person('female', 22, 170, 52, 'light'), 'lose', 1803, 'lowWeight', 1800, [85, 50, 253]],
 ]
 
 describe('the worked examples', () => {
@@ -127,9 +87,7 @@ it('suggests nothing below what can be saved', () => {
   // The formula gives -430, 720 and, for the last one, exactly 800 kcal.
   for (const goal of [...GOALS, null]) {
     expect(suggest(person('female', 120, 50, 20, 'heavy'), goal)).toBeNull()
-    expect(
-      suggest(person('female', 95, 140, 36.3, 'sedentary'), goal)?.calories ?? 800
-    ).toBeGreaterThanOrEqual(800)
+    expect(suggest(person('female', 95, 140, 36.3, 'sedentary'), goal)?.calories ?? 800).toBeGreaterThanOrEqual(800)
   }
   expect(suggest(person('female', 95, 140, 36.3, 'sedentary'), 'maintain')).toBeNull()
   expect(suggest(person('female', 95, 140, 42.8, 'sedentary'), 'maintain')).toMatchObject({
@@ -139,8 +97,7 @@ it('suggests nothing below what can be saved', () => {
 
 it('uses 1,200 for women and the more cautious 1,500 for anyone else', () => {
   expect(calorieFloor('female')).toBe(1200)
-  for (const gender of ['male', 'other', '', null, undefined])
-    expect(calorieFloor(gender)).toBe(1500)
+  for (const gender of ['male', 'other', '', null, undefined]) expect(calorieFloor(gender)).toBe(1500)
   expect(calculateDailyTargets(person('male', 55, 165, 58, 'sedentary'), 'lose')).toMatchObject({
     calories: 1500,
     basis: 'floor',
@@ -148,12 +105,7 @@ it('uses 1,200 for women and the more cautious 1,500 for anyone else', () => {
 })
 
 it('asks to confirm typed calories below the floor, not ones that cannot be saved', () => {
-  expect([799, 800, 1199, 1200].map((kcal) => isBelowFloor(kcal, 'female'))).toEqual([
-    false,
-    true,
-    true,
-    false,
-  ])
+  expect([799, 800, 1199, 1200].map((kcal) => isBelowFloor(kcal, 'female'))).toEqual([false, true, true, false])
   expect(isBelowFloor(1499, 'male')).toBe(true)
 })
 
@@ -180,16 +132,11 @@ describe('who is not offered a deficit', () => {
 
 describe('macros', () => {
   it('do not move protein with the goal', () => {
-    expect(new Set(GOALS.map((goal) => calculateDailyTargets(man, goal).protein))).toEqual(
-      new Set([130])
-    )
+    expect(new Set(GOALS.map((goal) => calculateDailyTargets(man, goal).protein))).toEqual(new Set([130]))
   })
 
   it('stop protein at 35% of the calories', () => {
-    const { calories, protein } = calculateDailyTargets(
-      person('female', 80, 190, 90, 'sedentary'),
-      'lose'
-    )
+    const { calories, protein } = calculateDailyTargets(person('female', 80, 190, 90, 'sedentary'), 'lose')
     // 1.6 g for each of 90 kg would be 145 g.
     expect(calories).toBe(1560)
     expect(protein).toBe(135)
@@ -209,19 +156,13 @@ describe('macros', () => {
 
 it.each([
   [EXAMPLES[0]!, 'About 15% below your estimated maintenance of 2,035.'],
-  [
-    EXAMPLES[1]!,
-    'About 500 kcal below your estimated maintenance of 3,553. We suggest no more than that.',
-  ],
+  [EXAMPLES[1]!, 'About 500 kcal below your estimated maintenance of 3,553. We suggest no more than that.'],
   [
     EXAMPLES[2]!,
     'We stopped at 1,200 kcal, 57 below your estimated maintenance of 1,257. Below that it is hard to get enough nutrients without professional help.',
   ],
   [EXAMPLES[3]!, 'About 10% above your estimated maintenance of 2,666.'],
-  [
-    EXAMPLES[4]!,
-    'This target keeps your weight steady, at about your estimated maintenance of 1,803.',
-  ],
+  [EXAMPLES[4]!, 'This target keeps your weight steady, at about your estimated maintenance of 1,803.'],
 ])('explains the number: %s', ([, profile, goal], sentence) => {
   expect(en.goals.how(calculateDailyTargets(profile, goal))).toBe(sentence)
 })
@@ -236,12 +177,7 @@ it('knows which details the server refuses', () => {
 it('works from a stored profile only when it is complete', () => {
   const row = { gender: 'male', age: 30, height: 180, weight: 80, activity_level: 'moderate' }
   expect(profileFromSettings(row)).toEqual(man)
-  for (const bad of [
-    { gender: null },
-    { gender: 'other' },
-    { age: null },
-    { activity_level: 'toString' },
-  ]) {
+  for (const bad of [{ gender: null }, { gender: 'other' }, { age: null }, { activity_level: 'toString' }]) {
     expect(profileFromSettings({ ...row, ...bad })).toBeNull()
   }
   expect(profileFromSettings(null)).toBeNull()

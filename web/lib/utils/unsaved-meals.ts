@@ -12,5 +12,4 @@ export function meanToSave(): () => void {
  * Whether the user may be taken to another page of the app. The browser asks about a
  * reload, but not about this. False when the user would rather keep the meal.
  */
-export const mayLeaveMeals = (question: string): boolean =>
-  unsaved.size === 0 || window.confirm(question)
+export const mayLeaveMeals = (question: string): boolean => unsaved.size === 0 || window.confirm(question)

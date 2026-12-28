@@ -22,11 +22,24 @@ describe('mixed quick-log cache reconciliation', () => {
     const dashboard: DashboardData = {
       date,
       goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
-      today: { total_calories: 0, total_protein: 0, total_carbs: 0, total_fat: 0, calories_burned: 0, workout_duration: 0, diet_logs: [], workout_logs: [] },
+      today: {
+        total_calories: 0,
+        total_protein: 0,
+        total_carbs: 0,
+        total_fat: 0,
+        calories_burned: 0,
+        workout_duration: 0,
+        diet_logs: [],
+        workout_logs: [],
+      },
     }
     client.setQueryData(DASHBOARD_KEY, dashboard)
-    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    const { result, unmount } = renderHook(() => ({ dashboard: useDashboardActions(), history: useHistoryActions() }), { wrapper })
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
+    const { result, unmount } = renderHook(() => ({ dashboard: useDashboardActions(), history: useHistoryActions() }), {
+      wrapper,
+    })
 
     act(() => {
       for (let delivery = 0; delivery < 2; delivery++) {
@@ -58,17 +71,30 @@ describe('mixed quick-log cache reconciliation', () => {
     const workoutRange = ['workouts', 'range', '2026-09-29', date]
     client.setQueryData(nutritionRange, { [date]: { goals, dietLogs: [] }, '2026-10-04': { goals, dietLogs: [] } })
     client.setQueryData(workoutRange, { [date]: [], '2026-10-04': [] })
-    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    )
     const { result, unmount } = renderHook(() => useHistoryActions(), { wrapper })
 
     act(() => {
-      result.current.addPendingFood(date, { id: 'pending-id', food_name: 'sandwich', calories: 0, protein: 0, carbs: 0, fat: 0, logged_at: '2026-10-05T17:00:00.000Z', pending: true })
+      result.current.addPendingFood(date, {
+        id: 'pending-id',
+        food_name: 'sandwich',
+        calories: 0,
+        protein: 0,
+        carbs: 0,
+        fat: 0,
+        logged_at: '2026-10-05T17:00:00.000Z',
+        pending: true,
+      })
       result.current.applyResolvedQuickLog(date, 'pending-id', items)
     })
     const nutrition = client.getQueryData<Record<string, NutritionDayData>>(nutritionRange)!
     expect(nutrition[date].dietLogs.map((log) => log.id)).toEqual(['food-1'])
     expect(nutrition['2026-10-04'].dietLogs).toEqual([])
-    expect(client.getQueryData<Record<string, WorkoutLogItem[]>>(workoutRange)![date].map((log) => log.id)).toEqual(['workout-1'])
+    expect(client.getQueryData<Record<string, WorkoutLogItem[]>>(workoutRange)![date].map((log) => log.id)).toEqual([
+      'workout-1',
+    ])
 
     act(() => {
       result.current.removeFood(date, 'food-1')

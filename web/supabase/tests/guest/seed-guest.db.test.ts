@@ -92,8 +92,7 @@ beforeAll(async () => {
     insert: (rows: Row | Row[]) => insert(table, rows),
     upsert: (row: Row) => insert(table, row),
     delete: () => ({
-      eq: (column: string, value: string) =>
-        run(table, `delete from public.${table} where ${column} = $1`, [value]),
+      eq: (column: string, value: string) => run(table, `delete from public.${table} where ${column} = $1`, [value]),
     }),
   }))
 })

@@ -116,8 +116,9 @@ it('takes edits like a session once it has a revision, when it was saved without
   expect(await edit(1_000_001, [5, 6])).toBe('unchanged')
   // A second tab that was opened on the same sets.
   expect(await edit(1_000_001, [9])).toBe('conflict')
-  expect(await all(`select reps from public.workout_set_logs where workout_log_id = '${id}' order by set_number`))
-    .toEqual([{ reps: 5 }, { reps: 6 }])
+  expect(
+    await all(`select reps from public.workout_set_logs where workout_log_id = '${id}' order by set_number`)
+  ).toEqual([{ reps: 5 }, { reps: 6 }])
   expect(await all(`select date::text, logged_at from public.workout_logs where id = '${id}'`)).toEqual([
     { date: '2026-07-09', logged_at: new Date('2026-07-09T17:30:00Z') },
   ])
@@ -135,9 +136,7 @@ it('is corrected under its own id, and no later save from Training undoes that',
     return rows[0].r.status
   }
   const stored = async () => ({
-    workouts: await all(
-      `select date::text, logged_at, sets from public.workout_logs where id = '${id}'`
-    ),
+    workouts: await all(`select date::text, logged_at, sets from public.workout_logs where id = '${id}'`),
     reps: (
       await all(`select reps from public.workout_set_logs where workout_log_id = '${id}' order by set_number`)
     ).map((row) => row.reps),

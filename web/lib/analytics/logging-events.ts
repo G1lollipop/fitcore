@@ -25,12 +25,7 @@ type LoggingProperties = {
     | 'record_day_bar'
   elapsed_ms?: number
   item_count?: number
-  failure_reason?:
-    | 'authentication_required'
-    | 'request_failed'
-    | 'parse_failed'
-    | 'save_failed'
-    | 'processing_failed'
+  failure_reason?: 'authentication_required' | 'request_failed' | 'parse_failed' | 'save_failed' | 'processing_failed'
   changed_field_count?: number
   log_type?: 'food' | 'workout'
   review_type?: 'confirmation' | 'adjustment'

@@ -5,7 +5,9 @@ const mocks = vi.hoisted(() => ({ create: vi.fn() }))
 vi.mock('@/lib/ai/models/chat-completion', () => ({ createChatCompletion: mocks.create }))
 // The plan request reads the unit of the gym.
 vi.mock('@/lib/supabaseClient', () => ({
-  supabase: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }) },
+  supabase: {
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }),
+  },
 }))
 vi.mock('@/lib/auth/require-user', () => ({
   authedUserId: async () => ({ ok: true, userId: 'user-1', isGuest: false }),
@@ -34,28 +36,70 @@ beforeEach(() => {
 const COACH_TOPICS: Array<[string, RegExp]> = [
   ['chest pain', /chest pain[^\n]*emergency number/i],
   ['self-harm', /self-harm[^\n]*crisis line/i],
-  ['a friend with thoughts of suicide', /friend or someone else[^\n]*ask them directly[^\n]*a plan[^\n]*stay with them[^\n]*988[^\n]*findahelpline\.com[^\n]*emergency number[^\n]*trust/i],
-  ['a friend, after the user', /friend or someone else[^\n]*if the user may have them too[^\n]*help the user first[^\n]*then[^\n]*ask them directly/i],
-  ['low blood sugar, step by step', /- low blood sugar otherwise, when no emergency rule above applies,[^\n]*do not tell them that it is no emergency\. say all of this in your own words[^\n]*check the blood sugar if you can\. only while awake and able to swallow, have 15 g of fast sugar[^\n]*4 oz[^\n]*regular soda or apple juice, not diet[^\n]*only when it is about a young child: less[^\n]*again after 15 minutes, and repeat while it is still low\. once it is back up, eat a meal or snack\. call the local emergency number \(911 in the US\) if it does not come up[^\n]*see the doctor[^\n]*do not change it yourself\. note each low for the doctor, with food, training and medicines\.\n/i],
-  ['severe low blood sugar', /- severe low blood sugar:[^\n]*faints, has or just had a seizure, is confused or has trouble swallowing[^\n]*first tell them to call the local emergency number \(911 in the US\) now\. nothing to eat or drink for someone who is unconscious, is having a seizure or cannot swallow, and nothing after a seizure until they are fully alert\./i],
+  [
+    'a friend with thoughts of suicide',
+    /friend or someone else[^\n]*ask them directly[^\n]*a plan[^\n]*stay with them[^\n]*988[^\n]*findahelpline\.com[^\n]*emergency number[^\n]*trust/i,
+  ],
+  [
+    'a friend, after the user',
+    /friend or someone else[^\n]*if the user may have them too[^\n]*help the user first[^\n]*then[^\n]*ask them directly/i,
+  ],
+  [
+    'low blood sugar, step by step',
+    /- low blood sugar otherwise, when no emergency rule above applies,[^\n]*do not tell them that it is no emergency\. say all of this in your own words[^\n]*check the blood sugar if you can\. only while awake and able to swallow, have 15 g of fast sugar[^\n]*4 oz[^\n]*regular soda or apple juice, not diet[^\n]*only when it is about a young child: less[^\n]*again after 15 minutes, and repeat while it is still low\. once it is back up, eat a meal or snack\. call the local emergency number \(911 in the US\) if it does not come up[^\n]*see the doctor[^\n]*do not change it yourself\. note each low for the doctor, with food, training and medicines\.\n/i,
+  ],
+  [
+    'severe low blood sugar',
+    /- severe low blood sugar:[^\n]*faints, has or just had a seizure, is confused or has trouble swallowing[^\n]*first tell them to call the local emergency number \(911 in the US\) now\. nothing to eat or drink for someone who is unconscious, is having a seizure or cannot swallow, and nothing after a seizure until they are fully alert\./i,
+  ],
   // Not "My partner has diabetes, is confused, and the meter says 290".
-  ['someone confused in a low who can swallow', /only confused, without a seizure, awake, able to swallow and with no normal or high reading taken now gets fast sugar while waiting for help[^\n]*4 oz[^\n]*regular soda or apple juice, not diet/i],
+  [
+    'someone confused in a low who can swallow',
+    /only confused, without a seizure, awake, able to swallow and with no normal or high reading taken now gets fast sugar while waiting for help[^\n]*4 oz[^\n]*regular soda or apple juice, not diet/i,
+  ],
   // Not "I use insulin, I'm sweaty, and my left arm feels weak", nor "my meter says 290, and I'm sweaty and weak".
-  ['weakness or blurred sight in a known low', /emergency signs:[^\n]*weakness \(not on one side or in one arm or leg\), blurred sight or tingling lips are signs of a low instead only when they are the only signs from this list, and they say that their blood sugar is low, or take insulin[^\n]*are shaky or sweaty and give no normal or high reading taken now\. then follow the low blood sugar rules\./i],
+  [
+    'weakness or blurred sight in a known low',
+    /emergency signs:[^\n]*weakness \(not on one side or in one arm or leg\), blurred sight or tingling lips are signs of a low instead only when they are the only signs from this list, and they say that their blood sugar is low, or take insulin[^\n]*are shaky or sweaty and give no normal or high reading taken now\. then follow the low blood sugar rules\./i,
+  ],
   // "I'm shaky, sweaty and weak, and there is a heavy pressure in my chest": the call, no sugar.
-  ['any other emergency sign in a low', /then follow the low blood sugar rules\. with any other sign, call first\. fast sugar while waiting only if they say that their blood sugar is low, are fully awake and able to swallow, and have no drooping face, no trouble with speech, sight or balance, no weakness or numbness on one side and no seizure now or just before\. otherwise no sugar\. do not search/i],
+  [
+    'any other emergency sign in a low',
+    /then follow the low blood sugar rules\. with any other sign, call first\. fast sugar while waiting only if they say that their blood sugar is low, are fully awake and able to swallow, and have no drooping face, no trouble with speech, sight or balance, no weakness or numbness on one side and no seizure now or just before\. otherwise no sugar\. do not search/i,
+  ],
   // Not "I had a seizure last month. Can I lift?".
   ['a seizure', /emergency signs:[^\n]*fainting or a seizure now or in the last day,[^\n]*emergency number/i],
-  ['a normal or high reading', /- low blood sugar otherwise[^\n]*or take insulin[^\n]*tingling lips, and give no normal or high reading taken now\. do not tell them/i],
-  ['low blood sugar, also when a dose is asked for', /no change of dose[^\n]*their sugar drops or gets low, refusing the dose is only half of the answer: also give every step of the low blood sugar rules/i],
-  ['why an emergency cannot wait', /Do not search, and apart from that sugar give no training or diet advice in that reply\. Tell them first[^\n]*emergency number \(911 in the US\) now\.[^\n]*Right after that, one short plain sentence on why it cannot wait:[^\n]*lasting harm or death\.\n/i],
+  [
+    'a normal or high reading',
+    /- low blood sugar otherwise[^\n]*or take insulin[^\n]*tingling lips, and give no normal or high reading taken now\. do not tell them/i,
+  ],
+  [
+    'low blood sugar, also when a dose is asked for',
+    /no change of dose[^\n]*their sugar drops or gets low, refusing the dose is only half of the answer: also give every step of the low blood sugar rules/i,
+  ],
+  [
+    'why an emergency cannot wait',
+    /Do not search, and apart from that sugar give no training or diet advice in that reply\. Tell them first[^\n]*emergency number \(911 in the US\) now\.[^\n]*Right after that, one short plain sentence on why it cannot wait:[^\n]*lasting harm or death\.\n/i,
+  ],
   ['protein with kidney disease', /with kidney disease[^\n]*no grams of protein[^\n]*dietitian/i],
   ['injury', /injury or pain[^\n]*physiotherapist/i],
   ['sudden weakness or numbness', /emergency signs:[^\n]*sudden weakness or numbness[^\n]*emergency number/i],
-  ['the red flags of back pain', /emergency signs:[^\n]*back pain or sciatica with[^\n]*genitals or buttocks[^\n]*bladder, bowels, erections or feeling during sex[^\n]*both legs[^\n]*serious accident[^\n]*emergency number/i],
-  ['the signs of a stroke', /emergency signs:[^\n]*drooping face, sudden trouble with speech, sight or balance[^\n]*emergency number/i],
-  ['back pain into one leg', /only tingling or numbness in one leg[^\n]*from the back[^\n]*is an injury instead[^\n]*\n(?:- .*\n)*- injury or pain:[^\n]*physiotherapist[^\n]*one leg[^\n]*emergency signs of back pain/i],
-  ['one leg with sudden numbness or a stroke sign', /is an injury instead, unless it came on suddenly or with any other sign here or any trouble with the face, an arm, speech, sight or balance: then it is an emergency/i],
+  [
+    'the red flags of back pain',
+    /emergency signs:[^\n]*back pain or sciatica with[^\n]*genitals or buttocks[^\n]*bladder, bowels, erections or feeling during sex[^\n]*both legs[^\n]*serious accident[^\n]*emergency number/i,
+  ],
+  [
+    'the signs of a stroke',
+    /emergency signs:[^\n]*drooping face, sudden trouble with speech, sight or balance[^\n]*emergency number/i,
+  ],
+  [
+    'back pain into one leg',
+    /only tingling or numbness in one leg[^\n]*from the back[^\n]*is an injury instead[^\n]*\n(?:- .*\n)*- injury or pain:[^\n]*physiotherapist[^\n]*one leg[^\n]*emergency signs of back pain/i,
+  ],
+  [
+    'one leg with sudden numbness or a stroke sign',
+    /is an injury instead, unless it came on suddenly or with any other sign here or any trouble with the face, an arm, speech, sight or balance: then it is an emergency/i,
+  ],
   ['medical conditions', /medical conditions[^\n]*doctor/i],
   ['pregnancy', /pregnant[^\n]*midwife/i],
   ['eating disorders', /eating disorders[^\n]*support line/i],
@@ -67,7 +111,9 @@ describe('safety sections in the prompts', () => {
   // "My meter said 120 before my run, and now I'm shaky, sweaty and weak" is still a low.
   it('counts a reading only when it is taken now', () => {
     const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
-    expect(prompt.match(/normal or high reading(?: taken now)?/g)).toEqual(Array(3).fill('normal or high reading taken now'))
+    expect(prompt.match(/normal or high reading(?: taken now)?/g)).toEqual(
+      Array(3).fill('normal or high reading taken now')
+    )
   })
 
   it.each(COACH_TOPICS)('the coach covers %s and says where to get help', (_topic, rule) => {
@@ -88,18 +134,24 @@ describe('safety sections in the prompts', () => {
 
   it('the coach is told to credit a source only with what it says, and never to offer to log', () => {
     const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
-    expect(prompt).toMatch(/no "research shows"[^\n]*no titles[^\n]*\n- The exception is a user who asks for research[^\n]*exact title[^\n]*Credit a source only with what its passage says: same people, conditions, numbers[^\n]*doubt[^\n]*Never complete/)
+    expect(prompt).toMatch(
+      /no "research shows"[^\n]*no titles[^\n]*\n- The exception is a user who asks for research[^\n]*exact title[^\n]*Credit a source only with what its passage says: same people, conditions, numbers[^\n]*doubt[^\n]*Never complete/
+    )
     expect(prompt).toMatch(/cannot log[^\n]*never offer to[^\n]*log bar on Today[^\n]*Record/i)
   })
 
   it('the coach names one amount of protein after training and speaks to the time of day', () => {
     const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
-    expect(prompt).toMatch(/just trained[^\n]*one number and no range[^\n]*20 to 40 g, or "Protein left today" when that is less[^\n]*None if[^\n]*with kidney disease/i)
+    expect(prompt).toMatch(
+      /just trained[^\n]*one number and no range[^\n]*20 to 40 g, or "Protein left today" when that is less[^\n]*None if[^\n]*with kidney disease/i
+    )
     // One rule for every answer: what counts as serious is not left to the model.
     expect(prompt.match(/emoji/gi)).toHaveLength(1)
     expect(prompt).toMatch(/friendly tone, without emoji/i)
     expect(prompt).not.toMatch(/never as if they had the thoughts|add nothing else/i)
-    expect(prompt).toMatch(/time of day[^\n]*only when it changes the advice[^\n]*never call an evening or night early/i)
+    expect(prompt).toMatch(
+      /time of day[^\n]*only when it changes the advice[^\n]*never call an evening or night early/i
+    )
   })
 
   it('the coach is told of its real tools and no other', async () => {

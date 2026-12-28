@@ -35,15 +35,7 @@ export const ThemeToggle = memo(function ThemeToggle({ className }: ThemeToggleP
     >
       {/* Reserve box even before mount to avoid layout shift / flash. */}
       <span className="sr-only">{t.theme.toggle}</span>
-      {mounted ? (
-        isDark ? (
-          <Sun size={16} />
-        ) : (
-          <Moon size={16} />
-        )
-      ) : (
-        <span className="block h-4 w-4" aria-hidden />
-      )}
+      {mounted ? isDark ? <Sun size={16} /> : <Moon size={16} /> : <span className="block h-4 w-4" aria-hidden />}
     </button>
   )
 })

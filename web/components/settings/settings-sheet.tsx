@@ -3,14 +3,7 @@
 import { useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronRight, Loader2 } from 'lucide-react'
-import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { ChoiceRow } from '@/components/ui/field'
 import { LoadFailed } from '@/components/ui/load-failed'
@@ -86,12 +79,9 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   const noDeficit = usable ? deficitBlock(body) : null
   const goal = usable ? goalOnOffer(form.goal, body) : form.goal
   const profile =
-    form.gender && form.activityLevel
-      ? { ...body, gender: form.gender, activityLevel: form.activityLevel }
-      : null
+    form.gender && form.activityLevel ? { ...body, gender: form.gender, activityLevel: form.activityLevel } : null
   const current = goalsFromSettings(settings)
-  const calculated =
-    changed && usable && profile ? calculateDailyTargets(profile, form.goal) : undefined
+  const calculated = changed && usable && profile ? calculateDailyTargets(profile, form.goal) : undefined
   const offer = calculated && !sameTargets(calculated, current) ? calculated : null
 
   const demo = useDemoStatus(open)
@@ -217,9 +207,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
       <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-md">
         {/* Fields scroll away under a short fade; at the top it lies on empty ground. */}
         <SheetHeader className="relative z-10 px-5 pt-4 pb-2 after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-background after:to-transparent">
-          <SheetTitle className="font-display text-2xl leading-tight font-bold">
-            {t.settings.title}
-          </SheetTitle>
+          <SheetTitle className="font-display text-2xl leading-tight font-bold">{t.settings.title}</SheetTitle>
           <SheetDescription className="text-sm">{t.settings.subtitle}</SheetDescription>
         </SheetHeader>
 
@@ -236,28 +224,22 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
               <section className="space-y-4">
                 <h3 className="font-display text-xl leading-tight font-bold">{t.settings.profileTitle}</h3>
                 {loadFailed ? (
-                  <LoadFailed
-                    message={t.resilience.profileFailed}
-                    onRetry={invalidateUserSettings}
-                  />
+                  <LoadFailed message={t.resilience.profileFailed} onRetry={invalidateUserSettings} />
                 ) : (
                   <>
                     <ProfileFields form={form} set={set} units={units.body} />
                     <ChoiceRow<Goal>
                       label={goal ? t.goals.label : t.goals.notSet}
-                      options={GOALS.filter((value) => value !== 'lose' || !noDeficit).map(
-                        (value) => ({ value, label: t.goals.options[value].short })
-                      )}
+                      options={GOALS.filter((value) => value !== 'lose' || !noDeficit).map((value) => ({
+                        value,
+                        label: t.goals.options[value].short,
+                      }))}
                       value={goal}
                       onChange={(value) => set('goal', value)}
                     />
-                    {calculated === null && (
-                      <p className="text-sm font-medium">{t.goals.noSuggestion}</p>
-                    )}
+                    {calculated === null && <p className="text-sm font-medium">{t.goals.noSuggestion}</p>}
                     {noDeficit && !offer && (
-                      <p className="text-sm text-muted-foreground">
-                        {t.goals.noDeficit[noDeficit]}
-                      </p>
+                      <p className="text-sm text-muted-foreground">{t.goals.noDeficit[noDeficit]}</p>
                     )}
                     {offer && (
                       <TargetsOffer

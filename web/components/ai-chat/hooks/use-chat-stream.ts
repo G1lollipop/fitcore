@@ -148,9 +148,7 @@ function finishEarly(
   reason: string,
   setMessages: React.Dispatch<React.SetStateAction<Message[]>>
 ) {
-  setMessages((prev) =>
-    prev.map((m) => (m.id === aiMsgId && m.isStreaming ? endWith(m, reason, question) : m))
-  )
+  setMessages((prev) => prev.map((m) => (m.id === aiMsgId && m.isStreaming ? endWith(m, reason, question) : m)))
 }
 
 /**

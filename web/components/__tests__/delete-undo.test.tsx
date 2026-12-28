@@ -49,10 +49,14 @@ vi.mock('@/lib/supabaseClient', () => {
           const f = foods!.filter((row) => row.date === date)
           const w = workouts!.filter((row) => row.date === date)
           return {
-            user_id: 'user-1', date,
-            total_calories: sum(f, 'calories'), total_protein: sum(f, 'protein'),
-            total_carbs: sum(f, 'carbs'), total_fat: sum(f, 'fat'),
-            calories_burned: sum(w, 'calories_burned'), workout_duration: sum(w, 'duration_minutes'),
+            user_id: 'user-1',
+            date,
+            total_calories: sum(f, 'calories'),
+            total_protein: sum(f, 'protein'),
+            total_carbs: sum(f, 'carbs'),
+            total_fat: sum(f, 'fat'),
+            calories_burned: sum(w, 'calories_burned'),
+            workout_duration: sum(w, 'duration_minutes'),
           }
         })
         return { error: null }
@@ -144,12 +148,29 @@ const today = getTodayDate()
 const yesterday = addDays(today, -1)
 const uuid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
 const food = (n: number, food_name: string, calories: number, date = today) => ({
-  id: uuid(n), user_id: 'user-1', date, food_name, calories, protein: 40, carbs: 60, fat: 20,
+  id: uuid(n),
+  user_id: 'user-1',
+  date,
+  food_name,
+  calories,
+  protein: 40,
+  carbs: 60,
+  fat: 20,
   logged_at: `${date}T18:05:00.123456+00:00`,
 })
 const workout = (n: number, workout_name: string, extra: Row = {}) => ({
-  id: uuid(n), user_id: 'user-1', date: today, workout_name, sets: 3, duration_minutes: 30, calories_burned: 250,
-  plan_id: null, day_id: null, session_revision: null, logged_at: `${today}T17:00:00+00:00`, ...extra,
+  id: uuid(n),
+  user_id: 'user-1',
+  date: today,
+  workout_name,
+  sets: 3,
+  duration_minutes: 30,
+  calories_burned: 250,
+  plan_id: null,
+  day_id: null,
+  session_revision: null,
+  logged_at: `${today}T17:00:00+00:00`,
+  ...extra,
 })
 const RICE = food(1, 'Rice bowl', 600)
 const EGGS = food(2, 'Two eggs', 200)
@@ -205,11 +226,26 @@ beforeEach(() => {
   db.writes = []
   db.fate = { insert: [], delete: [] }
   db.tables = {
-    user_settings: [{ user_id: 'user-1', target_calories: 2000, target_protein: 140, target_carbs: 180, target_fat: 60 }],
-    daily_stats: [{ user_id: 'user-1', date: today, total_calories: 800, total_protein: 80, total_carbs: 120, total_fat: 40, calories_burned: 500, workout_duration: 60 }],
+    user_settings: [
+      { user_id: 'user-1', target_calories: 2000, target_protein: 140, target_carbs: 180, target_fat: 60 },
+    ],
+    daily_stats: [
+      {
+        user_id: 'user-1',
+        date: today,
+        total_calories: 800,
+        total_protein: 80,
+        total_carbs: 120,
+        total_fat: 40,
+        calories_burned: 500,
+        workout_duration: 60,
+      },
+    ],
     food_logs: [{ ...RICE }, { ...EGGS }, food(5, 'Old soup', 300, yesterday)],
     workout_logs: [{ ...RUN }, { ...PUSH }],
-    workout_set_logs: [{ workout_log_id: PUSH.id, exercise_name: 'Bench Press', set_number: 1, weight_kg: 70, reps: 8 }],
+    workout_set_logs: [
+      { workout_log_id: PUSH.id, exercise_name: 'Bench Press', set_number: 1, weight_kg: 70, reps: 8 },
+    ],
   }
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
@@ -221,21 +257,33 @@ afterEach(() => {
 describe('food: gone at once, and back exactly as it was', () => {
   it.each([
     ["Today's editor", fromTodayEditor('Rice bowl', text.deleteFood)],
-    ["a row of Today's meals", async (user: User) => {
-      await user.click((await inMeals(user)).getByRole('button', { name: 'Delete Rice bowl' }))
-    }],
-    ["the editor in Today's meals", async (user: User) => {
-      await user.click((await inMeals(user)).getByRole('button', { name: /^Edit Rice bowl/ }))
-      await user.click(await screen.findByRole('button', { name: text.deleteFood }))
-    }],
-    ['a row of Record', async (user: User) => {
-      await user.click(screen.getByText('Record tab'))
-      await user.click(await screen.findByRole('button', { name: 'Delete Rice bowl' }))
-    }],
-    ["Record's editor", async (user: User) => {
-      await user.click(screen.getByText('Record tab'))
-      await fromTodayEditor('Rice bowl', text.deleteFood)(user)
-    }],
+    [
+      "a row of Today's meals",
+      async (user: User) => {
+        await user.click((await inMeals(user)).getByRole('button', { name: 'Delete Rice bowl' }))
+      },
+    ],
+    [
+      "the editor in Today's meals",
+      async (user: User) => {
+        await user.click((await inMeals(user)).getByRole('button', { name: /^Edit Rice bowl/ }))
+        await user.click(await screen.findByRole('button', { name: text.deleteFood }))
+      },
+    ],
+    [
+      'a row of Record',
+      async (user: User) => {
+        await user.click(screen.getByText('Record tab'))
+        await user.click(await screen.findByRole('button', { name: 'Delete Rice bowl' }))
+      },
+    ],
+    [
+      "Record's editor",
+      async (user: User) => {
+        await user.click(screen.getByText('Record tab'))
+        await fromTodayEditor('Rice bowl', text.deleteFood)(user)
+      },
+    ],
   ])('from %s', async (_, tapDelete) => {
     const { user, client } = await start()
     await eaten('800')
@@ -274,7 +322,10 @@ it('keeps an unchecked estimate yellow through delete and Undo, also from anothe
   const { user, container } = await start()
   quickLog.mockImplementation(async () => {
     db.tables.food_logs!.push(food(6, 'Pancakes', 450))
-    return { success: true, items: [{ kind: 'food', id: uuid(6), name: 'Pancakes', calories: 450, protein: 40, carbs: 60, fat: 20 }] }
+    return {
+      success: true,
+      items: [{ kind: 'food', id: uuid(6), name: 'Pancakes', calories: 450, protein: 40, carbs: 60, fat: 20 }],
+    }
   })
   await user.type(screen.getByRole('textbox', { name: en.logForm.quick.homeTitle }), 'pancakes{Enter}')
   await eaten('1,250')
@@ -302,7 +353,15 @@ it.each([en.dashboard.result.done, en.dashboard.result.undo])(
     const { user } = await start()
     quickLog.mockImplementation(async () => {
       db.tables.food_logs!.push(food(6, 'Pancakes', 450), food(7, 'Orange juice', 110))
-      const item = (n: number, name: string, calories: number) => ({ kind: 'food', id: uuid(n), name, calories, protein: 40, carbs: 60, fat: 20 })
+      const item = (n: number, name: string, calories: number) => ({
+        kind: 'food',
+        id: uuid(n),
+        name,
+        calories,
+        protein: 40,
+        carbs: 60,
+        fat: 20,
+      })
       return { success: true, items: [item(6, 'Pancakes', 450), item(7, 'Orange juice', 110)] }
     })
     await user.type(screen.getByRole('textbox', { name: en.logForm.quick.homeTitle }), 'pancakes, orange juice{Enter}')
@@ -338,15 +397,25 @@ describe('workouts', () => {
     await user.click(await undoButton())
     await waitFor(() => expect(row('Morning run')).toBeInTheDocument())
     expect(totals()).toMatchObject({ calories_burned: 500, workout_duration: 60 })
-    await waitFor(() => expect(stored('workout_logs', RUN.id)[0]).toMatchObject({
-      logged_at: RUN.logged_at, date: today, workout_name: 'Morning run', sets: 3, duration_minutes: 30, calories_burned: 250,
-    }))
+    await waitFor(() =>
+      expect(stored('workout_logs', RUN.id)[0]).toMatchObject({
+        logged_at: RUN.logged_at,
+        date: today,
+        workout_name: 'Morning run',
+        sets: 3,
+        duration_minutes: 30,
+        calories_burned: 250,
+      })
+    )
   })
 
   it('asks before deleting a training session, and offers no Undo', async () => {
     const { user, client } = await start()
     // Read earlier: "last time" for a minimized workout, and Trends.
-    const history = [['training-history', 'user-1', 'running'], ['progress', 'user-1', today]]
+    const history = [
+      ['training-history', 'user-1', 'running'],
+      ['progress', 'user-1', today],
+    ]
     for (const key of history) client.setQueryData(key, [])
     const old = () => history.map((key) => client.getQueryState(key)!.isInvalidated)
     await fromTodayEditor('Push day', text.deleteWorkout)(user)
@@ -459,18 +528,24 @@ describe('quick taps', () => {
 
   // The next row moves under the finger, so a double tap lands on two trash icons.
   it.each([
-    ['Record', async (user: User) => {
-      await user.click(screen.getByText('Record tab'))
-      return async () => (await screen.findAllByRole('button', { name: /^Delete / }))[0]!
-    }],
-    ["Today's meals", async (user: User) => {
-      const sheet = await inMeals(user)
-      return async () => sheet.getAllByRole('button', { name: /^Delete / })[0]!
-    }],
+    [
+      'Record',
+      async (user: User) => {
+        await user.click(screen.getByText('Record tab'))
+        return async () => (await screen.findAllByRole('button', { name: /^Delete / }))[0]!
+      },
+    ],
+    [
+      "Today's meals",
+      async (user: User) => {
+        const sheet = await inMeals(user)
+        return async () => sheet.getAllByRole('button', { name: /^Delete / })[0]!
+      },
+    ],
   ])('deletes one entry for a double tap on the first trash icon in %s', async (_, open) => {
     db.tables.workout_logs = []
     const { user } = await start()
-    const firstTrash = await (await open(user))
+    const firstTrash = await await open(user)
     const first = await firstTrash()
     await user.click(first)
     const next = await firstTrash()
@@ -534,7 +609,11 @@ describe('quick taps', () => {
 describe('two messages at once', () => {
   it('keeps the Undo of a second delete when the first one fails late', async () => {
     let refuse = () => {}
-    db.fate.delete = [new Promise<void>((_, reject) => (refuse = () => reject(new TypeError('Failed to fetch')))), undefined, 'before']
+    db.fate.delete = [
+      new Promise<void>((_, reject) => (refuse = () => reject(new TypeError('Failed to fetch')))),
+      undefined,
+      'before',
+    ]
     const { user } = await start()
     await fromTodayEditor('Rice bowl', text.deleteFood)(user)
     await waitFor(() => expect(row('Rice bowl')).not.toBeInTheDocument())
@@ -619,7 +698,10 @@ describe('when someone else signs in', () => {
 
   it('says nothing on their page about a delete that fails afterwards', async () => {
     let refuse = () => {}
-    db.fate.delete = [new Promise<void>((_, reject) => (refuse = () => reject(new TypeError('Failed to fetch')))), 'before']
+    db.fate.delete = [
+      new Promise<void>((_, reject) => (refuse = () => reject(new TypeError('Failed to fetch')))),
+      'before',
+    ]
     const first = await start()
     await deleteRice(first.user)
     await waitFor(() => expect(count('delete food_logs')).toBe(1))

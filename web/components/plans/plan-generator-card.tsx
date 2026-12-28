@@ -177,10 +177,7 @@ export function PlanGeneratorCard({
       </div>
 
       <p
-        className={cn(
-          'text-sm text-muted-foreground short-phone:hidden md:text-[15px]',
-          starts && 'low-phone:hidden'
-        )}
+        className={cn('text-sm text-muted-foreground short-phone:hidden md:text-[15px]', starts && 'low-phone:hidden')}
       >
         {t.plans.ai.subtitle}
       </p>

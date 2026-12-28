@@ -72,8 +72,7 @@ function Trends({
       ? t.common.loadFailed.targets
       : null
 
-  const shortDate = (date: string) =>
-    formatCalendarDate(date, 'en-US', { month: 'short', day: 'numeric' })
+  const shortDate = (date: string) => formatCalendarDate(date, 'en-US', { month: 'short', day: 'numeric' })
   const { recap, strength } = progress.data ?? {}
   // From a read of its own: it stays when the charts cannot be shown.
   const strengthLines = strength && <StrengthLines lines={strength} />

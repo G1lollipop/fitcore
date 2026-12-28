@@ -33,23 +33,30 @@ const COUNT_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eig
 
 /** The numbers of a request that names sets or reps: "3x12", "5 sets", "8 to 10 reps". */
 export function saidCounts(text: string): Set<number> {
-  const digits = text.replace(new RegExp(`\\b(?:${COUNT_WORDS.join('|')})\\b`, 'gi'), (word) => String(COUNT_WORDS.indexOf(word.toLowerCase()) + 1))
-  if (!/\d\s*[x×]\s*\d|\d[\s-]*(?:more |extra )?(?:sets?|reps?)\b|\b(?:sets?|reps?)\b[^.;,\d]{0,12}\d/i.test(digits)) return new Set()
-  return new Set([...digits.matchAll(/(?<![\d.])\d+(?![\d.]*\d|\s*(?:kgs?|kilos?|lbs?|pounds?|%|days?|min))/gi)].map(([n]) => Number(n)))
+  const digits = text.replace(new RegExp(`\\b(?:${COUNT_WORDS.join('|')})\\b`, 'gi'), (word) =>
+    String(COUNT_WORDS.indexOf(word.toLowerCase()) + 1)
+  )
+  if (!/\d\s*[x×]\s*\d|\d[\s-]*(?:more |extra )?(?:sets?|reps?)\b|\b(?:sets?|reps?)\b[^.;,\d]{0,12}\d/i.test(digits))
+    return new Set()
+  return new Set(
+    [...digits.matchAll(/(?<![\d.])\d+(?![\d.]*\d|\s*(?:kgs?|kilos?|lbs?|pounds?|%|days?|min))/gi)].map(([n]) =>
+      Number(n)
+    )
+  )
 }
 
 /** Words around "too tiring" that point at nothing in particular. */
 const FILLER =
   /\b(?:it['’]?s|it|i['’]?m|i|am|this|that['’]?s|that|the|my|plan|week|workouts?|training|everything|is|are|feels?|was|way|far|just|a bit|a little|bit|so|very|really|all|for me|make|please|can|could|you|right now|now|today|lately|at the moment)\b|[^\w\s]/gi
-const ONLY_EASIER = /^(?:too (?:tiring|hard|much|difficult|intense|exhausting|demanding)|easier|less (?:tiring|hard|intense)|(?:too )?(?:tired|exhausted))$/i
+const ONLY_EASIER =
+  /^(?:too (?:tiring|hard|much|difficult|intense|exhausting|demanding)|easier|less (?:tiring|hard|intense)|(?:too )?(?:tired|exhausted))$/i
 
 /** "It feels easier now" and "is it too hard?" ask for nothing. */
 const REMARK = /^\W*(?:is|are|was|do|does)\b|\b(?:feels?|felt|is|are|was|it['’]?s|getting) (?:\w+ )?easier\b/i
 
 /** "Too tiring" and nothing else: there is no exercise or day in it to ask back about. */
 export const onlyAsksForEasier = (text: string) =>
-  !REMARK.test(text) &&
-  ONLY_EASIER.test(text.replace(/['’]/g, "'").replace(FILLER, ' ').replace(/\s+/g, ' ').trim())
+  !REMARK.test(text) && ONLY_EASIER.test(text.replace(/['’]/g, "'").replace(FILLER, ' ').replace(/\s+/g, ' ').trim())
 
 /** One set less wherever two are left. Weights and reps stay. */
 export const withFewerSets = (days: PlanDay[]): PlanDay[] =>
@@ -101,4 +108,6 @@ export const usesDumbbells = (exercise: string) => /\b(?:dumbbells?|dbs?|goblet)
 /** Done with a barbell, a cable or a machine, unless the name says otherwise. */
 export const needsMoreThanDumbbells = (exercise: string) =>
   !/\b(?:dumbbells?|dbs?|goblet|body ?weight|bands?|banded)\b/i.test(exercise) &&
-  /barbell|\bcable|machine|smith|kettlebell|pull[ -]?downs?\b|push[ -]?downs?\b|leg (?:press|curl|extension)|face ?pull|bench press|overhead press|military press|(?:back|front) squat|deadlift/i.test(exercise)
+  /barbell|\bcable|machine|smith|kettlebell|pull[ -]?downs?\b|push[ -]?downs?\b|leg (?:press|curl|extension)|face ?pull|bench press|overhead press|military press|(?:back|front) squat|deadlift/i.test(
+    exercise
+  )

@@ -47,10 +47,9 @@ import { pageIsFree } from '@/lib/utils/page-free'
  * `ssr: false` is safe here because the widget itself only renders inside
  * the launcher button until the user clicks it.
  */
-const AIChatWidget = dynamic(
-  () => import('@/components/ai-chat/ai-chat-widget').then((m) => m.AIChatWidget),
-  { ssr: false }
-)
+const AIChatWidget = dynamic(() => import('@/components/ai-chat/ai-chat-widget').then((m) => m.AIChatWidget), {
+  ssr: false,
+})
 
 /**
  * Meal-photo upload — opened from the camera button in the home Quick Log bar;
@@ -58,10 +57,9 @@ const AIChatWidget = dynamic(
  * first when the estimate is doubtful. Lazy because the dialog + image-compress
  * code is only needed once a photo is picked.
  */
-const MealPhotoUpload = dynamic(
-  () => import('@/components/meal/meal-photo-upload').then((m) => m.MealPhotoUpload),
-  { ssr: false }
-)
+const MealPhotoUpload = dynamic(() => import('@/components/meal/meal-photo-upload').then((m) => m.MealPhotoUpload), {
+  ssr: false,
+})
 
 /** As long as `animate-arrive` in app/globals.css. */
 const ARRIVE_MS = 500
@@ -92,12 +90,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
   // Dashboard payload now lives in the React Query cache (seeded with the
   // server-fetched data). Logging surfaces patch this cache optimistically,
   // so the totals update instantly without a blocking full refetch.
-  const {
-    data: dashboardData,
-    isError,
-    isFetching: retrying,
-    refetch,
-  } = useDashboardData(initialDashboardData, userId)
+  const { data: dashboardData, isError, isFetching: retrying, refetch } = useDashboardData(initialDashboardData, userId)
   const { refreshToday, handleLogged, handleDayChanged, handleTargetsSaved } = useLogChanges()
 
   useOpenQuickLogs(userId)
@@ -134,10 +127,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
             title: t.logForm.photo.logged,
             description: sentence,
             action: (
-              <ToastAction
-                altText={t.logForm.photo.check.openAria(sentence)}
-                onClick={() => openMeal(ids[0]!)}
-              >
+              <ToastAction altText={t.logForm.photo.check.openAria(sentence)} onClick={() => openMeal(ids[0]!)}>
                 {t.logForm.photo.check.open}
               </ToastAction>
             ),
@@ -180,10 +170,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
   const planFailed = !dashboardData || failed.includes('plan')
   const problem = !goals
     ? t.common.loadFailed.targets
-    : isError ||
-        failed.includes('today') ||
-        failed.includes('goals') ||
-        (planFailed && dashboardData?.todayWorkout)
+    : isError || failed.includes('today') || failed.includes('goals') || (planFailed && dashboardData?.todayWorkout)
       ? t.common.loadFailed.stale
       : null
   const retry = () => void refetch()
@@ -194,15 +181,9 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
     for (const log of today?.workout_logs ?? []) byId.set(log.id, { kind: 'workout', log })
     return byId
   }, [today])
-  const resultEntries = useMemo(
-    () => (lastLog?.ids ?? []).flatMap((id) => byId.get(id) ?? []),
-    [lastLog, byId]
-  )
+  const resultEntries = useMemo(() => (lastLog?.ids ?? []).flatMap((id) => byId.get(id) ?? []), [lastLog, byId])
   const showResult = lastLog !== null && resultEntries.length > 0
-  const resultIds = useMemo(
-    () => new Set(resultEntries.map((entry) => entry.log.id)),
-    [resultEntries]
-  )
+  const resultIds = useMemo(() => new Set(resultEntries.map((entry) => entry.log.id)), [resultEntries])
   // A result takes the place of Start on wide screens, and of the day's line on phones: a
   // tap already on its way there must not land in it. Only as it comes, not again when the
   // page is shown after Record.
@@ -258,12 +239,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
   })
 
   const meals = today && today.diet_logs.length > 0 && (
-    <TodayMeals
-      userId={userId}
-      dietLogs={today.diet_logs}
-      markedIds={markedIds}
-      onDietChanged={handleEdited}
-    />
+    <TodayMeals userId={userId} dietLogs={today.diet_logs} markedIds={markedIds} onDietChanged={handleEdited} />
   )
   // Record scrolls as one long page; the next tab starts at its top.
   useLayoutEffect(() => {
@@ -313,12 +289,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
         />
 
         {today && problem && (
-          <LoadFailed
-            message={problem}
-            onRetry={retry}
-            retrying={retrying}
-            className="mb-2 shrink-0"
-          />
+          <LoadFailed message={problem} onRetry={retry} retrying={retrying} className="mb-2 shrink-0" />
         )}
 
         <DayPanel
@@ -405,19 +376,12 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
         {!today ? (
           <div className="mt-4 max-md:order-3 max-md:mt-auto max-md:pt-4 md:mt-8">
             <LogHeading title={t.common.loadFailed.today} />
-            <LoadFailed
-              message={t.common.loadFailed.todaySafe}
-              onRetry={retry}
-              retrying={retrying}
-            />
+            <LoadFailed message={t.common.loadFailed.todaySafe} onRetry={retry} retrying={retrying} />
           </div>
         ) : (
           <>
             {entryCount === 0 && (
-              <EmptyDayHeading
-                title={emptyDay}
-                className="max-md:order-3 max-md:mt-auto max-md:pt-3 md:mt-8"
-              />
+              <EmptyDayHeading title={emptyDay} className="max-md:order-3 max-md:mt-auto max-md:pt-3 md:mt-8" />
             )}
             {!showResult && entryCount > 0 && (
               <LoggedTodayLine
@@ -455,12 +419,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
         <PhotoRows className={cn('max-md:order-3 md:mt-2', !showResult && 'max-md:mt-auto')} />
 
         {/* Secondary, so not on phones: Record has the week, and Coach is a tab. */}
-        <aside
-          className={cn(
-            'mt-10 hidden gap-x-10 gap-y-8 md:grid md:grid-cols-2',
-            showResult && 'md:order-1'
-          )}
-        >
+        <aside className={cn('mt-10 hidden gap-x-10 gap-y-8 md:grid md:grid-cols-2', showResult && 'md:order-1')}>
           <WeeklyActivity
             data={dashboardData?.weeklyTrend}
             onRetry={!dashboardData || failed.includes('week') ? retry : undefined}

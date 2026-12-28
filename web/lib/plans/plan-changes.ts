@@ -26,9 +26,7 @@ export const sameExercise = (a: PlanExercise, b: PlanExercise) =>
 /** One entry per weekday; `null` for a day that stays as it is. */
 export function planChanges(before: PlanDay[], after: PlanDay[]): (DayChanges | null)[] {
   const list = (days: PlanDay[]) =>
-    days.flatMap((day, d) =>
-      day.exercises.map((exercise, i) => ({ d, i, exercise, key: exerciseKey(exercise.name) }))
-    )
+    days.flatMap((day, d) => day.exercises.map((exercise, i) => ({ d, i, exercise, key: exerciseKey(exercise.name) })))
   type Entry = ReturnType<typeof list>[number]
   const olds = list(before)
   const news = list(after)

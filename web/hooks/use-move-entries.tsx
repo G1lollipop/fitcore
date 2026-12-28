@@ -24,8 +24,7 @@ const UNDO_MS = 10_000
 
 /** Moving to the same day and time twice is harmless, so a lost answer is asked for once more. */
 async function send({ kind, log }: DayEntry, move: LogMove) {
-  const ask = () =>
-    settle(kind === 'food' ? updateDietLog(log.id, log, move) : updateWorkoutLog(log.id, log, move))
+  const ask = () => settle(kind === 'food' ? updateDietLog(log.id, log, move) : updateWorkoutLog(log.id, log, move))
   const first = await ask()
   return isUnanswered(first) ? ask() : first
 }
@@ -66,12 +65,7 @@ export function useMoveEntries() {
   }
 
   /** Returns the entries that were moved, and why another one was not. */
-  const run = async (
-    entries: DayEntry[],
-    from: string,
-    to: string,
-    timeOf: (entry: DayEntry) => string
-  ) => {
+  const run = async (entries: DayEntry[], from: string, to: string, timeOf: (entry: DayEntry) => string) => {
     running.current = true
     setMoving(true)
     const work = async () => {
@@ -85,9 +79,7 @@ export function useMoveEntries() {
           within: withinMinute(now.log.logged_at),
         }
         const resolved = resolveLogWhen(when)
-        const answer = resolved.ok
-          ? await send(now, { ...when, from })
-          : { success: false, error: resolved.error }
+        const answer = resolved.ok ? await send(now, { ...when, from }) : { success: false, error: resolved.error }
         if (resolved.ok && answer.success) {
           moved.push({ ...now, log: { ...now.log, logged_at: resolved.loggedAt } } as DayEntry)
         } else error ??= answer.error ? tError(t, answer.error) : t.nutrition.tryLater
@@ -120,12 +112,7 @@ export function useMoveEntries() {
     </bdi>
   )
 
-  const putBack = async (
-    moved: DayEntry[],
-    from: string,
-    to: string,
-    times: Map<string, string>
-  ) => {
+  const putBack = async (moved: DayEntry[], from: string, to: string, times: Map<string, string>) => {
     const { moved: back, error } = await run(moved, from, to, ({ log }) => times.get(log.id)!)
     if (!mounted.current) return
     if (error) toast({ variant: 'destructive', title: text.undoFailed, description: error })

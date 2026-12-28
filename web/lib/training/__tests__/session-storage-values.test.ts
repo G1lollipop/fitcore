@@ -66,12 +66,9 @@ describe('stored training drafts from older or damaged writes', () => {
     expect(session.requestId).not.toBe('not-a-uuid')
   })
 
-  it.each([-1, 1.5, '3'])(
-    'starts counting again from 0 for a stored revision of %s',
-    (revision) => {
-      expect(deserializeSession(storedDraft({ revision }))!.revision).toBe(0)
-    }
-  )
+  it.each([-1, 1.5, '3'])('starts counting again from 0 for a stored revision of %s', (revision) => {
+    expect(deserializeSession(storedDraft({ revision }))!.revision).toBe(0)
+  })
 
   it('treats an unreadable stored value as no draft', () => {
     const params = { userId: 'user-1', planId: 'plan-1', dayId: '', date: '2026-07-08' }

@@ -24,8 +24,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 vi.mock('@/components/layout/theme-toggle', () => ({ ThemeToggle: () => null }))
 
-const show = (page: ReactNode) =>
-  render(<QueryClientProvider client={new QueryClient()}>{page}</QueryClientProvider>)
+const show = (page: ReactNode) => render(<QueryClientProvider client={new QueryClient()}>{page}</QueryClientProvider>)
 const button = () => screen.queryByRole('button', { name: en.demo.signUp })
 
 beforeEach(() => {
@@ -35,19 +34,16 @@ beforeEach(() => {
   mocks.guest = true
 })
 
-it.each([true, false])(
-  'says first that nothing moves over, and then leaves: %s',
-  async (agreed) => {
-    const confirm = vi.fn(() => agreed)
-    vi.stubGlobal('confirm', confirm)
-    show(<DemoSignUp />)
-    await userEvent.click(button()!)
-    expect(confirm).toHaveBeenCalledWith(en.demo.leave)
-    expect(en.demo.leave).toContain('does not move')
-    expect(mocks.signUp).toHaveBeenCalledTimes(agreed ? 1 : 0)
-    expect(mocks.push.mock.calls).toEqual(agreed ? [['/sign-up']] : [])
-  }
-)
+it.each([true, false])('says first that nothing moves over, and then leaves: %s', async (agreed) => {
+  const confirm = vi.fn(() => agreed)
+  vi.stubGlobal('confirm', confirm)
+  show(<DemoSignUp />)
+  await userEvent.click(button()!)
+  expect(confirm).toHaveBeenCalledWith(en.demo.leave)
+  expect(en.demo.leave).toContain('does not move')
+  expect(mocks.signUp).toHaveBeenCalledTimes(agreed ? 1 : 0)
+  expect(mocks.push.mock.calls).toEqual(agreed ? [['/sign-up']] : [])
+})
 
 it('stays, says so and can try again when the guest could not be signed out', async () => {
   vi.stubGlobal('confirm', () => true)
@@ -57,9 +53,7 @@ it('stays, says so and can try again when the guest could not be signed out', as
   show(<DemoSignUp />)
   for (const description of [en.errors.SIGN_OUT_FAILED, en.errors.NO_ANSWER]) {
     await userEvent.click(button()!)
-    expect(mocks.toast).toHaveBeenLastCalledWith(
-      expect.objectContaining({ title: en.demo.leaveFailed, description })
-    )
+    expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: en.demo.leaveFailed, description }))
     expect(mocks.push).not.toHaveBeenCalled()
   }
   await userEvent.click(button()!)

@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/ai/models/openai-compatible-client', () => ({ openai: {} }))
 
 import type { ChatClient } from '../chat-completion'
-import { GEMINI_GENERATION_MODELS, isTransientAiFailure, LAST_RESORT_MODEL, QUICK_LOG_MODELS, withModelFallback } from '../model'
+import {
+  GEMINI_GENERATION_MODELS,
+  isTransientAiFailure,
+  LAST_RESORT_MODEL,
+  QUICK_LOG_MODELS,
+  withModelFallback,
+} from '../model'
 import { parseModelJson } from '../model-json'
 import { addNutrition, splitQuickLog } from '@/lib/ai/quick-log/quick-log-parser'
 
@@ -44,12 +50,15 @@ describe('the last resort of Quick Log', () => {
     expect(addNutrition(split.segments)).toEqual([{ ...egg, nutrition_source: 'gemma-4' }])
   })
 
-  it.each([`models/${LAST_RESORT_MODEL}`, `${LAST_RESORT_MODEL}-001`])('is recorded when it calls itself %s', async (model) => {
-    const create = async () => ({ model, choices: [{ message: { content: fenced } }] })
-    const chatClient = { chat: { completions: { create } } } as unknown as ChatClient
-    const { segments } = await splitQuickLog('an egg', { chatClient, models: QUICK_LOG_MODELS })
-    expect(addNutrition(segments)).toMatchObject([{ nutrition_source: 'gemma-4' }])
-  })
+  it.each([`models/${LAST_RESORT_MODEL}`, `${LAST_RESORT_MODEL}-001`])(
+    'is recorded when it calls itself %s',
+    async (model) => {
+      const create = async () => ({ model, choices: [{ message: { content: fenced } }] })
+      const chatClient = { chat: { completions: { create } } } as unknown as ChatClient
+      const { segments } = await splitQuickLog('an egg', { chatClient, models: QUICK_LOG_MODELS })
+      expect(addNutrition(segments)).toMatchObject([{ nutrition_source: 'gemma-4' }])
+    }
+  )
 
   it('is not asked by a caller that does not name it', async () => {
     const { asked, chatClient } = client([fenced])
@@ -68,11 +77,17 @@ describe('the last resort of Quick Log', () => {
     expect(isTransientAiFailure(failure)).toBe(true)
   })
 
-  it.each([400, 404, 429, 500])('leaves the error of the Gemini models when it fails with %s, without a retry', async (code) => {
-    const { asked, chatClient } = client([status(code), fenced])
-    await expect(splitQuickLog('an egg', { chatClient, models: QUICK_LOG_MODELS })).rejects.toMatchObject({ status: 429, message: '429' })
-    expect(asked).toHaveLength(GEMINI.length + 1)
-  })
+  it.each([400, 404, 429, 500])(
+    'leaves the error of the Gemini models when it fails with %s, without a retry',
+    async (code) => {
+      const { asked, chatClient } = client([status(code), fenced])
+      await expect(splitQuickLog('an egg', { chatClient, models: QUICK_LOG_MODELS })).rejects.toMatchObject({
+        status: 429,
+        message: '429',
+      })
+      expect(asked).toHaveLength(GEMINI.length + 1)
+    }
+  )
 
   it('still checks its numbers', async () => {
     const { chatClient } = client([JSON.stringify([{ items: [{ ...egg, calories: 90_000 }] }])])
@@ -88,13 +103,20 @@ describe('the time limit with the last resort', () => {
     vi.useFakeTimers()
     const t0 = Date.now()
     const log: Array<[string, number]> = []
-    const done = withModelFallback(QUICK_LOG_MODELS, async (model) => {
-      log.push([model, Date.now() - t0])
-      if (!(model in slow)) throw status(429)
-      await new Promise((resolve) => setTimeout(resolve, slow[model]))
-      if (model === LAST_RESORT_MODEL) throw status(503)
-      return model
-    }, limits).then((value) => ({ value, at: Date.now() - t0 }), (error) => ({ error, at: Date.now() - t0 }))
+    const done = withModelFallback(
+      QUICK_LOG_MODELS,
+      async (model) => {
+        log.push([model, Date.now() - t0])
+        if (!(model in slow)) throw status(429)
+        await new Promise((resolve) => setTimeout(resolve, slow[model]))
+        if (model === LAST_RESORT_MODEL) throw status(503)
+        return model
+      },
+      limits
+    ).then(
+      (value) => ({ value, at: Date.now() - t0 }),
+      (error) => ({ error, at: Date.now() - t0 })
+    )
     return { log, done }
   }
 
@@ -113,7 +135,10 @@ describe('the time limit with the last resort', () => {
   it('has its retry inside the total too', async () => {
     const { log, done } = start({ [LAST_RESORT_MODEL]: 15_000 })
     await vi.advanceTimersByTimeAsync(60_000)
-    expect(log.slice(GEMINI.length)).toEqual([[LAST_RESORT_MODEL, 0], [LAST_RESORT_MODEL, 15_000]])
+    expect(log.slice(GEMINI.length)).toEqual([
+      [LAST_RESORT_MODEL, 0],
+      [LAST_RESORT_MODEL, 15_000],
+    ])
     expect((await done).at).toBe(25_000)
   })
 })

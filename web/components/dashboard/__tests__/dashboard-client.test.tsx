@@ -45,11 +45,11 @@ vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }
 vi.mock('@/components/layout/app-shell', async () => {
   const { MealPhotoProvider } = await import('@/components/meal/meal-photo-context')
   return {
-  AppShell: ({ children, units }: { children: ReactNode; units?: UnitChoice }) => (
-    <div data-testid="shell" data-units={JSON.stringify(units)}>
-      <MealPhotoProvider>{children}</MealPhotoProvider>
-    </div>
-  ),
+    AppShell: ({ children, units }: { children: ReactNode; units?: UnitChoice }) => (
+      <div data-testid="shell" data-units={JSON.stringify(units)}>
+        <MealPhotoProvider>{children}</MealPhotoProvider>
+      </div>
+    ),
   }
 })
 vi.mock('@/components/dashboard/nutrition-targets-dialog', () => ({
@@ -72,8 +72,7 @@ const meal = (id: string, food_name: string, calories: number): DietLogItem => (
 })
 
 function dashboard(): DashboardData {
-  const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
-    db.meals.reduce((total, m) => total + m[key], 0)
+  const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') => db.meals.reduce((total, m) => total + m[key], 0)
   return {
     date: getTodayDate(),
     goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
@@ -111,9 +110,7 @@ async function openTodaysMeals() {
   await user.click(screen.getByRole('button', { name: /today's meals/i }))
   await within(screen.getByRole('dialog')).findByText('Rice bowl')
   const recordCalories = () =>
-    client
-      .getQueryData<Record<string, NutritionDayData>>(recordWeek)!
-      [today]!.dietLogs.map((log) => log.calories)
+    client.getQueryData<Record<string, NutritionDayData>>(recordWeek)![today]!.dietLogs.map((log) => log.calories)
   return { user, recordCalories }
 }
 

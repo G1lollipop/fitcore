@@ -63,7 +63,7 @@ A new rule for an area goes into its guide, not here.
 
 ## Conventions
 
-- After changing the frontend, run `npm run typecheck`; after changing `rag/`, run `pytest` + `ruff check .`.
+- After changing the frontend, run `npm run format` and `npm run typecheck`; after changing `rag/`, run `pytest` + `ruff check .`.
 - Never commit any `.env` / `.env.local` (secrets).
 
 ## Local development setup
@@ -82,7 +82,7 @@ Common verification commands:
 | Subproject | Command |
 |--------|------|
 | `rag/` tests and lint | `cd rag && ./.venv/bin/python -m pytest` and `./.venv/bin/ruff check .` |
-| Frontend lint and types | `cd web && npm run lint && npm run typecheck` |
+| Frontend lint, format and types | `cd web && npm run lint && npm run format:check && npm run typecheck` |
 | Quick Log save integrity | `cd web && npm run test:db` |
 | Quick Log replay evaluation | `cd web && npm run eval:quicklog -- --subset` |
 | Frontend build | `cd web && npm run build` |

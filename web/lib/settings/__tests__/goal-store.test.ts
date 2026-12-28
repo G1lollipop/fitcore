@@ -58,8 +58,7 @@ vi.mock('@/lib/auth/require-user', () => ({
 import { updateDietPlan, updateUnits, updateUserSettings } from '@/app/actions/settings'
 import { preferencesColumn, writeSettings } from '../goal-store'
 
-const setGoal = () =>
-  writeSettings('user-1', (row) => ({ values: preferencesColumn(row, { goal: 'lose' }) }))
+const setGoal = () => writeSettings('user-1', (row) => ({ values: preferencesColumn(row, { goal: 'lose' }) }))
 const otherSave = (preferences: unknown) => () => {
   db.row = { user_id: 'user-1', preferences }
 }

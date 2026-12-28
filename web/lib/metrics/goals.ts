@@ -37,9 +37,7 @@ export interface GoalColumns {
  * - Macro targets allow 0 (`updateDietPlan` accepts and persists 0 for
  *   protein, carbs, and fat), so only null/undefined fall back (`??`).
  */
-export function goalsFromSettings(
-  row: Partial<GoalColumns> | null | undefined
-): NutritionGoals {
+export function goalsFromSettings(row: Partial<GoalColumns> | null | undefined): NutritionGoals {
   return {
     calories: row?.target_calories || DEFAULT_NUTRITION_GOALS.calories,
     protein: row?.target_protein ?? DEFAULT_NUTRITION_GOALS.protein,

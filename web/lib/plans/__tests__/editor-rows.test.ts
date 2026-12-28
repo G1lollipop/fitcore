@@ -70,12 +70,7 @@ describe('editor-rows', () => {
     expect(start[0]?.exercises).toHaveLength(1)
     expect(added[0]?.exercises).toHaveLength(2)
 
-    const patched = rowEdits.patchExercise(
-      rowEdits.patchExercise(added, 0, 0, { name: 'A' }),
-      0,
-      1,
-      { name: 'B' }
-    )
+    const patched = rowEdits.patchExercise(rowEdits.patchExercise(added, 0, 0, { name: 'A' }), 0, 1, { name: 'B' })
     const moved = rowEdits.moveExercise(patched, 0, 0, 1)
     expect(moved[0]?.exercises.map((e) => e.name)).toEqual(['B', 'A'])
     expect(rowEdits.moveExercise(moved, 0, 1, 1)).toBe(moved)

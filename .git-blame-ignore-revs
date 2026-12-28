@@ -1,0 +1,5 @@
+# Commits that git blame should skip, because they only format code. GitHub reads this file
+# by itself. For your own git: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style(web): format with Prettier (December 28, 2026)
+4593d3a7ddce82e5c8a982ab450439ac5d300121

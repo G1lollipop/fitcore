@@ -17,8 +17,15 @@ import { en } from '@/lib/i18n/dictionaries/en'
 
 const { settings } = vi.hoisted(() => ({
   settings: {
-    gender: 'female', age: 41, height: 168, weight: 72, activity_level: 'light',
-    target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70,
+    gender: 'female',
+    age: 41,
+    height: 168,
+    weight: 72,
+    activity_level: 'light',
+    target_calories: 2000,
+    target_protein: 150,
+    target_carbs: 200,
+    target_fat: 70,
   },
 }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => settings }))
@@ -29,15 +36,21 @@ vi.mock('@/app/actions/estimateFood', () => ({ estimateFood: vi.fn() }))
 vi.mock('@/app/actions/food-log', () => ({
   updateDietLog: vi.fn(),
   saveDietLog: vi.fn(),
-  deleteDietLog: vi.fn(), restoreDietLog: vi.fn(),
+  deleteDietLog: vi.fn(),
+  restoreDietLog: vi.fn(),
 }))
 vi.mock('@/app/actions/workout-log', () => ({
-  createWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), deleteWorkoutLog: vi.fn(), restoreWorkoutLog: vi.fn(),
+  createWorkoutLog: vi.fn(),
+  updateWorkoutLog: vi.fn(),
+  deleteWorkoutLog: vi.fn(),
+  restoreWorkoutLog: vi.fn(),
 }))
 vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn() }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
 vi.mock('@/app/actions/history', () => ({
-  getNutritionByDate: vi.fn(), getNutritionRange: vi.fn(), getWorkoutHistory: vi.fn(),
+  getNutritionByDate: vi.fn(),
+  getNutritionRange: vi.fn(),
+  getWorkoutHistory: vi.fn(),
 }))
 vi.mock('@/app/actions/parseFoodFromPhoto', () => ({ parseFoodFromPhoto: vi.fn() }))
 const sets = [{ exercise_name: 'Bench press', set_number: 1, weight_kg: 70, reps: 8 }]
@@ -46,24 +59,48 @@ vi.mock('@/app/actions/editWorkoutSets', () => ({
   getWorkoutToEdit: async () => ({ revision: 1, sets }),
 }))
 vi.mock('@/app/actions/training-history', () => ({
-  getExerciseHistory: vi.fn(), getProgress: vi.fn(), getWorkoutSets: async () => sets,
+  getExerciseHistory: vi.fn(),
+  getProgress: vi.fn(),
+  getWorkoutSets: async () => sets,
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/components/layout/theme-toggle', () => ({ ThemeToggle: () => null }))
 
 const now = new Date().toISOString()
 const food: DietLogItem = {
-  id: 'f1', food_name: 'Ramen', calories: 650, protein: 28, carbs: 75, fat: 26, logged_at: now,
+  id: 'f1',
+  food_name: 'Ramen',
+  calories: 650,
+  protein: 28,
+  carbs: 75,
+  fat: 26,
+  logged_at: now,
 }
 const part = { calories: 325, protein: 14, carbs: 37.5, fat: 13, portion: 1 as const }
 const meal: DietLogItem = {
   ...food,
-  meal: { name: 'Ramen', portion: 1, foods: [{ name: 'Noodles', ...part }, { name: 'Broth', ...part }] },
+  meal: {
+    name: 'Ramen',
+    portion: 1,
+    foods: [
+      { name: 'Noodles', ...part },
+      { name: 'Broth', ...part },
+    ],
+  },
 }
 const workout: WorkoutLogItem = {
-  id: 'w1', workout_name: 'Push', sets: 1, duration_minutes: 41, calories_burned: 300, logged_at: now,
+  id: 'w1',
+  workout_name: 'Push',
+  sets: 1,
+  duration_minutes: 41,
+  calories_burned: 300,
+  logged_at: now,
 }
-const day = { name: 'Push', rest_day: false, exercises: [{ name: 'Bench press', sets: 4, reps_min: 6, reps_max: 8, weight: 70 }] }
+const day = {
+  name: 'Push',
+  rest_day: false,
+  exercises: [{ name: 'Bench press', sets: 4, reps_min: 6, reps_max: 8, weight: 70 }],
+}
 const plan = { id: 'p1', name: 'My plan', structure: { days: Array.from({ length: 7 }, () => day) } }
 
 type View = (open: boolean, close: () => void) => ReactNode
@@ -82,7 +119,13 @@ const views: Record<string, [View, () => Promise<unknown>]> = {
     (open, close) =>
       open && (
         <StoredMealPage
-          log={meal} date="2026-12-22" marked={false} onClose={close} onChecked={noop} onEdit={noop} onChanged={noop}
+          log={meal}
+          date="2026-12-22"
+          marked={false}
+          onClose={close}
+          onChecked={noop}
+          onEdit={noop}
+          onChanged={noop}
         />
       ),
     () => screen.findByText('Noodles'),
@@ -93,7 +136,13 @@ const views: Record<string, [View, () => Promise<unknown>]> = {
   ],
   'the sets of a workout': [
     (open, close) => (
-      <WorkoutEditSheet log={open ? workout : null} onClose={close} onSaved={noop} onUnconfirmed={noop} onEditDetails={noop} />
+      <WorkoutEditSheet
+        log={open ? workout : null}
+        onClose={close}
+        onSaved={noop}
+        onUnconfirmed={noop}
+        onEditDetails={noop}
+      />
     ),
     () => screen.findAllByRole('spinbutton'),
   ],

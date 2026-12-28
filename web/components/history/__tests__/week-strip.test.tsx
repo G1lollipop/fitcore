@@ -6,9 +6,7 @@ import { buildWeek } from '@/lib/metrics/week'
 
 const TODAY = '2026-12-21'
 const workouts = {
-  '2026-12-19': [
-    { id: 'w', workout_name: 'Push', sets: 9, duration_minutes: 45, calories_burned: 200, logged_at: '' },
-  ],
+  '2026-12-19': [{ id: 'w', workout_name: 'Push', sets: 9, duration_minutes: 45, calories_burned: 200, logged_at: '' }],
 }
 
 describe.each([

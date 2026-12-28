@@ -15,24 +15,29 @@ vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), edi
 vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn() }))
 vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn(), getWorkoutHistory: vi.fn() }))
 vi.mock('@/app/actions/generatePlan', () => ({
-  previewWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn(),
+  previewWorkoutPlan: vi.fn(),
+  generateWorkoutPlan: vi.fn(),
 }))
 vi.mock('@/app/actions/plans', () => ({
-  deletePlan: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn(),
+  deletePlan: vi.fn(),
+  createCustomPlan: vi.fn(),
+  setCurrentPlan: vi.fn(),
 }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
 vi.mock('@/components/training/training-mode', () => ({ TrainingMode: () => <p>training</p> }))
 
 const rest: PlanDay = { name: 'Rest', rest_day: true, exercises: [] }
 const push: PlanDay = {
-  name: 'Push', rest_day: false,
+  name: 'Push',
+  rest_day: false,
   exercises: [
     { name: 'Bench press', sets: 4, reps_min: 6, reps_max: 8, weight: 70 },
     { name: 'Dips', sets: 3, reps_min: 10, reps_max: 10, weight: null },
   ],
 }
 const pull: PlanDay = {
-  name: 'Pull', rest_day: false,
+  name: 'Pull',
+  rest_day: false,
   exercises: [{ name: 'Barbell row', sets: 3, reps_min: 8, reps_max: 10, weight: 60 }],
 }
 
@@ -41,21 +46,40 @@ const infoOf = (day: PlanDay): TodayWorkoutInfo => ({
   plan: { id: 'plan-1', name: 'My plan' },
   todayDay: { id: 'd', name: day.name, isRestDay: day.rest_day },
   exercises: day.exercises.map((ex, i) => ({
-    id: `${i}`, text: ex.name, exerciseName: ex.name, sets: ex.sets ?? undefined,
-    repsMin: ex.reps_min ?? undefined, repsMax: ex.reps_max ?? undefined, weight: ex.weight ?? undefined,
+    id: `${i}`,
+    text: ex.name,
+    exerciseName: ex.name,
+    sets: ex.sets ?? undefined,
+    repsMin: ex.reps_min ?? undefined,
+    repsMax: ex.reps_max ?? undefined,
+    weight: ex.weight ?? undefined,
   })),
 })
 const planOf = (days: PlanDay[]): CurrentPlan => ({
-  id: 'plan-1', name: 'My plan', description: null, structure: { days },
+  id: 'plan-1',
+  name: 'My plan',
+  description: null,
+  structure: { days },
 })
 const logged = (change: Partial<WorkoutLogItem> = {}): WorkoutLogItem => ({
-  id: 'w1', workout_name: 'Push', sets: 7, duration_minutes: 41, calories_burned: 300,
-  plan_id: 'plan-1', logged_at: '2026-05-14T17:00:00.000Z', ...change,
+  id: 'w1',
+  workout_name: 'Push',
+  sets: 7,
+  duration_minutes: 41,
+  calories_burned: 300,
+  plan_id: 'plan-1',
+  logged_at: '2026-05-14T17:00:00.000Z',
+  ...change,
 })
 
 function show(
   day: PlanDay,
-  { week = [rest, pull, rest, day, rest, pull, rest], logs = [] as WorkoutLogItem[], client = new QueryClient(), lb = false } = {}
+  {
+    week = [rest, pull, rest, day, rest, pull, rest],
+    logs = [] as WorkoutLogItem[],
+    client = new QueryClient(),
+    lb = false,
+  } = {}
 ) {
   render(
     <QueryClientProvider client={client}>
@@ -79,17 +103,17 @@ afterEach(() => {
 })
 
 describe('training on Today', () => {
-  it.each([[false, '70 kg'], [true, '155 lb']])(
-    'lists each exercise with sets, reps and weight in the unit of the user (lb: %s)',
-    (lb, weight) => {
-      const block = show(push, { lb })
-      expect(block.getByRole('heading', { level: 2, name: 'Push' })).toBeInTheDocument()
-      expect(block.getByText(/2 exercises/)).toHaveTextContent('2 exercises · 7 sets')
-      const [bench, dips] = block.getAllByRole('listitem')
-      expect(bench).toHaveTextContent(`Bench press4 × 6–8${weight}`)
-      expect(dips).toHaveTextContent(/^Dips3 × 10$/)
-    }
-  )
+  it.each([
+    [false, '70 kg'],
+    [true, '155 lb'],
+  ])('lists each exercise with sets, reps and weight in the unit of the user (lb: %s)', (lb, weight) => {
+    const block = show(push, { lb })
+    expect(block.getByRole('heading', { level: 2, name: 'Push' })).toBeInTheDocument()
+    expect(block.getByText(/2 exercises/)).toHaveTextContent('2 exercises · 7 sets')
+    const [bench, dips] = block.getAllByRole('listitem')
+    expect(bench).toHaveTextContent(`Bench press4 × 6–8${weight}`)
+    expect(dips).toHaveTextContent(/^Dips3 × 10$/)
+  })
 
   it('shows the reps when only the most are planned', () => {
     const block = show({ ...push, exercises: [{ name: 'Dips', sets: 3, reps_min: null, reps_max: 12, weight: null }] })
@@ -119,7 +143,8 @@ describe('training on Today', () => {
 
   // The same name alone says nothing about what was trained.
   const squats: PlanDay = {
-    ...push, exercises: [{ name: 'Squat', sets: 9, reps_min: 5, reps_max: 5, weight: 100 }],
+    ...push,
+    exercises: [{ name: 'Squat', sets: 9, reps_min: 5, reps_max: 5, weight: 100 }],
   }
   const heavier: PlanDay = { ...push, exercises: push.exercises.map((ex) => ({ ...ex, weight: 90 })) }
   it.each([

@@ -12,7 +12,10 @@ afterEach(() => vi.restoreAllMocks())
 /** The answer as the user sees it, streamed in small pieces. */
 function shown(question: string, answer: string, history: CoachChatMessage[] = []) {
   const tokens: string[] = []
-  const text = createAnswerText({ context: guardContext(question, history, userContext()), onToken: (token) => tokens.push(token) })
+  const text = createAnswerText({
+    context: guardContext(question, history, userContext()),
+    onToken: (token) => tokens.push(token),
+  })
   for (const piece of answer.match(/[\s\S]{1,7}/g) ?? []) text.push(piece)
   text.finish()
   expect(tokens.join('')).toBe(text.shown)
@@ -95,7 +98,10 @@ describe('whether the user asks for a change', () => {
 
 describe('an answer when no change was asked for', () => {
   it.each([
-    ['Am I on track today?', 'So far 1,240 kcal has been logged today. Your target is 2,080 kcal. Your protein has been recorded at 82 g.'],
+    [
+      'Am I on track today?',
+      'So far 1,240 kcal has been logged today. Your target is 2,080 kcal. Your protein has been recorded at 82 g.',
+    ],
     ['What should I eat for dinner?', "I've put together a simple dinner that fits your targets:\n- Rice\n- Fish"],
     ['What is my squat record?', 'Your lunch has been logged at 640 kcal.'],
     ['How do I set up for a deadlift?', 'As I noted above, 1.6 g/kg is a good target.'],
@@ -212,11 +218,15 @@ describe('when a change was asked for', () => {
   })
 
   it('corrects it once and leaves further claims out', () => {
-    expect(shown('Log eggs and toast', "I've logged your eggs. I have saved your toast. Enjoy!")).toBe(`${READ_ONLY_REPLY} Enjoy!`)
+    expect(shown('Log eggs and toast', "I've logged your eggs. I have saved your toast. Enjoy!")).toBe(
+      `${READ_ONLY_REPLY} Enjoy!`
+    )
   })
 
   it('leaves no half of a bold pair behind', () => {
-    expect(shown('Log my lunch', "**Good news! I've logged your lunch.** Enjoy!")).toBe(`**Good news! ${READ_ONLY_REPLY}** Enjoy!`)
+    expect(shown('Log my lunch', "**Good news! I've logged your lunch.** Enjoy!")).toBe(
+      `**Good news! ${READ_ONLY_REPLY}** Enjoy!`
+    )
     expect(shown('Log my lunch', "**I've logged your lunch. Enjoy!**")).toBe(`**${READ_ONLY_REPLY} Enjoy!**`)
   })
 
@@ -258,9 +268,14 @@ describe('the message after a request', () => {
     expect(shown(question, answer, history('帮我记录午餐，鸡肉和米饭'))).toBe(answer)
   })
 
-  it.each(["I've logged your lunch.", "I'll save it now.", 'I can log that for you.', '我已经帮你记录了午餐。', '已为您添加到今天的午餐。'])(
-    'what the coach says of itself does not: %s',
-    (answer) => expect(shown('200 g of each', answer, history('Log my lunch'))).toBe(readOnlyReply(answer))
+  it.each([
+    "I've logged your lunch.",
+    "I'll save it now.",
+    'I can log that for you.',
+    '我已经帮你记录了午餐。',
+    '已为您添加到今天的午餐。',
+  ])('what the coach says of itself does not: %s', (answer) =>
+    expect(shown('200 g of each', answer, history('Log my lunch'))).toBe(readOnlyReply(answer))
   )
 
   it('is a request again when it asks again', () => {
@@ -273,6 +288,13 @@ describe('sentences', () => {
     const text = 'Eat approx. 1.6 g/kg. Good!\n\n1. Squat: 3 sets\n2. **Row.** Then rest。好！'
     const parts = splitSentences(text)
     expect(parts.join('')).toBe(text)
-    expect(parts).toEqual(['Eat approx. 1.6 g/kg. ', 'Good!\n\n', '1. Squat: 3 sets\n', '2. **Row.** ', 'Then rest。', '好！'])
+    expect(parts).toEqual([
+      'Eat approx. 1.6 g/kg. ',
+      'Good!\n\n',
+      '1. Squat: 3 sets\n',
+      '2. **Row.** ',
+      'Then rest。',
+      '好！',
+    ])
   })
 })

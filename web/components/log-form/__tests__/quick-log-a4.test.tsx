@@ -137,7 +137,10 @@ describe('Quick Log A4 safety and Ctrl+K immediate reconciliation', () => {
   it('Ctrl+K immediately reconciles Today meal list and Record range caches without a pending placeholder', async () => {
     let resolveCall!: (r: QuickLogResponse) => void
     mocks.quickLog.mockImplementationOnce(
-      () => new Promise<QuickLogResponse>((resolve) => { resolveCall = resolve })
+      () =>
+        new Promise<QuickLogResponse>((resolve) => {
+          resolveCall = resolve
+        })
     )
     const { client, today, nRangeKey, wRangeKey, submitFloating } = setup()
 
@@ -150,18 +153,15 @@ describe('Quick Log A4 safety and Ctrl+K immediate reconciliation', () => {
 
     await waitFor(() => expect(mocks.dismiss).toHaveBeenCalledTimes(1))
     expect(client.getQueryData<NutritionDayData>(nutritionKey(today))?.dietLogs.map((d) => d.id)).toEqual(['f1'])
-    expect(client.getQueryData<Record<string, NutritionDayData>>(nRangeKey)?.[today].dietLogs.map((d) => d.id)).toEqual(['f1'])
+    expect(client.getQueryData<Record<string, NutritionDayData>>(nRangeKey)?.[today].dietLogs.map((d) => d.id)).toEqual(
+      ['f1']
+    )
     expect(client.getQueryData<WorkoutLogItem[]>(workoutsKey(today))?.map((w) => w.id)).toEqual(['w1'])
     expect(client.getQueryData<Record<string, WorkoutLogItem[]>>(wRangeKey)?.[today].map((w) => w.id)).toEqual(['w1'])
     expect(client.getQueryData<DashboardData>(DASHBOARD_KEY)?.today?.total_calories).toBe(520)
   })
 
-  it.each([
-    'dashboard-cache',
-    'history-cache',
-    'callback',
-    'telemetry',
-  ] as const)(
+  it.each(['dashboard-cache', 'history-cache', 'callback', 'telemetry'] as const)(
     'home bar keeps a confirmed save saved when %s throws, and mints a fresh id for the next identical meal',
     async (failureKind) => {
       const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -241,11 +241,7 @@ describe('Quick Log A4 safety and Ctrl+K immediate reconciliation', () => {
 
     await submitFloating('salmon bowl')
     await waitFor(() => expect(mocks.quickLog).toHaveBeenCalledTimes(1))
-    await waitFor(() =>
-      expect(mocks.toast).toHaveBeenLastCalledWith(
-        expect.objectContaining({ title: text.logged })
-      )
-    )
+    await waitFor(() => expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: text.logged })))
     const firstId = mocks.quickLog.mock.calls[0][1]
 
     expect(mocks.toast.mock.calls.some(([arg]) => arg?.variant === 'destructive')).toBe(false)

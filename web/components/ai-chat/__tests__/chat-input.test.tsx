@@ -7,7 +7,9 @@ import { ChatInput } from '../chat-input'
 
 const renderInput = (input: string) => {
   const onSend = vi.fn()
-  render(<ChatInput input={input} setInput={() => {}} onSend={onSend} onStop={() => {}} isTyping={false} placeholder="Ask" />)
+  render(
+    <ChatInput input={input} setInput={() => {}} onSend={onSend} onStop={() => {}} isTyping={false} placeholder="Ask" />
+  )
   return onSend
 }
 
@@ -48,7 +50,14 @@ it('does not stop the answer with the second click of a double-click on Send', a
   function Box() {
     const [isTyping, setIsTyping] = useState(false)
     return (
-      <ChatInput input="Hi" setInput={() => {}} onSend={() => setIsTyping(true)} onStop={onStop} isTyping={isTyping} placeholder="Ask" />
+      <ChatInput
+        input="Hi"
+        setInput={() => {}}
+        onSend={() => setIsTyping(true)}
+        onStop={onStop}
+        isTyping={isTyping}
+        placeholder="Ask"
+      />
     )
   }
   render(<Box />)

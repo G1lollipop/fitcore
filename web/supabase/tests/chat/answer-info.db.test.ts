@@ -33,12 +33,20 @@ const state = async () => ({
     `select grantee, privilege_type from information_schema.role_table_grants where table_name = 'chat_messages' order by 1, 2`
   ),
   security: await all(`select relrowsecurity from pg_class where oid = 'public.chat_messages'::regclass`),
-  policies: await all(`select policyname, cmd, roles, qual, with_check from pg_policies where tablename = 'chat_messages'`),
+  policies: await all(
+    `select policyname, cmd, roles, qual, with_check from pg_policies where tablename = 'chat_messages'`
+  ),
 })
 const store = (user: string, info: string | null) =>
   db
-    .query('insert into public.chat_messages (user_id, content, answer_info) values ($1, $2, $3::jsonb) returning answer_info', [user, 'new', info])
-    .then(({ rows }) => rows[0].answer_info, (error) => error.constraint)
+    .query(
+      'insert into public.chat_messages (user_id, content, answer_info) values ($1, $2, $3::jsonb) returning answer_info',
+      [user, 'new', info]
+    )
+    .then(
+      ({ rows }) => rows[0].answer_info,
+      (error) => error.constraint
+    )
 
 beforeAll(async () => {
   const url = inject('quickLogDbUrl')
@@ -85,18 +93,26 @@ it('gives up when the table is busy, then runs and leaves everything from before
   await expect(db.query(MIGRATION)).rejects.toMatchObject({ code: '55P03' })
   await db.query('rollback')
   await other.query('rollback')
-  expect(await all(`select 1 from pg_attribute where attrelid = 'public.chat_messages'::regclass and attname = 'answer_info'`)).toEqual([])
+  expect(
+    await all(
+      `select 1 from pg_attribute where attrelid = 'public.chat_messages'::regclass and attname = 'answer_info'`
+    )
+  ).toEqual([])
 
   await db.query(MIGRATION)
   expect(await state()).toEqual(before)
-  expect(await all('select answer_info from public.chat_messages')).toEqual([{ answer_info: null }, { answer_info: null }])
-  expect(await all(`select convalidated from pg_constraint where conname = 'chat_messages_answer_info_check'`)).toEqual([
-    { convalidated: true },
+  expect(await all('select answer_info from public.chat_messages')).toEqual([
+    { answer_info: null },
+    { answer_info: null },
   ])
+  expect(await all(`select convalidated from pg_constraint where conname = 'chat_messages_answer_info_check'`)).toEqual(
+    [{ convalidated: true }]
+  )
 })
 
 it('stores what the app sends, and refuses what is no object or far too large', async () => {
-  const sized = (length: number) => JSON.stringify({ ...INFO, citations: [{ ...INFO.citations[0], snippet: 'x'.repeat(length) }] })
+  const sized = (length: number) =>
+    JSON.stringify({ ...INFO, citations: [{ ...INFO.citations[0], snippet: 'x'.repeat(length) }] })
   expect(await store(OTHER, JSON.stringify(INFO))).toEqual(INFO)
   expect(await store(OTHER, null)).toBeNull()
   expect(await store(OTHER, sized(16000))).toEqual(JSON.parse(sized(16000)))

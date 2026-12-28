@@ -51,9 +51,7 @@ export function WeekStrip({ week, unread, goal, selected, onSelect, className }:
               aria-current={active ? 'date' : undefined}
               className={cn(
                 'flex w-full flex-col items-center rounded-2xl py-1 text-xs transition-colors',
-                active
-                  ? 'bg-secondary font-bold text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
+                active ? 'bg-secondary font-bold text-foreground' : 'text-muted-foreground hover:text-foreground'
               )}
             >
               <span className="flex h-7 w-6 items-end short-phone:h-5 md:h-10 md:w-8">
@@ -66,9 +64,7 @@ export function WeekStrip({ week, unread, goal, selected, onSelect, className }:
               <span className="text-[13px] leading-tight">{Number(day.date.slice(-2))}</span>
               {/* Under the date: beside it, the two together look off centre. */}
               {anyWorkout && (
-                <span className="h-3 md:h-4">
-                  {day.workouts > 0 && <Trained className="size-3 md:size-4" />}
-                </span>
+                <span className="h-3 md:h-4">{day.workouts > 0 && <Trained className="size-3 md:size-4" />}</span>
               )}
             </button>
           </li>

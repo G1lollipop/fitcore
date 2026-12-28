@@ -18,7 +18,7 @@ const ToastViewport = React.forwardRef<
     className={cn(
       // On phones over the top bar: a message of two lines ends above the workout's name and Start.
       'fixed top-0 z-[100] flex max-h-dvh w-full flex-col-reverse gap-2 p-2 pt-[calc(0.125rem+env(safe-area-inset-top))] sm:p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-w-[420px]',
-      className,
+      className
     )}
     {...props}
   />
@@ -31,20 +31,18 @@ const toastVariants = cva(
     variants: {
       variant: {
         default: 'border-border bg-popover shadow-lg text-popover-foreground',
-        destructive:
-          'destructive group border-destructive bg-destructive text-destructive-foreground',
+        destructive: 'destructive group border-destructive bg-destructive text-destructive-foreground',
       },
     },
     defaultVariants: {
       variant: 'default',
     },
-  },
+  }
 )
 
 const Toast = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Root>,
-  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Root> &
-    VariantProps<typeof toastVariants>
+  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Root> & VariantProps<typeof toastVariants>
 >(({ className, variant, style, ...props }, ref) => {
   return (
     <ToastPrimitives.Root
@@ -66,7 +64,7 @@ const ToastAction = React.forwardRef<
     ref={ref}
     className={cn(
       'inline-flex h-11 shrink-0 sm:h-10 items-center justify-center rounded-lg border border-input bg-transparent px-3 text-sm font-bold ring-offset-background transition-colors hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-destructive-foreground/50 group-[.destructive]:hover:bg-destructive-foreground/10 group-[.destructive]:focus:ring-destructive-foreground',
-      className,
+      className
     )}
     {...props}
   />
@@ -81,7 +79,7 @@ const ToastClose = React.forwardRef<
     ref={ref}
     className={cn(
       'absolute top-0.5 right-0.5 flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring group-[.destructive]:text-destructive-foreground group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive-foreground',
-      className,
+      className
     )}
     toast-close=""
     {...props}
@@ -95,11 +93,7 @@ const ToastTitle = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Title>,
   React.ComponentPropsWithoutRef<typeof ToastPrimitives.Title>
 >(({ className, ...props }, ref) => (
-  <ToastPrimitives.Title
-    ref={ref}
-    className={cn('text-sm font-bold', className)}
-    {...props}
-  />
+  <ToastPrimitives.Title ref={ref} className={cn('text-sm font-bold', className)} {...props} />
 ))
 ToastTitle.displayName = ToastPrimitives.Title.displayName
 

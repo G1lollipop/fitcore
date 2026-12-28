@@ -15,7 +15,8 @@ vi.mock('@/app/actions/history', () => ({
   getWorkoutHistory: async () => ({}),
 }))
 vi.mock('@/app/actions/food-log', () => ({
-  deleteDietLog: vi.fn(), restoreDietLog: vi.fn(),
+  deleteDietLog: vi.fn(),
+  restoreDietLog: vi.fn(),
   updateDietLog: vi.fn(),
   saveDietLog: vi.fn(),
 }))
@@ -37,7 +38,7 @@ vi.mock('@/app/actions/generatePlan', () => ({
 }))
 vi.mock('@/app/actions/plans', () => ({
   deletePlan: vi.fn(),
- 
+
   createCustomPlan: vi.fn(),
   setCurrentPlan: vi.fn(),
   changePlan: vi.fn(),

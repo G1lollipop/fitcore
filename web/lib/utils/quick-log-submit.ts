@@ -1,11 +1,6 @@
 'use client'
 
-import {
-  quickLog,
-  type QuickLogResponse,
-  type QuickLogResult,
-  type QuickLogStamp,
-} from '@/app/actions/quickLog'
+import { quickLog, type QuickLogResponse, type QuickLogResult, type QuickLogStamp } from '@/app/actions/quickLog'
 import { elapsedLoggingMs, trackLoggingEvent } from '@/lib/analytics/logging-events'
 import type { Dictionary } from '@/lib/i18n'
 import { getTodayDate } from '@/lib/utils/date'
@@ -50,10 +45,7 @@ export function startQuickLogAttempt(entryPoint: QuickLogEntryPoint): number {
   return startedAt
 }
 
-export function trackQuickLogSignedOut(
-  entryPoint: QuickLogEntryPoint,
-  startedAt: number
-): void {
+export function trackQuickLogSignedOut(entryPoint: QuickLogEntryPoint, startedAt: number): void {
   runSafely('signed-out telemetry', () => {
     trackLoggingEvent('FitCore Logging Failed', {
       source: 'text',
@@ -146,12 +138,8 @@ export async function sendQuickLog(params: {
 /** Format parsed items without a leading "Logged ·" prefix. */
 export function summarizeQuickLogItems(items: QuickLogResult[], t: Dictionary): string {
   const parts: string[] = []
-  const foods = items.filter(
-    (i): i is Extract<QuickLogResult, { kind: 'food' }> => i.kind === 'food'
-  )
-  const workouts = items.filter(
-    (i): i is Extract<QuickLogResult, { kind: 'workout' }> => i.kind === 'workout'
-  )
+  const foods = items.filter((i): i is Extract<QuickLogResult, { kind: 'food' }> => i.kind === 'food')
+  const workouts = items.filter((i): i is Extract<QuickLogResult, { kind: 'workout' }> => i.kind === 'workout')
   if (foods.length) {
     const total = foods.reduce((acc, f) => acc + f.calories, 0)
     parts.push(t.logForm.quick.summaryFood(foods.length, total))

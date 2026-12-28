@@ -150,12 +150,7 @@ export function QuickLogResultPanel({
       )}
 
       <div className="flex shrink-0 gap-2 pt-3 max-md:pt-1">
-        <Button
-          variant="outline"
-          className="h-11 md:h-11"
-          onClick={() => void undo()}
-          disabled={busy}
-        >
+        <Button variant="outline" className="h-11 md:h-11" onClick={() => void undo()} disabled={busy}>
           {undoing ? text.undoing : text.undo}
         </Button>
         <Button className="h-11 md:h-11" onClick={onDone} disabled={busy}>
@@ -233,9 +228,7 @@ export function PastDayOffer({
   if (choose) {
     return (
       <div className="shrink-0 py-2">
-        <p className="pb-1.5 text-[13px] text-muted-foreground">
-          {moving ? text.moving : text.askWhich(day)}
-        </p>
+        <p className="pb-1.5 text-[13px] text-muted-foreground">{moving ? text.moving : text.askWhich(day)}</p>
         <div className="-mx-px flex gap-2 overflow-x-auto px-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {entries.map((entry) => {
             const name = entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name
@@ -259,12 +252,7 @@ export function PastDayOffer({
   return (
     <div className="flex shrink-0 items-center justify-between gap-3 py-2">
       <p className="text-[13px] text-muted-foreground">{text.ask(day)}</p>
-      <Button
-        variant="outline"
-        className="h-11 md:h-11"
-        disabled={disabled}
-        onClick={() => onMove(entries)}
-      >
+      <Button variant="outline" className="h-11 md:h-11" disabled={disabled} onClick={() => onMove(entries)}>
         {moving ? text.moving : entries.length > 1 ? text.moveAll : text.move}
       </Button>
     </div>
@@ -292,9 +280,7 @@ function TypedFood({
 }) {
   const t = useT()
   const { whole, setWhole } = useMealParts(undefined, log, onChanged)
-  const picker = (
-    <PortionPicker name={log.food_name} value={whole} onChange={setWhole} disabled={disabled} />
-  )
+  const picker = <PortionPicker name={log.food_name} value={whole} onChange={setWhole} disabled={disabled} />
   return (
     <div>
       <EntryRow

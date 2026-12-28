@@ -65,8 +65,7 @@ export interface PlanVersion {
 
 /** Whether two versions show the same plan. The description is never shown. */
 export function isSameVersion(a: PlanVersion, b: PlanVersion): boolean {
-  const content = ({ name, days }: PlanVersion) =>
-    JSON.stringify([name.trim(), normalizePlanStructure({ days }).days])
+  const content = ({ name, days }: PlanVersion) => JSON.stringify([name.trim(), normalizePlanStructure({ days }).days])
   return content(a) === content(b)
 }
 
@@ -149,8 +148,7 @@ export function normalizePlanStructure(raw: unknown): PlanStructure {
             const ex = (e ?? {}) as Record<string, unknown>
             const name = typeof ex.name === 'string' ? ex.name.trim() : ''
             if (!name) return null
-            const num = (v: unknown): number | null =>
-              typeof v === 'number' && Number.isFinite(v) ? v : null
+            const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
             return {
               name,
               sets: num(ex.sets),

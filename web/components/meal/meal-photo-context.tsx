@@ -100,9 +100,7 @@ export function MealPhotoProvider({ children }: { children: ReactNode }) {
 
   const [turns, setTurns] = useState<readonly string[]>([])
   const setTurn = useCallback((id: string, wants: boolean) => {
-    setTurns((prev) =>
-      prev.includes(id) === wants ? prev : wants ? [...prev, id] : prev.filter((x) => x !== id)
-    )
+    setTurns((prev) => (prev.includes(id) === wants ? prev : wants ? [...prev, id] : prev.filter((x) => x !== id)))
   }, [])
 
   const barRef = useRef<HTMLTextAreaElement>(null)

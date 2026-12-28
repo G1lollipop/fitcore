@@ -36,11 +36,7 @@ const TICK = 4 * 60
 /** Headroom above the taller of goal and total, so neither line touches the top edge. */
 const HEADROOM = 1.06
 
-export function buildDayLine(
-  entries: DayLineEntry[],
-  goal: number,
-  nowMinutes: number
-): DayLineModel {
+export function buildDayLine(entries: DayLineEntry[], goal: number, nowMinutes: number): DayLineModel {
   const sorted = [...entries].sort((a, b) => a.minutes - b.minutes)
   const total = sorted.reduce((sum, e) => sum + e.calories, 0)
   // An entry can be a moment ahead of the clock that drew the chart.

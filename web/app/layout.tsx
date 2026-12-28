@@ -37,12 +37,7 @@ export default function RootLayout({
     // which would otherwise mismatch the server-rendered `<html>`.
     <html lang="en" suppressHydrationWarning>
       <body className="font-sans antialiased">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <LanguageProvider>
             <QueryProvider>
               {children}

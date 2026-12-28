@@ -69,9 +69,7 @@ export function PlanDayRow({
           whole && 'after:absolute after:inset-0'
         )}
       >
-        <span
-          className={cn('w-12 shrink-0 text-sm', isToday ? 'font-bold' : 'text-muted-foreground')}
-        >
+        <span className={cn('w-12 shrink-0 text-sm', isToday ? 'font-bold' : 'text-muted-foreground')}>
           {isToday ? t.nav.dashboard : weekday}
         </span>
         <span className="min-w-0 flex-1">
@@ -94,10 +92,7 @@ export function PlanDayRow({
         <ChevronDown
           size={18}
           aria-hidden
-          className={cn(
-            'shrink-0 text-muted-foreground transition-transform',
-            open && 'rotate-180'
-          )}
+          className={cn('shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')}
         />
       </button>
 

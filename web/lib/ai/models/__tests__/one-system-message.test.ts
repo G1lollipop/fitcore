@@ -17,12 +17,23 @@ describe('one system message, and it comes first', () => {
   const user = { role: 'user' as const, content: 'Hi' }
 
   const requests: Array<[string, (create: () => unknown, messages: Messages) => Promise<unknown>]> = [
-    ['a whole reply', (create, messages) => createChatCompletion(GEMINI_GENERATION_MODELS, { messages }, { client: clientOf(create) })],
-    ['a whole reply of one model', (create, messages) => createChatCompletion(['only'], { messages }, { client: clientOf(create) })],
+    [
+      'a whole reply',
+      (create, messages) => createChatCompletion(GEMINI_GENERATION_MODELS, { messages }, { client: clientOf(create) }),
+    ],
+    [
+      'a whole reply of one model',
+      (create, messages) => createChatCompletion(['only'], { messages }, { client: clientOf(create) }),
+    ],
     [
       'a streamed reply',
       async (create, messages) => {
-        for await (const chunk of streamChatCompletion(GEMINI_GENERATION_MODELS, { messages }, { client: clientOf(create) })) void chunk
+        for await (const chunk of streamChatCompletion(
+          GEMINI_GENERATION_MODELS,
+          { messages },
+          { client: clientOf(create) }
+        ))
+          void chunk
       },
     ],
   ]

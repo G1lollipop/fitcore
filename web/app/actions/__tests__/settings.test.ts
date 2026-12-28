@@ -61,9 +61,7 @@ describe('updateDietPlan', () => {
     expect(await updateDietPlan({ ...targets, calories: 800, fat: 0 })).toEqual({
       success: true,
     })
-    expect(
-      await updateDietPlan({ ...targets, calories: 10_000, protein: 2_000 })
-    ).toEqual({ success: true })
+    expect(await updateDietPlan({ ...targets, calories: 10_000, protein: 2_000 })).toEqual({ success: true })
     expect(mocks.update).toHaveBeenCalledTimes(2)
 
     const calorieError = { success: false, error: 'CALORIE_TARGET_INVALID' }
@@ -104,8 +102,15 @@ describe('updateDietPlan', () => {
 
 describe('the mark for targets typed by hand', () => {
   const row = {
-    gender: 'male', age: 30, height: 180, weight: 80, activity_level: 'moderate',
-    target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70,
+    gender: 'male',
+    age: 30,
+    height: 180,
+    weight: 80,
+    activity_level: 'moderate',
+    target_calories: 2000,
+    target_protein: 150,
+    target_carbs: 200,
+    target_fat: 70,
   }
   const suggested = calculateDailyTargets(
     { gender: 'male', age: 30, height: 180, weight: 80, activityLevel: 'moderate' },
@@ -178,9 +183,10 @@ describe('updateUserSettings', () => {
       success: false,
       error: 'WEIGHT_INVALID',
     })
-    expect(
-      await updateUserSettings({ ...profile, gender: 'other' } as unknown as UpdateSettingsInput)
-    ).toEqual({ success: false, error: 'VALIDATION_FAILED' })
+    expect(await updateUserSettings({ ...profile, gender: 'other' } as unknown as UpdateSettingsInput)).toEqual({
+      success: false,
+      error: 'VALIDATION_FAILED',
+    })
     expect(mocks.update).not.toHaveBeenCalled()
   })
 

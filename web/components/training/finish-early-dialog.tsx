@@ -21,13 +21,7 @@ interface FinishEarlyDialogProps {
 }
 
 /** Asks before a workout ends with sets left. */
-export function FinishEarlyDialog({
-  open,
-  onOpenChange,
-  left,
-  done,
-  onFinish,
-}: FinishEarlyDialogProps) {
+export function FinishEarlyDialog({ open, onOpenChange, left, done, onFinish }: FinishEarlyDialogProps) {
   const t = useT()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

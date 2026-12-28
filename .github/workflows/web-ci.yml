@@ -1,6 +1,6 @@
-# Per-PR frontend gate: ESLint, typecheck, unit tests, and production build. The
-# Quick Log scoring suite is excluded because it imports the combined frozen
-# cases file. No secrets are required (build uses dummy env and does not call
+# Per-PR frontend gate: ESLint, format check, typecheck, unit tests, and
+# production build. The Quick Log scoring suite is excluded because it imports
+# the combined frozen cases file. No secrets are required (build uses dummy env and does not call
 # external services).
 #
 # Lives at the REPO ROOT because GitHub Actions only runs workflows from
@@ -69,6 +69,10 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Format check
+        # To fix it, run `npm run format` in web/. What is left out is in web/.prettierignore.
+        run: npm run format:check
 
       - name: Typecheck
         run: npm run typecheck

@@ -70,9 +70,7 @@ function truncate(text: string): string {
   if (displayWidth(text) <= MAX_WIDTH) return text
   let cut = ''
   let width = 0
-  for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(
-    text
-  )) {
+  for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)) {
     width += displayWidth(segment)
     if (width > MAX_WIDTH - 1) break
     cut += segment
@@ -87,9 +85,7 @@ function toTitle(text: string): string {
   if (displayWidth(text) > MAX_WIDTH) {
     // A long message usually opens with background: its first full question is
     // the better name.
-    for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(
-      text
-    )) {
+    for (const { segment } of new Intl.Segmenter(undefined, { granularity: 'sentence' }).segment(text)) {
       const sentence = segment.trim()
       if (/[?？]$/.test(sentence) && displayWidth(sentence) >= MIN_QUESTION_WIDTH) {
         return truncate(sentence)

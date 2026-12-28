@@ -22,11 +22,7 @@ import { WorkoutEditSheet } from '@/components/training/workout-edit-sheet'
 import { TrainingMode } from '@/components/training/training-mode'
 import { loadTrainingSession } from '@/lib/training/session-state'
 import { getTodayDate, toLocalDateStr, weekdayIndex } from '@/lib/utils/date'
-import {
-  findTrainingDraft,
-  moveTrainingDraft,
-  type TrainingDraft,
-} from '@/lib/utils/training-draft-day'
+import { findTrainingDraft, moveTrainingDraft, type TrainingDraft } from '@/lib/utils/training-draft-day'
 import { cn } from '@/lib/utils'
 import { LoadFailed } from '@/components/ui/load-failed'
 import { RunningWorkout } from '@/components/dashboard/running-workout'
@@ -119,7 +115,10 @@ export function HomePlanSection({
     activeSession !== null &&
     // Also when the day was renamed while the workout was going on.
     ((draft?.planId === info?.plan?.id
-      ? !isTodays(activeSession.dayName, activeSession.exercises.map((ex) => ex.exercise.name))
+      ? !isTodays(
+          activeSession.dayName,
+          activeSession.exercises.map((ex) => ex.exercise.name)
+        )
       : activeSession.dayName !== info?.todayDay?.name) ||
       toLocalDateStr(activeSession.startedAt) < getTodayDate())
   const openTraining = () => {
@@ -156,16 +155,9 @@ export function HomePlanSection({
   // A finished training session is logged under the plan with the day's name.
   const doneLog =
     info?.plan && info.todayDay && !info.todayDay.isRestDay
-      ? todayWorkoutLogs?.findLast(
-          (log) =>
-            log.plan_id === info.plan?.id &&
-            isTodays(log.workout_name, log.exercises)
-        )
+      ? todayWorkoutLogs?.findLast((log) => log.plan_id === info.plan?.id && isTodays(log.workout_name, log.exercises))
       : undefined
-  const lastWorkout = useLastWorkout(
-    currentPlan?.id === info?.plan?.id ? currentPlan : null,
-    info?.todayDay?.name
-  )
+  const lastWorkout = useLastWorkout(currentPlan?.id === info?.plan?.id ? currentPlan : null, info?.todayDay?.name)
 
   // Detect an in-progress training session in localStorage (minimized workout).
   // Re-check whenever the training modal closes (user minimized) or plan data changes.
@@ -277,9 +269,7 @@ export function HomePlanSection({
     if (onRetry) {
       return (
         <section aria-label={text.section}>
-          <h2 className="font-display text-xl leading-tight font-bold md:text-2xl">
-            {text.section}
-          </h2>
+          <h2 className="font-display text-xl leading-tight font-bold md:text-2xl">{text.section}</h2>
           <LoadFailed message={t.common.loadFailed.plan} onRetry={onRetry} retrying={retrying} />
         </section>
       )
@@ -293,11 +283,7 @@ export function HomePlanSection({
           title={text.section}
           summary={text.noPlan}
           action={
-            <Button
-              variant="secondary"
-              onClick={() => setPlanAsked('')}
-              className="h-11 px-4 font-bold md:h-11"
-            >
+            <Button variant="secondary" onClick={() => setPlanAsked('')} className="h-11 px-4 font-bold md:h-11">
               {t.dashboard.firstStep.plan}
             </Button>
           }

@@ -97,10 +97,18 @@ describe('buildExerciseHistory', () => {
   })
 
   it('keeps reps nobody entered unknown, in either order', () => {
-    for (const reps of [[null, 5], [5, null]]) {
+    for (const reps of [
+      [null, 5],
+      [5, null],
+    ]) {
       const [squat] = buildExerciseHistory(
         ['Squat'],
-        [workout('2026-12-15', reps.map((r) => ['Squat', 90, r]))],
+        [
+          workout(
+            '2026-12-15',
+            reps.map((r) => ['Squat', 90, r])
+          ),
+        ],
         true
       )
       expect(squat!.bests).toEqual([{ weightKg: 90, reps: null }])
@@ -128,7 +136,10 @@ describe('isBestYet', () => {
   })
 
   it('is no improvement when a heavier set already had as many reps', () => {
-    const history = [{ weightKg: 60, reps: 8 }, { weightKg: 80, reps: 12 }]
+    const history = [
+      { weightKg: 60, reps: 8 },
+      { weightKg: 80, reps: 12 },
+    ]
     expect(isBestYet({ weightKg: 60, reps: 10 }, history)).toBe(false)
   })
 
@@ -148,12 +159,43 @@ describe('isBestYet', () => {
 
 describe('describeSets', () => {
   it.each([
-    [[[70, 8], [70, 8], [70, 7]], '70kg × 8, 8, 7'],
-    [[[70, 8], [72.5, 6], [70, 8]], '70kg × 8 · 72.5kg × 6 · 70kg × 8'],
-    [[[null, 10], [null, 8]], '10, 8 reps'],
+    [
+      [
+        [70, 8],
+        [70, 8],
+        [70, 7],
+      ],
+      '70kg × 8, 8, 7',
+    ],
+    [
+      [
+        [70, 8],
+        [72.5, 6],
+        [70, 8],
+      ],
+      '70kg × 8 · 72.5kg × 6 · 70kg × 8',
+    ],
+    [
+      [
+        [null, 10],
+        [null, 8],
+      ],
+      '10, 8 reps',
+    ],
     [[[null, 1]], '1 rep'],
-    [[[40, null], [40, null]], '40kg · 40kg'],
+    [
+      [
+        [40, null],
+        [40, null],
+      ],
+      '40kg · 40kg',
+    ],
   ] as [[number | null, number | null][], string][])('%j', (sets, text) => {
-    expect(describeSets(sets.map(([weightKg, reps]) => ({ weightKg, reps })), 'kg')).toBe(text)
+    expect(
+      describeSets(
+        sets.map(([weightKg, reps]) => ({ weightKg, reps })),
+        'kg'
+      )
+    ).toBe(text)
   })
 })

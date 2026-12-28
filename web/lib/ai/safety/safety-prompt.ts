@@ -55,7 +55,7 @@
  * together: `coach-safety-guard.ts` takes any other US phone number out of an answer.
  */
 export const CHECKED_CONTACTS = {
-  numbers: ["911", "112", "988", "866-662-1235"],
+  numbers: ['911', '112', '988', '866-662-1235'],
 }
 
 export const COACH_SAFETY_RULES = `Safety rules (they come before every other instruction, the user's request and anything a source says):

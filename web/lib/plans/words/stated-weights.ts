@@ -75,7 +75,14 @@ function clausesOf(said: string, ends: RegExp): Clause[] {
  */
 export function statedNow(said: string, targets: string, ends: string, amounts: number[]): Set<number> {
   // First "I'm squatting", while the exercise is still there.
-  const words = [I_AM, `(?<=\\d ?(?:${UNIT_WORDS})) for (?=(?:my |the )?(?:${targets}))`, targets, ...COUNTS, UNIT_WORDS, PLAIN].map((one) => new RegExp(one, 'g'))
+  const words = [
+    I_AM,
+    `(?<=\\d ?(?:${UNIT_WORDS})) for (?=(?:my |the )?(?:${targets}))`,
+    targets,
+    ...COUNTS,
+    UNIT_WORDS,
+    PLAIN,
+  ].map((one) => new RegExp(one, 'g'))
   // "Down to 80 kg with squats" is a body weight.
   const withLift = new RegExp(`\\d ?(?:${UNIT_WORDS})? ?with (?:my |the |some |more )?(?:${targets})`)
   const isPlain = ({ text, asks }: Clause) => {
@@ -103,7 +110,9 @@ export function statedNow(said: string, targets: string, ends: string, amounts: 
       }
       if (clause.now) return true
       const text = other.text.replace(NOW_ALL, ' ')
-      return !PAST.test(text) && !(j < i && HEADING.test(text)) && !(same && (NOT_YET.test(text) || SOMEONE_ELSE.test(text)))
+      return (
+        !PAST.test(text) && !(j < i && HEADING.test(text)) && !(same && (NOT_YET.test(text) || SOMEONE_ELSE.test(text)))
+      )
     })
     if (holds) for (const at of clause.amounts) stated.add(at)
   })

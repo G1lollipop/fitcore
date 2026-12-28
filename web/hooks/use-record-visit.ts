@@ -16,22 +16,16 @@ function fill() {
   for (let next = step() + 1; next <= DEPTH; next++) {
     // Next.js keeps its own state there. A meal opened in Record needs an entry of its own too
     // (`useBackAsks`).
-    window.history.pushState(
-      { ...window.history.state, recordVisit: next, mealPage: undefined },
-      ''
-    )
+    window.history.pushState({ ...window.history.state, recordVisit: next, mealPage: undefined }, '')
   }
 }
 
 /** What Back closes first. The coach is no dialog on phones; it takes the page's place. */
-const OPEN =
-  ':is([role=dialog], [role=alertdialog], [role=menu])[data-state=open], [data-coach-open]'
+const OPEN = ':is([role=dialog], [role=alertdialog], [role=menu])[data-state=open], [data-coach-open]'
 
 /** As Escape does: closes only what is on top. */
 export function pressEscape() {
-  document.dispatchEvent(
-    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
-  )
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
 }
 
 /**

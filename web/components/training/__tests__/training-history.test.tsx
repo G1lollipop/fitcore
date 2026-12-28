@@ -161,8 +161,7 @@ it('without a connection says it could not read, then reads once there is one', 
 
 it('Record reads the sets again after the workout was finished once more', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const show = (ui: React.ReactElement) =>
-    renderPlain(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+  const show = (ui: React.ReactElement) => renderPlain(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
   const Sets = ({ id }: { id: string }) => <p>{useWorkoutSets(id).data?.length ?? 'none'} stored</p>
   const stored = vi.mocked(getWorkoutSets)
   const row = { exercise_name: 'Bench Press', set_number: 1, weight_kg: 60, reps: 6 }
@@ -207,11 +206,7 @@ describe('Best yet', () => {
     log('72.5', '6')
     log('72.5', '6')
     const rows = screen.getAllByRole('button', { name: /^Remove set/ }).map((b) => b.closest('li')!)
-    expect(rows.map((row) => row.textContent!.includes(en.trainingHistory.bestYet))).toEqual([
-      false,
-      true,
-      false,
-    ])
+    expect(rows.map((row) => row.textContent!.includes(en.trainingHistory.bestYet))).toEqual([false, true, false])
   })
 
   it('never appears the first time an exercise is done', async () => {

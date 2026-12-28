@@ -134,8 +134,7 @@ export function DietLogEditDialog({
     if (!fields || when.problem) return
     if (noCalories) return setStop({ text: t.logForm.edit.noCalories })
     const tooMuch = NUMBERS.find(
-      (field) =>
-        fields[field] > NUTRITION_LIMITS[field] && (isCreate || fields[field] !== opened[field])
+      (field) => fields[field] > NUTRITION_LIMITS[field] && (isCreate || fields[field] !== opened[field])
     )
     if (tooMuch && !stop?.anyway) {
       const most = NUTRITION_LIMITS[tooMuch].toLocaleString('en-US')
@@ -176,10 +175,7 @@ export function DietLogEditDialog({
       return updateDietLog(log.id, next, ...move)
     }, REFUSED)
     if (!saved) return
-    form.trackEdit(
-      'food',
-      (['food_name', ...NUMBERS] as const).filter((field) => next[field] !== log[field]).length
-    )
+    form.trackEdit('food', (['food_name', ...NUMBERS] as const).filter((field) => next[field] !== log[field]).length)
     // The edited row too, so callers show it before the next read returns. Its foods are
     // as they were, and are fitted to the numbers when the meal is opened.
     onSuccess?.({ ...next, ...(log.meal && { meal: log.meal }) }, when.days)
@@ -227,11 +223,7 @@ export function DietLogEditDialog({
                 />
               </Field>
               {(renamed.state || (!isCreate && renamed.isRenamed(fields))) && (
-                <RenamedFood
-                  state={renamed.state}
-                  onAsk={() => void renamed.ask(fields)}
-                  disabled={saving}
-                />
+                <RenamedFood state={renamed.state} onAsk={() => void renamed.ask(fields)} disabled={saving} />
               )}
 
               <div className="grid grid-cols-3 gap-3">
@@ -263,9 +255,7 @@ export function DietLogEditDialog({
           ) : (
             <>
               <div aria-live="polite">
-                <p className="line-clamp-2 text-base leading-snug font-bold wrap-anywhere">
-                  {fields.food_name}
-                </p>
+                <p className="line-clamp-2 text-base leading-snug font-bold wrap-anywhere">{fields.food_name}</p>
                 <p className="mt-1 text-3xl leading-tight font-bold">
                   <span className={cn(marked && 'rounded-full bg-mark px-2.5 text-mark-foreground')}>
                     {Math.round(fields.calories).toLocaleString('en-US')}
@@ -274,19 +264,10 @@ export function DietLogEditDialog({
                   <span className="text-base font-medium text-muted-foreground"> {t.common.kcal}</span>
                 </p>
                 <p className="mt-0.5 text-[13px] text-muted-foreground">
-                  {t.nutrition.macroLine(
-                    Math.round(fields.protein),
-                    Math.round(fields.carbs),
-                    Math.round(fields.fat)
-                  )}
+                  {t.nutrition.macroLine(Math.round(fields.protein), Math.round(fields.carbs), Math.round(fields.fat))}
                 </p>
               </div>
-              <PortionPicker
-                name={fields.food_name}
-                value={portion}
-                onChange={choosePortion}
-                disabled={saving}
-              />
+              <PortionPicker name={fields.food_name} value={portion} onChange={choosePortion} disabled={saving} />
               <button
                 type="button"
                 onClick={() => setByHand(true)}
@@ -308,20 +289,13 @@ export function DietLogEditDialog({
             </div>
           )}
           {!isCreate && onDelete && log && (
-            <DeleteEntryButton
-              label={t.deleteEntry.deleteFood}
-              onClick={() => onDelete(log)}
-              disabled={saving}
-            />
+            <DeleteEntryButton label={t.deleteEntry.deleteFood} onClick={() => onDelete(log)} disabled={saving} />
           )}
         </div>
       )}
 
       {stop && (
-        <p
-          role="alert"
-          className={cn('text-[15px] font-medium', !stop.anyway && 'text-destructive')}
-        >
+        <p role="alert" className={cn('text-[15px] font-medium', !stop.anyway && 'text-destructive')}>
           {stop.text}
         </p>
       )}

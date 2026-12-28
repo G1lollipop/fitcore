@@ -58,7 +58,10 @@ describe('RunningWorkout', () => {
   it('shows last time for the exercise that is next, once Training has read it, and reads nothing itself', () => {
     const client = new QueryClient()
     const lastTime = (key: string, reps: number) => ({
-      key, lastDate: '2026-05-07', lastSets: [{ weightKg: 20, reps }], bests: null,
+      key,
+      lastDate: '2026-05-07',
+      lastSets: [{ weightKg: 20, reps }],
+      bests: null,
     })
     client.setQueryData(['training-history', 'user-1', 'run-1'], [lastTime('bench press', 6), lastTime('dips', 11)])
     show({}, client)

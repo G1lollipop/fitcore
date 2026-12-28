@@ -76,13 +76,7 @@ describe('POST /api/ai/chat request validation', () => {
   })
 
   it('answers a missing, empty or non-text message with "message is required"', async () => {
-    for (const body of [
-      {},
-      { message: '' },
-      { message: '   ' },
-      { message: 42 },
-      { message: null },
-    ]) {
+    for (const body of [{}, { message: '' }, { message: '   ' }, { message: 42 }, { message: null }]) {
       const res = await post(JSON.stringify(body))
       expect(res.status, JSON.stringify(body)).toBe(400)
       expect(await res.json()).toEqual({ error: 'message is required' })
@@ -90,13 +84,7 @@ describe('POST /api/ai/chat request validation', () => {
   })
 
   it('answers other malformed bodies with "Invalid request", never zod wording', async () => {
-    for (const body of [
-      'not json',
-      'null',
-      '[]',
-      '"hello"',
-      JSON.stringify({ message: 'hi', conversationId: 7 }),
-    ]) {
+    for (const body of ['not json', 'null', '[]', '"hello"', JSON.stringify({ message: 'hi', conversationId: 7 })]) {
       const res = await post(body)
       expect(res.status, body).toBe(400)
       expect(await res.json()).toEqual({ error: 'Invalid request' })
@@ -120,7 +108,12 @@ describe('POST /api/ai/chat request validation', () => {
   })
 
   it('refuses a conversation id the app never made, before charging', async () => {
-    for (const conversationId of ['c1', `fitcore-${'a'.repeat(1_000_000)}`, 'fitcore-a b-1782000000000', 'fitcore-u1-1782000000000\n<b>']) {
+    for (const conversationId of [
+      'c1',
+      `fitcore-${'a'.repeat(1_000_000)}`,
+      'fitcore-a b-1782000000000',
+      'fitcore-u1-1782000000000\n<b>',
+    ]) {
       const res = await post(JSON.stringify({ message: 'I have chest pain', conversationId }))
       expect(res.status, conversationId.slice(0, 40)).toBe(400)
       expect(await res.json()).toEqual({ error: 'Invalid request' })
@@ -132,7 +125,14 @@ describe('POST /api/ai/chat request validation', () => {
   it('accepts the ids the app makes, also those of older accounts, and none', async () => {
     mocks.runAgent.mockRejectedValue(new Error('stop here'))
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    const ids = [CONVERSATION, 'fitcore-user_2abCDefGhIjKlMnOpQrStUvWxYz-1782000000000', 'fitcore-anon-1782000000000', ` ${CONVERSATION} `, '', undefined]
+    const ids = [
+      CONVERSATION,
+      'fitcore-user_2abCDefGhIjKlMnOpQrStUvWxYz-1782000000000',
+      'fitcore-anon-1782000000000',
+      ` ${CONVERSATION} `,
+      '',
+      undefined,
+    ]
     for (const conversationId of ids) {
       const res = await post(JSON.stringify({ message: 'hi', conversationId }))
       expect(res.status, conversationId).toBe(200)
@@ -199,7 +199,9 @@ describe('the conversation so far', () => {
 describe('POST /api/ai/chat errors', () => {
   const savedEmergency = [
     expect.objectContaining({ role: 'user', content: 'I have chest pain', conversation_id: CONVERSATION }),
-    expect.objectContaining({ role: 'assistant', content: expect.stringMatching(/call your local emergency number.*\*\*$/),
+    expect.objectContaining({
+      role: 'assistant',
+      content: expect.stringMatching(/call your local emergency number.*\*\*$/),
       answer_info: { mode: 'direct', citations: [], emergency: true },
     }),
   ]
@@ -215,7 +217,9 @@ describe('POST /api/ai/chat errors', () => {
       expect(body).toMatch(/"token".*call your local emergency number.*"emergency":true.*\n\n.*"done"/)
       expect(body).not.toContain('"error"')
 
-      expect(await ask('I want to kill myself')).toMatch(/"token".*Call a crisis line now.*"emergency":true.*\n\n.*"done"/)
+      expect(await ask('I want to kill myself')).toMatch(
+        /"token".*Call a crisis line now.*"emergency":true.*\n\n.*"done"/
+      )
 
       const refused = await ask('hi')
       expect(refused).toContain(refusal === 'DEMO_LIMIT_REACHED' ? '"demo_limit"' : '"demo_daily_limit"')
@@ -228,13 +232,17 @@ describe('POST /api/ai/chat errors', () => {
 
   it('ends and saves an emergency answer as whole when something fails after its sentence', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    mocks.runAgent.mockImplementation(async ({ onFirstText, onToken }: { onFirstText: () => void; onToken: (token: string) => void }) => {
-      onFirstText()
-      onToken('**Please call your local ')
-      onToken('emergency number.**\n\n')
-      throw status(429)
-    })
-    const body = await (await post(JSON.stringify({ message: 'I have chest pain', conversationId: CONVERSATION }))).text()
+    mocks.runAgent.mockImplementation(
+      async ({ onFirstText, onToken }: { onFirstText: () => void; onToken: (token: string) => void }) => {
+        onFirstText()
+        onToken('**Please call your local ')
+        onToken('emergency number.**\n\n')
+        throw status(429)
+      }
+    )
+    const body = await (
+      await post(JSON.stringify({ message: 'I have chest pain', conversationId: CONVERSATION }))
+    ).text()
     expect(body).toMatch(/"emergency":true.*\n\n.*"done"/)
     expect(body).not.toContain('"error"')
     expect(mocks.insert).toHaveBeenCalledExactlyOnceWith(savedEmergency)
@@ -266,7 +274,10 @@ describe('POST /api/ai/chat time limits', () => {
   const ask = JSON.stringify({ message: 'hi' })
   const never = () => new Promise<never>(() => {})
   const events = (body: string) =>
-    body.split('\n\n').filter(Boolean).map((block) => JSON.parse(block.slice('data: '.length)))
+    body
+      .split('\n\n')
+      .filter(Boolean)
+      .map((block) => JSON.parse(block.slice('data: '.length)))
   const agentSignal = () => (mocks.runAgent.mock.calls[0]![0] as AgentParams).signal!
 
   beforeEach(() => {
@@ -347,9 +358,7 @@ describe('POST /api/ai/chat time limits', () => {
     ['keeps the action used when a model was too slow', new AttemptTimeoutError('gemini', 10_000), 0],
   ])('%s', async (_, error, refunds) => {
     mocks.runAgent.mockRejectedValue(error)
-    expect(events(await (await post(ask)).text())).toEqual([
-      { type: 'error', code: 'ai_unavailable', message: '' },
-    ])
+    expect(events(await (await post(ask)).text())).toEqual([{ type: 'error', code: 'ai_unavailable', message: '' }])
     expect(mocks.refund.mock.calls).toEqual(refunds ? [['guest-1', true]] : [])
   })
 
@@ -368,9 +377,7 @@ describe('POST /api/ai/chat time limits', () => {
 
   it('never shows or saves an empty answer, and keeps the action used', async () => {
     mocks.runAgent.mockRejectedValue(Object.assign(new Error(''), { name: 'EmptyAgentResponseError' }))
-    expect(events(await (await post(ask)).text())).toEqual([
-      { type: 'error', code: 'ai_unavailable', message: '' },
-    ])
+    expect(events(await (await post(ask)).text())).toEqual([{ type: 'error', code: 'ai_unavailable', message: '' }])
     expect(mocks.insert).not.toHaveBeenCalled()
     expect(mocks.refund).not.toHaveBeenCalled()
   })
@@ -418,21 +425,35 @@ describe('what is stored with an answer', () => {
     expect(mocks.insert.mock.calls[0][0][0]).not.toHaveProperty('answer_info')
   })
 
-  it.each(['PGRST204', '42703', '23514', '22P05', '22P02'])('is left out when the database refuses it, and the turn is kept: %s', async (code) => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    mocks.saved
-      .mockReturnValueOnce({ data: null, error: { code } })
-      .mockReturnValueOnce({ data: [{ id: 'm1', role: 'assistant' }], error: null })
-    expect(await ask()).toContain('"persisted":true,"assistantMessageId":"m1"')
-    expect(answers()).toHaveLength(2)
-    expect(answers()[1]).toMatchObject({ content: 'Eat' })
-    expect(answers()[1]).not.toHaveProperty('answer_info')
-  })
+  it.each(['PGRST204', '42703', '23514', '22P05', '22P02'])(
+    'is left out when the database refuses it, and the turn is kept: %s',
+    async (code) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      mocks.saved
+        .mockReturnValueOnce({ data: null, error: { code } })
+        .mockReturnValueOnce({ data: [{ id: 'm1', role: 'assistant' }], error: null })
+      expect(await ask()).toContain('"persisted":true,"assistantMessageId":"m1"')
+      expect(answers()).toHaveLength(2)
+      expect(answers()[1]).toMatchObject({ content: 'Eat' })
+      expect(answers()[1]).not.toHaveProperty('answer_info')
+    }
+  )
 
   it('marks an emergency answer that ended well', async () => {
-    mocks.runAgent.mockResolvedValue({ answer: 'Call now.', citations: [], mode: 'direct', toolsUsed: [], researchUnavailable: false })
+    mocks.runAgent.mockResolvedValue({
+      answer: 'Call now.',
+      citations: [],
+      mode: 'direct',
+      toolsUsed: [],
+      researchUnavailable: false,
+    })
     await (await post(JSON.stringify({ message: 'I have chest pain', conversationId: CONVERSATION }))).text()
-    expect(answers()[0].answer_info).toEqual({ mode: 'direct', citations: [], researchUnavailable: false, emergency: true })
+    expect(answers()[0].answer_info).toEqual({
+      mode: 'direct',
+      citations: [],
+      researchUnavailable: false,
+      emergency: true,
+    })
   })
 
   it('is refused once at most, and then the turn is not saved', async () => {
@@ -442,10 +463,13 @@ describe('what is stored with an answer', () => {
     expect(answers()).toHaveLength(2)
   })
 
-  it.each(['', '08006', '57014', 'PGRST003'])('is not sent again after another failure, which could store the turn twice: "%s"', async (code) => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
-    mocks.saved.mockReturnValue({ data: null, error: { code } })
-    expect(await ask()).toContain('"persisted":false')
-    expect(answers()).toHaveLength(1)
-  })
+  it.each(['', '08006', '57014', 'PGRST003'])(
+    'is not sent again after another failure, which could store the turn twice: "%s"',
+    async (code) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      mocks.saved.mockReturnValue({ data: null, error: { code } })
+      expect(await ask()).toContain('"persisted":false')
+      expect(answers()).toHaveLength(1)
+    }
+  )
 })

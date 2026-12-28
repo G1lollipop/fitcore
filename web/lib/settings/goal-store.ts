@@ -32,9 +32,7 @@ export type StoredSettings = Pick<
 >
 
 /** The row as stored (`null`: none), read before a write so the other preferences are kept. */
-async function readStoredSettings(
-  userId: string
-): Promise<{ ok: true; row: StoredSettings | null } | { ok: false }> {
+async function readStoredSettings(userId: string): Promise<{ ok: true; row: StoredSettings | null } | { ok: false }> {
   const { data, error } = await supabase
     .from('user_settings')
     .select(STORED_COLUMNS)
@@ -70,11 +68,7 @@ export function targetColumns(targets: TargetNumbers) {
  * page works from the same function, so a difference means it was out of date or
  * the request was made up. Returns an error code, or `null`.
  */
-export function refuseTargets(
-  profile: TargetProfile,
-  goal: Goal | null,
-  targets?: TargetNumbers
-): string | null {
+export function refuseTargets(profile: TargetProfile, goal: Goal | null, targets?: TargetNumbers): string | null {
   if (goal === 'lose' && deficitBlock(profile)) return ActionError.GOAL_UNAVAILABLE
   if (targets) {
     const suggested = calculateDailyTargets(profile, goal)
@@ -105,9 +99,7 @@ export async function writeSettings(
     if ('error' in built) return { success: false, error: built.error }
 
     if (!stored.row) {
-      const { error } = await supabase
-        .from('user_settings')
-        .insert({ ...built.values, user_id: userId })
+      const { error } = await supabase.from('user_settings').insert({ ...built.values, user_id: userId })
       if (!error) return { success: true }
       if (error.code === UNIQUE_VIOLATION) continue
       console.error('[writeSettings] Insert error:', error.message)

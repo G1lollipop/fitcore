@@ -5,8 +5,7 @@ import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
 
 const EXAMPLES = ['2 eggs', 'chicken breast', 'protein shake', 'rice bowl']
-const BUTTON =
-  'h-11 rounded-lg bg-secondary px-3.5 text-[15px] text-foreground transition-colors hover:bg-card'
+const BUTTON = 'h-11 rounded-lg bg-secondary px-3.5 text-[15px] text-foreground transition-colors hover:bg-card'
 
 interface LogBarExamplesProps {
   /** Nothing was ever logged: one example that fills the bar, instead of the list. */
@@ -21,14 +20,7 @@ interface LogBarExamplesProps {
 }
 
 /** What to log, for someone who has no frequent foods yet. */
-export function LogBarExamples({
-  first,
-  loading,
-  show,
-  hidden,
-  onLog,
-  onFill,
-}: LogBarExamplesProps) {
+export function LogBarExamples({ first, loading, show, hidden, onLog, onFill }: LogBarExamplesProps) {
   const text = useT().dashboard.firstStep
   const example = text.example(useNowMinutes())
 
@@ -55,12 +47,7 @@ export function LogBarExamples({
   return (
     <div className="flex items-center gap-1.5 overflow-x-auto max-md:order-first max-md:pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {EXAMPLES.map((food) => (
-        <button
-          key={food}
-          type="button"
-          onClick={() => onLog(food)}
-          className={cn(BUTTON, 'shrink-0')}
-        >
+        <button key={food} type="button" onClick={() => onLog(food)} className={cn(BUTTON, 'shrink-0')}>
           {food}
         </button>
       ))}

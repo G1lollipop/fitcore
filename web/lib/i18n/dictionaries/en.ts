@@ -88,15 +88,12 @@ export const en = {
     LOG_TIME_FUTURE: 'That time has not come yet.',
     SAVE_FAILED: 'Something went wrong. Please try again.',
     SAVE_CONFLICT: 'A different version was already saved',
-    DEMO_LIMIT_REACHED:
-      "You've used this demo's AI actions — sign up free to keep logging with AI",
-    DEMO_DAILY_LIMIT:
-      "The demo's AI allowance for today is used up — the sample data is still yours to explore",
+    DEMO_LIMIT_REACHED: "You've used this demo's AI actions — sign up free to keep logging with AI",
+    DEMO_DAILY_LIMIT: "The demo's AI allowance for today is used up — the sample data is still yours to explore",
     DEMO_UNAVAILABLE: 'The demo could not be started right now — please try again',
     SIGN_OUT_FAILED: 'You are still in the demo. Please try again.',
     TARGETS_OUTDATED: 'These targets are out of date. Reload the page and try again.',
-    GOAL_UNAVAILABLE:
-      'We do not suggest eating less with these details. A doctor or dietitian can help.',
+    GOAL_UNAVAILABLE: 'We do not suggest eating less with these details. A doctor or dietitian can help.',
     VALIDATION_FAILED: 'Some of the values cannot be used. Check them and try again.',
     FOOD_NAME_REQUIRED: 'Food name is required',
     FOOD_NAME_TOO_LONG: 'Food name is too long',
@@ -112,8 +109,7 @@ export const en = {
     FREQUENCY_INVALID: 'Training days per week must be 1-7',
     // Set in the browser when an action brought back no usable answer (lib/utils/settle.ts).
     NO_ANSWER: 'No answer from the server. Check your connection and try again.',
-    UNEXPECTED_ANSWER:
-      'The server gave an unexpected answer. Try again. If it keeps happening, sign in again.',
+    UNEXPECTED_ANSWER: 'The server gave an unexpected answer. Try again. If it keeps happening, sign in again.',
 
     // A meal photo that could not be read. What went wrong is in the server's log.
     PHOTO_UNUSABLE: 'This photo could not be opened. Please pick another one.',
@@ -138,8 +134,7 @@ export const en = {
     needSet: 'Log at least one set to finish.',
     workoutUnexpected:
       'Could not save your workout. Your sets are still here. Try again, and if it keeps happening, sign in again.',
-    workoutNotKept:
-      'This browser is not keeping a copy of your workout. Stay on this screen until you finish.',
+    workoutNotKept: 'This browser is not keeping a copy of your workout. Stay on this screen until you finish.',
     workoutLeave: 'Leave this workout? This browser could not keep a copy, so your sets will be lost.',
     errorTitle: 'This page stopped working.',
     errorBody:
@@ -175,8 +170,7 @@ export const en = {
     addSet: 'Add a set',
     addSetAria: (exercise: string) => `Add a set to ${exercise}`,
     addExercise: 'Add an exercise',
-    weightAria: (exercise: string, set: number, unit: GymUnit) =>
-      `${exercise}, set ${set}, weight in ${unit}`,
+    weightAria: (exercise: string, set: number, unit: GymUnit) => `${exercise}, set ${set}, weight in ${unit}`,
     repsAria: (exercise: string, set: number) => `${exercise}, set ${set}, reps`,
     removeAria: (exercise: string, set: number) => `Remove set ${set} of ${exercise}`,
     details: 'Name, time or calories',
@@ -250,7 +244,10 @@ export const en = {
     /** A request that asks for no plan: nothing was made or changed. */
     noPlan: {
       question: { title: 'That is a question', detail: 'Your plan stays as it is. The coach can answer it.' },
-      log: { title: 'That is something to log', detail: 'Your plan stays as it is. Type it into the log bar on Today.' },
+      log: {
+        title: 'That is something to log',
+        detail: 'Your plan stays as it is. Type it into the log bar on Today.',
+      },
     },
     askCoach: 'Ask the coach',
     wentBack: 'Last change taken back',
@@ -351,8 +348,7 @@ export const en = {
   history: {
     last7Days: 'Last 7 days',
     pickDay: 'Pick a day',
-    eatenOf: (eaten: string, goal: string | null) =>
-      goal ? `${eaten} of ${goal} kcal` : `${eaten} kcal`,
+    eatenOf: (eaten: string, goal: string | null) => (goal ? `${eaten} of ${goal} kcal` : `${eaten} kcal`),
     trends: 'Trends',
     caloriesTrend: 'Calories',
     trainingMinutes: 'Training minutes',
@@ -364,8 +360,7 @@ export const en = {
 
   /** The line above each chart in Trends. */
   trends: {
-    average: (value: string, days: number) =>
-      `Average ${value} a day over ${days} ${days === 1 ? 'day' : 'days'}`,
+    average: (value: string, days: number) => `Average ${value} a day over ${days} ${days === 1 ? 'day' : 'days'}`,
     noFullDay: 'No full day yet',
     nothing: 'Nothing logged',
   },
@@ -375,8 +370,7 @@ export const en = {
     range: 'Days shown',
     days: (count: number) => `${count} days`,
     averageRule: 'Averages leave out today and days without food.',
-    streak: (days: number, atLeast: boolean) =>
-      `Logged ${atLeast ? 'at least ' : ''}${days} days in a row.`,
+    streak: (days: number, atLeast: boolean) => `Logged ${atLeast ? 'at least ' : ''}${days} days in a row.`,
     dayNothing: 'nothing logged',
     recapTitle: (dates: string) => `Last week, ${dates}`,
     recapFirst: 'Your first weekly summary appears after a full week, Monday to Sunday.',
@@ -390,8 +384,7 @@ export const en = {
     /** A weight or a number of reps, as strength lines and the sentence show it. */
     amount: (value: number, unit: GymUnit | 'reps') =>
       `${value.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${unit === 'reps' && value === 1 ? 'rep' : unit}`,
-    change: (from: number, to: string) =>
-      `${from.toLocaleString('en-US', { maximumFractionDigits: 2 })} to ${to}`,
+    change: (from: number, to: string) => `${from.toLocaleString('en-US', { maximumFractionDigits: 2 })} to ${to}`,
     strength: 'Strength',
     strengthRule: (weeks: number) =>
       `Your heaviest set each day you trained, last ${weeks} weeks. Without a weight, the most reps.`,
@@ -548,8 +541,7 @@ export const en = {
       over: (kcal: string) => `${kcal} over`,
       under: (kcal: string) => `${kcal} under`,
       eaten: (kcal: string) => `${kcal} eaten`,
-      chartAria: (eaten: string, goal: string, rest: string) =>
-        `${eaten} of ${goal} kcal eaten, ${rest}`,
+      chartAria: (eaten: string, goal: string, rest: string) => `${eaten} of ${goal} kcal eaten, ${rest}`,
       estimated: 'AI estimate, not checked yet',
       burned: 'burned',
     },
@@ -693,8 +685,7 @@ export const en = {
           minutes !== null && ` in ${minutes} min`,
           left > 0 && `, ${left} skipped`,
           '.',
-          best.length > 0 &&
-            ` Best yet: ${best.length > 2 ? `${best.length} exercises` : best.join(' and ')}.`,
+          best.length > 0 && ` Best yet: ${best.length > 2 ? `${best.length} exercises` : best.join(' and ')}.`,
         ]
           .filter(Boolean)
           .join(''),
@@ -734,11 +725,7 @@ export const en = {
       orManual: 'or create manually',
       starts: 'Start from a goal',
       /** Shown as they are, and written into the request as they are. */
-      startGoals: [
-        'Build muscle, 3 days a week',
-        'Get stronger, 4 days a week',
-        'Start easy at home, no equipment',
-      ],
+      startGoals: ['Build muscle, 3 days a week', 'Get stronger, 4 days a week', 'Start easy at home, no equipment'],
     },
     editor: {
       title: 'Create plan',
@@ -754,8 +741,7 @@ export const en = {
     },
     detail: {
       title: 'Plan details',
-      subtitle: (days: number) =>
-        `${days} training ${days === 1 ? 'day' : 'days'} a week. Tap a day to change it.`,
+      subtitle: (days: number) => `${days} training ${days === 1 ? 'day' : 'days'} a week. Tap a day to change it.`,
       reviewTitle: 'Review AI plan',
       reviewSubtitle: 'Nothing changes until you apply it. Then it counts for every week.',
       restDay: 'Rest day',
@@ -776,10 +762,8 @@ export const en = {
       problem: {
         name: 'Name this exercise, or delete it.',
         sets: (most: number) => `Sets: a whole number from 1 to ${most}.`,
-        reps: (most: number) =>
-          `Reps: whole numbers from 1 to ${most.toLocaleString('en-US')}, the smaller one first.`,
-        weight: (most: number, unit: string) =>
-          `Weight: from 0 to ${most.toLocaleString('en-US')} ${unit}.`,
+        reps: (most: number) => `Reps: whole numbers from 1 to ${most.toLocaleString('en-US')}, the smaller one first.`,
+        weight: (most: number, unit: string) => `Weight: from 0 to ${most.toLocaleString('en-US')} ${unit}.`,
       },
       moveUp: (name: string) => `Move ${name || 'exercise'} up`,
       moveDown: (name: string) => `Move ${name || 'exercise'} down`,
@@ -850,8 +834,7 @@ export const en = {
     frequent: {
       title: 'Your frequent foods',
       kcal: (n: number) => `${Math.round(n).toLocaleString('en-US')}\u00a0kcal`,
-      logAria: (name: string, kcal: number) =>
-        `Log ${name}, ${Math.round(kcal).toLocaleString('en-US')} kcal`,
+      logAria: (name: string, kcal: number) => `Log ${name}, ${Math.round(kcal).toLocaleString('en-US')} kcal`,
       undo: 'Undo',
       undoAlt: (name: string) => `Remove the ${name} just logged`,
       undoFailed: 'Could not undo',
@@ -910,8 +893,7 @@ export const en = {
       /** Before another page of the app, or signing out. */
       leave: 'A meal on Today is not saved yet. Leave without it?',
       /** With the day if it is not today. */
-      loggedDesc: (name: string, kcal: number, day?: string) =>
-        [name, `${kcal} kcal`, day].filter(Boolean).join(' · '),
+      loggedDesc: (name: string, kcal: number, day?: string) => [name, `${kcal} kcal`, day].filter(Boolean).join(' · '),
       saveFailed: 'Save failed',
       processFailed: 'Could not open the photo',
       /** The text in the log bar goes with the photo. */
@@ -986,10 +968,8 @@ export const en = {
       'Pregnant, breastfeeding, or managing a health condition or eating disorder? Choose to keep your weight, and ask your doctor or dietitian for your numbers.',
     /** Why someone is not offered a deficit. */
     noDeficit: {
-      under18:
-        "We don't set weight-loss targets for people under 18. A doctor or dietitian can help.",
-      lowWeight:
-        "At your height and weight we don't suggest eating less. A doctor or dietitian can help.",
+      under18: "We don't set weight-loss targets for people under 18. A doctor or dietitian can help.",
+      lowWeight: "At your height and weight we don't suggest eating less. A doctor or dietitian can help.",
     },
     /** How the calories came about. */
     how: ({
@@ -1037,8 +1017,7 @@ export const en = {
     customHint: 'You typed these numbers yourself.',
     useSuggested: 'Use suggested',
     /** A typed target below what the app would suggest to anyone. */
-    belowFloor: (floor: number) =>
-      `This is below ${kcal(floor)} kcal. Only go this low with a doctor or dietitian.`,
+    belowFloor: (floor: number) => `This is below ${kcal(floor)} kcal. Only go this low with a doctor or dietitian.`,
     /** Under targets typed by hand, when the two clearly do not fit. */
     macrosAddUp: (calories: number) => `These macros add up to ${kcal(calories)} kcal.`,
     saveAnyway: 'Save anyway',

@@ -22,9 +22,7 @@ const SECRET_KEY = 'sb_secret_example'
 const fetchMock = vi.fn<typeof fetch>()
 
 function visit(path = '/', cookie?: string) {
-  return proxy(
-    new NextRequest(`https://fitcore.test${path}`, { headers: cookie ? { cookie } : undefined })
-  )
+  return proxy(new NextRequest(`https://fitcore.test${path}`, { headers: cookie ? { cookie } : undefined }))
 }
 
 function sentHeaders() {
@@ -140,7 +138,9 @@ describe('who is asking', () => {
 
   it('a redirect keeps a session that was renewed on the way', async () => {
     getUser.mockImplementation(async () => {
-      ;(client.options as SetCookies).cookies.setAll([{ name: 'sb-token', value: 'renewed', options: { path: '/', httpOnly: true } }])
+      ;(client.options as SetCookies).cookies.setAll([
+        { name: 'sb-token', value: 'renewed', options: { path: '/', httpOnly: true } },
+      ])
       return { data: { user: { id: USER_ID } } }
     })
     fetchMock.mockResolvedValue(Response.json([]))

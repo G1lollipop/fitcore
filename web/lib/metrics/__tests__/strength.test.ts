@@ -9,7 +9,10 @@ const workout = (
   date,
   logged_at: `${date}T18:00:00Z`,
   workout_set_logs: sets.map(([exercise_name, weight_kg, reps], i) => ({
-    exercise_name, set_number: i + 1, weight_kg, reps,
+    exercise_name,
+    set_number: i + 1,
+    weight_kg,
+    reps,
   })),
 })
 
@@ -26,7 +29,10 @@ describe('buildStrength', () => {
         key: 'squat',
         name: 'Squat',
         unit: 'kg',
-        points: [{ date: '2026-12-08', value: 70 }, { date: '2026-12-15', value: 75 }],
+        points: [
+          { date: '2026-12-08', value: 70 },
+          { date: '2026-12-15', value: 75 },
+        ],
       },
     ])
   })
