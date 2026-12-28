@@ -5,8 +5,15 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { leadingMarkers, markedWorks, withoutMarkers } from '@/lib/ai/cited-sources'
+import {
+  checkQuotes,
+  leadingMarkers,
+  markedWorks,
+  usedWorks,
+  withoutMarkers,
+} from '@/lib/ai/cited-sources'
 import { splitSentences } from '@/lib/ai/coach-guard'
+import type { Citation } from '@/lib/ai/types'
 import type { Passage, Question } from '../retrieval/data'
 import { howMany, readUnder, type Settings } from '../retrieval/rank'
 import { randomNumbers } from '../retrieval/score'
@@ -28,7 +35,7 @@ export interface Test {
   judgements: string
   /** Of all runs together. */
   mostRequests: number
-  /** A trial of a wording: only B is asked, and A is what B answered in round 3. Its judgements are Opus's lines. */
+  /** A trial of a wording: only B is asked, and A is what B answered in round 3. No pairs are judged. */
   trial?: boolean
 }
 const NOW = { limit: 24_000, k: 12 } as const
@@ -44,7 +51,10 @@ const trial = (n: number, wording: Wording): Test => ({
 export const TESTS = {
   /** Round 3: the app until then against twice the text. */
   limit: {
-    arms: { A: { limit: 12_000, k: 'adaptive' }, B: NOW },
+    arms: {
+      A: { limit: 12_000, k: 'adaptive', wording: 'old' },
+      B: { ...NOW, wording: 'old' },
+    },
     from: 0,
     questions: 100,
     answers: join(HERE, 'answers.jsonl'),
@@ -60,8 +70,19 @@ export const TESTS = {
     judgements: join(HERE, 'rules-judgements.json'),
     mostRequests: 200,
   },
+  /** Their judgements are Opus's lines. */
   'trial-1': trial(1, 'first'),
   'trial-2': trial(2, 'second'),
+  /** Round 5: a number counts only with words of the passage. */
+  quotes: {
+    arms: { A: { ...NOW, wording: 'old' }, B: { ...NOW, wording: 'quote' } },
+    from: 100,
+    questions: 89,
+    answers: join(HERE, 'quotes-answers.jsonl'),
+    judgements: join(HERE, 'quotes-judgements.json'),
+    mostRequests: 190,
+  },
+  'trial-3': { ...trial(3, 'quote'), judgements: join(HERE, 'trial-3-judgements.json') },
 } satisfies Record<string, Test>
 
 /** What was asked for a test, and for a trial the old answers too. */
@@ -173,13 +194,39 @@ export function nextOpen(
 export const givenTo = ({ limit, k }: ArmSettings, query: string, passages: Passage[]): Passage[] =>
   readUnder(limit, passages.slice(0, howMany(query, k)))
 
+/** Whether a number counts only with words of its passage in this wording. */
+const quotes = (wording?: Wording) => wording?.startsWith('quote') ?? false
+
+/**
+ * An answer with only the numbers that the app counts, in the short form of every arm, so that the
+ * sheets do not tell the arms apart. `given`: its passages.
+ */
+export function asCounted(answer: Answer, { wording }: ArmSettings, given: Passage[]): Answer {
+  if (!quotes(wording)) return answer
+  const works = [...new Set(given.map((p) => p.source))]
+  const passagesOf = (n: number) =>
+    given.flatMap((p) => (p.source === works[n - 1] ? [p.text] : []))
+  const { text } = checkQuotes(answer.raw, passagesOf, true)
+  return { ...answer, raw: text.replace(/[^\S\n]*\[0\]/g, '') }
+}
+
+/** The works listed below an answer in the old wording, where a number alone counts, as the app did it. */
+export function listedByNumber(answer: Pick<Answer, 'raw' | 'text'>, offered: Citation[]) {
+  const inSentences = citedSentences(answer, true).flatMap(markedWorks)
+  const named = usedWorks(answer.text, new Set(inSentences), offered)
+  return inSentences.length ? named : usedWorks(answer.raw, new Set(markedWorks(answer.raw)), offered)
+}
+
 const bare = (text: string) => withoutMarkers(text).replace(/\s+/g, ' ').trim()
 
 /**
  * The sentences that name a source and that the user sees. "Take 3 g. [1] Rest." marks the first one.
  * A list of works at the end is no claim: the app leaves it out, sometimes not its heading.
  */
-export function citedSentences({ raw, text }: Pick<Answer, 'raw' | 'text'>): string[] {
+export function citedSentences(
+  { raw, text }: Pick<Answer, 'raw' | 'text'>,
+  headings = false
+): string[] {
   const shown = bare(text)
   const parts: string[] = []
   for (const part of splitSentences(raw)) {
@@ -189,7 +236,7 @@ export function citedSentences({ raw, text }: Pick<Answer, 'raw' | 'text'>): str
   }
   return parts.filter((part) => {
     const claim = bare(part)
-    return markedWorks(part).length > 0 && !claim.endsWith(':') && shown.includes(claim)
+    return markedWorks(part).length > 0 && (headings || !claim.endsWith(':')) && shown.includes(claim)
   })
 }
 

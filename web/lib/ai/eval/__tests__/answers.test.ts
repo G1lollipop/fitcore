@@ -2,15 +2,19 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   armsInTurn,
+  asCounted,
   chosen,
   citedSentences,
   drawn,
   forB,
+  isAnswer,
+  listedByNumber,
   nextOpen,
   pairSheets,
   readClaimAnswers,
   readPairAnswers,
   readReasons,
+  readRows,
   rowsOf,
   TESTS,
   type Answer,
@@ -18,6 +22,7 @@ import {
   type Row,
   type Support,
 } from '@/lib/ai/eval/answers/data'
+import { readCorpus, textsByKey } from '@/lib/ai/eval/retrieval/data'
 import { WORDINGS, withWording } from '@/lib/ai/eval/answers/wordings'
 import { buildAgentSystemPrompt } from '@/lib/ai/agent-tools'
 import { decide, decideRules, interval, signTest, type Case } from '@/lib/ai/eval/answers/result'
@@ -120,8 +125,8 @@ describe('one answer', () => {
 
   it('differs in the rules only in the line about source numbers', () => {
     const prompt = buildAgentSystemPrompt({ step: 'answer' })
-    const [old, now] = (['old', 'first'] as const).map((w) => withWording(prompt, w))
-    expect(old!.replace(WORDINGS.old, WORDINGS.first)).toBe(now)
+    const [old, now] = (['old', 'quote'] as const).map((w) => withWording(prompt, w))
+    expect(old!.replace(WORDINGS.old, WORDINGS.quote)).toBe(now)
     expect([old, now]).toContain(prompt)
     expect(() => withWording('Something else', 'old')).toThrow('none of the wordings')
   })
@@ -160,6 +165,30 @@ describe('what the judges get and say', () => {
       'Rest a day. [3]',
       '- **Sleep:** 8 hours [1].',
     ])
+  })
+
+  it('counts a quoted number only with words of its passage, and shows both arms alike', () => {
+    const passages = [
+      { id: 'a', source: 'one', text: 'Training twice a week is enough.' },
+      { id: 'b', source: 'two', text: 'Sleep for eight hours.' },
+    ]
+    const raw = 'Train twice [1: "twice a week is"]. Sleep [2: "for nine hours"]. Eat [1]. Rest [2-4] min.'
+    const row = answer('q', 'B', { raw })
+    expect(asCounted(row, TESTS.quotes.arms.B, passages).raw).toBe(
+      'Train twice [1]. Sleep. Eat. Rest [2-4] min.'
+    )
+    expect(asCounted(row, TESTS.quotes.arms.A, passages)).toBe(row)
+  })
+
+  it('lists the works of the old wording as the app did', () => {
+    const texts = textsByKey(readCorpus())
+    const rows = readRows(TESTS['trial-1'].answers).filter(isAnswer)
+    for (const row of rows) {
+      const works = [...new Set(row.given.map((key) => texts.get(key)!.source))]
+      const offered = works.map((source) => ({ source, title: 'Not in any answer', snippet: '' }))
+      expect(listedByNumber(row, offered).map((c) => c.source)).toEqual(row.cited)
+    }
+    expect(rows).toHaveLength(40)
   })
 
   it('takes only a complete sheet', () => {

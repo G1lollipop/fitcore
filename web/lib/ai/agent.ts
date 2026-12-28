@@ -185,7 +185,10 @@ export async function runAgent(params: {
   ]
   /** The works given to the model, in the order of their numbers. */
   const citations: Citation[] = []
-  const answer = createAnswerText({ context: guard, works: citations, onText: onFirstText, onToken })
+  /** Passages already given to the model, with the number each was given under. */
+  const given = new Map<string, number>()
+  const passagesOf = (work: number) => [...given].flatMap(([text, number]) => (number === work ? [text] : []))
+  const answer = createAnswerText({ context: guard, works: citations, passagesOf, onText: onFirstText, onToken })
   const planStart = Date.now()
 
   if (emergency) {
@@ -220,8 +223,6 @@ export async function runAgent(params: {
   /** What the user is shown of `citations`, the works given to the model by number: in the end only those the answer uses. */
   let listed = citations
   const researchUnavailable = () => searchFailed && listed.length === 0
-  /** Passages already given to the model, with the number each was given under. */
-  const given = new Map<string, number>()
 
   let historyRead: Promise<StoredWorkout[] | null> | undefined
   /** `null`: unknown. Never later than its limit, whatever the read does. */
@@ -407,7 +408,7 @@ export async function runAgent(params: {
       if (hasVisibleText(text)) {
         // Only the finish reason tells. Google sometimes closes a stream without
         // one, mostly in the middle of a sentence.
-        const cut = answer.endsInWorks ? false : finishReason ? !["stop", "tool_calls"].includes(finishReason) : !endsWhole(text)
+        const cut = answer.endsInWorks ? false : finishReason ? !["stop", "tool_calls"].includes(finishReason) : answer.inMarker || !endsWhole(text)
         if (!cut && (usable.length === 0 || !roundLeft)) {
           answer.finish()
           return void (finished = true)

@@ -2,6 +2,7 @@ import { isWhole, splitSentences } from "@/lib/ai/coach-guard"
 import { checkSentence, type GuardContext, type GuardRule } from "@/lib/ai/coach-safety-guard"
 import {
   beginsWorksList,
+  checkQuotes,
   isWorksList,
   leadingMarkers,
   markedWorks,
@@ -30,12 +31,15 @@ export const hasSentenceEnds = (text: string) => /[。！？]|\p{Sentence_Termin
 export function createAnswerText({
   context,
   works = [],
+  passagesOf = () => [],
   onText,
   onToken,
 }: {
   context: GuardContext
   /** The works given to the model so far. A list of them at the end is left out. */
   works?: Citation[]
+  /** The passages of a work, by its number, that the model has read: a marker has to quote one. */
+  passagesOf?: (work: number) => readonly string[]
   /** The first visible text has arrived, though its sentence may still be held back. */
   onText?: () => void
   onToken: (text: string) => void
@@ -43,6 +47,8 @@ export function createAnswerText({
   let started = false
   let shown = ""
   let held = ""
+  /** A marker that has begun. Its quoted words can hold the end of a sentence. */
+  let marker = ""
   /** What may be a list of works at the end, held back until that is clear. */
   let list = ""
   let leftOut = ""
@@ -126,10 +132,16 @@ export function createAnswerText({
     get endsInWorks() {
       return endsInWorks() && /\n\s*\S/.test((list + held).trimStart())
     },
+    /** The text so far ends inside a marker. */
+    get inMarker() {
+      return marker !== ""
+    },
     /** The numbers of the works that the shown sentences mark. */
     marked: marked as ReadonlySet<number>,
     push(token: string) {
-      held += token
+      const checked = checkQuotes(marker + token, passagesOf)
+      held += checked.text
+      marker = checked.open
       if (!hasVisibleText(held)) return
       start()
       const parts = splitSentences(held)
@@ -138,6 +150,7 @@ export function createAnswerText({
     },
     /** The reply is complete: show what is left of it. */
     finish() {
+      held += checkQuotes(marker, passagesOf, true).text
       const rest = withoutOpenMarker(list + held)
       if (endsInWorks()) {
         // As in `release`: a marker in front belongs to the sentence before the list.
@@ -149,11 +162,11 @@ export function createAnswerText({
           markedWorks(leftOut).forEach((n) => marked.add(n))
         }
       } else if (hasVisibleText(rest)) release(splitSentences(rest))
-      list = held = ""
+      list = held = marker = ""
     },
     /** Forget the sentence that never ended. */
     dropUnfinished() {
-      list = held = ""
+      list = held = marker = ""
     },
     /** A break of our own, shown as it is. */
     say: show,

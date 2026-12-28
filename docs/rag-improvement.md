@@ -692,6 +692,39 @@ December 27, 2026, 82 requests. **Neither wording lowered the share.** The first
 
 **A check in code was looked at and left out.** On the 345 judged sentences of round 3, too few shared words with the passage (under 40%) finds 22 of the 93 unsupported sentences and takes the number from 15 supported ones. A figure that is not in the passage occurs in 6 sentences, 4 of them unsupported.
 
+## Round 5: a source counts only with words of its passage
+
+**Do fewer sentences name a work that does not say them when the model has to quote it (B), against a number alone (A)?** The model writes `[2: "twice a week is enough"]`. The app takes the marker out as before, and lists the work only when a passage of it holds these words, apart from case, spaces, punctuation and kinds of quotation marks. The sentence always stays. There is no extra model call.
+
+### Why this form
+
+| How others do it | What is taken from it |
+|---|---|
+| [GopherCite](https://arxiv.org/abs/2203.11147): the model writes its answer and a quote in one text, in a fixed form that code can read, so that the quote surely is verbatim. Whether it supports the claim is left to people | The form, and the same limit: words that are found do not prove the sentence |
+| [Claude's citations](https://platform.claude.com/docs/en/build-with-claude/citations): the service reads the citations and takes the quoted text from the document itself | Code decides what is a valid source, not the model |
+| [Claude's guide against made-up facts](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations): find a quote for each claim, and drop the claim when there is none | Here only the work is dropped, not the sentence |
+| [Attribute First, then Generate](https://arxiv.org/abs/2403.17104): choose the words of the source first, then write the sentence from them | Kept for a second version: the quote stands before its sentence |
+| [Cohere](https://docs.cohere.com/docs/rag-citations) offers citations inside the text or, more exact, after it; [Google's grounding](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/reference/rest/v1/GroundingMetadata) gives sources to parts of the text, for its own searches | Not used: the first needs its model, the second its search |
+
+- **A number alone (`[2]`) counts for nothing.** It is taken out of the text, and the work is not listed. The same holds for a quote of fewer than three words and for words that only another work holds.
+- **A work named by its complete title** still counts, as before.
+
+### The rule of round 5, written down before the first request
+
+**What is asked and judged** is as in [round 4](#the-rule-of-round-4-written-down-before-the-first-request): the answer step of the app, the stored searches, 24,000 characters and 12 passages in both arms, only `gemini-3.5-flash-lite`, at most 12 requests a minute and 280 in all. `claude-opus-5-6` and `claude-sonnet-5-6` read blind sheets in fresh sessions, and their reasons are kept. **A sentence counts as cited only when the app counts its work.** The sheets show both arms with plain numbers and no quotes, and a number that the app rejects is not on them.
+
+**Trial.** At most two versions, each on the first 40 questions of round 3, whose old answers are stored. Both judges read the claims, old and new answers mixed.
+
+**Going on to the confirmation** needs all three:
+
+1. B's share of unsupported sentences, as the mean of both judges, is **at most half of A's**. In a simulation from round 3's answers (24% unsupported), a confirmation with 89 questions shows a fall of this size about 2 times in 3, and a fall by 40% only 1 time in 3.
+2. Each judge alone finds a lower share in B.
+3. At least 9 of 10 questions that a given passage answers still get a work in B.
+
+A second version is tried only when the first one fails. If none meets all three, the test stops there and the app keeps what it has.
+
+**Confirmation.** Once, on the 89 questions that were never asked, both arms, with the version chosen and committed before. A question whose answer wants another search is left out. The version stays in the app when it meets the three conditions of round 4: the 95% interval of the difference in the share is below 0 and each judge finds a lower one; where a passage answers the question, answers that list a work become at most 10 points fewer; and the answers are not judged worse. Otherwise the app keeps the old wording and the number alone. The mean over the questions where both answers name a work is reported beside it, and so are times and tokens.
+
 ## A second test: NFCorpus
 
 Our questions and labels come from one judge. [NFCorpus](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/) (Boteva et al. 2016) is public and independent of us: 3,633 medical abstracts and, in the version of [BEIR](https://arxiv.org/abs/2104.08663), 323 test and 324 development queries. They are titles and topics of the website NutritionFacts.org, in plain words, such as "Citrus to Reduce Muscle Fatigue".

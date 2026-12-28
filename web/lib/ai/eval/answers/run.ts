@@ -3,7 +3,8 @@
 /**
  * Two real coach answers to each question, A and B, compared blind. `--test limit` (round 3, the
  * default): 12,000 or 24,000 characters of research. `--test rules` (round 4): the old or the new
- * wording of when a sentence gets the number of a source. `--test trial-1`: only the claims of a wording.
+ * wording of when a sentence gets the number of a source. `--test quotes` (round 5): a number alone, or
+ * one with words of its passage. `--test trial-1` to `trial-3`: only the claims of a wording.
  *
  *   npx tsx lib/ai/eval/answers/run.ts ask --test rules --max-requests 6 --questions 3    (--env <file>)
  *   npx tsx lib/ai/eval/answers/run.ts show --test rules --out <folder>
@@ -17,6 +18,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { markedWorks } from '@/lib/ai/cited-sources'
 import titles from '@/research-index/titles.json'
 import {
   readCorpus,
@@ -29,6 +31,7 @@ import { holds, mean } from '../retrieval/score'
 import {
   ASPECTS,
   armsInTurn,
+  asCounted,
   chosen,
   citedSentences,
   claimSheets,
@@ -143,17 +146,19 @@ function prepared() {
     ARMS.every((arm) => rows.some((r) => isAnswer(r) && r.id === q.id && r.arm === arm))
   )
   const ids = new Set(asked.map((q) => q.id))
-  const answers = rows.filter(isAnswer).filter((r) => ids.has(r.id))
   const passages = textsByKey(readCorpus())
   const given = (answer: Answer) => answer.given.map((key) => passages.get(key)!)
+  const written = rows.filter(isAnswer).filter((r) => ids.has(r.id))
+  const answers = written.map((r) => asCounted(r, test.arms[r.arm], given(r)))
   return {
     rows,
+    written,
     asked,
     answers,
     given,
     answerOf: (id: string, arm: Arm) => answers.find((r) => r.id === id && r.arm === arm)!,
     questionOf: (id: string) => asked.find((q) => q.id === id)!,
-    pairs: pairSheets([...ids], PAIRS_A_SHEET),
+    pairs: test.trial ? [] : pairSheets([...ids], PAIRS_A_SHEET),
     claims: claimSheets(answers, ANSWERS_A_SHEET),
   }
 }
@@ -252,6 +257,10 @@ function take() {
   )
 }
 
+/** In a trial no pairs are judged, so every preference is 0. */
+const NO_DIFFERENCE = { overall: '=', answers: '=', correct: '=', useful: '=' } as const
+const asPair = (id: string) => ({ key: id, id, left: 'A' as Arm, repeat: false })
+
 const fixed = (x: number, digits = 2) => x.toFixed(digits)
 const signed = (x: number, digits = 2) => (x > 0 ? '+' : '') + fixed(x, digits)
 const range = ({ value, low, high }: Interval, digits = 2) =>
@@ -272,10 +281,28 @@ function preferences(rows: Case[]) {
   }
 }
 
+/** What the model quoted, and whether the app found it. */
+function quoted() {
+  const { written, answers } = prepared()
+  for (const arm of ARMS) {
+    const raw = written.filter((a) => a.arm === arm).map((a) => a.raw)
+    const kept = answers.filter((a) => a.arm === arm).flatMap((a) => markedWorks(a.raw)).length
+    const marks = raw.join('\n').match(/\[\s*\d{1,2}(?:\s*[,;]\s*\d{1,2})*\s*[:\]]/g) ?? []
+    const alone = marks.filter((m) => m.endsWith(']')).length
+    console.log(`  ${arm}: ${marks.length} markers, ${alone} of them without words; works counted in the answers ${kept}`)
+  }
+}
+
 function report() {
-  const { rows, asked, pairs, claims, given } = prepared()
+  const { rows, asked, pairs, claims, given, answers } = prepared()
+  console.log('Markers')
+  quoted()
   const judged = JSON.parse(readFileSync(test.judgements, 'utf8')) as Judgements
-  const all = cases(rows, pairs.flat(), claims.flat(), judged)
+  const shownOnce = test.trial ? asked.map((q) => asPair(q.id)) : pairs.flat()
+  if (test.trial)
+    for (const judge of JUDGES)
+      judged.pairs[judge] = Object.fromEntries(shownOnce.map((p) => [p.key, NO_DIFFERENCE]))
+  const all = cases(answers, shownOnce, claims.flat(), judged)
   const evidence = readEvidence('dev')
   const hasAnswer = (id: string, arm: Arm, without: Arm[] = []) => {
     const c = all.find((x) => x.id === id)!
@@ -296,15 +323,17 @@ function report() {
       `  ${arm}: ${failed.filter((r) => r.arm === arm && 'newSearch' in r).length} left out for a new search, ${failed.filter((r) => r.arm === arm && !('newSearch' in r)).length} failed`
     )
 
-  console.log('\nWhich answer is better: all questions')
-  preferences(all)
+  if (!test.trial) {
+    console.log('\nWhich answer is better: all questions')
+    preferences(all)
+  }
   const adds = all.filter((c) => hasAnswer(c.id, 'B', ['A']))
   const parts: [string, Case[]][] = [
     ['B adds a passage with a direct answer', adds],
     ['B adds none', all.filter((c) => !adds.includes(c))],
     ['only B has such a passage', all.filter((c) => hasAnswer(c.id, 'B') && !hasAnswer(c.id, 'A'))],
   ]
-  for (const [name, part] of parts) {
+  for (const [name, part] of test.trial ? [] : parts) {
     console.log(`\n${name}: ${part.length} questions`)
     if (part.length) preferences(part)
   }
@@ -375,6 +404,7 @@ function report() {
     )
   }
 
+  if (test.trial) return
   console.log('\nThe judges')
   const shown = pairs.flat()
   for (const judge of JUDGES) {
@@ -400,7 +430,7 @@ function report() {
   console.log(
     `  unsupported or not: same on ${letters.filter(([x, y]) => x === y).length} of ${letters.length}`
   )
-  console.log('\nThe rule says', values.test === 'rules' ? decideRules(all, direct) : decide(all))
+  console.log('\nThe rule says', ['rules', 'quotes'].includes(values.test) ? decideRules(all, direct) : decide(all))
 }
 
 const task = { ask, show, take, report }[positionals[0] ?? '']
