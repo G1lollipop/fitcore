@@ -2,7 +2,7 @@
 
 Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Nothing here changed how the app searches. How the search works is in [research-index.md](./research-index.md).
 
-**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. Smaller pieces won under the open 0.6B model; Gemini's vectors still have to confirm that. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
+**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. Smaller pieces won under the open 0.6B model; Gemini's vectors still have to confirm that. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text; the app still has the old limit. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
 
 ## The test
 
@@ -193,7 +193,7 @@ Difference from the shipped search on the same 172 questions. In **bold** the in
 | # | Experiment | Expected for the result, from the errors | Expected cost | New embeddings |
 |---|---|---|---|---|
 | 0 | **Larger collection** (under way) | 77 of 97 misses have no answer in the collection. [Step 1 of the list to ship holds one for about half of them](#b-what-a-larger-collection-would-add). New passages can also push old ones down, which `--sizes` shows | Index and memory grow with the passages; longer start | The new works |
-| 1 | **Character limit and number of passages**: [done](#a-settings) | Read recall +0.174 and read hit +0.093 with 24,000 characters and up to 12 passages | About twice the text for each answer; maybe a later first word. No request, no memory | No |
+| 1 | **Character limit and number of passages**: [done](#a-settings) | Read recall +0.174 and read hit +0.093 with 24,000 characters and up to 12 passages | About twice the text for each answer, and [no later first word](#result). No request, no memory | No |
 | 2 | **Fusion weight, and words of BM25**: [done](#a-settings) | No gain in what the coach reads. Left as it is | None | No |
 | 3 | **Embedding model**: `gemini-embedding-2` against today's `gemini-embedding-001`, on today's 233 works | Unknown. It comes before chunking, so that later embeddings are made once, with the better model | 4,064 embeddings, about 5 days of the free quota. Nothing at run time with the same dimensions | **All** |
 | 4 | **Chunking**: [compared under the 0.6B](#b-chunking) | Pieces of about 1,800 characters: read recall +0.118 at 24,000 characters, +0.067 with only the labels from before the fifth round. Handing over the passage around them shows no gain. To be confirmed with Gemini's vectors. Headings and added context are not tried | 8,648 embeddings, 9 days of the free quota; 7 MB more vectors; about 22 pieces for each answer | **All** |
@@ -235,7 +235,7 @@ Today's 233 works, 196 questions. Hit and recall are over the 172 with evidence,
 - **The limit binds almost always:** today it leaves out a passage for 194 of the 196 questions. So the number of passages hardly matters at 12,000. At 24,000 it does: 12 instead of 3 to 8 gives 0.028 more read recall.
 - The number shown is the smallest whose read recall is within 0.005 of the best at that limit. 5, 6, 8, 10, 12 and 15 were tried.
 - The gain holds in both halves of the questions: +0.186 [0.156, 0.217] and +0.162 [0.139, 0.186] in read recall for the last row.
-- More text can only raise these two measures. **Whether the answers get better is not shown here.**
+- More text can only raise these two measures. Whether the answers get better is measured in [round 3](#round-3-real-answers-with-twice-the-text).
 - Tokens are counted with Qwen's tokenizer, 4.66 characters each. Gemini's count can differ.
 
 **The order.** BM25 with the words as in the app or in lower case without punctuation (plain), weights of the vectors from 0.5 to 1, 10 or 25 candidates of each search: 24 orders. The difference from the app, with 12,000 characters unless named:
@@ -255,7 +255,7 @@ Today's 233 works, 196 questions. Hit and recall are over the 172 with evidence,
 - **Not tried:** stemming, because the runner has none; and joining several searches, because the planner never wrote more than one for these questions.
 - Nothing that these orders show among the first 10 is unjudged, except one passage with the app's words and 25 candidates.
 
-**Cost besides the text:** no setting needs a request more or another index, and `vectors.bin` stays at 6.2 MB. One search takes 4 ms in the runner with every order (95%: 5 ms), so no difference in time was measured. How much later the first word comes with twice the text was not measured.
+**Cost besides the text:** no setting needs a request more or another index, and `vectors.bin` stays at 6.2 MB. One search takes 4 ms in the runner with every order (95%: 5 ms), so no difference in time was measured. With twice the text the first word does not come measurably later ([round 3](#result)).
 
 ### B. What a larger collection would add
 
@@ -328,7 +328,7 @@ The best a reranker could do, with the candidates sorted by the labels themselve
 1. **Ship step 1 of the larger collection.** It can give answers to more questions than any setting: up to 39 against 8.
 2. **A reranker, against the larger limit.** A perfect one reads as much evidence in 12,000 characters as today's order in 24,000. So it is worth a try at 12,000 and 16,000 characters first, where it could save the text that the recommended setting costs.
 3. **Smaller chunks,** for the same reason: more evidence in the same text. ([Round 2](#round-2-reranking-and-chunking) tried this and the rerankers.)
-4. **Real answers with 12,000 and 24,000 characters,** compared blind, before the limit is changed in the app. If they are no better, or the first word comes clearly later, 16,000 with 10 passages is the cheaper step.
+4. **Real answers with 12,000 and 24,000 characters:** [done](#round-3-real-answers-with-twice-the-text). They are a little better, and not later.
 
 ## Round 2: reranking and chunking
 
@@ -513,7 +513,7 @@ Made before the card was there, with the labels of the fourth round. This is not
 | A reranker on the smaller pieces | A card, and judging again |
 | Gemini as the picker | 196 or 392 requests, on the owner's word |
 | Time and memory inside a real Vercel function | A deployment |
-| Whether answers get better | [Real answers](#goal-and-order-of-the-experiments), compared blind |
+| Whether answers get better from smaller pieces | Real answers, compared blind as in [round 3](#round-3-real-answers-with-twice-the-text), which did it for the character limit |
 
 **What the run took.** One free T4 at Kaggle, December 27, 2026: 0.70 hours of the weekly quota, with the check before it.
 
@@ -548,7 +548,7 @@ Models as used: MiniLM `233902d`, gte `f7481e6`, both with the 8-bit file of the
 
 ## Round 3: real answers with twice the text
 
-**Does the coach answer better with up to 24,000 characters and 12 passages (B) than with today's 12,000 and 3 to 8 (A)?** Rounds 1 and 2 only show that the text then holds more evidence. The app is not changed by this test.
+**Does the coach answer better with up to 24,000 characters and 12 passages (B) than with today's 12,000 and 3 to 8 (A)?** Rounds 1 and 2 only show that the text then holds more evidence. **[A little, yes](#result).** The app is not changed by this test.
 
 ### The rule, written down before the first answer
 
@@ -577,6 +577,70 @@ Models as used: MiniLM `233902d`, gte `f7481e6`, both with the 8-bit file of the
 | B is worse, or has clearly more unsupported claims | Keep today's setting |
 
 Reported besides, but not deciding: the questions where B adds a passage with a direct answer (grade 2) and those where it adds none, each judge alone with a sign test, tokens, length, and works cited. With 100 questions only a difference of about 0.2 in the main measure is found 4 times in 5, so "no difference shown" does not mean "the same".
+
+### Result
+
+December 27, 2026. **By the rule: B is better, so change the app to 24,000 characters and 12 passages.** The gain is small and only just shown. The first text does not come later, and unsupported claims do not rise. The change itself is not part of this test.
+
+| 100 questions | A better | B better | No real difference | Sign test |
+|---|---:|---:|---:|---:|
+| `claude-opus-5-6` | 30 | 49 | 21 | p = 0.04 |
+| `claude-sonnet-5-6` | 27 | 43 | 30 | p = 0.07 |
+
+| B against A, both judges | All 100 | B adds a passage with a direct answer (28) | B adds none (72) |
+|---|---|---|---|
+| **In all (main measure)** | **+0.17 [0.01, 0.33]** | +0.27 [-0.04, 0.55] | +0.14 [-0.05, 0.32] |
+| Answers the question | +0.09 [-0.01, 0.19] | +0.13 [-0.04, 0.29] | +0.08 [-0.06, 0.20] |
+| Correct | +0.04 [-0.04, 0.13] | +0.05 [-0.05, 0.18] | +0.04 [-0.06, 0.15] |
+| Useful and concise | +0.15 [-0.01, 0.31] | +0.25 [-0.05, 0.54] | +0.11 [-0.08, 0.29] |
+
+- **It is close to the edge.** A sign-flip test of the main measure gives p = 0.04. With the 20 repeated pairs counted too it is +0.19 [0.03, 0.34]. Both judges prefer B on 40 questions and A on 24.
+- **The gain is not shown to come from the added answers.** It points the same way in both parts, and neither is clear alone. Only 3 questions have a direct answer in B and none in A.
+- "Correct" shows no difference: for four of five questions the judges find both answers equally right.
+
+| Sentences that name a source | A | B |
+|---|---:|---:|
+| All | 163 | 182 |
+| Unsupported, by Opus / Sonnet | 48 / 51 | 44 / 43 |
+| Unsupported, by both | 44 | 38 |
+| Share, mean of both judges | 30% | 24% |
+
+**Unsupported claims: no difference shown,** -0.06 for each answer [-0.21, 0.08], and -6.5 points in the share [-15.5, 1.7]. The noise that more text could have brought is not seen. The share is high in both arms: the judges were told to count a "may" that became a fact, or other people than those studied. The user sees no source beside a sentence ([why](./coach-research-eval.md#the-decision-no-numbers-in-the-answer)).
+
+| Cost for each answer, median | A | B | Median of the differences |
+|---|---:|---:|---|
+| Time to the first text | 0.97 s | 0.94 s | +0.02 s [-0.05, 0.09] |
+| Time to the first sentence shown | 1.21 s | 1.15 s | -0.03 s [-0.11, 0.08] |
+| Whole answer | 1.33 s | 1.40 s | +0.02 s [-0.10, 0.08] |
+| Tokens in | 5,175 | 7,773 | **+2,603 [2,489, 2,657]** |
+| Tokens out | 66 | 72 | +4 [-3, 11] |
+| Words | 50 | 54 | 0 [-2, 4] |
+| Passages given / works given / works cited | 4 / 3 / 1 | 8 / 4 / 1 | +4 / +2 / 0 |
+
+Times count from the start of the answer step, without the first step and the search. One in 20 first texts took longer than 3.9 s in A and 4.6 s in B. B costs half as many input tokens again, and no request more.
+
+**The judges.** They give the same verdict on 80 of 100 pairs and opposite ones on 1. Of the 20 pairs shown again with the sides swapped, each judge gave 16 the same verdict; the other 4 moved to or from "no real difference". **Neither ever stayed on the same side instead of the same answer,** and left and right win about equally often (41 to 38, 34 to 36). On supported or not they agree for 323 of 345 sentences.
+
+**Limits**
+
+- **The cut is today's.** Nothing here says how the coach writes from 22 pieces of 1,800 characters.
+- **One answer for each question,** and the model does not write the same one twice. Part of the preference is that chance.
+- **Both judges are Claude,** so they are not two independent opinions, and no person judged. The questions are the development part, which was also used to choose B.
+- **Nothing is known about the user,** there is no conversation before the question, and the log is empty. Tool calls other than the search are not part of the stored first step.
+- The stored search is handed over with [Google's value for a call its model did not make](https://aistudio.google.com/docs/thought-signatures?generate-content=true), the same in both arms.
+- On the sheets of claims the number of passages can be seen. The judges were not told that it means anything.
+- **One detail was settled after the answers were there and before any was judged:** a list of works that the model adds at the end is no claim, and only sentences that the user sees are checked.
+
+**Run:** 204 requests to `gemini-3.5-flash-lite`, no embedding, no other model. Two were refused for overload, one in each arm, and sent again. No question had to be left out. The judging took 44 sessions.
+
+**Seen by the way, not changed:** in two answers of A the heading of such a list stayed at the end ("Works:", "- Works used:"), because `cited-sources.ts` does not know these forms. One answer of B recited what is "not set" in the profile.
+
+```sh
+cd web
+npx tsx lib/ai/eval/answers/run.ts report                       # from the stored answers and judgements, no key
+npx tsx lib/ai/eval/answers/run.ts ask --max-requests 260       # asks only what is missing
+npx tsx lib/ai/eval/answers/run.ts show --out <folder>          # the sheets; take --out reads the answers
+```
 
 ## A second test: NFCorpus
 
@@ -838,7 +902,7 @@ Use read recall and nDCG@10 to choose, and read hit as the check that nothing br
 
 ## Requests used
 
-Rounds 1 and 2 used none. Before them: 359 requests to the planner's model and 686 embeddings, all in the free tier, on December 26 and 27. The queries' vectors are stored; the runner uses none. After a change of questions, [`ask.ts`](../web/lib/ai/eval/retrieval/ask.ts) asks only for what is missing and can be stopped and started again.
+Rounds 1 and 2 used none, round 3 used 204 to the model that answers. Before them: 359 requests to the planner's model and 686 embeddings, all in the free tier, on December 26 and 27. The queries' vectors are stored; the runner uses none. After a change of questions, [`ask.ts`](../web/lib/ai/eval/retrieval/ask.ts) asks only for what is missing and can be stopped and started again.
 
 ## Practice this follows
 
