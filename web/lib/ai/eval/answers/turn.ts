@@ -15,14 +15,7 @@ import titles from '@/research-index/titles.json'
 import { fromBase64, textKey, type Passage, type Question } from '../retrieval/data'
 import { howMany } from '../retrieval/rank'
 import { UNKNOWN_USER } from '../retrieval/unknown-user'
-import {
-  givenTo,
-  listedByNumber,
-  type Answer,
-  type Arm,
-  type ArmSettings,
-  type Failure,
-} from './data'
+import { givenTo, type Answer, type Arm, type ArmSettings, type Failure } from './data'
 import { withWording } from './wordings'
 
 export const MODEL = 'gemini-3.5-flash-lite'
@@ -171,29 +164,17 @@ export async function createCoach(options: {
       const wrong = passages.filter((p) => read.includes(p.text.trim()) !== given.includes(p))
       if (wrong.length) throw new Error(`The model was not given what was planned: ${wrong[0]!.id}`)
       const sum = (what: keyof Answer['tokens']) => replies.reduce((n, r) => n + r.tokens[what], 0)
-      const text = result.answer
-      const raw = replies
-        .map((r) => r.text)
-        .join('\n\n')
-        .trim()
-      // The app counts a number only with words of its passage. In the old wording it has none.
-      const offered = [...new Set(given.map((p) => p.source))].map((source) => ({
-        source,
-        title: (titles as Record<string, string>)[source] ?? source,
-        snippet: '',
-      }))
-      const listed =
-        options.arms[arm].wording === 'old'
-          ? listedByNumber({ raw, text }, offered)
-          : result.citations
       return {
         ...head,
         turn,
-        text,
-        raw,
+        text: result.answer,
+        raw: replies
+          .map((r) => r.text)
+          .join('\n\n')
+          .trim(),
         given: given.map((p) => textKey(p.text)),
         works: new Set(given.map((p) => p.source)).size,
-        cited: listed.map((c) => c.source),
+        cited: result.citations.map((c) => c.source),
         firstTextMs: Math.round(firstText - start),
         firstShownMs: Math.round(firstShown - start),
         totalMs: Math.round(end - start),

@@ -2,13 +2,11 @@ import { isWhole, splitSentences } from "@/lib/ai/coach-guard"
 import { checkSentence, type GuardContext, type GuardRule } from "@/lib/ai/coach-safety-guard"
 import {
   beginsWorksList,
-  checkQuotes,
   isWorksList,
   leadingMarkers,
   markedWorks,
   withoutMarkers,
   withoutOpenMarker,
-  type ReadPassage,
 } from "@/lib/ai/cited-sources"
 import type { Citation } from "@/lib/ai/types"
 import { hasVisibleText } from "@/lib/ai/visible-text"
@@ -32,15 +30,12 @@ export const hasSentenceEnds = (text: string) => /[。！？]|\p{Sentence_Termin
 export function createAnswerText({
   context,
   works = [],
-  passagesOf = () => [],
   onText,
   onToken,
 }: {
   context: GuardContext
   /** The works given to the model so far. A list of them at the end is left out. */
   works?: Citation[]
-  /** The passages of a work, by its number, that the model has read: a marker has to quote one. */
-  passagesOf?: (work: number) => readonly ReadPassage[]
   /** The first visible text has arrived, though its sentence may still be held back. */
   onText?: () => void
   onToken: (text: string) => void
@@ -48,8 +43,6 @@ export function createAnswerText({
   let started = false
   let shown = ""
   let held = ""
-  /** A marker that has begun. Its quoted words can hold the end of a sentence. */
-  let marker = ""
   /** What may be a list of works at the end, held back until that is clear. */
   let list = ""
   let leftOut = ""
@@ -72,16 +65,16 @@ export function createAnswerText({
   const release = (parts: string[]) => {
     let out = ""
     for (const whole of parts) {
-      // "[1] Take 3 g. Then rest.": the marker belongs to the sentence behind it, or with
-      // nothing there to the one before. A sentence that was replaced used no work.
+      // "Take 3 g. [1] Then rest.": the marker belongs to the sentence before it. A
+      // sentence that was replaced used no work.
       const lead = leadingMarkers(whole)
+      if (!lastReplaced) markedWorks(lead).forEach((n) => marked.add(n))
       const part = withoutMarkers(whole.slice(lead.length))
-      if (!part.trim() && !lastReplaced) markedWorks(lead).forEach((n) => marked.add(n))
       if (!part) continue
       const finding = checkSentence(part, context)
       lastReplaced = finding !== null
       if (!finding) {
-        if (part.trim()) markedWorks(whole).forEach((n) => marked.add(n))
+        markedWorks(whole.slice(lead.length)).forEach((n) => marked.add(n))
         out += part
         continue
       }
@@ -133,17 +126,11 @@ export function createAnswerText({
     get endsInWorks() {
       return endsInWorks() && /\n\s*\S/.test((list + held).trimStart())
     },
-    /** The text so far ends inside a marker. */
-    get inMarker() {
-      return marker !== ""
-    },
     /** The numbers of the works that the shown sentences mark. */
     marked: marked as ReadonlySet<number>,
     push(token: string) {
-      const checked = checkQuotes(marker + token, passagesOf)
-      held += checked.text
-      marker = checked.open
-      if (!hasVisibleText(withoutMarkers(held))) return
+      held += token
+      if (!hasVisibleText(held)) return
       start()
       const parts = splitSentences(held)
       held = isWhole(parts.at(-1) ?? "") ? "" : (parts.pop() ?? "")
@@ -151,7 +138,6 @@ export function createAnswerText({
     },
     /** The reply is complete: show what is left of it. */
     finish() {
-      held += checkQuotes(marker, passagesOf, true).text
       const rest = withoutOpenMarker(list + held)
       if (endsInWorks()) {
         // As in `release`: a marker in front belongs to the sentence before the list.
@@ -163,11 +149,11 @@ export function createAnswerText({
           markedWorks(leftOut).forEach((n) => marked.add(n))
         }
       } else if (hasVisibleText(rest)) release(splitSentences(rest))
-      list = held = marker = ""
+      list = held = ""
     },
     /** Forget the sentence that never ended. */
     dropUnfinished() {
-      list = held = marker = ""
+      list = held = ""
     },
     /** A break of our own, shown as it is. */
     say: show,

@@ -3,8 +3,8 @@
 /**
  * Two real coach answers to each question, A and B, compared blind. `--test limit` (round 3, the
  * default): 12,000 or 24,000 characters of research. `--test rules` (round 4): the old or the new
- * wording of when a sentence gets the number of a source. `--test quotes` (round 5): a number alone, or
- * one with words of its passage. `--test trial-1` to `trial-4`: only the claims of a wording.
+ * wording of when a sentence gets the number of a source. `--test trial-1` to `trial-4`: only the
+ * claims of a wording; 3 and 4 (round 5) have words of the passage beside each number.
  *
  *   npx tsx lib/ai/eval/answers/run.ts ask --test rules --max-requests 6 --questions 3    (--env <file>)
  *   npx tsx lib/ai/eval/answers/run.ts show --test rules --out <folder>
@@ -18,7 +18,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { markedWorks } from '@/lib/ai/cited-sources'
 import titles from '@/research-index/titles.json'
 import {
   readCorpus,
@@ -281,29 +280,39 @@ function preferences(rows: Case[]) {
   }
 }
 
-/** What the model quoted, and whether the app found it. */
-function quoted() {
+/** Beside the judgements: the numbers the model wrote, those the app counted, and who still names a work. */
+function markers(direct: string[]) {
   const { written, answers } = prepared()
+  console.log('Numbers of works')
   for (const arm of ARMS) {
     const raw = written.filter((a) => a.arm === arm).map((a) => a.raw)
-    const kept = answers.filter((a) => a.arm === arm).flatMap((a) => markedWorks(a.raw)).length
+    const mine = answers.filter((a) => a.arm === arm)
     const marks = raw.join('\n').match(/\[\s*\d{1,2}(?:\s*[,;]\s*\d{1,2})*\s*[:\]]/g) ?? []
     const alone = marks.filter((m) => m.endsWith(']')).length
-    console.log(`  ${arm}: ${marks.length} markers, ${alone} of them without words; works counted in the answers ${kept}`)
+    const naming = mine.filter((a) => direct.includes(a.id) && a.cited.length).length
+    console.log(
+      `  ${arm}: ${marks.length} markers, ${alone} without words; a work is listed for ${naming} of ${direct.length} questions that a passage answers`
+    )
   }
 }
 
 function report() {
-  const { rows, asked, pairs, claims, given, answers } = prepared()
-  console.log('Markers')
-  quoted()
+  const { rows, asked, pairs, claims, given, answers, answerOf } = prepared()
+  const evidence = readEvidence('dev')
+  if (test.trial) {
+    const answered = (id: string, arm: Arm) =>
+      given(answerOf(id, arm)).some((p) =>
+        evidence[id]!.evidence.some((e) => e.grade === 2 && holds(p, e))
+      )
+    markers(asked.map((q) => q.id).filter((id) => ARMS.every((arm) => answered(id, arm))))
+    if (!existsSync(test.judgements)) return console.log('No judge has read the sentences.')
+  }
   const judged = JSON.parse(readFileSync(test.judgements, 'utf8')) as Judgements
   const shownOnce = test.trial ? asked.map((q) => asPair(q.id)) : pairs.flat()
   if (test.trial)
     for (const judge of JUDGES)
       judged.pairs[judge] = Object.fromEntries(shownOnce.map((p) => [p.key, NO_DIFFERENCE]))
   const all = cases(answers, shownOnce, claims.flat(), judged)
-  const evidence = readEvidence('dev')
   const hasAnswer = (id: string, arm: Arm, without: Arm[] = []) => {
     const c = all.find((x) => x.id === id)!
     const other = without.flatMap((o) => c.answers[o].given)
@@ -430,7 +439,7 @@ function report() {
   console.log(
     `  unsupported or not: same on ${letters.filter(([x, y]) => x === y).length} of ${letters.length}`
   )
-  console.log('\nThe rule says', ['rules', 'quotes'].includes(values.test) ? decideRules(all, direct) : decide(all))
+  console.log('\nThe rule says', values.test === 'rules' ? decideRules(all, direct) : decide(all))
 }
 
 const task = { ask, show, take, report }[positionals[0] ?? '']

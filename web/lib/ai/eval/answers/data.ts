@@ -5,19 +5,13 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  checkQuotes,
-  leadingMarkers,
-  markedWorks,
-  usedWorks,
-  withoutMarkers,
-} from '@/lib/ai/cited-sources'
+import { leadingMarkers, markedWorks, withoutMarkers } from '@/lib/ai/cited-sources'
 import { splitSentences } from '@/lib/ai/coach-guard'
-import type { Citation } from '@/lib/ai/types'
 import titles from '@/research-index/titles.json'
 import type { Passage, Question } from '../retrieval/data'
 import { howMany, readUnder, type Settings } from '../retrieval/rank'
 import { randomNumbers } from '../retrieval/score'
+import { checkQuotes } from './quotes'
 import type { Wording } from './wordings'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -52,10 +46,7 @@ const trial = (n: number, wording: Wording): Test => ({
 export const TESTS = {
   /** Round 3: the app until then against twice the text. */
   limit: {
-    arms: {
-      A: { limit: 12_000, k: 'adaptive', wording: 'old' },
-      B: { ...NOW, wording: 'old' },
-    },
+    arms: { A: { limit: 12_000, k: 'adaptive' }, B: NOW },
     from: 0,
     questions: 100,
     answers: join(HERE, 'answers.jsonl'),
@@ -74,15 +65,7 @@ export const TESTS = {
   /** Their judgements are Opus's lines. */
   'trial-1': trial(1, 'first'),
   'trial-2': trial(2, 'second'),
-  /** Round 5: a number counts only with words of the passage. */
-  quotes: {
-    arms: { A: { ...NOW, wording: 'old' }, B: { ...NOW, wording: 'quote-first' } },
-    from: 100,
-    questions: 89,
-    answers: join(HERE, 'quotes-answers.jsonl'),
-    judgements: join(HERE, 'quotes-judgements.json'),
-    mostRequests: 190,
-  },
+  /** Round 5, asked of the app as it was then: a number counts only with words of the passage. No judge read the second. */
   'trial-3': { ...trial(3, 'quote'), judgements: join(HERE, 'trial-3-judgements.json') },
   'trial-4': { ...trial(4, 'quote-first'), judgements: join(HERE, 'trial-4-judgements.json') },
 } satisfies Record<string, Test>
@@ -196,15 +179,12 @@ export function nextOpen(
 export const givenTo = ({ limit, k }: ArmSettings, query: string, passages: Passage[]): Passage[] =>
   readUnder(limit, passages.slice(0, howMany(query, k)))
 
-/** Whether a number counts only with words of its passage in this wording. */
-const quotes = (wording?: Wording) => wording?.startsWith('quote') ?? false
-
 /**
- * An answer with only the numbers that the app counts, in the short form of every arm, so that the
+ * An answer with only the numbers that the app counted, in the short form of every arm, so that the
  * sheets do not tell the arms apart. `given`: its passages.
  */
 export function asCounted(answer: Answer, { wording }: ArmSettings, given: Passage[]): Answer {
-  if (!quotes(wording)) return answer
+  if (!wording?.startsWith('quote')) return answer
   const works = [...new Set(given.map((p) => p.source))]
   // The first version took a title for words of the passage too.
   const title = (source: string) =>
@@ -213,26 +193,8 @@ export function asCounted(answer: Answer, { wording }: ArmSettings, given: Passa
     given
       .filter((p) => p.source === works[n - 1])
       .map((p) => ({ title: title(p.source), text: p.text }))
-  const counted = checkQuotes(answer.raw, passagesOf, true).text.replace(/[^\S\n]*\[0\]/g, '')
-  return { ...answer, raw: wording === 'quote-first' ? numbersLast(counted) : counted }
-}
-
-/** "[2] Rest a day." as "Rest a day [2].", the place of the numbers in the old wording. */
-const numbersLast = (text: string) =>
-  splitSentences(text)
-    .map((part) => {
-      const numbers = markedWorks(part)
-      const sentence = withoutMarkers(part).replace(/^[^\S\n]+/, '')
-      if (!numbers.length || !sentence.trim()) return part
-      return sentence.replace(/([.!?:]*["”*_)]*\s*)$/, (end) => ` [${numbers.join(', ')}]${end}`)
-    })
-    .join('')
-
-/** The works listed below an answer in the old wording, where a number alone counts, as the app did it. */
-export function listedByNumber(answer: Pick<Answer, 'raw' | 'text'>, offered: Citation[]) {
-  const inSentences = citedSentences(answer, true).flatMap(markedWorks)
-  const named = usedWorks(answer.text, new Set(inSentences), offered)
-  return inSentences.length ? named : usedWorks(answer.raw, new Set(markedWorks(answer.raw)), offered)
+  const { text } = checkQuotes(answer.raw, passagesOf, true)
+  return { ...answer, raw: text.replace(/[^\S\n]*\[0\]/g, '') }
 }
 
 const bare = (text: string) => withoutMarkers(text).replace(/\s+/g, ' ').trim()
@@ -241,10 +203,7 @@ const bare = (text: string) => withoutMarkers(text).replace(/\s+/g, ' ').trim()
  * The sentences that name a source and that the user sees. "Take 3 g. [1] Rest." marks the first one.
  * A list of works at the end is no claim: the app leaves it out, sometimes not its heading.
  */
-export function citedSentences(
-  { raw, text }: Pick<Answer, 'raw' | 'text'>,
-  headings = false
-): string[] {
+export function citedSentences({ raw, text }: Pick<Answer, 'raw' | 'text'>): string[] {
   const shown = bare(text)
   const parts: string[] = []
   for (const part of splitSentences(raw)) {
@@ -254,7 +213,7 @@ export function citedSentences(
   }
   return parts.filter((part) => {
     const claim = bare(part)
-    return markedWorks(part).length > 0 && (headings || !claim.endsWith(':')) && shown.includes(claim)
+    return markedWorks(part).length > 0 && !claim.endsWith(':') && shown.includes(claim)
   })
 }
 
