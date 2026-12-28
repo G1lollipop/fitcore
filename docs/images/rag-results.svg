@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 565" width="760" height="565" role="img" aria-labelledby="t d">
+<title id="t">Difference in the share of known evidence that the answering model reads</title>
+<desc id="d">Mean and 95% interval. 24,000 characters, not 12,000: +0.141, +0.124 to +0.158; 1,800 characters, not 3,500: +0.118, +0.087 to +0.151; 1,000 characters, not 1,800: +0.028, −0.000 to +0.056; 0.6B, not 4B: −0.078, −0.110 to −0.050; 0.6B with 1,800 characters, not 4B: +0.028, −0.010 to +0.066; 1,024, not 2,560: 0.000, −0.014 to +0.016; 256, not 2,560: −0.032, −0.053 to −0.011; Qwen3-Reranker-0.6B: +0.030, +0.008 to +0.051; gte-reranker-modernbert-base: +0.022, −0.005 to +0.049; ms-marco-MiniLM-L6-v2: −0.031, −0.061 to −0.005.</desc>
+<style>
+text{font:14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#3d3c38}
+.bg{fill:#fcfcfb;stroke:#dddcd6}.title{font-size:16px;font-weight:600;fill:#0b0b0b}.h{font-weight:600;fill:#0b0b0b}
+.v{text-anchor:end;font-variant-numeric:tabular-nums}.t{text-anchor:middle;font-size:12px;fill:#5c5b55}.k{font-size:12px;fill:#5c5b55}
+.g{stroke:#e6e5df}.z{stroke:#8a8982}.i{stroke-width:2;stroke-linecap:round}.p{stroke-width:2}
+.i.d,.p.d{stroke:#2a78d6}.p.d{fill:#2a78d6}.i.n,.p.n{stroke:#77766f}.p.n{fill:#fcfcfb}
+@media (prefers-color-scheme:dark){text{fill:#c9c8c1}.bg{fill:#1a1a19;stroke:#3a3a37}.title,.h{fill:#fff}.t,.k{fill:#a9a89f}.g{stroke:#30302d}.z{stroke:#85847c}.i.d,.p.d{stroke:#3987e5}.p.d{fill:#3987e5}.i.n,.p.n{stroke:#a09f96}.p.n{fill:#1a1a19}}
+</style>
+<rect class="bg" x=".5" y=".5" width="759" height="564" rx="8"/>
+<text class="title" x="24" y="31">What changed the evidence that the model reads</text>
+<text class="k" x="24" y="52">Difference in the share of known evidence read, with 95% interval</text>
+<line class="g" x1="355.0" x2="355.0" y1="72" y2="507"/><text class="t" x="355.0" y="526">−0.10</text>
+<line class="g" x1="407.5" x2="407.5" y1="72" y2="507"/><text class="t" x="407.5" y="526">−0.05</text>
+<line class="z" x1="460.0" x2="460.0" y1="72" y2="507"/><text class="t" x="460.0" y="526">0</text>
+<line class="g" x1="512.5" x2="512.5" y1="72" y2="507"/><text class="t" x="512.5" y="526">+0.05</text>
+<line class="g" x1="565.0" x2="565.0" y1="72" y2="507"/><text class="t" x="565.0" y="526">+0.10</text>
+<line class="g" x1="617.5" x2="617.5" y1="72" y2="507"/><text class="t" x="617.5" y="526">+0.15</text>
+<text class="h" x="24" y="103">Context length</text>
+<text x="24" y="128">24,000 characters, not 12,000</text><line class="i d" x1="590.2" x2="625.9" y1="123" y2="123"/><circle class="p d" cx="608.0" cy="123" r="5"/><text class="v" x="736" y="128">+0.141</text>
+<text class="h" x="24" y="163">Chunk size, 0.6B model</text>
+<text x="24" y="188">1,800 characters, not 3,500</text><line class="i d" x1="551.4" x2="618.5" y1="183" y2="183"/><circle class="p d" cx="583.9" cy="183" r="5"/><text class="v" x="736" y="188">+0.118</text>
+<text x="24" y="213">1,000 characters, not 1,800</text><line class="i n" x1="459.6" x2="518.8" y1="208" y2="208"/><circle class="p n" cx="489.4" cy="208" r="5"/><text class="v" x="736" y="213">+0.028</text>
+<text class="h" x="24" y="248">Embedding model</text>
+<text x="24" y="273">0.6B, not 4B</text><line class="i d" x1="344.5" x2="407.5" y1="268" y2="268"/><circle class="p d" cx="378.1" cy="268" r="5"/><text class="v" x="736" y="273">−0.078</text>
+<text x="24" y="298">0.6B with 1,800 characters, not 4B</text><line class="i n" x1="449.5" x2="529.3" y1="293" y2="293"/><circle class="p n" cx="489.4" cy="293" r="5"/><text class="v" x="736" y="298">+0.028</text>
+<text class="h" x="24" y="333">Vector dimensions, 4B model</text>
+<text x="24" y="358">1,024, not 2,560</text><line class="i n" x1="445.3" x2="476.8" y1="353" y2="353"/><circle class="p n" cx="460.0" cy="353" r="5"/><text class="v" x="736" y="358">0.000</text>
+<text x="24" y="383">256, not 2,560</text><line class="i d" x1="404.4" x2="448.4" y1="378" y2="378"/><circle class="p d" cx="426.4" cy="378" r="5"/><text class="v" x="736" y="383">−0.032</text>
+<text class="h" x="24" y="418">Reranker, not the app's order</text>
+<text x="24" y="443">Qwen3-Reranker-0.6B</text><line class="i d" x1="468.4" x2="513.5" y1="438" y2="438"/><circle class="p d" cx="491.5" cy="438" r="5"/><text class="v" x="736" y="443">+0.030</text>
+<text x="24" y="468">gte-reranker-modernbert-base</text><line class="i n" x1="454.8" x2="511.4" y1="463" y2="463"/><circle class="p n" cx="483.1" cy="463" r="5"/><text class="v" x="736" y="468">+0.022</text>
+<text x="24" y="493">ms-marco-MiniLM-L6-v2</text><line class="i d" x1="395.9" x2="454.8" y1="488" y2="488"/><circle class="p d" cx="427.4" cy="488" r="5"/><text class="v" x="736" y="493">−0.031</text>
+<circle class="p d" cx="30" cy="545" r="5"/><text class="k" x="42" y="549">difference shown</text>
+<circle class="p n" cx="164" cy="545" r="5"/><text class="k" x="176" y="549">no difference shown: the interval holds zero</text>
+</svg>

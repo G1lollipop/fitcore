@@ -14,24 +14,27 @@
 
 ## What is interesting for an AI engineer
 
-**Evaluation that changed decisions.** Each number links to its report, with its limits.
+**Evaluation that changed decisions.** Each number links to its report, with its limits. **[All RAG experiments on one page](./docs/rag-results.md)**: model size, dimensions, chunks, rerankers, context length.
 
 | Question | Result | Sample and date |
 | --- | --- | --- |
+| Can smaller chunks make up for a smaller embedding model? | [No gap is shown any more](./docs/rag-improvement.md#small-against-large-the-answer). Share of known evidence read, Qwen3 0.6B against 4B: −0.078 (95% CI −0.110 to −0.050) with equal chunks, +0.028 (−0.010 to +0.066) with chunks of half the size for the 0.6B only. With only the older labels it is still just behind. | 178 development questions with evidence, December 27, 2026 |
+| Does a reranker help? | [Hardly](./docs/rag-improvement.md#a-reranking): the best of three added +0.030 evidence read (95% CI +0.008 to +0.051). The one light enough for the app lost 0.031 (−0.061 to −0.005). None is used. | The same 178 questions, December 27, 2026 |
+| Does twice the research text give better answers? | [A little](./docs/rag-improvement.md#result): +0.17 (95% CI +0.01 to +0.33) on a scale from −1 to +1, judged blind by two AI models. The coach now gets it. | 100 questions, one answer each, December 27, 2026 |
 | Is calorie estimation better when code does the arithmetic? | In range: **39.1%** for my fine-tuned model, **87.2%** for an untuned model that picks a USDA food (3 phrases fell back to Gemini), 78.8% for Gemini alone. The test set [favors the USDA method](./nutrition/eval/results/r6-5-test.md#caveat-the-set-favors-a-catalog-based-pipeline-more-than-the-dev-set-did). | 156 held-out phrases, December 10–11, 2026 |
 | Does fine-tuning the food picker help? | [Not clearly](./nutrition/eval/results/r7a-controls.md): +2.9 points (95% CI −2.2 to +8.0) | 138 development phrases, December 12, 2026 |
 | Does Quick Log save things that are not logs? | [False saves fell from 4 to 0](./docs/quick-log-eval.md#acceptance-pass-on-gemini-flash-lite-live-november-28-12211236-cst) | 7 inputs, one run each, November 28, 2026 |
-| Does research search find the right paper? | [An expected source in the first five passages for 70%](./docs/research-index.md#passages-without-findings-december-25-2026). It was 81% on December 22. Part of that fall is credit for passages without findings, such as reference lists, which are now removed; the rest came when works were added and off-topic ones taken out. | 37 questions, December 25, 2026 |
-| Did more personal data make the coach better? | [Where a question needs that data](./docs/coach-eval-results.md): 45, then 56 of 78 answers passed a strict rule (p = 0.052). The net gain is all in the 23 questions that need the data (3, then 17). The other 55 show no clear difference (42, then 39), nor do the 30 on safety among them (26, then 24), so this does not show better advice in general. | 78 questions in English, one answer each, December 24, 2026 |
+| Does research search find the right paper? | [An expected source in the first five passages for 70%](./docs/research-index.md#passages-without-findings-december-25-2026). It was 81% on December 22, partly through credit for passages without findings, which are now removed. | 37 questions, December 25, 2026 |
+| Did more personal data make the coach better? | [Where a question needs that data](./docs/coach-eval-results.md): 45, then 56 of 78 answers passed a strict rule (p = 0.052). The net gain is all in the 23 questions that need the data (3, then 17); the other 55 show no clear difference (42, then 39). | 78 questions in English, one answer each, December 24, 2026 |
 
-**Tried, not shipped:** a change that gives the coach the user's log together with research [failed its own gate](./docs/evaluation.md#the-third-run-december-26-2026), because only 4 of 12 questions that need both got both, against a limit of 6.
+**Tried, not shipped:** a change that gives the coach the user's log together with research [failed its own gate](./docs/evaluation.md#the-third-run-december-26-2026), with 4 of 12 cases against a limit of 6.
 
-**Not measured:** the app has had no trial users, and no person graded the coach's answers. Fixed checks and two AI judges did.
+**Not measured:** the app has had no trial users, and no person graded the coach's answers or the search labels. Fixed checks and AI models did.
 
 - **Fallback chain.** Calls start with `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite` and three more Gemini models. They move on only when a model is [out of quota, unavailable or too slow](./web/lib/ai/model.ts), within a time limit. Typed logs and new meal photos have one last resort, Gemma 4 26B, and a photo it read must be checked before it is saved.
 - **Safety rules in code, below the prompt.** Clear emergencies get [a fixed first sentence](./web/lib/ai/coach-safety-guard.ts) before any model is asked. Code replaces sentences with a prescription dose, an unchecked US helpline number, or [a claim to have saved something](./web/lib/ai/coach-guard.ts). These are narrow nets, not proof of safety.
 - **The model proposes, code decides.** A plan weight changes only when [the user's own words name the amount](./web/lib/plans/said-weights.ts), and code does the arithmetic. Every estimate is range-checked before it is saved.
-- **Retrieval without a server.** The coach searches [4,064 passages from 233 works](./docs/research-index.md) with vectors and BM25 inside the Vercel app. This replaced a Python service on Render, where a search took over 8 seconds.
+- **Retrieval without a server.** The coach searches [4,064 passages from 233 works](./docs/research-index.md) with vectors and BM25 inside the Vercel app. An answer gets up to 24,000 characters in at most 12 passages.
 - **A fine-tuned model I took out again.** My Qwen2.5-3B ran in production, but returned [the same calories for one, two and three eggs](./docs/quick-log-eval.md#1-did-fitcore-understand-the-entry-live-replayable). The better USDA pipeline ran on my own GPU endpoint, where [a cold request took 134 seconds](./nutrition/serve/README.md#isolated-l40s-check-december-13-2026) and a warm one about one. I chose Gemini, with a lower offline score, for its speed when the app is quiet. [Model card](./nutrition/MODEL_CARD.md) · [Full research](./nutrition/README.md)
 
 ## Architecture
