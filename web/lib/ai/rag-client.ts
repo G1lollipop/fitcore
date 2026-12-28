@@ -75,7 +75,7 @@ async function searchBuiltIn(query: string, topK: number, signal: AbortSignal): 
   }))
 }
 
-/** Asks the Python service in `rag/`. */
+/** Asks a server at `RAG_SERVICE_URL`. The evaluations start one that gives stored passages. */
 async function searchService(query: string, topK: number, signal: AbortSignal): Promise<RagRetrieveChunk[]> {
   const response = await fetch(`${getRagServiceUrl()}/v1/retrieve`, {
     method: "POST",
@@ -94,7 +94,7 @@ async function searchService(query: string, topK: number, signal: AbortSignal): 
 
 /**
  * Pure retrieval: nearest vectors and word search, no LLM call — for use by Agent tools.
- * Searches the index in the app, or the RAG service with `RESEARCH_BACKEND=service`.
+ * Searches the index in the app, or asks a server with `RESEARCH_BACKEND=service` (evaluations only).
  * Sends the search query and nothing else about the user. Passages with no text are left out.
  * Fails after `RESEARCH_WAIT_MS`, or as soon as `signal` is aborted.
  */

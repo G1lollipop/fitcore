@@ -16,9 +16,6 @@
 # - A release must be a week old (two weeks for a major) before it is
 #   proposed. GitHub documents this waiting period as applying to version
 #   updates only.
-# - The Python service in rag/ is not in use: the app does not call it, and its
-#   host on Render is suspended. If it is resumed, a merge under rag/ can
-#   deploy it again, so review those like any production change then.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -91,8 +88,8 @@ updates:
     # Any other major update arrives on its own, so a breaking change is
     # reviewed alone.
 
-  # Keep scheduled RAG version PRs paused. Regenerate both hashed constraints
-  # together with rag/scripts/lock_deps.sh so CI retains every production pin.
+  # Version updates paused: constraints.txt is a lock compiled by
+  # `uv pip compile` (the command is at its top) and is refreshed with it.
   # See docs/dependency-updates.md for the refresh and review steps.
   - package-ecosystem: pip
     directory: /rag

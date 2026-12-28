@@ -219,11 +219,11 @@ The search scores went down: an expected source in the first five for 0.703 of 3
 
 The first version of the search was a FastAPI service with LangChain: ingestion, Gemini embeddings, Chroma for local work and pgvector in production, BM25, an optional reranker, and answers with an option to refuse when nothing fits. It had its own tests, evaluation scripts and dependency locks. It ran on a free host that went to sleep and had to be woken.
 
-The search in the app replaced it on December 23, 2026, and the host is suspended. The app can still be pointed at the service by a setting, and the code in `rag/` still builds and evaluates the knowledge base. Two known weaknesses of the service, in search ([issue 263](https://github.com/G1lollipop/fitcore/issues/263)) and in answers ([issue 264](https://github.com/G1lollipop/fitcore/issues/264)), were not fixed. Their issues were closed as not planned, because the app no longer uses the service. An older table of scores in its guide has no confirmed setup and should not be used.
+The search in the app replaced it on December 23, 2026, and the host was suspended. The service itself was removed from the code at the end of December 2026; the last version is tagged [`python-service-last`](https://github.com/G1lollipop/fitcore/tree/python-service-last). What is left in `rag/` builds and evaluates the knowledge base. Two known weaknesses of the service, in search ([issue 263](https://github.com/G1lollipop/fitcore/issues/263)) and in answers ([issue 264](https://github.com/G1lollipop/fitcore/issues/264)), were not fixed. Their issues were closed as not planned, because the app no longer used the service.
 
-**Status:** replaced.
+**Status:** replaced and removed.
 
-**Evidence:** [service guide](../rag/README.md) · [its evaluation](../rag/eval/README.md) · [switching back](./research-index.md#switching-over-and-back) · [PR 342](https://github.com/G1lollipop/fitcore/pull/342), [PR 265](https://github.com/G1lollipop/fitcore/pull/265)
+**Evidence:** [service guide](https://github.com/G1lollipop/fitcore/blob/python-service-last/rag/README.md) · [what is left](../rag/README.md) · [PR 342](https://github.com/G1lollipop/fitcore/pull/342), [PR 265](https://github.com/G1lollipop/fitcore/pull/265)
 
 ## Safety
 
@@ -507,19 +507,19 @@ Mocks cannot show whether a transaction, a lock or an access right works. One CI
 
 ### 48. CI for three projects, without model calls
 
-The web app, the Python service and the nutrition research each have a workflow with lint and tests; the web one also checks types and builds the app. None of them calls a model, so a result does not depend on a quota. Tests that would open frozen evaluation cases are left out on purpose, so that those cases stay unseen. Actions are pinned to exact commits. The workflow with live evaluations is switched off, because it used up the free quota and opened duplicate issues; live evaluations are started by hand.
+The web app, the knowledge base scripts and the nutrition research each have a workflow with lint and tests; the web one also checks types and builds the app. None of them calls a model, so a result does not depend on a quota. Tests that would open frozen evaluation cases are left out on purpose, so that those cases stay unseen. Actions are pinned to exact commits. The workflow with live evaluations is switched off, because it used up the free quota and opened duplicate issues; live evaluations are started by hand.
 
 **Status:** used in development.
 
-**Evidence:** [what runs in CI](./evaluation.md#what-runs-in-ci) · [web](../.github/workflows/web-ci.yml) · [Python service](../.github/workflows/rag-ci.yml) · [nutrition](../.github/workflows/nutrition-ci.yml) · [PR 265](https://github.com/G1lollipop/fitcore/pull/265), [PR 268](https://github.com/G1lollipop/fitcore/pull/268), [PR 270](https://github.com/G1lollipop/fitcore/pull/270)
+**Evidence:** [what runs in CI](./evaluation.md#what-runs-in-ci) · [web](../.github/workflows/web-ci.yml) · [knowledge base](../.github/workflows/rag-ci.yml) · [nutrition](../.github/workflows/nutrition-ci.yml) · [PR 265](https://github.com/G1lollipop/fitcore/pull/265), [PR 268](https://github.com/G1lollipop/fitcore/pull/268), [PR 270](https://github.com/G1lollipop/fitcore/pull/270)
 
 ### 49. Controlled dependency updates
 
-In December 2026 the framework was upgraded because of published security advisories, and the validation library moved to a new major version for the same reason. Updates now come in groups each week, after a waiting period, so that a framework fix is never held back by an unrelated major version. The Python service installs from locked versions with hashes, made by a script that gives the same files each time, and CI tests the versions that production would install. A written policy says why one version range is ignored and when to look again. CI prints security advisories and does not fail on them.
+In December 2026 the framework was upgraded because of published security advisories, and the validation library moved to a new major version for the same reason. Updates now come in groups each week, after a waiting period, so that a framework fix is never held back by an unrelated major version. The knowledge base scripts install from locked versions with hashes, made by a command that gives the same file each time. A written policy says why one version range is ignored and when to look again. CI prints security advisories and does not fail on them.
 
 **Status:** used in development.
 
-**Evidence:** [policy](./dependency-updates.md) · [configuration](../.github/dependabot.yml) · [lock script](../rag/scripts/lock_deps.sh) · [PR 269](https://github.com/G1lollipop/fitcore/pull/269), [PR 282](https://github.com/G1lollipop/fitcore/pull/282), [PR 285](https://github.com/G1lollipop/fitcore/pull/285), [PR 295](https://github.com/G1lollipop/fitcore/pull/295)
+**Evidence:** [policy](./dependency-updates.md) · [configuration](../.github/dependabot.yml) · [lock](../rag/constraints.txt) · [PR 269](https://github.com/G1lollipop/fitcore/pull/269), [PR 282](https://github.com/G1lollipop/fitcore/pull/282), [PR 285](https://github.com/G1lollipop/fitcore/pull/285), [PR 295](https://github.com/G1lollipop/fitcore/pull/295)
 
 ### 50. Moving the database to another region
 

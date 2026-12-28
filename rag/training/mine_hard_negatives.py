@@ -18,7 +18,7 @@ Retrieval backend for mining
 -----------------------------
 - default: in-memory BM25 over the freshly chunked corpus — needs no ingested
   store and no embedding API, yielding lexical hard negatives.
-- ``--use-rag``: ALSO pull vector + BM25 candidates from the live ``RagService``
+- ``--use-rag``: ALSO pull vector + BM25 candidates from ``RagService``
   (requires the vector store ingested + an embedding key) for tougher,
   semantically-confusable negatives.
 
@@ -92,9 +92,7 @@ class CandidateRetriever:
             try:
                 from app.services.rag_service import RagService  # noqa: WPS433
 
-                rag = RagService()
-                rag.warmup()
-                self._rag = rag
+                self._rag = RagService()
                 print("[mine] --use-rag: RagService ensemble candidates enabled")
             except Exception as exc:  # noqa: BLE001
                 print(

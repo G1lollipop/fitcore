@@ -1,8 +1,7 @@
 # Reranker fine-tuning dependencies (training/train_reranker.py).
 #
-# NOT part of the production image (requirements-prod.txt) or the test image
-# (requirements-dev.txt) — install only in your training environment
-# (local GPU box / Colab / Kaggle), so the deployed API stays slim.
+# Not in requirements.txt: install only in your training environment
+# (local GPU box / Colab / Kaggle).
 #
 # GPU note (RTX 50-series / Blackwell, e.g. RTX 5060): install a CUDA 12.8
 # torch build FIRST, then this file:

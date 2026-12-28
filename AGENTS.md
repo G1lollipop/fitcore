@@ -37,7 +37,7 @@ This is a phone app. **Every main page must fit entirely inside one phone viewpo
 ## Repo structure
 
 - `web/` — Frontend: Next.js 16 (App Router) + React 19 + TypeScript (package manager: npm)
-- `rag/` — Python 3.11 + FastAPI + LangChain RAG service: corpus, ingestion and evaluation. Production does not call it, and its host is suspended. Only `RESEARCH_BACKEND=service` makes the app ask it.
+- `rag/` — Python 3.11 + LangChain scripts: corpus, ingestion, retrieval evaluation and reranker training. The app does not call them.
 - `nutrition/` — Nutrition v2, USDA data, evaluation, Modal training and vLLM serving. See `nutrition/README.md` and `nutrition/serve/README.md`. Not used at runtime: Quick Log runs on Gemini, with an untuned Gemma 4 on Google's API as the last resort. The fine-tuned v1 model is public on Hugging Face under the Qwen Research License (research and evaluation only); see `nutrition/MODEL_CARD.md`.
 
 The subprojects are independent; commands must be run inside the corresponding subdirectory.
@@ -56,7 +56,7 @@ npm run format # Prettier
 
 See `web/.env.local.example` for environment variables (Supabase / `GOOGLE_AI_STUDIO_API_KEY`; a single Gemini key covers all AI). Auth uses Supabase Auth (Google OAuth + email/password).
 
-## Backend `rag/`
+## Knowledge base `rag/`
 
 Dependencies are installed in the `rag/.venv` virtualenv; use that environment's interpreter, or activate it first:
 
@@ -65,7 +65,6 @@ cd rag
 # Use the venv interpreter directly:
 ./.venv/bin/python -m pytest # run tests
 ./.venv/bin/ruff check . # lint
-./.venv/bin/uvicorn backend_api:app --host 0.0.0.0 --port 8000 # start the service
 ./.venv/bin/python scripts/ingest_seed_kb.py # ingest the seed knowledge base
 ```
 
@@ -103,7 +102,7 @@ A few "counterintuitive" spots that trip people up on first read:
 - **Deleting an entry**: every list and editor goes through `useDeleteEntry` (`hooks/use-delete-entry.tsx`): the row is deleted at once and Undo stores it again under the same id (`restoreDietLog` / `restoreWorkoutLog`, safe to repeat). Never hold a delete back until Undo runs out. A workout trained in the app cannot be restored (its sets go with the row, and the database closes the session), so `deleteWorkoutLog` refuses it with `WORKOUT_HAS_SETS` until the user confirms, and it gets no Undo.
 - **The coach and the window**: one panel at every size (`components/ai-chat/chat-window.tsx`); two copies behind a breakpoint lost the focus and the place in the conversation. From 73rem it stands beside the page, which gives up `--coach-w`; below that it takes the page's place, between the bars. It never lies over half a page. Because the page is then narrower than the window, pages use `wide:` / `max-wide:` / `wider:` (`app/globals.css`) and not `lg:` / `xl:`. What covers the page only (`TrainingMode`) stops at the coach with `beside-coach:`; below 73rem it covers the coach, which `under-workout:` then takes out of reach of the keyboard and screen readers (`data-workout`). `useKeepPlace` keeps the same words in sight when text wraps anew.
 - **Links of the coach's sources**: an answer names a work by its file; `citations-list.tsx` looks the link up in `research-index/links.json`, which the build script writes from `rag/data/credits.json` (`--titles` writes only that, the titles and `bylines.json`, whose work it is and the licence, shown under the title). The model ends a sentence with "[n]", the number of a work (all its passages share it), only to tell the app which works it used. `answer-text.ts` takes it out before a sentence is shown or saved, and answers saved before that still hold some, so `withoutMarkers` also runs over a reopened chat and what the model gets as history. A list of works that the model adds at the end ("Works used:", "Sources:") is held back and left out there too, and counts for the app's list only when no sentence marks a work; "Sources:" can also head foods, so there each line has to name a work (`isWorksList`). No number is ever shown: one beside a sentence says that the source holds it, and too often it did not (`docs/coach-research-eval.md`).
-- **AI chat path**: browser → `web/app/api/ai/chat/route.ts` (SSE) → (personal data `lib/ai/user-context.ts` + research `lib/ai/rag-client.ts`). The search runs inside the app over `web/research-index/` (`lib/ai/research-index.ts`, vectors + BM25, same ranking as `rag/`); only the search query leaves, to Gemini's embedding model, never the profile or log. The index is built from the knowledge base by `web/scripts/build-research-index.mjs`, never edited by hand, and ships only works whose licence allows it. The live library stays at 233 works and 4,064 passages (the owner's decision); the larger collection of `docs/kb-expansion.md` is only for local experiments. `RESEARCH_BACKEND=service` uses the `rag/` service instead. See `docs/research-index.md`. The model gets whole passages (`content`) up to `RESEARCH_MAX_CHARS` and `RESEARCH_MAX_PASSAGES` for one answer (`lib/ai/coach-limits.ts`); the user is shown the title and link of its work, and no sentence of it (tried and dropped, `docs/coach-research-eval.md`). The `snippet` (`passageExcerpt` in `lib/ai/markdown.ts`) is only stored, for the feedback. Under "Related research" the user sees only the works that the model marked in a sentence that was shown, after the safety guard, or whose complete title is in the answer (`lib/ai/cited-sources.ts`; never match parts of titles); passages that were read and not used are left out. The answer itself does not write about research, unless the user asks for a study. When the prompt's lines about research change, change `lib/ai/eval/coach/without-research.ts` too. Also, a failed personal-data read is named in `failed` and described to the model as unknown. The safety sections of the coach, plan and onboarding prompts are in `lib/ai/safety-prompt.ts`; the coach may name only the helplines listed there, each checked on the organization's own page; after changing them, try `docs/coach-safety-checks.md` by hand.
+- **AI chat path**: browser → `web/app/api/ai/chat/route.ts` (SSE) → (personal data `lib/ai/user-context.ts` + research `lib/ai/rag-client.ts`). The search runs inside the app over `web/research-index/` (`lib/ai/research-index.ts`, vectors + BM25, same ranking as `rag/app/services/retrieval/`); only the search query leaves, to Gemini's embedding model, never the profile or log. The index is built from the knowledge base by `web/scripts/build-research-index.mjs`, never edited by hand, and ships only works whose licence allows it. The live library stays at 233 works and 4,064 passages (the owner's decision); the larger collection of `docs/kb-expansion.md` is only for local experiments. `RESEARCH_BACKEND=service` is only for the evaluations in `lib/ai/eval/`, which answer the searches from a local server. See `docs/research-index.md`. The model gets whole passages (`content`) up to `RESEARCH_MAX_CHARS` and `RESEARCH_MAX_PASSAGES` for one answer (`lib/ai/coach-limits.ts`); the user is shown the title and link of its work, and no sentence of it (tried and dropped, `docs/coach-research-eval.md`). The `snippet` (`passageExcerpt` in `lib/ai/markdown.ts`) is only stored, for the feedback. Under "Related research" the user sees only the works that the model marked in a sentence that was shown, after the safety guard, or whose complete title is in the answer (`lib/ai/cited-sources.ts`; never match parts of titles); passages that were read and not used are left out. The answer itself does not write about research, unless the user asks for a study. When the prompt's lines about research change, change `lib/ai/eval/coach/without-research.ts` too. Also, a failed personal-data read is named in `failed` and described to the model as unknown. The safety sections of the coach, plan and onboarding prompts are in `lib/ai/safety-prompt.ts`; the coach may name only the helplines listed there, each checked on the organization's own page; after changing them, try `docs/coach-safety-checks.md` by hand.
 - **What the coach knows about the user**: worded for the model only in `lib/ai/coach-context.ts`. Every request carries `formatUserBrief` inside the system prompt: date and time, units, profile, goal and targets, and what today's log holds in numbers ("is it logged now?" needs an answer also when the model looks nothing up), so it must never hold text a user typed. Today's log, the six days before and the plan come with `get_user_stats`; what a model works out badly is worked out here (protein left, surplus or deficit, shares of the latest weight), and an empty log says that it proves no rest day; earlier weights and reps with `get_training_history` (`lib/ai/training-history.ts`), which is read only when the model asks. There, every typed name goes through `quoted`, and the prompt calls such text data. Every list in those answers has a limit and says what it left out; a new one needs that too, because a user can store any number of exercises. A tool never takes a user id: the route binds the signed-in one. The active plan is checked for its owner, because the service-role client would read anyone's.
 - **What is stored with an answer**: `chat_messages.answer_info` (`lib/ai/answer-info.ts`) keeps what the page shows below the text: the works, a failed search, an emergency. Its `mode` is not shown: every answer gets the profile, the goal and the day (`formatUserBrief`), so no label could tell answers apart. `getChatHistory` returns it with the message id and the user's thumb; anything unexpected, or null as in older rows, shows the text alone. A new field of the `done` event that changes how an answer looks belongs in that schema too. It is for the page only: `loadRecentMessages` in the chat route must never select it. When the database refuses it, the turn is saved without it.
 - **A coach turn ends in time**: `startCoachTurn` (`lib/ai/coach-turn.ts`) is the one clock of a turn: 30 s to the first word, 60 s in all, with shorter limits for planning and for a search inside it (`lib/ai/coach-limits.ts`). The chat route sends a `status` event as each step starts; never show a step the server did not report. When a search failed and the answer uses no source, `researchUnavailable` makes the page say so, whatever the model writes. A turn that was stopped or ran out of time is not saved; a guest gets the AI action back when it was our fault (no model could answer or write a word, out of time), not when they stopped. Stop reaches the server only because `web/vercel.json` turns on `supportsCancellation` for that route.
@@ -131,32 +130,25 @@ A few "counterintuitive" spots that trip people up on first read:
 
 ## Conventions
 
-- After changing the frontend, run `npm run typecheck`; after changing the backend, run `pytest` + `ruff check .`.
-- The API contract files `rag/app/schemas/*.py` are marked LOCKED; changes require front/back coordination.
+- After changing the frontend, run `npm run typecheck`; after changing `rag/`, run `pytest` + `ruff check .`.
 - Never commit any `.env` / `.env.local` (secrets).
 
 ## Local development setup
 
-Copy the example environment files and add the required Supabase and Gemini credentials:
+Copy the example environment file, add the required Supabase and Gemini credentials, and start the app on port 3000. The coach searches the index in `web/`, so nothing else has to run:
 
 ```bash
-cp -n rag/.env.example rag/.env
 cp -n web/.env.local.example web/.env.local
+cd web && npm run dev
 ```
 
-The coach searches the index in `web/`, so only the frontend is needed. Steps 1 and 2 are for work on `rag/` itself, or for `RESEARCH_BACKEND=service`. Start the services in this order:
-
-1. **RAG** (`:8000`): `cd rag && ./.venv/bin/uvicorn backend_api:app --host 0.0.0.0 --port 8000`
-2. **First run only**, ingest the seed knowledge base: `cd rag && ./.venv/bin/python scripts/ingest_seed_kb.py` (requires `GOOGLE_AI_STUDIO_API_KEY` for Gemini embeddings).
-3. **Frontend** (`:3000`): `cd web && npm run dev`
-
-Check the RAG service at `http://127.0.0.1:8000/v1/health`; it should return `{"status":"healthy"}`. The backend commands above use the `rag/.venv` environment; on Windows, use its `Scripts` executables.
+For work on `rag/`, copy `rag/.env.example` to `rag/.env` and ingest the seed knowledge base once (see above). On Windows, the executables of `rag/.venv` are in `Scripts`.
 
 Common verification commands:
 
 | Subproject | Command |
 |--------|------|
-| Backend tests and lint | `cd rag && ./.venv/bin/python -m pytest` and `./.venv/bin/ruff check .` |
+| `rag/` tests and lint | `cd rag && ./.venv/bin/python -m pytest` and `./.venv/bin/ruff check .` |
 | Frontend lint and types | `cd web && npm run lint && npm run typecheck` |
 | Quick Log save integrity | `cd web && npm run test:db` |
 | Quick Log replay evaluation | `cd web && npm run eval:quicklog -- --subset` |

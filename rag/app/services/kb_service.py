@@ -5,6 +5,7 @@ Knowledge-base ingestion service: text/file → chunks → vector store.
 import os
 import time
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Dict, Optional
 
 from langchain_chroma import Chroma
@@ -13,8 +14,14 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from app.core import constants as config
 from app.core.settings import get_settings
-from app.infra.cache import CacheManager
 from app.infra.embeddings import get_embedding
+from app.infra.supabase_client import (
+    get_supabase_client,
+    supabase_configured,
+    vector_backend,
+)
+from app.ingest.md5_store import check_md5, get_string_md5, save_md5
+from app.ingest.supabase_writer import delete_chunks_for_source, insert_chunks
 
 # The Gemini free tier caps embedding at 100 requests/min. Embedding a long
 # doc's chunks back-to-back blows that instantly, so ingest in sub-batches with
@@ -128,21 +135,10 @@ def _build_text_splitter(embedding: Embeddings):
     )
 
 
-from app.infra.supabase_client import (
-    get_supabase_client,
-    supabase_configured,
-    vector_backend,
-)
-from app.ingest.md5_store import check_md5, get_string_md5, save_md5
-from app.ingest.supabase_writer import delete_chunks_for_source, insert_chunks
-from parsers import FileParserFactory
-
-
 class KnowledgeBaseService(object):
-    def __init__(self, cache_manager: CacheManager = None):
+    def __init__(self):
         os.makedirs(config.persist_directory, exist_ok=True)
 
-        self.cache_manager = cache_manager
         self._backend = vector_backend()
         if self._backend == "supabase" and not supabase_configured():
             raise RuntimeError(
@@ -231,50 +227,25 @@ class KnowledgeBaseService(object):
         if not check_md5(md5_hex):
             save_md5(md5_hex)
 
-        if self.cache_manager:
-            self.cache_manager.invalidate_all()
-
         return f"[Success] Content loaded into the vector store ({len(knowledge_chunks)} chunks)"
 
     def upload_file(
-        self,
-        file_content: bytes,
-        filename: str,
-        mime_type: Optional[str] = None,
-        extra_metadata: Optional[Dict[str, Any]] = None,
-        *,
-        ignore_md5: bool = False,
-    ) -> Dict[str, Any]:
-        """
-        Upload a file to the knowledge base (supports multiple file formats).
-        """
-        parse_result = FileParserFactory.parse_file(file_content, filename, mime_type)
+        self, file_content: bytes, filename: str, *, ignore_md5: bool = False
+    ) -> str:
+        """Upload a plain text file (UTF-8) to the knowledge base."""
+        text = file_content.decode("utf-8")
+        if not text.strip():
+            raise ValueError("File content is empty")
 
-        if not parse_result["success"]:
-            return {
-                "success": False,
-                "message": f"[Failed] File parsing failed: {parse_result.get('error', 'Unknown error')}",
-                "parsed_metadata": parse_result.get("metadata", {}),
-            }
-
-        parsed_metadata = parse_result.get("metadata", {})
-        if extra_metadata:
-            parsed_metadata.update(extra_metadata)
-
-        text = parse_result["text"]
-        if not text or not text.strip():
-            return {
-                "success": False,
-                "message": "[Failed] File content is empty",
-                "parsed_metadata": parsed_metadata,
-            }
-
-        result_message = self.upload_by_str(
-            text, filename, extra_metadata=parsed_metadata, ignore_md5=ignore_md5
-        )
-
-        return {
-            "success": True,
-            "message": result_message,
-            "parsed_metadata": parsed_metadata,
+        path = Path(filename)
+        metadata = {
+            "filename": filename,
+            "file_extension": path.suffix.lower(),
+            "file_stem": path.stem,
+            "file_type": "text/plain",
+            "character_count": len(text),
+            "line_count": len(text.splitlines()),
         }
+        return self.upload_by_str(
+            text, filename, extra_metadata=metadata, ignore_md5=ignore_md5
+        )

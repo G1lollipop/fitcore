@@ -97,7 +97,7 @@ gha-creds-*.json
 **/chroma/
 **/chat_history/
 **/md5.text
-# Eval run artifacts (retrieval / faithfulness / abstention / agent reports — never committed)
+# Eval run artifacts (retrieval / agent reports — never committed)
 **/eval/*_report_*.json
 
 # ---- Bulk-harvested open-access full text: large, reproducible via
@@ -111,7 +111,6 @@ rag/data/cloud_remaining.txt
 *.local
 *.log
 logs/
-rag/rag_server.err
 web/next_server.err
 
 # ---- Lockfiles ----
