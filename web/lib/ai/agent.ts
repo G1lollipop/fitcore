@@ -155,8 +155,10 @@ export async function runAgent(params: {
   signal?: AbortSignal
   /** When the first word is due (epoch ms). Every step before it shares this time. */
   firstWordBy?: number
+  /** Another limit than the app's for the research text of one answer. Only for evaluations. */
+  researchMaxChars?: number
 }): Promise<AgentResult> {
-  const { message, readWorkouts, onToken, onFirstText, onStep, signal } = params
+  const { message, readWorkouts, onToken, onFirstText, onStep, signal, researchMaxChars = RESEARCH_MAX_CHARS } = params
   const firstWordBy = params.firstWordBy ?? Date.now() + COACH_FIRST_WORD_MS
 
   // An emergency is answered at once, before anything is read or any model is
@@ -253,8 +255,8 @@ export async function runAgent(params: {
         continue
       }
       // Passages are given whole; only one longer than the entire limit is cut.
-      const passage = researchChars === 0 ? text.slice(0, RESEARCH_MAX_CHARS) : text
-      if (researchChars + passage.length > RESEARCH_MAX_CHARS) continue
+      const passage = researchChars === 0 ? text.slice(0, researchMaxChars) : text
+      if (researchChars + passage.length > researchMaxChars) continue
       researchChars += passage.length
       const number = workNumber(citations, citation)
       given.set(text, number)
