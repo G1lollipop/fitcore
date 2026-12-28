@@ -2,15 +2,14 @@
 Fine-tune a CrossEncoder reranker on the mined ``(query, passage, label)`` set.
 
 Base model: ``cross-encoder/ms-marco-MiniLM-L-6-v2`` (a ~22M-param, single-logit
-relevance scorer) — the same family the live reranker loads via
+relevance scorer) — the same family the search loads via
 ``app/services/retrieval/compression.py`` (``HuggingFaceCrossEncoder`` →
 ``CrossEncoderReranker``). Saving with ``model.save(output)`` produces a folder
-that drops straight into production through ``LOCAL_RERANKER_MODEL_PATH``.
+that the evaluation loads through ``LOCAL_RERANKER_MODEL_PATH``.
 
-This script is intentionally NOT importable by the API and its deps
-(torch / sentence-transformers) live only in ``requirements-train.txt`` so the
-production image stays slim. Run it on a GPU box (RTX 50-series: install a
-CUDA 12.8 torch build first) or Colab / Kaggle; CPU also works (slower).
+Its deps (torch / sentence-transformers) are only in ``requirements-train.txt``.
+Run it on a GPU box (RTX 50-series: install a CUDA 12.8 torch build first) or
+Colab / Kaggle; CPU also works (slower).
 
 Usage (from rag/, in a training env with torch + sentence-transformers):
     pip install -r requirements-train.txt

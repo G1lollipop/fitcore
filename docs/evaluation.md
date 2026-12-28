@@ -24,18 +24,16 @@ What was measured in FitCore, how, and what each result does not show. Every num
 
 **Frozen cases.** `quick-log-cases.json` holds the frozen Quick Log cases together with the others. `npm run eval:quicklog -- --subset`, `quick-log-scoring.test.ts` and plain `npm test` all read that file, even when they use only a part of it. [Web CI](../.github/workflows/web-ci.yml) therefore leaves that test out, and [Nutrition CI](../.github/workflows/nutrition-ci.yml) does not check out `nutrition/eval/{sets,drafts,results}/`.
 
-**Old RAG numbers.** The [historical snapshot](../rag/README.md#historical-snapshot) in the RAG guide has no confirmed model, date or setup. Do not cite it.
-
 ## What runs in CI
 
 | Workflow | What it checks | Model calls |
 | --- | --- | --- |
 | [Web CI](../.github/workflows/web-ci.yml) | Lint, types, unit tests, build. Repeats the search comparison from stored vectors. A second job runs the database tests on a temporary PostgreSQL 17. | None |
-| [RAG CI](../.github/workflows/rag-ci.yml) | Lint, format, unit tests of the Python service | None |
+| [RAG CI](../.github/workflows/rag-ci.yml) | Lint, format, unit tests of the scripts in `rag/` | None |
 | [Nutrition CI](../.github/workflows/nutrition-ci.yml) | Lint and unit tests | None |
-| [RAG Eval](../.github/workflows/rag-eval.yml) | Live evaluation of the Python service and of the coach's tool choice | **Switched off** in GitHub since September 23, 2026 |
+| [RAG Eval](../.github/workflows/rag-eval.yml) | Live evaluation of the search in `rag/` and of the coach's tool choice | **Switched off** in GitHub since September 23, 2026 |
 
-RAG Eval stays off. Its issues [#263](https://github.com/G1lollipop/fitcore/issues/263) (search) and [#264](https://github.com/G1lollipop/fitcore/issues/264) (answers) were closed as not planned on December 24, 2026, because the app no longer uses that service. They were not fixed. [#262](https://github.com/G1lollipop/fitcore/issues/262) (tool choice) was closed after the second [live run](#coach-tool-choice-december-25-2026) passed its gate, with one weakness left. The [third run](#the-third-run-december-26-2026) failed a new limit for that weakness. The limits in that workflow and in `rag/eval/*_baseline.json` are gates, not results.
+RAG Eval stays off. Its issues [#263](https://github.com/G1lollipop/fitcore/issues/263) (search) and [#264](https://github.com/G1lollipop/fitcore/issues/264) (answers) were closed as not planned on December 24, 2026, because the app no longer uses the Python service that they tested. They were not fixed; the service has since been [removed](./project-overview.md#19-the-separate-python-search-service). [#262](https://github.com/G1lollipop/fitcore/issues/262) (tool choice) was closed after the second [live run](#coach-tool-choice-december-25-2026) passed its gate, with one weakness left. The [third run](#the-third-run-december-26-2026) failed a new limit for that weakness. The limits in that workflow and in `rag/eval/retrieval_baseline.json` are gates, not results.
 
 ## Coach tool choice (December 25, 2026)
 
@@ -198,9 +196,6 @@ The [cache study](../nutrition/eval/results/r8-cache-study.md) has [the arithmet
 | Search in the app | [`research-index.test.ts`](../web/lib/ai/__tests__/research-index.test.ts) | Expected sources and keywords in the first 8 passages, from stored vectors | Nothing |
 | Saving | `npm run test:db` ([config](../web/vitest.db.config.ts)) | No double entries, right totals, guest limits, access rights | Nothing |
 | Search in `rag/` | [`eval_retrieval.py`](../rag/eval/eval_retrieval.py) | Expected sources in the first k; optional LLM judge | An ingested knowledge base, a Gemini key |
-| Answers of the Python service | [`evaluate.py`](../rag/eval/evaluate.py), [`eval_faithfulness.py`](../rag/eval/eval_faithfulness.py), [`eval_abstention.py`](../rag/eval/eval_abstention.py) | Quality, support by sources, refusing what is out of scope | A running service, a Gemini key |
-
-**The last row is not the coach.** These scripts ask `/v1/chat` of the Python service without any user data. Their scores say nothing about the coach in the app.
 
 **Comparing rerankers.** The steps are in the [RAG evaluation guide](../rag/eval/README.md#fine-tuned-domain-reranker-training). Two traps:
 

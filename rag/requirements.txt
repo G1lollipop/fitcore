@@ -1,0 +1,43 @@
+# What the scripts, the retrieval evaluation and the tests in rag/ need.
+# constraints.txt pins every version; the command that makes it is at its top.
+#
+# Reranking needs torch and sentence-transformers as well (see requirements-train.txt).
+
+python-dotenv
+pydantic>=2.0
+pydantic-settings
+
+# LangChain ecosystem
+langchain-core>=1.2.17
+langchain-community>=0.4.1
+langchain-text-splitters>=1.1.0
+langchain-classic>=1.0.1
+langchain-chroma>=1.1.0
+# Semantic chunking (CHUNKING_STRATEGY=semantic)
+langchain-experimental>=0.3.0
+
+# Vector database
+chromadb
+
+# Google Gemini (chat + embeddings)
+# Chat uses Gemini's OpenAI-compatible endpoint, so we use langchain-openai + ChatOpenAI;
+# embeddings use the native langchain-google-genai (which can control the output dimension EMBEDDING_DIM).
+langchain-openai>=1.2.1
+langchain-google-genai>=2.0.0
+httpx
+
+# Supabase (pgvector backend). Without the limit a newer httpx pulls in a 3.0 alpha.
+supabase<3
+
+# BM25 retrieval
+rank-bm25
+
+# Fetching sources
+requests
+trafilatura>=1.6.0
+pypdf
+PyYAML>=6.0.0
+
+# Tests
+pytest>=9.0.3
+ruff==0.15.17

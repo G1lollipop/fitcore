@@ -2,9 +2,8 @@
 
 The chat model tries the Gemini generation models in a fixed order and moves
 to the next one only when the current one cannot answer right now: it is out
-of quota, unavailable, or too slow. See ``failover_reason`` for the exact rule
-and ``GeminiFailoverChatModel`` for how streaming is handled. The same rules
-live in ``web/lib/ai/model.ts``; keep the two in step.
+of quota, unavailable, or too slow. See ``failover_reason`` for the exact rule.
+The same rules live in ``web/lib/ai/model.ts``; keep the two in step.
 """
 
 from __future__ import annotations
@@ -12,7 +11,6 @@ from __future__ import annotations
 import json
 import re
 import time
-from collections.abc import Iterator
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
@@ -21,9 +19,8 @@ import openai
 from langchain_core.callbacks import CallbackManagerForLLMRun
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import BaseMessage
-from langchain_core.outputs import ChatGenerationChunk, ChatResult
+from langchain_core.outputs import ChatResult
 from langchain_openai import ChatOpenAI
-from pydantic import PrivateAttr
 
 GEMINI_GENERATION_MODELS = (
     # Default: the free tier gives it far more requests per day (500) than the
@@ -49,8 +46,8 @@ _GEMINI_MODELS_WITHOUT_SAMPLING = frozenset(GEMINI_GENERATION_MODELS)
 _SUPERSEDED_GEMINI_MODELS = frozenset({"gemini-2.5-flash"})
 _SAMPLING_PARAMETERS = frozenset({"temperature", "top_p", "top_k"})
 
-# How long one model gets to answer (or, when streaming, to start producing
-# text), and how long a call may spend across all models before it gives up.
+# How long one model gets to answer, and how long a call may spend across all
+# models before it gives up.
 DEFAULT_ATTEMPT_TIMEOUT_SEC = 30.0
 DEFAULT_TOTAL_TIMEOUT_SEC = 75.0
 # No model is started with less than this share of an attempt's time left.
@@ -106,11 +103,6 @@ def resolve_model_chain(model: str | None, base_url: str) -> list[str]:
         return list(GEMINI_GENERATION_MODELS)
     first = bare if bare in GEMINI_GENERATION_MODELS else name
     return list(dict.fromkeys((first, *GEMINI_GENERATION_MODELS)))
-
-
-def primary_model_name(model: str | None, base_url: str) -> str:
-    """The model tried first for a configured name (for labels and reports)."""
-    return resolve_model_chain(model, base_url)[0]
 
 
 def _status_code(exc: BaseException) -> int | None:
@@ -185,12 +177,6 @@ def _without_unsupported_sampling(model: str, kwargs: dict[str, Any]) -> dict[st
     }
 
 
-def _has_visible_output(chunk: ChatGenerationChunk) -> bool:
-    """True once a chunk carries text the user would see (or a tool call)."""
-    message = chunk.message
-    return bool(message.content) or bool(getattr(message, "tool_call_chunks", None))
-
-
 class GeminiFailoverChatModel(BaseChatModel):
     """Try the configured Gemini models in order.
 
@@ -199,25 +185,12 @@ class GeminiFailoverChatModel(BaseChatModel):
     (``failover_reason``); any other error is raised as it is. No attempt is
     started once ``total_timeout`` seconds have passed, and each attempt gets
     at most what is left of it, so the whole call is bounded.
-
-    Streaming may move to the next model only before the current one has
-    produced visible text. Chunks without text (such as an opening role-only
-    chunk) do not count: they are held back and released with the first text,
-    so nothing from an abandoned model reaches the caller. Once text has been
-    yielded, any later failure is raised rather than joining two models'
-    responses.
     """
 
     models: list[Any]
     model_names: list[str]
     attempt_timeout: float = DEFAULT_ATTEMPT_TIMEOUT_SEC
     total_timeout: float = DEFAULT_TOTAL_TIMEOUT_SEC
-    _last_model_used: str | None = PrivateAttr(default=None)
-
-    @property
-    def last_model_used(self) -> str | None:
-        """The model that handled the most recent successful request, if any."""
-        return self._last_model_used
 
     @property
     def _llm_type(self) -> str:
@@ -301,67 +274,10 @@ class GeminiFailoverChatModel(BaseChatModel):
                         "timeout": timeout,
                     },
                 )
-                self._last_model_used = model_name
                 return result
             except Exception as exc:  # noqa: BLE001
                 if not self._should_try_next(exc, index, started):
                     raise
-        raise RuntimeError("Gemini failover exhausted without a model response")
-
-    def _stream(
-        self,
-        messages: list[BaseMessage],
-        stop: list[str] | None = None,
-        run_manager: CallbackManagerForLLMRun | None = None,
-        **kwargs: Any,
-    ) -> Iterator[ChatGenerationChunk]:
-        del run_manager  # Avoid double-emitting callbacks from nested chat models.
-        started = time.monotonic()
-        for index, (model, model_name) in enumerate(zip(self.models, self.model_names)):
-            timeout = self._attempt_timeout(index, started)
-            if timeout is None:  # Only possible when total_timeout is not positive.
-                raise AttemptTimeoutError(model_name, 0.0)
-            if timeout == 0:
-                continue
-            attempt_started = time.monotonic()
-            text_started = False
-            held: list[ChatGenerationChunk] = []
-            stream = model._stream(
-                messages,
-                stop=stop,
-                **{
-                    **_without_unsupported_sampling(model_name, kwargs),
-                    "timeout": timeout,
-                },
-            )
-            try:
-                for chunk in stream:
-                    if not text_started:
-                        if not _has_visible_output(chunk):
-                            # Still nothing to show: empty chunks must not keep
-                            # a model alive past its time.
-                            if time.monotonic() - attempt_started > timeout:
-                                raise AttemptTimeoutError(model_name, timeout)
-                            held.append(chunk)
-                            continue
-                        # First visible text: this model now owns the reply.
-                        text_started = True
-                        self._last_model_used = model_name
-                        yield from held
-                    yield chunk
-                if not text_started:
-                    # A reply with no text at all: pass on what it did contain.
-                    yield from held
-                self._last_model_used = model_name
-                return
-            except Exception as exc:  # noqa: BLE001
-                if text_started or not self._should_try_next(exc, index, started):
-                    raise
-            finally:
-                # Close the request if it was abandoned or the caller stopped reading.
-                close = getattr(stream, "close", None)
-                if close is not None:
-                    close()
         raise RuntimeError("Gemini failover exhausted without a model response")
 
 

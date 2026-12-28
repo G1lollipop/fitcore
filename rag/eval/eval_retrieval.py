@@ -23,9 +23,6 @@ complementary measures:
 It also computes the top-1 score false_retrieval_rate for out-of-scope
 (abstention) queries.
 
-Two fetch modes: in-process (default, import RagService) / HTTP (--http, hits
-/v1/retrieve).
-
 Run (from rag/, with .venv activated and the KB already ingested):
     python eval/eval_retrieval.py                         # anchor metrics only (fast, no LLM)
     python eval/eval_retrieval.py --judge                 # add LLM-judge context relevance
@@ -79,28 +76,13 @@ def _chunks_from_docs(docs) -> list[dict]:
     return out
 
 
-def _chunks_from_http(chunks: list[dict]) -> list[dict]:
-    out: list[dict] = []
-    for i, c in enumerate(chunks):
-        s = c.get("score")
-        out.append(
-            {
-                "source": c.get("source") or c.get("title") or f"doc{i}",
-                "text": c.get("text") or c.get("snippet") or c.get("content") or "",
-                "score": float(s) if isinstance(s, (int, float)) else None,
-            }
-        )
-    return out
-
-
-class ProcessInRetriever:
-    """In-process retriever invocation; supports switching bm25 / vector / ensemble / weighted variants for comparison."""
+class Retriever:
+    """Searches with RagService; switches between bm25 / vector / ensemble / weighted variants for comparison."""
 
     def __init__(self, depth: int = 10) -> None:
         from app.services.rag_service import RagService  # noqa: WPS433
 
         self.rag = RagService()
-        self.rag.warmup()
         self._depth = depth
         self._variant = "ensemble"
         self._variant_retrievers: dict = {}
@@ -161,13 +143,12 @@ class ProcessInRetriever:
         if variant == "ensemble":
             retriever = self.rag.base_retriever
         elif variant == "reranker":
-            # Exercises the live reranking path: RagService's compression
-            # retriever (CrossEncoder over the ensemble candidates). Honors
+            # RagService's reranked retriever (CrossEncoder over the ensemble candidates). Honors
             # RERANKER_ENABLED + the configured model (RERANKER_MODEL_NAME or
             # LOCAL_RERANKER_MODEL_PATH), so a base vs fine-tuned comparison is
             # just two runs with different model env vars. Falls back to the
             # base ensemble when the reranker is disabled/unavailable.
-            retriever = self.rag._get_compression_retriever() or self.rag.base_retriever
+            retriever = self.rag.reranked_retriever or self.rag.base_retriever
         elif variant == "vector":
             retriever = self._vector_only_retriever()
         elif variant == "bm25":
@@ -199,45 +180,10 @@ class ProcessInRetriever:
 
         s = get_settings()
         return {
-            "mode": "process-in",
             "variant": self._variant,
             "vector_backend": os.getenv("VECTOR_BACKEND", "chroma"),
             "reranker_enabled": bool(getattr(s, "reranker_enabled", False)),
             "chunking_strategy": getattr(s, "chunking_strategy", None),
-        }
-
-
-class HttpRetriever:
-    def __init__(self) -> None:
-        self.base = os.getenv("RAG_SERVICE_URL", "http://127.0.0.1:8000")
-
-    def retrieve(self, query: str, depth: int) -> list[dict]:
-        import requests  # noqa: WPS433
-
-        resp = requests.post(
-            f"{self.base}/v1/retrieve",
-            json={
-                "query": query,
-                "sessionId": "eval",
-                "userContext": {},
-                "topK": depth,
-            },
-            timeout=90,
-        )
-        resp.raise_for_status()
-        return _chunks_from_http(resp.json().get("chunks", []))
-
-    def available_variants(self) -> list[str]:
-        return ["ensemble"]
-
-    def set_variant(self, variant: str) -> None:
-        return None
-
-    def config_label(self) -> dict:
-        return {
-            "mode": "http",
-            "variant": "ensemble",
-            "endpoint": f"{self.base}/v1/retrieve",
         }
 
 
@@ -316,7 +262,6 @@ def _eval_one_variant(
     threshold,
     use_judge,
     judge_k,
-    use_http,
     verbose,
 ):
     retriever.set_variant(variant)
@@ -401,8 +346,7 @@ def _eval_one_variant(
                 f"aHit@{ks[-1]}={metrics.get(f'anchor_hit@{ks[-1]}', 0):.0f} "
                 f"kwCov@{ks[-1]}={metrics.get(f'keyword_coverage@{ks[-1]}', 0):.2f}{cp_s}"
             )
-        if not use_http:
-            time.sleep(0.1)
+        time.sleep(0.1)
 
     # Denominators: anchor → # anchored questions; keyword → # questions with
     # expected_keywords; context → # judged questions.
@@ -528,7 +472,6 @@ def _run_gate(results: dict, gate_variant: str, baseline_path: Path) -> int:
 
 def evaluate(
     ks,
-    use_http,
     tag,
     threshold,
     variant_arg,
@@ -550,7 +493,7 @@ def evaluate(
         in_scope = in_scope[:limit]
 
     depth = max(int(os.getenv(RETRIEVE_DEPTH_ENV, max(ks))), max(ks))
-    retriever = HttpRetriever() if use_http else ProcessInRetriever(depth=depth)
+    retriever = Retriever(depth=depth)
 
     if sweep:
         variants = [f"w={round(w, 3)}" for w in sweep]
@@ -584,7 +527,6 @@ def evaluate(
             threshold,
             use_judge,
             judge_k,
-            use_http,
             verbose,
         )
         results[v] = {"summary": summary, "per_query": per_query, "abstention": abst}
@@ -645,11 +587,6 @@ def main() -> int:
         description="Offline retrieval evaluation (anchor recall + LLM-judge context relevance)"
     )
     parser.add_argument(
-        "--http",
-        action="store_true",
-        help="Use HTTP /v1/retrieve instead of in-process",
-    )
-    parser.add_argument(
         "--k",
         nargs="+",
         type=int,
@@ -667,7 +604,7 @@ def main() -> int:
         "--variant",
         default="ensemble",
         choices=["ensemble", "reranker", "vector", "bm25", "all"],
-        help="'reranker' exercises the live CrossEncoder path (needs "
+        help="'reranker' exercises the CrossEncoder path (needs "
         "RERANKER_ENABLED=true + torch); used for base-vs-fine-tuned comparison",
     )
     parser.add_argument(
@@ -712,7 +649,6 @@ def main() -> int:
 
     return evaluate(
         sorted(set(args.k)),
-        args.http,
         args.tag,
         args.threshold,
         args.variant,

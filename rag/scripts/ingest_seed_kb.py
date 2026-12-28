@@ -71,14 +71,9 @@ def main() -> int:
         )
         return 2
 
-    from app.infra.cache import CacheManager  # noqa: WPS433
     from app.services.kb_service import KnowledgeBaseService  # noqa: WPS433 (runtime import after sys.path)
 
-    # Share a CacheManager so each successful upload invalidates retrieval/
-    # embedding caches. With CACHE_BACKEND=redis this clears the *shared* cache
-    # the API reads, so it won't serve rankings computed against the old corpus.
-    cache_manager = CacheManager()
-    service = KnowledgeBaseService(cache_manager=cache_manager)
+    service = KnowledgeBaseService()
 
     # KB files: auto-fetched sources (auto_*.txt produced by
     # scripts/fetch_sources.py).
@@ -103,18 +98,11 @@ def main() -> int:
 
     for path in files:
         try:
-            content = path.read_bytes()
-            result = service.upload_file(
-                content, path.name, mime_type="text/plain", ignore_md5=args.force
+            msg = service.upload_file(
+                path.read_bytes(), path.name, ignore_md5=args.force
             )
-            if not result.get("success"):
-                failed += 1
-                print(f"[Failed] {path.name}: {result.get('message')}")
-                continue
-
-            msg = result.get("message", "")
             print(f"[Done] {path.name}: {msg}")
-            if isinstance(msg, str) and msg.startswith("[Skipped]"):
+            if msg.startswith("[Skipped]"):
                 skipped += 1
             else:
                 ok += 1
@@ -136,21 +124,6 @@ def main() -> int:
     print(
         f"[Summary] success={ok}, skipped={skipped}, failed={failed}, total={len(files)}"
     )
-
-    # Cache invalidation crosses processes only with a shared backend (Redis).
-    # With the default in-process memory cache, the running API keeps its own
-    # cache + BM25 index until restarted.
-    if ok > 0:
-        from app.core.settings import get_settings  # noqa: WPS433
-
-        if get_settings().cache_backend == "redis":
-            print(
-                "[Cache] Invalidated the shared cache (Redis); a running API will rebuild the retriever on the next query."
-            )
-        else:
-            print(
-                "[Cache] Currently using in-memory cache (process-isolated); restart any running API service to load the new corpus."
-            )
 
     return 0 if failed == 0 else 3
 

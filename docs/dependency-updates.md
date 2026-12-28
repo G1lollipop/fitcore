@@ -9,7 +9,7 @@ How dependency updates reach this repository, how security advisories are tracke
 | Directory | Schedule | Open PRs at most | Notes |
 | --- | --- | --- | --- |
 | `web/` (npm) | weekly, Monday | 4 | Grouped (see below). A release must be 7 days old, 14 for a major. |
-| `rag/` (pip) | — | 0 (paused) | [Refresh both hashed constraints files together](#rag-dependency-locks) so CI tests the versions the service image installs. |
+| `rag/` (pip) | — | 0 (paused) | `constraints.txt` is a compiled lock; it is refreshed with its resolver ([below](#rag-dependency-lock)). |
 | `nutrition/` (pip) | — | 0 (paused) | `requirements-ci.txt` is a compiled lock; it is refreshed with its resolver ([below](#nutrition-ci-lock-refresh-with-its-resolver)). |
 | GitHub Actions | monthly | 2 | One grouped PR; actions are pinned by commit SHA. |
 
@@ -58,16 +58,19 @@ To review an entry:
 2. Then remove the rule, narrow it, or set a new review date, and record the decision in the pull request that changes this table.
 3. A new ignore rule needs a row here, with a reason, a review trigger and a date.
 
-## RAG dependency locks
+## RAG dependency lock
 
-The Python service is not in use: the app does not call it, and its host on Render is suspended. The locks matter for RAG CI, and for the day it is deployed again.
+`rag/constraints.txt` pins every package of `rag/requirements.txt`, with hashes, for Python 3.11 on Linux x86-64. RAG CI installs with it. The exact command is at the top of the file. Without a new `--exclude-newer` date it gives the same file again, on any computer with [uv](https://docs.astral.sh/uv/) (made with 0.14.0).
 
-The [Dockerfile](../rag/Dockerfile) installs production requirements with `constraints-prod.txt`. [RAG CI](../.github/workflows/rag-ci.yml) installs development requirements with `constraints-dev.txt` and checks that it contains every production pin. Changing a requirement alone can leave the installed version unchanged or make the constraints impossible to satisfy.
+After a change in `requirements.txt`, or to get newer versions:
 
-1. Review the affected requirements and any security fix. For a refresh, set the default `LOCK_CUTOFF` in [the script](../rag/scripts/lock_deps.sh) to a past UTC timestamp that includes the intended releases.
-2. With Docker running, run `bash scripts/lock_deps.sh` from `rag/`. The script resolves the two sets, verifies clean installs and runs `pip check`. See the [Linux lock guide](../rag/README.md#reproducible-linux-dependency-locks) for tool versions and image updates.
-3. Review additions, removals and version changes in both files. Commit the cutoff and both regenerated files together. Check RAG CI. Before a deployment, build the production image too.
-4. Only if the service runs again: verify the commit in Render's Deploys view and check `/v1/health` and `/v1/health/ready`. A healthy response alone does not identify the deployed commit.
+1. From `rag/`, run the command. For newer versions, set `--exclude-newer` to a past UTC time that includes the intended releases, and delete the old file first.
+   ```bash
+   uv pip compile requirements.txt --python-version 3.11.18 --python-platform x86_64-manylinux_2_28 \
+     --no-config --strip-extras --exclude-newer 2026-12-18T05:00:00Z --generate-hashes -o constraints.txt
+   ```
+2. Review additions, removals and version changes, and commit both files together.
+3. RAG CI installs them, runs `pip check` and the tests. When you change the Python release, change it in [`rag-ci.yml`](../.github/workflows/rag-ci.yml) too.
 
 ## Nutrition CI lock: refresh with its resolver
 

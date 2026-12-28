@@ -37,5 +37,5 @@
 | Folder | What it holds | Used by the live app |
 | --- | --- | --- |
 | `web/` | Next.js app, server actions, AI modules, research index, Supabase migrations and database tests | Yes |
-| `rag/` | Knowledge base, ingestion, retrieval evaluation, and the Python service the coach used before | No. The index in `web/` is built from its knowledge base. |
+| `rag/` | Scripts for the knowledge base: collecting, ingestion, retrieval evaluation and reranker training | No. The index in `web/` is built from its knowledge base. |
 | `nutrition/` | Nutrition model research: USDA data, training, evaluation, serving on Modal | No |

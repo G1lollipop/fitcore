@@ -24,7 +24,7 @@ Production server-side AI modules for FitCore's web app live directly in this di
 | `coach-turn.ts` | The one clock of a coach turn: ends it when the first word is late, the turn is too long or the user stops. |
 | `plan-step.ts` | Coach Step 1 planning-only LLM call (tool selection without execution). |
 | `cited-sources.ts` | The `[n]` markers the model writes for the app: which works an answer used (only those are listed), and taking every marker out before the user sees it. |
-| `rag-client.ts` | Research search for the coach, 8 s timeout. Embeds the query with Gemini and searches the shipped index; `RESEARCH_BACKEND=service` calls the FastAPI RAG service's `/v1/retrieve` instead (`RAG_SERVICE_URL`, optional `RAG_API_KEY` header). Sends only the query. |
+| `rag-client.ts` | Research search for the coach, 8 s timeout. Embeds the query with Gemini and searches the shipped index; with `RESEARCH_BACKEND=service` it asks `/v1/retrieve` at `RAG_SERVICE_URL` instead, which only the evaluations use. Sends only the query. |
 | `research-index.ts` | Loads `web/research-index/` once per server instance and ranks passages by vectors and BM25 ([details](../../../docs/research-index.md)). |
 | `user-context.ts` | Server-side Supabase reader of the user's settings, active plan and last seven days for the coach, naming the parts that failed. Server-only. |
 | `training-history.ts` | Server-side read of the user's own workouts with their sets, run only when the model asks for training history. Server-only. |

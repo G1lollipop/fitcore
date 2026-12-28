@@ -1,13 +1,13 @@
-# RAG evaluation (eval/)
+# Evaluation of the search (eval/)
 
-This directory contains two complementary sets of evaluations:
+`eval_retrieval.py` evaluates the search in `rag/app/` (vector + BM25 + optional rerank), not the one in the app:
 
-| Script | Target | Metrics | LLM required |
-|------|----------|------|-----------|
-| `eval_retrieval.py` | **Retrieval layer** (vector + BM25 + optional rerank) | **Anchors**: anchor_recall@k / anchor_hit@k / anchor_mrr@k (deterministic, CI gate); **quality**: context_precision@k / context_hit@k (LLM judge, `--judge`) + abstention | No by default; only with `--judge` |
-| `evaluate.py` | **End-to-end answers** (/v1/chat generation output) | relevance / completeness / accuracy (LLM-as-Judge) + latency | Yes |
-| `eval_faithfulness.py` | **Generation-layer grounding** (/v1/chat) | faithfulness / answer_relevancy (RAGAS-style LLM judge) | Yes |
-| `eval_abstention.py` | **Generation-layer abstention** (/v1/chat) | abstention precision / recall / F1 | Yes (chat) |
+| Metrics | What they say | LLM required |
+|------|----------|-----------|
+| anchor_recall@k / anchor_hit@k / anchor_mrr@k, keyword_coverage@k | Whether the expected documents and keywords are found (deterministic, used by the gate) | No |
+| context_precision@k / context_hit@k | Quality of each passage (`--judge`) | Yes |
+
+The larger test of the app's own search is in [`web/lib/ai/eval/retrieval/`](../../web/lib/ai/eval/retrieval/), with its results in [docs/rag-results.md](../../docs/rag-results.md).
 
 Agent evaluation (`web/lib/ai/eval/`):
 
@@ -21,7 +21,7 @@ Datasets:
   to **84 questions** (78 in-scope + 6 abstention; `eval_116` and later were written for the
   works added on December 25, 2026, see `docs/kb-batch-2026-12-24.md`), covering training programming, technique,
   injury rehab, recovery, various supplements, nutrition, special populations, cardio, and
-  health outcomes. All scripts read it by default; add new topics here.
+  health outcomes. Add new topics here.
 
 (The old Chinese cross-language set `golden_dataset.json` has been removed: the product/KB is
 fully English now, so the bilingual set is no longer maintained.)
@@ -56,11 +56,11 @@ fully English now, so the bilingual set is no longer maintained.)
 
 ## Reproducing: from KB expansion to metrics
 
-Prerequisites: activate `.venv` under `rag/`, and set `GOOGLE_AI_STUDIO_API_KEY` in `.env`.
+Prerequisites: activate `.venv` under `rag/` (see [the guide](../README.md#local-development)), and set `GOOGLE_AI_STUDIO_API_KEY` in `.env`.
 
 ```bash
 # 1) Fetch newly registered CC-BY sources (needs fetch deps: trafilatura/pyyaml/pypdf)
-pip install -r requirements-dev.txt   # or install the fetch deps separately
+pip install -r requirements.txt
 python scripts/fetch_sources.py              # generates data/auto_*.txt
 
 # 2) Ingest (use --force when switching backends or updating content)
@@ -102,15 +102,15 @@ python eval/eval_retrieval.py --sweep 0 0.2 0.5 0.8 1.0 --tag weight_sweep
 # each value is the vector weight, BM25 weight = 1 - it; w=1.0 is pure vector, w=0.0 is pure BM25
 ```
 
-Once the optimal weight is decided, set `RETRIEVAL_VECTOR_WEIGHT=<value>` in `.env`, and production retrieval (`/v1/retrieve`, `/v1/chat`) picks it up.
+`RETRIEVAL_VECTOR_WEIGHT=<value>` in `.env` sets the weight of the `ensemble` variant.
 
 > **Known finding (this project)**: queries were mostly Chinese while the KB is English, so BM25 lexical matching was almost useless (nDCG@10≈0.28).
 > Equal-weight ensemble (0.5/0.5) gave nDCG@10≈0.82, **worse than pure vector's 0.99** — because BM25 dragged down the fusion.
 > Therefore this project should raise `RETRIEVAL_VECTOR_WEIGHT` (close to 1.0), or use `--sweep` to find the optimum.
 
 Add CrossEncoder reranking (locally needs torch + sentence-transformers). Use
-`--variant reranker` so the eval actually runs candidates through the live
-CrossEncoder compression path (the plain `ensemble` variant does NOT rerank):
+`--variant reranker` so the eval actually runs candidates through the
+CrossEncoder (the plain `ensemble` variant does NOT rerank):
 
 ```bash
 RERANKER_ENABLED=true RERANKER_MODEL_NAME=cross-encoder/ms-marco-MiniLM-L-6-v2 \
@@ -123,9 +123,8 @@ RERANKER_ENABLED=true RERANKER_MODEL_NAME=cross-encoder/ms-marco-MiniLM-L-6-v2 \
 
 A domain CrossEncoder is fine-tuned on synthetic `(query, positive)` pairs plus
 mined hard negatives, then compared against the off-the-shelf MiniLM with the
-same harness. The fine-tuned model drops into production through
-`LOCAL_RERANKER_MODEL_PATH` with **no code change** (see
-`app/services/retrieval/compression.py`).
+same harness. `LOCAL_RERANKER_MODEL_PATH` points the evaluation at the fine-tuned
+model (see `app/services/retrieval/compression.py`).
 
 Pipeline (from `rag/`):
 
@@ -189,12 +188,6 @@ per-question metrics on December 22, 2026. Only the MRR interval excludes zero.
 A cleaner repeat would score the fine-tuned model against its own base with `--judge`. Record it in
 `retrieval_baseline.json` under `_reranker_ft_reference`, which is still empty.
 
-### Evaluating the live endpoint
-
-```bash
-python eval/eval_retrieval.py --http   # hits {RAG_SERVICE_URL}/v1/retrieve
-```
-
 ---
 
 ## Regression gate (`--gate`)
@@ -221,13 +214,13 @@ measured values after the expanded KB is ingested:
 ### CI wiring (repo root `.github/workflows/`)
 
 - `rag-ci.yml` — runs `ruff check` + `ruff format --check` + `pytest` (including this directory's metric unit tests) on every PR/push touching `rag/`. No external API calls.
-- `rag-eval.yml` — manual-only live evaluation; no scheduled/PR execution or automatic issue creation. Four jobs cover retrieval, reranking, agent tool selection, and answer/faithfulness/abstention. Retrieval reads the already-ingested Supabase store and only embeds queries. Answer evaluation boots one backend and saves reports plus backend logs, including on failure.
+- `rag-eval.yml` — manual-only live evaluation; no scheduled/PR execution or automatic issue creation. Three jobs cover retrieval, reranking and agent tool selection. Retrieval reads the already-ingested Supabase store and only embeds queries.
 
-The workflow was disabled in GitHub on 2026-09-23 and is still disabled. #262 (agent startup) was closed as completed on 2026-12-25. #263 (retrieval) and #264 (generation) were closed as not planned, so nobody is working on those two regressions. Normal RAG CI and Web CI remain enabled. Before enabling and manually dispatching this workflow:
+The workflow was disabled in GitHub on 2026-09-23 and is still disabled. #262 (agent startup) was closed as completed on 2026-12-25. #263 (retrieval) was closed as not planned, so nobody is working on that regression. Normal RAG CI and Web CI remain enabled. Before enabling and manually dispatching this workflow:
 
 1. Merge the maintenance fixes and confirm ordinary CI passes.
-2. Provide sufficient Gemini quota for both generation and judging; the observed 20-request daily allowance cannot cover the full suite. A key in the same project does not create a separate project quota.
-3. Run a manual evaluation and inspect error counts and backend logs before interpreting scores. API/judge errors invalidate the run; do not lower quality thresholds to hide them.
+2. Provide sufficient Gemini quota. A key in the same project does not create a separate project quota.
+3. Run a manual evaluation and inspect error counts before interpreting scores. API/judge errors invalidate the run; do not lower quality thresholds to hide them.
 4. Look at the retrieval regression described in #263 with per-query results before trusting a retrieval gate. Keep automatic evaluation disabled until API capacity is sustainable.
 
 > After changing the KB, re-ingest the new documents into Supabase (run `python scripts/ingest_seed_kb.py --force` locally with the Supabase env set), or the retrieval gate won't see them.
@@ -237,8 +230,6 @@ The workflow was disabled in GitHub on 2026-09-23 and is still disabled. #262 (a
 ## Abstention notes
 
 Without a similarity threshold the retrieval layer always returns k results, so `false_retrieval_rate` is only meaningful when the backend provides **comparable scores** (pure-vector Chroma similarity, or reranker enabled); under the base ensemble this metric returns -1 (not applicable).
-
-**Generation-layer abstention** (Track A3): when `RETRIEVAL_MIN_SCORE>0` (under Supabase, `relevance_score = 1 - distance`), `RagService.chat()` clears the context and sets `retrievalMeta.abstained=true` when the top-1 score is below the threshold. Use `eval_abstention.py` to measure precision/recall over the full golden set.
 
 ---
 
