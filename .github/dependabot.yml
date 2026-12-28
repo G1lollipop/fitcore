@@ -1,6 +1,6 @@
 # Dependabot version updates: grouped, few pull requests at a time.
 # The full policy, including how security advisories are tracked and when the
-# ignore rule below is reviewed, is in docs/dependency-updates.md.
+# ignore rules below are reviewed, is in docs/dependency-updates.md.
 #
 # - This file configures version updates only. Dependabot alerts and
 #   Dependabot security updates are repository settings that this file does
@@ -8,7 +8,7 @@
 #   settings.
 # - If security updates are turned on: an ignore rule here may also stop
 #   Dependabot from proposing a security fix inside the ignored range. That is
-#   why there is only one, it is narrow, and it has a review trigger. Check
+#   why there are only two, narrow ones, each with a review trigger. Check
 #   any advisory for an ignored package by hand.
 # - Framework packages (Next.js, React and their types) never share a pull
 #   request with routine updates, and framework majors never share one with
@@ -38,6 +38,11 @@ updates:
       # Review when .nvmrc changes, and by 2027-06-30 at the latest.
       - dependency-name: '@types/node'
         versions: ['>=25.0.0']
+      # typescript-eslint (used by eslint-config-next) supports TypeScript
+      # below 6.1 only, and refuses to run with 7. 6.0.x updates still arrive.
+      # Review when typescript-eslint supports 7, and by 2027-06-30 at the latest.
+      - dependency-name: typescript
+        versions: ['>=6.1.0']
     groups:
       # Upgraded together and apart from routine updates: react and react-dom
       # must match, and Next.js declares which React it supports. Minor and
