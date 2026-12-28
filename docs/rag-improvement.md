@@ -736,7 +736,7 @@ A second version is tried only when the first one fails. If none meets all three
 | Share, mean of both judges | 22% | 15% | not judged |
 | Share, against the old one | | -7 points [-17, 1] | |
 | Questions that a passage answers, with a work | 25 of 25 | 24 of 25 | **22 of 25** |
-| Answers with a sentence that the quote broke | 0 | 0 | **12 of 40** |
+| Answers with a sentence that the quote broke, by reading them | | 0 | **12 of 40** |
 | Tokens out, median | 74 | 91 | 78 |
 | Time to the first text, median | 0.91 s | 1.13 s | 0.81 s |
 
