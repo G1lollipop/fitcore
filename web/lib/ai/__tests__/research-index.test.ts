@@ -81,8 +81,7 @@ describe('the shipped index', () => {
   })
 
   it('credits every source, and ships none whose licence forbids changes', () => {
-    const read = (path: string) => JSON.parse(readFileSync(join(process.cwd(), '../rag/data', path), 'utf8'))
-    const credits = { ...read('kb_expansion/credits.json'), ...read('credits.json') } as Record<
+    const credits = JSON.parse(readFileSync(join(process.cwd(), '../rag/data/credits.json'), 'utf8')) as Record<
       string,
       { authors: string[]; year?: number; url: string; license: string; license_url: string }
     >

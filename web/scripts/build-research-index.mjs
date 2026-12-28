@@ -2,11 +2,8 @@
 //
 //   node scripts/build-research-index.mjs <rag_kb_chunks.jsonl> [out-dir]
 //   node scripts/build-research-index.mjs --download <rag_kb_chunks.jsonl>
-//   node scripts/build-research-index.mjs --add <more.jsonl> <rag_kb_chunks.jsonl> [out-dir]
 //   node scripts/build-research-index.mjs --titles     (only titles.json, links.json and bylines.json, for the works already in the index)
 //
-// --add takes rows that are not in the database, from rag/scripts/embed_step.py.
-// Works that are in the index already keep their places, and new ones come after them.
 // --download first saves the rows to that file. It only reads from Supabase and needs
 // NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (node --env-file=.env.local ...).
 // Nothing here calls a model: the stored vectors are used.
@@ -21,11 +18,8 @@ const DIM = 768
 const webDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 const ragData = join(webDir, '..', 'rag', 'data')
 
-const readCredits = (...path) => JSON.parse(readFileSync(join(ragData, ...path), 'utf8'))
 /** Title, authors, licence and link of every work, from its publisher's record (rag/scripts/fetch_credits.py). */
-const stored = readCredits('credits.json')
-/** The same for the works that come with --add (docs/kb-expansion.md). */
-const credits = { ...readCredits('kb_expansion', 'credits.json'), ...stored }
+const credits = JSON.parse(readFileSync(join(ragData, 'credits.json'), 'utf8'))
 
 /** Works with no use for this app, and why. They stay in the knowledge base and are only not shipped. */
 const offTopic = JSON.parse(readFileSync(join(ragData, 'index_exclude.json'), 'utf8'))
@@ -47,13 +41,16 @@ const writeTitles = (dir, sources) =>
  * Where each work can be read, and whose it is under which licence, for the sources under an
  * answer. Every work of the database, not only those in the index: the RAG service finds the others too.
  */
-const writeLinks = (dir, sources) => {
-  const works = [...new Set([...Object.keys(stored), ...sources])]
+const writeLinks = (dir) => {
   const write = (name, valueOf) =>
     writeFileSync(
       join(dir, name),
       JSON.stringify(
-        Object.fromEntries(works.map((s) => [s, valueOf(credits[s])]).filter(([, value]) => value)),
+        Object.fromEntries(
+          Object.entries(credits)
+            .map(([s, credit]) => [s, valueOf(credit)])
+            .filter(([, value]) => value)
+        ),
         null,
         1
       ) + '\n'
@@ -62,22 +59,17 @@ const writeLinks = (dir, sources) => {
   write('bylines.json', bylineOf)
 }
 
-/** The works of the index that is there now, in their order. */
-const sourcesNow = () =>
-  JSON.parse(gunzipSync(readFileSync(join(webDir, 'research-index', 'passages.json.gz'))).toString('utf8')).sources
-
 const args = process.argv.slice(2)
 if (args[0] === '--titles') {
   const dir = join(webDir, 'research-index')
-  const sources = sourcesNow()
+  const { sources } = JSON.parse(gunzipSync(readFileSync(join(dir, 'passages.json.gz'))).toString('utf8'))
   writeTitles(dir, sources)
-  writeLinks(dir, sources)
+  writeLinks(dir)
   process.exit()
 }
-const added = args[0] === '--add' && args.splice(0, 2)[1]
 const download = args[0] === '--download' && args.shift()
 const [rowsFile, outDir = join(webDir, 'research-index')] = args
-if (!rowsFile) throw new Error('Usage: build-research-index.mjs [--add <more.jsonl>] [--download] <rag_kb_chunks.jsonl> [out-dir]')
+if (!rowsFile) throw new Error('Usage: build-research-index.mjs [--download] <rag_kb_chunks.jsonl> [out-dir]')
 
 if (download) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -94,14 +86,7 @@ if (download) {
   writeFileSync(rowsFile, lines.join('\n') + '\n')
 }
 
-const readRows = (file) => readFileSync(file, 'utf8').trimEnd().split('\n').map((line) => JSON.parse(line))
-const inDatabase = readRows(rowsFile)
-const more = added ? readRows(added) : []
-const twice = more.find((row) => inDatabase.some((r) => r.source === row.source))
-if (twice) throw new Error(`In both files: ${twice.source}`)
-const places = new Map(sourcesNow().map((s, i) => [s, i]))
-const place = ({ source }) => places.get(source) ?? places.size
-const all = [...inDatabase, ...more].sort((a, b) => place(a) - place(b))
+const all = readFileSync(rowsFile, 'utf8').trimEnd().split('\n').map((line) => JSON.parse(line))
 const works = [...new Set(all.map((r) => r.source))]
 const uncredited = works.filter((s) => !credits[s])
 if (uncredited.length) throw new Error(`Not in rag/data/credits.json: ${uncredited.join(', ')}`)
@@ -171,7 +156,7 @@ const json = JSON.stringify({
 writeFileSync(join(outDir, 'passages.json.gz'), gzipSync(json, { level: 9 }))
 writeFileSync(join(outDir, 'vectors.bin'), vectors)
 writeTitles(outDir, sources)
-writeLinks(outDir, sources)
+writeLinks(outDir)
 
 const line = (s) => {
   const { title, authors, year, url, license, license_url } = credits[s]

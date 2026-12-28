@@ -96,6 +96,14 @@ def test_the_list_to_ship_comes_from_the_collection_and_has_credits():
     assert kept <= {r["id"] for r in listed}
 
 
+def test_what_is_not_shipped_is_in_the_list_to_ship_and_has_a_reason():
+    left_out = json.loads((EXPANSION / "not_shipped.json").read_text(encoding="utf-8"))
+    listed = {r["id"] for r in rows(EXPANSION / "to_ship.csv")}
+    assert {*left_out["works"], *left_out["passages"]} <= listed
+    assert all(left_out["works"].values())
+    assert not left_out["works"].keys() & left_out["passages"].keys()
+
+
 def test_each_page_of_the_manifest_has_the_licence_it_is_listed_under():
     listed = json.loads((EXPANSION / "guidance.json").read_text(encoding="utf-8"))
     pages = {p["id"]: p for p in listed["pages"]}

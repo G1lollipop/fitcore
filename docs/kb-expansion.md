@@ -1,6 +1,8 @@
 # A larger knowledge base: what to add, and what it costs
 
-December 26, 2026. Preparation only: nothing here was stored in a database or added to the shipped index. Step 1 of the list is being prepared to ship since December 27: [what is left of it, and how to go on](#step-1-december-27-2026).
+**Decision of the owner, December 28, 2026: the live library stays at 233 works and 4,064 passages. The larger collection is only for the local experiments.** Nothing in this file was stored in a database or added to the shipped index.
+
+Written on December 26 and 27, 2026, when it was still open whether part of it would ship. The findings on gaps, licences, size and cost stay useful; ["list to ship"](#step-1-december-27-2026) and "step 1" are only names now.
 
 There are two collections, kept apart:
 
@@ -8,8 +10,8 @@ There are two collections, kept apart:
 |---|---:|---:|---|
 | Shipped today | 233 | 4,064 | the coach |
 | **A. Experiment** | 2,730 | 35,204 | search experiments offline, never shipped as it is |
-| **B. List to ship** | 583 more | 4,307 more | the coach, after the experiments; all of B is in A |
-| B, step 1 | 326 more | 2,171 more | the smaller option: thin topics first |
+| **B. List to ship** | 583 more | 4,307 more | meant for the coach, not shipped; all of B is in A |
+| B, step 1 | 326 more | 2,171 more | the smaller option, thin topics first; not shipped |
 
 Passages are counted with today's splitter (3,500 characters, 100 overlap). It gives 4,133 for today's works; 53 of them are [left out by hand](../rag/data/passages_exclude.json), and the other 16 (0.4%) are a difference between the files and the stored rows that was not looked into.
 
@@ -163,26 +165,15 @@ Prices: [$0.15 for a million tokens, $0.075 in a batch](https://ai.google.dev/ge
 
 **Where the index lives:** with B it can stay in the repository, if it is rebuilt rarely. At A's size it should not: `vectors.bin` passes the 50 MiB at which [GitHub warns](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github). The simplest other place is a file attached to a GitHub release, downloaded while Vercel builds and checked against a SHA-256 kept in the repository. The code that searches would not change.
 
-## Recommendation
+## What was recommended, and decided
 
-1. **Run the experiments on A first.** More works can make old answers worse: 12 new works already moved [the expected source within 5 passages from 0.811 to 0.757](./research-index.md), partly because a better new passage counts as a miss.
-2. **Then ship step 1** (326 works, 2,171 passages): it goes to the thin topics and is over half the size of today's index again. Five days of the free quota while the coach keeps half.
-3. **Add the rest of B only if step 1 does not hurt** the stored questions.
-4. **Do not ship A.**
+The recommendation was to run the experiments on A first, then to ship step 1, to add the rest of B only if step 1 did no harm, and never to ship A. The experiments were run ([results](./rag-results.md)): the works of step 1 hold an answer for up to [39 of 79 questions that had none](./rag-improvement.md#b-what-a-larger-collection-would-add). How far they would push today's passages down was not measured. The owner then decided to keep the live library as it is.
 
-The smallest useful step is the 23 chapters of the Army manual and the Physical Activity Guidelines: they answer "how do I do this exercise" and "how do I start", which nothing does today.
-
-### Needed before shipping, not done here
-
-For step 1 see below. For the rest of B:
-
-- Decide on ¹ and ²: 1 more page of CDC, 31 of ODS.
-- Read the full text of single small studies.
-- New questions for the new topics, written before any search.
+Should that ever be opened again: the terms of CDC (¹) and ODS (²) are not settled, single small studies in the rest of B have to be read in full, and new topics need new questions, written before any search.
 
 ## Step 1 (December 27, 2026)
 
-**State: the vectors are being made, on the free quota, over three days. The shipped index is still today's.** Everything else is ready.
+**Checked for shipping, and not shipped.** What the check found:
 
 | | Works | Passages |
 |---|---:|---:|
@@ -192,57 +183,19 @@ For step 1 see below. For the rest of B:
 | Left out: PMC13372946 | −1 | −10 |
 | Left out: passages with nothing but the header of their file | | −230 |
 | Left out: three more without content | | −3 |
-| **To embed** | **309** | **1,874** |
-| Already in the database with vectors: PMC12302384, PMC13202672 | +2 | +27 |
-| **Index after step 1** | **544** | **5,965** |
+| **Usable** | **309** | **1,874** |
 
 Reasons, by work and passage, are in [`not_shipped.json`](../rag/data/kb_expansion/not_shipped.json).
 
 - **CDC.** Our texts came through its syndication interface. The [guidelines of that interface](https://tools.cdc.gov/medialibrary/index.aspx#/usageguidelines/info) do not allow a changed wording or passing the content on; the [general policy](https://www.cdc.gov/other/agencymaterials.html) says public domain, but answers a plain client with 403. The two do not fit together, so it stays out.
 - **ODS.** ["Provided the content has not been changed or modified"](https://ods.od.nih.gov/About/Site_Policies.aspx), and nothing says whether cutting is a change. **This one costs something:** 13 of the 25 passages are the page on supplements for exercise and performance. A short question to ODS could settle it.
 - **PMC13372946**, read in full. The 12 and the 5 are explained (12 studies reviewed, 5 pooled), but the same pooled result has 154 people in one place and 182 in another, and the numbers of records do not add up.
-- **PMC12302384 and PMC13202672** come in: PubMed Central and Crossref both say CC BY-NC 4.0.
-- **Passages with only a header.** In 242 works the title, link and licence of the file became a passage of their own, because a blank line follows them. Such a passage says nothing and would take a place in an answer. The live index has 12 of them; they stay, so that today's passages do not change.
+- **PMC12302384 and PMC13202672** are not part of the step. They are in the database and were held back only for NC. PubMed Central and Crossref both say CC BY-NC 4.0, so the licence would allow them; [they stay out too](./research-index.md#changing-the-knowledge-base).
+- **Passages with only a header.** In 242 works the title, link and licence of the file became a passage of their own, because a blank line follows them. Such a passage says nothing and would take a place in an answer. The live index has 12 of them; they stay, so that the live passages do not change.
 - The four single experiments of step 1 (calf raises, lateral raises, curls, protein before bed) were checked in summary, limits and conclusion, not in full: they agree with themselves and name their limits.
 
-### Going on with the vectors
+**Vectors:** Gemini embedded 1,397 of the 1,874 passages before the decision. They are outside the repository, and no more are made. Three live passages embedded again gave exactly the stored vectors.
 
-From `rag/`, once a day, after midnight in California:
+**A trial build** with made-up vectors for the new works (544 works, 5,965 passages) kept the live passages and vectors byte for byte. The index took 0.2 s to read instead of 0.15, and the files of the coach's function 19.5 of [250 MB](https://vercel.com/docs/functions/limitations). Size and speed would have allowed it.
 
-```sh
-python scripts/embed_step.py embed --out <folder> --env <env file with the key>
-```
-
-It sends at most 700 texts a day and 30 a minute, counts them in `usage.json` before sending, saves after each batch and ends by itself. The key is the live site's: what is left of the day's quota is for the coach. `check` embedded three of today's passages again, and the vectors were the stored ones.
-
-When it says 0 left:
-
-```sh
-python scripts/embed_step.py rows --out <folder>
-cd ../web && node scripts/build-research-index.mjs --add <folder>/rows.jsonl <rag_kb_chunks.jsonl>
-```
-
-**Keep `rows.jsonl`.** These rows are not in the database, so every later build needs the file again, until somebody ingests them there.
-
-Then: today's 4,064 passages and vectors are compared byte for byte, the development questions are run, and the limit "passages shared with the old service" in `research-index.test.ts` is set anew. With made-up vectors for the new works it already fell from 0.87 to 0.71 by the word search alone, because new works take places. All other tests passed with them.
-
-### Size and speed
-
-With the real texts and made-up vectors, on a development computer, three runs each:
-
-| | Today | With step 1 |
-|---|---:|---:|
-| `passages.json.gz` | 5.0 MB | 7.3 MB |
-| `vectors.bin` | 6.2 MB | 9.2 MB |
-| Files of the coach's function, from the trace of `next build` | | 19.5 MB of [250 MB](https://vercel.com/docs/functions/limitations) |
-| Reading the index, once per server | 0.15–0.16 s | 0.19–0.22 s |
-| Ranking, median | 12–13 ms | 15–17 ms |
-| Memory of the process | 152 MB | 199 MB of 2 GB |
-| Links and credits in the browser, compressed | 3 KB, links only | 19 KB |
-
-### What a user notices
-
-- Questions on alcohol, everyday food, common injuries, pregnancy, starting out and how to do an exercise can rest on a source where there was none. The experiments found an answer for up to 39 of 79 such development questions; that was with all of step 1, before the works above were left out.
-- "Related research" names other kinds of sources: pages of MedlinePlus or NIDDK, a textbook, an army manual, recipes. Under each title there is now who wrote it and the licence, also for today's works.
-- The titles of public pages end with their publisher, "Body Weight (MedlinePlus)". Besides being clearer, it keeps the app from listing a page because an answer says "body weight" in passing.
-- No difference in speed: about 50 ms once per server.
+**What the app kept from this work:** under each title of "Related research" it says whose work it is and the licence, and the licence gate allows public domain and NC, and refuses ND.
