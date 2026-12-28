@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { saveDietLog } from '../saveDietLog'
+import { saveDietLog } from '../food-log'
 
 const { db, recompute } = vi.hoisted(() => ({
   db: { rows: [] as Record<string, unknown>[] },

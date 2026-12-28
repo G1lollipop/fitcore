@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createWorkoutLog, updateWorkoutLog } from '../logWorkout'
-import { saveDietLog } from '../saveDietLog'
-import { updateDietLog } from '../updateDietLog'
+import { createWorkoutLog, updateWorkoutLog } from '../workout-log'
+import { saveDietLog, updateDietLog } from '../food-log'
 
 type Row = Record<string, unknown>
 const { db, recompute } = vi.hoisted(() => ({

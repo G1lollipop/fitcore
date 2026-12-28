@@ -11,11 +11,13 @@ vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: () => new Promise(
 vi.mock('@/app/actions/history', () => ({
   getNutritionByDate: vi.fn(), getNutritionRange: async () => ({}), getWorkoutHistory: async () => ({}),
 }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn(), restoreDietLog: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
+vi.mock('@/app/actions/food-log', () => ({
+  deleteDietLog: vi.fn(), restoreDietLog: vi.fn(),
+  updateDietLog: vi.fn(),
+  saveDietLog: vi.fn(),
+}))
 vi.mock('@/app/actions/estimateFood', () => ({ estimateFood: vi.fn() }))
-vi.mock('@/app/actions/logWorkout', () => ({
+vi.mock('@/app/actions/workout-log', () => ({
   createWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), deleteWorkoutLog: vi.fn(), restoreWorkoutLog: vi.fn(),
 }))
 vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), editWorkoutSets: vi.fn() }))

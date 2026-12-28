@@ -8,7 +8,7 @@ import type { NutritionDayData } from '@/app/actions/history'
 import type { DashboardData } from '@/app/actions/types'
 import { HomeLogBar } from '@/components/dashboard/home-log-bar'
 import { en } from '@/lib/i18n/dictionaries/en'
-import { saveDietLog } from '@/app/actions/saveDietLog'
+import { saveDietLog } from '@/app/actions/food-log'
 import { DASHBOARD_KEY } from '@/lib/queries/dashboard'
 import { nutritionKey, nutritionRangeKey, workoutsRangeKey } from '@/lib/queries/history'
 import { getTodayDate } from '@/lib/utils/date'
@@ -24,9 +24,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: mocks.quickLog }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
+vi.mock('@/app/actions/food-log', () => ({ updateDietLog: vi.fn(), saveDietLog: vi.fn(), deleteDietLog: vi.fn() }))
 vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn() }))
 vi.mock('@vercel/analytics', () => ({ track: mocks.track }))
 vi.mock('@/hooks/use-toast', () => ({

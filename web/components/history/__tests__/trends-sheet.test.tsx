@@ -55,10 +55,8 @@ vi.mock('@/app/actions/training-history', () => ({
   },
 }))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: vi.fn() }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
-vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
+vi.mock('@/app/actions/food-log', () => ({ deleteDietLog: vi.fn(), saveDietLog: vi.fn(), updateDietLog: vi.fn() }))
+vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
 
 const progress: Progress = {
   recap: { start: '2026-12-14', end: '2026-12-20', loggedDays: 5, workouts: 3, gain: { name: 'Squat', unit: 'kg', from: 70, to: 75 }, hasEarlier: true },

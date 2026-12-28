@@ -17,10 +17,12 @@ const { parseFoodFromPhoto, saveDietLog, updateDietLog } = vi.hoisted(() => ({
   updateDietLog: vi.fn(),
 }))
 vi.mock('@/app/actions/parseFoodFromPhoto', () => ({ parseFoodFromPhoto }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn(), restoreDietLog: vi.fn() }))
-vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), restoreWorkoutLog: vi.fn() }))
+vi.mock('@/app/actions/food-log', () => ({
+  saveDietLog,
+  updateDietLog,
+  deleteDietLog: vi.fn(), restoreDietLog: vi.fn(),
+}))
+vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), restoreWorkoutLog: vi.fn() }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
 vi.mock('@/lib/analytics/logging-events', () => ({
   trackLoggingEvent: vi.fn(),

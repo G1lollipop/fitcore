@@ -89,10 +89,12 @@ vi.mock('@/app/actions/training', () => ({
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn() }))
 vi.mock('@/app/actions/settings', () => ({ updateDietPlan: vi.fn() }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
-vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: async (data: unknown) => ({ success: true, data }) }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
+vi.mock('@/app/actions/food-log', () => ({
+  deleteDietLog: vi.fn(),
+  saveDietLog: async (data: unknown) => ({ success: true, data }),
+  updateDietLog: vi.fn(),
+}))
+vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
 vi.mock('@/components/dashboard/coach-ask-bar', () => ({ CoachAskBar: () => null }))
 vi.mock('@/components/layout/app-shell', () => ({
   AppShell: ({ children, onNavChange }: { children: ReactNode; onNavChange: (id: string) => void }) => (

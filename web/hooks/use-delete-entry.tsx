@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { deleteDietLog, restoreDietLog } from '@/app/actions/logFood'
-import { deleteWorkoutLog, restoreWorkoutLog } from '@/app/actions/logWorkout'
+import { deleteDietLog, restoreDietLog } from '@/app/actions/food-log'
+import { deleteWorkoutLog, restoreWorkoutLog } from '@/app/actions/workout-log'
 import type { DashboardData, DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { DayEntry } from '@/components/dashboard/entry-row'
 import { Button } from '@/components/ui/button'

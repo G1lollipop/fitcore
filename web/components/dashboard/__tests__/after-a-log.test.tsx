@@ -11,12 +11,10 @@ vi.mock('@/app/actions/history', () => ({
   getNutritionRange: vi.fn(async () => null),
   getWorkoutHistory: vi.fn(async () => null),
 }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
+vi.mock('@/app/actions/food-log', () => ({ deleteDietLog: vi.fn(), updateDietLog: vi.fn(), saveDietLog: vi.fn() }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
-vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), restoreWorkoutLog: vi.fn() }))
+vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), restoreWorkoutLog: vi.fn() }))
 vi.mock('@/app/actions/training-history', () => ({ getWorkoutSets: vi.fn(), getProgress: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
 
 describe('the day bar', () => {
   const before = [{ id: 'a', calories: 400 }]
