@@ -34,7 +34,7 @@ function madeUp(count: number, dim: number): Corpus {
   }
 }
 const corpus = madeUp(60, 64)
-const near = (row: number) => Array.from(corpus.vectors.subarray(row * 64, row * 64 + 64))
+const near = (row: number) => corpus.vectors.slice(row * 64, row * 64 + 64)
 
 describe('smaller vectors', () => {
   it('find what the full ones find for a clear question', () => {
@@ -125,7 +125,10 @@ describe('the question', () => {
     const find = searches(corpus)['E second search']!
     const wordings = [40, 41, 42].map((row) => ({ query: 'nothing', vector: near(row) }))
     const close: Asked = { query: 'nothing', vector: near(5), wordings }
-    const far: Asked = { ...close, vector: Array.from({ length: 64 }, (_, d) => (d === 1 ? 1 : 0)) }
+    const far: Asked = {
+      ...close,
+      vector: Int16Array.from({ length: 64 }, (_, d) => (d === 1 ? 1 : 0)),
+    }
     expect(texts(find(close, 1))).toEqual(['piece 5 about topic0'])
     expect(texts(find(far, 1))).toContain('piece 41 about topic1')
   })
@@ -144,7 +147,7 @@ describe('what is read', () => {
   it('goes on with the same search at twice the depth', () => {
     const find = (_: Asked, count: number) =>
       work.slice(0, count).map((p) => ({ passage: p, score: null }))
-    expect(ordered(find, { query: '', vector: [] }, 2)).toEqual(work)
+    expect(ordered(find, { query: '', vector: new Int16Array() }, 2)).toEqual(work)
   })
   it('takes the pieces beside a hit, not those of another work', () => {
     const gather = withNeighbours([...work, other])

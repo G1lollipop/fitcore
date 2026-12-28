@@ -38,19 +38,6 @@ const ones = (x: number) => {
   return Math.imul((x + (x >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24
 }
 
-/**
- * `ordered` asks twice for the same question, and the shorter list is the start of the longer one. Not
- * so when rescoring, where a longer list has more candidates.
- */
-function once(byVector: ByVector): ByVector {
-  let last: { vector: ArrayLike<number>; count: number; hits: Hit[] } | undefined
-  return (vector, count) => {
-    if (last?.vector !== vector || last.count < count)
-      last = { vector, count, hits: byVector(vector, count) }
-    return last.hits.slice(0, count)
-  }
-}
-
 /** The first `dim` values of each vector, in smaller numbers, and the search over them. */
 export function vectorSearch(
   { passages, vectors, dim: stored }: Corpus,
@@ -70,13 +57,17 @@ export function vectorSearch(
     for (const x of row) largest = Math.max(largest, Math.abs(x))
     for (let d = 0; d < dim; d++) small[i * dim + d] = Math.round((row[d]! * 127) / largest)
   }
+  const short = new WeakMap<ArrayLike<number>, number[]>()
   // Without words, because only the vectors are searched here.
   const bare = passages.map((p) => ({ ...p, search: '' }))
   const own = new Map(bare.map((p, i) => [p as Passage, i]))
   const exact = createSearcher({ passages: bare, vectors: small, dim, model: '' })
   const back = (hits: Hit[]) => hits.map((h) => ({ ...h, passage: passages[own.get(h.passage)!]! }))
   if (form === 'full' || form === 'int8')
-    return (vector, most) => back(exact.byVector(Array.from(vector).slice(0, dim), most))
+    return (vector, most) => {
+      if (!short.has(vector)) short.set(vector, Array.from(vector).slice(0, dim))
+      return back(exact.byVector(short.get(vector)!, most))
+    }
 
   const width = Math.ceil(dim / 32)
   const bits = new Uint32Array(count * width)
@@ -161,10 +152,10 @@ export function stemSearch({ passages }: Corpus): ByWords {
 
 export interface Asked {
   query: string
-  vector: ArrayLike<number>
+  vector: Int16Array
   /** What the small model wrote for it. */
-  wordings?: { query: string; vector: ArrayLike<number> }[]
-  hyde?: ArrayLike<number>
+  wordings?: { query: string; vector: Int16Array }[]
+  hyde?: Int16Array
 }
 
 /** Halfway between two vectors, each counted the same whatever its length. */
@@ -200,8 +191,7 @@ export function searches(corpus: Corpus): Record<string, Find> {
     for (const form of FORMS) {
       if (dim === corpus.dim && form === 'full') continue
       if (dim > corpus.dim) continue
-      const search = vectorSearch(corpus, dim, form)
-      const byVector = form === 'rescored' ? search : once(search)
+      const byVector = vectorSearch(corpus, dim, form)
       found[`C ${dim} ${form}`] = ({ query, vector }, count) =>
         joinByRank(byVector(vector, count), searcher.byWords(query, count), 0.5)
       found[`C ${dim} ${form}, vectors alone`] = ({ vector }, count) => byVector(vector, count * 2)
@@ -234,8 +224,7 @@ export function searches(corpus: Corpus): Record<string, Find> {
 
 /** One list for reading: what the search finds, then the rest of the same search at twice the depth. */
 export function ordered(find: Find, asked: Asked, count = CANDIDATES): Passage[] {
-  const deep = find(asked, count * 2)
-  const all = [...find(asked, count), ...deep].map((h) => h.passage)
+  const all = [...find(asked, count), ...find(asked, count * 2)].map((h) => h.passage)
   return [...new Map(all.map((p) => [p.text, p])).values()]
 }
 

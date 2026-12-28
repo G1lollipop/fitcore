@@ -33,6 +33,7 @@ import {
 import { readBeir, scoreList } from './nfcorpus'
 import {
   baseSearch,
+  CANDIDATES,
   LIMIT,
   ordered,
   readings,
@@ -90,9 +91,12 @@ function readIndex(folder: string) {
   const corpus = readCorpus(folder)
   if (model !== corpus.model || dim !== corpus.dim)
     throw new Error(`${folder}: the queries are embedded in another way than the pieces`)
+  const read = new Map<string, Int16Array>()
   const vectorOf = (text: string) => {
-    if (!vectors[textKey(text)]) throw new Error(`${folder} has no vector for "${text}"`)
-    return fromBase64(vectors[textKey(text)]!)
+    const stored = vectors[textKey(text)]
+    if (!stored) throw new Error(`${folder} has no vector for "${text}"`)
+    if (!read.has(text)) read.set(text, fromBase64(stored))
+    return read.get(text)!
   }
   return { corpus, vectorOf }
 }
@@ -157,6 +161,19 @@ function ownTest() {
   return { shipped, questions }
 }
 
+/** Milliseconds for one search. The vectors are copied, because the similarities of a known one are kept. */
+function timeOf(find: Find, asked: Asked[]): number {
+  const fresh = asked.slice(0, 25).map((a) => ({
+    ...a,
+    vector: a.vector.slice(),
+    wordings: a.wordings?.map((w) => ({ ...w, vector: w.vector.slice() })),
+  }))
+  fresh.slice(0, 5).forEach((a) => find(a, CANDIDATES))
+  const from = performance.now()
+  fresh.slice(5).forEach((a) => find(a, CANDIDATES))
+  return (performance.now() - from) / (fresh.length - 5)
+}
+
 function settings(questions: { question: string; query: string }[]): Setting[] {
   if (!args.base) throw new Error('--base is needed')
   const base = readIndex(args.base)
@@ -177,10 +194,7 @@ function settings(questions: { question: string; query: string }[]): Setting[] {
       missing.push(name)
       return
     }
-    asked.slice(0, 10).forEach((a) => find(a, 21))
-    const from = performance.now()
-    asked.slice(0, 50).forEach((a) => find(a, 21))
-    const time = (performance.now() - from) / Math.min(50, asked.length)
+    const time = positionals[0] === 'run' ? timeOf(find, asked) : undefined
     const order = asked.map((a) => ordered(find, a) as Piece[])
     all.push({ name, order, limit: LIMIT, time })
   }
@@ -227,17 +241,15 @@ function pool() {
   const memory = new Map<string, string[]>()
   const pairs = (setting: Setting, limit: number) =>
     setting.order.flatMap((list, i) =>
-      ((limit ? readUnder(Math.min(limit, setting.limit), list) : []) as Piece[]).flatMap(
-        (piece) => {
-          const key = `${i} ${piece.source} ${piece.at.join()}`
-          if (!memory.has(key))
-            memory.set(
-              key,
-              open(piece, i).map((p) => `${test.questions[i]!.id} ${p.id}`)
-            )
-          return memory.get(key)!
-        }
-      )
+      (readUnder(Math.min(limit, setting.limit), list) as Piece[]).flatMap((piece) => {
+        const key = `${i} ${piece.source} ${piece.at.join()}`
+        if (!memory.has(key))
+          memory.set(
+            key,
+            open(piece, i).map((p) => `${test.questions[i]!.id} ${p.id}`)
+          )
+        return memory.get(key)!
+      })
     )
   // The base and the target are read to the end; of the rest the lists that decide come first.
   const depth = (s: Setting, both: number, alone: number) =>
@@ -245,11 +257,9 @@ function pool() {
   console.log(
     'Pairs to read, by the characters of each list with BM25 (rows) and of one search alone'
   )
-  console.log(`${' '.repeat(8)}${[...DEPTHS, 0].map((n) => String(n).padStart(8)).join('')}`)
+  console.log(`${' '.repeat(8)}${DEPTHS.map((n) => String(n).padStart(8)).join('')}`)
   const pools = DEPTHS.flatMap((both) => {
-    const row = [...DEPTHS, 0].map(
-      (alone) => new Set(all.flatMap((s) => pairs(s, depth(s, both, alone))))
-    )
+    const row = DEPTHS.map((alone) => new Set(all.flatMap((s) => pairs(s, depth(s, both, alone)))))
     console.log(`${String(both).padStart(8)}${row.map((p) => String(p.size).padStart(8)).join('')}`)
     return row
   })

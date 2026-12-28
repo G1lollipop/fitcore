@@ -110,17 +110,22 @@ export function createSearcher(
     return top
   }
 
+  // Many settings ask the same question.
+  const known = new WeakMap<ArrayLike<number>, Float64Array>()
   const cosines = (query: ArrayLike<number>): Float64Array => {
+    if (known.has(query)) return known.get(query)!
     if (query.length !== dim)
       throw new Error(`The query vector has ${query.length} values, the index ${dim}`)
     const q = Float32Array.from(query)
     const norm = Math.sqrt(q.reduce((sum, x) => sum + x * x, 0))
-    return new Float64Array(count).map((_, i) => {
+    const similarity = new Float64Array(count).map((_, i) => {
       let dot = 0
       const from = rows[i]! * dim
       for (let d = 0; d < dim; d++) dot += vectors[from + d]! * q[d]!
       return dot / (norms[i]! * norm)
     })
+    known.set(query, similarity)
+    return similarity
   }
 
   const bm25 = (query: string): Float64Array => {
