@@ -33,12 +33,14 @@ const day = {
   name: 'Push',
   exercises: [{ name: 'Dips', sets: 3, reps_min: 8, reps_max: 10 }],
 }
-const page = (training: boolean) => (
+const page = (training: boolean, otherTab = false) => (
   <AppShell activeNav="dashboard" onNavChange={none} userName="Sam">
     <button>Start</button>
-    {training && (
-      <TrainingMode planId="p" userId="u" day={day as never} onClose={none} onFinish={none} />
-    )}
+    <div hidden={otherTab}>
+      {training && (
+        <TrainingMode planId="p" userId="u" day={day as never} onClose={none} onFinish={none} />
+      )}
+    </div>
   </AppShell>
 )
 
@@ -62,6 +64,12 @@ it('hides the page while a workout covers it, and gives the focus to the workout
   const workout = container.querySelector('[data-workout]')!
   expect(workout).toHaveClass('visible')
   expect(workout).toHaveFocus()
+
+  // Record was tapped just after Start: nothing would be left on the screen.
+  rerender(page(true, true))
+  for (const part of parts) expect(part.matches(selector!)).toBe(false)
+  rerender(page(true))
+  for (const part of parts) expect(part.matches(selector!)).toBe(true)
 
   rerender(page(false))
   for (const part of parts) expect(part.matches(selector!)).toBe(false)
