@@ -6,7 +6,6 @@ const mocks = vi.hoisted(() => ({
   charge: vi.fn(),
   refund: vi.fn(),
   insert: vi.fn(),
-  failover: vi.fn(),
   runAgent: vi.fn(),
   buildUserContext: vi.fn(),
   readWorkouts: vi.fn(),
@@ -41,13 +40,15 @@ vi.mock('@/lib/supabaseClient', () => {
   return { supabase: { from: () => query } }
 })
 vi.mock('@/lib/ai/agent', () => ({ runAgent: mocks.runAgent }))
-vi.mock('@/lib/ai/model', () => ({ failoverReason: mocks.failover }))
 vi.mock('@/lib/ai/training-history', () => ({ readWorkouts: mocks.readWorkouts }))
 vi.mock('@/lib/ai/user-context', () => ({ buildUserContext: mocks.buildUserContext }))
 
 import { COACH_FIRST_WORD_MS, COACH_MESSAGE_MAX_LENGTH, COACH_TURN_MS, CONTEXT_WAIT_MS } from '@/lib/ai/coach-limits'
 import { createConversationId } from '@/lib/ai/conversation-id'
+import { AttemptTimeoutError } from '@/lib/ai/model'
 import { POST } from '../route'
+
+const status = (code: number) => Object.assign(new Error(`${code}`), { status: code })
 
 const CONVERSATION = createConversationId('6f1c2a34-5b6d-4e7f-8a9b-0c1d2e3f4a5b')
 
@@ -64,7 +65,6 @@ const post = (body: string, signal?: AbortSignal) =>
 beforeEach(() => {
   vi.resetAllMocks()
   mocks.user.mockResolvedValue({ id: 'user-1', isGuest: false })
-  mocks.failover.mockReturnValue(null)
 })
 
 describe('POST /api/ai/chat request validation', () => {
@@ -228,24 +228,24 @@ describe('POST /api/ai/chat errors', () => {
 
   it('ends and saves an emergency answer as whole when something fails after its sentence', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    mocks.failover.mockReturnValue('quota')
-    mocks.runAgent.mockImplementation(async ({ onToken }: { onToken: (token: string) => void }) => {
+    mocks.runAgent.mockImplementation(async ({ onFirstText, onToken }: { onFirstText: () => void; onToken: (token: string) => void }) => {
+      onFirstText()
       onToken('**Please call your local ')
       onToken('emergency number.**\n\n')
-      throw new Error('429')
+      throw status(429)
     })
     const body = await (await post(JSON.stringify({ message: 'I have chest pain', conversationId: CONVERSATION }))).text()
     expect(body).toMatch(/"emergency":true.*\n\n.*"done"/)
     expect(body).not.toContain('"error"')
     expect(mocks.insert).toHaveBeenCalledExactlyOnceWith(savedEmergency)
-    expect(mocks.refund).toHaveBeenCalledTimes(1)
+    expect(mocks.refund).not.toHaveBeenCalled()
   })
 
-  it('says that an answer was cut off twice, and gives the action back', async () => {
+  it('says that an answer was cut off twice, and keeps the action used', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     mocks.runAgent.mockRejectedValue(Object.assign(new Error('cut'), { name: 'AnswerCutError' }))
     expect(await (await post(JSON.stringify({ message: 'hi' }))).text()).toContain('"answer_cut"')
-    expect(mocks.refund).toHaveBeenCalledTimes(1)
+    expect(mocks.refund).not.toHaveBeenCalled()
   })
 
   it('keeps the technical details of an unexpected error out of the reply', async () => {
@@ -276,13 +276,13 @@ describe('POST /api/ai/chat time limits', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('ends with a message, and gives the guest action back, when no word comes in time', async () => {
+  it('ends with a message, and keeps the guest action used, when no word comes in time', async () => {
     mocks.runAgent.mockImplementation(never)
     const body = (await post(ask)).text()
     await vi.advanceTimersByTimeAsync(COACH_FIRST_WORD_MS)
     expect(events(await body)).toEqual([{ type: 'error', code: 'timeout', message: '' }])
     expect(agentSignal().aborted).toBe(true)
-    expect(mocks.refund).toHaveBeenCalledExactlyOnceWith('guest-1', true)
+    expect(mocks.refund).not.toHaveBeenCalled()
     expect(mocks.insert).not.toHaveBeenCalled()
   })
 
@@ -311,6 +311,7 @@ describe('POST /api/ai/chat time limits', () => {
       { type: 'token', content: 'Eat' },
       { type: 'error', code: 'timeout', message: '' },
     ])
+    expect(mocks.refund).not.toHaveBeenCalled()
     expect(mocks.insert).not.toHaveBeenCalled()
   })
 
@@ -340,22 +341,38 @@ describe('POST /api/ai/chat time limits', () => {
     expect(mocks.refund).not.toHaveBeenCalled()
   })
 
-  it('gives the action back when no model could answer', async () => {
-    mocks.failover.mockReturnValue('quota')
-    mocks.runAgent.mockRejectedValue(new Error('429'))
+  it.each([
+    ['gives the action back when the provider is out of quota', status(429), 1],
+    ['gives the action back when the provider is unavailable', status(503), 1],
+    ['keeps the action used when a model was too slow', new AttemptTimeoutError('gemini', 10_000), 0],
+  ])('%s', async (_, error, refunds) => {
+    mocks.runAgent.mockRejectedValue(error)
     expect(events(await (await post(ask)).text())).toEqual([
       { type: 'error', code: 'ai_unavailable', message: '' },
     ])
-    expect(mocks.refund).toHaveBeenCalledOnce()
+    expect(mocks.refund.mock.calls).toEqual(refunds ? [['guest-1', true]] : [])
   })
 
-  it('never shows or saves an empty answer, and gives the action back', async () => {
+  it('keeps the action used when the provider stops in the middle of an answer', async () => {
+    mocks.runAgent.mockImplementation(async ({ onFirstText, onToken }: AgentParams) => {
+      onFirstText!()
+      onToken('Eat')
+      throw status(503)
+    })
+    expect(events(await (await post(ask)).text())).toEqual([
+      { type: 'token', content: 'Eat' },
+      { type: 'error', code: 'ai_unavailable', message: '' },
+    ])
+    expect(mocks.refund).not.toHaveBeenCalled()
+  })
+
+  it('never shows or saves an empty answer, and keeps the action used', async () => {
     mocks.runAgent.mockRejectedValue(Object.assign(new Error(''), { name: 'EmptyAgentResponseError' }))
     expect(events(await (await post(ask)).text())).toEqual([
       { type: 'error', code: 'ai_unavailable', message: '' },
     ])
     expect(mocks.insert).not.toHaveBeenCalled()
-    expect(mocks.refund).toHaveBeenCalledOnce()
+    expect(mocks.refund).not.toHaveBeenCalled()
   })
 
   it('reports each step and that research was not available, and saves the finished turn', async () => {
