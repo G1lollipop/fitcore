@@ -395,6 +395,7 @@ NFCorpus, 323 questions:
    - *Reaches the target:* not worse than it, by the margin above.
    - *No gap shown:* the interval holds 0, but goes below −0.02.
    - *Stays behind:* the interval lies below 0.
+   - **Two more rows that decide nothing,** written down before the test questions are opened: the 4B with the vectors alone, and the 0.6B with the vectors alone, both to 24,000 characters and judged like the others. On the development questions the 4B reads more without BM25 than the target does. The three words above are for the target only.
 4. **Real answers, blind:** 100 test questions drawn by a hash, after G3. Four sets with one model: base, combination, target, and the combination with its pieces grouped by work in the order of the text. Judged: is the question answered, do the works support it, are the sources right, and does it say so when the works hold no answer? The exact rule is committed before the first answer.
 5. **One chart:** read recall against cost.
 
@@ -408,7 +409,9 @@ Written down on December 28, 2026, after the results of A to F and before any la
 - The new labels can also move another part. The new run counts then.
 - **Read since, before the new run:** the 103 pairs hold 3 pieces of evidence, all of grade 1. A second reader read 11 of them and agrees on all, but all 11 are 0.
 
-**The two combinations,** if nothing moves:
+- **The outcome:** at 24,000 characters vectors alone have −0.013 [−0.045, +0.018], with nothing left unjudged. That is "undecided", so the base keeps D. No other winner and no highest value moved.
+
+**The two combinations:**
 
 | Part | Combination 1: the winners | Combination 2: the highest read recall |
 |---|---|---|
@@ -422,6 +425,8 @@ Written down on December 28, 2026, after the results of A to F and before any la
 How the parts fit together: the vector of HyDE is made first and is then searched in the small form. The words of title and section are in the vector and in BM25; the stemmer gets them too. Each search puts 21 pieces forward.
 
 **Labels:** what both combinations read up to 24,000 characters, and what each reads with one part taken out. The same rules for the readers, and a second reader for a tenth. A sheet with three or more misses is read again in full by a fresh reader, before any score. This time every grade, also each 0, is written by the reader and not by a script.
+
+- **607 pairs:** 340 for the combinations and their parts, and 272 that the 4B reads without BM25 between 8,000 and 24,000 characters; 5 are in both. The second group decides nothing. It makes the row of the 4B without BM25 fair, which stands beside the target wherever the gap is named. The target itself stays as it was set.
 
 **G1, the better one:** the higher read recall; when the interval of their difference holds 0, the cheaper one. That is combination 1: no headings to find, no stemmer, an eighth of the memory.
 

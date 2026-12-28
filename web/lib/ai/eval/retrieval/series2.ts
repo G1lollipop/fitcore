@@ -10,7 +10,8 @@
  *   ... run --data <folder> --base <index> [--only <part of a name>] [--labels <file>]
  *     every setting against the base, on the development questions, and the winner of each part. Saves the
  *     scores by question (--save). --shared <labels>: only questions that have evidence there too.
- *     --whole <names>: searches alone that were judged to the end. With both combinations also G1 and G2
+ *     --whole "one|other": searches alone that were judged to the end
+ *     --together: both combinations of G and their parts too, also for pool
  *   ... compare --data <folder> --scores <file,...> --names "one|other"
  *     two systems on the same questions, for the combinations and the target
  *   ... chroma --data <folder>                          A and B on Chroma's PubMed part
@@ -93,6 +94,7 @@ const { values: args, positionals } = parseArgs({
     only: { type: 'string', default: '' },
     labels: { type: 'string' },
     shared: { type: 'string' },
+    together: { type: 'boolean', default: false },
     whole: { type: 'string', default: '' },
     save: { type: 'string' },
     scores: { type: 'string' },
@@ -104,7 +106,8 @@ if (!args.data) throw new Error('--data is needed')
 const data = args.data
 
 /** Searches alone that were judged to the end since, so that they can win D: see the protocol. */
-const whole = args.whole.split(',')
+// Some names hold a comma, so they are parted by | as for --names.
+const whole = args.whole.split('|')
 const depthOf = (name: string) => (isAlone(name) && !whole.includes(name) ? ALONE : LIMIT)
 
 const readJson = <T>(file: string) => JSON.parse(readFileSync(file, 'utf8')) as T
@@ -258,7 +261,8 @@ function settings(questions: { question: string; query: string }[]): Setting[] {
     add(name, index, both)
     add(`${name}, vectors alone`, index, alone)
   }
-  for (const [name, parts] of Object.entries(COMBINATIONS)) {
+  // Only when asked for, so that no score of theirs is seen before their labels are there.
+  for (const [name, parts] of args.together ? Object.entries(COMBINATIONS) : []) {
     const both: [string, Parts][] = [
       [name, parts],
       ...takenOut(parts).map((out): [string, Parts] => [`${name} without ${out.part}`, out.parts]),
@@ -422,7 +426,7 @@ function winners(saved: Record<string, Record<string, Scores>>) {
     const open = short.filter((c) => c.says === 'gain' || (c.says === 'not worse' && !gained))
     if (open.length)
       console.log(
-        `    but first judge to the end, then add --whole "${open.map((c) => c.name).join(',')}"`
+        `    but first judge to the end, then add --whole "${open.map((c) => c.name).join('|')}"`
       )
   }
 }
