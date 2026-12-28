@@ -406,6 +406,7 @@ Written down on December 28, 2026, after the results of A to F and before any la
 
 - Vectors alone win D when they are not worse than the base at 8,000 **and** at 24,000 characters, because they are cheaper. If they win, combination 1 searches with the vectors alone, 42 pieces.
 - The new labels can also move another part. The new run counts then.
+- **Read since, before the new run:** the 103 pairs hold 3 pieces of evidence, all of grade 1. A second reader read 11 of them and agrees on all, but all 11 are 0.
 
 **The two combinations,** if nothing moves:
 
