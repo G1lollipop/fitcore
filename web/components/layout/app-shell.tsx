@@ -62,7 +62,7 @@ export function AppShell({
 
                 {/* The phone's 1rem of vertical padding and the tab bar are what
                     `--page-h` in globals.css subtracts; keep the two in step. */}
-                <main className="mx-auto w-full under-coach:invisible max-w-6xl min-w-0 flex-1 px-4 pt-1 pb-[calc(var(--tabbar-h)+0.75rem+env(safe-area-inset-bottom))] md:px-8 md:py-7">
+                <main className="mx-auto w-full under-coach:invisible behind-workout:covered max-w-6xl min-w-0 flex-1 px-4 pt-1 pb-[calc(var(--tabbar-h)+0.75rem+env(safe-area-inset-bottom))] md:px-8 md:py-7">
                   {children}
                 </main>
 

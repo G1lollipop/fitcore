@@ -14,7 +14,8 @@ export type InlineNode =
 export type MarkdownBlock =
   | { type: 'paragraph'; lines: InlineNode[][] }
   | { type: 'heading'; content: InlineNode[] }
-  | { type: 'list'; ordered: boolean; items: InlineNode[][] }
+  /** `start`: the number of the first item, which is not 1 when something stood in between. */
+  | { type: 'list'; ordered: boolean; start?: number; items: InlineNode[][] }
 
 const INLINE = /(\*\*([^*\n]+?)\*\*|__([^_\n]+?)__|`([^`\n]+?)`|\*([^*\s][^*\n]*?)\*|(?<![\w])_([^_\s][^_\n]*?)_(?![\w]))/g
 
@@ -34,7 +35,7 @@ export function parseInline(text: string): InlineNode[] {
 }
 
 const BULLET = /^\s*[-*•]\s+(.*)$/
-const NUMBERED = /^\s*\d+[.)]\s+(.*)$/
+const NUMBERED = /^\s*(\d+)[.)]\s+(.*)$/
 const HEADING = /^\s*#{1,6}\s+(.*)$/
 
 export function parseMarkdown(source: string): MarkdownBlock[] {
@@ -69,8 +70,11 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
       closeParagraph()
       const ordered = Boolean(numbered)
       if (list && list.ordered !== ordered) closeList()
-      if (!list) list = { type: 'list', ordered, items: [] }
-      list.items.push(parseInline((bullet ?? numbered)![1]))
+      if (!list) {
+        const start = Number(numbered?.[1] ?? 1)
+        list = { type: 'list', ordered, ...(start !== 1 && { start }), items: [] }
+      }
+      list.items.push(parseInline(bullet ? bullet[1] : numbered![2]))
     } else {
       closeList()
       if (!paragraph) paragraph = []
