@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DietLogEditDialog } from './diet-log-edit-dialog';
-import { PhotoMealPage } from '@/components/dashboard/meal-page';
+import { PhotoMealPage } from '@/components/dashboard/photo-meal-page';
 import { ToastAction } from '@/components/ui/toast';
 import { useToast } from '@/hooks/use-toast';
 import { useT } from '@/lib/i18n/provider';
