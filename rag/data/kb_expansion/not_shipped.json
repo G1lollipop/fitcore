@@ -1,0 +1,41 @@
+{
+ "works": {
+  "cdc_physical_activity": "CDC gives its pages out for reuse on the condition that the wording is not changed and that they are not passed on, while its general policy says public domain. The two are not reconciled.",
+  "cdc_healthy_weight": "CDC gives its pages out for reuse on the condition that the wording is not changed and that they are not passed on, while its general policy says public domain. The two are not reconciled.",
+  "cdc_tips_for_healthy_eating_for_a_healthy_weight": "CDC gives its pages out for reuse on the condition that the wording is not changed and that they are not passed on, while its general policy says public domain. The two are not reconciled.",
+  "ods_weightloss": "The policy of the Office of Dietary Supplements says public domain, and also \"provided the content has not been changed or modified\". Nothing says whether cutting a page into passages is a change.",
+  "cdc_10_surprising_things_that_can_spike_your_blood_sugar": "CDC gives its pages out for reuse on the condition that the wording is not changed and that they are not passed on, while its general policy says public domain. The two are not reconciled.",
+  "cdc_fiber_the_carb_that_helps_you_manage_diabetes": "CDC gives its pages out for reuse on the condition that the wording is not changed and that they are not passed on, while its general policy says public domain. The two are not reconciled.",
+  "cdc_treatment_of_low_blood_sugar_hypoglycemia": "CDC gives its pages out for reuse on the condition that the wording is not changed and that they are not passed on, while its general policy says public domain. The two are not reconciled.",
+  "ods_probiotics": "The policy of the Office of Dietary Supplements says public domain, and also \"provided the content has not been changed or modified\". Nothing says whether cutting a page into passages is a change.",
+  "cdc_tips_for_increasing_vegetables_and_fruits_in_your_diet_healt": "CDC gives its pages out for reuse on the condition that the wording is not changed and that they are not passed on, while its general policy says public domain. The two are not reconciled.",
+  "cdc_heat_related_illnesses": "CDC gives its pages out for reuse on the condition that the wording is not changed and that they are not passed on, while its general policy says public domain. The two are not reconciled.",
+  "cdc_6_tips_for_eating_healthy_on_a_budget": "CDC gives its pages out for reuse on the condition that the wording is not changed and that they are not passed on, while its general policy says public domain. The two are not reconciled.",
+  "cdc_healthy_eating_tips": "CDC gives its pages out for reuse on the condition that the wording is not changed and that they are not passed on, while its general policy says public domain. The two are not reconciled.",
+  "cdc_about_sodium_and_health": "CDC gives its pages out for reuse on the condition that the wording is not changed and that they are not passed on, while its general policy says public domain. The two are not reconciled.",
+  "cdc_effects_of_sodium_and_potassium": "CDC gives its pages out for reuse on the condition that the wording is not changed and that they are not passed on, while its general policy says public domain. The two are not reconciled.",
+  "cdc_tips_for_reducing_sodium_intake": "CDC gives its pages out for reuse on the condition that the wording is not changed and that they are not passed on, while its general policy says public domain. The two are not reconciled.",
+  "ods_exerciseandathleticperformance": "The policy of the Office of Dietary Supplements says public domain, and also \"provided the content has not been changed or modified\". Nothing says whether cutting a page into passages is a change.",
+  "PMC13372946": "Its numbers contradict each other: 154 or 182 people in the same pooled result, and more records screened than the steps before leave."
+ },
+ "passages": {
+  "PMC12810095": {
+   "16": {
+    "reason": "consent and author statements",
+    "sha256": "61af14b53c965020d32fe4e933984a5334db8522c8808c334e3cf6fae5700bc9"
+   }
+  },
+  "nccih_probiotics_usefulness_and_safety": {
+   "8": {
+    "reason": "about the page, no findings",
+    "sha256": "975a6614e08d15f5983d69d6e8fba648e93c2deae3e0cee3dd6fa4cdda776ba8"
+   }
+  },
+  "odphp_eat_healthy": {
+   "3": {
+    "reason": "list of links",
+    "sha256": "ab7dbbe1f9d1941a551893938c24f15408256d3275b361935d3f47480ea3dd55"
+   }
+  }
+ }
+}
