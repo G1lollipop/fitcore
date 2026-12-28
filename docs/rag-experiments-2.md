@@ -1,6 +1,6 @@
 # RAG experiments, second series: the protocol
 
-Written December 28, 2026, **before any score of a new setting was seen**. The first series is in [rag-results.md](./rag-results.md) and [rag-improvement.md](./rag-improvement.md).
+Written December 28, 2026, **before any score of a new setting was seen** ([changes since, and one exception](#changes-before-the-first-run)). The first series is in [rag-results.md](./rag-results.md) and [rag-improvement.md](./rag-improvement.md).
 
 **Question:** can a small, cheap system, tuned well, reach what a larger embedding model does?
 
@@ -36,7 +36,7 @@ All cuts hold exactly the same text. **Their mean length is set to the base's 1,
 | Overlap 0 | Recursive 1,800, overlap 0 | 8,609 | 1,269 | 241 / 1,417 / 1,778 / 1,799 |
 | Overlap 360 | Recursive 1,800, overlap 360 | 8,828 | 1,305 | 353 / 1,437 / 1,780 / 1,800 |
 
-- **Headings** are plain lines in most works, so a finder guesses them. It is checked by eye on 20 works and its errors are counted.
+- **Headings** are plain lines in most works, so a finder guesses them. It is checked by eye on 20 works and its errors are counted ([result](#checks)).
 - **Semantic:** likeness is the cosine of `all-MiniLM-L6-v2` vectors, less the mean of the work, plus 0.10. That last number sets the length. A small second model, because the 0.6B needs a graphics card for 56,000 sentences.
 - **The two overlaps hardly change anything:** 68% and 74% of their pieces are the base's own, because the splitter only repeats whole sentences. They show how much a few moved borders matter.
 
@@ -129,7 +129,7 @@ All on the 196 development questions in scope. Differences are to the base, pair
 
 - **One pool.** For each question, what every setting of A to F and the target read is put together, with BM25 and, for A to C, with the vectors alone.
 - **Unit:** a piece that nobody read is judged as the passage of today (up to 3,500 characters) around it. So all cuts share one set of labels.
-- **Depth:** the first 24,000 characters of each list. If that makes more than **5,130** new pairs, the size of the second and largest round, the depth goes down to 16,000, 12,000 or 8,000 for the new settings, whichever is the largest that fits. This is fixed from counts, before any score.
+- **Depth:** the base and the target to 24,000 characters. If the other lists at 24,000 make more than **5,130** new pairs, the size of the second and largest round, they are read less deep: 24,000, 16,000, 12,000 or 8,000. The lists with BM25 decide, so they go as deep as possible with one search alone at 8,000; then one search alone goes as deep as still fits. Fixed from counts, before any score.
 - **Blind:** shuffled, without setting or score, by the rules of the fourth to sixth rounds. A second reader judges a tenth again.
 - **Reported twice:** with all labels, and with only those from before this round. The share of what is read that nobody judged stands beside each result.
 
@@ -154,3 +154,75 @@ Vectors to make · index in memory and on disk · graphics memory · preparation
 - The 131 test questions stay closed until G3. The jobs for the graphics card get the development questions only.
 - No Gemini before G4.
 - Works, vectors and the data of the public tests stay outside git.
+
+## What is ready
+
+**Nothing below was run on a graphics card, and no label was read.**
+
+### Checks
+
+| Check | Result |
+|---|---|
+| **Evidence in every cut** | All 2,273 quotes of the development questions are found again in all six cuts and in today's passages. Only in two neighbouring pieces together: base 20, headings 15, paragraphs 11, semantic **65**, overlap 0 19, overlap 360 8 |
+| **Heading finder,** 20 works read by eye (6 numbered, 10 plain, 2 with `##`, 2 from a PDF) | 438 found, **9 wrong**, about **11 missed**. 5 of the wrong ones are in one PDF; the other 4 (`Editor:`, `Received:`) have been fixed since |
+| **Chroma's published recall,** five chunks, all-MiniLM-L6-v2 | All five texts, recursive 250 tokens: **78.2** (published 78.5); 200 tokens: **75.6** (75.7). PubMed alone, 250 tokens: 61.0 ± 46.2 (62.4 ± 45.3) |
+| **The base** | Read hit 0.876 and, on NFCorpus, nDCG@10 0.2972, as the older scripts give them |
+| **The small model,** 8 contexts and 24 questions on the processor | It keeps to the form: three wordings for each question. **One of the 8 contexts was wrong** (heat for a piece about cold), and most wordings stay close to the planner's query |
+
+- **Chroma's data:** the code and the questions are MIT. The 16 PubMed works all say CC BY in their text; the report itself names no licence for the texts. So the data stays outside git and only numbers are published.
+- **Captions of Chroma's report** stand *below* their tables. The table that seems to be PubMed's is another text's; its numbers are about 20 points higher.
+
+### Pairs to judge
+
+Counted from stand-ins, because the vectors are not made yet: a new piece got the mean of the base's vectors it overlaps, the 4B its vectors of today's passages. Part E was counted on 24 questions with real wordings and adds 7 to 12%. The contexts are not in the table.
+
+| Lists with BM25 | One search alone: 24,000 | 16,000 | 12,000 | 8,000 |
+|---|---:|---:|---:|---:|
+| 24,000 | 9,496 | 6,821 | 5,864 | 5,438 |
+| **16,000** | 8,991 | 6,005 | 4,785 | **3,895** |
+| 12,000 | 8,824 | 5,762 | 4,523 | 3,530 |
+| 8,000 | 8,713 | 5,617 | 4,354 | 3,320 |
+
+**Expected: 16,000 with BM25 and 8,000 for one search alone, about 4,200 to 4,900 pairs.** That adds part E, a little for the contexts, and up to 15% because real vectors differ more than stand-ins. `series2.ts pool` counts again when the vectors are there, and that count decides.
+
+Between 16,000 and 24,000 characters some pieces stay unread. They count as holding nothing, which can only hold a new setting back. So the share not judged stands beside every result.
+
+### Jobs for the graphics card
+
+| Job | What | Time on one T4 | Fits 8 GB |
+|---|---|---:|---|
+| `write` | 9,051 contexts, 519 times three wordings, 519 made-up answers, by Qwen3-1.7B | about 1.6 h (1 to 2.5) | Yes, about 4 GB |
+| `small` | 8 folders of our works (6 cuts, among them the base again, and title and context), 7 of Chroma's, the wordings, by the 0.6B | about 1.3 h | Yes |
+| `large` | The base cut by the 4B | about 0.5 h | **No,** 7.7 GB for the model alone |
+
+**About 3.5 hours of one card,** or 2 hours of a session with two. The times of `small` and `large` come from the earlier runs (8 minutes for a cut, 28.5 for the 4B). That of `write` is worked out from them and is the least sure.
+
+Every job saves after each batch or 256 pieces, stops cleanly and goes on with the same command. The runner was tried on the processor with a few pieces, without the 4B.
+
+### How to run it
+
+```bash
+cd rag     # <s2>: a folder outside git; <texts>: the works
+python -m scripts.cut_experiment --texts <texts> --out <s2> --sentences <all-MiniLM-L6-v2> --chroma <chunking_evaluation>
+python -m scripts.write_experiment prepare --out <s2> --texts <texts> --chroma <chunking_evaluation> --nfcorpus <nfcorpus>
+python -m scripts.chroma_check --chroma <chunking_evaluation> --model <all-MiniLM-L6-v2>
+# On a graphics card. At home: --jobs write small --memory 0.6 --minutes 30
+python scripts/series2_jobs.py --data <s2> --models <folder> --cards 2
+
+cd ../web  # <base>: the stored index of the base
+npx tsx lib/ai/eval/retrieval/series2.ts evidence --data <s2>
+npx tsx lib/ai/eval/retrieval/series2.ts pool     --data <s2> --base <base> --todo <file>
+npx tsx lib/ai/eval/retrieval/series2.ts run      --data <s2> --base <base>    # shows scores
+npx tsx lib/ai/eval/retrieval/series2.ts chroma   --data <s2>
+npx tsx lib/ai/eval/retrieval/series2.ts nfcorpus --data <s2> --beir <nfcorpus> --base <its index>
+```
+
+`run --labels <file>` takes other labels, such as those from before the round.
+
+### Changes before the first run
+
+Made on December 28, 2026, after the first commit of this protocol and before any label of this round.
+
+- **Two depths instead of one** for the labels. At one depth of 12,000 characters, half of the reading would have gone to searches alone, most of it to vectors of few bits, and less to the lists that decide.
+- 36 settings, not 30: a wrong count. Lucene's list of stop words is named.
+- **One score was seen:** vectors alone (D), printed by accident while the base was checked: read recall 0.444, -0.020 [-0.055, 0.014]. No setting or rule was changed after it because of it.

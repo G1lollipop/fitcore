@@ -108,12 +108,13 @@ class Jobs:
         return code == 0
 
     def card(self, card: int, orders: list[tuple[str, list[str]]]) -> None:
+        roomy = self.args.memory > 0.8  # a card of its own with 16 GB
         for job, what in orders:
             common = ["--model", str(self.args.models / MODELS[job][0])]
             common += ["--memory", str(self.args.memory), "--minutes", str(self.left())]
             common += ["--cpu"] if self.args.cpu else []
             if job == "write":
-                batch = ["--batch", "16" if self.args.memory > 0.8 else "8"]
+                batch = ["--batch", "16" if roomy else "8"]
                 options = ["write", "--out", str(self.data), *what, *batch, *common]
                 self.call("write_experiment.py", options, card, f"write-{card}")
                 continue
@@ -121,7 +122,7 @@ class Jobs:
             ready = [str(f) for f in folders if (f / "passages.jsonl").exists()]
             if len(ready) < len(folders):
                 self.say(f"{len(folders) - len(ready)} folders wait for the writer")
-            batch = ["--batch", "8" if job == "large" else "32"]
+            batch = ["--batch", "32" if roomy and job == "small" else "8"]
             options = ["run", "--out", *ready, *batch, *common]
             self.call("embed_experiment.py", options, card, f"{job}-{card}")
 
