@@ -24,9 +24,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: mocks.quickLog }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
+vi.mock('@/app/actions/food-log', () => ({ updateDietLog: vi.fn(), saveDietLog: vi.fn(), deleteDietLog: vi.fn() }))
 vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn() }))
 vi.mock('@/lib/analytics/logging-events', () => ({
   trackLoggingEvent: mocks.trackLoggingEvent,

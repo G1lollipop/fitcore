@@ -5,14 +5,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CurrentPlan, DashboardData, TodayWorkoutInfo } from '@/app/actions/types'
 import { en } from '@/lib/i18n/dictionaries/en'
-import type { PlanPreviewPayload, PlanStructure, PlanVersion } from '@/lib/plans/types'
+import type { PlanPreviewPayload, PlanVersion } from '@/lib/plans/types'
 import { useDashboardData } from '@/lib/queries/dashboard'
 import { getTodayDate } from '@/lib/utils/date'
 import { HomePlanSection } from '../home-plan-section'
 
-const { deletePlan, previewWorkoutPlan, changePlan, generateWorkoutPlan, updatePlanStructure, getDashboardData, toast } = vi.hoisted(() => ({
+const { deletePlan, previewWorkoutPlan, changePlan, generateWorkoutPlan, getDashboardData, toast } = vi.hoisted(() => ({
   deletePlan: vi.fn(),
-  updatePlanStructure: vi.fn(),
   previewWorkoutPlan: vi.fn(),
   changePlan: vi.fn(),
   generateWorkoutPlan: vi.fn(),
@@ -30,7 +29,7 @@ vi.mock('@/app/actions/generatePlan', () => ({
 vi.mock('@/app/actions/plans', () => ({
   changePlan,
   deletePlan,
-  updatePlanStructure,
+ 
   createCustomPlan: vi.fn(),
   setCurrentPlan: vi.fn(),
 }))
@@ -325,7 +324,7 @@ describe('adjusting the plan with AI', () => {
     await expectWeekOf('Row')
     await user.click(button(text.applyPlan))
     await expectClosed()
-    expect((current.structure as PlanStructure).days[0]!.exercises[0]!.name).toBe('Row')
+    expect((current.structure as PlanVersion).days[0]!.exercises[0]!.name).toBe('Row')
   })
 
   it('has nothing to go back to when nothing was applied', async () => {
@@ -408,7 +407,7 @@ describe('without an answer from the server', () => {
   })
 
   it('keeps hand edits that could not be saved', async () => {
-    updatePlanStructure.mockImplementationOnce(lost)
+    changePlan.mockImplementationOnce(lost).mockImplementationOnce(lost)
     const { user } = await openSheet()
     await user.click(button(text.editDayAria('Day 1')))
     await user.type(within(sheet()).getByLabelText(text.exerciseName), 'er')
@@ -432,10 +431,6 @@ describe('editing the plan by hand', () => {
   beforeEach(() => {
     confirm.mockReset().mockReturnValue(true)
     vi.stubGlobal('confirm', confirm)
-    updatePlanStructure.mockReset().mockImplementation(async (_id: string, structure: PlanStructure) => {
-      current = { ...current, structure }
-      return { success: true }
-    })
   })
   afterEach(() => vi.unstubAllGlobals())
 
@@ -473,7 +468,7 @@ describe('editing the plan by hand', () => {
 
     await reopen()
     await expectWeekOf('Row')
-    expect(updatePlanStructure).not.toHaveBeenCalled()
+    expect(changePlan).not.toHaveBeenCalled()
   })
 
   it('reopens on what was just saved, even before the plan is read again', async () => {
@@ -489,6 +484,32 @@ describe('editing the plan by hand', () => {
 
     await reopen()
     expect(within(sheet()).getByText('Pull-up')).toBeInTheDocument()
+  })
+
+  it('sends the week it started from, and overwrites nothing when that is not stored any more', async () => {
+    const { user, reopen } = await openSheet()
+    await openDay(user)
+    await user.type(within(sheet()).getByLabelText(text.exerciseName), 'er')
+    // Meanwhile, on another device.
+    current = { ...current, structure: { days: weekOf('', 'Dip').days } }
+    changePlan.mockResolvedValueOnce({ success: false, error: 'PLAN_CHANGED' })
+    await user.click(button(text.save))
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith({
+        variant: 'destructive', title: text.saveFailed, description: en.errors.PLAN_CHANGED,
+      })
+    )
+    const [id, from, to] = changePlan.mock.calls[0] as [string, PlanVersion, PlanVersion]
+    expect(id).toBe('plan-1')
+    expect(from.days).toEqual(weekOf('', 'Row').days)
+    expect([to.name, to.days[0]!.exercises[0]!.name]).toEqual(['My plan', 'Rower'])
+
+    // The edits are still there; closing and opening it shows the other device's week.
+    expect(names()).toEqual(['Rower'])
+    await user.click(button('Close'))
+    await expectClosed()
+    await reopen()
+    await expectWeekOf('Dip')
   })
 
   it('warns before an AI adjustment replaces unsaved changes', async () => {
@@ -528,8 +549,8 @@ describe('editing the plan by hand', () => {
     expect(names()).toEqual(['Curl', 'Dip', 'Row'])
 
     await user.click(button(text.save))
-    await waitFor(() => expect(updatePlanStructure).toHaveBeenCalledTimes(1))
-    const saved = updatePlanStructure.mock.calls[0]![1] as PlanStructure
+    await waitFor(() => expect(changePlan).toHaveBeenCalledTimes(1))
+    const saved = changePlan.mock.calls[0]![2] as PlanVersion
     expect(saved.days[0]!.exercises.map((e) => e.name)).toEqual(['Curl', 'Dip', 'Row'])
   })
 })

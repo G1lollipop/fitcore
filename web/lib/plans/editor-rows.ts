@@ -1,7 +1,7 @@
-import type { CustomPlanDay } from '@/app/actions/plans'
 import { exerciseProblems, type ExerciseField } from './plan-limits'
 import {
   normalizePlanStructure,
+  type NewPlanDay,
   type PlanDay,
   type PlanExercise,
   type PlanStructure,
@@ -110,18 +110,18 @@ export function structureToRows(structure: unknown): DayRow[] {
  */
 export function rowsToStructure(rows: DayRow[], blanks: 'null'): PlanStructure
 /**
- * Convert editable rows into `CustomPlanDay[]` using editor semantics:
+ * Convert editable rows into `NewPlanDay[]` using editor semantics:
  * blank strings, `"0"`, and invalid numbers fall back to 3 / 8 / 12 (or the
  * other end of the reps, if that is beyond), and
  * `weight` is omitted so create payloads stay identical.
  */
-export function rowsToStructure(rows: DayRow[], blanks: 'default'): { days: CustomPlanDay[] }
+export function rowsToStructure(rows: DayRow[], blanks: 'default'): { days: NewPlanDay[] }
 export function rowsToStructure(
   rows: DayRow[],
   blanks: 'null' | 'default'
-): PlanStructure | { days: CustomPlanDay[] } {
+): PlanStructure | { days: NewPlanDay[] } {
   if (blanks === 'default') {
-    const days: CustomPlanDay[] = rows.map((d, i) => {
+    const days: NewPlanDay[] = rows.map((d, i) => {
       if (d.rest) return { name: d.name.trim() || 'Rest', rest_day: true, exercises: [] }
       const exercises = d.exercises
         .filter((e) => e.name.trim())

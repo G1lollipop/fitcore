@@ -178,6 +178,17 @@ export function failoverReason(error: unknown): FailoverReason | null {
   return reasonFromText(errorText(error))
 }
 
+/**
+ * True when a model could not answer right now: every one of them out of quota,
+ * unavailable, too slow or out of reach. The same request is worth another try later.
+ */
+export function isTransientAiFailure(error: unknown): boolean {
+  if (failoverReason(error) !== null) return true
+  if (!(error instanceof Error)) return false
+  if (error.name === 'AbortError' || error.name === 'TimeoutError') return true
+  return /fetch failed|^Connection error/.test(error.message)
+}
+
 function reasonFromText(text: string): FailoverReason | null {
   if (/\bRESOURCE_EXHAUSTED\b/.test(text)) return "quota"
   if (/\bUNAVAILABLE\b/.test(text)) return "unavailable"

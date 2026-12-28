@@ -20,7 +20,7 @@
 
 import { randomUUID } from 'crypto'
 import { createChatCompletion, type ChatClient } from '@/lib/ai/chat-completion'
-import { AI_FAST_MODELS, failoverReason, isModel, LAST_RESORT_MODEL } from '@/lib/ai/model'
+import { AI_FAST_MODELS, isModel, LAST_RESORT_MODEL } from '@/lib/ai/model'
 import { parseModelJson } from '@/lib/ai/model-json'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import { itemLoggedAt } from '@/lib/utils/log-when'
@@ -250,18 +250,6 @@ export function addNutrition(segments: ParsedSegment[]): ParsedSegment[] {
     const source = segment.nutrition_source === 'gemma-4' ? 'gemma-4' : 'gemini'
     return { ...segment, ...estimate, nutrition_source: source }
   })
-}
-
-/**
- * True when parsing failed because a model could not answer right now — every
- * Gemini model out of quota, unavailable or too slow — so the same input is
- * worth retrying later.
- */
-export function isTransientAiFailure(error: unknown): boolean {
-  if (failoverReason(error) !== null) return true
-  if (!(error instanceof Error)) return false
-  if (error.name === 'AbortError' || error.name === 'TimeoutError') return true
-  return /fetch failed/.test(error.message)
 }
 
 export interface QuickLogItems {

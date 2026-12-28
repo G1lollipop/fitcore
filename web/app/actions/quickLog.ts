@@ -5,7 +5,6 @@ import { supabase } from '@/lib/supabaseClient';
 import {
   addNutrition,
   ImplausibleWorkoutError,
-  isTransientAiFailure,
   splitQuickLog,
   toQuickLogItems,
   type ParsedSegment,
@@ -15,8 +14,8 @@ import { Database, Json } from '@/lib/database.types';
 import { getTodayDate } from '@/lib/utils/date';
 import { resolveLogWhen, withinMinute, type LogWhen } from '@/lib/utils/log-when';
 import { authedUserId } from '@/lib/auth/require-user';
-import { QUICK_LOG_MODELS } from '@/lib/ai/model';
-import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
+import { isTransientAiFailure, QUICK_LOG_MODELS } from '@/lib/ai/model';
+import { withGuestAiCredit } from '@/lib/ai/with-guest-credit';
 import { ActionError } from '@/lib/errors';
 import { QUICK_LOG_MAX_CHARS } from '@/lib/validation/schemas';
 
@@ -142,16 +141,18 @@ export async function quickLog(
     timing.flush(cached.success ? 'replayed' : 'lookup_failed');
     return cached;
   }
-  // Guests pay for the AI parse from their demo allowance; a replay above is free.
-  const refusal = await chargeGuestAiCredit(userId, a.isGuest);
-  if (refusal) {
-    timing.flush('guest_limit');
-    return { success: false, error: refusal };
-  }
   let segments: ParsedSegment[];
   let nothingToLog = false;
   try {
-    const split = await splitQuickLog(trimmed, { models: QUICK_LOG_MODELS });
+    // Guests pay for the AI parse from their demo allowance; a replay above is free.
+    const asked = await withGuestAiCredit(a, () =>
+      splitQuickLog(trimmed, { models: QUICK_LOG_MODELS })
+    );
+    if (asked.refusal) {
+      timing.flush('guest_limit');
+      return { success: false, error: asked.refusal };
+    }
+    const split = asked.answer;
     timing.mark('split');
     timing.set('model', split.model);
     nothingToLog = split.nothingToLog;
@@ -174,7 +175,6 @@ export async function quickLog(
     // and as Next's opaque masked message in production.
     console.error('[quickLog] parse failed:', parseError);
     const transient = isTransientAiFailure(parseError);
-    if (transient) await refundGuestAiCredit(userId, a.isGuest);
     timing.flush(transient ? 'ai_unavailable' : 'parse_failed');
     return {
       success: false,

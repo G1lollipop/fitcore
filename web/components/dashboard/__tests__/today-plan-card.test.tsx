@@ -18,7 +18,7 @@ vi.mock('@/app/actions/generatePlan', () => ({
   previewWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn(),
 }))
 vi.mock('@/app/actions/plans', () => ({
-  deletePlan: vi.fn(), updatePlanStructure: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn(),
+  deletePlan: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn(),
 }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
 vi.mock('@/components/training/training-mode', () => ({ TrainingMode: () => <p>training</p> }))

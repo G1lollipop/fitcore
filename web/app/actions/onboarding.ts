@@ -3,10 +3,10 @@
 import { supabase } from '@/lib/supabaseClient';
 import { Database } from '@/lib/database.types';
 import { createChatCompletion } from '@/lib/ai/chat-completion';
-import { AI_FAST_MODELS, failoverReason } from '@/lib/ai/model';
+import { AI_FAST_MODELS } from '@/lib/ai/model';
 import { ONBOARDING_SAFETY_RULES } from '@/lib/ai/safety-prompt';
+import { withGuestAiCredit } from '@/lib/ai/with-guest-credit';
 import { authedUserId, getUserIdOrNull } from '@/lib/auth/require-user';
-import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
 import {
   onboardingDataSchema,
   suggestedTargetsSchema,
@@ -57,9 +57,6 @@ export async function getNutritionTip(
   if (!targets) return { success: false, error: ActionError.VALIDATION_FAILED };
   const { bmr, maintenance: tdee } = targets;
 
-  const refusal = await chargeGuestAiCredit(a.userId, a.isGuest);
-  if (refusal) return { success: false, error: refusal };
-
   try {
     const prompt = `You are a professional nutritionist and fitness coach. Based on the user info below, give a short (under 60 words) personalized nutrition tip.
 
@@ -79,17 +76,19 @@ Requirements:
 
 ${ONBOARDING_SAFETY_RULES}`;
 
-    const response = await createChatCompletion(AI_FAST_MODELS, {
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.7,
-      max_tokens: 200,
-    });
+    const asked = await withGuestAiCredit(a, () =>
+      createChatCompletion(AI_FAST_MODELS, {
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.7,
+        max_tokens: 200,
+      })
+    );
+    if (asked.refusal) return { success: false, error: asked.refusal };
 
-    const tip = response.choices[0]?.message?.content?.trim();
+    const tip = asked.answer.choices[0]?.message?.content?.trim();
     return tip ? { success: true, tip } : { success: false, error: ActionError.AI_PARSE_EMPTY };
   } catch (error) {
     console.error('[getNutritionTip] Error:', error);
-    if (failoverReason(error) !== null) await refundGuestAiCredit(a.userId, a.isGuest);
     return { success: false, error: ActionError.AI_UNAVAILABLE };
   }
 }

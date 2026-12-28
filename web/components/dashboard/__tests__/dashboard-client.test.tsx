@@ -22,25 +22,23 @@ vi.mock('@/app/actions/history', () => ({
     dietLogs: db.meals,
   }),
 }))
-vi.mock('@/app/actions/logFood', () => ({
+vi.mock('@/app/actions/food-log', () => ({
   deleteDietLog: async (id: string) => {
     db.meals = db.meals.filter((meal) => meal.id !== id)
     return { success: true }
   },
-}))
-vi.mock('@/app/actions/updateDietLog', () => ({
   updateDietLog: async (id: string, next: DietLogItem) => {
     db.meals = db.meals.map((meal) => (meal.id === id ? next : meal))
     if (db.loseReply) throw new TypeError('Failed to fetch')
     return { success: true }
   },
+  saveDietLog: vi.fn(),
 }))
-vi.mock('@/app/actions/logWorkout', () => ({
+vi.mock('@/app/actions/workout-log', () => ({
   deleteWorkoutLog: vi.fn(),
   updateWorkoutLog: vi.fn(),
   createWorkoutLog: vi.fn(),
 }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }))
 
 // Only the Today card matters here.

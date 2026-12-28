@@ -26,13 +26,14 @@ vi.mock('@/app/actions/settings', () => ({ updateDietPlan: vi.fn(), updateUserSe
 vi.mock('@/app/actions/demo', () => ({ getDemoStatus: async () => ({ isGuest: false }) }))
 vi.mock('@/app/actions/auth', () => ({ signOut: vi.fn() }))
 vi.mock('@/app/actions/estimateFood', () => ({ estimateFood: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn(), restoreDietLog: vi.fn() }))
-vi.mock('@/app/actions/logWorkout', () => ({
+vi.mock('@/app/actions/food-log', () => ({
+  updateDietLog: vi.fn(),
+  saveDietLog: vi.fn(),
+  deleteDietLog: vi.fn(), restoreDietLog: vi.fn(),
+}))
+vi.mock('@/app/actions/workout-log', () => ({
   createWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), deleteWorkoutLog: vi.fn(), restoreWorkoutLog: vi.fn(),
 }))
-vi.mock('@/app/actions/plans', () => ({ updatePlanStructure: vi.fn() }))
 vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn() }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
 vi.mock('@/app/actions/history', () => ({
@@ -101,7 +102,7 @@ const views: Record<string, [View, () => Promise<unknown>]> = {
     () => screen.findByText('Bench press'),
   ],
   'the plan': [
-    (open, close) => <PlanDetailSheet plan={open ? plan : null} onOpenChange={close} onSaved={noop} />,
+    (open, close) => <PlanDetailSheet plan={open ? plan : null} onOpenChange={close} onSave={async () => true} />,
     () => screen.findAllByRole('button', { name: /^Edit Push/ }),
   ],
   'the targets': [
