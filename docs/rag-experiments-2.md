@@ -1,6 +1,6 @@
-# RAG experiments, second series: the protocol
+# RAG experiments, second series: protocol and results
 
-Written December 28, 2026, **before any score of a new setting was seen** ([changes since, and one exception](#changes-before-the-first-run)). The first series is in [rag-results.md](./rag-results.md) and [rag-improvement.md](./rag-improvement.md).
+Written December 28, 2026, **before any score of a new setting was seen** ([changes since, and one exception](#changes-before-the-first-run)). **Results so far:** [A to F](#results-of-a-to-f); G is still to come. The first series is in [rag-results.md](./rag-results.md) and [rag-improvement.md](./rag-improvement.md).
 
 **Question:** can a small, cheap system, tuned well, reach what a larger embedding model does?
 
@@ -148,6 +148,243 @@ The means are over the development questions in scope that have evidence in toda
 - **Blind:** shuffled, without setting or score, by the rules of the fourth to sixth rounds. A second reader judges a tenth again.
 - **Judged means read.** A piece counts as judged when its words were read, not because it holds a known quote.
 - **Reported twice:** with all labels, and with only those from before this round, both on the questions that have evidence in both. All labels on all their questions decide. The share of what is read that nobody judged stands beside each result.
+
+## Results of A to F
+
+December 28, 2026. Development questions, 181 with evidence, all labels. The rules above were not changed after the first number.
+
+**Three plain answers:**
+
+- **One gain in 36 settings: HyDE,** +0.026 in read recall. It is about half of the gap to the large model, on the very questions it was picked with. It is not proven: NFCorpus does not show it, and among 36 settings a difference this large comes up by chance about one time in five.
+- **One real saving: binary vectors, rescored.** They need 1.1 MB in memory, not 16.9, and are not worse. Int8 loses nothing at all with half of the bytes.
+- **Everything else keeps the base's value.** No other cut, nothing added to the pieces, no other weight and no other way of reading is better. Most are undecided: the test cannot tell them from the base.
+
+| Part | Winner by the rule | Why |
+|---|---|---|
+| A. Cut | Base | No gain, and the base is the cheapest |
+| B. What a piece carries | Base | No gain |
+| C. Vectors | **1,024, binary, rescored** | The cheapest that is not worse |
+| D. Joining | Base | No gain. Vectors alone do not hold at 24,000 characters |
+| E. The question | **HyDE** | The only gain |
+| F. What is read | Base, 24,000 characters | No gain, and every shorter text loses answers |
+
+### How to read the tables
+
+- Each difference is to the base, by question, with its 95% interval. **Bold:** the interval does not hold 0.
+- *Result* is the word of [the rules](#rules-for-deciding). "Undecided, but worse": read recall is shown to be lower, but the rule has no word for that.
+- *Not judged:* the share of the pieces read that nobody has read before. 0% means that no evidence can hide in unread pieces.
+
+### Base and target
+
+| | Base | Target | Target less base |
+|---|---|---|---|
+| Read recall | 0.404 [0.365, 0.443] | 0.452 [0.414, 0.491] | **+0.048 [+0.029, +0.070]** |
+| Read hit | 0.856 [0.807, 0.906] | 0.917 [0.878, 0.956] | **+0.061 [+0.028, +0.099]** |
+| nDCG@10 | 0.269 [0.237, 0.302] | 0.319 [0.286, 0.352] | **+0.050 [+0.036, +0.064]** |
+| Vectors to make, index | 8,648 of 1,024: 16.9 MB | 8,648 of 2,560: 42.2 MB | 2.5 times |
+| Graphics memory of the model | 1.1 GB | 7.7 GB | 7 times |
+| Preparation on a T4 | about 8 minutes | 29 minutes | 3.7 times |
+| One search, without the vector of the question | 11.7 ms | 27.1 ms | |
+
+**The gap is 0.048 in read recall.** That is what the small system has to make up.
+
+### A. How to cut
+
+**No cut is better.** The simple cut stays. Semantic cutting, the dearest, shows nothing, and on Chroma's test it is worse.
+
+| Setting | Read recall, against the base | Read hit | Vectors alone, 8,000: read recall | Not judged | Work to cut | Result |
+|---|---|---|---|---|---|---|
+| Base | 0.404 | 0.856 | 0.208 | 0% | None |  |
+| Overlap 0 | 0.405, +0.001 [−0.004, +0.006] | 0.845, −0.011 [−0.028, 0.000] | 0.207, −0.001 [−0.009, +0.007] | 0% | None | not worse |
+| Overlap 360 | 0.402, −0.002 [−0.016, +0.014] | 0.862, +0.006 [−0.011, +0.028] | 0.210, +0.002 [−0.010, +0.017] | 0% | None | not worse |
+| Paragraphs | 0.390, −0.014 [−0.034, +0.004] | 0.840, −0.017 [−0.050, +0.017] | 0.207, −0.001 [−0.017, +0.017] | 0% | None | undecided |
+| Headings | 0.397, −0.007 [−0.028, +0.014] | 0.834, −0.022 [−0.061, +0.017] | 0.217, +0.009 [−0.002, +0.021] | 0% | A finder for headings, 2% wrong | undecided |
+| Semantic | 0.392, −0.012 [−0.038, +0.013] | 0.845, −0.011 [−0.055, +0.033] | 0.205, −0.003 [−0.027, +0.018] | 0% | A second model over 56,000 sentences | undecided |
+
+### B. What a piece carries
+
+**Title and section change nothing that can be shown. Contexts make it worse,** with BM25 and without. This holds for contexts by a model of 1.7 billion parameters: of 22 read by eye only 15 were right, and most begin with the same words.
+
+| Setting | Read recall, against the base | Read hit | nDCG@10 | Vectors alone, 8,000: read recall | Not judged | To prepare | Result |
+|---|---|---|---|---|---|---|---|
+| Base | 0.404 | 0.856 | 0.269 | 0.208 | 0% | None |  |
+| Title and section | 0.410, +0.006 [−0.010, +0.022] | 0.845, −0.011 [−0.044, +0.022] | 0.267, −0.002 [−0.017, +0.013] | 0.212, +0.004 [−0.015, +0.022] | 0% | The finder for headings | not worse |
+| Context | 0.369, **−0.035 [−0.065, −0.009]** | 0.834, −0.022 [−0.066, +0.022] | 0.243, **−0.026 [−0.040, −0.012]** | 0.181, **−0.027 [−0.049, −0.007]** | 0% | 8,648 texts by the 1.7B: about 1.9 h on a T4 | undecided, but worse |
+
+### C. Vectors
+
+**Keep all 1,024 numbers, but store them small.** Int8 is as good as full. Binary with a second look at the int8 vectors is not worse and needs a sixteenth of the memory. Binary without the second look is worse. Fewer dimensions: 512 is undecided, 256 loses answers.
+
+| Setting | Read recall, against the base | Read hit | nDCG@10 | Vectors alone, 8,000: read recall | Not judged | MB in memory / on disk | Result |
+|---|---|---|---|---|---|---|---|
+| Base | 0.404 | 0.856 | 0.269 | 0.208 | 0% | 16.9 / 16.9 |  |
+| 1,024, int8 | 0.404, 0.000 [0.000, 0.000] | 0.856, 0.000 [0.000, 0.000] | 0.269, 0.000 [0.000, 0.000] | 0.208, 0.000 [0.000, +0.001] | 0% | 8.4 / 8.4 | not worse |
+| 1,024, binary, rescored | 0.401, −0.004 [−0.011, +0.002] | 0.856, 0.000 [0.000, 0.000] | 0.265, −0.004 [−0.009, 0.000] | 0.208, 0.000 [0.000, +0.001] | 0% | 1.1 / 8.4 | not worse |
+| 1,024, binary | 0.382, **−0.022 [−0.035, −0.011]** | 0.862, +0.006 [−0.011, +0.028] | 0.250, **−0.018 [−0.031, −0.007]** | 0.191, **−0.017 [−0.031, −0.004]** | 0% | 1.1 / 1.1 | undecided, but worse |
+| 512, full | 0.392, −0.012 [−0.028, +0.001] | 0.845, −0.011 [−0.033, +0.011] | 0.267, −0.002 [−0.011, +0.008] | 0.200, −0.008 [−0.025, +0.007] | 0% | 8.4 / 8.4 | undecided |
+| 512, int8 | 0.393, −0.011 [−0.027, +0.002] | 0.845, −0.011 [−0.033, +0.011] | 0.267, −0.002 [−0.011, +0.007] | 0.202, −0.007 [−0.024, +0.008] | 0% | 4.2 / 4.2 | undecided |
+| 512, binary, rescored | 0.391, −0.013 [−0.029, 0.000] | 0.851, −0.006 [−0.022, +0.011] | 0.261, −0.007 [−0.019, +0.003] | 0.201, −0.007 [−0.024, +0.007] | 0% | 0.5 / 4.2 | undecided |
+| 512, binary | 0.364, **−0.040 [−0.061, −0.020]** | 0.834, −0.022 [−0.055, +0.011] | 0.227, **−0.042 [−0.058, −0.027]** | 0.159, **−0.049 [−0.074, −0.026]** | 0% | 0.5 / 0.5 | answers lost |
+| 256, full | 0.385, **−0.019 [−0.037, −0.003]** | 0.823, **−0.033 [−0.066, −0.006]** | 0.256, −0.013 [−0.025, 0.000] | 0.187, **−0.021 [−0.040, −0.004]** | 0% | 4.2 / 4.2 | answers lost |
+| 256, int8 | 0.386, **−0.018 [−0.036, −0.003]** | 0.823, **−0.033 [−0.066, −0.006]** | 0.256, **−0.013 [−0.025, −0.001]** | 0.187, **−0.021 [−0.039, −0.004]** | 0% | 2.1 / 2.1 | answers lost |
+| 256, binary, rescored | 0.379, **−0.025 [−0.043, −0.008]** | 0.823, −0.033 [−0.066, 0.000] | 0.247, **−0.021 [−0.036, −0.007]** | 0.190, **−0.018 [−0.037, −0.001]** | 0% | 0.3 / 2.1 | answers lost |
+| 256, binary | 0.347, **−0.057 [−0.081, −0.036]** | 0.790, **−0.066 [−0.110, −0.028]** | 0.212, **−0.057 [−0.076, −0.039]** | 0.133, **−0.075 [−0.101, −0.051]** | 0% | 0.3 / 0.3 | answers lost |
+
+### D. Joining the two searches
+
+**No weight is better than equal ranks.** Joining by scores puts the evidence further up (nDCG@10 +0.015 and +0.025), but the model reads the same share of it. Giving BM25 more weight is worse.
+
+| Setting | Read recall, against the base | Read hit | nDCG@10 | Not judged | One search | Result |
+|---|---|---|---|---|---|---|
+| Base | 0.404 | 0.856 | 0.269 | 0% | 11.7 ms |  |
+| Ranks, vectors 0.3 | 0.328, **−0.076 [−0.100, −0.053]** | 0.757, **−0.099 [−0.149, −0.050]** | 0.247, **−0.022 [−0.034, −0.011]** | 0% | 11.3 ms | answers lost |
+| Ranks, vectors 0.7 | 0.403, −0.001 [−0.024, +0.021] | 0.845, −0.011 [−0.044, +0.022] | 0.274, +0.005 [−0.004, +0.014] | 0% | 11.2 ms | undecided |
+| Scores, vectors 0.3 | 0.373, **−0.031 [−0.053, −0.011]** | 0.823, −0.033 [−0.072, +0.006] | 0.257, −0.011 [−0.026, +0.003] | 0% | 11.2 ms | undecided, but worse |
+| Scores, vectors 0.5 | 0.407, +0.003 [−0.017, +0.021] | 0.856, 0.000 [−0.033, +0.033] | 0.283, **+0.015 [+0.003, +0.026]** | 0% | 11.3 ms | not worse |
+| Scores, vectors 0.7 | 0.408, +0.004 [−0.021, +0.026] | 0.851, −0.006 [−0.044, +0.033] | 0.294, **+0.025 [+0.013, +0.038]** | 0% | 11.1 ms | undecided |
+| Stemmed BM25 beside the vectors | 0.410, +0.006 [−0.022, +0.033] | 0.867, +0.011 [−0.033, +0.055] | 0.275, +0.006 [−0.010, +0.024] | 0% | 11.1 ms | undecided |
+
+One search alone, compared at 8,000 characters:
+
+| Setting | Read recall at 8,000 | Read hit at 8,000 | nDCG@10 | At 24,000, only shown | Not judged there | One search | Result |
+|---|---|---|---|---|---|---|---|
+| BM25 alone | 0.164, **−0.033 [−0.061, −0.005]** | 0.530, **−0.138 [−0.204, −0.077]** | 0.209, **−0.060 [−0.082, −0.037]** | 0.318, **−0.086 [−0.111, −0.064]** | 1.4% | 0.2 ms | answers lost |
+| Stemmed BM25 alone | 0.186, −0.012 [−0.039, +0.016] | 0.602, −0.066 [−0.138, 0.000] | 0.235, **−0.033 [−0.059, −0.008]** | 0.343, **−0.061 [−0.095, −0.028]** | 9.2% | 0.3 ms | undecided |
+| Vectors alone | 0.208, +0.010 [−0.005, +0.028] | 0.702, +0.033 [−0.017, +0.083] | 0.251, −0.017 [−0.036, +0.002] | 0.391, −0.013 [−0.045, +0.017] | 1.9% | 11.0 ms | not worse here, not at 24,000 |
+
+**Vectors alone would be cheaper and are not worse at 8,000 characters.** By the rule the rest up to 24,000 has to be judged before that can win. These are 103 pairs, and they were not judged, because they cannot change the outcome: about 40% of them would have to hold evidence that only this search reads, and in this round 5% did. This was worked out after the scores were known.
+
+### E. The question
+
+**HyDE is the only gain.** Several wordings and the second search are not worse, but cost more than the base, so they do not count.
+
+| Setting | Read recall, against the base | Read hit | nDCG@10 | Not judged | For one question | Result |
+|---|---|---|---|---|---|---|
+| Base | 0.404 | 0.856 | 0.269 | 0% | 11.7 ms |  |
+| Second search | 0.405, +0.001 [−0.006, +0.010] | 0.840, −0.017 [−0.039, 0.000] | 0.262, −0.006 [−0.016, +0.003] | 0% | 28.8 ms; for a quarter of the questions 29 tokens written and 3 vectors | not worse |
+| Several wordings | 0.414, +0.010 [−0.007, +0.029] | 0.845, −0.011 [−0.044, +0.022] | 0.268, 0.000 [−0.020, +0.020] | 0% | 46.2 ms, 29 tokens written, 3 vectors | not worse |
+| HyDE | 0.430, **+0.026 [+0.008, +0.046]** | 0.867, +0.011 [−0.022, +0.044] | 0.284, **+0.015 [+0.004, +0.026]** | 0% | 11.4 ms, 145 tokens written, 1 vector | gain |
+
+- **How firm is it?** 61 questions get better, 29 worse, 91 stay. One question with a single piece of evidence, found in this round, makes up a fifth of the gain. On the 178 questions that had evidence before, it is +0.021.
+- **What it costs:** a small model of its own that writes about 145 tokens before each search, with about 4 GB of graphics memory. That time was not measured for one question alone.
+
+### F. What the model reads
+
+**Read all 24,000 characters, plain pieces, best first.** Every shorter text loses answers. Neighbours and a limit for each work are worse: they push out other hits. Leaving out near-duplicates changes nothing.
+
+| Setting | Read recall, against the base | Read hit | nDCG@10 | Not judged | Read by the model | Result |
+|---|---|---|---|---|---|---|
+| Base | 0.404 | 0.856 | 0.269 | 0% | 5,136 tokens |  |
+| 16,000 characters | 0.313, **−0.091 [−0.114, −0.072]** | 0.790, **−0.066 [−0.105, −0.033]** | 0.269, 0.000 [0.000, 0.000] | 0% | 3,422 tokens | answers lost |
+| 12,000 characters | 0.267, **−0.137 [−0.161, −0.115]** | 0.740, **−0.116 [−0.166, −0.072]** | 0.269, 0.000 [0.000, 0.000] | 0% | 2,564 tokens | answers lost |
+| 8,000 characters | 0.198, **−0.206 [−0.236, −0.178]** | 0.669, **−0.188 [−0.243, −0.133]** | 0.269, 0.000 [0.000, 0.000] | 0% | 1,706 tokens | answers lost |
+| Neighbours | 0.309, **−0.095 [−0.125, −0.067]** | 0.768, **−0.088 [−0.144, −0.033]** | – | 0% | 5,145 tokens | answers lost |
+| At most 3 of a work | 0.340, **−0.064 [−0.087, −0.043]** | 0.829, −0.028 [−0.061, 0.000] | 0.254, **−0.015 [−0.023, −0.008]** | 0% | 5,090 tokens | undecided, but worse |
+| No near-duplicates | 0.403, −0.001 [−0.003, +0.001] | 0.856, 0.000 [0.000, 0.000] | 0.268, 0.000 [−0.003, +0.002] | 0% | 5,135 tokens | not worse |
+
+### Does it hold with other labels?
+
+**Yes. The winners are the same with every set of labels.**
+
+| Labels | HyDE | 1,024 binary, rescored | the same, vectors alone at 8,000 |
+|---|---|---|---|
+| As decided | **+0.026 [+0.008, +0.046]** | −0.004 [−0.011, +0.002] | 0.000 [0.000, +0.001] |
+| First grades of sheets 36 and 39 | **+0.026 [+0.008, +0.046]** | −0.004 [−0.011, +0.002] | 0.000 [0.000, +0.001] |
+| The 16 differences by the second reader | **+0.026 [+0.008, +0.046]** | −0.003 [−0.011, +0.002] | 0.000 [0.000, +0.001] |
+| Only the earlier labels, 178 questions | **+0.019 [+0.003, +0.035]** | −0.004 [−0.011, +0.001] | 0.000 [0.000, +0.001] |
+
+- **First grades of sheets 36 and 39:** no verdict changes.
+- **The 16 differences set to the second reader's grade:** two verdicts change from "not worse" to "undecided", paragraphs and title with the vectors alone. Neither decides anything.
+- **Only the labels from before this round:** the losses get larger, because unread evidence counts as nothing. Scores 0.5 and overlap 360 become undecided; 512 binary with BM25 and the limit for a work become "answers lost". Paragraphs and title with the vectors alone become "undecided" here too.
+
+All settings on the 178 questions with evidence in both sets, read recall against the base:
+
+| Part | Setting | All labels | Only the earlier labels | Not judged there | Result there |
+|---|---|---|---|---:|---|
+| A | Overlap 0 | +0.001 [−0.004, +0.006] | 0.000 [−0.006, +0.005] | 3.1% | not worse |
+| A | Overlap 360 | −0.008 [−0.019, +0.002] | −0.009 [−0.021, +0.001] | 5.1% | undecided |
+| A | Paragraphs | −0.014 [−0.035, +0.004] | **−0.023 [−0.047, −0.001]** | 7.5% | undecided, but worse |
+| A | Headings | −0.007 [−0.029, +0.013] | −0.019 [−0.044, +0.005] | 9.8% | undecided |
+| A | Semantic | −0.012 [−0.039, +0.012] | **−0.031 [−0.060, −0.003]** | 29.9% | undecided, but worse |
+| B | Title and section | +0.006 [−0.010, +0.022] | +0.003 [−0.015, +0.020] | 7.9% | not worse |
+| B | Context | **−0.036 [−0.066, −0.009]** | **−0.048 [−0.080, −0.019]** | 10.2% | undecided, but worse |
+| C | 1,024, int8 | 0.000 [0.000, 0.000] | 0.000 [0.000, 0.000] | 1.9% | not worse |
+| C | 1,024, binary, rescored | −0.004 [−0.011, +0.001] | −0.004 [−0.011, +0.001] | 1.9% | not worse |
+| C | 1,024, binary | **−0.023 [−0.035, −0.011]** | **−0.028 [−0.041, −0.016]** | 8.9% | undecided, but worse |
+| C | 512, full | −0.012 [−0.028, +0.002] | **−0.016 [−0.033, −0.002]** | 5.0% | undecided, but worse |
+| C | 512, int8 | −0.011 [−0.027, +0.002] | −0.015 [−0.032, 0.000] | 5.0% | undecided |
+| C | 512, binary, rescored | −0.013 [−0.029, 0.000] | **−0.017 [−0.033, −0.003]** | 6.1% | undecided, but worse |
+| C | 512, binary | **−0.040 [−0.062, −0.020]** | **−0.053 [−0.075, −0.034]** | 15.0% | answers lost |
+| C | 256, full | **−0.019 [−0.037, −0.003]** | **−0.024 [−0.043, −0.008]** | 10.7% | answers lost |
+| C | 256, int8 | **−0.019 [−0.037, −0.003]** | **−0.024 [−0.042, −0.007]** | 10.6% | answers lost |
+| C | 256, binary, rescored | **−0.025 [−0.043, −0.008]** | **−0.033 [−0.052, −0.016]** | 12.5% | undecided, but worse |
+| C | 256, binary | **−0.058 [−0.082, −0.036]** | **−0.075 [−0.100, −0.052]** | 23.8% | answers lost |
+| D | Ranks, vectors 0.3 | **−0.077 [−0.101, −0.054]** | **−0.090 [−0.115, −0.066]** | 8.8% | answers lost |
+| D | Ranks, vectors 0.7 | −0.001 [−0.025, +0.021] | −0.006 [−0.035, +0.020] | 2.6% | undecided |
+| D | Scores, vectors 0.3 | **−0.031 [−0.054, −0.011]** | **−0.042 [−0.067, −0.019]** | 5.6% | undecided, but worse |
+| D | Scores, vectors 0.5 | +0.003 [−0.017, +0.021] | −0.004 [−0.027, +0.017] | 4.6% | undecided |
+| D | Scores, vectors 0.7 | +0.004 [−0.021, +0.027] | +0.001 [−0.027, +0.026] | 3.8% | undecided |
+| D | Stemmed BM25 beside the vectors | +0.006 [−0.022, +0.034] | −0.006 [−0.040, +0.026] | 10.4% | undecided |
+| E | Second search | +0.001 [−0.006, +0.010] | −0.001 [−0.009, +0.009] | 4.8% | not worse |
+| E | Several wordings | +0.010 [−0.007, +0.029] | +0.005 [−0.013, +0.025] | 10.2% | not worse |
+| E | HyDE | **+0.021 [+0.006, +0.037]** | **+0.019 [+0.003, +0.035]** | 4.9% | gain |
+| F | 16,000 characters | **−0.093 [−0.115, −0.074]** | **−0.109 [−0.135, −0.085]** | 2.2% | answers lost |
+| F | 12,000 characters | **−0.139 [−0.163, −0.118]** | **−0.161 [−0.188, −0.136]** | 1.9% | answers lost |
+| F | 8,000 characters | **−0.210 [−0.239, −0.182]** | **−0.237 [−0.269, −0.207]** | 2.8% | answers lost |
+| F | Neighbours | **−0.097 [−0.127, −0.068]** | **−0.122 [−0.155, −0.090]** | 13.7% | answers lost |
+| F | At most 3 of a work | **−0.065 [−0.089, −0.043]** | **−0.076 [−0.101, −0.053]** | 9.7% | answers lost |
+| F | No near-duplicates | −0.001 [−0.003, +0.001] | −0.001 [−0.003, +0.001] | 2.1% | not worse |
+|  | Target | **+0.049 [+0.029, +0.071]** | **+0.041 [+0.021, +0.063]** | 6.9% | gain |
+
+### The public tests
+
+They decide nothing. **NFCorpus agrees on the saving in part C, not on HyDE.** Chroma's part tests only the cuts and what a piece carries.
+
+Chroma's PubMed part, 99 questions, share of the evidence read:
+
+| Setting | With BM25 | Vectors alone |
+|---|---|---|
+| Base | 0.806 | 0.752 |
+| Overlap 0 | 0.816, +0.010 [−0.001, +0.030] | 0.752, 0.000 [−0.030, +0.030] |
+| Overlap 360 | 0.820, +0.014 [−0.021, +0.053] | 0.793, +0.041 [−0.008, +0.096] |
+| Paragraphs | 0.827, +0.021 [−0.047, +0.089] | 0.814, **+0.062 [+0.003, +0.126]** |
+| Headings | 0.787, −0.019 [−0.064, +0.022] | 0.761, +0.009 [−0.039, +0.058] |
+| Semantic | 0.744, **−0.062 [−0.119, −0.007]** | 0.721, −0.031 [−0.116, +0.053] |
+| Title and section | 0.786, −0.020 [−0.051, 0.000] | 0.739, −0.013 [−0.058, +0.030] |
+| Context | 0.783, −0.023 [−0.093, +0.045] | 0.717, −0.035 [−0.126, +0.054] |
+
+NFCorpus, 323 questions:
+
+| Setting | nDCG@10, against the base |
+|---|---|
+| Base | 0.297 |
+| 1,024, int8 | 0.297, 0.000 [−0.001, +0.002] |
+| 1,024, binary, rescored | 0.297, 0.000 [−0.001, +0.002] |
+| 1,024, binary | 0.285, **−0.012 [−0.019, −0.005]** |
+| 512, int8 | 0.296, −0.001 [−0.007, +0.005] |
+| 512, binary, rescored | 0.296, −0.001 [−0.007, +0.005] |
+| 256, int8 | 0.290, −0.007 [−0.016, +0.001] |
+| 256, binary, rescored | 0.289, −0.008 [−0.017, 0.000] |
+| Ranks, vectors 0.3 | 0.271, **−0.027 [−0.034, −0.019]** |
+| Ranks, vectors 0.7 | 0.321, **+0.024 [+0.015, +0.033]** |
+| Scores, vectors 0.3 | 0.280, **−0.017 [−0.027, −0.006]** |
+| Scores, vectors 0.5 | 0.304, +0.007 [−0.002, +0.017] |
+| Scores, vectors 0.7 | 0.347, **+0.050 [+0.038, +0.062]** |
+| Stemmed BM25 beside the vectors | 0.355, **+0.058 [+0.042, +0.074]** |
+| BM25 alone | 0.214, **−0.083 [−0.101, −0.066]** |
+| Stemmed BM25 alone | 0.325, **+0.028 [+0.007, +0.050]** |
+| Vectors alone | 0.367, **+0.070 [+0.051, +0.089]** |
+| Second search | 0.292, −0.005 [−0.015, +0.002] |
+| Several wordings | 0.327, **+0.030 [+0.015, +0.045]** |
+| HyDE | 0.293, −0.004 [−0.011, +0.003] |
+
+- **On NFCorpus BM25 is the weak half:** the more the vectors count, the better, and stemming helps a lot. On our questions neither is shown. A possible reason: our planner already writes its queries in the words of the works.
+- **Paragraphs** are better on Chroma's test with the vectors alone, one of 14 comparisons there. Ours does not show it.
+
+### What goes into G
+
+- **Combination 1,** the winners: the base with binary vectors, rescored, and HyDE.
+- **Combination 2,** the highest read recall in each part: overlap 0 (+0.0012, just above the limit of 0.001), title and section, int8, stemmed BM25 beside the vectors, HyDE.
 
 ## G. Together
 
