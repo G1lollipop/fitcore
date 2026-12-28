@@ -7,6 +7,8 @@ export const WORDINGS = {
   old: '- The app lists the works you used below the answer. For that, end each sentence that rests on a knowledge base passage with the number shown before that passage, in square brackets before the full stop: [2], or [1, 3] for two. The app takes these numbers out, so never use one as a word of the sentence',
   first:
     '- The app lists the works you used below the answer. For that, end a sentence with the number shown before a knowledge base passage, in square brackets before the full stop ([2], or [1, 3] for two), but only when that passage itself says what the sentence says, about the same exercise, people and comparison. General training advice is welcome and gets no number, also when a passage is on its topic. The app takes these numbers out, so never use one as a word of the sentence',
+  second:
+    '- The app lists the works you used below the answer. For that, end the one or two sentences that take their point straight from a knowledge base passage with the number shown before that passage, in square brackets before the full stop: [2], or [1, 3] when both say it. Such a sentence adds nothing to what the passage says about the same exercise, people and comparison. Put your own advice into other sentences, without a number, also when a passage is on its topic. The app takes these numbers out, so never use one as a word of the sentence',
 } as const
 export type Wording = keyof typeof WORDINGS
 

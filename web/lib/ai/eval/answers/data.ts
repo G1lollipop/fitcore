@@ -28,7 +28,7 @@ export interface Test {
   judgements: string
   /** Of all runs together. */
   mostRequests: number
-  /** A trial of a wording: only B is asked, and A is what B answered in round 3. */
+  /** A trial of a wording: only B is asked, and A is what B answered in round 3. Its judgements are Opus's lines. */
   trial?: boolean
 }
 const NOW = { limit: 24_000, k: 12 } as const
@@ -37,7 +37,7 @@ const trial = (n: number, wording: Wording): Test => ({
   from: 0,
   questions: 40,
   answers: join(HERE, `trial-${n}-answers.jsonl`),
-  judgements: join(HERE, `trial-${n}-judgements.json`),
+  judgements: join(HERE, `trial-${n}-judgements.txt`),
   mostRequests: 50,
   trial: true,
 })
@@ -61,6 +61,7 @@ export const TESTS = {
     mostRequests: 200,
   },
   'trial-1': trial(1, 'first'),
+  'trial-2': trial(2, 'second'),
 } satisfies Record<string, Test>
 
 /** What was asked for a test, and for a trial the old answers too. */
