@@ -4,12 +4,12 @@ The coach searches its knowledge base inside the web app. There is no research s
 
 ## How a search works
 
-1. `chatWithRagRetrieve` ([rag-client.ts](../web/lib/ai/rag-client.ts)) sends the search query, and nothing else, to `gemini-embedding-001`: one request per search, as with the RAG service.
+1. `chatWithRagRetrieve` ([rag-client.ts](../web/lib/ai/research/rag-client.ts)) sends the search query, and nothing else, to `gemini-embedding-001`: one request per search, as with the RAG service.
 2. At the same time the server instance reads `web/research-index/`, once in its life.
-3. [research-index.ts](../web/lib/ai/research-index.ts) takes the 10 nearest passages by cosine similarity and the 10 best by BM25, and joins them by weighted reciprocal rank (0.5 each).
+3. [research-index.ts](../web/lib/ai/research/research-index.ts) takes the 10 nearest passages by cosine similarity and the 10 best by BM25, and joins them by weighted reciprocal rank (0.5 each).
 4. The model gets the best of them, whole: up to 12 passages and 24,000 characters for one answer, over all its searches ([coach-limits.ts](../web/lib/ai/coach-limits.ts), [measured](./rag-improvement.md#round-3-real-answers-with-twice-the-text)).
 
-The ranking is that of the Python service in [`rag/`](../rag/README.md), with the settings the deployed one ran with. Only the amount of text for an answer has changed since: it was 12,000 characters and at most 8 passages. Passage ids, titles, sources, snippets and scores are the same too. A search that fails is reported to the user as before; it never falls back to a weaker search.
+The ranking is that of the search in [`rag/`](../rag/README.md), with the settings the old Python service ran with. Only the amount of text for an answer has changed since: it was 12,000 characters and at most 8 passages. Passage ids, titles, sources, snippets and scores are the same too. A search that fails is reported to the user as before; it never falls back to a weaker search.
 
 | File | Content |
 |---|---|
@@ -32,7 +32,7 @@ Give a new work its `pmcid` or `doi` in `rag/data/sources.yaml` (harvested works
 
 ```sh
 node --env-file=.env.local scripts/build-research-index.mjs --download <file outside the repository>.jsonl
-npx vitest run lib/ai/__tests__/research-index.test.ts
+npx vitest run lib/ai/research/__tests__/research-index.test.ts
 ```
 
 The download only reads. The build uses the stored vectors and calls no model; it stops when a work has no credit. Each new index adds about 11 MB to the git history, so collect changes before rebuilding.
@@ -151,8 +151,8 @@ The limits in CI, within 8 passages: expected source 0.91 → 0.89, expected key
 
 ## Switching over and back
 
-The search in the app is the default, so merging it switches over. It needs `GOOGLE_AI_STUDIO_API_KEY`, which the app already has.
+The search in the app is the only one. It needs `GOOGLE_AI_STUDIO_API_KEY`, which the app already has.
 
-To go back, set `RESEARCH_BACKEND=service` in Vercel and redeploy; `RAG_SERVICE_URL` and `RAG_API_KEY` are used as before. The service on Render is suspended, so it has to be resumed there first. On its free host this brings the old problem back: nothing keeps the service awake any more, and even awake it needed 8.4 to 8.8 s, longer than the coach waits, so most searches would fail. Going back is useful with a faster host, or together with a revert of the change that removed the wake-up.
+**No setting goes back to the Python service.** It was removed at the end of December 2026; the last version is tagged [`python-service-last`](https://github.com/G1lollipop/fitcore/tree/python-service-last). `RESEARCH_BACKEND=service` is still in the code, but only for the evaluations, which answer the searches from a local server. Do not set it in Vercel: nothing answers at `RAG_SERVICE_URL` there, so every search would fail. To go back, the tagged version would have to be deployed again, on a faster host: on its free one it needed 8.4 to 8.8 s even when awake, longer than the coach waits.
 
-The service holds no data of its own: passages and vectors are in the Supabase table `rag_kb_chunks`, code and settings in this repository, and its Redis cache only repeats earlier results. The search in the app works in production, and the service is suspended. Keep the Supabase table: the index is built from it.
+Keep the Supabase table `rag_kb_chunks`: the index is built from its passages and vectors.

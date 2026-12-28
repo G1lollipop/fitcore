@@ -2,7 +2,7 @@
 The search over the knowledge base, as the evaluation and training scripts use it:
 vectors (Chroma or Supabase) and BM25 together, and an optional reranker.
 
-The app has its own search in ``web/lib/ai/research-index.ts``.
+The app has its own search in ``web/lib/ai/research/research-index.ts``.
 """
 
 from functools import cached_property

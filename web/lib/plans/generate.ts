@@ -2,11 +2,11 @@ import 'server-only'
 
 import { randomUUID } from 'crypto'
 import { z } from 'zod'
-import { createChatCompletion } from '@/lib/ai/chat-completion'
-import { AI_CHAT_MODEL, AI_CHAT_MODELS } from '@/lib/ai/model'
-import { crisisFirst, emergencyFirst } from '@/lib/ai/coach-safety-guard'
-import { PLAN_SAFETY_RULES } from '@/lib/ai/safety-prompt'
-import { withGuestAiCredit } from '@/lib/ai/with-guest-credit'
+import { createChatCompletion } from '@/lib/ai/models/chat-completion'
+import { AI_CHAT_MODEL, AI_CHAT_MODELS } from '@/lib/ai/models/model'
+import { crisisFirst, emergencyFirst } from '@/lib/ai/safety/coach-safety-guard'
+import { PLAN_SAFETY_RULES } from '@/lib/ai/safety/safety-prompt'
+import { withGuestAiCredit } from '@/lib/ai/models/with-guest-credit'
 import { ActionError } from '@/lib/errors'
 import { supabase } from '@/lib/supabaseClient'
 import { TARGET_RULES, unitsFromPreferences } from '@/lib/metrics/daily-targets'
@@ -23,9 +23,9 @@ import {
   type AdjustContext,
 } from '@/lib/plans/adjust-plan'
 import { cutName } from '@/lib/plans/plan-limits'
-import { planName } from '@/lib/plans/plan-name'
-import { isForShortTime, onlyAsksForEasier, withFewerSets } from '@/lib/plans/request-hints'
-import { adviceFor, createWeigher, holdsAdvice, type Weigher } from '@/lib/plans/said-weights'
+import { planName } from '@/lib/plans/words/plan-name'
+import { isForShortTime, onlyAsksForEasier, withFewerSets } from '@/lib/plans/words/request-hints'
+import { adviceFor, createWeigher, holdsAdvice, type Weigher } from '@/lib/plans/words/said-weights'
 import {
   createPlan,
   makePlanCurrent,

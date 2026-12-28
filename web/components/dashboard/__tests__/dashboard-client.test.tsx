@@ -43,7 +43,7 @@ vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }
 
 // Only the Today card matters here.
 vi.mock('@/components/layout/app-shell', async () => {
-  const { MealPhotoProvider } = await import('@/components/log-form/meal-photo-context')
+  const { MealPhotoProvider } = await import('@/components/meal/meal-photo-context')
   return {
   AppShell: ({ children, units }: { children: ReactNode; units?: UnitChoice }) => (
     <div data-testid="shell" data-units={JSON.stringify(units)}>

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { estimateFood } from '@/app/actions/estimateFood'
-import type { NutritionEstimate } from '@/lib/ai/quick-log-parser'
+import type { NutritionEstimate } from '@/lib/ai/quick-log/quick-log-parser'
 import { DemoSignUp } from '@/components/demo/sign-up'
 import { ActionError, isDemoLimit } from '@/lib/errors'
 import { tError } from '@/lib/i18n'

@@ -7,8 +7,8 @@ const mocks = vi.hoisted(() => ({
   user: vi.fn(),
 }))
 vi.unmock('@/app/actions/estimateFood')
-vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: {} }))
-vi.mock('@/lib/ai/quick-log-parser', async (original) => ({
+vi.mock('@/lib/ai/models/openai-compatible-client', () => ({ openai: {} }))
+vi.mock('@/lib/ai/quick-log/quick-log-parser', async (original) => ({
   ...(await original<object>()),
   splitQuickLog: mocks.split,
 }))

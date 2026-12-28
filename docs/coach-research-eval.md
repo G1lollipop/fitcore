@@ -36,7 +36,7 @@ Only 5 questions have a different result: 2 for research (`research-07`, `08`), 
 - **Advice first.** An answer starts with what to do, in a few short sentences. Research only supports it.
 - **Nothing useful found:** the coach answers from general knowledge where that is safe, without a source. When the user asked for research, it says that it has none.
 - **Numbers instead of titles.** A sentence that rests on a passage ended with the number of its work, such as "[2]". The titles have 8 to 33 words, too long for a short answer. The user no longer sees these numbers ([why](#the-decision-no-numbers-in-the-answer)).
-- **Only works the answer uses are listed** ([`cited-sources.ts`](../web/lib/ai/cited-sources.ts)): those the model marked in a sentence the user sees, after the safety check, or named by the complete title. With neither there is no list.
+- **Only works the answer uses are listed** ([`cited-sources.ts`](../web/lib/ai/coach/cited-sources.ts)): those the model marked in a sentence the user sees, after the safety check, or named by the complete title. With neither there is no list.
 - **Forms, study plans, reference lists and notes by authors or reviewers** hold no results, and the prompt says so.
 
 How well these changes work is in the [second measurement](#the-second-measurement). The answers of the first run cannot show it, because the coach was not asked for numbers then and wrote none.

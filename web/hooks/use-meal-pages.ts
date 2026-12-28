@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
+import type { PhotoResult } from '@/components/meal/meal-photo-upload'
 
 /** What a photo or one typed line became, for a page of its own. */
 export interface MealResult {

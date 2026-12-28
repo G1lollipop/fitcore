@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   completion: vi.fn(), rpc: vi.fn(), auth: vi.fn(), charge: vi.fn(), refund: vi.fn(),
 }))
-vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.completion } } } }))
+vi.mock('@/lib/ai/models/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.completion } } } }))
 vi.mock('@/lib/supabaseClient', () => ({ supabase: { rpc: mocks.rpc } }))
 vi.mock('@/lib/auth/require-user', () => ({ authedUserId: mocks.auth }))
 vi.mock('@/lib/auth/guest-ai-credit', () => ({ chargeGuestAiCredit: mocks.charge, refundGuestAiCredit: mocks.refund }))

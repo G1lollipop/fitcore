@@ -382,13 +382,13 @@ describe('coach code hash', () => {
     const { coachCodeFiles } = await import('../code-version')
     expect(coachCodeFiles()).toEqual(
       expect.arrayContaining([
-        'lib/ai/agent.ts',
-        'lib/ai/agent-tools.ts',
-        'lib/ai/safety-prompt.ts',
+        'lib/ai/coach/agent.ts',
+        'lib/ai/coach/agent-tools.ts',
+        'lib/ai/safety/safety-prompt.ts',
         'lib/ai/coach-limits.ts',
-        'lib/ai/coach-turn.ts',
-        'lib/ai/rag-client.ts',
-        'lib/ai/model.ts',
+        'lib/ai/coach/coach-turn.ts',
+        'lib/ai/research/rag-client.ts',
+        'lib/ai/models/model.ts',
         'lib/ai/eval/coach/context.ts',
       ])
     )

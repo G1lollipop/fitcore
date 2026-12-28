@@ -1,8 +1,8 @@
 'use client'
 
 import { Fragment, useMemo } from 'react'
-import { figureRows, leadFigure } from '@/lib/ai/answer-figures'
-import { parseMarkdown, type InlineNode } from '@/lib/ai/markdown'
+import { figureRows, leadFigure } from '@/lib/ai/coach/answer-figures'
+import { parseMarkdown, type InlineNode } from '@/lib/ai/coach/markdown'
 
 function Inline({ nodes }: { nodes: InlineNode[] }) {
   return (
