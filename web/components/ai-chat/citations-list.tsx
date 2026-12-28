@@ -3,20 +3,23 @@
 import { ArrowUpRight } from 'lucide-react'
 import type { Citation } from '@/lib/ai/types'
 import { useT } from '@/lib/i18n/provider'
+import bylines from '@/research-index/bylines.json'
 import links from '@/research-index/links.json'
 import { isHttpUrl } from './utils'
 
 /** How the works in the index are stored, e.g. "auto_issn_protein.txt": nothing for a reader. */
 const isFileName = (source: string) => /^\w+\.txt$/.test(source)
 
+const lookUp = (list: Record<string, string>, name: string) => (Object.hasOwn(list, name) ? list[name] : undefined)
+
 /**
  * Where a source can be read. Answers name a work by its file, so the link is looked up
- * here: that way it is also there for answers from before the coach had links.
+ * here, as are its authors and licence: that way they are also there for older answers.
  */
 function linkOf(source: string): string | undefined {
   const name = source.trim()
   if (isHttpUrl(name)) return name
-  return Object.hasOwn(links, name) ? (links as Record<string, string>)[name] : undefined
+  return lookUp(links, name)
 }
 
 /**
@@ -33,6 +36,7 @@ export function CitationsList({ citations }: { citations: Citation[] }) {
       <ul className="space-y-1.5">
         {citations.map((c) => {
           const link = linkOf(c.source ?? '')
+          const byline = lookUp(bylines, c.source?.trim() ?? '')
           return (
             <li
               key={JSON.stringify([c.source, c.title])}
@@ -53,6 +57,7 @@ export function CitationsList({ citations }: { citations: Citation[] }) {
                 ) : (
                   <p className="leading-snug font-bold wrap-anywhere">{c.title}</p>
                 )}
+                {byline && <p className="mt-0.5 wrap-anywhere text-muted-foreground">{byline}</p>}
                 {c.source && !isFileName(c.source) && (
                   <p className="mt-0.5 wrap-anywhere text-muted-foreground">{c.source}</p>
                 )}

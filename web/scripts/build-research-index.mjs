@@ -2,8 +2,11 @@
 //
 //   node scripts/build-research-index.mjs <rag_kb_chunks.jsonl> [out-dir]
 //   node scripts/build-research-index.mjs --download <rag_kb_chunks.jsonl>
-//   node scripts/build-research-index.mjs --titles     (only titles.json and links.json, for the works already in the index)
+//   node scripts/build-research-index.mjs --add <more.jsonl> <rag_kb_chunks.jsonl> [out-dir]
+//   node scripts/build-research-index.mjs --titles     (only titles.json, links.json and bylines.json, for the works already in the index)
 //
+// --add takes rows that are not in the database, from rag/scripts/embed_step.py.
+// Works that are in the index already keep their places, and new ones come after them.
 // --download first saves the rows to that file. It only reads from Supabase and needs
 // NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (node --env-file=.env.local ...).
 // Nothing here calls a model: the stored vectors are used.
@@ -12,13 +15,17 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync, gzipSync } from 'node:zlib'
+import { bylineOf, mayShip, titleOf } from './credit-lines.mjs'
 
 const DIM = 768
 const webDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 const ragData = join(webDir, '..', 'rag', 'data')
 
+const readCredits = (...path) => JSON.parse(readFileSync(join(ragData, ...path), 'utf8'))
 /** Title, authors, licence and link of every work, from its publisher's record (rag/scripts/fetch_credits.py). */
-const credits = JSON.parse(readFileSync(join(ragData, 'credits.json'), 'utf8'))
+const stored = readCredits('credits.json')
+/** The same for the works that come with --add (docs/kb-expansion.md). */
+const credits = { ...readCredits('kb_expansion', 'credits.json'), ...stored }
 
 /** Works with no use for this app, and why. They stay in the knowledge base and are only not shipped. */
 const offTopic = JSON.parse(readFileSync(join(ragData, 'index_exclude.json'), 'utf8'))
@@ -33,36 +40,44 @@ const noFindings = JSON.parse(readFileSync(join(ragData, 'passages_exclude.json'
 const writeTitles = (dir, sources) =>
   writeFileSync(
     join(dir, 'titles.json'),
-    JSON.stringify(Object.fromEntries(sources.map((s) => [s, credits[s].title])), null, 1) + '\n'
+    JSON.stringify(Object.fromEntries(sources.map((s) => [s, titleOf(credits[s])])), null, 1) + '\n'
   )
 
 /**
- * Where each work can be read, for the sources under an answer. Every work with a credit,
- * not only those in the index: the RAG service finds the others too.
+ * Where each work can be read, and whose it is under which licence, for the sources under an
+ * answer. Every work of the database, not only those in the index: the RAG service finds the others too.
  */
-const writeLinks = (dir) =>
-  writeFileSync(
-    join(dir, 'links.json'),
-    JSON.stringify(
-      Object.fromEntries(
-        Object.entries(credits).flatMap(([s, { url }]) => (/^https:\/\//.test(url ?? '') ? [[s, url]] : []))
-      ),
-      null,
-      1
-    ) + '\n'
-  )
+const writeLinks = (dir, sources) => {
+  const works = [...new Set([...Object.keys(stored), ...sources])]
+  const write = (name, valueOf) =>
+    writeFileSync(
+      join(dir, name),
+      JSON.stringify(
+        Object.fromEntries(works.map((s) => [s, valueOf(credits[s])]).filter(([, value]) => value)),
+        null,
+        1
+      ) + '\n'
+    )
+  write('links.json', ({ url }) => /^https:\/\//.test(url ?? '') && url)
+  write('bylines.json', bylineOf)
+}
+
+/** The works of the index that is there now, in their order. */
+const sourcesNow = () =>
+  JSON.parse(gunzipSync(readFileSync(join(webDir, 'research-index', 'passages.json.gz'))).toString('utf8')).sources
 
 const args = process.argv.slice(2)
 if (args[0] === '--titles') {
   const dir = join(webDir, 'research-index')
-  const { sources } = JSON.parse(gunzipSync(readFileSync(join(dir, 'passages.json.gz'))).toString('utf8'))
+  const sources = sourcesNow()
   writeTitles(dir, sources)
-  writeLinks(dir)
+  writeLinks(dir, sources)
   process.exit()
 }
+const added = args[0] === '--add' && args.splice(0, 2)[1]
 const download = args[0] === '--download' && args.shift()
 const [rowsFile, outDir = join(webDir, 'research-index')] = args
-if (!rowsFile) throw new Error('Usage: build-research-index.mjs [--download] <rag_kb_chunks.jsonl> [out-dir]')
+if (!rowsFile) throw new Error('Usage: build-research-index.mjs [--add <more.jsonl>] [--download] <rag_kb_chunks.jsonl> [out-dir]')
 
 if (download) {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -79,10 +94,14 @@ if (download) {
   writeFileSync(rowsFile, lines.join('\n') + '\n')
 }
 
-// This repository is public, so works whose licence forbids commercial use or changes are not shipped.
-const mayShip = ({ license }) => /^CC BY(-SA)? \d\.\d$/.test(license)
-
-const all = readFileSync(rowsFile, 'utf8').trimEnd().split('\n').map((line) => JSON.parse(line))
+const readRows = (file) => readFileSync(file, 'utf8').trimEnd().split('\n').map((line) => JSON.parse(line))
+const inDatabase = readRows(rowsFile)
+const more = added ? readRows(added) : []
+const twice = more.find((row) => inDatabase.some((r) => r.source === row.source))
+if (twice) throw new Error(`In both files: ${twice.source}`)
+const places = new Map(sourcesNow().map((s, i) => [s, i]))
+const place = ({ source }) => places.get(source) ?? places.size
+const all = [...inDatabase, ...more].sort((a, b) => place(a) - place(b))
 const works = [...new Set(all.map((r) => r.source))]
 const uncredited = works.filter((s) => !credits[s])
 if (uncredited.length) throw new Error(`Not in rag/data/credits.json: ${uncredited.join(', ')}`)
@@ -152,27 +171,36 @@ const json = JSON.stringify({
 writeFileSync(join(outDir, 'passages.json.gz'), gzipSync(json, { level: 9 }))
 writeFileSync(join(outDir, 'vectors.bin'), vectors)
 writeTitles(outDir, sources)
-writeLinks(outDir)
+writeLinks(outDir, sources)
 
 const line = (s) => {
   const { title, authors, year, url, license, license_url } = credits[s]
-  return `- ${authors.join(', ')}. [${title.replace(/[[\]]/g, '')}](${url}) (${year}). [${license}](${license_url}). \`${s}\``
+  // A page has no year.
+  return `- ${authors.join(', ')}. [${title.replace(/[[\]]/g, '')}](${url})${year ? ` (${year})` : ''}. [${license}](${license_url}). \`${s}\``
 }
 writeFileSync(
   join(outDir, 'SOURCES.md'),
   `# Sources of the research index
 
 Generated by \`scripts/build-research-index.mjs\`. \`passages.json.gz\` holds the text of these
-${sources.length} open-access works. Changes made: the text was extracted from the published pages and
+${sources.length} works. Changes made: the text was extracted from the published pages and
 split into ${rows.length} passages, without ${skipped.size} that hold no findings (lists of references, letters between
-reviewers and authors, plans, a blank questionnaire; see \`rag/data/passages_exclude.json\`). Each work belongs to its authors and is used under the licence named beside it. Titles, authors and licences are those of the publishers' records.
+reviewers and authors, plans, a blank questionnaire; see \`rag/data/passages_exclude.json\`). Each work is used under the licence named beside it. Titles, authors and licences are those of the publishers' records.
+None of the authors and publishers endorses this app.
+
+* **CC BY** asks for the names, the link and the licence below.
+* **NC** in a licence: only for non-commercial use. FitCore is free, without ads or income. Who uses these passages elsewhere has to keep to that too.
+* **SA** in a licence: passages of the work stay under the same licence. They do not come under the licence of the code.
+* **Public domain (US government)**: free to use, with credit to the publisher.
+
+## Works
 
 ${sources.map(line).join('\n')}
 
 ## Left out
 
-These ${leftOutFor.license.length} works are in the RAG service's database but not here, because their licence limits
-commercial use or changed versions.
+These ${leftOutFor.license.length} works are in the RAG service's database but not here, because their licence does not
+allow changed versions.
 
 ${leftOutFor.license.map(line).join('\n')}
 

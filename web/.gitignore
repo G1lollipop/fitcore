@@ -73,6 +73,7 @@ docs/
 scripts/*
 !scripts/quick-log-latency.mjs
 !scripts/build-research-index.mjs
+!scripts/credit-lines.mjs
 
 # CSV files (local data files)
 *.csv
