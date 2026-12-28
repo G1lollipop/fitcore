@@ -15,6 +15,7 @@ import {
   HISTORY_WAIT_MS,
   MAX_TOOL_CALLS,
   RESEARCH_MAX_CHARS,
+  RESEARCH_MAX_PASSAGES,
 } from "@/lib/ai/coach-limits"
 import {
   AGENT_TOOLS,
@@ -256,7 +257,7 @@ export async function runAgent(params: {
       }
       // Passages are given whole; only one longer than the entire limit is cut.
       const passage = researchChars === 0 ? text.slice(0, researchMaxChars) : text
-      if (researchChars + passage.length > researchMaxChars) continue
+      if (given.size === RESEARCH_MAX_PASSAGES || researchChars + passage.length > researchMaxChars) continue
       researchChars += passage.length
       const number = workNumber(citations, citation)
       given.set(text, number)

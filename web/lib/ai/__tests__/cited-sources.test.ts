@@ -166,6 +166,14 @@ describe('markers on their way to the user', () => {
       expect(stream([`Sleep well. ${list}`], works).marked).toEqual([1])
     })
 
+    it('adds no work to those that the sentences mark', () => {
+      for (const list of ['Works used: [1], [2], [3]', `Sources:\n- ${protein.title}\n- ${roller.title}`]) {
+        const { shown, marked, leftOut } = stream([`Take 3 g [1].\n\n${list}`], works)
+        expect(shown.trimEnd()).toBe('Take 3 g.')
+        expect(usedWorks(`${shown}\n${leftOut}`, new Set(marked), works)).toEqual([creatine])
+      }
+    })
+
     it('takes no marks as proof of a list of works: foods can have them', () => {
       expect(stream(['Eat.\n\nSources:\n- Eggs, 6 g each [1]\n- Beans [2]'], works).shown).toBe(
         'Eat.\n\nSources:\n- Eggs, 6 g each\n- Beans'

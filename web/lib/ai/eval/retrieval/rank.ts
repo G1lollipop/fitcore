@@ -2,8 +2,8 @@
  * The app's ranking (`lib/ai/research-index.ts`), with its fixed numbers as settings and for any
  * passages and vectors. A test holds the two together: with `SHIPPED` they answer the same.
  */
-import { adaptiveK } from '@/lib/ai/retrieval-k'
-import { RESEARCH_MAX_CHARS } from '@/lib/ai/coach-limits'
+import { RESEARCH_MAX_CHARS, RESEARCH_MAX_PASSAGES } from '@/lib/ai/coach-limits'
+import { adaptiveK } from './adaptive-k'
 import type { Corpus, Passage, Question } from './data'
 
 export interface Settings {
@@ -11,7 +11,7 @@ export interface Settings {
   weight: number
   /** How many passages each of the two searches puts forward. */
   candidates: number
-  /** How many passages a search returns; `adaptive` is the app's rule. */
+  /** How many passages a search returns; `adaptive` is the rule the app had before. */
   k: number | 'adaptive'
   /** Most characters the model reads in one answer. */
   limit: number
@@ -21,10 +21,12 @@ export interface Settings {
 export const SHIPPED: Settings = {
   weight: 0.5,
   candidates: 10,
-  k: 'adaptive',
+  k: RESEARCH_MAX_PASSAGES,
   limit: RESEARCH_MAX_CHARS,
   words: 'app',
 }
+/** The app until round 3. The tables of rounds 1 and 2 compare with it. */
+export const BEFORE: Settings = { ...SHIPPED, k: 'adaptive', limit: 12_000 }
 
 const RRF_C = 60
 const BM25_K1 = 1.5

@@ -23,7 +23,7 @@ import {
   textKey,
   type Passage,
 } from './data'
-import { createSearcher, howMany, readUnder, searchedAs, SHIPPED, type Settings } from './rank'
+import { BEFORE, createSearcher, howMany, readUnder, searchedAs, SHIPPED, type Settings } from './rank'
 import { fixed, withInterval } from './report'
 import { holds, mean, scoreRanking, scoreRead } from './score'
 
@@ -122,7 +122,7 @@ const versus = (a: Measured, b: Measured, name: string) =>
   `${name} ${fixed(mean(a.rows.map((r) => r[name]!)))} ${withInterval(a.rows.map((r, i) => r[name]! - b.rows[i]![name]!))}`
 
 const app = questions.map((q) => q.found.get(SHIPPED.candidates)!)
-const today = measure(app, SHIPPED.limit, SHIPPED.k)
+const today = measure(app, BEFORE.limit, BEFORE.k)
 const orders: [string, Order][] = [['app', app]]
 for (const [file, scores] of files)
   for (const depth of depths)

@@ -7,7 +7,6 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { leadingMarkers, markedWorks, withoutMarkers } from '@/lib/ai/cited-sources'
 import { splitSentences } from '@/lib/ai/coach-guard'
-import { RESEARCH_MAX_CHARS } from '@/lib/ai/coach-limits'
 import type { Passage, Question } from '../retrieval/data'
 import { howMany, readUnder, type Settings } from '../retrieval/rank'
 import { randomNumbers } from '../retrieval/score'
@@ -17,8 +16,9 @@ export const ANSWERS_FILE = join(HERE, 'answers.jsonl')
 export const JUDGEMENTS_FILE = join(HERE, 'judgements.json')
 
 export const ARMS = {
-  /** Today's app. */
-  A: { limit: RESEARCH_MAX_CHARS, k: 'adaptive' },
+  /** The app until this test. */
+  A: { limit: 12_000, k: 'adaptive' },
+  /** The app since then. */
   B: { limit: 24_000, k: 12 },
 } as const satisfies Record<string, Pick<Settings, 'limit' | 'k'>>
 export type Arm = keyof typeof ARMS

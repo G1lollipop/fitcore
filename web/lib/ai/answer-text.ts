@@ -118,7 +118,7 @@ export function createAnswerText({
     get shown() {
       return shown
     },
-    /** The list of works at the end that was not shown. It still tells which were used. */
+    /** The list of works at the end that was not shown, when only it tells which were used. */
     get leftOut() {
       return leftOut
     },
@@ -140,10 +140,14 @@ export function createAnswerText({
     finish() {
       const rest = withoutOpenMarker(list + held)
       if (endsInWorks()) {
-        leftOut += rest
         // As in `release`: a marker in front belongs to the sentence before the list.
-        const own = lastReplaced ? rest.slice(leadingMarkers(rest).length) : rest
-        markedWorks(own).forEach((n) => marked.add(n))
+        const lead = leadingMarkers(rest)
+        if (!lastReplaced) markedWorks(lead).forEach((n) => marked.add(n))
+        // Beside marked sentences it could only add works that none of them uses.
+        if (marked.size === 0) {
+          leftOut += rest.slice(lead.length)
+          markedWorks(leftOut).forEach((n) => marked.add(n))
+        }
       } else if (hasVisibleText(rest)) release(splitSentences(rest))
       list = held = ""
     },

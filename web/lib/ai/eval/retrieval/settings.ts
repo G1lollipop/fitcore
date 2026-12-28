@@ -23,6 +23,7 @@ import {
   type Passage,
 } from './data'
 import {
+  BEFORE,
   createSearcher,
   howMany,
   joinByRank,
@@ -142,7 +143,7 @@ function reading(order: string, limit: number, k: Settings['k']): Reading {
     unread: notJudged(read),
   }
 }
-const base = reading(shipped, SHIPPED.limit, SHIPPED.k)
+const base = reading(shipped, BEFORE.limit, BEFORE.k)
 const describe = (r: Reading) =>
   [
     `${r.order} | ${r.limit} | k ${r.k}`.padEnd(34),
@@ -169,7 +170,7 @@ for (const o of orders) {
     (m) =>
       `${m} ${fixed(mean(column(name, m)))} ${difference(minus(column(name, m), column(shipped, m)))}`
   )
-  const r = reading(name, SHIPPED.limit, SHIPPED.k)
+  const r = reading(name, BEFORE.limit, BEFORE.k)
   console.log(
     `${name.padEnd(14)} ${lines.join('  ')}  read hit ${difference(minus(r.hit, base.hit))}  read recall ${difference(minus(r.recall, base.recall))}  answer read ${r.answers}  not judged in 10: ${notJudged(rankings.get(name)!.map((l) => l.slice(0, 10)))}`
   )

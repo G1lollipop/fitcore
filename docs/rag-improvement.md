@@ -1,8 +1,8 @@
 # Improving the coach's search: the test and the plan
 
-Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Nothing here changed how the app searches. How the search works is in [research-index.md](./research-index.md).
+Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Until round 3 nothing here changed the app; since then the coach [gets more text](#round-3-real-answers-with-twice-the-text). How the search works is in [research-index.md](./research-index.md).
 
-**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. Smaller pieces won under the open 0.6B model; Gemini's vectors still have to confirm that. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text; the app still has the old limit. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
+**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. Smaller pieces won under the open 0.6B model; Gemini's vectors still have to confirm that. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text, so the app now gives the coach up to 24,000 characters and 12 passages. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
 
 ## The test
 
@@ -93,7 +93,8 @@ No key and no network are needed. One setting takes about 2 seconds, 4 with the 
 ```sh
 cd web
 npx tsx lib/ai/eval/retrieval/run.ts --causes                 # the shipped search
-npx tsx lib/ai/eval/retrieval/run.ts --weight 0.7 --limit 24000 --words plain
+npx tsx lib/ai/eval/retrieval/run.ts --limit 12000 --k adaptive  # the app until round 3, the baseline below
+npx tsx lib/ai/eval/retrieval/run.ts --weight 0.7 --words plain
 npx tsx lib/ai/eval/retrieval/settings.ts                     # all settings of round 1
 npx tsx lib/ai/eval/retrieval/run.ts --index <folder> --embed <query vectors of its model>
 npx tsx lib/ai/eval/retrieval/run.ts --index <folder> --sizes <sizes.json, or the manifest.csv of the collection>
@@ -129,6 +130,8 @@ December 27, 2026. Development part, 4,064 passages of 233 works, weight 0.5, 3,
 **After the fourth round of labels** the same search has hit@10 0.884, nDCG@10 0.440, read hit 0.779 and read recall 0.311. Everything above and in round 1 is as it was measured then.
 
 **After the fifth round** it has hit@10 0.848, nDCG@10 0.404, read hit 0.747 and read recall 0.258, now over 178 questions. Again the search did not change: the round found 420 more pieces of evidence, most of which it misses. **The tables of round 2 use these labels,** so compare them with each other, not with round 1.
+
+**With the app's new limits** (24,000 characters, 12 passages) and the same labels, read hit is 0.837 [0.781, 0.888] and read recall 0.399 [0.363, 0.436]; the order is the same. Everywhere else in rounds 1 to 3, "the app" and "today" mean the old limits.
 
 The search did not change, but the values in the tables are up to 0.03 lower than when they were first measured (nDCG@10 was 0.456, read recall 0.331): the third round found more evidence that this search misses.
 
@@ -548,7 +551,7 @@ Models as used: MiniLM `233902d`, gte `f7481e6`, both with the 8-bit file of the
 
 ## Round 3: real answers with twice the text
 
-**Does the coach answer better with up to 24,000 characters and 12 passages (B) than with today's 12,000 and 3 to 8 (A)?** Rounds 1 and 2 only show that the text then holds more evidence. **[A little, yes](#result).** The app is not changed by this test.
+**Does the coach answer better with up to 24,000 characters and 12 passages (B) than with today's 12,000 and 3 to 8 (A)?** Rounds 1 and 2 only show that the text then holds more evidence. **[A little, yes](#result).** This test did not change the app; [the next change](../web/lib/ai/coach-limits.ts) did.
 
 ### The rule, written down before the first answer
 

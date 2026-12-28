@@ -4,12 +4,14 @@
 export const COACH_MESSAGE_MAX_LENGTH = 2000
 
 /**
- * Most research text one answer may be given, in characters, over all its
- * searches. The passages in production average about 2,700 characters and are at
- * most 3,500 (4,064 passages, December 2026), so about four fit: a default search
- * (5) usually loses its last passage, and one for 8 loses half.
+ * Most research one answer may be given over all its searches: characters and
+ * passages. The passages in production average about 2,700 characters and are at
+ * most 3,500 (4,064 passages, December 2026), so about eight fit, and mostly the
+ * characters are the limit. Answers were a little better than with half the text,
+ * and not later ("Round 3" in docs/rag-improvement.md).
  */
-export const RESEARCH_MAX_CHARS = 12_000
+export const RESEARCH_MAX_CHARS = 24_000
+export const RESEARCH_MAX_PASSAGES = 12
 
 /**
  * Time limits of a coach turn, in milliseconds. They nest: planning, a search
