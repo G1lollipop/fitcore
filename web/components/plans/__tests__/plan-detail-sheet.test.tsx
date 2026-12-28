@@ -55,6 +55,8 @@ const samplePlan: DetailPlan = {
 }
 
 beforeEach(() => {
+  // A Thursday, a rest day in this plan: the sheet lists today's exercises on a training day.
+  vi.setSystemTime('2026-07-09T18:00:00Z')
   mocks.save.mockReset().mockResolvedValue(true)
   mocks.previewWorkoutPlan.mockReset()
   mocks.toast.mockReset()

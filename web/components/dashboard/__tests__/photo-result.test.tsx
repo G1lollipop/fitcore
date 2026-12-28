@@ -212,6 +212,8 @@ async function editTo(user: ReturnType<typeof userEvent.setup>, field: string, v
 }
 
 beforeEach(() => {
+  // Midday in Chicago, so that no test runs past midnight into a new day.
+  vi.setSystemTime('2026-07-08T18:00:00Z')
   vi.clearAllMocks()
   db.foods = []
   mocks.toast.mockReturnValue({ dismiss: vi.fn() })

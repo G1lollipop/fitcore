@@ -6,7 +6,7 @@ import type { DashboardData, DietLogItem } from '@/app/actions/types'
 import { Toaster } from '@/components/ui/toaster'
 import { toast } from '@/hooks/use-toast'
 import { en } from '@/lib/i18n/dictionaries/en'
-import { addDays, getTodayDate } from '@/lib/utils/date'
+import { addDays } from '@/lib/utils/date'
 import { DashboardClient } from '../dashboard-client'
 
 // The server's food rows. The real Today and Record run on these.
@@ -41,7 +41,7 @@ vi.mock('@/components/dashboard/weekly-activity', () => ({ WeeklyActivity: () =>
 vi.mock('@/components/dashboard/coach-ask-bar', () => ({ CoachAskBar: () => null }))
 
 const text = en.logForm.frequent
-const today = getTodayDate()
+const today = '2026-07-08'
 const row = (id: string, back: number, food_name: string, calories: number): Row => ({
   id, date: addDays(today, -back), food_name, calories, protein: 12, carbs: 30, fat: 6, logged_at: `${addDays(today, -back)}T18:00:00.000Z`,
 })
@@ -101,7 +101,8 @@ const eaten = () => screen.getByTestId('calories-eaten').textContent
 const example = () => screen.queryByRole('button', { name: '2 eggs' })
 
 beforeEach(() => {
-  vi.useFakeTimers({ shouldAdvanceTime: true })
+  // Midday in Chicago, so that no test runs past midnight into a new day.
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(`${today}T18:00:00Z`) })
   Element.prototype.hasPointerCapture = () => false
   db.historyDown = false
   db.rows = [

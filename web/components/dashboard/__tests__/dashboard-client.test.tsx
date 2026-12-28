@@ -124,6 +124,8 @@ afterAll(() => {
   MotionGlobalConfig.skipAnimations = false
 })
 beforeEach(() => {
+  // Midday in Chicago, so that no test runs past midnight into a new day.
+  vi.setSystemTime('2026-07-08T18:00:00Z')
   db.loseReply = false
   db.meals = [meal('m1', 'Rice bowl', 500), meal('m2', 'Two eggs', 200)]
 })

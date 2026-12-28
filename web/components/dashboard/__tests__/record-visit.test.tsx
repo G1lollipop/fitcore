@@ -124,6 +124,8 @@ function dashboard(): DashboardData {
 }
 
 beforeEach(() => {
+  // Midday in Chicago, so that no test runs past midnight into a new day.
+  vi.setSystemTime('2026-07-08T18:00:00Z')
   vi.clearAllMocks()
   db.foods = []
   window.history.replaceState({ next: 'kept' }, '')
@@ -176,7 +178,7 @@ const food = (id: string, food_name: string, meal?: DietLogItem['meal']): DietLo
   protein: 20,
   carbs: 30,
   fat: 10,
-  logged_at: new Date().toISOString(),
+  logged_at: '2026-07-08T17:00:00.000Z',
   meal,
 })
 const plate = food('m1', 'Salmon plate', {
