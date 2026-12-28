@@ -10,11 +10,11 @@ import {
   AI_TOTAL_TIMEOUT_MS,
   AttemptTimeoutError,
   GEMINI_GENERATION_MODELS,
+  isTransientAiFailure,
 } from '../model'
 import {
   addNutrition,
   ImplausibleWorkoutError,
-  isTransientAiFailure,
   QUICK_LOG_SYSTEM_PROMPT,
   QUICK_LOG_TIMEOUTS,
   splitQuickLog,

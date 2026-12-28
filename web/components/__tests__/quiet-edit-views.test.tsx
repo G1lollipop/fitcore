@@ -34,7 +34,6 @@ vi.mock('@/app/actions/food-log', () => ({
 vi.mock('@/app/actions/workout-log', () => ({
   createWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), deleteWorkoutLog: vi.fn(), restoreWorkoutLog: vi.fn(),
 }))
-vi.mock('@/app/actions/plans', () => ({ updatePlanStructure: vi.fn() }))
 vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn() }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
 vi.mock('@/app/actions/history', () => ({
@@ -103,7 +102,7 @@ const views: Record<string, [View, () => Promise<unknown>]> = {
     () => screen.findByText('Bench press'),
   ],
   'the plan': [
-    (open, close) => <PlanDetailSheet plan={open ? plan : null} onOpenChange={close} onSaved={noop} />,
+    (open, close) => <PlanDetailSheet plan={open ? plan : null} onOpenChange={close} onSave={async () => true} />,
     () => screen.findAllByRole('button', { name: /^Edit Push/ }),
   ],
   'the targets': [

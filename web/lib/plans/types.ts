@@ -43,6 +43,19 @@ export interface PlanPreviewPayload {
   aiPrompt?: string | null
 }
 
+/** A day as a form or the AI gives it: whatever is left out counts as empty. */
+export interface NewPlanDay {
+  name: string
+  rest_day?: boolean
+  exercises: {
+    name: string
+    sets?: number | null
+    reps_min?: number | null
+    reps_max?: number | null
+    weight?: number | null
+  }[]
+}
+
 /** What an adjustment changes of a stored plan; the rest of the row stays as it is. */
 export interface PlanVersion {
   name: string

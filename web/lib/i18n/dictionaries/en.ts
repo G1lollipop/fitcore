@@ -80,7 +80,7 @@ export const en = {
     PLAN_READ_FAILED: 'Could not read your plan. Please try again.',
     PLAN_NOT_ACTIVE: 'The plan is saved, but not active yet',
     PLAN_SUPERSEDED: 'Another plan was made in the meantime. That one is kept.',
-    PLAN_CHANGED: 'Your plan was changed somewhere else in the meantime. Nothing was overwritten. Discard this and ask again.',
+    PLAN_CHANGED: 'Your plan was changed somewhere else in the meantime. Nothing was overwritten. Close the plan and open it again to see how it is now.',
     SETTINGS_READ_FAILED: 'Could not read your settings. Please try again.',
     PLAN_REQUEST_TOO_LONG: 'Your request is too long. Keep it under 1,000 characters.',
     PLAN_WEEK_TOO_LONG: 'This plan is too long for AI to adjust. You can still edit it by hand.',

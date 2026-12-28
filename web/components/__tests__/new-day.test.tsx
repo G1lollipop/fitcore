@@ -82,7 +82,7 @@ vi.mock('@/app/actions/history', () => ({
 }))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: vi.fn() }))
 vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn() }))
-vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), updatePlanStructure: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))
+vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))
 vi.mock('@/app/actions/training', () => ({
   finishTrainingSession: async ({ revision }: { revision: number }) => ({ success: true, workoutLogId: 'w', revision }),
 }))

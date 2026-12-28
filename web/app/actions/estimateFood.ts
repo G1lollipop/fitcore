@@ -1,12 +1,8 @@
 'use server'
 
-import {
-  addNutrition,
-  isTransientAiFailure,
-  splitQuickLog,
-  type NutritionEstimate,
-} from '@/lib/ai/quick-log-parser'
-import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit'
+import { isTransientAiFailure } from '@/lib/ai/model'
+import { addNutrition, splitQuickLog, type NutritionEstimate } from '@/lib/ai/quick-log-parser'
+import { withGuestAiCredit } from '@/lib/ai/with-guest-credit'
 import { authedUserId } from '@/lib/auth/require-user'
 import { ActionError } from '@/lib/errors'
 import { QUICK_LOG_MAX_CHARS } from '@/lib/validation/schemas'
@@ -28,12 +24,10 @@ export async function estimateFood(
     return { success: false, error: ActionError.FOOD_NAME_TOO_LONG }
   }
 
-  const refusal = await chargeGuestAiCredit(a.userId, a.isGuest)
-  if (refusal) return { success: false, error: refusal }
-
   try {
-    const { segments } = await splitQuickLog(text)
-    const foods = addNutrition(segments.filter((segment) => segment.kind === 'food'))
+    const asked = await withGuestAiCredit(a, () => splitQuickLog(text))
+    if (asked.refusal) return { success: false, error: asked.refusal }
+    const foods = addNutrition(asked.answer.segments.filter((segment) => segment.kind === 'food'))
     if (foods.length === 0) return { success: false, error: ActionError.AI_PARSE_EMPTY }
     const sum = (field: keyof NutritionEstimate) =>
       Math.round(foods.reduce((total, food) => total + (food[field] ?? 0), 0))
@@ -48,8 +42,9 @@ export async function estimateFood(
     }
   } catch (error) {
     console.error('[estimateFood] failed:', error)
-    if (!isTransientAiFailure(error)) return { success: false, error: ActionError.AI_PARSE_FAILED }
-    await refundGuestAiCredit(a.userId, a.isGuest)
-    return { success: false, error: ActionError.AI_UNAVAILABLE }
+    return {
+      success: false,
+      error: isTransientAiFailure(error) ? ActionError.AI_UNAVAILABLE : ActionError.AI_PARSE_FAILED,
+    }
   }
 }

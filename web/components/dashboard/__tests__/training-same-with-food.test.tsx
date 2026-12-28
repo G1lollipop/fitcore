@@ -24,7 +24,7 @@ vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), edi
 vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn() }))
 vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn() }))
 vi.mock('@/app/actions/plans', () => ({
-  deletePlan: vi.fn(), updatePlanStructure: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn(), changePlan: vi.fn(),
+  deletePlan: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn(), changePlan: vi.fn(),
 }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }))
 vi.mock('@/components/training/training-mode', () => ({ TrainingMode: () => null }))
