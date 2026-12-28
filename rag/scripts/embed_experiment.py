@@ -46,6 +46,7 @@ import shutil
 import sys
 import time
 import zipfile
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -163,19 +164,19 @@ def _places(text: str, pieces: list[str], overlap: int) -> list[int]:
     return places
 
 
-def _cut_again(args: argparse.Namespace, splitter: Any) -> list[dict[str, Any]]:
-    """Exactly the text that today's passages cover, in another cut.
+def _covered(
+    texts: Path,
+) -> Iterator[tuple[str, str, list[tuple[int, int, str]], list[list[int]]]]:
+    """Each of today's works: its text, where each passage of today stands, and what they cover together.
 
     Today's passages leave out parts of some works. Another cut must not find more or less text, or it
-    would win or lose by that. `at` is the place in the work, `within` the passage of today that holds
-    most of the piece.
+    would win or lose by that.
     """
     works: dict[str, list[dict[str, str]]] = {}
     for passage in _shipped():
         works.setdefault(passage["source"], []).append(passage)
-    pieces: list[dict[str, Any]] = []
     for source, own in works.items():
-        text = (args.texts / source).read_bytes().decode().replace("\r\n", "\n")
+        text = (texts / source).read_bytes().decode().replace("\r\n", "\n")
         spans: list[tuple[int, int, str]] = []
         for passage in own:
             wanted = passage["text"].replace("\r\n", "\n")
@@ -184,33 +185,52 @@ def _cut_again(args: argparse.Namespace, splitter: Any) -> list[dict[str, Any]]:
                 sys.exit(f"{source}: passage {passage['id']} is not in the text")
             spans.append((start, start + len(wanted), passage["id"]))
         spans.sort()
-        if not args.size:
-            pieces += [
-                {"id": i, "source": source, "text": text[a:b], "at": [a, b]}
-                for a, b, i in spans
-            ]
-            continue
         runs: list[list[int]] = []
         for start, end, _ in spans:
             if runs and not text[runs[-1][1] : start].strip():
                 runs[-1][1] = max(runs[-1][1], end)
             else:
                 runs.append([start, end])
+        yield source, text, spans, runs
+
+
+def _pieces(
+    source: str,
+    text: str,
+    spans: list[tuple[int, int, str]],
+    cut: list[tuple[int, int]],
+) -> list[dict[str, Any]]:
+    """`at` is the place in the work, `within` the passage of today that holds most of the piece."""
+    return [
+        {
+            "id": f"{source[:-4]}-{found}",
+            "source": source,
+            "text": text[found:to],
+            "at": [found, to],
+            "within": max(spans, key=lambda s: min(s[1], to) - max(s[0], found))[2],
+        }
+        for found, to in cut
+    ]
+
+
+def _cut_again(args: argparse.Namespace, splitter: Any) -> list[dict[str, Any]]:
+    """Exactly the text that today's passages cover, in another cut."""
+    pieces: list[dict[str, Any]] = []
+    for source, text, spans, runs in _covered(args.texts):
+        if not args.size:
+            pieces += [
+                {"id": i, "source": source, "text": text[a:b], "at": [a, b]}
+                for a, b, i in spans
+            ]
+            continue
         for start, end in runs:
-            own_pieces = splitter.split_text(text[start:end])
-            places = _places(text[start:end], own_pieces, args.overlap)
-            for piece, place in zip(own_pieces, places, strict=True):
-                found, to = start + place, start + place + len(piece)
-                most = max(spans, key=lambda s: min(s[1], to) - max(s[0], found))
-                pieces.append(
-                    {
-                        "id": f"{source[:-4]}-{found}",
-                        "source": source,
-                        "text": piece,
-                        "at": [found, to],
-                        "within": most[2],
-                    }
-                )
+            own = splitter.split_text(text[start:end])
+            places = _places(text[start:end], own, args.overlap)
+            cut = [
+                (start + a, start + a + len(p))
+                for a, p in zip(places, own, strict=True)
+            ]
+            pieces += _pieces(source, text, spans, cut)
     return pieces
 
 

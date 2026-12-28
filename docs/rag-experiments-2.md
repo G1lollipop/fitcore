@@ -67,7 +67,7 @@ The words are added before the piece **for the vector and for BM25 alike**. The 
 | One search | BM25 alone; vectors alone (42 pieces) |
 | Reciprocal rank | Vectors 0.3 and 0.7 (the base is 0.5) |
 | Scores | Cosine and BM25, each scaled from 0 to 1 over the candidates of both, vectors 0.3, 0.5 and 0.7 ([why it is worth a try](https://arxiv.org/abs/2210.11934)) |
-| Stemmed BM25 | Lower case, no punctuation, no stop words, English Snowball stemmer: beside the vectors at 0.5, and alone |
+| Stemmed BM25 | Lower case, no punctuation, none of Lucene's 33 English stop words, English Snowball stemmer: beside the vectors at 0.5, and alone |
 
 **The base already is reciprocal rank fusion.** With 21 candidates, any weight above 0.57 puts all that the vectors found before all that only BM25 found. So 0.7 stands for every higher weight, and weighing scores is the setting that is really different.
 
@@ -116,7 +116,7 @@ All on the 196 development questions in scope. Differences are to the base, pair
 
 **Why 0.02:** it is half of the smallest difference between two models that these questions can find (0.04), and a quarter of the gap between the two models on the old cut (0.078). It is also just wide enough to be shown: intervals between vector sizes were about ±0.015. Three such losses could add up to most of the gap, so the combination is measured against the base again.
 
-**Many settings are tried,** 30 beside the base. By chance alone about one would show a gain. The test part decides, not this table.
+**Many settings are tried,** 36 beside the base. By chance alone about one would show a gain. The test part decides, not this table.
 
 **Public tests** are reported beside ours and decide nothing. If they disagree, ours counts.
 
