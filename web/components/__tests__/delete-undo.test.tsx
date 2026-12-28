@@ -124,7 +124,7 @@ vi.mock('@/lib/auth/require-user', () => ({
   authedUserId: async () => ({ ok: true, userId: session.userId, isGuest: false }),
 }))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog }))
-vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn(), confirmWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn() }))
+vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn() }))
 vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), updatePlanStructure: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))
 vi.mock('@/app/actions/training', () => ({ finishTrainingSession: vi.fn() }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn() }))

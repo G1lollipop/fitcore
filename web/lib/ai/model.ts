@@ -185,11 +185,6 @@ function reasonFromText(text: string): FailoverReason | null {
   return null
 }
 
-/** True only for a quota or rate-limit failure (HTTP 429 / `RESOURCE_EXHAUSTED`). */
-export function isQuotaError(error: unknown): boolean {
-  return failoverReason(error) === "quota"
-}
-
 export interface FallbackOptions {
   /** Time one model gets to answer. Default {@link AI_ATTEMPT_TIMEOUT_MS}. */
   attemptTimeoutMs?: number
@@ -405,9 +400,8 @@ export const QUICK_LOG_MODELS = AI_USES_GOOGLE ? withLastResort(AI_FAST_MODELS) 
 /** A new meal photo. Corrections use {@link GEMINI_VISION_MODELS}: they can change a saved entry unseen. */
 export const MEAL_PHOTO_MODELS = withLastResort(GEMINI_VISION_MODELS)
 
-/** The model tried first for each kind of call (for labels and logs). */
+/** The model tried first for the coach and plans (for labels and logs). */
 export const AI_CHAT_MODEL = AI_CHAT_MODELS[0]
-export const AI_FAST_MODEL = AI_FAST_MODELS[0]
 
 // Vision always goes to Google; the text settings only count there too.
 const settingsToCheck = AI_USES_GOOGLE

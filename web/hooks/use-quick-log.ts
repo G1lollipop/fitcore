@@ -6,7 +6,6 @@ import type { QuickLogResult } from '@/app/actions/quickLog'
 export interface QuickLogContextValue {
   open: boolean
   setOpen: (next: boolean) => void
-  toggle: () => void
   /** Auth'd user id passed down from the page; undefined while signing in. */
   userId?: string
   /**

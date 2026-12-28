@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation'
 import { DashboardClient } from '@/components/dashboard/dashboard-client'
-import { CoachProvider } from '@/components/ai-chat/coach-context'
 import { getDashboardData } from '@/app/actions/dashboard'
 import { resolveDisplayName } from '@/lib/auth/display-name'
 import { pageUser } from '@/lib/auth/require-user'
@@ -22,12 +21,10 @@ export default async function DashboardPage() {
   const userName = resolveDisplayName(user)
 
   return (
-    <CoachProvider>
-      <DashboardClient
-        userId={user.id}
-        userName={userName}
-        initialDashboardData={dashboardData}
-      />
-    </CoachProvider>
+    <DashboardClient
+      userId={user.id}
+      userName={userName}
+      initialDashboardData={dashboardData}
+    />
   )
 }

@@ -319,7 +319,7 @@ export function DashboardClient({ userId, userName, initialDashboardData }: Dash
       overlay={
         <>
           <AIChatWidget userId={userId} />
-          <MealPhotoUpload userId={userId} onSaved={handlePhotoSaved} onOpen={openMeal} onToday={onToday} />
+          <MealPhotoUpload onSaved={handlePhotoSaved} onOpen={openMeal} onToday={onToday} />
         </>
       }
     >

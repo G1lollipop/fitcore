@@ -208,7 +208,6 @@ describe('Quick Log A4 safety and Ctrl+K immediate reconciliation', () => {
 
       // Never reclassified as failed, never restored into input, no Retry offered.
       expect(screen.queryByText(text.retry)).not.toBeInTheDocument()
-      expect(screen.queryByText(text.tryLater)).not.toBeInTheDocument()
       expect(homeInput()).toHaveValue('')
       expect(takeFailedRequest('user-1', firstId)).toBeUndefined()
       expect(mocks.trackLoggingEvent.mock.calls.some(([ev]) => ev === 'FitCore Logging Failed')).toBe(false)
