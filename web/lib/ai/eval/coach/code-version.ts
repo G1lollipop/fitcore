@@ -7,8 +7,8 @@ const WEB_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
 
 /** Where a coach turn starts; everything these import counts as coach code. */
 const COACH_ENTRY_FILES = [
-  'lib/ai/agent.ts',
-  'lib/ai/coach-turn.ts',
+  'lib/ai/coach/agent.ts',
+  'lib/ai/coach/coach-turn.ts',
   'lib/ai/eval/coach/context.ts',
 ]
 

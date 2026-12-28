@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatTrainingHistory, formatUserBrief, formatUserStats } from '@/lib/ai/coach-context'
+import { formatTrainingHistory, formatUserBrief, formatUserStats } from '@/lib/ai/coach/coach-context'
 import { fixtureToUserContext, fixtureToWorkouts } from '../context'
 import dataset from '../dataset.json'
 import { coachEvalDatasetSchema } from '../schema'

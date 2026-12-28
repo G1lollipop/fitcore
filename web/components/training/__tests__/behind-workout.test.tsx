@@ -17,7 +17,7 @@ vi.mock('@/components/ai-chat/coach-context', () => ({
   CoachProvider: Pass,
   useCoach: () => ({ isOpen: false }),
 }))
-vi.mock('@/components/log-form/meal-photo-context', () => ({ MealPhotoProvider: Pass }))
+vi.mock('@/components/meal/meal-photo-context', () => ({ MealPhotoProvider: Pass }))
 vi.mock('@/components/log-form/quick-log-provider', () => ({ QuickLogProvider: Pass }))
 vi.mock('@/components/settings/settings-context', () => ({ SettingsProvider: Pass }))
 vi.mock('@/components/layout/account-menu', () => ({ AccountMenu: () => null }))

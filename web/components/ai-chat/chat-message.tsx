@@ -9,7 +9,7 @@ import { useT } from '@/lib/i18n/provider'
 import { submitMessageFeedback } from '@/app/actions/chat'
 import { CitationsList } from './citations-list'
 import { MarkdownText } from './markdown-text'
-import { withoutMarkers } from '@/lib/ai/cited-sources'
+import { withoutMarkers } from '@/lib/ai/coach/cited-sources'
 import { type Message } from './types'
 
 interface ChatMessageProps {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import cases from '../quick-log-cases.json'
-import type { QuickLogResult } from '@/lib/ai/quick-log-parser'
+import type { QuickLogResult } from '@/lib/ai/quick-log/quick-log-parser'
 import { scoreCase, summarize, type QuickLogCase } from '../quick-log-scoring'
 
 const all = cases.cases as QuickLogCase[]

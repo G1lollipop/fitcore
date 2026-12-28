@@ -1,5 +1,5 @@
 import type OpenAI from 'openai'
-import { hasVisibleText } from '@/lib/ai/visible-text'
+import { hasVisibleText } from '@/lib/ai/coach/visible-text'
 import type { CoachEvalCase, CapturedCoachResponse, FailureKind } from './schema'
 
 type Params = OpenAI.Chat.Completions.ChatCompletionCreateParams

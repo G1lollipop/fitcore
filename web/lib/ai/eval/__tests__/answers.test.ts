@@ -21,7 +21,7 @@ import {
 } from '@/lib/ai/eval/answers/data'
 import { checkQuotes } from '@/lib/ai/eval/answers/quotes'
 import { WORDINGS, withWording } from '@/lib/ai/eval/answers/wordings'
-import { buildAgentSystemPrompt } from '@/lib/ai/agent-tools'
+import { buildAgentSystemPrompt } from '@/lib/ai/coach/agent-tools'
 import { decide, decideRules, interval, signTest, type Case } from '@/lib/ai/eval/answers/result'
 import { readQuestions, readVectors, type Question } from '@/lib/ai/eval/retrieval/data'
 

@@ -6,7 +6,7 @@ import { AppShell } from '../app-shell'
 
 const { Pass } = vi.hoisted(() => ({ Pass: ({ children }: { children: ReactNode }) => <>{children}</> }))
 vi.mock('@/components/ai-chat/coach-context', () => ({ CoachProvider: Pass, useCoach: () => ({ isOpen: false }) }))
-vi.mock('@/components/log-form/meal-photo-context', () => ({ MealPhotoProvider: Pass }))
+vi.mock('@/components/meal/meal-photo-context', () => ({ MealPhotoProvider: Pass }))
 vi.mock('@/components/log-form/quick-log-provider', () => ({ QuickLogProvider: Pass }))
 vi.mock('@/components/settings/settings-context', () => ({ SettingsProvider: Pass }))
 vi.mock('../top-bar', () => ({ TopBar: () => null }))

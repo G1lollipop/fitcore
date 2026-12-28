@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  // The coach's knowledge base is read from disk (lib/ai/research-index.ts).
+  // The coach's knowledge base is read from disk (lib/ai/research/research-index.ts).
   outputFileTracingIncludes: { '/api/ai/chat': ['./research-index/*.{gz,bin}'] },
   images: {
     unoptimized: true,

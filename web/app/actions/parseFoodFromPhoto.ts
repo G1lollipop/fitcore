@@ -1,16 +1,16 @@
 'use server';
 
 import { randomUUID } from 'crypto';
-import { generateVisionJson } from '@/lib/ai/gemini-client';
+import { generateVisionJson } from '@/lib/ai/models/gemini-client';
 import { authedUserId } from '@/lib/auth/require-user';
-import { withGuestAiCredit } from '@/lib/ai/with-guest-credit';
+import { withGuestAiCredit } from '@/lib/ai/models/with-guest-credit';
 import {
   failoverReason,
   GEMINI_VISION_MODELS,
   LAST_RESORT_MODEL,
   MEAL_PHOTO_MODELS,
-} from '@/lib/ai/model';
-import { parseModelJson } from '@/lib/ai/model-json';
+} from '@/lib/ai/models/model';
+import { parseModelJson } from '@/lib/ai/models/model-json';
 import { ActionError } from '@/lib/errors';
 import { readMealParts, type MealPart } from '@/lib/metrics/meal-parts';
 import { cutText } from '@/lib/utils/cut-text';

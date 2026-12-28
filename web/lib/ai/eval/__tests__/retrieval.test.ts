@@ -34,7 +34,7 @@ import {
   scoreRead,
   wasJudged,
 } from '@/lib/ai/eval/retrieval/score'
-import { loadResearchIndex, searchIndex } from '@/lib/ai/research-index'
+import { loadResearchIndex, searchIndex } from '@/lib/ai/research/research-index'
 
 const passage = (text: string, source = 'a.txt'): Passage => ({ id: text, source, text })
 const quote = 'Four sets a week are enough for most beginners, and ten sets give more growth.'

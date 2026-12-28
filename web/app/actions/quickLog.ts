@@ -9,13 +9,13 @@ import {
   toQuickLogItems,
   type ParsedSegment,
   type QuickLogResult,
-} from '@/lib/ai/quick-log-parser';
+} from '@/lib/ai/quick-log/quick-log-parser';
 import { Database, Json } from '@/lib/database.types';
 import { getTodayDate } from '@/lib/utils/date';
 import { resolveLogWhen, withinMinute, type LogWhen } from '@/lib/utils/log-when';
 import { authedUserId } from '@/lib/auth/require-user';
-import { isTransientAiFailure, QUICK_LOG_MODELS } from '@/lib/ai/model';
-import { withGuestAiCredit } from '@/lib/ai/with-guest-credit';
+import { isTransientAiFailure, QUICK_LOG_MODELS } from '@/lib/ai/models/model';
+import { withGuestAiCredit } from '@/lib/ai/models/with-guest-credit';
 import { ActionError } from '@/lib/errors';
 import { QUICK_LOG_MAX_CHARS } from '@/lib/validation/schemas';
 
@@ -23,7 +23,7 @@ export type {
   QuickLogFoodResult,
   QuickLogResult,
   QuickLogWorkoutResult,
-} from '@/lib/ai/quick-log-parser';
+} from '@/lib/ai/quick-log/quick-log-parser';
 
 type FoodLogInsert = Database['public']['Tables']['food_logs']['Insert'];
 type WorkoutLogInsert = Database['public']['Tables']['workout_logs']['Insert'];

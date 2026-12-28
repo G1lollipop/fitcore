@@ -9,7 +9,7 @@
  * `said-weights.ts` checks that amount and does the arithmetic.
  */
 
-import type { Weigher } from './said-weights'
+import type { Weigher } from './words/said-weights'
 import { TRAINING_LIMITS } from '@/lib/training/limits'
 import { weekdayIndex } from '@/lib/utils/date'
 import { cutName } from './plan-limits'

@@ -7,7 +7,7 @@ import type { QuickLogResponse } from '@/app/actions/quickLog'
 import { HomeLogBar } from '@/components/dashboard/home-log-bar'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { rememberFailedRequest, takeFailedRequest } from '@/lib/utils/quick-log-request-id'
-import { MealPhotoProvider } from '../meal-photo-context'
+import { MealPhotoProvider } from '@/components/meal/meal-photo-context'
 import { QuickLogProvider } from '../quick-log-provider'
 
 const { quickLog } = vi.hoisted(() => ({
