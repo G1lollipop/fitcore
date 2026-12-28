@@ -48,6 +48,8 @@ export interface Searcher {
   /** The best `count` by meaning alone and by words alone. */
   byVector(vector: ArrayLike<number>, count: number): Hit[]
   byWords(query: string, count: number): Hit[]
+  /** Joined by the scores themselves, each from 0 to 1 over the candidates of both searches. */
+  searchByScore: Searcher['search']
 }
 
 const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean)
@@ -162,20 +164,42 @@ export function createSearcher(
         weight
       )
     },
+    searchByScore: (query, vector, { weight, candidates }) => {
+      const both = [cosines(vector), bm25(query)] as const
+      const found = [
+        ...new Set([
+          ...best(both[0], candidates, Number.isFinite),
+          ...best(both[1], candidates, (x) => x > 0),
+        ]),
+      ]
+      const [meaning, words] = both.map((scores) => {
+        const own = found.map((i) => scores[i]!)
+        const least = Math.min(...own)
+        const range = Math.max(...own) - least
+        return own.map((x) => (range ? (x - least) / range : 0))
+      })
+      return found
+        .map((i, n) => ({ i, joined: weight * meaning![n]! + (1 - weight) * words![n]! }))
+        .sort((a, b) => b.joined - a.joined)
+        .map(({ i }) => ({ passage: passage(i), score: both[0][i]! }))
+    },
   }
 }
 
 /** Weighted reciprocal rank, as in the app. The same text counts once. */
-export function joinByRank(byVector: Hit[], byWords: Hit[], weight: number): Hit[] {
+export const joinByRank = (byVector: Hit[], byWords: Hit[], weight: number): Hit[] =>
+  joinLists([byVector, byWords], [weight, 1 - weight])
+
+/** Any number of lists, with equal shares when none are given. */
+export function joinLists(lists: Hit[][], shares = lists.map(() => 1 / lists.length)): Hit[] {
   const joined = new Map<string, { hit: Hit; rank: number }>()
-  const add = (list: Hit[], share: number) =>
+  lists.forEach((list, n) =>
     list.forEach((hit, position) => {
       const entry = joined.get(hit.passage.text) ?? { hit, rank: 0 }
-      entry.rank += share / (position + 1 + RRF_C)
+      entry.rank += shares[n]! / (position + 1 + RRF_C)
       joined.set(hit.passage.text, entry)
     })
-  add(byVector, weight)
-  add(byWords, 1 - weight)
+  )
   return [...joined.values()].sort((a, b) => b.rank - a.rank).map(({ hit }) => hit)
 }
 

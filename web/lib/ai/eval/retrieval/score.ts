@@ -33,7 +33,8 @@ export function holds(
   return false
 }
 
-const shingles = (passage: Passage): string[] => {
+/** Every run of 8 words. */
+export const shingles = (passage: Pick<Passage, 'text'>): string[] => {
   const parts = words(passage.text)
   if (parts.length <= SHINGLE) return [parts.join(' ')]
   return parts
@@ -184,4 +185,18 @@ export function joined(read: Piece[]): Piece[] {
     last.at = [last.at[0], piece.at[1]]
   }
   return out
+}
+
+/**
+ * The passages of today that have to be read before a piece counts as judged: none when it was read, in
+ * itself or in other words. A piece over a border is judged when all that hold more than a bit of it are.
+ */
+export function stillToRead(piece: Piece, judged: Judge, today: Piece[], seen: Judge): Piece[] {
+  if (judged(piece)) return []
+  return today.filter(
+    (p) =>
+      p.source === piece.source &&
+      Math.min(p.at[1], piece.at[1]) - Math.max(p.at[0], piece.at[0]) > 50 &&
+      !seen(p)
+  )
 }

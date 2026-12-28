@@ -4,7 +4,7 @@
     python -m scripts.cut_experiment --texts <texts> --out <folder> --sentences <MiniLM folder> [--chroma <repo>]
 
 Writes one folder a cut, in the form that embed_experiment.py embeds, and the lengths of each. Every cut
-covers exactly the text of today's passages. No key, no network, no graphics card.
+covers exactly the text of today's passages, which are in `today` with their places. No key, no network, no graphics card.
 
 A cut is a list of places (start, end) in the text, so that evidence and labels stay findable.
 """
@@ -351,6 +351,12 @@ def main() -> None:
     # The test questions stay closed, so only those of the development part go along.
     own = [t for q in _questions("dev") for t in [q["question"], *q.get("queries", [])]]
     covered = list(_covered(args.texts))
+    today = [
+        {"id": i, "source": source, "text": text[a:b], "at": [a, b]}
+        for source, text, spans, _ in covered
+        for a, b, i in spans
+    ]
+    _save(args.out / "today", today, sorted(set(own)))
     for name, cut in cuts.items():
         pieces = []
         for source, text, spans, runs in covered:

@@ -34,7 +34,7 @@ import {
 } from './data'
 import { createSearcher, readUnder, searchedAs, SHIPPED } from './rank'
 import { fixed, withInterval } from './report'
-import { holds, joined, mean, scoreRead, wasJudged, type Piece } from './score'
+import { holds, joined, mean, scoreRead, stillToRead, wasJudged, type Piece } from './score'
 
 const { values: args } = parseArgs({
   options: {
@@ -107,15 +107,9 @@ async function main() {
     read.forEach((list, i) => {
       const q = questions[i]!
       for (const piece of list) {
-        if (q.judged(piece)) continue
-        // A piece over the border of two passages of today is judged when both of them are.
-        const open = around
-          .get(piece.source)!
-          .filter(
-            (p) =>
-              Math.min(p.at[1], piece.at[1]) - Math.max(p.at[0], piece.at[0]) > 50 &&
-              !q.seen.has(keys.get(p.id)!)
-          )
+        const open = stillToRead(piece, q.judged, around.get(piece.source)!, (p) =>
+          q.seen.has(keys.get(p.id)!)
+        )
         if (open.length) unread++
         for (const p of open) (todo[q.id] ??= new Set()).add(p.id)
       }
