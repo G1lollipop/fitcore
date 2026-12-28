@@ -1,6 +1,6 @@
 # Development guide
 
-Setup, settings, tests and deployment. For the code itself, see the [web app guide](./web/README.md) and the code map in [AGENTS.md](./AGENTS.md).
+Setup, settings, tests and deployment. For the code itself, see the [web app guide](./web/README.md) and the guides of the single areas, listed in [AGENTS.md](./AGENTS.md).
 
 **Only `web/` runs in production.** `rag/` and `nutrition/` are for work on the knowledge base and for model research.
 
