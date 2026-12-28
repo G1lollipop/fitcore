@@ -129,6 +129,10 @@ describe('markers on their way to the user', () => {
       [`Sources:\n- ${protein.title.split(' ').slice(0, 8).join(' ')} [2]`, [protein]],
       ['References:\n- Smith et al. 2019', []],
       ['Works used:', []],
+      ['Works: [1], [2], [3]', works],
+      ['- Works used: [1], [2]', [creatine, protein]],
+      ['FitCore works used: [2].', [protein]],
+      [`* **Works:**\n- ${protein.title}`, [protein]],
     ])('leaves it out, never shows a part of it, and keeps its works: %#', (list, listed) => {
       for (const chunks of ways(`Rest well.\n\n- Sleep.\n- Eat.\n\n${list}`)) {
         const { tokens, shown, marked, leftOut } = stream(chunks, works)
@@ -144,7 +148,9 @@ describe('markers on their way to the user', () => {
       'Protein helps.\n\nGood sources:\n- Eggs\n- Beans',
       'Protein helps.\n\nSources: eggs, milk and beans.',
       'Protein helps.\n\nSources of protein:\n- Eggs',
-      'Sources vary. References to food help. Eat well.',
+      'Row well.\n\n- Works: back, biceps and grip.\n- Rest: 2 minutes.',
+      'Squat.\n\nWorks:\n- Quads\n- Glutes',
+      'Sources vary. Works well. References to food help. Eat well.',
       `Eat.\n\nWorks used:\n- ${protein.title}\n\nThen rest for a day.`,
       `Related research:\n- ${protein.title}`,
     ])('keeps every other text: %#', (text) => {
