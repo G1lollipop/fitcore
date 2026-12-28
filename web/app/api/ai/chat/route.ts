@@ -10,7 +10,7 @@ import { asAnswerInfo, type AnswerInfo } from "@/lib/ai/answer-info"
 import { coachFirst } from "@/lib/ai/coach-safety-guard"
 import { COACH_MESSAGE_MAX_LENGTH, CONTEXT_WAIT_MS } from "@/lib/ai/coach-limits"
 import { CoachTurnStoppedError, CoachTurnTimeoutError, startCoachTurn } from "@/lib/ai/coach-turn"
-import { failoverReason } from "@/lib/ai/model"
+import { failoverReason, isProviderOut } from "@/lib/ai/model"
 import { readWorkouts } from "@/lib/ai/training-history"
 import { buildUserContext } from "@/lib/ai/user-context"
 
@@ -224,6 +224,8 @@ export async function POST(request: Request) {
   const turn = startCoachTurn(request.signal)
   let closed = false
   let shown = ""
+  /** Text has arrived, shown or not: from here on a guest's action stays used. */
+  let answered = false
 
   const stream = new ReadableStream({
     async start(controller) {
@@ -247,7 +249,10 @@ export async function POST(request: Request) {
           conversationHistory: bodyConversationId ? loadRecentMessages(userId, effectiveConversationId, 20) : [],
           readWorkouts: (signal) => readWorkouts(userId, signal),
           onStep: (step, { researchUnavailable }) => send({ type: "status", step, researchUnavailable }),
-          onFirstText: turn.firstWord,
+          onFirstText: () => {
+            answered = true
+            turn.firstWord()
+          },
           onToken: (token) => {
             shown += token
             send(tokenEvent(token))
@@ -301,12 +306,11 @@ export async function POST(request: Request) {
 
         console.error("[/api/ai/chat] agent error:", error)
         const outOfTime = error instanceof CoachTurnTimeoutError
-        // Every reply ended without text, or in the middle: also not the user's doing.
+        // Every reply ended without text, or in the middle.
         const cut = error instanceof Error && error.name === "AnswerCutError"
         const empty = error instanceof Error && error.name === "EmptyAgentResponseError"
         const unavailable = !outOfTime && !cut && (empty || failoverReason(error) !== null)
         const code = outOfTime ? "timeout" : cut ? "answer_cut" : unavailable ? "ai_unavailable" : undefined
-        // Tell the user first: giving the action back is one more database call.
         // No model could answer right now (quota, overload, too slow, no text), the
         // answer was cut off, or the turn took too long: the client says so in plain
         // words. It also words everything else (t.aiChat.streamError); the details,
@@ -322,7 +326,10 @@ export async function POST(request: Request) {
               )
             : { type: "error", ...(code ? { code } : {}), message: "" }
         )
-        if (code) await refundGuestAiCredit(userId, user.isGuest)
+        // After telling the user: giving the action back is one more database call. A
+        // timeout or an answer that was cut off keeps it used, since a guest could ask for
+        // one so long that it always ends that way.
+        if (!answered && isProviderOut(error)) await refundGuestAiCredit(userId, user.isGuest)
         close()
       }
     },
