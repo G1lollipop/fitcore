@@ -108,13 +108,16 @@ async function main() {
       const q = questions[i]!
       for (const piece of list) {
         if (q.judged(piece)) continue
-        unread++
-        for (const p of around.get(piece.source)!)
-          if (
-            Math.min(p.at[1], piece.at[1]) - Math.max(p.at[0], piece.at[0]) > 50 &&
-            !q.seen.has(keys.get(p.id)!)
+        // A piece over the border of two passages of today is judged when both of them are.
+        const open = around
+          .get(piece.source)!
+          .filter(
+            (p) =>
+              Math.min(p.at[1], piece.at[1]) - Math.max(p.at[0], piece.at[0]) > 50 &&
+              !q.seen.has(keys.get(p.id)!)
           )
-            (todo[q.id] ??= new Set()).add(p.id)
+        if (open.length) unread++
+        for (const p of open) (todo[q.id] ??= new Set()).add(p.id)
       }
     })
     return {
@@ -149,6 +152,7 @@ async function main() {
   for (const limit of LIMITS) {
     console.log(`\n${limit} characters`)
     const base = measure(orders[0]![1], limit)
+    let before: ReturnType<typeof measure> | undefined
     for (const [name, order] of orders) {
       const m = measure(order, limit)
       const versus = (x: 'read hit' | 'read recall') =>
@@ -156,6 +160,13 @@ async function main() {
       console.log(
         `  ${name.padEnd(30)} ${versus('read hit')}   ${versus('read recall')}   answers ${m.answers}   ${fixed(m.pieces, 1)} pieces of ${fixed(m.works, 1)} works, ${Math.round(m.chars)} characters   not judged ${m.unread} of ${m.all}`
       )
+      if (name.includes('around') || order === orders[0]![1]) continue
+      if (before)
+        for (const x of ['read hit', 'read recall'] as const)
+          console.log(
+            `      ${x} against the cut before ${withInterval(m.rows.map((r, i) => r[x]! - before!.rows[i]![x]!))}`
+          )
+      before = m
     }
   }
   if (args.todo) {

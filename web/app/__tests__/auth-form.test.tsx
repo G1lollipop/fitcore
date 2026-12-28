@@ -12,9 +12,9 @@ vi.mock('@/app/actions/demo', () => ({
 
 import { AuthForm } from '../auth-form'
 
-const page = (mode: 'sign-in' | 'sign-up') => (
+const page = (mode: 'sign-in' | 'sign-up', callbackFailed = false) => (
   <QueryClientProvider client={new QueryClient()}>
-    <AuthForm mode={mode} />
+    <AuthForm mode={mode} callbackFailed={callbackFailed} />
   </QueryClientProvider>
 )
 
@@ -33,4 +33,9 @@ it('asks for the 8 characters the server wants from a new password, and leaves s
   unmount()
   render(page('sign-in'))
   expect(screen.getByLabelText(en.auth.passwordLabel)).toHaveAttribute('minlength', '6')
+})
+
+it('says so when Google or an email link did not sign the user in', () => {
+  render(page('sign-in', true))
+  expect(screen.getByRole('alert')).toHaveTextContent(en.auth.callbackFailed)
 })

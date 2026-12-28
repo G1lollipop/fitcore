@@ -6,6 +6,8 @@
  */
 export const ActionError = {
   UNAUTHORIZED: 'UNAUTHORIZED',
+  /** Supabase Auth gave no answer, so nobody knows who is asking. */
+  AUTH_UNAVAILABLE: 'AUTH_UNAVAILABLE',
   FORBIDDEN: 'FORBIDDEN',
   MISSING_PARAMS: 'MISSING_PARAMS',
   MISSING_FOOD_DATA: 'MISSING_FOOD_DATA',

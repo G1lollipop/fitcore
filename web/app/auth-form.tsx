@@ -18,13 +18,19 @@ import { startDemo } from '@/app/actions/demo'
  * go through the browser Supabase client; the session cookie it sets is then
  * read server-side by middleware and `requireUserId()`.
  */
-export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
+export function AuthForm({
+  mode,
+  callbackFailed = false,
+}: {
+  mode: 'sign-in' | 'sign-up'
+  callbackFailed?: boolean
+}) {
   const t = useT()
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(callbackFailed ? t.auth.callbackFailed : null)
   const [info, setInfo] = useState<string | null>(null)
 
   const [demoLoading, setDemoLoading] = useState(false)

@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { isAuthOutage } from '@/lib/auth/auth-outage'
 
 /**
  * Routes that never require authentication.
@@ -130,7 +131,15 @@ export default async function proxy(request: NextRequest) {
   // setAll above. Do not run logic between createServerClient and getUser().
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser()
+
+  /** A redirect that keeps the cookies set so far, such as a renewed session. */
+  const redirectTo = (path: string) => {
+    const redirect = NextResponse.redirect(new URL(path, request.url))
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+    return redirect
+  }
 
   const { pathname } = request.nextUrl
 
@@ -140,8 +149,8 @@ export default async function proxy(request: NextRequest) {
 
   // Everything else requires a signed-in user.
   if (!user) {
-    const signInUrl = new URL('/sign-in', request.url)
-    return NextResponse.redirect(signInUrl)
+    // Without an answer the page is served: it and its actions ask again themselves.
+    return isAuthOutage(error) ? response : redirectTo('/sign-in')
   }
 
   // Onboarding gating only affects real page navigations. Server actions and
@@ -163,14 +172,14 @@ export default async function proxy(request: NextRequest) {
 
   // Unonboarded users are funneled to /onboarding (except while already there).
   if (onboarding === 'not-onboarded' && !isOnboardingRoute(pathname)) {
-    return NextResponse.redirect(new URL('/onboarding', request.url))
+    return redirectTo('/onboarding')
   }
 
   // Onboarded users hitting /onboarding bounce home, unless re-assessing.
   if (onboarding === 'onboarded' && isOnboardingRoute(pathname)) {
     const isReassess = request.nextUrl.searchParams.get('reassess') === 'true'
     if (!isReassess) {
-      return NextResponse.redirect(new URL('/', request.url))
+      return redirectTo('/')
     }
   }
 
