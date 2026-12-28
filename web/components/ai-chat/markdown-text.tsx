@@ -68,6 +68,7 @@ export function MarkdownText({ text }: { text: string }) {
           return (
             <ListTag
               key={i}
+              {...(block.ordered && { start: block.start })}
               className={`space-y-1.5 pl-5 marker:text-muted-foreground ${block.ordered ? 'list-decimal' : 'list-disc'}`}
             >
               {block.items.map((item, j) => (
