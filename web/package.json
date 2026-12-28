@@ -58,6 +58,7 @@
     "playwright-core": "1.66.1",
     "postcss": "^8.5",
     "prettier": "^3.10.3",
+    "snowball-stemmers": "^0.6.0",
     "supabase": "^2.77.0",
     "tailwindcss": "^4.2.0",
     "tsx": "^4.23.16",
