@@ -114,7 +114,7 @@ export function useDeleteEntry(userId: string | undefined) {
   const qc = useQueryClient()
   const { applyDietLog, applyWorkoutLog, removeLogs } = useDashboardActions()
   const history = useHistoryActions()
-  const { handleDayChanged } = useLogChanges()
+  const { handleDayChanged, readTrainingAgain } = useLogChanges()
   const [asking, setAsking] = useState<{
     entry: DayEntry
     date: string
@@ -167,11 +167,12 @@ export function useDeleteEntry(userId: string | undefined) {
   const readAgain = (entry: DayEntry, date: string) => {
     if (!onOthersPage()) handleDayChanged({ date, kind: entry.kind, patched: false })
   }
-  /** The caches hold the result. Only the week's chart may still need a read. */
+  /** The caches of the day hold the result. The week's chart and a workout's history may still need a read. */
   const settled = (entry: DayEntry, date: string) => {
     // Without the page nothing was patched, so it reads when it opens again.
-    if (!onPage()) readAgain(entry, date)
-    else if (!todayShows(date)) handleDayChanged({ date, kind: entry.kind, patched: true })
+    if (!onPage()) return readAgain(entry, date)
+    if (entry.kind === 'workout') readTrainingAgain()
+    if (!todayShows(date)) handleDayChanged({ date, kind: entry.kind, patched: true })
   }
 
   const summary = (entry: DayEntry, reason?: string) => (
