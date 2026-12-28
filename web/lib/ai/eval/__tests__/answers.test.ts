@@ -10,12 +10,17 @@ import {
   pairSheets,
   readClaimAnswers,
   readPairAnswers,
+  readReasons,
+  rowsOf,
+  TESTS,
   type Answer,
   type Arm,
   type Row,
   type Support,
 } from '@/lib/ai/eval/answers/data'
-import { decide, interval, signTest, type Case } from '@/lib/ai/eval/answers/result'
+import { WORDINGS, withWording } from '@/lib/ai/eval/answers/wordings'
+import { buildAgentSystemPrompt } from '@/lib/ai/agent-tools'
+import { decide, decideRules, interval, signTest, type Case } from '@/lib/ai/eval/answers/result'
 import { readQuestions, readVectors, type Question } from '@/lib/ai/eval/retrieval/data'
 
 const questions = readQuestions('dev')
@@ -24,15 +29,22 @@ const answer = (id: string, arm: Arm, more: Partial<Answer> = {}) =>
 
 describe('what is asked', () => {
   it('is the same draw every time, only questions with a search, arms taking turns', () => {
-    const first = chosen(questions, [])
+    const first = chosen(questions, [], 100)
     expect(first).toHaveLength(100)
-    expect(first.map((q) => q.id).slice(0, 3)).toEqual(
-      chosen(questions, [])
-        .map((q) => q.id)
-        .slice(0, 3)
-    )
+    expect(first.map((q) => q.id).slice(0, 3)).toEqual(chosen(questions, [], 3).map((q) => q.id))
     expect(first.every((q) => q.inScope && q.queries!.length === 1)).toBe(true)
     expect(first.slice(0, 2).map((q) => armsInTurn(questions, q.id).join(''))).toEqual(['AB', 'BA'])
+  })
+
+  it('asks round 4 about the questions that round 3 left, and a trial only for the new answers', () => {
+    const ids = ({ questions: n, from }: { questions: number; from: number }) =>
+      chosen(questions, [], n, from).map((q) => q.id)
+    const [before, now] = [ids(TESTS.limit), ids(TESTS.rules)]
+    expect(now).toHaveLength(89)
+    expect(now.filter((id) => before.includes(id))).toEqual([])
+    const old = rowsOf({ ...TESTS['trial-1'], answers: 'none' })
+    expect(old.every((r) => r.arm === 'A')).toBe(true)
+    expect(nextOpen(questions, old, 40)).toMatchObject({ arm: 'B' })
   })
 
   it('goes on with what is open, asks a failure again last, and replaces a question left out', () => {
@@ -63,6 +75,7 @@ describe('one answer', () => {
     vi.stubGlobal('fetch', network)
     const { createCoach } = await import('@/lib/ai/eval/answers/turn')
     coach = await createCoach({
+      arms: TESTS.limit.arms,
       vectors: readVectors().vectors,
       maxRequests: 20,
       send: async (params) => {
@@ -103,6 +116,14 @@ describe('one answer', () => {
     expect(research[1]).toBeLessThan(24_000 + 3_000)
     expect(b.given.length).toBeGreaterThan(a.given.length)
     expect(network).not.toHaveBeenCalled()
+  })
+
+  it('differs in the rules only in the line about source numbers', () => {
+    const prompt = buildAgentSystemPrompt({ step: 'answer' })
+    const [old, now] = (['old', 'first'] as const).map((w) => withWording(prompt, w))
+    expect(old!.replace(WORDINGS.old, WORDINGS.first)).toBe(now)
+    expect([old, now]).toContain(prompt)
+    expect(() => withWording('Something else', 'old')).toThrow('none of the wordings')
   })
 
   it('stops when the model wants a search that has no stored vector', async () => {
@@ -152,6 +173,10 @@ describe('what the judges get and say', () => {
     expect(() => readPairAnswers(good, ['p001', 'p002'])).toThrow('Missing: p002')
     expect(() => readPairAnswers(good + good, ['p001'])).toThrow('twice')
     expect(readClaimAnswers('c001 y n o | why', { c001: 3 }).c001).toEqual(['y', 'n', 'o'])
+    expect(readReasons(`${good}c001 y n | (2) not said\nc002 y\n`)).toEqual({
+      p001: 'short',
+      c001: '(2) not said',
+    })
     expect(() => readClaimAnswers('c001 y n', { c001: 3 })).toThrow('2 letters for 3')
   })
 
@@ -193,6 +218,25 @@ describe('the rule', () => {
     })
     expect(decide(even({ A: ['n'], B: ['y'] })).recommend).toBe('change to B')
     expect(decide(many(30, made(-1, { A: ['n'], B: ['y'] }))).recommend).toBe('keep A')
+  })
+
+  it('keeps a new wording only when fewer numbers are wrong, and nothing else is lost', () => {
+    const cited = (c: Case, a: number, b: number): Case => ({
+      ...c,
+      answers: {
+        A: { ...c.answers.A, cited: Array(a).fill('x') },
+        B: { ...c.answers.B, cited: Array(b).fill('x') },
+      },
+    })
+    const fewer: Record<Arm, Support[]> = { A: ['y', 'n'], B: ['y'] }
+    const good = many(40, cited(made(0, fewer), 1, 1))
+    expect(decideRules(good, good).wording).toBe('new')
+    const silent = many(40, cited(made(0, { A: ['y', 'n'], B: [] }), 1, 0))
+    expect(decideRules(silent, silent)).toMatchObject({ stillCites: false, wording: 'old' })
+    const worse = many(40, cited(made(-1, fewer), 1, 1))
+    expect(decideRules(worse, worse)).toMatchObject({ asGood: false, wording: 'old' })
+    const same = many(40, cited(made(0, fine), 1, 1))
+    expect(decideRules(same, same)).toMatchObject({ fewerUnsupported: false, wording: 'old' })
   })
 
   it('has the usual tests', () => {

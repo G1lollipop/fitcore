@@ -9,7 +9,7 @@
  *   npx tsx lib/ai/eval/retrieval/run.ts --index <folder>             another chunking or model
  *   npx tsx lib/ai/eval/retrieval/run.ts --sizes <sizes.json>         one collection in nested sizes
  *
- * Settings: --weight 0.5, --candidates 10, --k adaptive, --limit 12000, --words app|plain (of BM25),
+ * Settings: --weight 0.5, --candidates 10, --k 12, --limit 24000, --words app|plain (of BM25),
  *   --query coach|user,
  *   --embed <query vectors of the index's model>, --rankings <file> (an order made elsewhere, such as
  *   by a reranker: {"r001": ["passage id", ...]}; it replaces the search)
@@ -80,7 +80,7 @@ const split = args.split as Split
 const settings: Settings = {
   weight: Number(args.weight ?? SHIPPED.weight),
   candidates: Number(args.candidates ?? SHIPPED.candidates),
-  k: args.k && args.k !== 'adaptive' ? Number(args.k) : 'adaptive',
+  k: args.k === 'adaptive' ? args.k : Number(args.k ?? SHIPPED.k),
   limit: Number(args.limit ?? SHIPPED.limit),
   words: args.words as Settings['words'],
 }

@@ -21,7 +21,6 @@ import {
 } from '@/lib/ai/eval/retrieval/data'
 import {
   createSearcher,
-  howMany,
   joinByRank,
   plainWords,
   readUnder,
@@ -273,7 +272,7 @@ describe('the files', () => {
     for (const q of readQuestions('dev')) {
       const text = q.queries![0] ?? q.question
       const vector = fromBase64(vectors[textKey(text)]!)
-      const k = howMany(text, SHIPPED.k)
+      const k = SHIPPED.k as number
       const ours = searcher.search(text, vector, SHIPPED).slice(0, k)
       const app = searchIndex(index, text, [...vector], k)
       expect(

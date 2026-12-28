@@ -1,8 +1,8 @@
 # Improving the coach's search: the test and the plan
 
-Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Nothing here changed how the app searches. How the search works is in [research-index.md](./research-index.md).
+Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Until round 3 nothing here changed the app; since then the coach [gets more text](#round-3-real-answers-with-twice-the-text). How the search works is in [research-index.md](./research-index.md).
 
-**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. With the longer text and smaller pieces [no gap to a seven times larger embedding model is shown](#small-against-large-the-answer) in what the coach reads, with all labels. Smaller pieces won under the open 0.6B model; Gemini's vectors still have to confirm that. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text; the app still has the old limit. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
+**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. With the longer text and smaller pieces [no gap to a seven times larger embedding model is shown](#small-against-large-the-answer) in what the coach reads, with all labels. Smaller pieces won under the open 0.6B model; Gemini's vectors still have to confirm that. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text, so the app now gives the coach up to 24,000 characters and 12 passages. [Two stricter wordings](#the-two-trials) of when a sentence gets a source number did not lower the share of unsupported ones. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
 
 ## The test
 
@@ -94,7 +94,8 @@ No key and no network are needed. One setting takes about 2 seconds, 4 with the 
 ```sh
 cd web
 npx tsx lib/ai/eval/retrieval/run.ts --causes                 # the shipped search
-npx tsx lib/ai/eval/retrieval/run.ts --weight 0.7 --limit 24000 --words plain
+npx tsx lib/ai/eval/retrieval/run.ts --limit 12000 --k adaptive  # the app until round 3, the baseline below
+npx tsx lib/ai/eval/retrieval/run.ts --weight 0.7 --words plain
 npx tsx lib/ai/eval/retrieval/settings.ts                     # all settings of round 1
 npx tsx lib/ai/eval/retrieval/run.ts --index <folder> --embed <query vectors of its model>
 npx tsx lib/ai/eval/retrieval/run.ts --index <folder> --sizes <sizes.json, or the manifest.csv of the collection>
@@ -130,6 +131,8 @@ December 27, 2026. Development part, 4,064 passages of 233 works, weight 0.5, 3,
 **After the fourth round of labels** the same search has hit@10 0.884, nDCG@10 0.440, read hit 0.779 and read recall 0.311. Everything above and in round 1 is as it was measured then.
 
 **After the fifth round** it has hit@10 0.848, nDCG@10 0.404, read hit 0.747 and read recall 0.258, now over 178 questions. Again the search did not change: the round found 420 more pieces of evidence, most of which it misses. **The tables of round 2 use these labels,** so compare them with each other, not with round 1.
+
+**With the app's new limits** (24,000 characters, 12 passages) and all labels up to the sixth round, read hit is 0.837 [0.781, 0.888] and read recall 0.393 [0.357, 0.430]; the order is the same. Everywhere else in rounds 1 to 3, "the app" and "today" mean the old limits.
 
 The search did not change, but the values in the tables are up to 0.03 lower than when they were first measured (nDCG@10 was 0.456, read recall 0.331): the third round found more evidence that this search misses.
 
@@ -549,7 +552,7 @@ Models as used: MiniLM `233902d`, gte `f7481e6`, both with the 8-bit file of the
 
 ## Round 3: real answers with twice the text
 
-**Does the coach answer better with up to 24,000 characters and 12 passages (B) than with today's 12,000 and 3 to 8 (A)?** Rounds 1 and 2 only show that the text then holds more evidence. **[A little, yes](#result).** The app is not changed by this test.
+**Does the coach answer better with up to 24,000 characters and 12 passages (B) than with today's 12,000 and 3 to 8 (A)?** Rounds 1 and 2 only show that the text then holds more evidence. **[A little, yes](#result).** This test did not change the app; [the next change](../web/lib/ai/coach-limits.ts) did.
 
 ### The rule, written down before the first answer
 
@@ -642,6 +645,52 @@ npx tsx lib/ai/eval/answers/run.ts report                       # from the store
 npx tsx lib/ai/eval/answers/run.ts ask --max-requests 260       # asks only what is missing
 npx tsx lib/ai/eval/answers/run.ts show --out <folder>          # the sheets; take --out reads the answers
 ```
+
+## Round 4: source numbers only where the source says it
+
+**Do fewer sentences name a work that does not say them when the coach's rule is stricter (B) than until now (A)?** In round 3 about a quarter of the sentences with a source number were not supported by the passage they name. Most were ordinary training advice that got a number because a passage was on the topic, or a result carried over from another exercise or comparison. The user sees no number, but sees that work under the answer. **[Not shown: the goal was not met](#the-two-trials), and the app has the old wording.** The test was stopped after its trials.
+
+### The rule of round 4, written down before the first request
+
+**What changes.** One line of the answer rules: when a sentence gets the number of a source ([`wordings.ts`](../web/lib/ai/eval/answers/wordings.ts) holds the old and every tried wording). Both arms get up to 24,000 characters and 12 passages. All else is as in round 3: the answer step of the app, the stored searches, only `gemini-3.5-flash-lite`, at most 12 requests a minute, and the same two judges with the same sheets. Their reasons are kept this time.
+
+**Trying out.** At most two wordings, each on the first 40 questions of round 3. Their old answers are stored, so only the new ones are asked. Old and new answers stand mixed on the sheets of claims, and `claude-opus-5-6` alone reads them. The wording with the lower share of unsupported sentences goes on, if its answers still name a work for at least 9 of 10 questions that a given passage answers. These numbers choose the wording and prove nothing.
+
+**Confirming.** Once, with the chosen wording, committed before: the 89 questions of the draw that were never asked, both arms. A question whose answer wants another search is left out; there is none to take its place.
+
+**What counts.** All intervals are 95%, from drawing the questions again with replacement, so both answers to a question stay together.
+
+- **Main measure:** of all sentences that name a source, the share that no given passage holds, as the mean of both judges, B against A. It counts every sentence once, so an answer that rightly names no source any more counts too. The mean over the questions where both answers name one is reported beside it.
+- **Still citing:** the share of answers that name a work, for the questions where a given passage holds a direct answer (48 of the 89 by the labels).
+- **Still as good:** the preferences of round 3.
+
+The new wording **meets the goal** and stays when all three hold:
+
+1. The interval of the main measure is below 0, and each judge alone finds a lower share.
+2. Where a passage answers the question, answers that name a work become at most 10 points fewer.
+3. The mean preference in all is not below -0.10, and no interval of "in all", "correct" or "useful and concise" is below 0.
+
+**When any of them fails, the old wording goes back into the app,** also when the share is lower but not shown to be, and this document says what failed. No third wording is tried on these questions.
+
+Reported besides, but not deciding: supported sentences for each answer, words, works listed, sentences held only by another passage, and times. With 89 questions only a fall of about 13 points is found 4 times in 5.
+
+### The two trials
+
+**The goal was not met, and the old wording stays in the app.** The rule above asked for the confirmation with the better of the two wordings. It was stopped after the trials, before any of the 89 questions was asked: neither wording did better than the old one, so the confirmation would most likely have failed, for 178 requests and about 42 sessions of judging. The 89 questions stay fresh for another idea. So this shows no effect of the two wordings; it does not prove that there is none.
+
+December 27, 2026, 82 requests. **Neither wording lowered the share.** The first 40 questions of round 3, judged by Opus alone, the old answers mixed in each time:
+
+| Wording | Sentences with a number | Unsupported | Share, against the old one | Held only by another passage | Works listed |
+|---|---:|---:|---|---:|---:|
+| Old | 74 | 14 | 19% | 5 and 4 | 67 |
+| First: only when the passage itself says it, about the same exercise, people and comparison; none for general advice | 72 | 20 | 28%, +9 points [-1, 20] | 2 | 61 |
+| Second: only the one or two sentences that take their point straight from a passage; own advice in other sentences | 62 | 13 | 21%, +2 points [-8, 12] | 2 | 56 |
+
+- With every wording, all 25 questions that a given passage answers still got a work, and the answers stayed about as long (54, 58 and 60 words at the median).
+- **The kind of error stayed the same.** The model takes a point from a passage and adds something of its own to the same sentence: "reputable" sources become "third-party-tested" ones, protein becomes "protein and fiber". It also gives a number to advice that no passage holds, such as that skipping breakfast does no harm.
+- The old answers were judged twice, in different company, and got 14 of 74 both times.
+
+**A check in code was looked at and left out.** On the 345 judged sentences of round 3, too few shared words with the passage (under 40%) finds 22 of the 93 unsupported sentences and takes the number from 15 supported ones. A figure that is not in the passage occurs in 6 sentences, 4 of them unsupported.
 
 ## A second test: NFCorpus
 
@@ -834,7 +883,7 @@ So on a T4 the improved small system needs about a seventh of the graphics memor
 
 **For the app nothing changes.** It asks Gemini's API for its vectors, and neither model runs inside its function. No gap in what is read is shown between Gemini and the 4B at the same text, so this is no reason to host a model. What it supports is the order already planned: the longer text first, then the [1,800 cut under Gemini's vectors](#b-chunking).
 
-**How it was run.** `run.ts` with `--weight 1`; for 24,000 characters `--limit 24000 --k 12 --candidates 25`, so that all 12 passages come from the vectors, and for the 1,800 cut `--k 25 --candidates 50`, the same amount of text; its BM25 row has `--weight 0.5 --candidates 21`. Quotes cut in two count as in `cuts.ts`. After the sixth round of [labels](#labels) nothing that the ladder reads is unjudged, except 4 of the 1,819 passages of the 0.6B at 24,000. `run.ts` prints more unjudged pieces for the 1,800 cut, because it compares the words of a piece with the judged passages, while this count, as in `cuts.ts`, takes a piece as judged when the passages of today around it are.
+**How it was run.** `run.ts` with `--weight 1`, and for 12,000 characters `--limit 12000 --k adaptive`, which was the default then; for 24,000 characters `--limit 24000 --k 12 --candidates 25`, so that all 12 passages come from the vectors, and for the 1,800 cut `--k 25 --candidates 50`, the same amount of text; its BM25 row has `--weight 0.5 --candidates 21`. Quotes cut in two count as in `cuts.ts`. After the sixth round of [labels](#labels) nothing that the ladder reads is unjudged, except 4 of the 1,819 passages of the 0.6B at 24,000. `run.ts` prints more unjudged pieces for the 1,800 cut, because it compares the words of a piece with the judged passages, while this count, as in `cuts.ts`, takes a piece as judged when the passages of today around it are.
 
 ### First results, on NFCorpus
 
@@ -958,7 +1007,7 @@ Use read recall and nDCG@10 to choose, and read hit as the check that nothing br
 
 ## Requests used
 
-Rounds 1 and 2 used none, round 3 used 204 to the model that answers. Before them: 359 requests to the planner's model and 686 embeddings, all in the free tier, on December 26 and 27. The queries' vectors are stored; the runner uses none. After a change of questions, [`ask.ts`](../web/lib/ai/eval/retrieval/ask.ts) asks only for what is missing and can be stopped and started again.
+Rounds 1 and 2 used none, round 3 used 204 to the model that answers, and the trials of round 4 used 82. Before them: 359 requests to the planner's model and 686 embeddings, all in the free tier, on December 26 and 27. The queries' vectors are stored; the runner uses none. After a change of questions, [`ask.ts`](../web/lib/ai/eval/retrieval/ask.ts) asks only for what is missing and can be stopped and started again.
 
 ## Practice this follows
 

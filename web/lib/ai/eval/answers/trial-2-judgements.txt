@@ -1,0 +1,66 @@
+c001 y y
+c002 y
+c003 o y y n | (1) squat training the glutes effectively is in [3], not in [2]; (4) no passage makes full range of motion a condition for glute development
+c004 y
+c005 n | (1) passage requires equal load and volume; the sentence drops the load condition
+c006 y y
+c007 y y
+c008 y y
+c009 y y
+c010 n | (1) no passage ranks total intake and diet quality far above meal frequency
+c011 n y | (1) passages only say extra supplements do not help well-nourished athletes, not that diets usually suffice
+c012 y n | (2) separating sessions is only advised for explosive strength in [2], not for muscle; not in [3]
+c013 y
+c014 y y y y
+c015 y y
+c016 n | (1) [2] tested resistance training; [5] only gives test cut-offs, no such benefits of balance training
+c017 y y
+c018 y
+c019 n | 1: no passage says most shop testosterone boosters do not alter hormone levels
+c020 n y | 1: adequate hydration is in no passage; only protein, nutrient density and even distribution are
+c021 y
+c022 y y y
+c023 y y
+c024 y y
+c025 y
+c026 n | 1: passage only links low fruit intake with disease; nothing on nutrients, fiber or not eating less
+c027 y y y
+c028 y n | 2: results are mixed; athletes in a surplus also gained significant fat, sentence states it firmly
+c029 n | 1: passage 2 tested resistance training only; no passage shows balance exercises support mobility or reduce falls
+c030 y
+c031 y n y y | 2: no light warm-up set or gradually adding weight; passage's warm-up is cardio and basic exercises
+c032 y n | 2: third-party testing is in no passage, only reputable sources
+c033 n y y n | 1: "modest" not said; passage advises larger surpluses for untrained and high-NEAT people; 4: nuts, oils, whole milk in no passage; only protein and carbohydrate snacks between meals
+c034 y y
+c035 n | (1) growth without feeling burn or pump not stated; need for metabolic stress is "still debated"
+c036 y
+c037 y y y y
+c038 n | (1) no passage says most shop boosters fail unless deficient; only ashwagandha is covered
+c039 y y
+c040 n y n | (1) no passage says skipping breakfast is harmless or fasting has no negative effects; (3) overall diet quality mattering more than meal frequency is not stated
+c041 y y y y
+c042 y y
+c043 y y y
+c044 y y
+c045 n n | (1) fiber is not mentioned in any passage; (2) plenty of fluids and fiber are not mentioned in any passage
+c046 o o o | (1) alcohol slowing recovery stands in [2], not [3]; (2) diuretic effect and delayed rehydration stand in [2], not [3]; (3) impaired motor and cognitive performance stands in [2], not [3]
+c047 y y y
+c048 n | (1) no passage says starting too fast is the usual cause of early breathlessness
+c049 y y
+c050 y y
+c051 y
+c052 n | 1: [6] links low fruit intake to disease, but fiber, vitamins and plant compounds are not mentioned
+c053 y y y
+c054 y y y y
+c055 y y
+c056 n | 1: no passage names alcohol's negative impact on overall health; only diuresis and delayed rehydration
+c057 y y y
+c058 y y
+c059 y y y n | 4: focusing on whole foods and seeds to preserve strength is not said; only calories and protein
+c060 y y
+c061 y
+c062 o o | 1: alcohol delaying rehydration is in [2], not [3]; 2: diuretic effect and average beer are in [2], not [3]
+c063 y y y y
+c064 n y | 1: [1] never says late eating is not bad; it finds earlier calories give more weight loss
+c065 n y | 1: no passage mentions the burn or pump sensations as signs of metabolic stress
+c066 y

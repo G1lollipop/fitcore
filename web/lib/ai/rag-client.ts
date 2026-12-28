@@ -1,7 +1,6 @@
-import { RESEARCH_WAIT_MS } from "@/lib/ai/coach-limits"
+import { RESEARCH_MAX_PASSAGES, RESEARCH_WAIT_MS } from "@/lib/ai/coach-limits"
 import { EMBEDDING_DIM, EMBEDDING_MODEL, loadResearchIndex, searchIndex } from "@/lib/ai/research-index"
 import { passageExcerpt } from "@/lib/ai/markdown"
-import { adaptiveK } from "@/lib/ai/retrieval-k"
 import type { Citation } from "@/lib/ai/types"
 import titles from "@/research-index/titles.json"
 
@@ -67,8 +66,7 @@ async function embedQuery(query: string, signal: AbortSignal): Promise<number[]>
 /** Searches the index shipped with the app. */
 async function searchBuiltIn(query: string, topK: number, signal: AbortSignal): Promise<RagRetrieveChunk[]> {
   const [index, vector] = await Promise.all([loadResearchIndex(), embedQuery(query, signal)])
-  const k = topK >= 1 && topK <= 20 ? topK : adaptiveK(query)
-  return searchIndex(index, query, vector, k).map(({ id, source, text, score }) => ({
+  return searchIndex(index, query, vector, topK).map(({ id, source, text, score }) => ({
     id,
     title: titleOf(source),
     source,
@@ -103,7 +101,7 @@ async function searchService(query: string, topK: number, signal: AbortSignal): 
 export async function chatWithRagRetrieve(
   payload: {
     query: string
-    topK?: number   // left out by the coach, so that the search chooses the number
+    topK?: number   // left out by the coach: as many as one answer may be given
   },
   { signal }: { signal?: AbortSignal } = {}
 ): Promise<RagPassage[]> {
@@ -117,7 +115,7 @@ export async function chatWithRagRetrieve(
   )
   try {
     const search = process.env.RESEARCH_BACKEND === "service" ? searchService : searchBuiltIn
-    const chunks = await search(payload.query, payload.topK ?? 0, controller.signal)
+    const chunks = await search(payload.query, payload.topK ?? RESEARCH_MAX_PASSAGES, controller.signal)
     return chunks
       .map((c) => ({
         text: c.content?.trim() || c.snippet?.trim() || "",
