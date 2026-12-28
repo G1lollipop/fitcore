@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { deleteDietLog } from '@/app/actions/logFood'
-import { deleteWorkoutLog } from '@/app/actions/logWorkout'
+import { deleteDietLog } from '@/app/actions/food-log'
+import { deleteWorkoutLog } from '@/app/actions/workout-log'
 import type { DayEntry } from '@/components/dashboard/entry-row'
 import { useToast } from '@/hooks/use-toast'
 import { ActionError } from '@/lib/errors'

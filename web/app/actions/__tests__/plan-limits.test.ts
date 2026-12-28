@@ -34,7 +34,7 @@ vi.mock('@/lib/supabaseClient', () => ({
 
 import { rowsToStructure, starterWeekRows } from '@/lib/plans/editor-rows'
 import type { PlanDay, PlanExercise } from '@/lib/plans/types'
-import { changePlan, createCustomPlan, updatePlanStructure } from '../plans'
+import { changePlan, createCustomPlan } from '../plans'
 
 const ID = '11111111-1111-4111-8111-111111111111'
 const squat: PlanExercise = { name: 'Squat', sets: 5, reps_min: 5, reps_max: 5, weight: 100 }
@@ -53,10 +53,9 @@ const GOOD = week([squat])
 /** Each way to store a week in a plan that holds `stored`. */
 const ways = {
   createCustomPlan: (days: PlanDay[]) =>
-    createCustomPlan({ name: 'Mine', frequency_per_week: 1, days }, undefined, ID),
+    createCustomPlan({ name: 'Mine', frequency_per_week: 1, days }, ID),
   changePlan: (days: PlanDay[], stored: PlanDay[]) =>
     changePlan(ID, { name: 'Mine', days: stored }, { name: 'New', days }),
-  updatePlanStructure: (days: PlanDay[]) => updatePlanStructure(ID, { days }),
 }
 const store = (way: keyof typeof ways, days: PlanDay[], stored = GOOD) => {
   h.plan = {
@@ -119,45 +118,56 @@ describe.each(Object.keys(ways) as (keyof typeof ways)[])('%s', (way) => {
   })
 })
 
-describe.each(['changePlan', 'updatePlanStructure'] as const)(
-  '%s of a plan from before the limits',
-  (way) => {
-    const odd: PlanExercise = {
-      name: 'b'.repeat(300),
-      sets: -1,
-      reps_min: 5,
-      reps_max: 20_000,
-      weight: 5000,
-    }
-    const old = week([...many(120), odd], 'c'.repeat(300))
-
-    it('keeps what it had, with other things changed', async () => {
-      const next = structuredClone(old)
-      next[0]!.exercises[0]!.sets = 3
-      next[0]!.exercises.at(-1)!.reps_min = 6
-      next[0]!.exercises.splice(5, 2)
-      expect(await store(way, next, old)).toMatchObject({ success: true })
-      expect(h.writes[0]).toMatchObject({ structure: { days: next } })
-    })
-
-    it('takes nothing else that is out of them', async () => {
-      const next = structuredClone(old)
-      next[0]!.exercises[0]!.sets = -2
-      expect(await store(way, next, old)).toEqual({ success: false, error: 'VALIDATION_FAILED' })
-      expect(h.writes).toEqual([])
-    })
+describe('changePlan of a plan from before the limits', () => {
+  const odd: PlanExercise = {
+    name: 'b'.repeat(300),
+    sets: -1,
+    reps_min: 5,
+    reps_max: 20_000,
+    weight: 5000,
   }
-)
+  const old = week([...many(120), odd], 'c'.repeat(300))
+
+  it('keeps what it had, with other things changed', async () => {
+    const next = structuredClone(old)
+    next[0]!.exercises[0]!.sets = 3
+    next[0]!.exercises.at(-1)!.reps_min = 6
+    next[0]!.exercises.splice(5, 2)
+    expect(await store('changePlan', next, old)).toMatchObject({ success: true })
+    expect(h.writes[0]).toMatchObject({ structure: { days: next } })
+  })
+
+  it('takes nothing else that is out of them', async () => {
+    const next = structuredClone(old)
+    next[0]!.exercises[0]!.sets = -2
+    expect(await store('changePlan', next, old)).toEqual({ success: false, error: 'VALIDATION_FAILED' })
+    expect(h.writes).toEqual([])
+  })
+})
 
 it('says so when there are no days at all', async () => {
   expect(
     await createCustomPlan(
       { name: 'Mine', frequency_per_week: 1, days: undefined as never },
-      undefined,
       ID
     )
   ).toEqual({
     success: false,
     error: 'VALIDATION_FAILED',
   })
+})
+
+it('cuts the texts around a plan, which are one line each', async () => {
+  h.writes = []
+  const long = `${'x'.repeat(999)}💪`
+  const plan = { name: 'Mine', frequency_per_week: 1, days: GOOD, goal: long, experience_level: long }
+  expect(await createCustomPlan({ ...plan, description: long }, ID)).toMatchObject({ success: true })
+  // Never half an emoji: the database refuses that.
+  expect(h.writes[0]).toMatchObject({
+    description: 'x'.repeat(999),
+    goal: 'x'.repeat(100),
+    experience_level: 'x'.repeat(100),
+  })
+  expect(await createCustomPlan({ ...plan, description: 'Four days', goal: 'strength' }, ID)).toMatchObject({ success: true })
+  expect(h.writes[1]).toMatchObject({ description: 'Four days', goal: 'strength' })
 })

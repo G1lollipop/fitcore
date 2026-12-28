@@ -17,14 +17,16 @@ const { db, mocks } = vi.hoisted(() => ({
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: mocks.quickLog }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
 vi.mock('@/app/actions/history', () => ({ getNutritionByDate: async () => null }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
-vi.mock('@/app/actions/logWorkout', () => ({
+vi.mock('@/app/actions/food-log', () => ({
+  deleteDietLog: vi.fn(),
+  updateDietLog: vi.fn(),
+  saveDietLog: mocks.saveDietLog,
+}))
+vi.mock('@/app/actions/workout-log', () => ({
   deleteWorkoutLog: vi.fn(),
   updateWorkoutLog: vi.fn(),
   createWorkoutLog: vi.fn(),
 }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: mocks.saveDietLog }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }))
 vi.mock('@/lib/queries/frequent-foods', () => ({
   useFrequentFoods: () => ({

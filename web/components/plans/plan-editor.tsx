@@ -92,7 +92,7 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
     try {
       const res = stored
         ? { success: true, data: { id: stored.id } }
-        : await settle(createCustomPlan(plan, undefined, (idRef.current ??= newId())))
+        : await settle(createCustomPlan(plan, (idRef.current ??= newId())))
       if (res.success) {
         // Activate the newly created plan so the home "Today" card reflects it
         // right away; onCreated() then refreshes both the plans + dashboard caches.

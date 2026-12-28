@@ -220,7 +220,7 @@ describe('PlanEditor characterization', () => {
     await user.type(first, ' jump')
     await user.click(screen.getByRole('button', { name: en.plans.editor.create }))
     await waitFor(() => expect(mocks.createCustomPlan).toHaveBeenCalledTimes(2))
-    const ids = mocks.createCustomPlan.mock.calls.map((call) => call[2])
+    const ids = mocks.createCustomPlan.mock.calls.map((call) => call[1])
     expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/)
     expect(ids[1]).toBe(ids[0])
   })

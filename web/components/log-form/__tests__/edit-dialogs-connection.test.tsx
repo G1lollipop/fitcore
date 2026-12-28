@@ -5,9 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '@/lib/i18n/dictionaries/en'
 
 const { create, update, toast } = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), toast: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: (item: { id: string }) => create(item.id, item) }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: update }))
-vi.mock('@/app/actions/logWorkout', () => ({ createWorkoutLog: create, updateWorkoutLog: update }))
+vi.mock('@/app/actions/food-log', () => ({
+  saveDietLog: (item: { id: string }) => create(item.id, item),
+  updateDietLog: update,
+}))
+vi.mock('@/app/actions/workout-log', () => ({ createWorkoutLog: create, updateWorkoutLog: update }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 
 import { DietLogEditDialog } from '../diet-log-edit-dialog'

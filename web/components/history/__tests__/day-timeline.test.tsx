@@ -12,8 +12,12 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), editWorkoutSets: vi.fn() }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: mocks.deleteDietLog, restoreDietLog: vi.fn() }))
-vi.mock('@/app/actions/logWorkout', () => ({
+vi.mock('@/app/actions/food-log', () => ({
+  deleteDietLog: mocks.deleteDietLog, restoreDietLog: vi.fn(),
+  saveDietLog: vi.fn(),
+  updateDietLog: vi.fn(),
+}))
+vi.mock('@/app/actions/workout-log', () => ({
   deleteWorkoutLog: mocks.deleteWorkoutLog,
   updateWorkoutLog: vi.fn(),
   createWorkoutLog: mocks.createWorkoutLog,
@@ -21,8 +25,6 @@ vi.mock('@/app/actions/logWorkout', () => ({
 }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
 vi.mock('@/app/actions/training-history', () => ({ getWorkoutSets: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
 
 import { en } from '@/lib/i18n/dictionaries/en'
 import { workoutsRangeKey } from '@/lib/queries/history'

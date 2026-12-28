@@ -175,8 +175,8 @@ async function runParse(
   nutritionMs: number
   splitSegments: ParsedSegment[]
 }> {
-  const { splitQuickLog, addNutrition, toQuickLogItems, isTransientAiFailure } =
-    await import('../quick-log-parser')
+  const { splitQuickLog, addNutrition, toQuickLogItems } = await import('../quick-log-parser')
+  const { isTransientAiFailure } = await import('../model')
   const { ActionError } = await import('../../errors')
   const started = Date.now()
   let splitDone = started

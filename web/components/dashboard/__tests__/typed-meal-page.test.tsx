@@ -24,17 +24,17 @@ vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: async () => dashbo
 vi.mock('@/app/actions/history', () => ({
   getNutritionByDate: async () => ({ goals: null, dietLogs: db.foods }),
 }))
-vi.mock('@/app/actions/logFood', () => ({
+vi.mock('@/app/actions/food-log', () => ({
   deleteDietLog: mocks.deleteDietLog,
   restoreDietLog: mocks.restoreDietLog,
+  updateDietLog: mocks.updateDietLog,
+  saveDietLog: vi.fn(),
 }))
-vi.mock('@/app/actions/logWorkout', () => ({
+vi.mock('@/app/actions/workout-log', () => ({
   deleteWorkoutLog: vi.fn(),
   updateWorkoutLog: vi.fn(),
   createWorkoutLog: vi.fn(),
 }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: mocks.updateDietLog }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 vi.mock('@/components/layout/app-shell', async () => {
