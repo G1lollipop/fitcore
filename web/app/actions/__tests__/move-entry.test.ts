@@ -96,6 +96,7 @@ describe.each([
     db.rows[0]!.user_id = 'user-2'
     const before = structuredClone(db.rows)
     expect(await update(move)).toEqual({ success: false, error: 'ORIGINAL_RECORD_GONE' })
+    expect(await update()).toEqual({ success: false, error: 'ORIGINAL_RECORD_GONE' })
     expect(db.rows).toEqual(before)
     expect(recompute).not.toHaveBeenCalled()
   })
