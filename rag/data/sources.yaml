@@ -365,7 +365,7 @@ sources:
   # data/harvested_sources.json, and each file's header carries the same information.
   # Note: auto_epmc_*.txt files are large, already ignored by the root .gitignore, and not
   # committed to version control (they can be reproduced by the script).
-  # Re-run (idempotent, deduplicates by PMCIDs already on disk, only topping up to --target):
+  # Re-run (idempotent, skips PMCIDs in the manifest or on disk, only topping up to --target):
   #   ./.venv/Scripts/python scripts/harvest_kb.py --target 90
   # These files are not listed individually in this manifest (it would make sources.yaml too
   # long); ingest_seed_kb.py ingests them as usual via the data/auto_*.txt glob.
