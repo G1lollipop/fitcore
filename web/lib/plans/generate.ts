@@ -26,13 +26,7 @@ import { cutName } from '@/lib/plans/plan-limits'
 import { planName } from '@/lib/plans/words/plan-name'
 import { isForShortTime, onlyAsksForEasier, withFewerSets } from '@/lib/plans/words/request-hints'
 import { adviceFor, createWeigher, holdsAdvice, type Weigher } from '@/lib/plans/words/said-weights'
-import {
-  createPlan,
-  makePlanCurrent,
-  readCurrentPlanId,
-  readOwnPlan,
-  type StoredPlan,
-} from '@/lib/plans/store-plan'
+import { createPlan, makePlanCurrent, readCurrentPlanId, readOwnPlan, type StoredPlan } from '@/lib/plans/store-plan'
 import {
   normalizePlanStructure,
   plannedWeights,
@@ -128,9 +122,7 @@ function parsePlan(content: string | null | undefined): Reply | null {
       return { noPlan: { kind: parsed.kind, ...(advice && { advice }) } }
     }
     if (parsed?.kind === 'undo') return { noPlan: { kind: 'undo', all: parsed.all === true } }
-    return parsed && Array.isArray(parsed.days) && parsed.days.length > 0
-      ? (parsed as GeneratedPlan)
-      : null
+    return parsed && Array.isArray(parsed.days) && parsed.days.length > 0 ? (parsed as GeneratedPlan) : null
   } catch {
     return null
   }
@@ -156,14 +148,18 @@ async function askForPlan(
 ): Promise<{ success: true; reply: Reply } | Failure> {
   try {
     const asked = await withGuestAiCredit(user, () =>
-      createChatCompletion(AI_CHAT_MODELS, {
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: message },
-        ],
-        response_format: { type: 'json_object' },
-        temperature: 0.4,
-      }, PLAN_GENERATION_TIMEOUTS)
+      createChatCompletion(
+        AI_CHAT_MODELS,
+        {
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: message },
+          ],
+          response_format: { type: 'json_object' },
+          temperature: 0.4,
+        },
+        PLAN_GENERATION_TIMEOUTS
+      )
     )
     if (asked.refusal) return failure(asked.refusal)
     const reply = parsePlan(asked.answer.choices[0]?.message?.content)
@@ -214,7 +210,9 @@ function exerciseNames(...weeks: (unknown[] | null)[]): string[] {
   return weeks.flatMap((days) =>
     (days ?? []).flatMap((day) => {
       const listed = (day as { exercises?: unknown } | null)?.exercises
-      return Array.isArray(listed) ? listed.map((ex: { name?: unknown } | null) => asText(ex?.name)).filter(Boolean) : []
+      return Array.isArray(listed)
+        ? listed.map((ex: { name?: unknown } | null) => asText(ex?.name)).filter(Boolean)
+        : []
     })
   )
 }
@@ -251,9 +249,7 @@ function toPreview(
         goal: asText(reply.goal) || 'general',
         experience_level: asText(reply.experience_level) || 'beginner',
         duration_weeks:
-          typeof weeks === 'number' && Number.isFinite(weeks)
-            ? Math.min(52, Math.max(1, Math.round(weeks)))
-            : null,
+          typeof weeks === 'number' && Number.isFinite(weeks) ? Math.min(52, Math.max(1, Math.round(weeks))) : null,
       }
   return {
     name,
@@ -310,19 +306,13 @@ export async function makePlan(user: PlanUser, input: GeneratePlanInput): Promis
     return stored.ok && stored.plan?.ai_prompt === goalText ? stored.plan : null
   }
 
-  const [earlier, currentBefore] = await Promise.all([
-    storedForGoal(),
-    readCurrentPlanId(user.userId),
-  ])
+  const [earlier, currentBefore] = await Promise.all([storedForGoal(), readCurrentPlanId(user.userId)])
   if (earlier) return activateStored(user.userId, earlier)
 
   const preview = await previewPlan(user, { goalText })
   if (!preview.success || preview.noPlan) return preview
   // The try whose answer was lost may have finished while the AI was working.
-  const [meanwhile, currentNow] = await Promise.all([
-    storedForGoal(),
-    readCurrentPlanId(user.userId),
-  ])
+  const [meanwhile, currentNow] = await Promise.all([storedForGoal(), readCurrentPlanId(user.userId)])
   if (meanwhile) return activateStored(user.userId, meanwhile)
   // Another plan became current while this one was made, such as that of a later
   // request with a changed goal: a slow answer must not take its place.
@@ -372,10 +362,7 @@ async function previewAdjustment(
 ): Promise<PreviewResult> {
   if (!current?.planId || !Array.isArray(current.days)) return failure(ActionError.MISSING_PARAMS)
 
-  const [stored, lifter] = await Promise.all([
-    readOwnPlan(user.userId, current.planId),
-    readLifter(user.userId),
-  ])
+  const [stored, lifter] = await Promise.all([readOwnPlan(user.userId, current.planId), readLifter(user.userId)])
   // Without the plan there is nothing to adjust: never make up a new one instead.
   if (!stored.ok) return failure(ActionError.PLAN_READ_FAILED)
   if (!stored.plan) return failure(ActionError.PLAN_NOT_FOUND)
@@ -408,7 +395,14 @@ async function previewAdjustment(
     earlier,
     goal: plan.aiPrompt,
     // The stored plan too, so that the advice in it holds whatever the page sends.
-    about: [plan.name, plan.description, stored.plan.name, stored.plan.description, asText(reply.name), asText(reply.description)],
+    about: [
+      plan.name,
+      plan.description,
+      stored.plan.name,
+      stored.plan.description,
+      asText(reply.name),
+      asText(reply.description),
+    ],
     exercises: exerciseNames(plan.days, before, reply.days),
     ...lifter,
   })
@@ -425,7 +419,12 @@ async function previewAdjustment(
     ? {
         success: true,
         data: toPreview(reply, days, plan.aiPrompt ?? null, adviceFor(instruction, ...earlier), plan),
-        notes: { notDone: left, weights: weigher.notes, ...(weigher.rounded.length && { rounded: weigher.rounded }), ...(isForShortTime(instruction) && !same(days) && { stays: true }) },
+        notes: {
+          notDone: left,
+          weights: weigher.notes,
+          ...(weigher.rounded.length && { rounded: weigher.rounded }),
+          ...(isForShortTime(instruction) && !same(days) && { stays: true }),
+        },
       }
     : failure(ActionError.AI_PARSE_EMPTY)
 }
@@ -476,12 +475,15 @@ export async function previewPlan(user: PlanUser, input: PreviewPlanInput): Prom
     : failure(ActionError.AI_PARSE_EMPTY)
 }
 
-type ActivateResult =
-  | { success: true; data: { id: string; name: string; frequency_per_week: number } }
-  | Failure
+type ActivateResult = { success: true; data: { id: string; name: string; frequency_per_week: number } } | Failure
 
 export type GenerateResult =
-  | { success: true; data: { id: string; name: string; frequency_per_week: number }; notes?: PlanNotes; noPlan?: undefined }
+  | {
+      success: true
+      data: { id: string; name: string; frequency_per_week: number }
+      notes?: PlanNotes
+      noPlan?: undefined
+    }
   | { success: true; noPlan: NoPlan; data?: undefined }
   | Failure
 
@@ -493,10 +495,7 @@ async function activateStored(userId: string, plan: StoredPlan): Promise<Generat
 }
 
 /** Make a stored plan the current one, so "today's workout" reflects it. */
-async function activate(
-  userId: string,
-  { id, name, frequency_per_week }: StoredPlan
-): Promise<ActivateResult> {
+async function activate(userId: string, { id, name, frequency_per_week }: StoredPlan): Promise<ActivateResult> {
   const activated = await makePlanCurrent(userId, id)
   if (!activated.success) return failure(ActionError.PLAN_NOT_ACTIVE)
   return { success: true, data: { id, name, frequency_per_week } }

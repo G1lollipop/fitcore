@@ -78,9 +78,7 @@ async function rpcViaPostgres(fn: string, params: Record<string, unknown>) {
     }
     const names = Object.keys(params)
     const sql = `select public.${fn}(${names.map((n, i) => `${n} := $${i + 1}::${sig!.get(n)}`).join(', ')}) as result`
-    const values = names.map((n) =>
-      sig!.get(n) === 'jsonb' ? JSON.stringify(params[n]) : params[n]
-    )
+    const values = names.map((n) => (sig!.get(n) === 'jsonb' ? JSON.stringify(params[n]) : params[n]))
     await client.query('begin')
     await client.query('set local role service_role')
     const { rows } = await client.query(sql, values)
@@ -132,11 +130,7 @@ const expectedTotals = (foods: (typeof EARLIER)[], burned: number, duration: num
   calories_burned: burned,
   workout_duration: duration,
 })
-const AFTER_ONE_ENTRY = expectedTotals(
-  [EARLIER, NUTRITION['two eggs'], NUTRITION['a bowl of rice']],
-  330,
-  30
-)
+const AFTER_ONE_ENTRY = expectedTotals([EARLIER, NUTRITION['two eggs'], NUTRITION['a bowl of rice']], 330, 30)
 const BEFORE_ENTRY = expectedTotals([EARLIER], 0, 0)
 
 beforeAll(async () => {
@@ -190,10 +184,10 @@ describe('retry with the same request id after the committed response was lost',
 describe('an entry for an earlier day', () => {
   const day = '2026-03-08'
   const onDay = async () => {
-    const food = await pool.query(
-      `select logged_at from public.food_logs where user_id = $1 and date = $2`,
-      [USER, day]
-    )
+    const food = await pool.query(`select logged_at from public.food_logs where user_id = $1 and date = $2`, [
+      USER,
+      day,
+    ])
     const totals = await pool.query(
       `select total_calories, calories_burned from public.daily_stats where user_id = $1::text and date = $2`,
       [USER, day]
@@ -233,10 +227,10 @@ describe('two concurrent submissions with the same request id', () => {
     // commit stops inside its transaction and the second has to wait on it.
     const holder = await pool.connect()
     await holder.query('begin')
-    await holder.query(
-      `select pg_advisory_xact_lock(hashtextextended($1::uuid::text || ':' || $2::date::text, 0))`,
-      [USER, today]
-    )
+    await holder.query(`select pg_advisory_xact_lock(hashtextextended($1::uuid::text || ':' || $2::date::text, 0))`, [
+      USER,
+      today,
+    ])
 
     const both = Promise.all([quickLog(TEXT, requestId), quickLog(TEXT, requestId)])
 
@@ -272,10 +266,7 @@ describe('two concurrent submissions with the same request id', () => {
   it('saves one copy in each of 25 unforced rounds of 3 simultaneous submissions', async () => {
     const duplicates: number[] = []
     for (let round = 0; round < 25; round++) {
-      await pool.query(
-        `delete from public.food_logs where user_id = $1 and food_name <> 'earlier oatmeal'`,
-        [USER]
-      )
+      await pool.query(`delete from public.food_logs where user_id = $1 and food_name <> 'earlier oatmeal'`, [USER])
       await pool.query(`delete from public.workout_logs where user_id = $1`, [USER])
       await pool.query(`delete from public.quick_log_requests where user_id = $1`, [USER])
       await pool.query(`select public.recompute_daily_stats($1::uuid, $2::date)`, [USER, today])
@@ -323,11 +314,7 @@ describe('a parse failing in a mixed entry', () => {
     const retry = await quickLog(TEXT, requestId)
     expect(retry.success).toBe(true)
     const afterRetry = await stored()
-    expect(afterRetry.food.map((f) => f.food_name)).toEqual([
-      'Bowl of rice',
-      'Two eggs',
-      'earlier oatmeal',
-    ])
+    expect(afterRetry.food.map((f) => f.food_name)).toEqual(['Bowl of rice', 'Two eggs', 'earlier oatmeal'])
     expect(afterRetry.workouts).toHaveLength(1)
     expect(afterRetry.totals).toEqual(AFTER_ONE_ENTRY)
     expect(afterRetry.requests).toEqual([{ request_id: requestId, committed: true }])
@@ -357,19 +344,16 @@ describe('nothing to log: Gemini returns an empty list', () => {
     'remind me to log lunch later',
   ]
 
-  it.each(KNOWN_FAILURES)(
-    'saves no rows, records no request and leaves the totals unchanged: "%s"',
-    async (input) => {
-      splitReturns([])
-      const result = await quickLog(input, crypto.randomUUID())
-      expect(result).toEqual({ success: true, nothingToLog: true, items: [] })
-      const s = await stored()
-      expect(s.food.map((f) => f.food_name)).toEqual(['earlier oatmeal'])
-      expect(s.workouts).toEqual([])
-      expect(s.totals).toEqual(BEFORE_ENTRY)
-      expect(s.requests).toEqual([])
-    }
-  )
+  it.each(KNOWN_FAILURES)('saves no rows, records no request and leaves the totals unchanged: "%s"', async (input) => {
+    splitReturns([])
+    const result = await quickLog(input, crypto.randomUUID())
+    expect(result).toEqual({ success: true, nothingToLog: true, items: [] })
+    const s = await stored()
+    expect(s.food.map((f) => f.food_name)).toEqual(['earlier oatmeal'])
+    expect(s.workouts).toEqual([])
+    expect(s.totals).toEqual(BEFORE_ENTRY)
+    expect(s.requests).toEqual([])
+  })
 
   it('writes nothing on a retry with the same request id either', async () => {
     splitReturns([])

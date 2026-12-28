@@ -1,14 +1,6 @@
 'use client'
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react'
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 
 /** Whether the window has room for the coach beside the page (`beside-coach` in globals.css). */
 export const coachFitsBeside = () => window.matchMedia?.('(min-width: 73rem)').matches ?? true

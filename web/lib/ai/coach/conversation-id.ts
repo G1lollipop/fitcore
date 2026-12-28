@@ -1,4 +1,4 @@
-const STORAGE_PREFIX = "fitcore-ai-conv"
+const STORAGE_PREFIX = 'fitcore-ai-conv'
 
 export function createConversationId(userId: string): string {
   return `fitcore-${userId}-${Date.now()}`
@@ -20,9 +20,9 @@ function isValidStoredId(userId: string, value: string | null): value is string 
  * persisted — the first-paint effect runs this again).
  */
 export function loadOrCreateConversationId(userId: string): string {
-  if (!userId) return createConversationId("anon")
+  if (!userId) return createConversationId('anon')
 
-  if (typeof window === "undefined") {
+  if (typeof window === 'undefined') {
     return createConversationId(userId)
   }
 
@@ -45,7 +45,7 @@ export function loadOrCreateConversationId(userId: string): string {
 }
 
 export function persistConversationId(userId: string, id: string): void {
-  if (!userId || typeof window === "undefined") return
+  if (!userId || typeof window === 'undefined') return
   if (!isValidStoredId(userId, id)) return
   try {
     window.localStorage.setItem(storageKey(userId), id)

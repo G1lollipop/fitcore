@@ -24,16 +24,9 @@ export const workoutsRangeKey = ['workouts', 'range'] as const
  * those, so the change shows there at once instead of after a refetch (several
  * seconds: server actions run one at a time).
  */
-function patchRanges<T>(
-  qc: QueryClient,
-  queryKey: readonly string[],
-  dateStr: string,
-  fn: (day: T) => T
-) {
+function patchRanges<T>(qc: QueryClient, queryKey: readonly string[], dateStr: string, fn: (day: T) => T) {
   // Writing data marks a query fresh. One waiting to be read again still has to be.
-  const invalidated = qc
-    .getQueryCache()
-    .findAll({ queryKey, predicate: (query) => query.state.isInvalidated })
+  const invalidated = qc.getQueryCache().findAll({ queryKey, predicate: (query) => query.state.isInvalidated })
   qc.setQueriesData<Record<string, T>>({ queryKey }, (old) => {
     const day = old?.[dateStr]
     return day ? { ...old, [dateStr]: fn(day) } : undefined // undefined: leave it alone
@@ -41,11 +34,7 @@ function patchRanges<T>(
   for (const query of invalidated) query.invalidate()
 }
 
-function patchNutrition(
-  qc: QueryClient,
-  dateStr: string,
-  fn: (logs: DietLogItem[]) => DietLogItem[]
-) {
+function patchNutrition(qc: QueryClient, dateStr: string, fn: (logs: DietLogItem[]) => DietLogItem[]) {
   qc.setQueryData<NutritionDayData>(nutritionKey(dateStr), (old) => ({
     goals: old?.goals ?? null,
     dietLogs: fn(old?.dietLogs ?? []),
@@ -56,11 +45,7 @@ function patchNutrition(
   }))
 }
 
-function patchWorkouts(
-  qc: QueryClient,
-  dateStr: string,
-  fn: (logs: WorkoutLogItem[]) => WorkoutLogItem[]
-) {
+function patchWorkouts(qc: QueryClient, dateStr: string, fn: (logs: WorkoutLogItem[]) => WorkoutLogItem[]) {
   qc.setQueryData<WorkoutLogItem[]>(workoutsKey(dateStr), (old) => fn(old ?? []))
   patchRanges(qc, workoutsRangeKey, dateStr, fn)
 }
@@ -137,22 +122,18 @@ export function useHistoryActions() {
    * items are visible (and editable) the instant the user opens Record.
    */
   const applyResolvedQuickLog = useCallback(
-    (
-      dateStr: string,
-      tempId: string | undefined,
-      items: QuickLogResult[],
-      loggedAt = new Date().toISOString()
-    ) => {
+    (dateStr: string, tempId: string | undefined, items: QuickLogResult[], loggedAt = new Date().toISOString()) => {
       const { foods, workouts } = quickLogItemsToRows(items, loggedAt)
       patchNutrition(qc, dateStr, (logs) => {
         const existing = tempId ? logs.filter((log) => log.id !== tempId) : logs
         const ids = new Set(existing.map((log) => log.id))
         return [...existing, ...foods.filter((log) => !ids.has(log.id))]
       })
-      if (workouts.length) patchWorkouts(qc, dateStr, (logs) => {
-        const ids = new Set(logs.map((log) => log.id))
-        return [...logs, ...workouts.filter((log) => !ids.has(log.id))]
-      })
+      if (workouts.length)
+        patchWorkouts(qc, dateStr, (logs) => {
+          const ids = new Set(logs.map((log) => log.id))
+          return [...logs, ...workouts.filter((log) => !ids.has(log.id))]
+        })
     },
     [qc]
   )
@@ -182,8 +163,7 @@ export function useHistoryActions() {
       ]) {
         void qc.invalidateQueries({
           queryKey,
-          predicate: ({ queryKey: [, , start, end] }) =>
-            (start as string) <= dateStr && dateStr <= (end as string),
+          predicate: ({ queryKey: [, , start, end] }) => (start as string) <= dateStr && dateStr <= (end as string),
         })
       }
     },

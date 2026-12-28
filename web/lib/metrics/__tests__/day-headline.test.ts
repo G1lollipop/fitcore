@@ -32,9 +32,7 @@ describe('dayHeadline', () => {
 
   it('states a full or exceeded day plainly', () => {
     expect(dayHeadline({ ...base, calories: 2600 })).toBe('Calories are about full. 64\u00a0g of protein to go.')
-    expect(dayHeadline({ ...base, calories: 2860, protein: 170 })).toBe(
-      '180 calories over today. Protein is covered.'
-    )
+    expect(dayHeadline({ ...base, calories: 2860, protein: 170 })).toBe('180 calories over today. Protein is covered.')
     expect(dayHeadline({ ...base, calories: 2860, proteinGoal: 0 })).toBe('180 calories over today.')
   })
 })

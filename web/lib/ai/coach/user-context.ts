@@ -4,11 +4,7 @@ import { CONTEXT_WAIT_MS } from '@/lib/ai/coach-limits'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { CoachDay, UserContextPart, UserContextPayload } from '@/lib/ai/types'
 import type { Database } from '@/lib/database.types'
-import {
-  goalFromPreferences,
-  hasCustomTargets,
-  unitsFromPreferences,
-} from '@/lib/metrics/daily-targets'
+import { goalFromPreferences, hasCustomTargets, unitsFromPreferences } from '@/lib/metrics/daily-targets'
 import { sumMacros } from '@/lib/metrics/macros'
 import { normalizePlanStructure } from '@/lib/plans/types'
 import { addDays, formatClock, toLocalDateStr } from '@/lib/utils/date'
@@ -21,11 +17,7 @@ type Dated<T> = T & { date: string }
 /** How many days before today the coach is told about. */
 const EARLIER_DAYS = 6
 
-function dayOf(
-  date: string,
-  foods: Dated<DietLogItem>[],
-  workouts: Dated<WorkoutLogItem>[]
-): CoachDay {
+function dayOf(date: string, foods: Dated<DietLogItem>[], workouts: Dated<WorkoutLogItem>[]): CoachDay {
   const eaten = foods.filter((log) => log.date === date)
   const trained = workouts.filter((log) => log.date === date)
   return {
@@ -127,9 +119,7 @@ export async function buildUserContext(userId: string): Promise<UserContextPaylo
         : null,
     },
     today: dayOf(today, foods, workouts),
-    earlierDays: Array.from({ length: EARLIER_DAYS }, (_, i) =>
-      dayOf(addDays(today, -1 - i), foods, workouts)
-    ),
+    earlierDays: Array.from({ length: EARLIER_DAYS }, (_, i) => dayOf(addDays(today, -1 - i), foods, workouts)),
     logs: {
       dietLogs: foods.filter((log) => log.date === today),
       workoutLogs: workouts.filter((log) => log.date === today),

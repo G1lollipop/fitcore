@@ -37,9 +37,7 @@ const page = (training: boolean, otherTab = false) => (
   <AppShell activeNav="dashboard" onNavChange={none} userName="Sam">
     <button>Start</button>
     <div hidden={otherTab}>
-      {training && (
-        <TrainingMode planId="p" userId="u" day={day as never} onClose={none} onFinish={none} />
-      )}
+      {training && <TrainingMode planId="p" userId="u" day={day as never} onClose={none} onFinish={none} />}
     </div>
   </AppShell>
 )

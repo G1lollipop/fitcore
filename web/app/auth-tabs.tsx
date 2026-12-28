@@ -16,9 +16,7 @@ export function AuthTabs({ active }: { active: 'sign-in' | 'sign-up' }) {
       aria-current={active === tab ? 'page' : undefined}
       className={cn(
         'flex h-11 items-center rounded-2xl px-4 text-[15px] font-semibold transition-colors max-[359px]:px-3',
-        active === tab
-          ? 'bg-secondary text-foreground'
-          : 'text-muted-foreground hover:text-foreground'
+        active === tab ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground'
       )}
     >
       {label}

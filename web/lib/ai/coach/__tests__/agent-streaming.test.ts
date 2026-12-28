@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), rag: vi.fn() }))
 const rag = mocks.rag
-vi.mock('@/lib/ai/models/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.create } } } }))
+vi.mock('@/lib/ai/models/openai-compatible-client', () => ({
+  openai: { chat: { completions: { create: mocks.create } } },
+}))
 vi.mock('@/lib/ai/research/rag-client', () => ({ chatWithRagRetrieve: mocks.rag }))
 vi.mock('@/lib/ai/models/model', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/ai/models/model')>()),
@@ -61,51 +63,91 @@ beforeEach(() => {
   generationRequests.length = 0
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   mocks.create.mockReset()
-  mocks.create.mockImplementation(async (params: {
-    model: string
-    stream?: boolean
-    temperature?: number
-    max_tokens?: number
-    reasoning_effort?: string
-  }, options?: { signal?: AbortSignal }) => {
-    asked.push({ model: params.model, kind: params.stream ? 'stream' : 'plan' })
-    signals.push(options?.signal)
-    if (!params.stream) {
-      if (planRateLimited.includes(params.model)) throw rateLimited()
-      if (planSearch) {
-        const tool_calls = [{ id: 'plan-1', type: 'function', function: { name: 'query_knowledge_base', arguments: JSON.stringify({ query: planSearch }) } }]
-        return { model: params.model, choices: [{ index: 0, finish_reason: 'tool_calls', message: { role: 'assistant', content: null, tool_calls } }] }
-      }
-      // The planner answers directly: no tools to run.
-      return { model: params.model, choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: null } }] }
-    }
-    generationRequests.push({
-      model: params.model,
-      temperature: params.temperature,
-      max_tokens: params.max_tokens,
-      reasoning_effort: params.reasoning_effort,
-    })
-    answerPrompts.push([...((params as { messages?: unknown[] }).messages ?? [])])
-    const configured = streams[params.model] ?? []
-    const call = (streamCalls[params.model] = (streamCalls[params.model] ?? 0) + 1)
-    const steps = (Array.isArray(configured[0]) ? (configured as Step[][])[call - 1] ?? [] : configured) as Step[]
-    if (steps[0] instanceof Error) throw steps[0]
-    return (async function* () {
-      yield { model: params.model, choices: [{ index: 0, delta: { role: 'assistant' } }] }
-      for (const step of steps) {
-        if (step instanceof Error) throw step
-        if (typeof step === 'object') {
-          const { name, arguments: args, extra_content } = step.toolCall
-          // Streamed in two pieces, as providers may split a call's arguments.
-          yield { model: params.model, choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'call-1', type: 'function', function: { name, arguments: args.slice(0, 5) }, ...(extra_content ? { extra_content } : {}) }] } }] }
-          yield { model: params.model, choices: [{ index: 0, delta: { tool_calls: [{ index: 0, function: { arguments: args.slice(5) } }] } }] }
-          continue
+  mocks.create.mockImplementation(
+    async (
+      params: {
+        model: string
+        stream?: boolean
+        temperature?: number
+        max_tokens?: number
+        reasoning_effort?: string
+      },
+      options?: { signal?: AbortSignal }
+    ) => {
+      asked.push({ model: params.model, kind: params.stream ? 'stream' : 'plan' })
+      signals.push(options?.signal)
+      if (!params.stream) {
+        if (planRateLimited.includes(params.model)) throw rateLimited()
+        if (planSearch) {
+          const tool_calls = [
+            {
+              id: 'plan-1',
+              type: 'function',
+              function: { name: 'query_knowledge_base', arguments: JSON.stringify({ query: planSearch }) },
+            },
+          ]
+          return {
+            model: params.model,
+            choices: [
+              { index: 0, finish_reason: 'tool_calls', message: { role: 'assistant', content: null, tool_calls } },
+            ],
+          }
         }
-        yield { model: params.model, choices: [{ index: 0, delta: { content: step } }] }
+        // The planner answers directly: no tools to run.
+        return {
+          model: params.model,
+          choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: null } }],
+        }
       }
-      yield { model: params.model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
-    })()
-  })
+      generationRequests.push({
+        model: params.model,
+        temperature: params.temperature,
+        max_tokens: params.max_tokens,
+        reasoning_effort: params.reasoning_effort,
+      })
+      answerPrompts.push([...((params as { messages?: unknown[] }).messages ?? [])])
+      const configured = streams[params.model] ?? []
+      const call = (streamCalls[params.model] = (streamCalls[params.model] ?? 0) + 1)
+      const steps = (Array.isArray(configured[0]) ? ((configured as Step[][])[call - 1] ?? []) : configured) as Step[]
+      if (steps[0] instanceof Error) throw steps[0]
+      return (async function* () {
+        yield { model: params.model, choices: [{ index: 0, delta: { role: 'assistant' } }] }
+        for (const step of steps) {
+          if (step instanceof Error) throw step
+          if (typeof step === 'object') {
+            const { name, arguments: args, extra_content } = step.toolCall
+            // Streamed in two pieces, as providers may split a call's arguments.
+            yield {
+              model: params.model,
+              choices: [
+                {
+                  index: 0,
+                  delta: {
+                    tool_calls: [
+                      {
+                        index: 0,
+                        id: 'call-1',
+                        type: 'function',
+                        function: { name, arguments: args.slice(0, 5) },
+                        ...(extra_content ? { extra_content } : {}),
+                      },
+                    ],
+                  },
+                },
+              ],
+            }
+            yield {
+              model: params.model,
+              choices: [{ index: 0, delta: { tool_calls: [{ index: 0, function: { arguments: args.slice(5) } }] } }],
+            }
+            continue
+          }
+          yield { model: params.model, choices: [{ index: 0, delta: { content: step } }] }
+        }
+        yield { model: params.model, choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }
+      })()
+    }
+  )
 })
 afterEach(() => {
   vi.restoreAllMocks()
@@ -175,7 +217,10 @@ describe('coach answer streaming', () => {
     streams = { [FIRST]: ['Yes.'] }
     await ask().result
     const [plan] = mocks.create.mock.calls[0]
-    expect(plan.messages[0]).toEqual({ role: 'system', content: buildAgentSystemPrompt({ userBrief: formatUserBrief(userContext()) }) })
+    expect(plan.messages[0]).toEqual({
+      role: 'system',
+      content: buildAgentSystemPrompt({ userBrief: formatUserBrief(userContext()) }),
+    })
     expect(plan.messages[0].content).not.toContain(ANSWER_NOW_INSTRUCTION)
   })
 
@@ -248,11 +293,7 @@ describe('coach answer streaming', () => {
     const { result } = ask()
 
     expect((await result).answer).toBe('Fine.')
-    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([
-      FIRST,
-      SECOND,
-      THIRD,
-    ])
+    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, SECOND, THIRD])
   })
 
   it('answers from the next model when the first is rate-limited before any text', async () => {
@@ -271,11 +312,7 @@ describe('coach answer streaming', () => {
 
     expect((await result).answer).toBe('About 120 g.')
     expect(tokens).toEqual(['About 120 g.'])
-    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([
-      FIRST,
-      SECOND,
-      THIRD,
-    ])
+    expect(asked.filter((a) => a.kind === 'stream').map((a) => a.model)).toEqual([FIRST, SECOND, THIRD])
   })
 
   it('stops, without trying another model, when the user has gone away', async () => {
@@ -371,7 +408,9 @@ describe('coach answer streaming', () => {
     // The list the user sees: only what the answer uses.
     expect(answer.citations.map((c) => c.title)).toEqual(['A', 'D'])
     // Labels the model saw: repeats keep their first number, new ones follow on.
-    const toolResults = (answerPrompts[1].at(-1) as { content: string }).content.split('---').map((content) => ({ content }))
+    const toolResults = (answerPrompts[1].at(-1) as { content: string }).content
+      .split('---')
+      .map((content) => ({ content }))
     const labels = (text: string) => [...text.matchAll(/\[(\d+)\] "(\w)"/g)].map(([, n, title]) => `${n}${title}`)
     expect(labels(toolResults[0].content)).toEqual(['1A', '2B', '3C'])
     expect(labels(toolResults[1].content)).toEqual(['3C', '4D', '1A', '5E'])
@@ -417,7 +456,7 @@ describe('a coach turn in time', () => {
     const result = runAgent({
       message: 'How much creatine?',
       userContext: userContext(),
-    readWorkouts: async () => [],
+      readWorkouts: async () => [],
       conversationHistory: [],
       onToken: () => {},
       onStep: (step, state) => steps.push([step, state]),
@@ -426,7 +465,9 @@ describe('a coach turn in time', () => {
     result.catch(() => {})
     return { steps, result }
   }
-  const search = (query: string) => ({ toolCall: { name: 'query_knowledge_base', arguments: JSON.stringify({ query }) } })
+  const search = (query: string) => ({
+    toolCall: { name: 'query_knowledge_base', arguments: JSON.stringify({ query }) },
+  })
   /** Models that take the request and never answer. */
   function hang(models: readonly string[]) {
     const answer = mocks.create.getMockImplementation()!
@@ -468,7 +509,11 @@ describe('a coach turn in time', () => {
       ['writing', { researchUnavailable: true }],
     ])
     // The model is still told in the words it always was.
-    expect(JSON.stringify(answerPrompts.at(-1)).match(/The knowledge base could not be searched right now\. Answer from general fitness knowledge, say that you could not check the research, and do not cite a source for it\./g)).toHaveLength(2)
+    expect(
+      JSON.stringify(answerPrompts.at(-1)).match(
+        /The knowledge base could not be searched right now\. Answer from general fitness knowledge, say that you could not check the research, and do not cite a source for it\./g
+      )
+    ).toHaveLength(2)
   })
 
   it.each([
@@ -488,7 +533,10 @@ describe('a coach turn in time', () => {
     streams = { [FIRST]: ['unused'], [THIRD]: ['Hello.'] }
     askWithSteps()
     await vi.advanceTimersByTimeAsync(COACH_PLAN_ATTEMPT_MS)
-    expect(asked.slice(0, 2)).toEqual([{ model: FIRST, kind: 'plan' }, { model: THIRD, kind: 'plan' }])
+    expect(asked.slice(0, 2)).toEqual([
+      { model: FIRST, kind: 'plan' },
+      { model: THIRD, kind: 'plan' },
+    ])
 
     hang(GEMINI_GENERATION_MODELS)
     const failed = vi.fn()

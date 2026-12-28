@@ -51,10 +51,7 @@ export function WorkoutEditSheet({ log, onClose, ...rest }: WorkoutEditSheetProp
   }
   return (
     <Sheet open={log !== null} onOpenChange={(open) => !open && close()}>
-      <SheetContent
-        side="bottom"
-        className="h-[92dvh] rounded-t-2xl p-0"
-      >
+      <SheetContent side="bottom" className="h-[92dvh] rounded-t-2xl p-0">
         {log && (
           <>
             <SheetHeader className="px-5 pt-5 pb-3">
@@ -204,8 +201,7 @@ function EditForm({
     patch(exercise, (sets) => sets.map((one) => (one.key === set ? { ...one, ...change } : one)))
   const blankSet = (): EditedSet => ({ key: ++lastKey.current, weight: measured<GymUnit>(null), reps: '' })
   /** Another set is most often like the one before it. */
-  const addSet = (key: number) =>
-    patch(key, (sets) => [...sets, { ...sets.at(-1)!, key: ++lastKey.current }])
+  const addSet = (key: number) => patch(key, (sets) => [...sets, { ...sets.at(-1)!, key: ++lastKey.current }])
   const addExercise = () => {
     const key = ++lastKey.current
     setExercises((all) => [...all, { key, name: '', isNew: true, sets: [blankSet()] }])
@@ -254,9 +250,7 @@ function EditForm({
       <SheetBody className="px-5 pb-4">
         {/* Nothing may be typed over while it is being stored. */}
         <fieldset disabled={saving} className="min-w-0">
-          {exercises.length === 0 && (
-            <p className="py-3 text-[15px] text-muted-foreground">{t.editWorkout.empty}</p>
-          )}
+          {exercises.length === 0 && <p className="py-3 text-[15px] text-muted-foreground">{t.editWorkout.empty}</p>}
           {exercises.map((exercise) => {
             const name = plainExerciseName(exercise.name)
             const shownName = name || t.editWorkout.newExercise
@@ -271,9 +265,7 @@ function EditForm({
                     autoFocus
                     onChange={(e) =>
                       setExercises((all) =>
-                        all.map((one) =>
-                          one.key === exercise.key ? { ...one, name: e.target.value } : one
-                        )
+                        all.map((one) => (one.key === exercise.key ? { ...one, name: e.target.value } : one))
                       )
                     }
                     className="mb-2 h-11 font-bold md:h-11"
@@ -307,17 +299,13 @@ function EditForm({
                         step={1}
                         aria-label={t.editWorkout.repsAria(shownName, i + 1)}
                         value={set.reps}
-                        onChange={(e) =>
-                          patchSet(exercise.key, set.key, { reps: e.target.value })
-                        }
+                        onChange={(e) => patchSet(exercise.key, set.key, { reps: e.target.value })}
                         className="h-11 w-16 min-w-0 px-2 text-center font-bold md:h-11"
                       />
                       <span className="shrink-0 text-muted-foreground">{t.editWorkout.reps}</span>
                       <button
                         type="button"
-                        onClick={() =>
-                          patch(exercise.key, (sets) => sets.filter((one) => one.key !== set.key))
-                        }
+                        onClick={() => patch(exercise.key, (sets) => sets.filter((one) => one.key !== set.key))}
                         aria-label={t.editWorkout.removeAria(shownName, i + 1)}
                         className="-mr-2 ml-auto flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-destructive"
                       >

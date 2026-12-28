@@ -59,8 +59,14 @@ describe('parseFoodFromPhoto', () => {
     const { success, data } = await send(reply)
     expect(success).toBe(true)
     expect(data).toMatchObject({
-      food_name: 'Chicken and rice', calories: 520, protein: 48, carbs: 52, fat: 12,
-      fromLabel: false, problems: [], parts: reply.parts,
+      food_name: 'Chicken and rice',
+      calories: 520,
+      protein: 48,
+      carbs: 52,
+      fat: 12,
+      fromLabel: false,
+      problems: [],
+      parts: reply.parts,
     })
     expect(mocks.generate).toHaveBeenCalledTimes(1)
     expect(mocks.charge).toHaveBeenCalledTimes(1)
@@ -74,9 +80,7 @@ describe('parseFoodFromPhoto', () => {
   ])('still gives the total when the parts are %s', async (_, parts) => {
     const { data } = await send({ ...reply, parts })
     expect(data).toMatchObject({ calories: 520, problems: [] })
-    expect(data!.parts).toEqual([
-      { name: 'Chicken and rice', calories: 520, protein: 48, carbs: 52, fat: 12 },
-    ])
+    expect(data!.parts).toEqual([{ name: 'Chicken and rice', calories: 520, protein: 48, carbs: 52, fat: 12 }])
   })
 
   it('sends a caption along, cut to length and quoted, and nothing extra without one', async () => {
@@ -153,8 +157,15 @@ describe('parseFoodFromPhoto', () => {
 
   it('keeps the printed values of a label exactly, and says where they come from', async () => {
     const label = {
-      ...reply, food_name: 'Protein bar', calories: 210, protein: 20, carbs: 23, fat: 7,
-      from_label: true, notes: 'One bar', parts: [{ name: 'Bar', calories: 205, protein: 20, carbs: 22, fat: 7 }],
+      ...reply,
+      food_name: 'Protein bar',
+      calories: 210,
+      protein: 20,
+      carbs: 23,
+      fat: 7,
+      from_label: true,
+      notes: 'One bar',
+      parts: [{ name: 'Bar', calories: 205, protein: 20, carbs: 22, fat: 7 }],
     }
     const { data } = await send(label)
     expect(data).toMatchObject({ calories: 210, carbs: 23, fromLabel: true, notes: 'One bar', problems: [] })
@@ -172,12 +183,13 @@ describe('parseFoodFromPhoto', () => {
     expect((await send({ ...reply, ...change })).data!.problems).toEqual(problems)
   })
 
-  it.each([['85', 85], ['text', 'high'], ['missing', undefined]])(
-    'does not take a malformed confidence (%s) for certainty',
-    async (_, confidence) => {
-      expect((await send({ ...reply, confidence })).data!.confidence).toBe(0)
-    }
-  )
+  it.each([
+    ['85', 85],
+    ['text', 'high'],
+    ['missing', undefined],
+  ])('does not take a malformed confidence (%s) for certainty', async (_, confidence) => {
+    expect((await send({ ...reply, confidence })).data!.confidence).toBe(0)
+  })
 
   it('never lets a photo read by the last resort be saved unseen, however sure it is', async () => {
     const read = async (confidence: number, model: string) => {
@@ -234,7 +246,11 @@ describe('parseFoodFromPhoto', () => {
     ['nothing', null, 'PHOTO_UNUSABLE'],
     ['an empty file', new File([], 'a.jpg', { type: 'image/jpeg' }), 'PHOTO_UNUSABLE'],
     ['a PDF', new File(['x'], 'a.pdf', { type: 'application/pdf' }), 'PHOTO_UNUSABLE'],
-    ['a huge file', new File([new Uint8Array(8 * 1024 * 1024 + 1)], 'a.jpg', { type: 'image/jpeg' }), 'PHOTO_TOO_LARGE'],
+    [
+      'a huge file',
+      new File([new Uint8Array(8 * 1024 * 1024 + 1)], 'a.jpg', { type: 'image/jpeg' }),
+      'PHOTO_TOO_LARGE',
+    ],
   ])('refuses %s without asking the AI, in words the app has', async (_, file, code) => {
     const fd = new FormData()
     if (file) fd.append('photo', file)

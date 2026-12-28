@@ -86,7 +86,10 @@ if (download) {
   writeFileSync(rowsFile, lines.join('\n') + '\n')
 }
 
-const all = readFileSync(rowsFile, 'utf8').trimEnd().split('\n').map((line) => JSON.parse(line))
+const all = readFileSync(rowsFile, 'utf8')
+  .trimEnd()
+  .split('\n')
+  .map((line) => JSON.parse(line))
 const works = [...new Set(all.map((r) => r.source))]
 const uncredited = works.filter((s) => !credits[s])
 if (uncredited.length) throw new Error(`Not in rag/data/credits.json: ${uncredited.join(', ')}`)
@@ -148,7 +151,7 @@ const words = [...seenIn].map(([word, { entries }]) => `\n${word}\t${entries.joi
 const json = JSON.stringify({
   model: 'gemini-embedding-001',
   vectorsSha256: createHash('sha256').update(vectors).digest('hex'),
-  sources, 
+  sources,
   averageIdf: idfSum / seenIn.size,
   words,
   passages,
@@ -194,4 +197,6 @@ These ${leftOutFor.topic.length} are not here because they are of no use to this
 ${leftOutFor.topic.map((s) => `${line(s)}: ${offTopic[s]}`).join('\n')}
 `
 )
-console.info(`${rows.length} passages from ${sources.length} sources; left out ${leftOut.length} sources and ${skipped.size} passages without findings`)
+console.info(
+  `${rows.length} passages from ${sources.length} sources; left out ${leftOut.length} sources and ${skipped.size} passages without findings`
+)

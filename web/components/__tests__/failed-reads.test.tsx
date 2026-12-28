@@ -66,7 +66,11 @@ vi.mock('@/app/actions/training', () => ({ finishTrainingSession: vi.fn() }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn() }))
 vi.mock('@/app/actions/settings', () => ({ updateDietPlan: vi.fn() }))
 vi.mock('@/app/actions/food-log', () => ({ deleteDietLog: vi.fn(), saveDietLog: vi.fn(), updateDietLog: vi.fn() }))
-vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
+vi.mock('@/app/actions/workout-log', () => ({
+  deleteWorkoutLog: vi.fn(),
+  updateWorkoutLog: vi.fn(),
+  createWorkoutLog: vi.fn(),
+}))
 vi.mock('@/components/layout/app-shell', () => ({
   AppShell: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
@@ -74,7 +78,15 @@ vi.mock('@/components/dashboard/coach-ask-bar', () => ({ CoachAskBar: () => null
 
 const today = getTodayDate()
 const food = (id: string, food_name: string, date = today) => ({
-  id, user_id: 'user-1', date, food_name, calories: 600, protein: 40, carbs: 60, fat: 20, logged_at: `${date}T18:00:00.000Z`,
+  id,
+  user_id: 'user-1',
+  date,
+  food_name,
+  calories: 600,
+  protein: 40,
+  carbs: 60,
+  fat: 20,
+  logged_at: `${date}T18:00:00.000Z`,
 })
 const plan = {
   id: 'plan-1',
@@ -82,7 +94,9 @@ const plan = {
   description: null,
   structure: {
     days: Array.from({ length: 7 }, () => ({
-      name: 'Push', rest_day: false, exercises: [{ name: 'Bench Press', sets: 3, reps_min: 8, reps_max: 10 }],
+      name: 'Push',
+      rest_day: false,
+      exercises: [{ name: 'Bench Press', sets: 3, reps_min: 8, reps_max: 10 }],
     })),
   },
 }
@@ -114,11 +128,18 @@ beforeEach(() => {
   db.tables = {
     user_settings: [
       {
-        user_id: 'user-1', target_calories: 1800, target_protein: 140, target_carbs: 180, target_fat: 60,
-        workout_plans: plan, current_plan_start_date: null,
+        user_id: 'user-1',
+        target_calories: 1800,
+        target_protein: 140,
+        target_carbs: 180,
+        target_fat: 60,
+        workout_plans: plan,
+        current_plan_start_date: null,
       },
     ],
-    daily_stats: [{ user_id: 'user-1', date: today, total_calories: 600, total_protein: 40, total_carbs: 60, total_fat: 20 }],
+    daily_stats: [
+      { user_id: 'user-1', date: today, total_calories: 600, total_protein: 40, total_carbs: 60, total_fat: 20 },
+    ],
     food_logs: [food('f1', 'Rice bowl'), food('f2', 'Old soup', addDays(today, -1))],
     workout_logs: [],
   }
@@ -168,15 +189,31 @@ describe('Today', () => {
     db.tables.daily_stats = rows
     db.tables.food_logs!.push(food('f3', 'Omelette'))
     db.tables.workout_logs = [
-      { id: 'w1', user_id: 'user-1', date: today, workout_name: 'Run', sets: null, duration_minutes: 30, calories_burned: 300, logged_at: `${today}T19:00:00.000Z` },
+      {
+        id: 'w1',
+        user_id: 'user-1',
+        date: today,
+        workout_name: 'Run',
+        sets: null,
+        duration_minutes: 30,
+        calories_burned: 300,
+        logged_at: `${today}T19:00:00.000Z`,
+      },
     ]
     const data = (await getDashboardData())!
     expect(data.today).toMatchObject({
-      total_calories: 1200, total_protein: 80, total_carbs: 120, total_fat: 40, calories_burned: 300, workout_duration: 30,
+      total_calories: 1200,
+      total_protein: 80,
+      total_carbs: 120,
+      total_fat: 40,
+      calories_burned: 300,
+      workout_duration: 30,
     })
     // The week's chart shows the same number for today.
     expect(data.weeklyTrend!.days.find((day) => day.isToday)).toMatchObject({
-      kcalIntake: 1200, kcalBurn: 300, workoutMinutes: 30,
+      kcalIntake: 1200,
+      kcalBurn: 300,
+      workoutMinutes: 30,
     })
     expect(data.weeklyTrend!.maxKcal).toBe(1200)
   })
@@ -200,7 +237,7 @@ describe('Today', () => {
     expect(await screen.findByText(new RegExp(`^${en.logForm.quick.logged} ·`))).toBeInTheDocument()
   })
 
-  it('never shows the default targets as the user\'s when theirs cannot be read', async () => {
+  it("never shows the default targets as the user's when theirs cannot be read", async () => {
     db.down.add('targets')
     const { user } = await openToday()
 
@@ -360,7 +397,15 @@ describe('someone new', () => {
     if (kind === 'food') db.tables.food_logs = [food('f2', 'Old soup', date)]
     else
       db.tables.workout_logs = [
-        { id: 'w1', user_id: 'user-1', date, workout_name: 'Run', duration_minutes: 30, calories_burned: 300, logged_at: `${date}T18:00:00.000Z` },
+        {
+          id: 'w1',
+          user_id: 'user-1',
+          date,
+          workout_name: 'Run',
+          duration_minutes: 30,
+          calories_burned: 300,
+          logged_at: `${date}T18:00:00.000Z`,
+        },
       ]
     await openToday()
     await waitFor(() => expect(buildPlan()).toBeInTheDocument())
@@ -378,19 +423,16 @@ describe('someone new', () => {
     }
   )
 
-  it.each(['food_logs', 'workout_logs'])(
-    'is not a user whose earlier days could not be read (%s)',
-    async (table) => {
-      const client = query()
-      const initial = await getDashboardData()
-      db.down.add(table)
-      wrap(client, <DashboardClient userId="user-1" userName="Sam" initialDashboardData={initial} />)
-      await waitFor(() => expect(buildPlan()).toBeInTheDocument())
-      expect(example()).not.toBeInTheDocument()
-      // An ordinary empty day, as before.
-      expect(screen.getByRole('button', { name: '2 eggs' })).toBeInTheDocument()
-    }
-  )
+  it.each(['food_logs', 'workout_logs'])('is not a user whose earlier days could not be read (%s)', async (table) => {
+    const client = query()
+    const initial = await getDashboardData()
+    db.down.add(table)
+    wrap(client, <DashboardClient userId="user-1" userName="Sam" initialDashboardData={initial} />)
+    await waitFor(() => expect(buildPlan()).toBeInTheDocument())
+    expect(example()).not.toBeInTheDocument()
+    // An ordinary empty day, as before.
+    expect(screen.getByRole('button', { name: '2 eggs' })).toBeInTheDocument()
+  })
 
   describe('the plan box, once shown,', () => {
     const goal = () => screen.getByRole('textbox', { name: en.plans.ai.title })

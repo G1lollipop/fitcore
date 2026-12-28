@@ -43,17 +43,14 @@ export function DayLine({ entries, goal, closed = false, className }: DayLinePro
   const margin = closed ? 'mr-21 md:mr-26' : 'mr-16 md:mr-20'
 
   const top = (y: number) => 100 - y
-  const path =
-    `M0 100` + line.steps.map((s) => `H${s.x}V${top(s.y)}`).join('') + `H${line.nowX}`
+  const path = `M0 100` + line.steps.map((s) => `H${s.x}V${top(s.y)}`).join('') + `H${line.nowX}`
 
   // Always right of "now", where nothing is drawn yet: beside the gap when it is
   // tall enough, otherwise near the base. The right margin keeps room at midnight.
   const roomy = Math.abs(line.goalY - line.nowY) >= minGap(line.nowX)
   const callout: React.CSSProperties = {
     left: `calc(${line.nowX}% + 0.5rem)`,
-    ...(roomy
-      ? { bottom: `${(line.goalY + line.nowY) / 2}%`, transform: 'translateY(50%)' }
-      : { bottom: '0.375rem' }),
+    ...(roomy ? { bottom: `${(line.goalY + line.nowY) / 2}%`, transform: 'translateY(50%)' } : { bottom: '0.375rem' }),
   }
 
   return (
@@ -63,11 +60,7 @@ export function DayLine({ entries, goal, closed = false, className }: DayLinePro
       className={cn('flex flex-col', className)}
     >
       <div className={cn('relative h-26 short-phone:h-20 md:h-44', margin)}>
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          className="absolute inset-0 size-full overflow-visible"
-        >
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
           <clipPath id={clipId}>
             <rect x="-5" y="-10" width="110" height={top(line.goalY) + 10} />
           </clipPath>
@@ -122,15 +115,8 @@ export function DayLine({ entries, goal, closed = false, className }: DayLinePro
           />
         ))}
 
-        <p
-          style={callout}
-          className="absolute text-sm leading-tight whitespace-nowrap md:text-base"
-        >
-          {goal > 0 && (
-            <span className="block font-bold text-foreground">
-              {rest}
-            </span>
-          )}
+        <p style={callout} className="absolute text-sm leading-tight whitespace-nowrap md:text-base">
+          {goal > 0 && <span className="block font-bold text-foreground">{rest}</span>}
           <span data-testid="calories-eaten" className="block text-xs text-muted-foreground md:text-sm">
             {text.eaten(n(line.total))}
           </span>

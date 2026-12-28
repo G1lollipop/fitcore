@@ -19,8 +19,7 @@ export interface Outcome {
 
 export function OutcomeMessage({ outcome, onLeave }: { outcome: Outcome; onLeave: () => void }) {
   const { title, detail, failed, demoOver, notes, noPlan } = outcome
-  if (noPlan)
-    return <NoPlanMessage noPlan={noPlan.reason} request={noPlan.request} onLeave={onLeave} />
+  if (noPlan) return <NoPlanMessage noPlan={noPlan.reason} request={noPlan.request} onLeave={onLeave} />
   return (
     <>
       <p className={cn('font-bold', failed && 'text-destructive')}>{title}</p>

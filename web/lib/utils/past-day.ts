@@ -50,9 +50,7 @@ function saysWhen(sentence: string, match: RegExpMatchArray): boolean {
   }
   // "my run from yesterday", but not "pizza from yesterday".
   if (FROM.test(head)) {
-    return (
-      new RegExp(`\\b(?:${EVENT})\\s+(?:from|of)\\s+$`, 'i').test(head) && !LEFT_OVER.test(lead)
-    )
+    return new RegExp(`\\b(?:${EVENT})\\s+(?:from|of)\\s+$`, 'i').test(head) && !LEFT_OVER.test(lead)
   }
   const cooked = COOKED_THEN.exec(lead)
   return !cooked || /^(?:i|we|he|she|they|you|what|and)$/i.test(cooked[1]!)
@@ -78,13 +76,6 @@ export function pastDayHint(sentence: string): PastDayHint | null {
   return {
     // "Eggs for breakfast and pizza last night" cannot all be from last night.
     mixed: TODAY.test(sentence) || (night && has('breakfast|brunch|lunch|morning|afternoon')),
-    time:
-      late && !early && !midday
-        ? '19:00'
-        : early && !midday && !late
-          ? '08:00'
-          : night
-            ? '19:00'
-            : '12:00',
+    time: late && !early && !midday ? '19:00' : early && !midday && !late ? '08:00' : night ? '19:00' : '12:00',
   }
 }

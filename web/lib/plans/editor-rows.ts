@@ -1,11 +1,5 @@
 import { exerciseProblems, type ExerciseField } from './plan-limits'
-import {
-  normalizePlanStructure,
-  type NewPlanDay,
-  type PlanDay,
-  type PlanExercise,
-  type PlanStructure,
-} from './types'
+import { normalizePlanStructure, type NewPlanDay, type PlanDay, type PlanExercise, type PlanStructure } from './types'
 import { measured, metricOf, PLANNED, type GymUnit, type Measure } from '@/lib/units'
 
 export interface ExerciseRow {
@@ -116,10 +110,7 @@ export function rowsToStructure(rows: DayRow[], blanks: 'null'): PlanStructure
  * `weight` is omitted so create payloads stay identical.
  */
 export function rowsToStructure(rows: DayRow[], blanks: 'default'): { days: NewPlanDay[] }
-export function rowsToStructure(
-  rows: DayRow[],
-  blanks: 'null' | 'default'
-): PlanStructure | { days: NewPlanDay[] } {
+export function rowsToStructure(rows: DayRow[], blanks: 'null' | 'default'): PlanStructure | { days: NewPlanDay[] } {
   if (blanks === 'default') {
     const days: NewPlanDay[] = rows.map((d, i) => {
       if (d.rest) return { name: d.name.trim() || 'Rest', rest_day: true, exercises: [] }
@@ -143,9 +134,7 @@ export function rowsToStructure(
   return {
     days: rows.map((d, i) => {
       if (d.rest) return { name: d.name.trim() || 'Rest', rest_day: true, exercises: [] }
-      const exercises = d.exercises
-        .filter((e) => e.name.trim())
-        .map(toExercise)
+      const exercises = d.exercises.filter((e) => e.name.trim()).map(toExercise)
       return {
         name: d.name.trim() || `Day ${i + 1}`,
         rest_day: exercises.length === 0,
@@ -170,27 +159,16 @@ export const rowEdits = {
       }
     }),
 
-  patchExercise: (
-    rows: DayRow[],
-    dayIdx: number,
-    exIdx: number,
-    patch: Partial<ExerciseRow>
-  ): DayRow[] =>
+  patchExercise: (rows: DayRow[], dayIdx: number, exIdx: number, patch: Partial<ExerciseRow>): DayRow[] =>
     rows.map((d, i) =>
-      i === dayIdx
-        ? { ...d, exercises: d.exercises.map((e, j) => (j === exIdx ? { ...e, ...patch } : e)) }
-        : d
+      i === dayIdx ? { ...d, exercises: d.exercises.map((e, j) => (j === exIdx ? { ...e, ...patch } : e)) } : d
     ),
 
   addExercise: (rows: DayRow[], dayIdx: number): DayRow[] =>
-    rows.map((d, i) =>
-      i === dayIdx ? { ...d, exercises: [...d.exercises, blankExerciseRow()] } : d
-    ),
+    rows.map((d, i) => (i === dayIdx ? { ...d, exercises: [...d.exercises, blankExerciseRow()] } : d)),
 
   removeExercise: (rows: DayRow[], dayIdx: number, exIdx: number): DayRow[] =>
-    rows.map((d, i) =>
-      i === dayIdx ? { ...d, exercises: d.exercises.filter((_, j) => j !== exIdx) } : d
-    ),
+    rows.map((d, i) => (i === dayIdx ? { ...d, exercises: d.exercises.filter((_, j) => j !== exIdx) } : d)),
 
   moveExercise: (rows: DayRow[], dayIdx: number, from: number, to: number): DayRow[] => {
     if (from === to) return rows

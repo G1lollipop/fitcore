@@ -17,7 +17,8 @@ export type MarkdownBlock =
   /** `start`: the number of the first item, which is not 1 when something stood in between. */
   | { type: 'list'; ordered: boolean; start?: number; items: InlineNode[][] }
 
-const INLINE = /(\*\*([^*\n]+?)\*\*|__([^_\n]+?)__|`([^`\n]+?)`|\*([^*\s][^*\n]*?)\*|(?<![\w])_([^_\s][^_\n]*?)_(?![\w]))/g
+const INLINE =
+  /(\*\*([^*\n]+?)\*\*|__([^_\n]+?)__|`([^`\n]+?)`|\*([^*\s][^*\n]*?)\*|(?<![\w])_([^_\s][^_\n]*?)_(?![\w]))/g
 
 export function parseInline(text: string): InlineNode[] {
   const nodes: InlineNode[] = []
@@ -90,11 +91,7 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
 export function stripMarkdown(source: string): string {
   return parseMarkdown(source)
     .flatMap((block) =>
-      block.type === 'paragraph'
-        ? block.lines
-        : block.type === 'heading'
-          ? [block.content]
-          : block.items
+      block.type === 'paragraph' ? block.lines : block.type === 'heading' ? [block.content] : block.items
     )
     .map((nodes) => nodes.map((n) => n.text).join(''))
     .join(' ')

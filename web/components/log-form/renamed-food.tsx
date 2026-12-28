@@ -19,9 +19,7 @@ export function useRenamedFood(onNumbers: (numbers: NutritionEstimate) => void) 
   const t = useT()
   /** The food the numbers belong to: the entry's own, or the one the AI was last asked about. */
   const [numbersOf, setNumbersOf] = useState<NamedFood | null>(null)
-  const [state, setState] = useState<
-    'asking' | 'updated' | { error: string; demoOver: boolean } | null
-  >(null)
+  const [state, setState] = useState<'asking' | 'updated' | { error: string; demoOver: boolean } | null>(null)
   /** Changes whenever the form does: an answer to what it was before is dropped. */
   const asked = useRef(0)
 
@@ -55,10 +53,7 @@ export function useRenamedFood(onNumbers: (numbers: NutritionEstimate) => void) 
       if (asked.current !== mine) return
       if (!result.success) {
         setState({
-          error:
-            result.error === ActionError.AI_UNAVAILABLE
-              ? t.amounts.aiBusy
-              : tError(t, result.error),
+          error: result.error === ActionError.AI_UNAVAILABLE ? t.amounts.aiBusy : tError(t, result.error),
           demoOver: isDemoLimit(result.error),
         })
         return
@@ -99,11 +94,7 @@ export function RenamedFood({
               aria-disabled={state === 'asking'}
               className="h-11 font-semibold underline underline-offset-4 aria-disabled:opacity-50"
             >
-              {state === 'asking'
-                ? t.amounts.renamed.asking
-                : state
-                  ? t.common.tryAgain
-                  : t.amounts.renamed.update}
+              {state === 'asking' ? t.amounts.renamed.asking : state ? t.common.tryAgain : t.amounts.renamed.update}
             </button>
           )}
         </div>

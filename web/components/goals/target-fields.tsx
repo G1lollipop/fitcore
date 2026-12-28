@@ -35,13 +35,7 @@ export const storedTargetForm = (settings: GoalColumns): TargetForm =>
   })
 
 /** The daily targets, typed by hand. */
-export function TargetFields({
-  form,
-  onChange,
-}: {
-  form: TargetForm
-  onChange: (form: TargetForm) => void
-}) {
+export function TargetFields({ form, onChange }: { form: TargetForm; onChange: (form: TargetForm) => void }) {
   const t = useT()
   const text = t.plans.dietPlan
   const targets = toTargetNumbers(form)

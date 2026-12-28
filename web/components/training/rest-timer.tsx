@@ -29,16 +29,7 @@ const LATE_MS = 2000
 const secondsLeft = (endsAt: number) => Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))
 
 /** Rest between sets. Once it is over it stays, turned to solid ink, until the next step. */
-export function RestTimer({
-  endsAt,
-  next,
-  nextShort,
-  muted,
-  onToggleMuted,
-  onShift,
-  onClose,
-  onOver,
-}: RestTimerProps) {
+export function RestTimer({ endsAt, next, nextShort, muted, onToggleMuted, onShift, onClose, onOver }: RestTimerProps) {
   const t = useT()
   const [remaining, setRemaining] = useState(() => secondsLeft(endsAt))
   const onOverRef = useRef(onOver)
@@ -83,8 +74,7 @@ export function RestTimer({
       // short phone gets a single row, so the set being logged stays in view.
       className={cn(
         'flex flex-wrap items-center gap-x-2 text-foreground short-phone:flex-nowrap max-[359px]:gap-x-1.5',
-        over &&
-          '-mx-3 rounded-xl bg-foreground px-3 pb-3 text-background short-phone:-my-1.5 short-phone:py-1.5'
+        over && '-mx-3 rounded-xl bg-foreground px-3 pb-3 text-background short-phone:-my-1.5 short-phone:py-1.5'
       )}
     >
       <p
@@ -117,15 +107,9 @@ export function RestTimer({
               over ? 'short-phone:text-[1.3rem]' : 'short-phone:text-[1.7rem]'
             )}
           >
-            {over
-              ? t.restTimer.over
-              : `${Math.floor(remaining / 60)}:${(remaining % 60).toString().padStart(2, '0')}`}
+            {over ? t.restTimer.over : `${Math.floor(remaining / 60)}:${(remaining % 60).toString().padStart(2, '0')}`}
           </span>
-          {!over && (
-            <span className="text-sm text-muted-foreground short-phone:hidden">
-              {t.restTimer.rest}
-            </span>
-          )}
+          {!over && <span className="text-sm text-muted-foreground short-phone:hidden">{t.restTimer.rest}</span>}
         </p>
         <p
           aria-hidden

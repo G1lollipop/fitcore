@@ -168,8 +168,7 @@
   /* The coach beside the page; the variants at the top count on it. */
   --coach-w: 25rem;
   --page-h: calc(
-    100dvh - var(--topbar-h) - var(--tabbar-h) - 1rem - env(safe-area-inset-top) -
-      env(safe-area-inset-bottom)
+    100dvh - var(--topbar-h) - var(--tabbar-h) - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)
   );
 }
 
@@ -397,11 +396,7 @@
     container: exercises / size;
     height: min(
       var(--rows) * 1em,
-      max(
-        2em,
-        var(--page-h) - var(--rest) - var(--taken) * 1em +
-          clamp(0px, var(--low-page) * 999, 2.25rem)
-      )
+      max(2em, var(--page-h) - var(--rest) - var(--taken) * 1em + clamp(0px, var(--low-page) * 999, 2.25rem))
     );
     font-size: var(--row-h);
   }

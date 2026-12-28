@@ -18,12 +18,9 @@ function Shell({ bar }: { bar: 'phone' | 'desktop' }) {
     </CoachProvider>
   )
 }
-const State = ({ nav }: { nav: string }) => (
-  <output>{`${nav}, coach ${useCoach().isOpen ? 'open' : 'closed'}`}</output>
-)
+const State = ({ nav }: { nav: string }) => <output>{`${nav}, coach ${useCoach().isOpen ? 'open' : 'closed'}`}</output>
 
-const tab = (name: string) =>
-  within(screen.getByRole('navigation')).getByRole('button', { name })
+const tab = (name: string) => within(screen.getByRole('navigation')).getByRole('button', { name })
 const state = () => screen.getByRole('status').textContent
 
 describe('phone tab bar', () => {
@@ -31,7 +28,9 @@ describe('phone tab bar', () => {
     const user = userEvent.setup({ delay: null })
     render(<Shell bar="phone" />)
     expect(
-      within(screen.getByRole('navigation')).getAllByRole('button').map((b) => b.textContent)
+      within(screen.getByRole('navigation'))
+        .getAllByRole('button')
+        .map((b) => b.textContent)
     ).toEqual(['Today', 'Record', 'Coach'])
 
     await user.click(tab('Record'))

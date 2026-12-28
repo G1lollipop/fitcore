@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { tError } from '@/lib/i18n'
-import {
-  changePreferences,
-  invalidDetail,
-  PROFILE_LIMITS,
-  unitsFromPreferences,
-} from '@/lib/metrics/daily-targets'
+import { changePreferences, invalidDetail, PROFILE_LIMITS, unitsFromPreferences } from '@/lib/metrics/daily-targets'
 import { buildStrength, shownAmount } from '@/lib/metrics/strength'
 import { describeSets, isBestYet } from '@/lib/metrics/training-history'
 import { recapText } from '@/lib/metrics/weekly-recap'
@@ -54,19 +49,13 @@ describe('converting', () => {
     expect(wrong(range(min, max, 0.1), back('imperial'))).toEqual([])
     expect(wrong(range(20, 400, 0.1), back('metric'))).toEqual([])
     const heights = range(20, 102, 1).map((inches) => `${Math.floor(inches / 12)}'${inches % 12}`)
-    expect(
-      wrong(heights, (text) => HEIGHT.show(HEIGHT.read(text, 'imperial')!, 'imperial') === text)
-    ).toEqual([])
+    expect(wrong(heights, (text) => HEIGHT.show(HEIGHT.read(text, 'imperial')!, 'imperial') === text)).toEqual([])
   })
 
   it('reads every typed lifted and planned weight back as it was typed', () => {
     // Up to the most the server stores for a set, 2,000 kg.
-    expect(
-      wrong(range(0, 4409, 0.5), (lb) => liftedIn(LIFTED.read(String(lb), 'lb')!, 'lb') === lb)
-    ).toEqual([])
-    expect(
-      wrong(range(0, 4409, 0.25), (lb) => plannedIn(PLANNED.read(String(lb), 'lb')!, 'lb') === lb)
-    ).toEqual([])
+    expect(wrong(range(0, 4409, 0.5), (lb) => liftedIn(LIFTED.read(String(lb), 'lb')!, 'lb') === lb)).toEqual([])
+    expect(wrong(range(0, 4409, 0.25), (lb) => plannedIn(PLANNED.read(String(lb), 'lb')!, 'lb') === lb)).toEqual([])
     expect(wrong(range(0, 500, 0.25), (kg) => LIFTED.show(kg, 'kg') === String(kg))).toEqual([])
     for (const read of [LIFTED, PLANNED]) expect(read.show(read.read('135', 'lb')!, 'lb')).toBe('135')
   })
@@ -81,9 +70,7 @@ describe('converting', () => {
     const shown = (kg: number) => plannedIn(kg, 'lb')
     expect([60, 100, 20, 8, 1, 0].map(shown)).toEqual([130, 220, 45, 17.5, 2.5, 0])
     // No plan in ordinary kilos is mistaken for pounds typed by hand.
-    expect(
-      wrong(range(9.5, 500, 0.25), (kg) => shown(kg) % (kg * 2.2046 < 20 ? 2.5 : 5) === 0)
-    ).toEqual([])
+    expect(wrong(range(9.5, 500, 0.25), (kg) => shown(kg) % (kg * 2.2046 < 20 ? 2.5 : 5) === 0)).toEqual([])
     expect(liftedIn(60, 'lb')).toBe(132.5)
   })
 })
@@ -151,7 +138,10 @@ describe('a field', () => {
       156, 159, 154, 183, 155,
     ])
     expect(["5'12", "5'15", "5.11'", "5.5'6"].map((text) => HEIGHT.read(text, 'imperial'))).toEqual([
-      null, null, null, null,
+      null,
+      null,
+      null,
+      null,
     ])
   })
 })
@@ -204,9 +194,9 @@ describe('a set started from the plan', () => {
     expect(plannedLoad(60, 'kg')).toBe(60)
     expect(LIFTED.show(plannedLoad(60, 'lb'), 'lb')).toBe('130')
     expect(plannedLoad(25, 'lb')).toBe(25)
-    expect(
-      wrong(range(0, 500, 0.25), (kg) => liftedIn(plannedLoad(kg, 'lb'), 'lb') === plannedIn(kg, 'lb'))
-    ).toEqual([])
+    expect(wrong(range(0, 500, 0.25), (kg) => liftedIn(plannedLoad(kg, 'lb'), 'lb') === plannedIn(kg, 'lb'))).toEqual(
+      []
+    )
   })
 
   it('is the same kilos as those pounds typed by hand, so it is no false record', () => {
@@ -254,7 +244,11 @@ describe('history', () => {
 
   it('names a gain in the gym unit, unless it is too small to see there', () => {
     const recap = (from: number, to: number) => ({
-      start: '2026-12-07', end: '2026-12-13', loggedDays: 5, workouts: 1, hasEarlier: true,
+      start: '2026-12-07',
+      end: '2026-12-13',
+      loggedDays: 5,
+      workouts: 1,
+      hasEarlier: true,
       gain: { name: 'Squat', unit: 'kg' as const, from, to },
     })
     expect(recapText(en, recap(60, 70), 'kg')).toContain('Squat went from 60 to 70\u00a0kg.')

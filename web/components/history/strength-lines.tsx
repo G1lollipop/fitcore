@@ -9,8 +9,7 @@ import { formatCalendarDate } from '@/lib/utils/date'
 /** Lines shown before "Show all". */
 const FIRST = 6
 
-const shortDate = (date: string) =>
-  formatCalendarDate(date, 'en-US', { month: 'short', day: 'numeric' })
+const shortDate = (date: string) => formatCalendarDate(date, 'en-US', { month: 'short', day: 'numeric' })
 
 /** The least a line's height stands for, as a share of its highest value. */
 const MIN_RANGE = 0.2
@@ -93,8 +92,7 @@ export function StrengthLines({ lines }: { lines: StrengthLine[] }) {
                   <ol aria-label={name} className="sr-only">
                     {points.map(({ date, value }) => (
                       <li key={date}>
-                        {formatCalendarDate(date, 'en-US', { month: 'long', day: 'numeric' })}:{' '}
-                        {amount(value)}
+                        {formatCalendarDate(date, 'en-US', { month: 'long', day: 'numeric' })}: {amount(value)}
                       </li>
                     ))}
                   </ol>

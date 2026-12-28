@@ -1,27 +1,27 @@
-import type { DietLogItem, WorkoutLogItem } from "@/app/actions/types"
-import type { Goal } from "@/lib/metrics/daily-targets"
-import type { PlanStructure } from "@/lib/plans/types"
-import type { UnitChoice } from "@/lib/units"
+import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
+import type { Goal } from '@/lib/metrics/daily-targets'
+import type { PlanStructure } from '@/lib/plans/types'
+import type { UnitChoice } from '@/lib/units'
 
 /** A single chat message (user / assistant). */
 export interface CoachChatMessage {
-  role: "user" | "assistant"
+  role: 'user' | 'assistant'
   content: string
 }
 
 /** Agent mode: the LLM autonomously decides which tools to call. */
-export type AgentMode = "knowledge" | "personal" | "hybrid" | "direct"
+export type AgentMode = 'knowledge' | 'personal' | 'hybrid' | 'direct'
 
 /** What the coach is doing before the first word. Sent when it starts, never guessed by the page. */
-export type CoachStep = "planning" | "searching" | "writing"
+export type CoachStep = 'planning' | 'searching' | 'writing'
 
 /** SSE streaming event. */
 export type AgentSSEEvent =
-  | { type: "status"; step: CoachStep; researchUnavailable?: boolean }
+  | { type: 'status'; step: CoachStep; researchUnavailable?: boolean }
   /** `emergency`: the answer began with the fixed emergency sentence, so the page adds nothing to it. */
-  | { type: "token"; content: string; emergency?: boolean }
+  | { type: 'token'; content: string; emergency?: boolean }
   | {
-      type: "done"
+      type: 'done'
       mode: AgentMode
       citations: Citation[]
       toolsUsed: string[]
@@ -30,7 +30,7 @@ export type AgentSSEEvent =
       meta: AIChatMeta
     }
   | {
-      type: "error"
+      type: 'error'
       /** Always empty: the client words the error itself, and details stay in the server log. */
       message: string
       /**
@@ -40,13 +40,13 @@ export type AgentSSEEvent =
        * `demo_limit` / `demo_daily_limit`: a guest account's AI allowance, or
        * all guests' allowance for the day, is used up.
        */
-      code?: "ai_unavailable" | "answer_cut" | "timeout" | "demo_limit" | "demo_daily_limit"
+      code?: 'ai_unavailable' | 'answer_cut' | 'timeout' | 'demo_limit' | 'demo_daily_limit'
     }
 
 export interface AIChatMeta {
   latencyMs?: number
   conversationId?: string
-  persisted?: boolean        // whether the message was successfully written to the history store
+  persisted?: boolean // whether the message was successfully written to the history store
   assistantMessageId?: string // chat_messages.id of the persisted assistant reply (for feedback)
 }
 
@@ -59,7 +59,7 @@ export interface Citation {
 }
 
 /** A part of the coach's view of the user. */
-export type UserContextPart = "settings" | "plan" | "meals" | "workouts"
+export type UserContextPart = 'settings' | 'plan' | 'meals' | 'workouts'
 
 /** One day in numbers. `workouts` holds their names. */
 export interface CoachDay {

@@ -35,7 +35,10 @@ describe('StrengthLines', () => {
 })
 
 it('shows kilos in the gym unit, in the line and for screen readers', () => {
-  const points = [{ date: '2026-12-01', value: 60 }, { date: '2026-12-08', value: 70 }]
+  const points = [
+    { date: '2026-12-01', value: 60 },
+    { date: '2026-12-08', value: 70 },
+  ]
   render(
     <UnitsProvider choice={{ body: 'imperial', gym: null }}>
       <StrengthLines

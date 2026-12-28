@@ -25,15 +25,7 @@ interface StoredMealPageProps {
  * gone, so there is nothing the AI could read again. Render it while it is open, with the
  * entry's id as its key.
  */
-export function StoredMealPage({
-  log,
-  date,
-  marked,
-  onClose,
-  onChecked,
-  onEdit,
-  onChanged,
-}: StoredMealPageProps) {
+export function StoredMealPage({ log, date, marked, onClose, onChecked, onEdit, onChanged }: StoredMealPageProps) {
   return (
     <PhotoMealPage
       open

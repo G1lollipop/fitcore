@@ -20,11 +20,5 @@ export default async function DashboardPage() {
   // Fall back to a localized default in the client (DashboardClient) when empty.
   const userName = resolveDisplayName(user)
 
-  return (
-    <DashboardClient
-      userId={user.id}
-      userName={userName}
-      initialDashboardData={dashboardData}
-    />
-  )
+  return <DashboardClient userId={user.id} userName={userName} initialDashboardData={dashboardData} />
 }

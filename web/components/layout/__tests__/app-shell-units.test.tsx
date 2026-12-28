@@ -16,7 +16,13 @@ const Unit = () => <p>{useGymUnit()}</p>
 
 it('gives the units to the page and to what lies over it', () => {
   render(
-    <AppShell activeNav="dashboard" onNavChange={() => {}} userName="Sam" units={{ body: 'imperial', gym: null }} overlay={<Unit />}>
+    <AppShell
+      activeNav="dashboard"
+      onNavChange={() => {}}
+      userName="Sam"
+      units={{ body: 'imperial', gym: null }}
+      overlay={<Unit />}
+    >
       <Unit />
     </AppShell>
   )

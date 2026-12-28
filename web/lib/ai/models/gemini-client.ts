@@ -11,26 +11,21 @@
  * Never import from client components.
  */
 
-import { GoogleGenerativeAI, type GenerationConfig, type Part } from '@google/generative-ai';
-import {
-  GEMINI_VISION_MODELS,
-  LAST_RESORT_MODEL,
-  withModelFallback,
-  type FallbackOptions,
-} from '@/lib/ai/models/model';
+import { GoogleGenerativeAI, type GenerationConfig, type Part } from '@google/generative-ai'
+import { GEMINI_VISION_MODELS, LAST_RESORT_MODEL, withModelFallback, type FallbackOptions } from '@/lib/ai/models/model'
 
-let _client: GoogleGenerativeAI | null = null;
+let _client: GoogleGenerativeAI | null = null
 
 function getClient(): GoogleGenerativeAI {
-  if (_client) return _client;
-  const apiKey = process.env.GOOGLE_AI_STUDIO_API_KEY;
+  if (_client) return _client
+  const apiKey = process.env.GOOGLE_AI_STUDIO_API_KEY
   if (!apiKey) {
     throw new Error(
       'GOOGLE_AI_STUDIO_API_KEY is not set. Add it to .env.local — never paste API keys into source or chat.'
-    );
+    )
   }
-  _client = new GoogleGenerativeAI(apiKey);
-  return _client;
+  _client = new GoogleGenerativeAI(apiKey)
+  return _client
 }
 
 /**
@@ -62,9 +57,9 @@ export async function generateVisionJson(
           } as GenerationConfig,
         })
         // The signal cancels the request when the attempt is given up on.
-        .generateContent(parts, { signal: attempt.signal, timeout: attempt.timeoutMs });
-      return { text: result.response.text() ?? '', model };
+        .generateContent(parts, { signal: attempt.signal, timeout: attempt.timeoutMs })
+      return { text: result.response.text() ?? '', model }
     },
     options
-  );
+  )
 }

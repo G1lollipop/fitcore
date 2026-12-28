@@ -8,7 +8,8 @@ import type { DietLogItem } from '@/app/actions/types'
 const mocks = vi.hoisted(() => ({ deleteDietLog: vi.fn() }))
 
 vi.mock('@/app/actions/food-log', () => ({
-  deleteDietLog: mocks.deleteDietLog, restoreDietLog: vi.fn(),
+  deleteDietLog: mocks.deleteDietLog,
+  restoreDietLog: vi.fn(),
   saveDietLog: vi.fn(),
   updateDietLog: vi.fn(),
 }))
@@ -55,9 +56,7 @@ describe('MealTimeline (Today)', () => {
 
     const breakfastHeading = screen.getByRole('heading', { name: 'Breakfast' })
     const lateNightHeading = screen.getByRole('heading', { name: 'Late night' })
-    expect(
-      breakfastHeading.compareDocumentPosition(lateNightHeading) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy()
+    expect(breakfastHeading.compareDocumentPosition(lateNightHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     expect(screen.getByText('10:15 am')).toBeInTheDocument()
     expect(screen.getByText('12 am')).toBeInTheDocument()

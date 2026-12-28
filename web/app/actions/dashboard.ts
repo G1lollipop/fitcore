@@ -1,13 +1,13 @@
-'use server';
+'use server'
 
-import { supabase } from '@/lib/supabaseClient';
-import { addDays, getTodayDate, weekdayIndex } from '@/lib/utils/date';
-import { getUserIdOrNull } from '@/lib/auth/require-user';
-import { calculateTodayWorkout } from '@/lib/plans/today-workout';
-import { goalsFromSettings, toUserGoals } from '@/lib/metrics/goals';
-import { unitsFromPreferences } from '@/lib/metrics/daily-targets';
-import { sumMacros } from '@/lib/metrics/macros';
-import type { UnitChoice } from '@/lib/units';
+import { supabase } from '@/lib/supabaseClient'
+import { addDays, getTodayDate, weekdayIndex } from '@/lib/utils/date'
+import { getUserIdOrNull } from '@/lib/auth/require-user'
+import { calculateTodayWorkout } from '@/lib/plans/today-workout'
+import { goalsFromSettings, toUserGoals } from '@/lib/metrics/goals'
+import { unitsFromPreferences } from '@/lib/metrics/daily-targets'
+import { sumMacros } from '@/lib/metrics/macros'
+import type { UnitChoice } from '@/lib/units'
 import type {
   CurrentPlan,
   DashboardData,
@@ -19,27 +19,28 @@ import type {
   WeeklyTrendData,
   WeeklyTrendDay,
   WorkoutLogItem,
-} from './types';
+} from './types'
 
 /** Shape of the `user_settings → workout_plans` join (plan body is JSON). */
 type TodaySettingsJoin = {
-  current_plan_start_date: string | null;
-  preferences: unknown;
-  workout_plans: CurrentPlan | null;
-};
+  current_plan_start_date: string | null
+  preferences: unknown
+  workout_plans: CurrentPlan | null
+}
 
-type PlanParts = { currentPlan: CurrentPlan | null; todayWorkout: TodayWorkoutInfo };
+type PlanParts = { currentPlan: CurrentPlan | null; todayWorkout: TodayWorkoutInfo }
 /** The units come with both reads of the settings row, so that one failing does not hide them. */
-type PlanData = { plan: PlanParts; units: UnitChoice };
+type PlanData = { plan: PlanParts; units: UnitChoice }
 
-const NO_PLAN: PlanParts = { currentPlan: null, todayWorkout: null };
+const NO_PLAN: PlanParts = { currentPlan: null, todayWorkout: null }
 
 /** The active plan, and today's slice of it. `null` when it could not be read. */
 async function getPlanData(userId: string, today: string): Promise<PlanData | null> {
   try {
     const queryResult = await supabase
       .from('user_settings')
-      .select(`
+      .select(
+        `
         current_plan_start_date,
         preferences,
         workout_plans!current_plan_id (
@@ -48,29 +49,30 @@ async function getPlanData(userId: string, today: string): Promise<PlanData | nu
           description,
           structure
         )
-      `)
+      `
+      )
       .eq('user_id', userId)
-      .single();
+      .single()
 
-    const settingsWithPlan = queryResult.data as unknown as TodaySettingsJoin | null;
-    const error = queryResult.error;
+    const settingsWithPlan = queryResult.data as unknown as TodaySettingsJoin | null
+    const error = queryResult.error
 
     if (error && error.code !== 'PGRST116') {
-      console.warn('[getPlanData] Failed to fetch user settings', { error: error.message });
-      return null;
+      console.warn('[getPlanData] Failed to fetch user settings', { error: error.message })
+      return null
     }
 
-    const units = unitsFromPreferences(settingsWithPlan?.preferences);
+    const units = unitsFromPreferences(settingsWithPlan?.preferences)
     if (!settingsWithPlan?.workout_plans) {
-      return { plan: NO_PLAN, units };
+      return { plan: NO_PLAN, units }
     }
 
-    const plan = settingsWithPlan.workout_plans;
+    const plan = settingsWithPlan.workout_plans
 
     // Single source of truth for the (rest-day aware) day-selection + exercise
     // formatting logic. The weekday comes from the app's calendar day (not the
     // server clock's local weekday) so it matches the `date` logs are written to.
-    const result = calculateTodayWorkout(plan.structure, weekdayIndex(today));
+    const result = calculateTodayWorkout(plan.structure, weekdayIndex(today))
     if (!result) {
       return {
         plan: {
@@ -78,7 +80,7 @@ async function getPlanData(userId: string, today: string): Promise<PlanData | nu
           todayWorkout: { plan: { id: plan.id, name: plan.name }, todayDay: null, exercises: [] },
         },
         units,
-      };
+      }
     }
 
     const todayWorkout: TodayWorkoutInfo = {
@@ -89,7 +91,7 @@ async function getPlanData(userId: string, today: string): Promise<PlanData | nu
       todayDay: result.todayDay
         ? {
             id: `today-${result.dayIndex}`,
-            name: result.isRestDay ? 'Rest day' : result.todayDay.name ?? '',
+            name: result.isRestDay ? 'Rest day' : (result.todayDay.name ?? ''),
             isRestDay: result.isRestDay,
           }
         : null,
@@ -101,36 +103,34 @@ async function getPlanData(userId: string, today: string): Promise<PlanData | nu
         repsMax: e.repsMax ?? undefined,
         weight: e.weight ?? undefined,
       })),
-    };
-    return { plan: { currentPlan: plan, todayWorkout }, units };
+    }
+    return { plan: { currentPlan: plan, todayWorkout }, units }
   } catch (error) {
-    console.error('[getPlanData] Error', { error: String(error) });
-    return null;
+    console.error('[getPlanData] Error', { error: String(error) })
+    return null
   }
 }
 
 /** The user's targets (defaults where none are set) and units. `null` when they could not be read. */
-async function getUserGoals(
-  userId: string
-): Promise<{ goals: UserGoals; units: UnitChoice } | null> {
+async function getUserGoals(userId: string): Promise<{ goals: UserGoals; units: UnitChoice } | null> {
   const { data, error } = await supabase
     .from('user_settings')
     .select('target_calories, target_protein, target_carbs, target_fat, preferences')
     .eq('user_id', userId)
-    .maybeSingle();
+    .maybeSingle()
 
   if (error) {
-    console.error('[getUserGoals] Query error:', error.message);
-    return null;
+    console.error('[getUserGoals] Query error:', error.message)
+    return null
   }
 
   return {
     goals: toUserGoals(goalsFromSettings(data)),
     units: unitsFromPreferences(data?.preferences),
-  };
+  }
 }
 
-type TrendTotals = { intake: number; burn: number; minutes: number };
+type TrendTotals = { intake: number; burn: number; minutes: number }
 
 /**
  * Shape the Monday→Sunday week containing `today` into 7 trend cells.
@@ -141,26 +141,26 @@ type TrendTotals = { intake: number; burn: number; minutes: number };
  * column the log writes use, whatever time zone the server runs in.
  */
 function buildTrend(today: string, byDate: Map<string, TrendTotals>): WeeklyTrendData {
-  const todayIndex = weekdayIndex(today);
-  const monday = addDays(today, -todayIndex);
-  let maxKcal = 0;
+  const todayIndex = weekdayIndex(today)
+  const monday = addDays(today, -todayIndex)
+  let maxKcal = 0
 
   const days: WeeklyTrendDay[] = Array.from({ length: 7 }, (_, i) => {
-    const dateIso = addDays(monday, i);
-    const row = byDate.get(dateIso);
-    const kcalIntake = row?.intake ?? 0;
-    const kcalBurn = row?.burn ?? 0;
-    maxKcal = Math.max(maxKcal, kcalIntake, kcalBurn);
+    const dateIso = addDays(monday, i)
+    const row = byDate.get(dateIso)
+    const kcalIntake = row?.intake ?? 0
+    const kcalBurn = row?.burn ?? 0
+    maxKcal = Math.max(maxKcal, kcalIntake, kcalBurn)
     return {
       dateIso,
       kcalIntake,
       kcalBurn,
       workoutMinutes: row?.minutes ?? 0,
       isToday: i === todayIndex,
-    };
-  });
+    }
+  })
 
-  return { days, maxKcal };
+  return { days, maxKcal }
 }
 
 /**
@@ -175,38 +175,38 @@ async function getWeeklyTrend(
   today: string,
   totals: Promise<TodayStats | null>
 ): Promise<WeeklyTrendData | null> {
-  const monday = addDays(today, -weekdayIndex(today));
+  const monday = addDays(today, -weekdayIndex(today))
 
   const { data, error } = await supabase
     .from('daily_stats')
     .select('date, total_calories, calories_burned, workout_duration')
     .eq('user_id', userId)
     .gte('date', monday)
-    .lte('date', addDays(monday, 6));
+    .lte('date', addDays(monday, 6))
 
   if (error) {
-    console.error('[getWeeklyTrend] Query error:', error);
-    return null;
+    console.error('[getWeeklyTrend] Query error:', error)
+    return null
   }
 
-  const byDate = new Map<string, TrendTotals>();
-  (data ?? []).forEach((row) => {
+  const byDate = new Map<string, TrendTotals>()
+  ;(data ?? []).forEach((row) => {
     byDate.set(row.date, {
       intake: row.total_calories ?? 0,
       burn: row.calories_burned ?? 0,
       minutes: row.workout_duration ?? 0,
-    });
-  });
-  const stats = await totals;
+    })
+  })
+  const stats = await totals
   if (stats) {
     byDate.set(today, {
       intake: stats.total_calories,
       burn: stats.calories_burned,
       minutes: stats.workout_duration,
-    });
+    })
   }
 
-  return buildTrend(today, byDate);
+  return buildTrend(today, byDate)
 }
 
 /**
@@ -224,24 +224,26 @@ async function getTodayStats(userId: string, today: string): Promise<TodayStats 
       .order('logged_at', { ascending: true }),
     supabase
       .from('workout_logs')
-      .select('id, workout_name, sets, duration_minutes, calories_burned, plan_id, day_id, session_revision, logged_at, workout_set_logs(exercise_name)')
+      .select(
+        'id, workout_name, sets, duration_minutes, calories_burned, plan_id, day_id, session_revision, logged_at, workout_set_logs(exercise_name)'
+      )
       .eq('user_id', userId)
       .eq('date', today)
       .order('logged_at', { ascending: true }),
-  ]);
+  ])
 
-  const error = dietLogsResult.error ?? workoutLogsResult.error;
+  const error = dietLogsResult.error ?? workoutLogsResult.error
   if (error) {
-    console.error('[getTodayStats] Query error:', JSON.stringify(error, null, 2));
-    return null;
+    console.error('[getTodayStats] Query error:', JSON.stringify(error, null, 2))
+    return null
   }
 
-  const dietLogs = (dietLogsResult.data as DietLogItem[] | null) ?? [];
+  const dietLogs = (dietLogsResult.data as DietLogItem[] | null) ?? []
   const workoutLogs = (workoutLogsResult.data ?? []).map(({ workout_set_logs: sets, ...log }): WorkoutLogItem => ({
     ...(log as WorkoutLogItem),
     ...(sets?.length && { exercises: [...new Set(sets.map((set) => set.exercise_name))] }),
-  }));
-  const eaten = sumMacros(dietLogs);
+  }))
+  const eaten = sumMacros(dietLogs)
   return {
     total_calories: eaten.calories,
     total_protein: eaten.protein,
@@ -251,7 +253,7 @@ async function getTodayStats(userId: string, today: string): Promise<TodayStats 
     workout_duration: workoutLogs.reduce((sum, log) => sum + (log.duration_minutes ?? 0), 0),
     diet_logs: dietLogs,
     workout_logs: workoutLogs,
-  };
+  }
 }
 
 /**
@@ -260,24 +262,24 @@ async function getTodayStats(userId: string, today: string): Promise<TodayStats 
  * nobody is signed in.
  */
 export async function getDashboardData(): Promise<DashboardData | null> {
-  const userId = await getUserIdOrNull();
-  if (!userId) return null;
+  const userId = await getUserIdOrNull()
+  if (!userId) return null
 
-  const today = getTodayDate();
+  const today = getTodayDate()
 
-  const todayStats = getTodayStats(userId, today);
+  const todayStats = getTodayStats(userId, today)
   const [goalData, stats, weeklyTrend, planData] = await Promise.all([
     getUserGoals(userId),
     todayStats,
     getWeeklyTrend(userId, today, todayStats),
     getPlanData(userId, today),
-  ]);
+  ])
 
-  const failed: DashboardPart[] = [];
-  if (!stats) failed.push('today');
-  if (!goalData) failed.push('goals');
-  if (!planData) failed.push('plan');
-  if (!weeklyTrend) failed.push('week');
+  const failed: DashboardPart[] = []
+  if (!stats) failed.push('today')
+  if (!goalData) failed.push('goals')
+  if (!planData) failed.push('plan')
+  if (!weeklyTrend) failed.push('week')
 
   return {
     date: today,
@@ -287,5 +289,5 @@ export async function getDashboardData(): Promise<DashboardData | null> {
     today: stats,
     weeklyTrend: weeklyTrend ?? undefined,
     ...(planData?.plan ?? NO_PLAN),
-  };
+  }
 }

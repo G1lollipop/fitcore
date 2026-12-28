@@ -64,19 +64,13 @@ export function ExerciseFields({
   const number = (exIdx: number, key: 'sets' | 'repsMin' | 'repsMax' | 'weight', label: string) => (
     <Input
       {...invalid(exIdx, key === 'repsMin' || key === 'repsMax' ? 'reps' : key)}
-      value={
-        key === 'weight'
-          ? textOf(PLANNED, exercises[exIdx]!.weight, gym)
-          : exercises[exIdx]![key]
-      }
+      value={key === 'weight' ? textOf(PLANNED, exercises[exIdx]!.weight, gym) : exercises[exIdx]![key]}
       onChange={(e) => {
         const typed = e.target.value
         onPatch(
           dayIdx,
           exIdx,
-          key === 'weight'
-            ? { weight: typeInto(PLANNED, exercises[exIdx]!.weight, typed, gym) }
-            : { [key]: typed }
+          key === 'weight' ? { weight: typeInto(PLANNED, exercises[exIdx]!.weight, typed, gym) } : { [key]: typed }
         )
       }}
       type="number"
@@ -114,10 +108,7 @@ export function ExerciseFields({
           <div
             key={exIdx}
             {...drag.itemProps(dragKey, dayIdx, exIdx, (from, to) => onMove(dayIdx, from, to))}
-            className={cn(
-              'rounded-2xl py-3 transition-colors',
-              drag.overKey === dragKey && 'bg-accent'
-            )}
+            className={cn('rounded-2xl py-3 transition-colors', drag.overKey === dragKey && 'bg-accent')}
           >
             <div className="flex items-center">
               <button
@@ -160,11 +151,7 @@ export function ExerciseFields({
                   <span className="shrink-0 text-sm text-muted-foreground">–</span>
                   {number(exIdx, 'repsMax', text.mostReps(ex.name))}
                 </NumberGroup>
-                {showWeight && (
-                  <NumberGroup label={gym}>
-                    {number(exIdx, 'weight', gym)}
-                  </NumberGroup>
-                )}
+                {showWeight && <NumberGroup label={gym}>{number(exIdx, 'weight', gym)}</NumberGroup>}
               </div>
             </div>
             {wrong && (
@@ -227,20 +214,11 @@ export function RestToggle({ checked, onChange }: { checked: boolean; onChange: 
 export const isRequestTooLong = (text: string) => text.trim().length > PLAN_REQUEST_MAX_LENGTH
 
 /** Beside a plan request field, once there is more in it than the AI is sent. */
-export function RequestTooLong({
-  id,
-  text,
-  className,
-}: {
-  id: string
-  text: string
-  className?: string
-}) {
+export function RequestTooLong({ id, text, className }: { id: string; text: string; className?: string }) {
   const t = useT()
   return (
     <p id={id} aria-live="polite" className={cn('text-[13px] leading-snug text-destructive', className)}>
-      {isRequestTooLong(text) &&
-        t.planAdjust.tooLong(text.trim().length, PLAN_REQUEST_MAX_LENGTH)}
+      {isRequestTooLong(text) && t.planAdjust.tooLong(text.trim().length, PLAN_REQUEST_MAX_LENGTH)}
     </p>
   )
 }

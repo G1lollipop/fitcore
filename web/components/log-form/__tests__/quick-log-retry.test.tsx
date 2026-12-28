@@ -124,21 +124,18 @@ const failures = [
 ] as const
 
 describe('floating Quick Log bar', () => {
-  it.each(failures)(
-    'retries with the original request id after %s, then starts afresh',
-    async (_why, fail) => {
-      const { logInFloatingBar } = renderBars()
-      quickLog.mockImplementationOnce(fail)
+  it.each(failures)('retries with the original request id after %s, then starts afresh', async (_why, fail) => {
+    const { logInFloatingBar } = renderBars()
+    quickLog.mockImplementationOnce(fail)
 
-      await logInFloatingBar('two eggs')
-      await logInFloatingBar('two eggs', { fromRecent: true })
-      await logInFloatingBar('two eggs', { fromRecent: true })
+    await logInFloatingBar('two eggs')
+    await logInFloatingBar('two eggs', { fromRecent: true })
+    await logInFloatingBar('two eggs', { fromRecent: true })
 
-      const [failed, retry, secondHelping] = sentIds()
-      expect(retry).toBe(failed)
-      expect(secondHelping).not.toBe(failed)
-    }
-  )
+    const [failed, retry, secondHelping] = sentIds()
+    expect(retry).toBe(failed)
+    expect(secondHelping).not.toBe(failed)
+  })
 
   it('keeps reusing the id while retries keep failing', async () => {
     const { logInFloatingBar } = renderBars()
@@ -180,24 +177,21 @@ describe('floating Quick Log bar', () => {
 })
 
 describe('home Quick Log bar', () => {
-  it.each(failures)(
-    'reuses the request id for Retry after %s, then starts afresh',
-    async (_why, fail) => {
-      const { user, settle, logInHomeBar } = renderBars()
-      quickLog.mockImplementationOnce(fail)
+  it.each(failures)('reuses the request id for Retry after %s, then starts afresh', async (_why, fail) => {
+    const { user, settle, logInHomeBar } = renderBars()
+    quickLog.mockImplementationOnce(fail)
 
-      await logInHomeBar('two eggs')
-      // Retry is always a retry, however long it has been on screen.
-      vi.setSystemTime((now += 30 * MINUTE))
-      await user.click(screen.getByRole('button', { name: text.retry }))
-      await settle(2)
-      await logInHomeBar('two eggs')
+    await logInHomeBar('two eggs')
+    // Retry is always a retry, however long it has been on screen.
+    vi.setSystemTime((now += 30 * MINUTE))
+    await user.click(screen.getByRole('button', { name: text.retry }))
+    await settle(2)
+    await logInHomeBar('two eggs')
 
-      const [failed, retry, secondHelping] = sentIds()
-      expect(retry).toBe(failed)
-      expect(secondHelping).not.toBe(failed)
-    }
-  )
+    const [failed, retry, secondHelping] = sentIds()
+    expect(retry).toBe(failed)
+    expect(secondHelping).not.toBe(failed)
+  })
 
   it('reuses the right id when two entries fail and the first is back in the input', async () => {
     const { user, settle, homeInput, logInHomeBar } = renderBars()
@@ -371,7 +365,9 @@ describe('retries across both bars', () => {
     class Recognition {
       onresult: ((event: unknown) => void) | null = null
       onend: (() => void) | null = null
-      start = vi.fn(() => { heard = this })
+      start = vi.fn(() => {
+        heard = this
+      })
       stop = vi.fn()
       abort = vi.fn()
     }

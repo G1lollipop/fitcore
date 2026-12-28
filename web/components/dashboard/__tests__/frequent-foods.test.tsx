@@ -13,7 +13,13 @@ import { DashboardClient } from '../dashboard-client'
 type Row = DietLogItem & { date: string }
 const { db, mocks } = vi.hoisted(() => ({
   db: { rows: [] as (import('@/app/actions/types').DietLogItem & { date: string })[], historyDown: false },
-  mocks: { saveDietLog: vi.fn(), deleteDietLog: vi.fn(), quickLog: vi.fn(), getDashboardData: vi.fn(), getNutritionRange: vi.fn() },
+  mocks: {
+    saveDietLog: vi.fn(),
+    deleteDietLog: vi.fn(),
+    quickLog: vi.fn(),
+    getDashboardData: vi.fn(),
+    getNutritionRange: vi.fn(),
+  },
 }))
 vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), editWorkoutSets: vi.fn() }))
 vi.mock('@/app/actions/training-history', () => ({ getWorkoutSets: vi.fn() }))
@@ -29,7 +35,11 @@ vi.mock('@/app/actions/history', () => ({
   getNutritionRange: mocks.getNutritionRange,
   getWorkoutHistory: vi.fn(async () => ({})),
 }))
-vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
+vi.mock('@/app/actions/workout-log', () => ({
+  deleteWorkoutLog: vi.fn(),
+  updateWorkoutLog: vi.fn(),
+  createWorkoutLog: vi.fn(),
+}))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn() }))
 vi.mock('@/components/layout/app-shell', async () => {
   const { MealPhotoProvider } = await import('@/components/meal/meal-photo-context')
@@ -43,7 +53,14 @@ vi.mock('@/components/dashboard/coach-ask-bar', () => ({ CoachAskBar: () => null
 const text = en.logForm.frequent
 const today = '2026-07-08'
 const row = (id: string, back: number, food_name: string, calories: number): Row => ({
-  id, date: addDays(today, -back), food_name, calories, protein: 12, carbs: 30, fat: 6, logged_at: `${addDays(today, -back)}T18:00:00.000Z`,
+  id,
+  date: addDays(today, -back),
+  food_name,
+  calories,
+  protein: 12,
+  carbs: 30,
+  fat: 6,
+  logged_at: `${addDays(today, -back)}T18:00:00.000Z`,
 })
 const eatenToday = () => db.rows.filter((r) => r.date === today)
 const goals = { calories: 2000, protein: 150, carbs: 200, fat: 70 }
@@ -56,8 +73,14 @@ function dashboard(): DashboardData {
     goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
     failed: [],
     today: {
-      total_calories: sum('calories'), total_protein: sum('protein'), total_carbs: sum('carbs'), total_fat: sum('fat'),
-      calories_burned: 0, workout_duration: 0, diet_logs: logs, workout_logs: [],
+      total_calories: sum('calories'),
+      total_protein: sum('protein'),
+      total_carbs: sum('carbs'),
+      total_fat: sum('fat'),
+      calories_burned: 0,
+      workout_duration: 0,
+      diet_logs: logs,
+      workout_logs: [],
     },
   }
 }
@@ -106,7 +129,9 @@ beforeEach(() => {
   Element.prototype.hasPointerCapture = () => false
   db.historyDown = false
   db.rows = [
-    row('p1', 1, 'Oatmeal', 420), row('p2', 2, 'oatmeal ', 400), row('p3', 1, 'Chicken rice', 640),
+    row('p1', 1, 'Oatmeal', 420),
+    row('p2', 2, 'oatmeal ', 400),
+    row('p3', 1, 'Chicken rice', 640),
     row('t1', 0, 'Coffee', 5),
   ]
   for (const mock of Object.values(mocks)) mock.mockReset()
@@ -135,9 +160,11 @@ afterEach(() => {
 describe('frequent foods on Today', () => {
   it('logs a food again with one tap, at its last values, without AI or another read', async () => {
     await open()
-    expect(within(chips()!).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
-      text.logAria('Oatmeal', 420), text.logAria('Chicken rice', 640),
-    ])
+    expect(
+      within(chips()!)
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('aria-label'))
+    ).toEqual([text.logAria('Oatmeal', 420), text.logAria('Chicken rice', 640)])
     const reads = mocks.getNutritionRange.mock.calls.length
     let answer!: () => void
     mocks.saveDietLog.mockImplementationOnce(async (item, date) => {

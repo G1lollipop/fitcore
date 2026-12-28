@@ -10,10 +10,7 @@ vi.mock('@/lib/supabaseClient', () => ({
       const query = {
         select: () => query,
         delete: () => ((deletes = true), query),
-        eq: (key: 'id' | 'user_id', value: unknown) => (
-          (rows = rows.filter((row) => row[key] === value)),
-          query
-        ),
+        eq: (key: 'id' | 'user_id', value: unknown) => ((rows = rows.filter((row) => row[key] === value)), query),
         order: () => ((rows = [...rows].sort((a, b) => b.id - a.id)), query),
         limit: () => query,
         maybeSingle: async () => ({ data: rows[0] ?? null, error: null }),

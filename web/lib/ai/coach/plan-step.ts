@@ -3,16 +3,13 @@
  * Used by runAgent and the offline agent eval harness.
  */
 
-import { createChatCompletion } from "@/lib/ai/models/chat-completion"
-import { AI_CHAT_MODELS, type FallbackOptions } from "@/lib/ai/models/model"
+import { createChatCompletion } from '@/lib/ai/models/chat-completion'
+import { AI_CHAT_MODELS, type FallbackOptions } from '@/lib/ai/models/model'
 
 /** An explicitly requested model is used on its own (evals compare models). */
 const modelsFor = (model?: string) => (model ? [model] : AI_CHAT_MODELS)
-import {
-  AGENT_TOOLS,
-  buildAgentPlanMessages,
-} from "@/lib/ai/coach/agent-tools"
-import type { CoachChatMessage } from "@/lib/ai/types"
+import { AGENT_TOOLS, buildAgentPlanMessages } from '@/lib/ai/coach/agent-tools'
+import type { CoachChatMessage } from '@/lib/ai/types'
 
 export interface ParsedToolCall {
   id: string
@@ -30,24 +27,23 @@ function parsePlanChoice(planChoice: {
   finish_reason: string | null
   message: {
     tool_calls?: Array<
-      | { type: "function"; id: string; function: { name: string; arguments: string } }
-      | { type: string; id: string }
+      { type: 'function'; id: string; function: { name: string; arguments: string } } | { type: string; id: string }
     >
   }
 }): AgentPlanResult {
-  const finishReason = planChoice.finish_reason ?? "unknown"
+  const finishReason = planChoice.finish_reason ?? 'unknown'
   const tools: string[] = []
   const toolCalls: ParsedToolCall[] = []
 
-  if (finishReason === "tool_calls" && planChoice.message.tool_calls?.length) {
+  if (finishReason === 'tool_calls' && planChoice.message.tool_calls?.length) {
     for (const toolCall of planChoice.message.tool_calls) {
-      if (!("function" in toolCall)) continue
+      if (!('function' in toolCall)) continue
       const name = toolCall.function.name
       tools.push(name)
       toolCalls.push({
         id: toolCall.id,
         name,
-        arguments: toolCall.function.arguments || "{}",
+        arguments: toolCall.function.arguments || '{}',
       })
     }
   }
@@ -65,7 +61,7 @@ export async function createAgentPlan(params: {
   /** Cancels the call (the user closed the chat); no other model is tried. */
   signal?: AbortSignal
   /** Time limits of the call; the shared defaults when left out. */
-  limits?: Pick<FallbackOptions, "attemptTimeoutMs" | "totalTimeoutMs">
+  limits?: Pick<FallbackOptions, 'attemptTimeoutMs' | 'totalTimeoutMs'>
 }) {
   const messages = buildAgentPlanMessages({
     message: params.message,
@@ -74,13 +70,17 @@ export async function createAgentPlan(params: {
     notes: params.notes,
   })
 
-  const planResponse = await createChatCompletion(modelsFor(params.model), {
-    messages,
-    tools: AGENT_TOOLS,
-    tool_choice: "auto",
-    temperature: 0.2,
-    max_tokens: 300,
-  }, { ...params.limits, signal: params.signal })
+  const planResponse = await createChatCompletion(
+    modelsFor(params.model),
+    {
+      messages,
+      tools: AGENT_TOOLS,
+      tool_choice: 'auto',
+      temperature: 0.2,
+      max_tokens: 300,
+    },
+    { ...params.limits, signal: params.signal }
+  )
 
   const planChoice = planResponse.choices[0]
   return {

@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { planChanges } from '../plan-changes'
 import type { PlanDay, PlanExercise } from '../types'
 
-const ex = (name: string, weight: number | null = null, sets = 3): PlanExercise => ({ name, sets, reps_min: 8, reps_max: 12, weight })
+const ex = (name: string, weight: number | null = null, sets = 3): PlanExercise => ({
+  name,
+  sets,
+  reps_min: 8,
+  reps_max: 12,
+  weight,
+})
 const day = (name: string, ...exercises: PlanExercise[]): PlanDay => ({ name, rest_day: !exercises.length, exercises })
 const before = [day('Push', ex('Bench', 60), ex('Dips')), day('Rest'), day('Legs', ex('Squat', 100))]
 
@@ -15,7 +21,9 @@ describe('planChanges', () => {
     const after = [day('Push', ex('Bench', 60, 5), ex('Fly')), before[1]!, before[2]!]
     expect(planChanges(before, after)).toEqual([
       {
-        wasCalled: null, nowRest: false, reordered: false,
+        wasCalled: null,
+        nowRest: false,
+        reordered: false,
         changes: [
           { kind: 'changed', before: ex('Bench', 60), after: ex('Bench', 60, 5) },
           { kind: 'added', exercise: ex('Fly') },

@@ -70,11 +70,7 @@ export function logSet(
   return updated
 }
 
-export function removeSet(
-  session: TrainingSession,
-  exerciseIdx: number,
-  setNumber: number
-): TrainingSession {
+export function removeSet(session: TrainingSession, exerciseIdx: number, setNumber: number): TrainingSession {
   const updated = { ...session, revision: session.revision + 1, exercises: [...session.exercises] }
   const ex = { ...updated.exercises[exerciseIdx], completedSets: [...updated.exercises[exerciseIdx].completedSets] }
   ex.completedSets = ex.completedSets
@@ -145,42 +141,40 @@ export function deserializeSession(raw: string): TrainingSession | null {
     const startedAt = new Date(parsed.startedAt)
     if (isNaN(startedAt.getTime())) return null
 
-    const exercises = parsed.exercises.map((exRaw: unknown): ExerciseProgress | null => {
-      const ex = exRaw as Record<string, unknown>
-      if (!ex || typeof ex !== 'object' || !ex.exercise) return null
-      const completedSets = Array.isArray(ex.completedSets)
-        ? (ex.completedSets as Array<Record<string, unknown>>)
-            .map((set): CompletedSet | null => {
-              const loggedAt = new Date(set.loggedAt as string)
-              if (isNaN(loggedAt.getTime())) return null
-              return {
-                setNumber: set.setNumber as number,
-                weightKg: (set.weightKg as number) ?? null,
-                reps: (set.reps as number) ?? null,
-                loggedAt,
-              }
-            })
-            .filter((s): s is CompletedSet => s !== null)
-        : []
+    const exercises = parsed.exercises
+      .map((exRaw: unknown): ExerciseProgress | null => {
+        const ex = exRaw as Record<string, unknown>
+        if (!ex || typeof ex !== 'object' || !ex.exercise) return null
+        const completedSets = Array.isArray(ex.completedSets)
+          ? (ex.completedSets as Array<Record<string, unknown>>)
+              .map((set): CompletedSet | null => {
+                const loggedAt = new Date(set.loggedAt as string)
+                if (isNaN(loggedAt.getTime())) return null
+                return {
+                  setNumber: set.setNumber as number,
+                  weightKg: (set.weightKg as number) ?? null,
+                  reps: (set.reps as number) ?? null,
+                  loggedAt,
+                }
+              })
+              .filter((s): s is CompletedSet => s !== null)
+          : []
 
-      return {
-        exercise: ex.exercise as PlanExercise,
-        completedSets,
-      }
-    }).filter((e): e is ExerciseProgress => e !== null)
+        return {
+          exercise: ex.exercise as PlanExercise,
+          completedSets,
+        }
+      })
+      .filter((e): e is ExerciseProgress => e !== null)
 
     return {
       // Sessions saved before request ids existed get one now; it is written
       // back to storage with the session, so it stays stable from here on.
       requestId:
-        typeof parsed.requestId === 'string' && UUID_RE.test(parsed.requestId)
-          ? parsed.requestId
-          : crypto.randomUUID(),
+        typeof parsed.requestId === 'string' && UUID_RE.test(parsed.requestId) ? parsed.requestId : crypto.randomUUID(),
       // Sessions stored before revisions existed start counting from zero.
       revision:
-        typeof parsed.revision === 'number' &&
-        Number.isInteger(parsed.revision) &&
-        parsed.revision >= 0
+        typeof parsed.revision === 'number' && Number.isInteger(parsed.revision) && parsed.revision >= 0
           ? parsed.revision
           : 0,
       planId: parsed.planId as string,
@@ -258,24 +252,14 @@ export function clearTrainingSessionIfSaved(
 ): boolean {
   if (typeof window === 'undefined') return false
   const stored = loadTrainingSession(params)
-  const leftBehind =
-    olderIsOurs && stored?.requestId === saved.requestId && stored.revision < saved.revision
-  if (
-    stored &&
-    !leftBehind &&
-    JSON.stringify(serializeSession(stored)) !== JSON.stringify(serializeSession(saved))
-  ) {
+  const leftBehind = olderIsOurs && stored?.requestId === saved.requestId && stored.revision < saved.revision
+  if (stored && !leftBehind && JSON.stringify(serializeSession(stored)) !== JSON.stringify(serializeSession(saved))) {
     return false
   }
   clearTrainingSession(params)
   return true
 }
 
-export function clearTrainingSession(params: {
-  userId: string
-  planId: string
-  dayId: string
-  date: string
-}): void {
+export function clearTrainingSession(params: { userId: string; planId: string; dayId: string; date: string }): void {
   withStorage(undefined, (storage) => storage.removeItem(buildTrainingSessionKey(params)))
 }

@@ -39,12 +39,7 @@ vi.mock('@/lib/supabaseClient', () => {
 import { listChatConversations } from '../chat'
 
 /** Newest first, as the query returns them. */
-const row = (
-  conversation_id: string,
-  minute: number,
-  role: string | null,
-  content: string | null
-): Row => ({
+const row = (conversation_id: string, minute: number, role: string | null, content: string | null): Row => ({
   conversation_id,
   created_at: `2026-12-18T12:${String(minute).padStart(2, '0')}:00Z`,
   role,
@@ -90,9 +85,7 @@ describe('listChatConversations', () => {
   it('still lists a conversation with nothing readable from the user, without borrowing the reply', async () => {
     db.rows = [row('a', 3, 'assistant', 'Hello!'), row('a', 2, 'user', null)]
     const { conversations } = await listChatConversations()
-    expect(conversations).toEqual([
-      { conversationId: 'a', lastAt: '2026-12-18T12:02:00Z', title: null },
-    ])
+    expect(conversations).toEqual([{ conversationId: 'a', lastAt: '2026-12-18T12:02:00Z', title: null }])
   })
 
   it('lists the oldest conversations too, however long the later ones are', async () => {

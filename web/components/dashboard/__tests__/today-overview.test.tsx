@@ -76,14 +76,24 @@ describe('TodayOverview', () => {
   })
 
   describe('the order of the day', () => {
-    const at = (id: string, food_name: string, logged_at: string) => ({ ...baseProps.dietLogs[0]!, id, food_name, logged_at })
+    const at = (id: string, food_name: string, logged_at: string) => ({
+      ...baseProps.dietLogs[0]!,
+      id,
+      food_name,
+      logged_at,
+    })
     const breakfast = at('b', 'Oats', '2026-07-08T13:00:00.000Z')
     const dinner = at('d', 'Salmon', '2026-07-09T00:00:00.000Z')
     const run = {
-      id: 'w', workout_name: 'Easy run', sets: null, duration_minutes: 30, calories_burned: 280,
+      id: 'w',
+      workout_name: 'Easy run',
+      sets: null,
+      duration_minutes: 30,
+      calories_burned: 280,
       logged_at: '2026-07-08T20:00:00.000Z',
     }
-    const names = () => screen.getAllByRole('button', { name: /^Edit/ }).map((row) => /^Edit (.*?):/.exec(row.textContent!)![1])
+    const names = () =>
+      screen.getAllByRole('button', { name: /^Edit/ }).map((row) => /^Edit (.*?):/.exec(row.textContent!)![1])
 
     it('lists food and workouts from morning to evening, as Record does', () => {
       renderWithQuery(<TodayOverview {...baseProps} dietLogs={[dinner, breakfast]} workoutLogs={[run]} />)

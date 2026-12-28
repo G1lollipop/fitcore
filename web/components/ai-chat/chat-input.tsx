@@ -79,9 +79,7 @@ export function ChatInput({ input, setInput, onSend, onStop, isTyping, placehold
           tooLong ? 'text-destructive' : 'text-muted-foreground'
         )}
       >
-        {tooLong
-          ? t.coachSafety.tooLong(length, COACH_MESSAGE_MAX_LENGTH)
-          : t.coachSafety.notMedicalAdvice}
+        {tooLong ? t.coachSafety.tooLong(length, COACH_MESSAGE_MAX_LENGTH) : t.coachSafety.notMedicalAdvice}
       </p>
     </div>
   )

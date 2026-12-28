@@ -40,10 +40,7 @@ const namePattern = (key: string) => `${key.slice(0, 40).replace(/[^a-z0-9]+/g, 
  *
  * `null` when it could not be read; `[]` when none of them was done before.
  */
-export async function getExerciseHistory(
-  names: string[],
-  sessionId: string
-): Promise<ExerciseHistory[] | null> {
+export async function getExerciseHistory(names: string[], sessionId: string): Promise<ExerciseHistory[] | null> {
   const userId = await getUserIdOrNull()
   const input = historyInput.safeParse({ names, sessionId })
   if (!userId || !input.success) return null
@@ -96,9 +93,12 @@ export async function getWorkoutSets(workoutLogId: string): Promise<WorkoutSet[]
     return null
   }
   if (!data) return null
-  return inSavedOrder(data.workout_set_logs).map(
-    ({ exercise_name, set_number, weight_kg, reps }) => ({ exercise_name, set_number, weight_kg, reps })
-  )
+  return inSavedOrder(data.workout_set_logs).map(({ exercise_name, set_number, weight_kg, reps }) => ({
+    exercise_name,
+    set_number,
+    weight_kg,
+    reps,
+  }))
 }
 
 export interface Progress {
@@ -127,12 +127,7 @@ export async function getProgress(today: string): Promise<Progress | null> {
       .order('date', { ascending: false })
       .order('logged_at', { ascending: false })
       .limit(MAX_WORKOUTS),
-    supabase
-      .from('food_logs')
-      .select('date')
-      .eq('user_id', userId)
-      .gte('date', week.start)
-      .lte('date', week.end),
+    supabase.from('food_logs').select('date').eq('user_id', userId).gte('date', week.start).lte('date', week.end),
   ])
 
   const error = workoutsRes.error ?? foodRes.error

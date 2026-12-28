@@ -24,15 +24,11 @@ export function DemoAndSignOut({ demo }: { demo: DemoStatus | undefined }) {
   const t = useT()
   const mayLeave = () => {
     if (demo?.isGuest) {
-      return window.confirm(
-        'Sign out of the demo? This guest account and everything logged in it will be lost.'
-      )
+      return window.confirm('Sign out of the demo? This guest account and everything logged in it will be lost.')
     }
     const sure =
       demo !== undefined ||
-      window.confirm(
-        'Sign out? If you are using the demo, its guest account and everything logged in it will be lost.'
-      )
+      window.confirm('Sign out? If you are using the demo, its guest account and everything logged in it will be lost.')
     return sure && mayLeaveMeals(t.logForm.photo.leave)
   }
 

@@ -2,14 +2,7 @@
 
 import { Loader2 } from 'lucide-react'
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
@@ -19,20 +12,12 @@ import { isDemoLimit } from '@/lib/errors'
 import { getTodayDate, weekdayIndex } from '@/lib/utils/date'
 import { previewWorkoutPlan } from '@/app/actions/generatePlan'
 import { planChanges } from '@/lib/plans/plan-changes'
-import {
-  isSameVersion,
-  normalizePlanStructure,
-  type PlanPreviewPayload,
-  type PlanVersion,
-} from '@/lib/plans/types'
+import { isSameVersion, normalizePlanStructure, type PlanPreviewPayload, type PlanVersion } from '@/lib/plans/types'
 import { rowsToStructure, structureToRows, type DayRow } from '@/lib/plans/editor-rows'
 import { OutcomeMessage, type Outcome } from './plan-outcome'
 import { PlanDayRow } from './plan-day-row'
 import { PlanRequestField } from './plan-request-field'
-import {
-  isRequestTooLong,
-  PlanSheetFooter,
-} from './plan-sheet-parts'
+import { isRequestTooLong, PlanSheetFooter } from './plan-sheet-parts'
 import { useDragReorder, usePlanRows, useRowCheck } from './use-plan-rows'
 
 /** Minimal shape needed to open the detail sheet for a plan. */
@@ -123,15 +108,16 @@ export function PlanDetailSheet({
   // saved plan), for "make that 95" and for "undo that".
   const [steps, setSteps] = useState<{ request: string; from: PlanPreviewPayload | null }[]>([])
   const changes = useMemo(
-    () =>
-      isPreview && before ? planChanges(before.days, rowsToStructure(days, 'null').days) : null,
+    () => (isPreview && before ? planChanges(before.days, rowsToStructure(days, 'null').days) : null),
     [isPreview, before, days]
   )
   // The same week the server compares with: the one that would be replaced.
-  const { problems, listRef, check, reset: resetCheck } = useRowCheck(
-    days,
-    isPreview ? before?.days : normalizePlanStructure(plan?.structure).days
-  )
+  const {
+    problems,
+    listRef,
+    check,
+    reset: resetCheck,
+  } = useRowCheck(days, isPreview ? before?.days : normalizePlanStructure(plan?.structure).days)
   /** False, with the day open and the reason in it, when a row cannot be saved. */
   const rowsFit = () => {
     const wrong = check()
@@ -278,7 +264,12 @@ export function PlanDetailSheet({
         setInstruction('')
         setOutcome({ title: t.plans.detail.previewGenerated, notes })
       } else {
-        setOutcome({ title: t.plans.detail.aiFailed, detail: tError(t, res.error), failed: true, demoOver: isDemoLimit(res.error) })
+        setOutcome({
+          title: t.plans.detail.aiFailed,
+          detail: tError(t, res.error),
+          failed: true,
+          demoOver: isDemoLimit(res.error),
+        })
       }
     } finally {
       setAdjusting(false)

@@ -28,7 +28,11 @@ describe('coach markdown', () => {
     const blocks = parseMarkdown('## Plan\nEat more.\nSleep well.\n\n- Eggs\n- **Chicken**\n1. One\n2. Two')
     expect(blocks.map((b) => b.type)).toEqual(['heading', 'paragraph', 'list', 'list'])
     expect(blocks[1]).toMatchObject({ type: 'paragraph', lines: [[{ text: 'Eat more.' }], [{ text: 'Sleep well.' }]] })
-    expect(blocks[2]).toMatchObject({ type: 'list', ordered: false, items: [[{ text: 'Eggs' }], [{ type: 'strong', text: 'Chicken' }]] })
+    expect(blocks[2]).toMatchObject({
+      type: 'list',
+      ordered: false,
+      items: [[{ text: 'Eggs' }], [{ type: 'strong', text: 'Chicken' }]],
+    })
     expect(blocks[3]).toMatchObject({ type: 'list', ordered: true })
   })
 
@@ -63,11 +67,23 @@ describe('the excerpt of a passage', () => {
   const sentence = 'Protein after training helps the muscles to grow.'
 
   it.each([
-    ['a table and its caption', `| Group | Time | T1 | T2 |\r\n|---|---|---|---|\r\n| pre | post | 2 h | 24 h |\r\nMean values of both of the groups.\r\n${sentence}`],
+    [
+      'a table and its caption',
+      `| Group | Time | T1 | T2 |\r\n|---|---|---|---|\r\n| pre | post | 2 h | 24 h |\r\nMean values of both of the groups.\r\n${sentence}`,
+    ],
     ['the head of a table without walls', `Group Time T1 T2 pre post 2 h 24 h\n${sentence}`],
-    ['the key of a table', `RT: resistance training; ET: endurance training; CT: concurrent training for all groups.\n${sentence}`],
-    ['the head of the file and a heading', `Title: A study of protein in adults.\nSource URL: https://example.org\nLicense: CC BY\n\n## 3.2. Results\n${sentence}`],
-    ['a note of the publisher', `All published articles of this journal are available on ScienceDirect.\nCompeting interests: The authors have declared that no competing interests exist.\n${sentence}`],
+    [
+      'the key of a table',
+      `RT: resistance training; ET: endurance training; CT: concurrent training for all groups.\n${sentence}`,
+    ],
+    [
+      'the head of the file and a heading',
+      `Title: A study of protein in adults.\nSource URL: https://example.org\nLicense: CC BY\n\n## 3.2. Results\n${sentence}`,
+    ],
+    [
+      'a note of the publisher',
+      `All published articles of this journal are available on ScienceDirect.\nCompeting interests: The authors have declared that no competing interests exist.\n${sentence}`,
+    ],
     ['the end of a sentence', `. and so on for all of the other groups. ${sentence}`],
   ])('skips %s', (_what, passage) => {
     expect(passageExcerpt(passage)).toBe(sentence)
@@ -85,6 +101,10 @@ describe('the excerpt of a passage', () => {
   })
 
   it('is empty when there is no sentence', () => {
-    expect(passageExcerpt('| Subgroup name | SMD (95% CI) | p | Z | I2 |\n|---|---|---|---|---|\n| Low | 0.24 | 0.008 | 2.63 | 0% |')).toBe('')
+    expect(
+      passageExcerpt(
+        '| Subgroup name | SMD (95% CI) | p | Z | I2 |\n|---|---|---|---|---|\n| Low | 0.24 | 0.008 | 2.63 | 0% |'
+      )
+    ).toBe('')
   })
 })

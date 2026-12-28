@@ -41,12 +41,7 @@ function take(request: FailedRequest | undefined): string | undefined {
   return request?.requestId
 }
 
-export function rememberFailedRequest(
-  userId: string,
-  text: string,
-  requestId: string,
-  date?: string
-): void {
+export function rememberFailedRequest(userId: string, text: string, requestId: string, date?: string): void {
   update([...failedRequests, { userId, text, date, requestId, failedAt: Date.now() }])
 }
 
@@ -56,11 +51,7 @@ export function rememberFailedRequest(
  */
 export function takeRequestId(userId: string, text: string, date?: string): string {
   const recentFailure = failedRequests.find(
-    (r) =>
-      r.userId === userId &&
-      r.text === text &&
-      r.date === date &&
-      Date.now() - r.failedAt < RETRY_WINDOW_MS
+    (r) => r.userId === userId && r.text === text && r.date === date && Date.now() - r.failedAt < RETRY_WINDOW_MS
   )
   return take(recentFailure) ?? crypto.randomUUID()
 }
@@ -72,7 +63,6 @@ export function takeFailedRequest(userId: string, requestId: string): string | u
 
 /** Whether this request failed and has not been sent again since, from either bar. */
 export function useCanRetry(userId: string | undefined, requestId: string | undefined): boolean {
-  const canRetry = () =>
-    failedRequests.some((r) => r.userId === userId && r.requestId === requestId)
+  const canRetry = () => failedRequests.some((r) => r.userId === userId && r.requestId === requestId)
   return useSyncExternalStore(subscribe, canRetry, canRetry)
 }

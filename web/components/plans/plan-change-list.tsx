@@ -23,9 +23,7 @@ export function PlanChangeList({ day, changes }: { day: string; changes: DayChan
   const text = t.planAdjust
   const weekdays = t.training.calendar.weekDaysMonFirst
   const beforeAfter = (before: PlanExercise, after: PlanExercise) =>
-    sameExercise(before, after)
-      ? numbers(after, gym)
-      : `${numbers(before, gym) || '–'} → ${numbers(after, gym) || '–'}`
+    sameExercise(before, after) ? numbers(after, gym) : `${numbers(before, gym) || '–'} → ${numbers(after, gym) || '–'}`
 
   const line = (change: PlanChange) => {
     switch (change.kind) {

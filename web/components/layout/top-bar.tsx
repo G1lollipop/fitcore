@@ -29,11 +29,7 @@ export function TopBar({ activeNav, onNavChange, userName, phoneTitle }: TopBarP
   return (
     <header className="behind-workout:covered sticky top-0 z-30 bg-background pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-(--topbar-h) w-full max-w-6xl items-center gap-3 px-4 md:gap-10 md:h-16 md:px-8">
-        <span
-          className={cn('font-display text-xl font-bold text-foreground', title && 'max-md:hidden')}
-        >
-          FitCore
-        </span>
+        <span className={cn('font-display text-xl font-bold text-foreground', title && 'max-md:hidden')}>FitCore</span>
         {title && <div className="min-w-0 flex-1 md:hidden">{title}</div>}
 
         <nav aria-label={t.nav.main} className="hidden flex-1 gap-1 md:flex">
@@ -56,9 +52,7 @@ export function TopBar({ activeNav, onNavChange, userName, phoneTitle }: TopBarP
                 }}
                 className={cn(
                   'h-11 rounded-lg px-4 text-base font-semibold transition-colors',
-                  on
-                    ? 'bg-secondary text-foreground'
-                    : 'text-muted-foreground hover:text-foreground'
+                  on ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 {t.nav[labelKey]}

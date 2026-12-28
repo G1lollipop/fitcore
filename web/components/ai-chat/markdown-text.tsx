@@ -10,7 +10,11 @@ function Inline({ nodes }: { nodes: InlineNode[] }) {
       {nodes.map((node, i) => {
         switch (node.type) {
           case 'strong':
-            return <strong key={i} className="font-bold">{node.text}</strong>
+            return (
+              <strong key={i} className="font-bold">
+                {node.text}
+              </strong>
+            )
           case 'em':
             return <em key={i}>{node.text}</em>
           case 'code':

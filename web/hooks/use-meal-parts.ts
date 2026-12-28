@@ -9,32 +9,18 @@ import { trackLoggingEvent } from '@/lib/analytics/logging-events'
 import { ActionError } from '@/lib/errors'
 import { tError } from '@/lib/i18n'
 import { useT } from '@/lib/i18n/provider'
-import {
-  fitParts,
-  mealName,
-  mealTotal,
-  type MealPart,
-  type Portion,
-} from '@/lib/metrics/meal-parts'
-import {
-  addsUpTo,
-  amountsOf,
-  asStoredMeal,
-  partsOf,
-  type StoredMeal,
-} from '@/lib/metrics/stored-meal'
+import { fitParts, mealName, mealTotal, type MealPart, type Portion } from '@/lib/metrics/meal-parts'
+import { addsUpTo, amountsOf, asStoredMeal, partsOf, type StoredMeal } from '@/lib/metrics/stored-meal'
 import { DASHBOARD_KEY, useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
 import { toLocalDateStr } from '@/lib/utils/date'
 import { trackSave } from '@/lib/utils/pending-saves'
 import { NUTRITION_FIELDS, type Nutrition } from '@/lib/validation/nutrition-check'
 
-const sameNutrition = (a: Nutrition, b: Nutrition) =>
-  NUTRITION_FIELDS.every((field) => a[field] === b[field])
+const sameNutrition = (a: Nutrition, b: Nutrition) => NUTRITION_FIELDS.every((field) => a[field] === b[field])
 /** Names made before foods lost their capital in the middle are the same names. */
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
-const sameRow = (a: DietLogItem, b: DietLogItem) =>
-  a.food_name === b.food_name && sameNutrition(a, b)
+const sameRow = (a: DietLogItem, b: DietLogItem) => a.food_name === b.food_name && sameNutrition(a, b)
 
 /** Setting the same values twice is harmless, so a lost answer is asked for once more. */
 async function update(row: DietLogItem) {
@@ -93,8 +79,7 @@ const changedElsewhere = (log: DietLogItem, shown: Beginning) =>
   !!log.meal && addsUpTo(log.meal, log) && !sameMeal(openStored(log, log.meal), shown)
 
 const allOf = (parts: MealPart[]): Amounts => ({ whole: 1, portions: parts.map(() => 1) })
-const totalOf = (parts: MealPart[], { whole, portions }: Amounts) =>
-  mealTotal(parts, portions, whole)
+const totalOf = (parts: MealPart[], { whole, portions }: Amounts) => mealTotal(parts, portions, whole)
 
 /**
  * Numbers typed by hand are of the entry as a whole, and it is measured from them. The
@@ -231,8 +216,7 @@ export function useMealParts(
   const saving = useRef<Promise<void> | null>(null)
   const lastSaved = useRef(true)
 
-  const onToday = (date: string) =>
-    qc.getQueryData<DashboardData | null>(DASHBOARD_KEY)?.date === date
+  const onToday = (date: string) => qc.getQueryData<DashboardData | null>(DASHBOARD_KEY)?.date === date
   const show = (row: DietLogItem, date: string) => {
     if (onToday(date)) applyDietLog(row)
     history.addPendingFood(date, row)
@@ -321,10 +305,7 @@ export function useMealParts(
     setBusy(true)
     show(row, date)
     wanted.current = { meal: of, amounts: next, row }
-    saving.current ??= trackSave(
-      log.id,
-      save({ meal, amounts, row: log }, date, unconfirmed)
-    ).finally(() => {
+    saving.current ??= trackSave(log.id, save({ meal, amounts, row: log }, date, unconfirmed)).finally(() => {
       saving.current = null
     })
     await saving.current
@@ -335,8 +316,7 @@ export function useMealParts(
   return {
     parts,
     /** Something is not as it was when the page opened, and `undoChanges` puts it back. */
-    changed:
-      !!log && !!opened.row && !(sameRow(log, opened.row) && sameMeal({ meal, amounts }, opened)),
+    changed: !!log && !!opened.row && !(sameRow(log, opened.row) && sameMeal({ meal, amounts }, opened)),
     undoChanges: () => void change(opened.amounts, opened.meal, opened.row?.food_name),
     /** How much of the whole meal was eaten, on top of `portions`. */
     whole,

@@ -40,10 +40,7 @@ export function buildStrength(workouts: StoredWorkout[]): StrengthLine[] {
   const oldestFirst = [...workouts].sort(
     (a, b) => a.date.localeCompare(b.date) || Date.parse(a.logged_at) - Date.parse(b.logged_at)
   )
-  const found = new Map<
-    string,
-    { name: string; kg: Map<string, number>; reps: Map<string, number> }
-  >()
+  const found = new Map<string, { name: string; kg: Map<string, number>; reps: Map<string, number> }>()
   for (const { date, workout_set_logs } of oldestFirst) {
     for (const { exercise_name, weight_kg, reps } of workout_set_logs) {
       if (reps === 0 || (!weight_kg && !reps)) continue

@@ -97,8 +97,7 @@ export function useDayLog({ userId, date, visible, onEstimated, onDayChanged }: 
       logged_at: loggedAt,
       pending: true,
     })
-    const dropPlaceholder = () =>
-      runSafely('remove placeholder', () => history.removeFood(day, tempId))
+    const dropPlaceholder = () => runSafely('remove placeholder', () => history.removeFood(day, tempId))
     // Kept for the day either way; a message says it when that day is not on screen.
     const sayElsewhere = (message: Parameters<typeof toast>[0]) => {
       if (onScreen.current !== day) toast(message)
@@ -121,10 +120,7 @@ export function useDayLog({ userId, date, visible, onEstimated, onDayChanged }: 
         }
         setFailures((old) => ({
           ...old,
-          [day]: [
-            { sentence, reason, requestId, demoOver: isDemoLimit(outcome.error) },
-            ...(old[day] ?? []),
-          ],
+          [day]: [{ sentence, reason, requestId, demoOver: isDemoLimit(outcome.error) }, ...(old[day] ?? [])],
         }))
         sayElsewhere({
           variant: 'destructive',
@@ -148,10 +144,7 @@ export function useDayLog({ userId, date, visible, onEstimated, onDayChanged }: 
       // Without a stamp the rows are those of an earlier try, with the time chosen
       // then, and have to be read.
       const patched =
-        !!stamp &&
-        runSafely('history patch', () =>
-          history.applyResolvedQuickLog(day, tempId, items, stamp.loggedAt)
-        )
+        !!stamp && runSafely('history patch', () => history.applyResolvedQuickLog(day, tempId, items, stamp.loggedAt))
       if (!patched) dropPlaceholder()
       runSafely('mark entries', () => onEstimated?.(ids))
       runSafely('day changed', () => onDayChanged?.({ date: day, kind: 'both', patched }))
@@ -185,9 +178,7 @@ export function useDayLog({ userId, date, visible, onEstimated, onDayChanged }: 
       if (!sentence || !userId || !when.ok) return
       // The same words again are a retry however long ago they failed.
       const again = failed.find((failure) => failure.sentence === sentence)
-      const requestId = again
-        ? takeFailedRequest(userId, again.requestId)
-        : takeRequestId(userId, sentence, date)
+      const requestId = again ? takeFailedRequest(userId, again.requestId) : takeRequestId(userId, sentence, date)
       if (requestId) void send(sentence, { date, time }, when.loggedAt, requestId)
     },
 

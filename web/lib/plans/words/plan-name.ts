@@ -11,10 +11,15 @@ const isName = (text: string) =>
   text.length > 0 && text.length <= MAX_LENGTH && text.split(/\s+/).length <= MAX_WORDS && !INSTRUCTION.test(text)
 
 /** Safety advice, with the helplines it may hold, in front of a name. */
-const ADVICE_FIRST = new RegExp(`^((?:${Object.values(PLAN_ADVICE).join('|')})(?: \\([^)]*\\))?)(?:\\s*[:.,–—-]\\s*(.*))?$`, 'i')
+const ADVICE_FIRST = new RegExp(
+  `^((?:${Object.values(PLAN_ADVICE).join('|')})(?: \\([^)]*\\))?)(?:\\s*[:.,–—-]\\s*(.*))?$`,
+  'i'
+)
 /** Help that is needed now: such a name is never touched. */
-const URGENT = /\b(?:988|911|112|crisis|suicid\w*|helplines?|hotlines?|emergency|medical (?:help|care|attention)|urgent\w*)\b/i
-const MENTIONS_CARE = /\b(?:doctors?|physio\w*|physical therap\w*|gp|midwife|physician|clinician|medical\w*|health ?care)\b/i
+const URGENT =
+  /\b(?:988|911|112|crisis|suicid\w*|helplines?|hotlines?|emergency|medical (?:help|care|attention)|urgent\w*)\b/i
+const MENTIONS_CARE =
+  /\b(?:doctors?|physio\w*|physical therap\w*|gp|midwife|physician|clinician|medical\w*|health ?care)\b/i
 
 /**
  * `said` when it is a name, else `plain`, with safety advice in front: the one that the

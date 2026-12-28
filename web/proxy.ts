@@ -82,10 +82,9 @@ async function checkUserOnboarding(userId: string): Promise<OnboardingStatus> {
       return 'unknown'
     }
 
-    const response = await fetch(
-      `${supabaseUrl}/rest/v1/user_settings?user_id=eq.${userId}&select=user_id`,
-      { headers: supabaseKeyHeaders(serviceRoleKey) }
-    )
+    const response = await fetch(`${supabaseUrl}/rest/v1/user_settings?user_id=eq.${userId}&select=user_id`, {
+      headers: supabaseKeyHeaders(serviceRoleKey),
+    })
 
     if (!response.ok) {
       console.error(`[Proxy] Onboarding check failed: Supabase returned HTTP ${response.status}`)
@@ -119,9 +118,7 @@ export default async function proxy(request: NextRequest) {
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
           response = NextResponse.next({ request })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
-          )
+          cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
         },
       },
     }

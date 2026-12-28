@@ -12,8 +12,7 @@ function read<T>(data: T | null): T {
   return data
 }
 
-const historyKey = (userId: string, sessionId: string) =>
-  ['training-history', userId, sessionId] as const
+const historyKey = (userId: string, sessionId: string) => ['training-history', userId, sessionId] as const
 
 /**
  * Earlier workouts for the exercises of the running session. Read once, when the
@@ -79,8 +78,5 @@ export function useSetsChanged() {
 /** Drop a workout's sets after sending new ones, so Record never shows the old ones. */
 export function useForgetWorkoutSets() {
   const qc = useQueryClient()
-  return useCallback(
-    (workoutLogId: string) => qc.removeQueries({ queryKey: workoutSetsKey(workoutLogId) }),
-    [qc]
-  )
+  return useCallback((workoutLogId: string) => qc.removeQueries({ queryKey: workoutSetsKey(workoutLogId) }), [qc])
 }

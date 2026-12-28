@@ -201,8 +201,7 @@ export function PhotoMealPage({
   const [only] = parts
 
   // The AI's own note says which amount of a label it used. Of a meal it only repeats the page.
-  const source =
-    photo.fromLabel && [t.dashboard.photoResult.fromLabel, photo.notes].filter(Boolean).join('. ')
+  const source = photo.fromLabel && [t.dashboard.photoResult.fromLabel, photo.notes].filter(Boolean).join('. ')
 
   return (
     <MealFrame
@@ -212,31 +211,32 @@ export function PhotoMealPage({
       asksBack={asksBack}
       onEscape={telling === null ? undefined : () => !storing && setTelling(null)}
       action={
-        stored?.earlier ? (
-          meal.changed && (
-            <Button
-              variant="ghost"
-              className="h-11 px-3 text-[15px] md:h-11"
-              disabled={busy}
-              aria-label={text.undoAria}
-              onClick={() => {
-                row.close()
-                change(meal.undoChanges)
-              }}
-            >
-              {t.dashboard.result.undo}
-            </Button>
-          )
-        ) : stored && (marked || undoable) && (
-          <Button
-            variant="ghost"
-            className="h-11 px-3 text-[15px] md:h-11"
-            disabled={busy}
-            onClick={() => void undo()}
-          >
-            {undoing ? t.dashboard.result.undoing : t.dashboard.result.undo}
-          </Button>
-        )
+        stored?.earlier
+          ? meal.changed && (
+              <Button
+                variant="ghost"
+                className="h-11 px-3 text-[15px] md:h-11"
+                disabled={busy}
+                aria-label={text.undoAria}
+                onClick={() => {
+                  row.close()
+                  change(meal.undoChanges)
+                }}
+              >
+                {t.dashboard.result.undo}
+              </Button>
+            )
+          : stored &&
+            (marked || undoable) && (
+              <Button
+                variant="ghost"
+                className="h-11 px-3 text-[15px] md:h-11"
+                disabled={busy}
+                onClick={() => void undo()}
+              >
+                {undoing ? t.dashboard.result.undoing : t.dashboard.result.undo}
+              </Button>
+            )
       }
       footer={
         asking ? (
@@ -253,11 +253,7 @@ export function PhotoMealPage({
               >
                 {text.keep}
               </Button>
-              <Button
-                variant="destructive"
-                className="h-14 flex-1 text-base md:h-14"
-                onClick={onClose}
-              >
+              <Button variant="destructive" className="h-14 flex-1 text-base md:h-14" onClick={onClose}>
                 {text.discard}
               </Button>
             </div>
@@ -311,19 +307,13 @@ export function PhotoMealPage({
           <Total calories={log.calories} marked={marked} />
           <p className="text-sm text-muted-foreground">
             {parts.length === 1 && only?.amount && `${only.amount} · `}
-            {t.nutrition.macroLine(
-              Math.round(log.protein),
-              Math.round(log.carbs),
-              Math.round(log.fat)
-            )}
+            {t.nutrition.macroLine(Math.round(log.protein), Math.round(log.carbs), Math.round(log.fat))}
           </p>
         </div>
       </div>
 
       {draft && <p className="pt-3 text-[15px] font-semibold">{draft.reason}</p>}
-      {source && (
-        <p className="pt-2 text-sm leading-snug text-muted-foreground wrap-anywhere">{source}</p>
-      )}
+      {source && <p className="pt-2 text-sm leading-snug text-muted-foreground wrap-anywhere">{source}</p>}
       {note && (
         <div className="flex flex-wrap items-center gap-x-3 pt-1 text-sm text-muted-foreground">
           <p className="py-1 wrap-anywhere">{text.note(note)}</p>
@@ -381,9 +371,7 @@ export function PhotoMealPage({
                 <FoodRow
                   key={i}
                   name={part.name}
-                  detail={[part.amount, portion !== 1 && t.amounts.portions[portion]]
-                    .filter(Boolean)
-                    .join(' · ')}
+                  detail={[part.amount, portion !== 1 && t.amounts.portions[portion]].filter(Boolean).join(' · ')}
                   calories={calories[i]!}
                   removed={portion === 0}
                   disabled={busy}
@@ -426,14 +414,7 @@ export function PhotoMealPage({
         </section>
       )}
 
-      {stored && (
-        <TimeLine
-          date={stored.date}
-          loggedAt={log.logged_at}
-          disabled={busy}
-          onEdit={stored.onEditTime}
-        />
-      )}
+      {stored && <TimeLine date={stored.date} loggedAt={log.logged_at} disabled={busy} onEdit={stored.onEditTime} />}
     </MealFrame>
   )
 }
@@ -455,9 +436,7 @@ function TimeLine({
   return (
     <div className="flex items-center justify-between gap-3 pt-3 text-[15px]">
       <span className="text-muted-foreground">
-        {date === getTodayDate()
-          ? text.today(time)
-          : text.onDay(formatDayLabel(date, t.common.locale), time)}
+        {date === getTodayDate() ? text.today(time) : text.onDay(formatDayLabel(date, t.common.locale), time)}
       </span>
       <button
         type="button"

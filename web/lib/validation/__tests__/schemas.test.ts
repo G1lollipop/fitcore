@@ -24,9 +24,7 @@ const plan = { name: 'Push Pull Legs', frequency_per_week: 3 }
 describe('firstZodError', () => {
   it('returns the ActionError code a schema sets', () => {
     expect(errorFor(onboardingDataSchema, { ...profile, age: 12 })).toBe(ActionError.AGE_INVALID)
-    expect(errorFor(dietLogInputSchema, { ...food, food_name: '   ' })).toBe(
-      ActionError.FOOD_NAME_REQUIRED
-    )
+    expect(errorFor(dietLogInputSchema, { ...food, food_name: '   ' })).toBe(ActionError.FOOD_NAME_REQUIRED)
   })
 
   it("returns VALIDATION_FAILED instead of zod's own wording", () => {
@@ -57,17 +55,13 @@ describe('dietLogInputSchema', () => {
     expect(errorFor(dietLogInputSchema, { ...food, calories: 0 })).toBe('ok')
     expect(errorFor(dietLogInputSchema, { ...food, calories: 100_000 })).toBe('ok')
     for (const calories of [-1, 100_000.5, Number.NaN, Infinity, -Infinity, '300']) {
-      expect(errorFor(dietLogInputSchema, { ...food, calories })).toBe(
-        ActionError.VALIDATION_FAILED
-      )
+      expect(errorFor(dietLogInputSchema, { ...food, calories })).toBe(ActionError.VALIDATION_FAILED)
     }
   })
 
   it('limits the food name to 200 characters', () => {
     expect(errorFor(dietLogInputSchema, { ...food, food_name: 'a'.repeat(200) })).toBe('ok')
-    expect(errorFor(dietLogInputSchema, { ...food, food_name: 'a'.repeat(201) })).toBe(
-      ActionError.FOOD_NAME_TOO_LONG
-    )
+    expect(errorFor(dietLogInputSchema, { ...food, food_name: 'a'.repeat(201) })).toBe(ActionError.FOOD_NAME_TOO_LONG)
   })
 })
 
@@ -78,9 +72,7 @@ describe('workoutLogInputSchema', () => {
     expect(errorFor(workoutLogInputSchema, { ...workout, duration_minutes: 100_001 })).toBe(
       ActionError.VALIDATION_FAILED
     )
-    expect(errorFor(workoutLogInputSchema, { ...workout, workout_name: '' })).toBe(
-      ActionError.WORKOUT_NAME_REQUIRED
-    )
+    expect(errorFor(workoutLogInputSchema, { ...workout, workout_name: '' })).toBe(ActionError.WORKOUT_NAME_REQUIRED)
   })
 })
 
@@ -92,12 +84,8 @@ describe('onboardingDataSchema', () => {
       expect(errorFor(onboardingDataSchema, { ...profile, age })).toBe(ActionError.AGE_INVALID)
     }
     expect(errorFor(onboardingDataSchema, { ...profile, height: 50 })).toBe('ok')
-    expect(errorFor(onboardingDataSchema, { ...profile, height: 260.5 })).toBe(
-      ActionError.HEIGHT_INVALID
-    )
-    expect(errorFor(onboardingDataSchema, { ...profile, weight: 19 })).toBe(
-      ActionError.WEIGHT_INVALID
-    )
+    expect(errorFor(onboardingDataSchema, { ...profile, height: 260.5 })).toBe(ActionError.HEIGHT_INVALID)
+    expect(errorFor(onboardingDataSchema, { ...profile, weight: 19 })).toBe(ActionError.WEIGHT_INVALID)
   })
 })
 
@@ -105,18 +93,12 @@ describe('suggestedTargetsSchema and planMetaSchema', () => {
   it('apply their length and range limits', () => {
     const targets = { calories: 2000, protein: 120, carbs: 220, fat: 70 }
     expect(errorFor(suggestedTargetsSchema, targets)).toBe('ok')
-    expect(errorFor(suggestedTargetsSchema, { ...targets, calories: -1 })).toBe(
-      ActionError.VALIDATION_FAILED
-    )
+    expect(errorFor(suggestedTargetsSchema, { ...targets, calories: -1 })).toBe(ActionError.VALIDATION_FAILED)
 
     expect(errorFor(planMetaSchema, { ...plan, frequency_per_week: 7 })).toBe('ok')
     for (const frequency_per_week of [0, 8, 2.5]) {
-      expect(errorFor(planMetaSchema, { ...plan, frequency_per_week })).toBe(
-        ActionError.FREQUENCY_INVALID
-      )
+      expect(errorFor(planMetaSchema, { ...plan, frequency_per_week })).toBe(ActionError.FREQUENCY_INVALID)
     }
-    expect(errorFor(planMetaSchema, { ...plan, name: 'a'.repeat(101) })).toBe(
-      ActionError.PLAN_NAME_TOO_LONG
-    )
+    expect(errorFor(planMetaSchema, { ...plan, name: 'a'.repeat(101) })).toBe(ActionError.PLAN_NAME_TOO_LONG)
   })
 })

@@ -16,8 +16,7 @@ interface Draft {
   planId: string
 }
 
-const hasSets = (session: TrainingSession | null) =>
-  !!session?.exercises.some((ex) => ex.completedSets.length > 0)
+const hasSets = (session: TrainingSession | null) => !!session?.exercises.some((ex) => ex.completedSets.length > 0)
 
 // Plan days have no id of their own; the training screen stores '' too.
 const at = ({ userId, planId }: Draft, date: string) => ({ userId, planId, dayId: '', date })
@@ -38,9 +37,7 @@ const holdsAllSets = (copy: TrainingSession | null, session: TrainingSession) =>
     ex.completedSets.every((set) =>
       copy.exercises[i]?.completedSets.some(
         (kept) =>
-          kept.loggedAt.getTime() === set.loggedAt.getTime() &&
-          kept.weightKg === set.weightKg &&
-          kept.reps === set.reps
+          kept.loggedAt.getTime() === set.loggedAt.getTime() && kept.weightKg === set.weightKg && kept.reps === set.reps
       )
     )
   )
@@ -63,11 +60,7 @@ function moveDraft(from: Place, to: Place): void {
 }
 
 /** Move an unfinished workout to another day. */
-export function moveTrainingDraft({
-  from,
-  to,
-  ...draft
-}: Draft & { from: string; to: string }): void {
+export function moveTrainingDraft({ from, to, ...draft }: Draft & { from: string; to: string }): void {
   if (from !== to) moveDraft(at(draft, from), at(draft, to))
 }
 
@@ -111,10 +104,7 @@ export function moveTrainingDrafts(params: { userId: string; from: string; to: s
   for (const { planId, session } of draftsOn(userId, from)) {
     const there = loadTrainingSession(at({ userId, planId }, to))
     const taken = there !== null && there.requestId !== session.requestId
-    moveDraft(
-      at({ userId, planId }, from),
-      at({ userId, planId: taken ? session.requestId : planId }, to)
-    )
+    moveDraft(at({ userId, planId }, from), at({ userId, planId: taken ? session.requestId : planId }, to))
   }
 }
 

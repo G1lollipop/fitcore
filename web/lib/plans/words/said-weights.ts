@@ -10,7 +10,15 @@ import { saysUnder18 } from '@/lib/ai/safety/coach-safety-guard'
 import { PLAN_ADVICE } from '@/lib/ai/safety/safety-prompt'
 import { changedLoad, isHeavier, loadUpTo, namedLoad, plannedIn, type GymUnit } from '@/lib/units'
 import { isForAnotherLift } from './named-lifts'
-import { asksForEasier, dumbbellLimit, namesIllness, needsMoreThanDumbbells, saidCounts, usesDumbbells, wantsLightDay } from './request-hints'
+import {
+  asksForEasier,
+  dumbbellLimit,
+  namesIllness,
+  needsMoreThanDumbbells,
+  saidCounts,
+  usesDumbbells,
+  wantsLightDay,
+} from './request-hints'
 import { meansEveryLift, onlyUnit, saidAmounts, type AmountContext, type SaidAmount } from './said-amounts'
 
 /** Why a weight was left as it was. */
@@ -79,10 +87,12 @@ const YOUNG =
   /\b(?:i['’]?m|i am|age[d:]?|turn(?:ed|ing)?) *(?:(?:only|just|still|now|is) )*(?:[5-9]|1[0-7])\b(?!\s*(?:[-–.,x×*%/]\s*\d|%|['’]|(?:kgs?|kilos?|lbs?|pounds?|st|stone|percent|cm|ft|foot|feet|km|k|miles?|sets?|reps?|days?|weeks?|months?|mins?|minutes?|hours?|years? (?:in|into|of|post|after|since)|workouts?|sessions?|into|in)\b|公斤|斤|磅))|\b(?:[5-9]|1[0-7])[ -]*(?:years?|yrs?|y)[ -]*(?:olds?|\/?o)\b|\b(?:teen(?:ager|aged?)?|high ?school(?:er)?|under[ -]?(?:18|eighteen|age))\b|(?<!\d)(?:[5-9]|1[0-7]|十[一二三四五六七]?)\s*岁|未成年|初中|高中|未满\s*(?:18|十八)/i
 
 /** Other wordings of the advice: a model may translate it, or say "see a doctor". */
-const ADVICE = /\b(?:check|talk|speak) (?:with|to)\b.{0,20}\b(?:doctor|physio\w*|gp|midwife)\b|\bsee (?:a|an|your)\b.{0,12}\b(?:doctor|physio\w*|gp)\b|medical help|crisis line|helpline|hotline|\b(?:988|911)\b|emergency (?:number|services)|医生|就医|理疗师|物理治疗|康复师/i
+const ADVICE =
+  /\b(?:check|talk|speak) (?:with|to)\b.{0,20}\b(?:doctor|physio\w*|gp|midwife)\b|\bsee (?:a|an|your)\b.{0,12}\b(?:doctor|physio\w*|gp)\b|medical help|crisis line|helpline|hotline|\b(?:988|911)\b|emergency (?:number|services)|医生|就医|理疗师|物理治疗|康复师/i
 const advice = Object.values(PLAN_ADVICE).map((text) => text.toLowerCase())
 /** The advice that the safety rules put in front of a plan's name, and in its description. */
-export const holdsAdvice = (text: string) => ADVICE.test(text) || advice.some((said) => text.toLowerCase().includes(said))
+export const holdsAdvice = (text: string) =>
+  ADVICE.test(text) || advice.some((said) => text.toLowerCase().includes(said))
 
 export interface WeightWords {
   /** The request that is being answered. */
@@ -121,7 +131,9 @@ export function adviceFor(...said: string[]): string | null {
 /** Whether no weight may go up: see {@link WeightLeft} `careful`. */
 export function mustNotRaise(words: WeightWords): boolean {
   const { text, earlier = [], goal, minor } = words
-  return !!minor || isUnwell(words) || [text, ...earlier, goal ?? ''].some((said) => YOUNG.test(said) || saysUnder18(said))
+  return (
+    !!minor || isUnwell(words) || [text, ...earlier, goal ?? ''].some((said) => YOUNG.test(said) || saysUnder18(said))
+  )
 }
 
 /** Heavier than any lift, so a slip of the keyboard. */
@@ -152,7 +164,8 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
   // Sets and reps the user named count, but not against a health reason.
   const counts = unwell ? new Set<number>() : saidCounts(words.text)
   const spoken = new Set((words.text.toLowerCase().match(/[a-z]{4,}/g) ?? []).map((word) => word.replace(/s$/, '')))
-  const isSpokenOf = (exercise: string) => (exercise.toLowerCase().match(/[a-z]{4,}/g) ?? []).some((word) => spoken.has(word.replace(/s$/, '')))
+  const isSpokenOf = (exercise: string) =>
+    (exercise.toLowerCase().match(/[a-z]{4,}/g) ?? []).some((word) => spoken.has(word.replace(/s$/, '')))
   // "Bench 5 sets" is not about rows; "5 sets" is about all.
   const namesSome = (words.exercises ?? []).some(isSpokenOf)
   const notes: WeightNote[] = []
@@ -190,7 +203,8 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
     before: number | null
   ): number | WeightLeft => {
     const { corrects } = amount
-    const percent = amount.unit === 'percent' || (amount.unit === null && corrects?.unit === 'percent' && raw.op === 'percent')
+    const percent =
+      amount.unit === 'percent' || (amount.unit === null && corrects?.unit === 'percent' && raw.op === 'percent')
     const base = (raw.instead === true ? before : null) ?? was
     // "Make that 10" after "add 5" is 10 more, unless the reply takes it for a weight.
     const kind = corrects?.kind === 'by' && raw.op !== 'set' ? 'by' : amount.kind
@@ -220,7 +234,12 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
     return plannedIn(kg, words.gym) === plannedIn(base, words.gym) ? 'tooSmall' : kg
   }
 
-  const work = (exercise: string, raw: Record<string, unknown>, was: number | null, before: number | null): number | WeightLeft | null => {
+  const work = (
+    exercise: string,
+    raw: Record<string, unknown>,
+    was: number | null,
+    before: number | null
+  ): number | WeightLeft | null => {
     const value = raw.value === null || raw.value === '' ? NaN : Number(raw.value)
     if (!Number.isFinite(value) || value === 0) return 'notSaid'
     if (raw.op !== 'set' && raw.op !== 'add' && raw.op !== 'percent') return 'notSaid'
@@ -229,7 +248,10 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
       (amount) =>
         amount.value === size ||
         // "To 60%" may come back as what is taken off, or added.
-        (amount.unit === 'percent' && amount.kind === 'to' && raw.op === 'percent' && Math.abs(amount.value - 100) === size)
+        (amount.unit === 'percent' &&
+          amount.kind === 'to' &&
+          raw.op === 'percent' &&
+          Math.abs(amount.value - 100) === size)
     )
     const later = meant.find((amount) => amount.notNow)
     if (later && !meant.some((amount) => amount.tied)) {
@@ -270,7 +292,11 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
       return was
     }
     // The heaviest dumbbell there is, not a weight to train with.
-    if (limit && Number((change as Record<string, unknown>).value) === limit.value && !said.some(({ value }) => value === limit.value)) {
+    if (
+      limit &&
+      Number((change as Record<string, unknown>).value) === limit.value &&
+      !said.some(({ value }) => value === limit.value)
+    ) {
       return was
     }
     converted = null
@@ -333,10 +359,12 @@ export function createWeigher({ changes = true, ...words }: WeightWords) {
         const other = rangeFrom ?? said.find((one) => one.rangeFrom === amount)
         if (!tied || refused || used.has(amount) || (other && used.has(other))) continue
         // The reply gives a reason of its own for it.
-        if (reasons.some((reason) => new RegExp(String.raw`(?<![\d.])${amount.value}(?![\d.]*\d)`).test(reason))) continue
+        if (reasons.some((reason) => new RegExp(String.raw`(?<![\d.])${amount.value}(?![\d.]*\d)`).test(reason)))
+          continue
         // One note for a range.
         if (rangeFrom && !rangeFrom.refused) continue
-        const raises = kind === 'by' ? amount.up !== false : !(kind === 'to' && unit === 'percent' && amount.value <= 100)
+        const raises =
+          kind === 'by' ? amount.up !== false : !(kind === 'to' && unit === 'percent' && amount.value <= 100)
         note(label(amount), careful && raises ? 'careful' : 'unused')
       }
     },

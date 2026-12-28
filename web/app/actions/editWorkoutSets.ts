@@ -96,9 +96,7 @@ export type EditWorkoutSetsInput = z.infer<typeof editSchema>
  * When a newer edit takes the revision while the sets are written, this one stops there: the
  * number stays that of the newer edit, none of its sets are removed, and the user is told.
  */
-export async function editWorkoutSets(
-  input: EditWorkoutSetsInput
-): Promise<
+export async function editWorkoutSets(input: EditWorkoutSetsInput): Promise<
   | {
       success: true
       data: Pick<WorkoutLogItem, 'id' | 'sets' | 'calories_burned' | 'session_revision'>
@@ -264,7 +262,6 @@ async function caloriesFor(
   if (log.sets === null || log.sets === setCount) return log.calories_burned
   const weightKg = await readWeightKg(userId)
   const estimate = (count: number) =>
-    estimateSession({ elapsedMinutes: log.duration_minutes, setCount: count, weightKg })
-      .caloriesBurned
+    estimateSession({ elapsedMinutes: log.duration_minutes, setCount: count, weightKg }).caloriesBurned
   return estimate(log.sets) === log.calories_burned ? estimate(setCount) : log.calories_burned
 }

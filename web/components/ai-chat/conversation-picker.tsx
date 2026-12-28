@@ -27,12 +27,7 @@ interface ConversationPickerProps {
  * The current conversation's title in the coach header; tapping it lists the
  * others. The header cuts a long title to one line, the list shows it whole.
  */
-export function ConversationPicker({
-  conversationId,
-  conversations,
-  disabled,
-  onSwitch,
-}: ConversationPickerProps) {
+export function ConversationPicker({ conversationId, conversations, disabled, onSwitch }: ConversationPickerProps) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const current = conversations.find((c) => c.conversationId === conversationId)
@@ -53,9 +48,7 @@ export function ConversationPicker({
       </SheetTrigger>
       <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-[420px]">
         <SheetHeader className="px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-4">
-          <SheetTitle className="font-display text-2xl leading-tight font-bold">
-            {t.aiChat.conversations}
-          </SheetTitle>
+          <SheetTitle className="font-display text-2xl leading-tight font-bold">{t.aiChat.conversations}</SheetTitle>
           <SheetDescription className="sr-only">{t.aiChat.conversationsHint}</SheetDescription>
         </SheetHeader>
         <SheetBody className="pb-[env(safe-area-inset-bottom)]">
@@ -74,10 +67,7 @@ export function ConversationPicker({
                     className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-secondary aria-current:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
                   >
                     <span className="min-w-0 flex-1">
-                      <span
-                        dir="auto"
-                        className={cn('block text-base break-words', isCurrent && 'font-bold')}
-                      >
+                      <span dir="auto" className={cn('block text-base break-words', isCurrent && 'font-bold')}>
                         {c.title ?? t.aiChat.untitled}
                       </span>{' '}
                       <span className="mt-0.5 block text-sm text-muted-foreground">

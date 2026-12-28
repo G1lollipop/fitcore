@@ -113,18 +113,14 @@ export function QuickLogBar() {
         return
       }
       if (outcome.kind === 'nothingToLog') {
-        runSafely('nothing-to-log toast', () =>
-          toast({ title: t.logForm.quick.nothingToLog })
-        )
+        runSafely('nothing-to-log toast', () => toast({ title: t.logForm.quick.nothingToLog }))
         return
       }
       // Confirmed save (A4): downstream UI/cache/callback failures must never
       // reclassify this save as failed or restore its request id.
       const { items, stamp } = outcome
       const today = getTodayDate()
-      const dashboardPatched = runSafely('dashboard patch', () =>
-        applyQuickLogItems(items, stamp?.loggedAt)
-      )
+      const dashboardPatched = runSafely('dashboard patch', () => applyQuickLogItems(items, stamp?.loggedAt))
       const historyPatched = runSafely('history patch', () =>
         history.applyResolvedQuickLog(today, undefined, items, stamp?.loggedAt)
       )
@@ -135,9 +131,7 @@ export function QuickLogBar() {
       runSafely('summary formatting', () => {
         description = summarizeQuickLogItems(outcome.items, t)
       })
-      runSafely('toast update', () =>
-        toast({ title: t.logForm.quick.logged, description })
-      )
+      runSafely('toast update', () => toast({ title: t.logForm.quick.logged, description }))
     })()
   }, [text, userId, toast, onLogged, onSaved, setOpen, t, applyQuickLogItems, history, signUp])
 
@@ -199,9 +193,7 @@ export function QuickLogBar() {
                   'border border-border bg-popover overflow-y-auto rounded-2xl'
                 )}
               >
-                <DialogPrimitive.Title className="sr-only">
-                  {t.logForm.quick.srTitle}
-                </DialogPrimitive.Title>
+                <DialogPrimitive.Title className="sr-only">{t.logForm.quick.srTitle}</DialogPrimitive.Title>
 
                 <Header onClose={() => setOpen(false)} t={t} />
 
@@ -366,9 +358,7 @@ function Body({ recents, onPick, t }: BodyProps) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-1.5 text-sm text-muted-foreground">
-        {title}
-      </p>
+      <p className="mb-1.5 text-sm text-muted-foreground">{title}</p>
       {children}
     </div>
   )

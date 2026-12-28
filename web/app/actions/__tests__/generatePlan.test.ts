@@ -34,7 +34,8 @@ vi.mock('@/lib/supabaseClient', () => ({
           const { values } = write
           if (h.failPlanInsert) return { data: null, error: { message: 'timeout' } }
           // Postgres cannot store this character.
-          if (String(values.ai_prompt).includes('\u0000')) return { data: null, error: { code: '22P05', message: 'unsupported Unicode escape sequence' } }
+          if (String(values.ai_prompt).includes('\u0000'))
+            return { data: null, error: { code: '22P05', message: 'unsupported Unicode escape sequence' } }
           if (rows.some((row) => row.id !== undefined && row.id === values.id)) {
             return { data: null, error: { code: '23505', message: 'duplicate key' } }
           }
@@ -80,12 +81,24 @@ const bench = { name: 'Bench Press', sets: 3, reps_min: 8, reps_max: 12, weight:
 const week: PlanDay[] = [
   { name: 'Legs', rest_day: false, exercises: [squat] },
   { name: 'Push', rest_day: false, exercises: [bench] },
-  rest, rest, rest, rest, rest,
+  rest,
+  rest,
+  rest,
+  rest,
+  rest,
 ]
 const reply = (plan: unknown): unknown => ({ choices: [{ message: { content: JSON.stringify(plan) } }] })
 const aiPlan = (exercise = 'Deadlift') => ({
-  name: 'Strong', goal: 'strength',
-  days: [{ day: 'Monday', name: 'Pull', rest_day: false, exercises: [{ name: exercise, sets: 3, reps_min: 5, reps_max: 5, weight: 500 }] }],
+  name: 'Strong',
+  goal: 'strength',
+  days: [
+    {
+      day: 'Monday',
+      name: 'Pull',
+      rest_day: false,
+      exercises: [{ name: exercise, sets: 3, reps_min: 5, reps_max: 5, weight: 500 }],
+    },
+  ],
 })
 const sent = () => {
   const { messages } = h.ask.mock.calls[0]![1] as { messages: { role: string; content: string }[] }
@@ -105,10 +118,19 @@ beforeEach(() => {
   h.failPlanRead = false
   h.failPlanInsert = false
   h.auth.mockImplementation(async () => ({ ok: true, userId: h.userId, isGuest: true }))
-  h.plans = [{
-    id: 'plan-1', creator_id: 'user-1', name: 'PPL', goal: 'strength', experience_level: 'advanced',
-    duration_weeks: 8, description: 'Heavy', ai_prompt: 'get strong', structure: { days: week },
-  }]
+  h.plans = [
+    {
+      id: 'plan-1',
+      creator_id: 'user-1',
+      name: 'PPL',
+      goal: 'strength',
+      experience_level: 'advanced',
+      duration_weeks: 8,
+      description: 'Heavy',
+      ai_prompt: 'get strong',
+      structure: { days: week },
+    },
+  ]
   h.settings = [{ user_id: 'user-1', current_plan_id: 'plan-1' }]
 })
 
@@ -117,12 +139,27 @@ describe('adjusting the current plan', () => {
     previewWorkoutPlan({ instruction, current: { ...extra, planId: 'plan-1', name: 'PPL', days: week } })
 
   it('sends the week and returns what was not asked about as it was', async () => {
-    h.ask.mockResolvedValue(reply({
-      days: [
-        { day: 'Monday', name: 'Legs', rest_day: false, exercises: [{ id: 'Mon1', name: 'Squat', sets: 5, reps_min: 5, reps_max: 5 }] },
-        { day: 'Tuesday', name: 'Push', rest_day: false, exercises: [{ id: 'Tue1', name: 'Bench Press', sets: 4 }, { id: null, name: 'Dips', sets: 3, reps_min: 8, reps_max: 12, weight: 20 }] },
-      ],
-    }))
+    h.ask.mockResolvedValue(
+      reply({
+        days: [
+          {
+            day: 'Monday',
+            name: 'Legs',
+            rest_day: false,
+            exercises: [{ id: 'Mon1', name: 'Squat', sets: 5, reps_min: 5, reps_max: 5 }],
+          },
+          {
+            day: 'Tuesday',
+            name: 'Push',
+            rest_day: false,
+            exercises: [
+              { id: 'Tue1', name: 'Bench Press', sets: 4 },
+              { id: null, name: 'Dips', sets: 3, reps_min: 8, reps_max: 12, weight: 20 },
+            ],
+          },
+        ],
+      })
+    )
     const res = await adjust()
 
     expect(sent()[1]).toContain('"name":"Squat","sets":5,"reps_min":5,"reps_max":5,"weight_kg":100')
@@ -130,12 +167,27 @@ describe('adjusting the current plan', () => {
     expect(res).toMatchObject({
       success: true,
       data: {
-        name: 'PPL', goal: 'strength', experience_level: 'advanced', duration_weeks: 8, description: 'Heavy',
-        aiPrompt: 'get strong', frequency_per_week: 2,
+        name: 'PPL',
+        goal: 'strength',
+        experience_level: 'advanced',
+        duration_weeks: 8,
+        description: 'Heavy',
+        aiPrompt: 'get strong',
+        frequency_per_week: 2,
         days: [
           week[0],
-          { name: 'Push', exercises: [{ ...bench, sets: 4 }, { name: 'Dips', weight: null }] },
-          rest, rest, rest, rest, rest,
+          {
+            name: 'Push',
+            exercises: [
+              { ...bench, sets: 4 },
+              { name: 'Dips', weight: null },
+            ],
+          },
+          rest,
+          rest,
+          rest,
+          rest,
+          rest,
         ],
       },
     })
@@ -151,7 +203,12 @@ describe('adjusting the current plan', () => {
   })
 
   it('keeps what the review does not show, and takes the description only along with a new name', async () => {
-    const unseen = { goal: 'fat_loss', experience_level: 'beginner', duration_weeks: 4, description: 'Check with a physio first' }
+    const unseen = {
+      goal: 'fat_loss',
+      experience_level: 'beginner',
+      duration_weeks: 4,
+      description: 'Check with a physio first',
+    }
     const kept = { goal: 'strength', experience_level: 'advanced', duration_weeks: 8 }
     h.ask.mockResolvedValueOnce(reply({ ...aiPlan(), ...unseen, name: 'PPL' }))
     await expect(adjust()).resolves.toMatchObject({ data: { ...kept, name: 'PPL', description: 'Heavy' } })
@@ -173,9 +230,27 @@ describe('adjusting the current plan', () => {
   })
 
   it.each([
-    ['cannot be read', () => { h.failPlanRead = true }, ActionError.PLAN_READ_FAILED],
-    ['is gone', () => { h.plans = [] }, ActionError.PLAN_NOT_FOUND],
-    ["is someone else's", () => { h.userId = 'user-2' }, ActionError.PLAN_NOT_FOUND],
+    [
+      'cannot be read',
+      () => {
+        h.failPlanRead = true
+      },
+      ActionError.PLAN_READ_FAILED,
+    ],
+    [
+      'is gone',
+      () => {
+        h.plans = []
+      },
+      ActionError.PLAN_NOT_FOUND,
+    ],
+    [
+      "is someone else's",
+      () => {
+        h.userId = 'user-2'
+      },
+      ActionError.PLAN_NOT_FOUND,
+    ],
   ])('does not make up a new plan when the current one %s', async (_what, setUp, error) => {
     setUp()
     await expect(adjust()).resolves.toEqual({ success: false, error })
@@ -195,9 +270,9 @@ describe('over-long requests', () => {
     const refused = { success: false, error: ActionError.PLAN_REQUEST_TOO_LONG }
     await expect(generateWorkoutPlan({ goalText: long, id: ID })).resolves.toEqual(refused)
     await expect(previewWorkoutPlan({ goalText: long })).resolves.toEqual(refused)
-    await expect(
-      previewWorkoutPlan({ instruction: long, current: { planId: 'plan-1', days: week } })
-    ).resolves.toEqual(refused)
+    await expect(previewWorkoutPlan({ instruction: long, current: { planId: 'plan-1', days: week } })).resolves.toEqual(
+      refused
+    )
     expect(h.ask).not.toHaveBeenCalled()
     expect(h.charge).not.toHaveBeenCalled()
   })
@@ -209,7 +284,11 @@ describe('over-long requests', () => {
 describe('generating a plan', () => {
   it('takes no weight from the AI', async () => {
     await generateWorkoutPlan({ goalText: 'pull', id: ID })
-    expect(h.plans[1]).toMatchObject({ id: ID, ai_prompt: 'pull', structure: { days: [{ exercises: [{ name: 'Deadlift', weight: null }] }, {}, {}, {}, {}, {}, {}] } })
+    expect(h.plans[1]).toMatchObject({
+      id: ID,
+      ai_prompt: 'pull',
+      structure: { days: [{ exercises: [{ name: 'Deadlift', weight: null }] }, {}, {}, {}, {}, {}, {}] },
+    })
     expect(current()).toBe(ID)
   })
 
@@ -228,7 +307,11 @@ describe('generating a plan', () => {
     const first = await generateWorkoutPlan({ goalText: 'pull', id: ID })
     const again = await generateWorkoutPlan({ goalText: 'pull', id: ID })
     // What it left out is gone with the first answer; the weights are read from the plan.
-    expect(again).toEqual({ success: true, data: first.success && first.data, notes: { notDone: [], weights: [], taken: [] } })
+    expect(again).toEqual({
+      success: true,
+      data: first.success && first.data,
+      notes: { notDone: [], weights: [], taken: [] },
+    })
     expect(h.ask).toHaveBeenCalledTimes(1)
     expect(h.plans).toHaveLength(2)
   })
@@ -236,10 +319,14 @@ describe('generating a plan', () => {
   it('says when the plan is not active, and only activates it on the next try', async () => {
     h.failActivation = 1
     await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toEqual({
-      success: false, error: ActionError.PLAN_NOT_ACTIVE,
+      success: false,
+      error: ActionError.PLAN_NOT_ACTIVE,
     })
     expect(current()).toBe('plan-1')
-    await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toMatchObject({ success: true, data: { id: ID } })
+    await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toMatchObject({
+      success: true,
+      data: { id: ID },
+    })
     expect(current()).toBe(ID)
     expect(h.ask).toHaveBeenCalledTimes(1)
   })
@@ -249,7 +336,10 @@ describe('generating a plan', () => {
     h.ask.mockResolvedValue(reply(aiPlan('Lunge')))
     await generateWorkoutPlan({ goalText: 'legs', id: ID })
     expect(h.plans).toHaveLength(2)
-    expect(h.plans[1]).toMatchObject({ ai_prompt: 'legs', structure: { days: [{ exercises: [{ name: 'Lunge' }] }, {}, {}, {}, {}, {}, {}] } })
+    expect(h.plans[1]).toMatchObject({
+      ai_prompt: 'legs',
+      structure: { days: [{ exercises: [{ name: 'Lunge' }] }, {}, {}, {}, {}, {}, {}] },
+    })
   })
 
   it('keeps the plan of a first try that finished while the second was asking', async () => {
@@ -272,7 +362,8 @@ describe('generating a plan', () => {
   it('does not let a slow first answer take the place of a later plan for another goal', async () => {
     otherFinishesFirst()
     await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toEqual({
-      success: false, error: ActionError.PLAN_SUPERSEDED,
+      success: false,
+      error: ActionError.PLAN_SUPERSEDED,
     })
     expect(current()).toBe(OTHER)
     expect(h.plans.map((p) => p.id)).toEqual(['plan-1', OTHER])
@@ -280,16 +371,24 @@ describe('generating a plan', () => {
 
   it('lets the later request win when the earlier one finishes first', async () => {
     otherFinishesFirst()
-    await expect(generateWorkoutPlan({ goalText: 'pull', id: ID, replaces: [OTHER] })).resolves.toMatchObject({ success: true })
+    await expect(generateWorkoutPlan({ goalText: 'pull', id: ID, replaces: [OTHER] })).resolves.toMatchObject({
+      success: true,
+    })
     expect(current()).toBe(ID)
   })
 
   it('gives a guest the AI action back only when no model answered', async () => {
     h.ask.mockRejectedValueOnce(Object.assign(new Error('503'), { status: 503 }))
-    await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toEqual({ success: false, error: ActionError.AI_PARSE_FAILED })
+    await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toEqual({
+      success: false,
+      error: ActionError.AI_PARSE_FAILED,
+    })
     expect(h.refund).toHaveBeenCalledTimes(1)
     h.ask.mockResolvedValueOnce(reply({ days: [] }))
-    await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toEqual({ success: false, error: ActionError.AI_PARSE_EMPTY })
+    await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toEqual({
+      success: false,
+      error: ActionError.AI_PARSE_EMPTY,
+    })
     expect(h.refund).toHaveBeenCalledTimes(1)
   })
 })
@@ -303,7 +402,10 @@ describe('a guest whose plan could not be saved', () => {
     if (goalText === 'pull') h.plans.push({ ...theirs })
     const before = structuredClone(h.plans)
     for (const charges of [1, 2]) {
-      await expect(generateWorkoutPlan({ goalText, id: ID })).resolves.toEqual({ success: false, error: ActionError.DB_INSERT_FAILED })
+      await expect(generateWorkoutPlan({ goalText, id: ID })).resolves.toEqual({
+        success: false,
+        error: ActionError.DB_INSERT_FAILED,
+      })
       expect(h.ask).toHaveBeenCalledTimes(charges)
       expect(h.charge).toHaveBeenCalledTimes(charges)
     }
@@ -313,7 +415,10 @@ describe('a guest whose plan could not be saved', () => {
 
   it('pays for it, and another try asks again', async () => {
     h.failPlanInsert = true
-    await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toEqual({ success: false, error: ActionError.DB_INSERT_FAILED })
+    await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toEqual({
+      success: false,
+      error: ActionError.DB_INSERT_FAILED,
+    })
     expect(current()).toBe('plan-1')
     h.failPlanInsert = false
     await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toMatchObject({ success: true })
@@ -330,8 +435,13 @@ describe('a guest whose plan could not be saved', () => {
   })
 
   it('is checked once, so that sign-in cannot fail after the AI action was charged', async () => {
-    h.auth.mockResolvedValueOnce({ ok: true, userId: 'user-1', isGuest: true }).mockRejectedValue(new Error('auth is down'))
-    await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toMatchObject({ success: true, data: { id: ID } })
+    h.auth
+      .mockResolvedValueOnce({ ok: true, userId: 'user-1', isGuest: true })
+      .mockRejectedValue(new Error('auth is down'))
+    await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toMatchObject({
+      success: true,
+      data: { id: ID },
+    })
     expect(h.auth).toHaveBeenCalledTimes(1)
   })
 })
@@ -340,19 +450,27 @@ describe('storing under one id', () => {
   it('creates one plan when the save is repeated, with the latest content', async () => {
     const plan = { name: 'Mine', frequency_per_week: 2, days: week }
     await createCustomPlan(plan, ID)
-    await expect(createCustomPlan({ ...plan, name: 'Mine, edited' }, ID)).resolves.toMatchObject({ success: true, data: { id: ID } })
+    await expect(createCustomPlan({ ...plan, name: 'Mine, edited' }, ID)).resolves.toMatchObject({
+      success: true,
+      data: { id: ID },
+    })
     expect(h.plans.map((p) => p.name)).toEqual(['PPL', 'Mine, edited'])
   })
 
   it("never touches someone else's plan", async () => {
     h.plans.push({ id: ID, creator_id: 'user-2', name: 'Theirs' })
-    await expect(createCustomPlan({ name: 'New', frequency_per_week: 2, days: week }, ID)).resolves.toEqual({ success: false, error: ActionError.DB_INSERT_FAILED })
+    await expect(createCustomPlan({ name: 'New', frequency_per_week: 2, days: week }, ID)).resolves.toEqual({
+      success: false,
+      error: ActionError.DB_INSERT_FAILED,
+    })
     expect(h.plans[1]).toEqual({ id: ID, creator_id: 'user-2', name: 'Theirs' })
     expect(current()).toBe('plan-1')
   })
 
   it('refuses an id that is not one', async () => {
-    await expect(createCustomPlan({ name: 'x', frequency_per_week: 1, days: week }, 'plan')).resolves.toMatchObject({ success: false })
+    await expect(createCustomPlan({ name: 'x', frequency_per_week: 1, days: week }, 'plan')).resolves.toMatchObject({
+      success: false,
+    })
     expect(h.plans).toHaveLength(1)
   })
 })

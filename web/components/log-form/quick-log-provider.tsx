@@ -27,10 +27,7 @@ export function QuickLogProvider({ userId, onLogged, onSaved, children }: QuickL
       // it's our own input (which lives inside the dialog and is fine).
       const target = e.target as HTMLElement | null
       const inEditable =
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
+        target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
       if (inEditable && !target?.closest('[data-quicklog-input]')) return
       e.preventDefault()
       setOpen((v) => !v)
@@ -39,10 +36,7 @@ export function QuickLogProvider({ userId, onLogged, onSaved, children }: QuickL
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const value = useMemo(
-    () => ({ open, setOpen, userId, onLogged, onSaved }),
-    [open, userId, onLogged, onSaved]
-  )
+  const value = useMemo(() => ({ open, setOpen, userId, onLogged, onSaved }), [open, userId, onLogged, onSaved])
 
   return (
     <QuickLogContext.Provider value={value}>

@@ -10,16 +10,7 @@ import { cn } from '@/lib/utils'
  * prefers-reduced-motion.
  */
 function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="skeleton"
-      className={cn(
-        'animate-shimmer rounded-md bg-muted',
-        className,
-      )}
-      {...props}
-    />
-  )
+  return <div data-slot="skeleton" className={cn('animate-shimmer rounded-md bg-muted', className)} {...props} />
 }
 
 export { Skeleton }

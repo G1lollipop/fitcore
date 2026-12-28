@@ -34,10 +34,11 @@ async function asServiceRole<T>(sql: string, values: unknown[] = []): Promise<T>
 }
 
 const charge = (userId: string, guestLimit: number, dailyLimit: number) =>
-  asServiceRole<string>(
-    'select public.consume_guest_ai_credit($1::uuid, $2::int, $3::int) as result',
-    [userId, guestLimit, dailyLimit]
-  )
+  asServiceRole<string>('select public.consume_guest_ai_credit($1::uuid, $2::int, $3::int) as result', [
+    userId,
+    guestLimit,
+    dailyLimit,
+  ])
 
 async function createUser(opts: { anonymous: boolean; ageHours: number }): Promise<string> {
   const id = randomUUID()
@@ -78,9 +79,7 @@ describe('consume_guest_ai_credit', () => {
   })
 
   it('caps all guests together over 24 hours', async () => {
-    const [a, b, c] = await Promise.all(
-      [1, 2, 3].map(() => createUser({ anonymous: true, ageHours: 0 }))
-    )
+    const [a, b, c] = await Promise.all([1, 2, 3].map(() => createUser({ anonymous: true, ageHours: 0 })))
     expect(await charge(a, 5, 2)).toBe('ok')
     expect(await charge(b, 5, 2)).toBe('ok')
     expect(await charge(c, 5, 2)).toBe('daily_limit')
@@ -89,10 +88,9 @@ describe('consume_guest_ai_credit', () => {
 
   it('does not count uses older than 24 hours toward the shared cap', async () => {
     const old = await createUser({ anonymous: true, ageHours: 48 })
-    await pool.query(
-      `insert into public.guest_ai_usage (user_id, used_at) values ($1, now() - interval '25 hours')`,
-      [old]
-    )
+    await pool.query(`insert into public.guest_ai_usage (user_id, used_at) values ($1, now() - interval '25 hours')`, [
+      old,
+    ])
     const fresh = await createUser({ anonymous: true, ageHours: 0 })
     expect(await charge(fresh, 5, 1)).toBe('ok')
     expect(await charge(fresh, 5, 1)).toBe('daily_limit')
@@ -150,10 +148,9 @@ describe('delete_expired_guest_accounts', () => {
       `insert into public.workout_logs (user_id, date, workout_name, plan_id) values ($1, current_date, 'Push', $2)`,
       [userId, plan.id]
     )
-    await pool.query(
-      `insert into public.daily_stats (user_id, date, total_calories) values ($1, current_date, 300)`,
-      [userId]
-    )
+    await pool.query(`insert into public.daily_stats (user_id, date, total_calories) values ($1, current_date, 300)`, [
+      userId,
+    ])
     await pool.query(`insert into public.chat_messages (user_id, content) values ($1, 'hi')`, [userId])
     await pool.query(`insert into public.chat_trace (user_id) values ($1)`, [userId])
     await pool.query(`insert into public.chat_message_feedback (user_id) values ($1)`, [userId])
@@ -162,14 +159,10 @@ describe('delete_expired_guest_accounts', () => {
 
   async function remaining(userId: string) {
     const count = async (table: string, column = 'user_id') =>
-      (
-        await pool.query(`select count(*)::int as n from public.${table} where ${column}::text = $1`, [
-          userId,
-        ])
-      ).rows[0].n as number
+      (await pool.query(`select count(*)::int as n from public.${table} where ${column}::text = $1`, [userId])).rows[0]
+        .n as number
     return {
-      user: (await pool.query('select count(*)::int as n from auth.users where id = $1', [userId]))
-        .rows[0].n as number,
+      user: (await pool.query('select count(*)::int as n from auth.users where id = $1', [userId])).rows[0].n as number,
       plans: await count('workout_plans', 'creator_id'),
       settings: await count('user_settings'),
       food: await count('food_logs'),
@@ -183,12 +176,28 @@ describe('delete_expired_guest_accounts', () => {
   }
 
   const NOTHING = {
-    user: 0, plans: 0, settings: 0, food: 0, workouts: 0,
-    stats: 0, chat: 0, traces: 0, feedback: 0, usage: 0,
+    user: 0,
+    plans: 0,
+    settings: 0,
+    food: 0,
+    workouts: 0,
+    stats: 0,
+    chat: 0,
+    traces: 0,
+    feedback: 0,
+    usage: 0,
   }
   const ONE_OF_EACH = {
-    user: 1, plans: 1, settings: 1, food: 1, workouts: 1,
-    stats: 1, chat: 1, traces: 1, feedback: 1, usage: 1,
+    user: 1,
+    plans: 1,
+    settings: 1,
+    food: 1,
+    workouts: 1,
+    stats: 1,
+    chat: 1,
+    traces: 1,
+    feedback: 1,
+    usage: 1,
   }
 
   it('removes expired guests and everything keyed to them, and nothing else', async () => {
@@ -210,9 +219,7 @@ describe('delete_expired_guest_accounts', () => {
   it('returns 0 when there is nothing to delete', async () => {
     await asServiceRole(`select public.delete_expired_guest_accounts(interval '3 days', 500) as result`)
     expect(
-      await asServiceRole<number>(
-        `select public.delete_expired_guest_accounts(interval '3 days', 500) as result`
-      )
+      await asServiceRole<number>(`select public.delete_expired_guest_accounts(interval '3 days', 500) as result`)
     ).toBe(0)
   })
 

@@ -2,14 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { TRAINING_LIMITS } from '@/lib/training/limits'
@@ -42,16 +35,8 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
   const weekdays = t.training.calendar.weekDaysMonFirst
 
   const [name, setName] = useState('')
-  const {
-    days,
-    setDays,
-    patchDay,
-    toggleRest,
-    patchExercise,
-    addExercise,
-    removeExercise,
-    moveExercise,
-  } = usePlanRows(starterWeekRows)
+  const { days, setDays, patchDay, toggleRest, patchExercise, addExercise, removeExercise, moveExercise } =
+    usePlanRows(starterWeekRows)
   const [saving, setSaving] = useState(false)
   const { problems, listRef, check, reset: resetCheck } = useRowCheck(days)
   const drag = useDragReorder<string>()
@@ -103,9 +88,7 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
             toast({
               variant: 'destructive',
               title: t.resilience.planInactiveTitle,
-              description: isUnanswered(activated)
-                ? tError(t, activated.error)
-                : t.resilience.planInactiveDesc,
+              description: isUnanswered(activated) ? tError(t, activated.error) : t.resilience.planInactiveDesc,
             })
             return
           }
@@ -133,9 +116,7 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
     <Sheet open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
       <SheetContent side="right" className="w-full bg-background p-0 sm:max-w-lg">
         <SheetHeader className="border-b border-border px-5 py-4">
-          <SheetTitle className="font-display text-2xl leading-tight font-bold">
-            {t.plans.editor.title}
-          </SheetTitle>
+          <SheetTitle className="font-display text-2xl leading-tight font-bold">{t.plans.editor.title}</SheetTitle>
           <SheetDescription className="text-sm">{t.plans.editor.subtitle}</SheetDescription>
         </SheetHeader>
 
@@ -147,7 +128,6 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t.plans.editor.namePlaceholder}
-              
             />
           </div>
 
@@ -164,7 +144,6 @@ export function PlanEditor({ open, onOpenChange, onCreated }: PlanEditorProps) {
                         maxLength={TRAINING_LIMITS.nameLength}
                         aria-label={t.plans.detail.dayName}
                         placeholder={t.plans.detail.dayNamePlaceholder}
-                        
                       />
                     )}
                   </div>

@@ -3,10 +3,10 @@ import type {
   ChatCompletionMessageParam,
   ChatCompletionMessageToolCall,
   ChatCompletionToolMessageParam,
-} from "openai/resources/chat/completions"
-import { streamChatCompletion } from "@/lib/ai/models/chat-completion"
-import { AI_CHAT_MODELS, AI_USES_GOOGLE, cancellationError, isModel } from "@/lib/ai/models/model"
-import { createAgentPlan } from "@/lib/ai/coach/plan-step"
+} from 'openai/resources/chat/completions'
+import { streamChatCompletion } from '@/lib/ai/models/chat-completion'
+import { AI_CHAT_MODELS, AI_USES_GOOGLE, cancellationError, isModel } from '@/lib/ai/models/model'
+import { createAgentPlan } from '@/lib/ai/coach/plan-step'
 import {
   COACH_ANSWER_ATTEMPT_MS,
   COACH_FIRST_WORD_MS,
@@ -16,7 +16,7 @@ import {
   MAX_TOOL_CALLS,
   RESEARCH_MAX_CHARS,
   RESEARCH_MAX_PASSAGES,
-} from "@/lib/ai/coach-limits"
+} from '@/lib/ai/coach-limits'
 import {
   AGENT_TOOLS,
   buildAgentPlanMessages,
@@ -28,19 +28,19 @@ import {
   TOOL_ALIASES,
   UNKNOWN_TOOL,
   withoutToolCalls,
-} from "@/lib/ai/coach/agent-tools"
-import { usedWorks, withoutMarkers } from "@/lib/ai/coach/cited-sources"
-import { createAnswerText, endsWhole, hasSentenceEnds } from "@/lib/ai/coach/answer-text"
-import { coachFirst, guardContext, languageChange } from "@/lib/ai/safety/coach-safety-guard"
-import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach/coach-context"
-import { hasVisibleText } from "@/lib/ai/coach/visible-text"
-import type { StoredWorkout } from "@/lib/ai/coach/training-history"
-import type { Citation, CoachStep, AgentMode, UserContextPayload, CoachChatMessage } from "@/lib/ai/types"
-import { chatWithRagRetrieve, type RagPassage } from "@/lib/ai/research/rag-client"
+} from '@/lib/ai/coach/agent-tools'
+import { usedWorks, withoutMarkers } from '@/lib/ai/coach/cited-sources'
+import { createAnswerText, endsWhole, hasSentenceEnds } from '@/lib/ai/coach/answer-text'
+import { coachFirst, guardContext, languageChange } from '@/lib/ai/safety/coach-safety-guard'
+import { formatTrainingHistory, formatUserBrief, formatUserStats } from '@/lib/ai/coach/coach-context'
+import { hasVisibleText } from '@/lib/ai/coach/visible-text'
+import type { StoredWorkout } from '@/lib/ai/coach/training-history'
+import type { Citation, CoachStep, AgentMode, UserContextPayload, CoachChatMessage } from '@/lib/ai/types'
+import { chatWithRagRetrieve, type RagPassage } from '@/lib/ai/research/rag-client'
 
 /** Whether any of the log could be read: without it, no answer counts as personal. */
 const hasReadableLog = (ctx: UserContextPayload) =>
-  (["meals", "workouts"] as const).some((part) => !ctx.failed.includes(part))
+  (['meals', 'workouts'] as const).some((part) => !ctx.failed.includes(part))
 
 export interface AgentResult {
   answer: string
@@ -62,16 +62,16 @@ export interface AgentResult {
 /** Empty message lets the chat route use its localized generic stream error. */
 class EmptyAgentResponseError extends Error {
   constructor() {
-    super("")
-    this.name = "EmptyAgentResponseError"
+    super('')
+    this.name = 'EmptyAgentResponseError'
   }
 }
 
 /** The answer stopped in the middle, and going on with it did not work either. */
 class AnswerCutError extends Error {
   constructor(finishReason: string | null) {
-    super(`The answer stopped in the middle (finish reason: ${finishReason ?? "none"})`)
-    this.name = "AnswerCutError"
+    super(`The answer stopped in the middle (finish reason: ${finishReason ?? 'none'})`)
+    this.name = 'AnswerCutError'
   }
 }
 
@@ -107,17 +107,17 @@ type ToolCallDelta = ChatCompletionChunk.Choice.Delta.ToolCall
  */
 export function addToolCallDelta(calls: ToolCall[], delta: ToolCallDelta, fallbackId: string): void {
   const { index, function: fn, ...rest } = delta
-  const at = typeof index === "number" ? index : calls.length
+  const at = typeof index === 'number' ? index : calls.length
   const call = (calls[at] ??= {
-    id: "",
-    type: "function",
-    function: { name: "", arguments: "" },
+    id: '',
+    type: 'function',
+    function: { name: '', arguments: '' },
   } as ToolCall)
   for (const [key, value] of Object.entries(rest)) {
-    if (value !== undefined && value !== null && value !== "") (call as unknown as Record<string, unknown>)[key] = value
+    if (value !== undefined && value !== null && value !== '') (call as unknown as Record<string, unknown>)[key] = value
   }
   if (!call.id) call.id = `${fallbackId}-${at}`
-  if ("function" in call) {
+  if ('function' in call) {
     if (fn?.name && !call.function.name) call.function.name = fn.name
     if (fn?.arguments) call.function.arguments += fn.arguments
   }
@@ -129,9 +129,7 @@ export function addToolCallDelta(calls: ToolCall[], delta: ToolCallDelta, fallba
  * unknown answerer counts as the first model.
  */
 export function modelsAfter(models: readonly string[], answeredBy: string | undefined): readonly string[] {
-  const index = answeredBy
-    ? models.findIndex((m) => isModel(answeredBy, m))
-    : -1
+  const index = answeredBy ? models.findIndex((m) => isModel(answeredBy, m)) : -1
   return models.slice(Math.max(index, 0) + 1)
 }
 
@@ -166,7 +164,7 @@ export async function runAgent(params: {
   // asked, and then without a search or a look at the log.
   const first = coachFirst(message)
   const emergency = first?.text
-  const opening = emergency ? `${emergency}\n\n` : ""
+  const opening = emergency ? `${emergency}\n\n` : ''
   if (emergency) {
     onFirstText?.()
     onToken(opening)
@@ -174,15 +172,12 @@ export async function runAgent(params: {
   const [userContext, history] = await Promise.all([params.userContext, params.conversationHistory])
   // Answers from before the markers were taken out can hold some.
   const conversationHistory =
-    history?.map((m) => (m.role === "assistant" ? { ...m, content: withoutMarkers(m.content) } : m)) ?? null
+    history?.map((m) => (m.role === 'assistant' ? { ...m, content: withoutMarkers(m.content) } : m)) ?? null
 
   const userBrief = formatUserBrief(userContext)
   const guard = guardContext(message, conversationHistory, userContext)
   const language = languageChange(message, conversationHistory)
-  const notes = [
-    ...(language ? [languageNote(language === "toChinese")] : []),
-    ...(guard.minor ? [MINOR_NOTE] : []),
-  ]
+  const notes = [...(language ? [languageNote(language === 'toChinese')] : []), ...(guard.minor ? [MINOR_NOTE] : [])]
   /** The works given to the model, in the order of their numbers. */
   const citations: Citation[] = []
   const answer = createAnswerText({ context: guard, works: citations, onText: onFirstText, onToken })
@@ -191,7 +186,7 @@ export async function runAgent(params: {
   if (emergency) {
     notes.unshift(emergencyNote(emergency, first?.crisis))
   } else {
-    onStep?.("planning", { researchUnavailable: false })
+    onStep?.('planning', { researchUnavailable: false })
   }
   const { messages, planChoice, parsed } = emergency
     ? {
@@ -231,11 +226,11 @@ export async function runAgent(params: {
       const either = signal ? AbortSignal.any([signal, limit]) : limit
       const giveUp = () => reject(either.reason)
       if (either.aborted) giveUp()
-      either.addEventListener("abort", giveUp, { once: true })
+      either.addEventListener('abort', giveUp, { once: true })
       readWorkouts(either).then(resolve, reject)
     }).catch((err): null => {
       if (signal?.aborted) throw cancellationError(signal)
-      console.error("[Agent] get_training_history failed:", err)
+      console.error('[Agent] get_training_history failed:', err)
       return null
     }) as Promise<StoredWorkout[] | null>)
   let usedHistory = false
@@ -273,76 +268,75 @@ export async function runAgent(params: {
       toolCalls.map(async (toolCall, i): Promise<ChatCompletionToolMessageParam> => {
         if (i >= MAX_TOOL_CALLS) {
           const content = `Not run: only the first ${MAX_TOOL_CALLS} tool calls at once are. Use their results.`
-          return { role: "tool", tool_call_id: toolCall.id, content }
+          return { role: 'tool', tool_call_id: toolCall.id, content }
         }
-        if (!("function" in toolCall)) {
-          return { role: "tool", tool_call_id: toolCall.id, content: "unsupported tool type" }
+        if (!('function' in toolCall)) {
+          return { role: 'tool', tool_call_id: toolCall.id, content: 'unsupported tool type' }
         }
         const calledName = toolCall.function.name
-        const known = (AGENT_TOOLS ?? []).some((tool) => "function" in tool && tool.function.name === calledName)
+        const known = (AGENT_TOOLS ?? []).some((tool) => 'function' in tool && tool.function.name === calledName)
         const toolName = known ? calledName : TOOL_ALIASES.get(calledName)
         let args: Record<string, unknown> = {}
         try {
-          const parsedArgs: unknown = JSON.parse(toolCall.function.arguments || "{}")
-          if (parsedArgs && typeof parsedArgs === "object") args = parsedArgs as Record<string, unknown>
+          const parsedArgs: unknown = JSON.parse(toolCall.function.arguments || '{}')
+          if (parsedArgs && typeof parsedArgs === 'object') args = parsedArgs as Record<string, unknown>
         } catch {
           // Malformed: handled below as missing arguments.
         }
 
         toolsUsed.push(calledName)
-        let content = ""
+        let content = ''
 
-        const query = typeof args.query === "string" ? args.query.trim() : ""
-        if (toolName === "query_knowledge_base" && !query) {
+        const query = typeof args.query === 'string' ? args.query.trim() : ''
+        if (toolName === 'query_knowledge_base' && !query) {
           // Never search with the user's own message instead: it may hold
           // personal details. The model gets at most MAX_ANSWER_EXTRA_ROUNDS more
           // chances to search, so this cannot loop.
           content =
             "The search did not run because it had no query. Search again with a short query about the topic, without the user's personal details, or answer from general fitness knowledge, say that you did not check the research, and do not cite a source."
-        } else if (toolName === "query_knowledge_base") {
+        } else if (toolName === 'query_knowledge_base') {
           try {
-            if (searchFailed) throw new Error("skipped, an earlier search in this turn failed")
-            onStep?.("searching", { researchUnavailable: false })
+            if (searchFailed) throw new Error('skipped, an earlier search in this turn failed')
+            onStep?.('searching', { researchUnavailable: false })
             const passages = await chatWithRagRetrieve({ query }, { signal })
             const shown = formatPassages(passages)
             if (passages.length === 0) {
-              content = "No relevant content found in the knowledge base for this question. Answer from general knowledge where that is safe. Name no source, and do not mention research unless the user asked for it."
+              content =
+                'No relevant content found in the knowledge base for this question. Answer from general knowledge where that is safe. Name no source, and do not mention research unless the user asked for it.'
             } else if (shown.length === 0) {
-              content = "No room for more research in this answer. Use the passages you already have."
+              content = 'No room for more research in this answer. Use the passages you already have.'
             } else {
-              content = `Relevant content from the knowledge base for "${query}" (${shown.length} item(s)):\n\n${shown.join("\n\n")}`
+              content = `Relevant content from the knowledge base for "${query}" (${shown.length} item(s)):\n\n${shown.join('\n\n')}`
             }
           } catch (err) {
             if (signal?.aborted) throw cancellationError(signal)
             searchFailed = true
             content =
-              "The knowledge base could not be searched right now. Answer from general fitness knowledge, say that you could not check the research, and do not cite a source for it."
-            console.error("[Agent] query_knowledge_base failed:", err)
+              'The knowledge base could not be searched right now. Answer from general fitness knowledge, say that you could not check the research, and do not cite a source for it.'
+            console.error('[Agent] query_knowledge_base failed:', err)
           }
-
-        } else if (toolName === "get_user_stats") {
+        } else if (toolName === 'get_user_stats') {
           usedStats = true
           content = formatUserStats(userContext)
-
-        } else if (toolName === "get_training_history") {
+        } else if (toolName === 'get_training_history') {
           const workouts = await earlierWorkouts()
           if (workouts) usedHistory = true
-          const exercise = typeof args.exercise === "string" ? args.exercise : ""
+          const exercise = typeof args.exercise === 'string' ? args.exercise : ''
           content = formatTrainingHistory(workouts, exercise, userContext)
-
         } else {
           content = UNKNOWN_TOOL
         }
-        if (!known && toolName) content = `There is no such tool. This is the answer of ${toolName} instead:\n\n${content}`
+        if (!known && toolName)
+          content = `There is no such tool. This is the answer of ${toolName} instead:\n\n${content}`
 
-        return { role: "tool", tool_call_id: toolCall.id, content }
+        return { role: 'tool', tool_call_id: toolCall.id, content }
       })
     )
     toolsMs += Date.now() - toolsStart
     return results
   }
 
-  if (planChoice?.finish_reason === "tool_calls" && planChoice.message.tool_calls?.length) {
+  if (planChoice?.finish_reason === 'tool_calls' && planChoice.message.tool_calls?.length) {
     messages.push(planChoice.message)
     messages.push(...(await runTools(planChoice.message.tool_calls)))
   }
@@ -352,8 +346,8 @@ export async function runAgent(params: {
   // MAX_ANSWER_EXTRA_ROUNDS). It takes the place of the planner's: a second
   // system message would replace the prompt instead of adding to it.
   const answerSystem: ChatCompletionMessageParam = {
-    role: "system",
-    content: buildAgentSystemPrompt({ userBrief, historyUnread: !conversationHistory, step: "answer", notes }),
+    role: 'system',
+    content: buildAgentSystemPrompt({ userBrief, historyUnread: !conversationHistory, step: 'answer', notes }),
   }
 
   const genStart = Date.now()
@@ -362,7 +356,7 @@ export async function runAgent(params: {
   let extraRounds = 0
   let plainText = false
   /** What was shown of a reply that stopped in the middle; the next one continues it. */
-  let goOnAfter = ""
+  let goOnAfter = ''
   // Moves to the next model only if the current one fails over (quota,
   // unavailable, too slow) or ends its reply with no text, before it has shown
   // any text; after that the reply is never switched.
@@ -375,17 +369,17 @@ export async function runAgent(params: {
       // before any slower backup.
       const prompt = plainText ? withoutToolCalls(request) : request
       if (goOnAfter) {
-        prompt.push({ role: "assistant", content: goOnAfter }, { role: "user", content: CONTINUE_INSTRUCTION })
+        prompt.push({ role: 'assistant', content: goOnAfter }, { role: 'user', content: CONTINUE_INSTRUCTION })
       }
       const generationParams = AI_USES_GOOGLE
-        ? { messages: prompt, max_tokens: 4096, reasoning_effort: "low" as const }
+        ? { messages: prompt, max_tokens: 4096, reasoning_effort: 'low' as const }
         : { messages: prompt, temperature: 0.7, max_tokens: 900 }
       let answeredBy: string | undefined
-      let text = ""
+      let text = ''
       const toolCalls: ToolCall[] = []
       const shownBefore = answer.shown
       finishReason = null
-      onStep?.("writing", { researchUnavailable: researchUnavailable() })
+      onStep?.('writing', { researchUnavailable: researchUnavailable() })
       const limits = {
         attemptTimeoutMs: COACH_ANSWER_ATTEMPT_MS,
         // Once text is showing, only the limit of the whole turn is left.
@@ -396,18 +390,22 @@ export async function runAgent(params: {
         const choice = chunk.choices[0]
         finishReason = choice?.finish_reason ?? finishReason
         for (const call of choice?.delta?.tool_calls ?? []) addToolCallDelta(toolCalls, call, `answer-${extraRounds}`)
-        const token = choice?.delta?.content ?? ""
+        const token = choice?.delta?.content ?? ''
         text += token
         answer.push(token)
       }
 
       plainText = true
-      const usable = toolCalls.filter((c) => "function" in c && c.function.name)
+      const usable = toolCalls.filter((c) => 'function' in c && c.function.name)
       const roundLeft = extraRounds < MAX_ANSWER_EXTRA_ROUNDS
       if (hasVisibleText(text)) {
         // Only the finish reason tells. Google sometimes closes a stream without
         // one, mostly in the middle of a sentence.
-        const cut = answer.endsInWorks ? false : finishReason ? !["stop", "tool_calls"].includes(finishReason) : !endsWhole(text)
+        const cut = answer.endsInWorks
+          ? false
+          : finishReason
+            ? !['stop', 'tool_calls'].includes(finishReason)
+            : !endsWhole(text)
         if (!cut && (usable.length === 0 || !roundLeft)) {
           answer.finish()
           return void (finished = true)
@@ -423,17 +421,19 @@ export async function runAgent(params: {
         extraRounds++
         if (usable.length > 0) {
           answer.finish()
-          answer.say("\n\n")
-          messages.push({ role: "assistant", content: text, tool_calls: usable })
+          answer.say('\n\n')
+          messages.push({ role: 'assistant', content: text, tool_calls: usable })
           messages.push(...(await runTools(usable)))
           continue
         }
-        console.warn(`[ai] ${answeredBy ?? models[0]} stopped in the middle (${finishReason ?? "no reason"}); asking it to go on`)
+        console.warn(
+          `[ai] ${answeredBy ?? models[0]} stopped in the middle (${finishReason ?? 'no reason'}); asking it to go on`
+        )
         answer.dropUnfinished()
         const kept = answer.shown.slice(shownBefore.length)
         // With nothing of it shown, it is simply written anew.
         if (hasVisibleText(kept)) {
-          if (!/[\s。！？]$/.test(kept)) answer.say(" ")
+          if (!/[\s。！？]$/.test(kept)) answer.say(' ')
           goOnAfter = kept
         }
         continue
@@ -448,7 +448,7 @@ export async function runAgent(params: {
         extraRounds++
         console.warn(`[ai] ${answeredBy ?? models[0]} returned no text; asking once more, without tools`)
         if (usable.length > 0) {
-          messages.push({ role: "assistant", content: null, tool_calls: usable })
+          messages.push({ role: 'assistant', content: null, tool_calls: usable })
           messages.push(...(await runTools(usable)))
         }
         continue
@@ -466,14 +466,11 @@ export async function runAgent(params: {
   } catch (error) {
     // The one sentence that matters is out, and it is a whole answer.
     if (!emergency || signal?.aborted) throw error
-    console.error("[Agent] an emergency got only its fixed answer:", error)
+    console.error('[Agent] an emergency got only its fixed answer:', error)
   }
   const fullAnswer = opening + answer.shown
 
-  const promptCharsApprox = messages.reduce(
-    (n, m) => n + (typeof m.content === "string" ? m.content.length : 0),
-    0
-  )
+  const promptCharsApprox = messages.reduce((n, m) => n + (typeof m.content === 'string' ? m.content.length : 0), 0)
   const generationMs = Date.now() - genStart
 
   // `mode` is for the trace and the evaluation: what was looked up and used, not which tools were tried.
@@ -481,7 +478,7 @@ export async function runAgent(params: {
   const hasKnowledge = listed.length > 0
   const hasPersonal = usedHistory || (usedStats && hasReadableLog(userContext))
   const mode: AgentMode =
-    hasKnowledge && hasPersonal ? "hybrid" : hasKnowledge ? "knowledge" : hasPersonal ? "personal" : "direct"
+    hasKnowledge && hasPersonal ? 'hybrid' : hasKnowledge ? 'knowledge' : hasPersonal ? 'personal' : 'direct'
 
   return {
     answer: fullAnswer,

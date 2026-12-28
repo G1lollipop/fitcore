@@ -32,10 +32,7 @@ describe('rest preferences', () => {
   )
 
   it('drop only the values that make no sense', () => {
-    localStorage.setItem(
-      KEY,
-      '{"seconds":{"a":-15,"b":"60","c":1e9,"d":null,"e":0,"f":22.5,"squat":120}}'
-    )
+    localStorage.setItem(KEY, '{"seconds":{"a":-15,"b":"60","c":1e9,"d":null,"e":0,"f":22.5,"squat":120}}')
     expect(loadRestPreferences('user-1').seconds).toEqual({ squat: 120 })
   })
 

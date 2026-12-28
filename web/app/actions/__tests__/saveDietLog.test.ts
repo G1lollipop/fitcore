@@ -32,7 +32,15 @@ vi.mock('@/lib/supabaseClient', () => ({
 }))
 
 const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
-const item = { id: id(1), food_name: 'Rice', calories: 200, protein: 4, carbs: 45, fat: 1, logged_at: '2026-12-21T18:00:00Z' }
+const item = {
+  id: id(1),
+  food_name: 'Rice',
+  calories: 200,
+  protein: 4,
+  carbs: 45,
+  fat: 1,
+  logged_at: '2026-12-21T18:00:00Z',
+}
 
 beforeEach(() => {
   db.rows = []
@@ -62,7 +70,10 @@ describe('the foods of a meal', () => {
 describe('saveDietLog sent twice with one id', () => {
   it('confirms the stored entry and refreshes the totals, without a second row', async () => {
     const first = await saveDietLog(item)
-    expect(await saveDietLog(item)).toMatchObject({ success: true, data: { id: id(1), logged_at: first.data!.logged_at } })
+    expect(await saveDietLog(item)).toMatchObject({
+      success: true,
+      data: { id: id(1), logged_at: first.data!.logged_at },
+    })
     expect(db.rows).toHaveLength(1)
     expect(recompute).toHaveBeenCalledTimes(2)
   })
@@ -103,7 +114,10 @@ describe('what is stored', () => {
   })
 
   it('never has an id that is not one', async () => {
-    expect(await saveDietLog({ ...item, id: 'not-even-a-uuid' })).toEqual({ success: false, error: 'VALIDATION_FAILED' })
+    expect(await saveDietLog({ ...item, id: 'not-even-a-uuid' })).toEqual({
+      success: false,
+      error: 'VALIDATION_FAILED',
+    })
     expect(db.rows).toEqual([])
   })
 })

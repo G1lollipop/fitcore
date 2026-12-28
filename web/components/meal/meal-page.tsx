@@ -77,10 +77,7 @@ export function MealFrame({ id, open, onClose, onEscape, asksBack, action, foote
               </DialogClose>
               {action}
             </div>
-            <div
-              data-meal-scroll
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 md:px-6"
-            >
+            <div data-meal-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 md:px-6">
               {children}
             </div>
             <div className="shrink-0 border-t border-border px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6">
@@ -103,9 +100,7 @@ export function Total({ calories, marked }: { calories: number; marked: boolean 
           <mark className="rounded-full bg-mark px-2.5 py-0.5 text-mark-foreground">
             {kcal(calories)} {t.common.kcal}
           </mark>{' '}
-          <span className="text-sm font-medium text-muted-foreground">
-            {t.dashboard.mealPage.estimate}
-          </span>
+          <span className="text-sm font-medium text-muted-foreground">{t.dashboard.mealPage.estimate}</span>
         </>
       ) : (
         <>
@@ -131,11 +126,7 @@ export function MainButton({
 }) {
   const t = useT()
   return (
-    <Button
-      className="h-14 w-full gap-2 text-lg font-bold md:h-14"
-      disabled={disabled}
-      onClick={onClick}
-    >
+    <Button className="h-14 w-full gap-2 text-lg font-bold md:h-14" disabled={disabled} onClick={onClick}>
       {busy && <Loader2 className="animate-spin" aria-hidden />}
       {label}{' '}
       <span className="font-medium">
@@ -228,11 +219,7 @@ export function FoodRow({
             {kcal(calories)} {t.common.kcal}
           </span>
           {children && (
-            <ChevronDown
-              size={16}
-              aria-hidden
-              className={cn('shrink-0 text-muted-foreground', open && 'rotate-180')}
-            />
+            <ChevronDown size={16} aria-hidden className={cn('shrink-0 text-muted-foreground', open && 'rotate-180')} />
           )}
         </button>
         {onRemove ? (
@@ -249,9 +236,7 @@ export function FoodRow({
           <span className="-mr-2 size-11 shrink-0" />
         )}
       </div>
-      {open && children && (
-        <div className="flex flex-wrap items-center gap-2 pt-1 pb-2">{children}</div>
-      )}
+      {open && children && <div className="flex flex-wrap items-center gap-2 pt-1 pb-2">{children}</div>}
     </li>
   )
 }

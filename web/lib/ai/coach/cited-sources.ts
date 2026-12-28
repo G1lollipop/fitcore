@@ -1,4 +1,4 @@
-import type { Citation } from "@/lib/ai/types"
+import type { Citation } from '@/lib/ai/types'
 
 /**
  * The model marks a sentence with the number of the work it rests on: "[1]" or "[1, 3]".
@@ -9,35 +9,39 @@ import type { Citation } from "@/lib/ai/types"
 const NUMBERS = String.raw`\[\d{1,2}(?:\s*[,;]\s*\d{1,2})*\]`
 /** Also "([1])", "**[1]**" and "[1](link)", as a whole, so that nothing is left of it. */
 const ONE = String.raw`(?:\(${NUMBERS}\)|\*\*${NUMBERS}\*\*|(?<!!)${NUMBERS}(?:\([^\s()]*\))?)`
-const MARKERS = new RegExp(String.raw`([^\S\n]*)${ONE}(?:[^\S\n]*[,;]?[^\S\n]*${ONE})*([^\S\n]*)`, "g")
+const MARKERS = new RegExp(String.raw`([^\S\n]*)${ONE}(?:[^\S\n]*[,;]?[^\S\n]*${ONE})*([^\S\n]*)`, 'g')
 /** Where no space belongs in front. */
 const CLOSES = /^(?:[.,;:!?)\]。，；：！？）]|$|\n)/
 
 /** The numbers of the works `text` marks, each once. */
 export function markedWorks(text: string): number[] {
-  const markers = text.match(new RegExp(`(?<!!)${NUMBERS}`, "g")) ?? []
+  const markers = text.match(new RegExp(`(?<!!)${NUMBERS}`, 'g')) ?? []
   return [...new Set(markers.flatMap((marker) => (marker.match(/\d+/g) ?? []).map(Number)))]
 }
 
 /** `text` as the user reads it: without a marker, and without a double space where one stood. */
 export const withoutMarkers = (text: string) =>
   text.replace(MARKERS, (all: string, before: string, after: string, at: number) => {
-    const starts = at === 0 || text[at - 1] === "\n"
+    const starts = at === 0 || text[at - 1] === '\n'
     const rest = text.slice(at + all.length)
     // What follows can still be on its way, so a space at the very end is kept.
-    return starts ? before : rest && CLOSES.test(rest) ? "" : after || (rest ? before : "")
+    return starts ? before : rest && CLOSES.test(rest) ? '' : after || (rest ? before : '')
   })
 
 /** The markers a text begins with. They belong to the sentence before it. */
-export const leadingMarkers = (text: string) =>
-  new RegExp(String.raw`^(?:\s*${ONE})+[^\S\n]*`).exec(text)?.[0] ?? ""
+export const leadingMarkers = (text: string) => new RegExp(String.raw`^(?:\s*${ONE})+[^\S\n]*`).exec(text)?.[0] ?? ''
 
 /** A text that broke off inside a marker, "[1" or "[1, ". */
-export const withoutOpenMarker = (text: string) => text.replace(/\s*[(*]*\[(?:\d[\d\s,;]*)?$/, "")
+export const withoutOpenMarker = (text: string) => text.replace(/\s*[(*]*\[(?:\d[\d\s,;]*)?$/, '')
 
 /** Case, punctuation and kinds of quotation marks do not matter. Padded, to find whole words only. */
 const phrase = (text: string) =>
-  ` ${(text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ")} `
+  ` ${(
+    text
+      .normalize('NFKC')
+      .toLowerCase()
+      .match(/[\p{L}\p{N}]+/gu) ?? []
+  ).join(' ')} `
 
 /** A single word is also said in passing. */
 const MIN_TITLE_WORDS = 2
@@ -50,7 +54,7 @@ export function usedWorks(answer: string, marked: ReadonlySet<number>, offered: 
   const text = phrase(answer)
   return offered.filter(({ title }, i) => {
     const whole = phrase(title)
-    return marked.has(i + 1) || (whole.trim().split(" ").length >= MIN_TITLE_WORDS && text.includes(whole))
+    return marked.has(i + 1) || (whole.trim().split(' ').length >= MIN_TITLE_WORDS && text.includes(whole))
   })
 }
 
@@ -69,15 +73,15 @@ export function isWorksList(text: string, offered: Citation[]): boolean {
   const heading = WORKS_HEADING.exec(text)
   if (!heading) return false
   const names = (line: string) => {
-    const words = phrase(withoutMarkers(line).replace(LIST_ITEM, ""))
-    if (!words.trim() || leadingMarkers(line.replace(LIST_ITEM, ""))) return true
+    const words = phrase(withoutMarkers(line).replace(LIST_ITEM, ''))
+    if (!words.trim() || leadingMarkers(line.replace(LIST_ITEM, ''))) return true
     return offered.some(({ title }) => {
       const whole = phrase(title)
       // Models also shorten a title.
-      return words.includes(whole) || (words.trim().split(" ").length >= 3 && whole.includes(words))
+      return words.includes(whole) || (words.trim().split(' ').length >= 3 && whole.includes(words))
     })
   }
   const clear = !/^(?:sources?|works?)$/i.test(heading[1])
-  const [first, ...lines] = text.slice(heading[0].length).split("\n")
+  const [first, ...lines] = text.slice(heading[0].length).split('\n')
   return names(first) && lines.every((line) => names(line) || (clear && LIST_ITEM.test(line)))
 }

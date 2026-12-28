@@ -67,14 +67,10 @@ export function TodayOverview({
     initialData: () => (date === today ? { goals, dietLogs } : undefined),
   })
   const pending = day?.dietLogs.filter((log) => log.pending) ?? []
-  const entries = mergeEntries([...dietLogs, ...pending], workoutLogs).filter(
-    ({ log }) => !resultIds.has(log.id)
-  )
+  const entries = mergeEntries([...dietLogs, ...pending], workoutLogs).filter(({ log }) => !resultIds.has(log.id))
   // Entries that do not settle in here: the page opened with them, or they already
   // did so in the Quick Log result.
-  const [known, setKnown] = useState<ReadonlySet<string>>(
-    () => new Set(entries.map(({ log }) => log.id))
-  )
+  const [known, setKnown] = useState<ReadonlySet<string>>(() => new Set(entries.map(({ log }) => log.id)))
   if ([...resultIds].some((id) => !known.has(id))) setKnown(new Set([...known, ...resultIds]))
 
   if (entries.length === 0) return null

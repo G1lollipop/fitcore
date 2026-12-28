@@ -125,7 +125,8 @@ export async function replaceInPlan(
       .update({
         name: to.name.trim(),
         // An older one can be longer: it is cut only when it changes.
-        description: to.description === stored.description ? stored.description : cut(to.description, TEXT_LIMITS.description),
+        description:
+          to.description === stored.description ? stored.description : cut(to.description, TEXT_LIMITS.description),
         structure: structure as unknown as Json,
         frequency_per_week: structure.days.filter((day) => !day.rest_day).length || 1,
         updated_at: new Date().toISOString(),
@@ -152,9 +153,7 @@ export async function replaceInPlan(
  *
  * Returns `null` when nothing was stored, also when the id is someone else's.
  */
-export async function storePlan(
-  plan: PlanInsert & { id: string; creator_id: string }
-): Promise<StoredPlan | null> {
+export async function storePlan(plan: PlanInsert & { id: string; creator_id: string }): Promise<StoredPlan | null> {
   const { data, error } = await supabase
     .from('workout_plans')
     .insert({ ...plan, completed_sessions: 0 })
@@ -187,11 +186,7 @@ export async function assertPlanOwner(
   planId: string,
   userId: string
 ): Promise<{ success: false; error: string } | null> {
-  const { data, error } = await supabase
-    .from('workout_plans')
-    .select('creator_id')
-    .eq('id', planId)
-    .single()
+  const { data, error } = await supabase.from('workout_plans').select('creator_id').eq('id', planId).single()
 
   if (error || !data) {
     return { success: false, error: ActionError.PLAN_NOT_FOUND }
@@ -302,9 +297,7 @@ export async function createPlan(
       ai_model_version: ai?.model ?? null,
       structure: structure as unknown as Json,
     })
-    return stored
-      ? { success: true, data: stored }
-      : { success: false, error: ActionError.DB_INSERT_FAILED }
+    return stored ? { success: true, data: stored } : { success: false, error: ActionError.DB_INSERT_FAILED }
   } catch (error) {
     planLogger.error('Error creating custom plan', { error: String(error) })
     return { success: false, error: ActionError.DB_INSERT_FAILED }

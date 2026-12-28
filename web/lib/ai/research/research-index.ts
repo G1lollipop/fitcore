@@ -1,7 +1,7 @@
-import { createHash } from "node:crypto"
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
-import { gunzipSync } from "node:zlib"
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 
 /**
  * The knowledge base, searched inside the app: no other service to wait for.
@@ -9,10 +9,10 @@ import { gunzipSync } from "node:zlib"
  * per server instance. The ranking is the one of the search in `rag/app/`:
  * nearest vectors and BM25, joined by weighted reciprocal rank.
  */
-const INDEX_DIR = join(process.cwd(), "research-index")
+const INDEX_DIR = join(process.cwd(), 'research-index')
 
 /** The model of the stored vectors. A query must be embedded with the same one. */
-export const EMBEDDING_MODEL = "gemini-embedding-001"
+export const EMBEDDING_MODEL = 'gemini-embedding-001'
 export const EMBEDDING_DIM = 768
 /** How many passages each of the two searches puts forward. */
 const CANDIDATES = 10
@@ -60,8 +60,8 @@ export interface ResearchIndex {
 export function createIndex(file: IndexFile, vectors: Int16Array): ResearchIndex {
   const count = file.passages.length
   if (file.model !== EMBEDDING_MODEL) throw new Error(`Research index was built with ${file.model}`)
-  if (createHash("sha256").update(vectors).digest("hex") !== file.vectorsSha256) {
-    throw new Error("Research index does not fit together: vectors.bin is from another build")
+  if (createHash('sha256').update(vectors).digest('hex') !== file.vectorsSha256) {
+    throw new Error('Research index does not fit together: vectors.bin is from another build')
   }
   if (count === 0 || vectors.length !== count * EMBEDDING_DIM) {
     throw new Error(`Research index does not fit together: ${count} passages, ${vectors.length} vector values`)
@@ -82,11 +82,11 @@ let loading: Promise<ResearchIndex> | undefined
 export function loadResearchIndex(): Promise<ResearchIndex> {
   loading ??= (async () => {
     const [passages, vectors] = await Promise.all([
-      readFile(join(INDEX_DIR, "passages.json.gz")),
-      readFile(join(INDEX_DIR, "vectors.bin")),
+      readFile(join(INDEX_DIR, 'passages.json.gz')),
+      readFile(join(INDEX_DIR, 'vectors.bin')),
     ])
     return createIndex(
-      JSON.parse(gunzipSync(passages).toString("utf8")) as IndexFile,
+      JSON.parse(gunzipSync(passages).toString('utf8')) as IndexFile,
       // Copied, because a file's bytes need not start where 16-bit values may.
       new Int16Array(Uint8Array.from(vectors).buffer)
     )
@@ -130,10 +130,10 @@ function passagesWith(words: string, word: string): Map<number, number> {
   const found = new Map<number, number>()
   const start = words.indexOf(`\n${word}\t`)
   if (start < 0) return found
-  const end = words.indexOf("\n", start + 1)
+  const end = words.indexOf('\n', start + 1)
   let passage = 0
-  for (const entry of words.slice(start + word.length + 2, end < 0 ? undefined : end).split(" ")) {
-    const [step, times = "1"] = entry.split(":")
+  for (const entry of words.slice(start + word.length + 2, end < 0 ? undefined : end).split(' ')) {
+    const [step, times = '1'] = entry.split(':')
     passage += Number(step)
     found.set(passage, Number(times))
   }
@@ -168,7 +168,8 @@ export function searchIndex(
 ): IndexHit[] {
   if (queryVector.length !== EMBEDDING_DIM) throw new Error(`Query vector has ${queryVector.length} values`)
   // Would find nothing by meaning and quietly leave the word search alone.
-  if (!queryVector.every(Number.isFinite) || queryVector.every((x) => x === 0)) throw new Error("Query vector is not usable")
+  if (!queryVector.every(Number.isFinite) || queryVector.every((x) => x === 0))
+    throw new Error('Query vector is not usable')
   const similarity = cosines(index, queryVector)
   const byVector = best(similarity, Number.isFinite)
   const byWords = best(bm25(index, query), (score) => score > 0)

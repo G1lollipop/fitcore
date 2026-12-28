@@ -15,31 +15,13 @@ describe('TodayMetrics macro goal presentation', () => {
     const { rerender } = render(<TodayMetrics protein={42} carbs={80} fat={15} />)
     expect(screen.getAllByText('g')).toHaveLength(3)
 
-    rerender(
-      <TodayMetrics
-        protein={42}
-        proteinGoal={0}
-        carbs={80}
-        carbsGoal={0}
-        fat={15}
-        fatGoal={0}
-      />
-    )
+    rerender(<TodayMetrics protein={42} proteinGoal={0} carbs={80} carbsGoal={0} fat={15} fatGoal={0} />)
     expect(screen.getAllByText('g')).toHaveLength(3)
     expect(screen.queryByText('/0g')).not.toBeInTheDocument()
   })
 
   it('renders configured macro goals directly', () => {
-    render(
-      <TodayMetrics
-        protein={90}
-        proteinGoal={180}
-        carbs={120}
-        carbsGoal={250}
-        fat={40}
-        fatGoal={70}
-      />
-    )
+    render(<TodayMetrics protein={90} proteinGoal={180} carbs={120} carbsGoal={250} fat={40} fatGoal={70} />)
     expect(screen.getByText('/180g')).toBeInTheDocument()
     expect(screen.getByText('/250g')).toBeInTheDocument()
     expect(screen.getByText('/70g')).toBeInTheDocument()

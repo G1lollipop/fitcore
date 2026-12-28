@@ -5,7 +5,13 @@ import { frequentFoods } from '../frequent-foods'
 const TODAY = '2026-12-21'
 let id = 0
 const food = (date: string, food_name: string, calories = 100, time = '18:00:00'): DietLogItem => ({
-  id: `f${++id}`, food_name, calories, protein: 10, carbs: 20, fat: 5, logged_at: `${date}T${time}Z`,
+  id: `f${++id}`,
+  food_name,
+  calories,
+  protein: 10,
+  carbs: 20,
+  fat: 5,
+  logged_at: `${date}T${time}Z`,
 })
 /** Entries as Record's week holds them. */
 const week = (...logs: DietLogItem[]) => {
@@ -14,8 +20,7 @@ const week = (...logs: DietLogItem[]) => {
   return days
 }
 const NOON = 12 * 60
-const names = (days: ReturnType<typeof week>, now = NOON) =>
-  frequentFoods(days, TODAY, now).map((f) => f.food_name)
+const names = (days: ReturnType<typeof week>, now = NOON) => frequentFoods(days, TODAY, now).map((f) => f.food_name)
 
 describe('frequentFoods', () => {
   it('puts the food logged most often first, and of equals the one eaten last', () => {
@@ -55,7 +60,10 @@ describe('frequentFoods', () => {
     ]
     const today = [1, 2, 3].map((n) => food(TODAY, 'Coffee', 60, `1${n}:00:00`))
     const foods = frequentFoods(week(...past, ...today, food(TODAY, 'Cake')), TODAY, NOON)
-    expect(foods.map((f) => [f.food_name, f.calories])).toEqual([['Oatmeal', 400], ['Coffee', 60]])
+    expect(foods.map((f) => [f.food_name, f.calories])).toEqual([
+      ['Oatmeal', 400],
+      ['Coffee', 60],
+    ])
   })
 
   it('offers nothing before three entries on earlier days', () => {
@@ -114,10 +122,7 @@ describe('frequentFoods by the hour', () => {
 
   it('does not take the noon of an entry added for an earlier day as its hour', () => {
     const soup = food('2026-12-20', 'Soup', 200, '18:00:00')
-    const others = [
-      food('2026-12-18', 'Toast', 200, breakfast),
-      food('2026-12-19', 'Toast', 200, breakfast),
-    ]
+    const others = [food('2026-12-18', 'Toast', 200, breakfast), food('2026-12-19', 'Toast', 200, breakfast)]
     expect(names(week(soup, ...others), NOON)).toEqual(['Toast', 'Soup'])
     const eaten = { ...soup, logged_at: '2026-12-20T18:00:07Z' }
     expect(names(week(eaten, ...others), NOON)).toEqual(['Soup', 'Toast'])
