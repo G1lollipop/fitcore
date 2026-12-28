@@ -398,6 +398,41 @@ NFCorpus, 323 questions:
 4. **Real answers, blind:** 100 test questions drawn by a hash, after G3. Four sets with one model: base, combination, target, and the combination with its pieces grouped by work in the order of the text. Judged: is the question answered, do the works support it, are the sources right, and does it say so when the works hold no answer? The exact rule is committed before the first answer.
 5. **One chart:** read recall against cost.
 
+### How G1 and G2 are decided
+
+Written down on December 28, 2026, after the results of A to F and before any label or score of G.
+
+**First D is finished.** The 103 pairs that only "vectors alone" reads between 8,000 and 24,000 characters are judged, as the rule asks. Then A to F are scored again with these labels, and that run names the winners.
+
+- Vectors alone win D when they are not worse than the base at 8,000 **and** at 24,000 characters, because they are cheaper. If they win, combination 1 searches with the vectors alone, 42 pieces.
+- The new labels can also move another part. The new run counts then.
+
+**The two combinations,** if nothing moves:
+
+| Part | Combination 1: the winners | Combination 2: the highest read recall |
+|---|---|---|
+| A. Cut | Base | Overlap 0 |
+| B. Carries | Nothing | Title and section |
+| C. Vectors | 1,024, binary, rescored | 1,024, int8 (full has the same, int8 is cheaper) |
+| D. Joining | BM25 and vectors, equal ranks | The same with stemmed BM25 |
+| E. Question | HyDE | HyDE |
+| F. Read | 24,000 characters, plain pieces | The same |
+
+How the parts fit together: the vector of HyDE is made first and is then searched in the small form. The words of title and section are in the vector and in BM25; the stemmer gets them too. Each search puts 21 pieces forward.
+
+**Labels:** what both combinations read up to 24,000 characters, and what each reads with one part taken out. The same rules for the readers, and a second reader for a tenth. A sheet with three or more misses is read again in full by a fresh reader, before any score. This time every grade, also each 0, is written by the reader and not by a script.
+
+**G1, the better one:** the higher read recall; when the interval of their difference holds 0, the cheaper one. That is combination 1: no headings to find, no stemmer, an eighth of the memory.
+
+**G2, one part out at a time:** each part goes back to the base's value while the others stay. Reported are its loss and what it gains alone. The parts of the better combination are what counts; those of the other are shown beside them.
+
+- **Do the parts add up?** By question: the gain of the combination, less the sum of what its parts gain alone. If the 95% interval holds 0, no difference to the sum is shown. Below 0 they get in each other's way.
+- **G2 changes nothing.** A part that turns out useless is named, but the combination goes into G3 as it is. Otherwise it would be tuned a second time on the same questions.
+
+**The gap to the target** is read off with the words of G3, but on the questions the parts were picked with. So it looks better than it is; only G3 decides.
+
+**With other labels:** the same as for A to F: only the labels from before this series, and the grades of the second readers where they differ.
+
 ## Costs reported for every setting
 
 Vectors to make · index in memory and on disk · graphics memory · preparation, in minutes on a T4 · time for one search · calls of a small model for one question · tokens read (characters / 4.66)

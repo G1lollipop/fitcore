@@ -10,7 +10,7 @@
  *   ... run --data <folder> --base <index> [--only <part of a name>] [--labels <file>]
  *     every setting against the base, on the development questions, and the winner of each part. Saves the
  *     scores by question (--save). --shared <labels>: only questions that have evidence there too.
- *     --whole <names>: searches alone that were judged to the end
+ *     --whole <names>: searches alone that were judged to the end. With both combinations also G1 and G2
  *   ... compare --data <folder> --scores <file,...> --names "one|other"
  *     two systems on the same questions, for the combinations and the target
  *   ... chroma --data <folder>                          A and B on Chroma's PubMed part
@@ -49,8 +49,12 @@ import {
 import {
   against,
   baseOf,
+  better,
+  beyondSum,
   both,
+  COMBINED,
   COSTS,
+  highest,
   isAlone,
   paired,
   verdict,
@@ -58,6 +62,7 @@ import {
   type Candidate,
 } from './decide'
 import { readUnder, searchedAs } from './rank'
+import { COMBINATIONS, folderOf, takenOut, together, type Parts } from './together'
 import { difference, fixed, type Scores } from './report'
 import {
   holds,
@@ -253,6 +258,20 @@ function settings(questions: { question: string; query: string }[]): Setting[] {
     add(name, index, both)
     add(`${name}, vectors alone`, index, alone)
   }
+  for (const [name, parts] of Object.entries(COMBINATIONS)) {
+    const both: [string, Parts][] = [
+      [name, parts],
+      ...takenOut(parts).map((out): [string, Parts] => [`${name} without ${out.part}`, out.parts]),
+    ]
+    for (const [which, own] of both) {
+      if (!wanted(which)) continue
+      const folder = folderOf(own)
+      // The base's pieces come from the stored index, as in C, D and E.
+      const index = folder === 'base' ? base : readIndex(join(data, folder, SMALL))
+      if (!index || !variants) missing.push(which)
+      else add(which, index, together(index.corpus, own))
+    }
+  }
   if (missing.length) console.log(`Not made yet: ${missing.join(', ')}`)
   return all
 }
@@ -352,7 +371,7 @@ function run() {
       return `${x} ${fixed(own)} ${fixed(d.mean)} [${fixed(d.low)}, ${fixed(d.high)}]`
     }
     // Ten places hold other amounts of text there.
-    const ranks = name.startsWith('A ') || name === 'F neighbours' ? '' : `  ${of('ndcg@10')}`
+    const ranks = /^(A |G 2|F neighbours)/.test(name) ? '' : `  ${of('ndcg@10')}`
     // Deeper than it was judged, one search alone is only shown.
     const says = isAlone(name) && at !== depthOf(name) ? 'only shown' : verdict(scores, before)
     const cost = time === undefined ? '' : `, ${fixed(time, 1)} ms`
@@ -364,6 +383,7 @@ function run() {
   writeFileSync(file, JSON.stringify({ labels: args.labels ?? 'all', questions: counted, saved }))
   console.log(`\nScores by question: ${file}`)
   if (!args.only) winners(saved)
+  if (['G 1', 'G 2', 'target'].every((name) => saved[name])) combined(saved)
 }
 
 /** The winner of each part, by the rule of the protocol. */
@@ -381,6 +401,9 @@ function winners(saved: Record<string, Record<string, Scores>>) {
       const at = isAlone(name) ? depthOf(name) : Number(Object.keys(saved[name]!)[0])
       const scores = saved[name]![at]!
       let says = verdict(scores, saved[baseOf(name)]![isAlone(name) ? at : LIMIT]!)
+      // It has to hold at both lengths.
+      if (isAlone(name) && at === LIMIT)
+        says = both(says, verdict(saved[name]![ALONE]!, saved[baseOf(name)]![ALONE]!))
       if (part === 'C') {
         const alone = `${name}, vectors alone`
         says = both(says, verdict(saved[alone]![ALONE]!, saved[baseOf(alone)]![ALONE]!))
@@ -392,19 +415,54 @@ function winners(saved: Record<string, Record<string, Scores>>) {
     // One search alone is judged to 8,000 characters only and cannot be set beside the others.
     const short = all.filter((c) => isAlone(c.name) && depthOf(c.name) < LIMIT)
     const rest = all.filter((c) => !short.includes(c))
-    const { name, why } = winner(rest, {
-      name: 'base',
-      cost: costs.base!,
-      says: 'not worse',
-      scores: base,
-    })
-    console.log(`  ${part}: ${name}, ${why}`)
+    const own: Candidate = { name: 'base', cost: costs.base!, says: 'not worse', scores: base }
+    const { name, why } = winner(rest, own)
+    console.log(`  ${part}: ${name}, ${why}. Highest read recall: ${highest([own, ...rest])}`)
     const gained = rest.some((c) => c.says === 'gain')
     const open = short.filter((c) => c.says === 'gain' || (c.says === 'not worse' && !gained))
     if (open.length)
       console.log(
         `    but first judge to the end, then add --whole "${open.map((c) => c.name).join(',')}"`
       )
+  }
+}
+
+/** G1 and G2, for both combinations. The parts of the better one are what counts. */
+function combined(saved: Record<string, Record<string, Scores>>) {
+  const at = (name: string) => saved[name]![LIMIT]!
+  const [base, target] = [at('base'), at('target')]
+  const line = (d: { mean: number; low: number; high: number }) =>
+    `${fixed(d.mean)} [${fixed(d.low)}, ${fixed(d.high)}]`
+  const [one, two] = Object.keys(COMBINATIONS).map((name): Candidate => ({
+    name,
+    cost: COMBINED[name]!,
+    says: verdict(at(name), base),
+    scores: at(name),
+  })) as [Candidate, Candidate]
+  console.log(`\nTogether. G 2 less G 1: ${line(paired(two.scores, one.scores))}`)
+  console.log(`The better one: ${better(one, two)}`)
+  for (const { name, says, scores } of [one, two]) {
+    console.log(`\n${name}: ${line(paired(scores, base))} against the base, ${says}`)
+    console.log(`  less the target ${line(paired(scores, target))}, ${against(scores, target)}`)
+    const parts = takenOut(COMBINATIONS[name]!)
+    if (!parts.every(({ part, alone }) => saved[`${name} without ${part}`] && saved[alone]))
+      continue
+    for (const { part, alone } of parts)
+      console.log(
+        `  ${alone.padEnd(18)} its loss when taken out ${line(paired(scores, at(`${name} without ${part}`)))}, its gain alone ${line(paired(at(alone), base))}`
+      )
+    const more = beyondSum(
+      scores,
+      base,
+      parts.map(({ alone }) => at(alone))
+    )
+    const sums =
+      more.high < 0
+        ? 'less than the sum'
+        : more.low > 0
+          ? 'more than the sum'
+          : 'no difference to the sum shown'
+    console.log(`  the gain less the sum of the gains alone ${line(more)}: ${sums}`)
   }
 }
 

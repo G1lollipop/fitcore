@@ -67,6 +67,8 @@ export const COSTS: Record<string, Record<string, number>> = {
   // Reported as a saving of its own, because both combinations read 24,000 characters.
   'F, length': { 'F 8000': 8, 'F 12000': 12, 'F 16000': 16, base: 24 },
 }
+/** Combination 1 is the cheaper: no headings to find, no stems, an eighth of the memory. */
+export const COMBINED = order(['G 1', 'G 2'])
 function order(names: string[]): Record<string, number> {
   return Object.fromEntries(names.map((name, i) => [name, i]))
 }
@@ -102,6 +104,26 @@ export function winner(candidates: Candidate[], base: Candidate): { name: string
   return saving
     ? { name: saving.name, why: 'the cheapest that is not worse' }
     : { name: 'base', why: 'no gain, and nothing cheaper is not worse' }
+}
+
+/** Combination 2: the highest read recall, also where nothing is shown. Within 0.001 the cheaper. */
+export function highest(candidates: Candidate[]): string {
+  const most = Math.max(...candidates.map(recallOf))
+  return candidates
+    .filter((c) => recallOf(c) >= most - 0.001)
+    .sort((a, b) => a.cost - b.cost || recallOf(b) - recallOf(a))[0]!.name
+}
+
+/**
+ * G2: what a combination gains, less what its parts gain alone, by question. Below 0 the parts get in
+ * each other's way; when the interval holds 0, no difference to their sum is shown.
+ */
+export function beyondSum(together: Scores, base: Scores, alone: Scores[]) {
+  const ids = Object.keys(together).filter((id) => base[id] && alone.every((one) => one[id]))
+  const gain = (one: Scores, id: string) => one[id]![RECALL]! - base[id]![RECALL]!
+  return bootstrap(
+    ids.map((id) => gain(together, id) - alone.reduce((sum, one) => sum + gain(one, id), 0))
+  )
 }
 
 /** G1: of two, the one with the higher read recall; the cheaper one when no difference is shown. */

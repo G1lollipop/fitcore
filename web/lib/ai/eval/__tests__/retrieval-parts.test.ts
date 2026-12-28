@@ -16,6 +16,14 @@ import {
   type Asked,
 } from '@/lib/ai/eval/retrieval/parts'
 import { createSearcher, joinByRank, joinLists } from '@/lib/ai/eval/retrieval/rank'
+import {
+  ALONE,
+  BASE,
+  folderOf,
+  takenOut,
+  together,
+  type Parts,
+} from '@/lib/ai/eval/retrieval/together'
 import { stillToRead, type Piece } from '@/lib/ai/eval/retrieval/score'
 
 const passage = (text: string, source = 'a.txt'): Passage => ({ id: text, source, text })
@@ -137,6 +145,44 @@ describe('the question', () => {
     // "D vectors alone" is the ninth.
     expect(names.filter((n) => n.startsWith('D '))).toHaveLength(8)
     expect(names.filter((n) => n.startsWith('E '))).toHaveLength(3)
+  })
+})
+
+describe('the parts together', () => {
+  const wide = madeUp(200, 1024)
+  const vector = wide.vectors.slice(5 * 1024, 6 * 1024)
+  const asked: Asked = { query: 'topic2 topic3', vector, hyde: wide.vectors.slice(1024, 2048) }
+  it('are the settings of C, D and E when only one is there', () => {
+    const known = searches(wide)
+    expect(texts(together(wide, BASE)(asked, 21))).toEqual(texts(known.base!(asked, 21)))
+    const ones: Partial<Parts>[] = [
+      { C: 'int8' },
+      { C: 'rescored' },
+      { D: 'stems' },
+      { D: 'vectors alone' },
+      { E: 'HyDE' },
+    ]
+    for (const one of ones) {
+      const parts = { ...BASE, ...one }
+      const [{ alone, parts: without }] = takenOut(parts) as [ReturnType<typeof takenOut>[number]]
+      expect(known[alone], alone).toBeDefined()
+      expect(texts(together(wide, parts)(asked, 21)), alone).toEqual(
+        texts(known[alone]!(asked, 21))
+      )
+      expect(without).toEqual(BASE)
+    }
+  })
+  it('go back to the base one at a time', () => {
+    const parts: Parts = { A: 'overlap-0', B: 'title', C: 'int8', D: 'stems', E: 'HyDE' }
+    const out = takenOut(parts)
+    expect(out.map(({ part, parts }) => `${part} ${folderOf(parts)}`)).toEqual([
+      'A title',
+      'B overlap-0',
+      'C overlap-0-title',
+      'D overlap-0-title',
+      'E overlap-0-title',
+    ])
+    expect(ALONE.A(parts.A)).toBe('A overlap-0')
   })
 })
 
