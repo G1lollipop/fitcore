@@ -1,4 +1,4 @@
-"""Gemini model order and failover rules for the RAG chat model."""
+"""Gemini model order and failover rules for the scripts' chat model."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from typing import Any
 import httpx
 import openai
 import pytest
-from langchain_core.messages import AIMessage, AIMessageChunk
-from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
+from langchain_core.messages import AIMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_openai import ChatOpenAI
 
 from app.infra.llm_routing import (
@@ -20,7 +20,6 @@ from app.infra.llm_routing import (
     build_chat_model,
     failover_reason,
     is_quota_error,
-    primary_model_name,
     resolve_model_chain,
 )
 
@@ -69,10 +68,6 @@ def forbidden() -> ApiError:
     return ApiError(403, "Error code: 403 - permission denied")
 
 
-# A streamed chunk with no text, like the opening role-only chunk.
-EMPTY = ""
-
-
 class FakeModel:
     """A provider that replays a script: text pieces, or an error at that point.
 
@@ -81,7 +76,6 @@ class FakeModel:
 
     def __init__(self, name: str, script: list[Any], log: list[tuple[str, dict]]):
         self.name, self.script, self.log = name, script, log
-        self.closed = False
 
     def _generate(self, messages, stop=None, **kwargs):
         self.log.append((self.name, kwargs))
@@ -92,19 +86,6 @@ class FakeModel:
                 time.sleep(step)
         text = "".join(step for step in self.script if isinstance(step, str))
         return ChatResult(generations=[ChatGeneration(message=AIMessage(content=text))])
-
-    def _stream(self, messages, stop=None, **kwargs):
-        self.log.append((self.name, kwargs))
-        try:
-            for step in self.script:
-                if isinstance(step, BaseException):
-                    raise step
-                if isinstance(step, float):
-                    time.sleep(step)
-                    continue
-                yield ChatGenerationChunk(message=AIMessageChunk(content=step))
-        finally:
-            self.closed = True
 
 
 def failover_model(scripts: dict[str, list[Any]], **limits: float):
@@ -145,7 +126,6 @@ def test_leftover_default_does_not_override_the_new_one(leftover):
         FOURTH,
         FIFTH,
     ]
-    assert primary_model_name(leftover, GOOGLE) == FIRST
 
 
 def test_explicit_model_goes_first_then_the_rest_of_the_order():
@@ -284,7 +264,6 @@ def test_first_model_answers_when_available():
     model, log = failover_model({FIRST: ["hello"], SECOND: ["unused"]})
     assert model.invoke("hi").content == "hello"
     assert tried(log) == [FIRST]
-    assert model.last_model_used == FIRST
 
 
 @pytest.mark.parametrize(
@@ -302,7 +281,6 @@ def test_reaches_the_third_model_when_the_first_returns_429_and_the_second_fails
     )
     assert model.invoke("hi").content == "from the third model"
     assert tried(log) == [FIRST, SECOND, THIRD]
-    assert model.last_model_used == THIRD
 
 
 @pytest.mark.parametrize("failure", [bad_request, unauthorized, forbidden])
@@ -430,122 +408,6 @@ def test_sampling_parameters_are_dropped_only_for_models_without_them():
     assert "temperature" not in hydrogen and "top_p" not in hydrogen
 
 
-# ── Streaming ────────────────────────────────────────────────────────────────
-
-
-def stream_chunks(model) -> tuple[list[str], BaseException | None]:
-    pieces: list[str] = []
-    error = None
-    try:
-        for chunk in model.stream("hi"):
-            pieces.append(chunk.content)
-    except Exception as exc:  # noqa: BLE001
-        error = exc
-    return pieces, error
-
-
-@pytest.mark.parametrize(
-    "second_script",
-    [[overloaded()], [EMPTY, overloaded()], [timed_out()], [EMPTY, timed_out()]],
-    ids=["503", "empty chunk then 503", "timeout", "empty chunk then timeout"],
-)
-def test_stream_reaches_the_third_model_when_the_first_two_fail_before_text(
-    second_script,
-):
-    model, log = failover_model(
-        {
-            FIRST: [rate_limited()],
-            SECOND: second_script,
-            THIRD: [EMPTY, "From ", "the third"],
-        }
-    )
-    pieces, error = stream_chunks(model)
-    assert error is None
-    assert "".join(pieces) == "From the third"
-    # Nothing from the abandoned model reaches the caller, not even its empty chunk.
-    assert [piece for piece in pieces if piece] == ["From ", "the third"]
-    assert (
-        pieces.count(EMPTY) <= 2
-    )  # the third model's own empty chunk, plus LangChain's closing chunk
-    assert tried(log) == [FIRST, SECOND, THIRD]
-    assert model.last_model_used == THIRD
-
-
-def test_stream_switches_before_visible_text_even_after_empty_chunks():
-    model, log = failover_model(
-        {FIRST: [EMPTY, EMPTY, resource_exhausted()], SECOND: ["Hi ", "there"]}
-    )
-    pieces, error = stream_chunks(model)
-    assert error is None
-    assert "".join(pieces) == "Hi there"
-    assert tried(log) == [FIRST, SECOND]
-    # The abandoned request is closed, not left open.
-    assert model.models[0].closed
-
-
-def test_stream_gives_up_on_a_model_that_sends_only_empty_chunks_for_too_long():
-    model, log = failover_model(
-        {FIRST: [EMPTY, 0.08, EMPTY, "too late"], SECOND: ["in time"]},
-        attempt_timeout=0.05,
-        total_timeout=5.0,
-    )
-    pieces, error = stream_chunks(model)
-    assert error is None
-    assert "".join(pieces) == "in time"
-    assert tried(log) == [FIRST, SECOND]
-
-
-@pytest.mark.parametrize(
-    "failure", [rate_limited, overloaded, timed_out], ids=["429", "503", "timeout"]
-)
-def test_stream_never_switches_after_text_has_started(failure):
-    error_raised = failure()
-    model, log = failover_model(
-        {
-            FIRST: [EMPTY, "Your protein ", "target is", error_raised],
-            SECOND: ["another"],
-        }
-    )
-    pieces, error = stream_chunks(model)
-    # What was produced stands; the failure is raised; no other model is asked.
-    assert "".join(pieces) == "Your protein target is"
-    assert error is error_raised
-    assert tried(log) == [FIRST]
-
-
-@pytest.mark.parametrize("failure", [bad_request, unauthorized, forbidden])
-def test_stream_stops_on_invalid_requests_and_auth_errors(failure):
-    for script in ([failure()], [EMPTY, failure()]):
-        model, log = failover_model({FIRST: script, SECOND: ["unused"]})
-        pieces, error = stream_chunks(model)
-        assert "".join(pieces) == ""
-        assert isinstance(error, ApiError) and error.status_code in (400, 401, 403)
-        assert tried(log) == [FIRST]
-
-
-def test_stream_stops_when_the_caller_stops_reading():
-    model, log = failover_model({FIRST: ["one", "two", "three"], SECOND: ["unused"]})
-    stream = model._stream([])
-    assert next(stream).message.content == "one"
-    stream.close()  # the user went away
-    assert tried(log) == [FIRST]
-    assert model.models[0].closed
-
-
-def test_stream_raises_when_every_model_fails_over():
-    model, log = failover_model(
-        {
-            FIRST: [rate_limited()],
-            SECOND: [overloaded()],
-            THIRD: [resource_exhausted()],
-        }
-    )
-    pieces, error = stream_chunks(model)
-    assert "".join(pieces) == ""
-    assert is_quota_error(error)
-    assert tried(log) == [FIRST, SECOND, THIRD]
-
-
 # ── Through the real OpenAI SDK, with only the network replaced ──────────────
 
 
@@ -619,7 +481,6 @@ def test_real_sdk_reaches_the_last_model_when_the_others_fail(second, capsys):
 
     # One request per model: the SDK retried neither the 429 nor the 503 / timeout.
     assert [name for name, _ in requests] == [FIRST, SECOND, THIRD, FOURTH, FIFTH]
-    assert model.last_model_used == FIFTH
     assert time.monotonic() - started < 5.0
     # Each request carried its own time limit down to the HTTP client: the
     # attempt limit, or what is left of the total for the last model.

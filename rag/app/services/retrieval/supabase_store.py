@@ -13,7 +13,7 @@ from langchain_core.documents import Document
 from langchain_core.retrievers import BaseRetriever
 from pydantic import ConfigDict
 
-from app.infra.cache import CacheManager
+from app.core.settings import get_settings
 from app.infra.supabase_client import Client, get_supabase_client
 
 
@@ -88,9 +88,8 @@ class SupabaseSimilarityRetriever(BaseRetriever):
 
 
 class SupabaseVectorStoreService:
-    def __init__(self, embedding, cache_manager: CacheManager | None = None):
+    def __init__(self, embedding):
         self.embedding = embedding
-        self.cache_manager = cache_manager or CacheManager()
         self.client = get_supabase_client()
 
     def get_retriever(self):
@@ -99,31 +98,13 @@ class SupabaseVectorStoreService:
         )
 
         documents = fetch_all_chunk_documents(self.client)
-        docs_list = [d.page_content for d in documents]
-        metadatas_list = [d.metadata for d in documents]
-        all_docs_data = {"documents": docs_list, "metadatas": metadatas_list}
-
-        if not docs_list:
+        if not documents:
             return pg_retriever
-
-        cached_retriever = self.cache_manager.vector_store_cache.get_cached_retriever(
-            self, self.embedding, all_docs_data
-        )
-        if cached_retriever is not None:
-            return cached_retriever
 
         bm25_retriever = BM25Retriever.from_documents(documents)
         bm25_retriever.k = 10
 
-        from app.core.settings import get_settings
-
-        ensemble_retriever = EnsembleRetriever(
+        return EnsembleRetriever(
             retrievers=[pg_retriever, bm25_retriever],
             weights=get_settings().ensemble_weights,
         )
-
-        docs_hash = self.cache_manager.vector_store_cache._compute_docs_hash(docs_list)
-        self.cache_manager.vector_store_cache.set_cached_retriever(
-            ensemble_retriever, docs_hash
-        )
-        return ensemble_retriever

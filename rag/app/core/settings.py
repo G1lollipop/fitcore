@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     """All env-driven knobs in one place."""
 
     model_config = SettingsConfigDict(
-        # We rely on app.main's load_dotenv() to populate os.environ, so don't
+        # The scripts call load_dotenv() to populate os.environ, so don't
         # also have pydantic-settings try to parse .env. Keeps a single owner
         # of the .env-loading semantics and avoids surprising precedence.
         env_file=None,
@@ -73,7 +73,7 @@ class Settings(BaseSettings):
     # ── Embeddings ────────────────────────────────────────────────────────
     # Provider switch (dual-track):
     #   "gemini" (DEFAULT) → GoogleGenerativeAIEmbeddings (cloud, API-quota'd,
-    #       768-dim, matches Supabase vector(768)). Used for the deployed track.
+    #       768-dim, matches Supabase vector(768)). Used for the cloud track.
     #   "local"           → local sentence-transformers model (no API quota),
     #       e.g. BAAI/bge-large-en-v1.5 (1024-dim). Pair with VECTOR_BACKEND=chroma
     #       for the full-corpus local learning track. Query & ingest MUST use the
@@ -118,12 +118,6 @@ class Settings(BaseSettings):
     retrieval_vector_weight: float = Field(
         default=0.5, alias="RETRIEVAL_VECTOR_WEIGHT", ge=0.0, le=1.0
     )
-    # When > 0 and the backend exposes a top-1 relevance score, documents below
-    # this threshold trigger generation-layer abstention (empty context + flag).
-    # 0 = disabled (default). Supabase pgvector uses relevance_score = 1 - distance.
-    retrieval_min_score: float = Field(
-        default=0.0, alias="RETRIEVAL_MIN_SCORE", ge=0.0, le=1.0
-    )
 
     # ── Vector store backend ──────────────────────────────────────────────
     vector_backend: str = Field(default="chroma", alias="VECTOR_BACKEND")
@@ -142,36 +136,6 @@ class Settings(BaseSettings):
     )
     reranker_model_kwargs_raw: str = Field(default="", alias="RERANKER_MODEL_KWARGS")
 
-    # ── HTTP API ─────────────────────────────────────────────────────────
-    allowed_origins_raw: str = Field(default="*", alias="ALLOWED_ORIGINS")
-    rag_chat_timeout_sec: float = Field(default=118.0, alias="RAG_CHAT_TIMEOUT_SEC")
-    rag_retrieve_timeout_sec: float = Field(
-        default=30.0, alias="RAG_RETRIEVE_TIMEOUT_SEC"
-    )
-    rag_chat_retries: int = Field(default=3, alias="RAG_CHAT_RETRIES", ge=1)
-
-    # ── API auth / rate limiting ──────────────────────────────────────────
-    # When RAG_API_KEY is set, /v1/chat and /v1/retrieve require a matching
-    # X-API-Key header. Empty (default) disables the check so local dev and the
-    # test suite keep working without configuration.
-    rag_api_key: str = Field(default="", alias="RAG_API_KEY")
-    # Per-client (IP) requests/minute. 0 disables rate limiting.
-    rag_rate_limit_per_min: int = Field(default=0, alias="RAG_RATE_LIMIT_PER_MIN", ge=0)
-
-    # ── Cache layer ──────────────────────────────────────────────────────
-    # CACHE_BACKEND=memory (default) keeps the previous in-process LRU.
-    # CACHE_BACKEND=redis switches to Upstash (REST API); cache then survives
-    # process restarts / Render free-tier cold boots / multi-replica deploys.
-    cache_backend: str = Field(default="memory", alias="CACHE_BACKEND")
-    upstash_redis_url: str = Field(default="", alias="UPSTASH_REDIS_REST_URL")
-    upstash_redis_token: str = Field(default="", alias="UPSTASH_REDIS_REST_TOKEN")
-    cache_retrieval_ttl_sec: int = Field(
-        default=3600, alias="CACHE_RETRIEVAL_TTL_SEC", ge=0
-    )
-    cache_embedding_ttl_sec: int = Field(
-        default=86400, alias="CACHE_EMBEDDING_TTL_SEC", ge=0
-    )
-
     # ── Validators / accessors ───────────────────────────────────────────
 
     @field_validator("supabase_url", "supabase_service_role_key", mode="before")
@@ -181,30 +145,19 @@ class Settings(BaseSettings):
             return v
         return _normalize_pasted_secret(v)
 
-    @field_validator("vector_backend", "cache_backend", mode="before")
+    @field_validator("vector_backend", mode="before")
     @classmethod
     def _lowercase_backend(cls, v: Any) -> Any:
         if isinstance(v, str):
             return v.strip().lower()
         return v
 
-    @field_validator("upstash_redis_url", "upstash_redis_token", mode="before")
-    @classmethod
-    def _normalize_upstash_secret(cls, v: Any) -> Any:
-        if not isinstance(v, str):
-            return v
-        return _normalize_pasted_secret(v)
-
-    @field_validator("rag_api_key", "llm_api_key", mode="before")
+    @field_validator("llm_api_key", mode="before")
     @classmethod
     def _normalize_api_key(cls, v: Any) -> Any:
         if not isinstance(v, str):
             return v
         return _normalize_pasted_secret(v)
-
-    @property
-    def allowed_origins(self) -> list[str]:
-        return [o.strip() for o in self.allowed_origins_raw.split(",") if o.strip()]
 
     @property
     def ensemble_weights(self) -> list[float]:

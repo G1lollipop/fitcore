@@ -10,14 +10,12 @@ from langchain_community.retrievers import BM25Retriever
 from langchain_core.documents import Document
 
 from app.core import constants as config
-from app.infra.cache import CacheManager
+from app.core.settings import get_settings
 
 
 class VectorStoreService(object):
-    def __init__(self, embedding, cache_manager: CacheManager = None):
+    def __init__(self, embedding):
         self.embedding = embedding
-        self.cache_manager = cache_manager or CacheManager()
-
         self.vector_store = Chroma(
             collection_name=config.collection_name,
             embedding_function=self.embedding,
@@ -64,13 +62,6 @@ class VectorStoreService(object):
         if not docs_list:
             return chroma_retriever
 
-        cached_retriever = self.cache_manager.vector_store_cache.get_cached_retriever(
-            self.vector_store, self.embedding, all_docs_data
-        )
-
-        if cached_retriever is not None:
-            return cached_retriever
-
         documents = [
             Document(page_content=text, metadata=meta or {})
             for text, meta in zip(docs_list, metadatas_list)
@@ -80,16 +71,7 @@ class VectorStoreService(object):
         bm25_retriever.k = 10
 
         # 3. Hybrid retrieval (Ensemble). Weights controlled by RETRIEVAL_VECTOR_WEIGHT (default 0.5/0.5).
-        from app.core.settings import get_settings
-
-        ensemble_retriever = EnsembleRetriever(
+        return EnsembleRetriever(
             retrievers=[chroma_retriever, bm25_retriever],
             weights=get_settings().ensemble_weights,
         )
-
-        docs_hash = self.cache_manager.vector_store_cache._compute_docs_hash(docs_list)
-        self.cache_manager.vector_store_cache.set_cached_retriever(
-            ensemble_retriever, docs_hash
-        )
-
-        return ensemble_retriever

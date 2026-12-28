@@ -4,8 +4,7 @@ Shared corpus loader + chunker for the reranker training pipeline.
 Loads the same ``data/{kb,auto}_*.txt`` files the ingest pipeline uses and
 splits them with the identical ``RecursiveCharacterTextSplitter`` (chunk_size /
 overlap from ``app.core.constants``), so the ``(query, chunk)`` pairs we train
-the cross-encoder on match what the live retriever actually returns at serving
-time. ``source`` == the file name, matching the metadata the vector store keeps
+the cross-encoder on match what the search returns with its default settings. ``source`` == the file name, matching the metadata the vector store keeps
 and the golden set's ``relevant_sources`` anchors.
 """
 

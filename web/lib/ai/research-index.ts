@@ -6,7 +6,7 @@ import { gunzipSync } from "node:zlib"
 /**
  * The knowledge base, searched inside the app: no other service to wait for.
  * The files are built by `scripts/build-research-index.mjs` and are read once
- * per server instance. The ranking is the one of the RAG service in `rag/`:
+ * per server instance. The ranking is the one of the search in `rag/app/`:
  * nearest vectors and BM25, joined by weighted reciprocal rank.
  */
 const INDEX_DIR = join(process.cwd(), "research-index")

@@ -1,8 +1,8 @@
 """
-Reranker (CrossEncoder) configuration + a CachedCompressionRetriever wrapper.
+Reranker (CrossEncoder) configuration.
 
-torch is loaded lazily — RERANKER_ENABLED=false keeps the production image
-small (no torch / sentence-transformers needed).
+torch is loaded lazily, so the search works without torch and
+sentence-transformers when the reranker is off.
 """
 
 from __future__ import annotations
@@ -10,10 +10,8 @@ from __future__ import annotations
 import os
 
 from langchain_classic.retrievers import ContextualCompressionRetriever
-from pydantic import PrivateAttr
 
 from app.core.settings import get_settings
-from app.infra.cache import CacheManager
 
 
 def is_probable_local_path(model_ref: str) -> bool:
@@ -28,34 +26,11 @@ def is_probable_local_path(model_ref: str) -> bool:
     return os.path.exists(model_ref)
 
 
-class CachedCompressionRetriever(ContextualCompressionRetriever):
-    """Compression retriever with caching."""
-
-    _cache_manager: CacheManager = PrivateAttr()
-
-    def __init__(self, base_compressor, base_retriever, cache_manager: CacheManager):
-        super().__init__(base_compressor=base_compressor, base_retriever=base_retriever)
-        object.__setattr__(self, "_cache_manager", cache_manager)
-
-    def invoke(self, query: str, config=None, **kwargs):
-        # The reranker always returns its top_n=10 — k-independent — so the
-        # cache key is just the query. Previously this was hardcoded to k=3,
-        # which was misleading (suggested k mattered) without changing keys.
-        cached_results = self._cache_manager.get_cached_query(query)
-        if cached_results is not None:
-            return cached_results
-
-        results = super().invoke(query, config=config, **kwargs)
-        self._cache_manager.set_cached_query(query, results)
-        return results
-
-
 def build_compression_retriever(
     base_retriever,
-    cache_manager: CacheManager,
 ) -> ContextualCompressionRetriever | None:
     """
-    Build a (Cached)ContextualCompressionRetriever or return None when reranker
+    Build a ContextualCompressionRetriever or return None when reranker
     is disabled / unavailable so the caller can fall back to the base retriever.
     """
     settings = get_settings()
@@ -79,9 +54,8 @@ def build_compression_retriever(
         return None
 
     # Lazy import: torch / sentence-transformers are only imported when
-    # RERANKER_ENABLED=true and a model is configured. The production image
-    # (requirements-prod.txt) does not install these packages, so an ImportError
-    # here is the expected "lightweight cloud mode" signal, not an error.
+    # RERANKER_ENABLED=true and a model is configured. requirements.txt does not
+    # install them, so an ImportError here is expected, not an error.
     try:
         from langchain_classic.retrievers.document_compressors import (
             CrossEncoderReranker,
@@ -97,7 +71,7 @@ def build_compression_retriever(
     try:
         model_kwargs = settings.reranker_model_kwargs
         model = HuggingFaceCrossEncoder(model_name=model_ref, model_kwargs=model_kwargs)
-        # top_n=10: return all candidates after reranking (dynamic trimming happens in chat())
+        # top_n=10: return all candidates after reranking
         compressor = CrossEncoderReranker(model=model, top_n=10)
         print(f"[RagService] Reranker enabled: {model_ref} model_kwargs={model_kwargs}")
     except Exception as exc:  # noqa: BLE001 (startup path)
@@ -106,8 +80,6 @@ def build_compression_retriever(
         )
         return None
 
-    return CachedCompressionRetriever(
-        base_compressor=compressor,
-        base_retriever=base_retriever,
-        cache_manager=cache_manager,
+    return ContextualCompressionRetriever(
+        base_compressor=compressor, base_retriever=base_retriever
     )

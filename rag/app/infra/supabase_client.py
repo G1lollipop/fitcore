@@ -2,11 +2,7 @@
 Supabase client factory and backend-detection helpers.
 
 Read paths and write paths live in their own modules
-(`app.services.retrieval.supabase_store` and `app.ingest.supabase_writer`)
-so the HTTP API layer and the ingest scripts stay decoupled.
-
-Public functions are kept (vector_backend, supabase_configured, get_supabase_client)
-for backward compat with scripts/ingest_seed_kb.py and tests.
+(`app.services.retrieval.supabase_store` and `app.ingest.supabase_writer`).
 """
 
 from __future__ import annotations

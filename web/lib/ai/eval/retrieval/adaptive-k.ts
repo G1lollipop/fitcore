@@ -6,7 +6,7 @@ const SIMPLE = [
   "what is", "definition", "what's it called", "how many grams", "how many reps", "how many sets", "how many days",
 ]
 
-/** How many passages the app took for a query until December 2026: the rules of `rag/`'s `adaptive_k.py`. */
+/** How many passages the app took for a query until December 2026: the rules of the old Python service. */
 export function adaptiveK(query: string): number {
   const q = query.trim().toLowerCase()
   const complex = COMPLEX.filter((s) => q.includes(s)).length
