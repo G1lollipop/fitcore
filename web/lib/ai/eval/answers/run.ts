@@ -4,7 +4,7 @@
  * Two real coach answers to each question, A and B, compared blind. `--test limit` (round 3, the
  * default): 12,000 or 24,000 characters of research. `--test rules` (round 4): the old or the new
  * wording of when a sentence gets the number of a source. `--test quotes` (round 5): a number alone, or
- * one with words of its passage. `--test trial-1` to `trial-3`: only the claims of a wording.
+ * one with words of its passage. `--test trial-1` to `trial-4`: only the claims of a wording.
  *
  *   npx tsx lib/ai/eval/answers/run.ts ask --test rules --max-requests 6 --questions 3    (--env <file>)
  *   npx tsx lib/ai/eval/answers/run.ts show --test rules --out <folder>

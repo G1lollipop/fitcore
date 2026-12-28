@@ -2,7 +2,7 @@ import type { Citation } from "@/lib/ai/types"
 
 /**
  * The model marks a sentence with the number of the work it rests on and a few exact words of
- * its passage: `[2: "twice a week is enough"]`. `checkQuotes` looks the words up and leaves the
+ * its passage: `[2: "twice a week is enough"] Train each muscle twice a week.` `checkQuotes` looks the words up and leaves the
  * short form that all else here reads: "[2]" or "[1, 3]".
  * A range is none: "Rest [2-4] minutes" is advice. A marker only tells the app which
  * works an answer used. The user never sees one, because a sentence can say more than
@@ -30,7 +30,7 @@ export const withoutMarkers = (text: string) =>
     return starts ? before : rest && CLOSES.test(rest) ? "" : after || (rest ? before : "")
   })
 
-/** The markers a text begins with. They belong to the sentence before it. */
+/** The markers a text begins with. They belong to what follows, or with nothing behind them to the sentence before. */
 export const leadingMarkers = (text: string) =>
   new RegExp(String.raw`^(?:\s*${ONE})+[^\S\n]*`).exec(text)?.[0] ?? ""
 
@@ -56,19 +56,27 @@ const MAX_MARKER = 500
 /** Fewer words are in any passage on the topic. */
 const MIN_QUOTED_WORDS = 3
 
+/** A passage that the model has read, with the title of its work. */
+export interface ReadPassage {
+  title: string
+  text: string
+}
+
 /**
  * `text` with its markers in the short form. A work stays only when a passage of it holds words that
- * the marker quotes; "[0]" is a marker without any, so a number alone counts for nothing.
+ * the marker quotes, and not only as its title; "[0]" is a marker without any, so a number alone counts for nothing.
  * `open`: a marker at the end that is still on its way. With `last` nothing more comes.
  */
-export function checkQuotes(text: string, passagesOf: (work: number) => readonly string[], last = false) {
+export function checkQuotes(text: string, passagesOf: (work: number) => readonly ReadPassage[], last = false) {
   const checked = (marker: string) => {
     const parts = marker.slice(1).split(new RegExp(String.raw`(?<=${MARK})\s*[,;]\s*(?=\d{1,2}\s*[:\]]|${MARK})`))
     const quotes = parts
       .map((part) => phrase(part.replace(/^[\s\d,;]*(?::|\]$)/, "")))
       .filter((words) => words.trim().split(" ").length >= MIN_QUOTED_WORDS)
     const works = parts.flatMap((part) => /^[\s\d,;]*(?=[:\]])/.exec(part)?.[0].match(/\d+/g) ?? []).map(Number)
-    const held = works.filter((n) => passagesOf(n).some((p) => quotes.some((words) => phrase(p).includes(words))))
+    const says = ({ title, text }: ReadPassage) =>
+      quotes.some((words) => phrase(text).includes(words) && !phrase(title).includes(words))
+    const held = works.filter((n) => passagesOf(n).some(says))
     return `[${[...new Set(held)].join(", ") || 0}]`
   }
   let done = ""

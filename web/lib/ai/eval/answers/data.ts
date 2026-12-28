@@ -14,6 +14,7 @@ import {
 } from '@/lib/ai/cited-sources'
 import { splitSentences } from '@/lib/ai/coach-guard'
 import type { Citation } from '@/lib/ai/types'
+import titles from '@/research-index/titles.json'
 import type { Passage, Question } from '../retrieval/data'
 import { howMany, readUnder, type Settings } from '../retrieval/rank'
 import { randomNumbers } from '../retrieval/score'
@@ -75,7 +76,7 @@ export const TESTS = {
   'trial-2': trial(2, 'second'),
   /** Round 5: a number counts only with words of the passage. */
   quotes: {
-    arms: { A: { ...NOW, wording: 'old' }, B: { ...NOW, wording: 'quote' } },
+    arms: { A: { ...NOW, wording: 'old' }, B: { ...NOW, wording: 'quote-first' } },
     from: 100,
     questions: 89,
     answers: join(HERE, 'quotes-answers.jsonl'),
@@ -83,6 +84,7 @@ export const TESTS = {
     mostRequests: 190,
   },
   'trial-3': { ...trial(3, 'quote'), judgements: join(HERE, 'trial-3-judgements.json') },
+  'trial-4': { ...trial(4, 'quote-first'), judgements: join(HERE, 'trial-4-judgements.json') },
 } satisfies Record<string, Test>
 
 /** What was asked for a test, and for a trial the old answers too. */
@@ -204,11 +206,27 @@ const quotes = (wording?: Wording) => wording?.startsWith('quote') ?? false
 export function asCounted(answer: Answer, { wording }: ArmSettings, given: Passage[]): Answer {
   if (!quotes(wording)) return answer
   const works = [...new Set(given.map((p) => p.source))]
+  // The first version took a title for words of the passage too.
+  const title = (source: string) =>
+    wording === 'quote' ? '' : ((titles as Record<string, string>)[source] ?? '')
   const passagesOf = (n: number) =>
-    given.flatMap((p) => (p.source === works[n - 1] ? [p.text] : []))
-  const { text } = checkQuotes(answer.raw, passagesOf, true)
-  return { ...answer, raw: text.replace(/[^\S\n]*\[0\]/g, '') }
+    given
+      .filter((p) => p.source === works[n - 1])
+      .map((p) => ({ title: title(p.source), text: p.text }))
+  const counted = checkQuotes(answer.raw, passagesOf, true).text.replace(/[^\S\n]*\[0\]/g, '')
+  return { ...answer, raw: wording === 'quote-first' ? numbersLast(counted) : counted }
 }
+
+/** "[2] Rest a day." as "Rest a day [2].", the place of the numbers in the old wording. */
+const numbersLast = (text: string) =>
+  splitSentences(text)
+    .map((part) => {
+      const numbers = markedWorks(part)
+      const sentence = withoutMarkers(part).replace(/^[^\S\n]+/, '')
+      if (!numbers.length || !sentence.trim()) return part
+      return sentence.replace(/([.!?:]*["”*_)]*\s*)$/, (end) => ` [${numbers.join(', ')}]${end}`)
+    })
+    .join('')
 
 /** The works listed below an answer in the old wording, where a number alone counts, as the app did it. */
 export function listedByNumber(answer: Pick<Answer, 'raw' | 'text'>, offered: Citation[]) {

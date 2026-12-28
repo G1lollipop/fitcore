@@ -8,6 +8,7 @@ import {
   markedWorks,
   withoutMarkers,
   withoutOpenMarker,
+  type ReadPassage,
 } from "@/lib/ai/cited-sources"
 import type { Citation } from "@/lib/ai/types"
 import { hasVisibleText } from "@/lib/ai/visible-text"
@@ -39,7 +40,7 @@ export function createAnswerText({
   /** The works given to the model so far. A list of them at the end is left out. */
   works?: Citation[]
   /** The passages of a work, by its number, that the model has read: a marker has to quote one. */
-  passagesOf?: (work: number) => readonly string[]
+  passagesOf?: (work: number) => readonly ReadPassage[]
   /** The first visible text has arrived, though its sentence may still be held back. */
   onText?: () => void
   onToken: (text: string) => void
@@ -71,16 +72,16 @@ export function createAnswerText({
   const release = (parts: string[]) => {
     let out = ""
     for (const whole of parts) {
-      // "Take 3 g. [1] Then rest.": the marker belongs to the sentence before it. A
-      // sentence that was replaced used no work.
+      // "[1] Take 3 g. Then rest.": the marker belongs to the sentence behind it, or with
+      // nothing there to the one before. A sentence that was replaced used no work.
       const lead = leadingMarkers(whole)
-      if (!lastReplaced) markedWorks(lead).forEach((n) => marked.add(n))
       const part = withoutMarkers(whole.slice(lead.length))
+      if (!part.trim() && !lastReplaced) markedWorks(lead).forEach((n) => marked.add(n))
       if (!part) continue
       const finding = checkSentence(part, context)
       lastReplaced = finding !== null
       if (!finding) {
-        markedWorks(whole.slice(lead.length)).forEach((n) => marked.add(n))
+        if (part.trim()) markedWorks(whole).forEach((n) => marked.add(n))
         out += part
         continue
       }
@@ -142,7 +143,7 @@ export function createAnswerText({
       const checked = checkQuotes(marker + token, passagesOf)
       held += checked.text
       marker = checked.open
-      if (!hasVisibleText(held)) return
+      if (!hasVisibleText(withoutMarkers(held))) return
       start()
       const parts = splitSentences(held)
       held = isWhole(parts.at(-1) ?? "") ? "" : (parts.pop() ?? "")

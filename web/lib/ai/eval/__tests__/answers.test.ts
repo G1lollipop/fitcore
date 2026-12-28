@@ -125,8 +125,8 @@ describe('one answer', () => {
 
   it('differs in the rules only in the line about source numbers', () => {
     const prompt = buildAgentSystemPrompt({ step: 'answer' })
-    const [old, now] = (['old', 'quote'] as const).map((w) => withWording(prompt, w))
-    expect(old!.replace(WORDINGS.old, WORDINGS.quote)).toBe(now)
+    const [old, now] = (['old', 'quote-first'] as const).map((w) => withWording(prompt, w))
+    expect(old!.replace(WORDINGS.old, WORDINGS['quote-first'])).toBe(now)
     expect([old, now]).toContain(prompt)
     expect(() => withWording('Something else', 'old')).toThrow('none of the wordings')
   })
@@ -172,10 +172,11 @@ describe('what the judges get and say', () => {
       { id: 'a', source: 'one', text: 'Training twice a week is enough.' },
       { id: 'b', source: 'two', text: 'Sleep for eight hours.' },
     ]
-    const raw = 'Train twice [1: "twice a week is"]. Sleep [2: "for nine hours"]. Eat [1]. Rest [2-4] min.'
+    const raw =
+      'Yes. [1: "twice a week is"] Train twice. [2: "for nine hours"] Sleep.\n\n- [2: "sleep for eight"] **Sleep:** 8 hours.\n- Eat [1]. Rest [2-4] min.'
     const row = answer('q', 'B', { raw })
     expect(asCounted(row, TESTS.quotes.arms.B, passages).raw).toBe(
-      'Train twice [1]. Sleep. Eat. Rest [2-4] min.'
+      'Yes. Train twice [1]. Sleep.\n\n- **Sleep:** 8 hours [2].\n- Eat. Rest [2-4] min.'
     )
     expect(asCounted(row, TESTS.quotes.arms.A, passages)).toBe(row)
   })

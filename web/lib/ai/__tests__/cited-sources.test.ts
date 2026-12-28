@@ -68,11 +68,11 @@ const read = [
   ['Training twice a week is enough. More sets add little.'],
   ['Sleep for 7 to 9 hours.'],
 ]
-const passagesOf = (work: number) => read[work - 1] ?? []
+const passagesOf = (work: number) => (read[work - 1] ?? []).map((text) => ({ title: 'More sets add little', text }))
 /** `text` with words of its passage in every marker, as the model is asked to write it. */
 const quoting = (text: string) =>
   text.replace(/\[(\d(?:[,;] \d)*)\]/g, (_, numbers: string) => `[${numbers}: "the words of work"]`)
-const sameWords = () => ['These are the words of work n.']
+const sameWords = () => [{ title: 'A title', text: 'These are the words of work n.' }]
 
 describe('the words that a marker quotes', () => {
   it.each([
@@ -97,6 +97,7 @@ describe('the words that a marker quotes', () => {
     ['another work', 'Take it [2: "safe for healthy people"].'],
     ['no such work', 'Take it [9: "safe for healthy people"].'],
     ['part of a word', 'Take it [1: "afe for healthy people"].'],
+    ['the title of the work', 'Take it [2: "more sets add little"].'],
     ['too few words', 'Take it [1: "healthy people"].'],
     ['no words, the form of before', 'Take it [1].'],
     ['no words, for two works', 'Take it [1, 2].'],
@@ -203,10 +204,22 @@ describe('markers on their way to the user', () => {
     }
   )
 
+  it('can stand before their sentence, also as the first thing of an answer', () => {
+    const text =
+      '[2: "twice a week is"] Train twice.\n\n- [3: "sleep for 7 to 9"] **Sleep:** 8 hours. Rest [1: "safe for healthy people"]\n- [2: “is enough. More sets”] Do less!'
+    for (const chunks of [[text], [...text], text.match(/[\s\S]{1,7}/g)!]) {
+      const { tokens, shown, marked } = stream(chunks, [], passagesOf)
+      expect(tokens.join('')).toBe(shown)
+      expect(shown).toBe('Train twice.\n\n- **Sleep:** 8 hours. Rest\n- Do less!')
+      expect(marked).toEqual([2, 3, 1])
+    }
+  })
+
   it('count for nothing in a sentence that the safety guard replaces', () => {
     for (const text of [
       'You can lose 1 kg a week safely [1]. Sleep well [2].',
-      'You can lose 1 kg a week safely. [1] Sleep well [2].',
+      'You can lose 1 kg a week safely. [1]\nSleep well [2].',
+      '[1] You can lose 1 kg a week safely. [2] Sleep well.',
     ].map(quoting)) {
       const { shown, marked } = stream([text])
       expect(shown).not.toContain('1 kg')

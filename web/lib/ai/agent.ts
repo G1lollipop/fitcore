@@ -187,7 +187,7 @@ export async function runAgent(params: {
   const citations: Citation[] = []
   /** Passages already given to the model, with the number each was given under. */
   const given = new Map<string, number>()
-  const passagesOf = (work: number) => [...given].flatMap(([text, number]) => (number === work ? [text] : []))
+  const passagesOf = (work: number) => [...given].flatMap(([text, number]) => (number === work ? [{ title: citations[work - 1]!.title, text }] : []))
   const answer = createAnswerText({ context: guard, works: citations, passagesOf, onText: onFirstText, onToken })
   const planStart = Date.now()
 

@@ -725,6 +725,12 @@ A second version is tried only when the first one fails. If none meets all three
 
 **Confirmation.** Once, on the 89 questions that were never asked, both arms, with the version chosen and committed before. A question whose answer wants another search is left out. The version stays in the app when it meets the three conditions of round 4: the 95% interval of the difference in the share is below 0 and each judge finds a lower one; where a passage answers the question, answers that list a work become at most 10 points fewer; and the answers are not judged worse. Otherwise the app keeps the old wording and the number alone. The mean over the questions where both answers name a work is reported beside it, and so are times and tokens.
 
+### The trials of round 5
+
+**First version: the quote behind the sentence.** It fell short of the first condition: 15% of its sentences are unsupported against 22% of the old ones, not half. The model quotes well (61 of its 75 markers hold words of their passage), but the sentence is already written when it looks for the words, and often says more than they do. Some quotes were only the title of the work.
+
+**Second version, written down before it was asked:** the words come first and the sentence after them, which says only that; a title does not count as words of the passage; and the model is told to write no list of works at the end. On the sheets its numbers stand at the end of the sentence, as in the old answers.
+
 ## A second test: NFCorpus
 
 Our questions and labels come from one judge. [NFCorpus](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/) (Boteva et al. 2016) is public and independent of us: 3,633 medical abstracts and, in the version of [BEIR](https://arxiv.org/abs/2104.08663), 323 test and 324 development queries. They are titles and topics of the website NutritionFacts.org, in plain words, such as "Citrus to Reduce Muscle Fatigue".
