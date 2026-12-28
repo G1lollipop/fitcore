@@ -26,9 +26,9 @@ const { db, mocks } = vi.hoisted(() => ({
 }))
 vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), editWorkoutSets: vi.fn() }))
 vi.mock('@/app/actions/parseFoodFromPhoto', () => ({ parseFoodFromPhoto: mocks.parseFoodFromPhoto }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: mocks.saveDietLog }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: mocks.updateDietLog }))
-vi.mock('@/app/actions/logFood', () => ({
+vi.mock('@/app/actions/food-log', () => ({
+  saveDietLog: mocks.saveDietLog,
+  updateDietLog: mocks.updateDietLog,
   deleteDietLog: mocks.deleteDietLog,
   restoreDietLog: mocks.restoreDietLog,
 }))
@@ -44,7 +44,7 @@ vi.mock('@/app/actions/history', () => ({
   }),
   getWorkoutHistory: async (_: string, end: string) => ({ [end]: [] }),
 }))
-vi.mock('@/app/actions/logWorkout', () => ({
+vi.mock('@/app/actions/workout-log', () => ({
   deleteWorkoutLog: vi.fn(),
   updateWorkoutLog: vi.fn(),
   createWorkoutLog: vi.fn(),

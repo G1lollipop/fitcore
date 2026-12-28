@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  completion: vi.fn(), rpc: vi.fn(), auth: vi.fn(),
+  completion: vi.fn(), rpc: vi.fn(), auth: vi.fn(), charge: vi.fn(), refund: vi.fn(),
 }))
 vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.completion } } } }))
 vi.mock('@/lib/supabaseClient', () => ({ supabase: { rpc: mocks.rpc } }))
 vi.mock('@/lib/auth/require-user', () => ({ authedUserId: mocks.auth }))
+vi.mock('@/lib/auth/guest-ai-credit', () => ({ chargeGuestAiCredit: mocks.charge, refundGuestAiCredit: mocks.refund }))
 
 import { quickLog } from '../quickLog'
 import { en } from '@/lib/i18n/dictionaries/en'
@@ -18,6 +19,7 @@ const workout = { kind: 'workout', workout_name: 'Walking', duration_minutes: 30
 beforeEach(() => {
   vi.resetAllMocks()
   mocks.auth.mockResolvedValue({ ok: true, userId: 'test-user' })
+  mocks.charge.mockResolvedValue(null)
   mocks.rpc.mockImplementation(async (name, args) => name === 'get_quick_log_result'
     ? { data: null, error: null }
     : { data: { items: args.p_items }, error: null })
@@ -255,5 +257,39 @@ describe('unified quick logging', () => {
     expect(await quickLog('sandwich', requestId)).toEqual({ success: false, error: 'UNAUTHORIZED' })
     expect(mocks.completion).not.toHaveBeenCalled()
     expect(mocks.rpc).not.toHaveBeenCalled()
+  })
+})
+
+describe("a guest's AI actions", () => {
+  const status = (code: number) => Object.assign(new Error(`${code}`), { status: code })
+  beforeEach(() => {
+    mocks.auth.mockResolvedValue({ ok: true, userId: 'guest-1', isGuest: true })
+    for (const level of ['warn', 'error'] as const) vi.spyOn(console, level).mockImplementation(() => {})
+  })
+
+  it('pay for one entry once, and not for one that is stored already', async () => {
+    split([food])
+    expect((await quickLog('sandwich', requestId)).success).toBe(true)
+    expect(mocks.charge.mock.calls).toEqual([['guest-1', true]])
+    mocks.rpc.mockResolvedValue({ data: { items: [food] }, error: null })
+    expect((await quickLog('sandwich', requestId)).success).toBe(true)
+    expect(mocks.charge).toHaveBeenCalledTimes(1)
+    expect(mocks.refund).not.toHaveBeenCalled()
+  })
+
+  it('are used up: nothing is asked or stored', async () => {
+    mocks.charge.mockResolvedValue('DEMO_LIMIT_REACHED')
+    expect(await quickLog('sandwich', requestId)).toEqual({ success: false, error: 'DEMO_LIMIT_REACHED' })
+    expect(mocks.completion).not.toHaveBeenCalled()
+    expect(mocks.rpc.mock.calls.map(([name]) => name)).toEqual(['get_quick_log_result'])
+  })
+
+  it('come back when no model answered, and not after an answer that cannot be used', async () => {
+    mocks.completion.mockRejectedValue(status(503))
+    expect(await quickLog('sandwich', requestId)).toEqual({ success: false, error: 'AI_UNAVAILABLE' })
+    expect(mocks.refund.mock.calls).toEqual([['guest-1', true]])
+    split([{ ...food, calories: -1 }])
+    expect(await quickLog('sandwich', requestId)).toEqual({ success: false, error: 'AI_PARSE_FAILED' })
+    expect(mocks.refund).toHaveBeenCalledTimes(1)
   })
 })

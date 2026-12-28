@@ -778,6 +778,15 @@ describe('going back', () => {
     expect(row()).toMatchObject({ name: NAME, description: 'Four days', structure: { days: BASE } })
   })
 
+  it('leaves a long description from before the limit alone when only the days change', async () => {
+    const description = 'a'.repeat(1500)
+    row().description = description
+    await expect(changePlan('plan-1', { ...from, description }, { ...from, description, days: to.days })).resolves.toEqual({ success: true })
+    expect(row()).toMatchObject({ description, structure: { days: to.days } })
+    await changePlan('plan-1', { ...from, days: to.days }, { ...to, description: 'b'.repeat(1500) })
+    expect(row().description).toHaveLength(1000)
+  })
+
   it('is safe to repeat after a lost answer', async () => {
     await changePlan('plan-1', from, to)
     const { updated_at } = row()

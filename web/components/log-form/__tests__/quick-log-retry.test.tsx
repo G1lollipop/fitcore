@@ -15,9 +15,7 @@ const { quickLog } = vi.hoisted(() => ({
 }))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
+vi.mock('@/app/actions/food-log', () => ({ updateDietLog: vi.fn(), saveDietLog: vi.fn(), deleteDietLog: vi.fn() }))
 vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn() }))
 
 const text = en.logForm.quick

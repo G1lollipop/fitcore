@@ -20,7 +20,6 @@ import { cn } from '@/lib/utils'
 import { settle } from '@/lib/utils/settle'
 import { isDemoLimit } from '@/lib/errors'
 import { DemoSignUp } from '@/components/demo/sign-up'
-import { updatePlanStructure } from '@/app/actions/plans'
 import { getTodayDate, weekdayIndex } from '@/lib/utils/date'
 import { previewWorkoutPlan } from '@/app/actions/generatePlan'
 import { planChanges } from '@/lib/plans/plan-changes'
@@ -30,7 +29,6 @@ import {
   type NoPlan,
   type PlanNotes as Notes,
   type PlanPreviewPayload,
-  type PlanStructure,
   type PlanVersion,
 } from '@/lib/plans/types'
 import { rowsToStructure, structureToRows, type DayRow } from '@/lib/plans/editor-rows'
@@ -69,8 +67,8 @@ const savedForm = (rows: DayRow[]) => JSON.stringify(rowsToStructure(rows, 'null
 interface PlanDetailSheetProps {
   plan?: DetailPlan | null
   onOpenChange: (open: boolean) => void
-  /** Fired with the new days after they are saved. */
-  onSaved: (structure: PlanStructure) => void
+  /** Store the days the user edited, in place of the ones they started from. Whether it worked. */
+  onSave: (from: PlanVersion, to: PlanVersion) => Promise<boolean>
   /** Optional delete/replace affordance — when provided, a delete button shows. */
   onDelete?: () => void
   /** Whether a delete is in flight (disables the sheet + shows a spinner). */
@@ -114,7 +112,7 @@ Content.displayName = 'Content'
 export function PlanDetailSheet({
   plan,
   onOpenChange,
-  onSaved,
+  onSave,
   onDelete,
   deleting = false,
   onConfirm,
@@ -251,22 +249,12 @@ export function PlanDetailSheet({
 
   const handleSave = async () => {
     if (!plan || !rowsFit()) return
+    const { name, description } = plan
+    const version = (rows: DayRow[]) => ({ name, description, days: rowsToStructure(rows, 'null').days })
     setSaving(true)
     try {
-      const structure = rowsToStructure(days, 'null')
-      const res = await settle(updatePlanStructure(plan.id, structure))
-      if (res.success) {
-        toast({ title: t.plans.detail.saved })
-        onSaved(structure)
-        onOpenChange(false)
-      } else {
-        const err = (res as { error?: unknown }).error
-        toast({
-          variant: 'destructive',
-          title: t.plans.detail.saveFailed,
-          description: typeof err === 'string' ? tError(t, err) : t.plans.list.tryLater,
-        })
-      }
+      // Not `plan` itself: another change may have arrived under the open sheet.
+      if (await onSave(version(original), version(days))) onOpenChange(false)
     } finally {
       setSaving(false)
     }

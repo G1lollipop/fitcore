@@ -9,14 +9,12 @@ import type { UnitChoice } from '@/lib/units'
 import { en } from '@/lib/i18n/dictionaries/en'
 
 vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), editWorkoutSets: vi.fn() }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
-vi.mock('@/app/actions/logWorkout', () => ({
+vi.mock('@/app/actions/food-log', () => ({ deleteDietLog: vi.fn(), saveDietLog: vi.fn(), updateDietLog: vi.fn() }))
+vi.mock('@/app/actions/workout-log', () => ({
   deleteWorkoutLog: vi.fn(),
   updateWorkoutLog: vi.fn(),
   createWorkoutLog: vi.fn(),
 }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
 vi.mock('@/app/actions/training-history', () => ({ getWorkoutSets: vi.fn() }))
 

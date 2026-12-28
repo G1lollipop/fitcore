@@ -17,8 +17,11 @@ const { db, mocks } = vi.hoisted(() => ({
 }))
 vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), editWorkoutSets: vi.fn() }))
 vi.mock('@/app/actions/training-history', () => ({ getWorkoutSets: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: mocks.saveDietLog }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: mocks.deleteDietLog }))
+vi.mock('@/app/actions/food-log', () => ({
+  saveDietLog: mocks.saveDietLog,
+  deleteDietLog: mocks.deleteDietLog,
+  updateDietLog: vi.fn(),
+}))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: mocks.quickLog }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: mocks.getDashboardData }))
 vi.mock('@/app/actions/history', () => ({
@@ -26,8 +29,7 @@ vi.mock('@/app/actions/history', () => ({
   getNutritionRange: mocks.getNutritionRange,
   getWorkoutHistory: vi.fn(async () => ({})),
 }))
-vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
+vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn() }))
 vi.mock('@/components/layout/app-shell', async () => {
   const { MealPhotoProvider } = await import('@/components/log-form/meal-photo-context')

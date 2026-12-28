@@ -125,7 +125,7 @@ vi.mock('@/lib/auth/require-user', () => ({
 }))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog }))
 vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn() }))
-vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), updatePlanStructure: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))
+vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))
 vi.mock('@/app/actions/training', () => ({ finishTrainingSession: vi.fn() }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn() }))
 vi.mock('@/app/actions/settings', () => ({ updateDietPlan: vi.fn() }))
@@ -344,7 +344,11 @@ describe('workouts', () => {
   })
 
   it('asks before deleting a training session, and offers no Undo', async () => {
-    const { user } = await start()
+    const { user, client } = await start()
+    // Read earlier: "last time" for a minimized workout, and Trends.
+    const history = [['training-history', 'user-1', 'running'], ['progress', 'user-1', today]]
+    for (const key of history) client.setQueryData(key, [])
+    const old = () => history.map((key) => client.getQueryState(key)!.isInvalidated)
     await fromTodayEditor('Push day', text.deleteWorkout)(user)
     const ask = await screen.findByRole('dialog', { name: text.confirmTitle('Push day') })
     expect(ask).toHaveTextContent(text.confirmDesc)
@@ -359,6 +363,16 @@ describe('workouts', () => {
     expect(screen.queryByRole('button', { name: text.undo })).not.toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(row('Push day')).not.toBeInTheDocument()
+    await waitFor(() => expect(old()).toEqual([true, true]))
+  })
+
+  it('leaves the training history alone when a food is deleted', async () => {
+    const { user, client } = await start()
+    client.setQueryData(['training-history', 'user-1', 'running'], [])
+    await fromTodayEditor('Rice bowl', text.deleteFood)(user)
+    await waitFor(() => expect(stored('food_logs', RICE.id)).toEqual([]))
+    await idle(client)
+    expect(client.getQueryState(['training-history', 'user-1', 'running'])!.isInvalidated).toBe(false)
   })
 
   it('puts back and asks about one whose sets only the server knew of', async () => {

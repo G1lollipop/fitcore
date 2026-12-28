@@ -3,7 +3,7 @@
 import { randomUUID } from 'crypto';
 import { generateVisionJson } from '@/lib/ai/gemini-client';
 import { authedUserId } from '@/lib/auth/require-user';
-import { chargeGuestAiCredit, refundGuestAiCredit } from '@/lib/auth/guest-ai-credit';
+import { withGuestAiCredit } from '@/lib/ai/with-guest-credit';
 import {
   failoverReason,
   GEMINI_VISION_MODELS,
@@ -125,35 +125,33 @@ export async function parseFoodFromPhoto(
   const about = readText(formData.get('about'), 100);
   const first = readText(formData.get('first'), MAX_FIRST_ANSWER_LENGTH);
 
-  const refusal = await chargeGuestAiCredit(a.userId, a.isGuest);
-  if (refusal) {
-    return { success: false, error: refusal };
-  }
-
   const arrayBuffer = await file.arrayBuffer();
   const base64 = Buffer.from(arrayBuffer).toString('base64');
 
   let raw: string;
   let model: string;
   try {
-    ({ text: raw, model } = await generateVisionJson(
-      [
-        PROMPT,
-        ...(caption ? [captionPrompt(caption)] : []),
-        ...(correction ? [correctionPrompt(correction, about, first)] : []),
-        { inlineData: { data: base64, mimeType } },
-      ],
-      correction ? GEMINI_VISION_MODELS : MEAL_PHOTO_MODELS
-    ));
+    const asked = await withGuestAiCredit(a, () =>
+      generateVisionJson(
+        [
+          PROMPT,
+          ...(caption ? [captionPrompt(caption)] : []),
+          ...(correction ? [correctionPrompt(correction, about, first)] : []),
+          { inlineData: { data: base64, mimeType } },
+        ],
+        correction ? GEMINI_VISION_MODELS : MEAL_PHOTO_MODELS
+      )
+    );
+    if (asked.refusal) return { success: false, error: asked.refusal };
+    ({ text: raw, model } = asked.answer);
   } catch (error) {
     console.error('[parseFoodFromPhoto] Gemini call failed:', error);
     // The SDK's own text is only for the log above. Out of quota, unavailable or
     // too slow on every model: the same photo may work in a moment.
-    if (failoverReason(error) !== null) {
-      await refundGuestAiCredit(a.userId, a.isGuest);
-      return { success: false, error: ActionError.AI_UNAVAILABLE };
-    }
-    return { success: false, error: ActionError.PHOTO_READ_FAILED };
+    return {
+      success: false,
+      error: failoverReason(error) !== null ? ActionError.AI_UNAVAILABLE : ActionError.PHOTO_READ_FAILED,
+    };
   }
 
   if (!raw.trim()) {

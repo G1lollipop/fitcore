@@ -7,11 +7,13 @@ import type { DietLogItem } from '@/app/actions/types'
 
 const mocks = vi.hoisted(() => ({ deleteDietLog: vi.fn() }))
 
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: mocks.deleteDietLog, restoreDietLog: vi.fn() }))
-vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), restoreWorkoutLog: vi.fn() }))
+vi.mock('@/app/actions/food-log', () => ({
+  deleteDietLog: mocks.deleteDietLog, restoreDietLog: vi.fn(),
+  saveDietLog: vi.fn(),
+  updateDietLog: vi.fn(),
+}))
+vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), restoreWorkoutLog: vi.fn() }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
 
 import { MealTimeline } from '../meal-timeline'
 

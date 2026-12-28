@@ -31,8 +31,8 @@ const versionOf = ({ name, description, structure }: CurrentPlan): PlanVersion =
 })
 
 /**
- * Applying an adjustment to the plan it was made for, with Undo. The plan stays the
- * same one, so Today still knows its finished workout and the last time.
+ * Changing a plan: applying an adjustment to the plan it was made for, with Undo, and
+ * saving what was edited by hand. The plan stays the same one, so Today still knows its finished workout and the last time.
  */
 export function useChangePlan(plan: CurrentPlan | null | undefined) {
   const t = useT()
@@ -73,6 +73,21 @@ export function useChangePlan(plan: CurrentPlan | null | undefined) {
     [change, qc, t, text, toast]
   )
 
+  /** Store the days edited by hand. Whether it worked. */
+  const save = useCallback(
+    async (from: PlanVersion, to: PlanVersion): Promise<boolean> => {
+      if (!plan) return false
+      const res = await change(plan.id, from, to)
+      toast(
+        res.success
+          ? { title: text.saved }
+          : { variant: 'destructive', title: text.saveFailed, description: tError(t, res.error) }
+      )
+      return res.success
+    },
+    [change, plan, t, text, toast]
+  )
+
   /** Whether it was applied. */
   const apply = useCallback(
     async (planId: string, from: PlanVersion, to: PlanVersion): Promise<boolean> => {
@@ -108,5 +123,5 @@ export function useChangePlan(plan: CurrentPlan | null | undefined) {
     return plan && last?.planId === plan.id && isSameVersion(versionOf(plan), last.to) ? last.from : null
   }, [plan, qc])
 
-  return { apply, changing, previousVersion }
+  return { apply, save, changing, previousVersion }
 }
