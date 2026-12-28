@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   armsInTurn,
+  asCounted,
   chosen,
   citedSentences,
   drawn,
@@ -18,6 +19,7 @@ import {
   type Row,
   type Support,
 } from '@/lib/ai/eval/answers/data'
+import { checkQuotes } from '@/lib/ai/eval/answers/quotes'
 import { WORDINGS, withWording } from '@/lib/ai/eval/answers/wordings'
 import { buildAgentSystemPrompt } from '@/lib/ai/agent-tools'
 import { decide, decideRules, interval, signTest, type Case } from '@/lib/ai/eval/answers/result'
@@ -160,6 +162,28 @@ describe('what the judges get and say', () => {
       'Rest a day. [3]',
       '- **Sleep:** 8 hours [1].',
     ])
+  })
+
+  it('counts a quoted number only with words of its passage, and shows both arms alike', () => {
+    const passages = [
+      { id: 'a', source: 'one', text: 'Training twice a week is enough. It was "low" [n = 12].' },
+      { id: 'b', source: 'two', text: 'Sleep for eight hours.' },
+    ]
+    const raw =
+      'Train twice [1: "twice a week. Is"]. Eat [1: “was "low" [n = 12]”]. Sleep [2: "for nine hours"; 1: "a week is enough"]. Rest [1] for [2-4] min [16:8] [2: "for eight'
+    const row = answer('q', 'B', { raw })
+    expect(asCounted(row, TESTS['trial-3'].arms.B, passages).raw).toBe(
+      'Train twice [1]. Eat [1]. Sleep [1]. Rest for [2-4] min [16:8]'
+    )
+    expect(asCounted(row, TESTS['trial-3'].arms.A, passages)).toBe(row)
+  })
+
+  it('does not take a title for words of the passage, nor a marker on its way for a whole one', () => {
+    const passagesOf = () => [{ title: 'Sleep and strength in adults', text: 'Sleep and strength in adults. Sleep helps a lot.' }]
+    const check = (text: string) => checkQuotes(text, passagesOf)
+    expect(check('Sleep [1: "sleep and strength in"].').text).toBe('Sleep [0].')
+    expect(check('Sleep [1: "sleep helps a lot"].').text).toBe('Sleep [1].')
+    expect(check('Sleep [1: "sleep helps. A')).toEqual({ text: 'Sleep ', open: '[1: "sleep helps. A' })
   })
 
   it('takes only a complete sheet', () => {

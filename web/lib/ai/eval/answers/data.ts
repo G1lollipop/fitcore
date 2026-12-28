@@ -7,9 +7,11 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { leadingMarkers, markedWorks, withoutMarkers } from '@/lib/ai/cited-sources'
 import { splitSentences } from '@/lib/ai/coach-guard'
+import titles from '@/research-index/titles.json'
 import type { Passage, Question } from '../retrieval/data'
 import { howMany, readUnder, type Settings } from '../retrieval/rank'
 import { randomNumbers } from '../retrieval/score'
+import { checkQuotes } from './quotes'
 import type { Wording } from './wordings'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -28,7 +30,7 @@ export interface Test {
   judgements: string
   /** Of all runs together. */
   mostRequests: number
-  /** A trial of a wording: only B is asked, and A is what B answered in round 3. Its judgements are Opus's lines. */
+  /** A trial of a wording: only B is asked, and A is what B answered in round 3. No pairs are judged. */
   trial?: boolean
 }
 const NOW = { limit: 24_000, k: 12 } as const
@@ -60,8 +62,12 @@ export const TESTS = {
     judgements: join(HERE, 'rules-judgements.json'),
     mostRequests: 200,
   },
+  /** Their judgements are Opus's lines. */
   'trial-1': trial(1, 'first'),
   'trial-2': trial(2, 'second'),
+  /** Round 5, asked of the app as it was then: a number counts only with words of the passage. No judge read the second. */
+  'trial-3': { ...trial(3, 'quote'), judgements: join(HERE, 'trial-3-judgements.json') },
+  'trial-4': { ...trial(4, 'quote-first'), judgements: join(HERE, 'trial-4-judgements.json') },
 } satisfies Record<string, Test>
 
 /** What was asked for a test, and for a trial the old answers too. */
@@ -172,6 +178,24 @@ export function nextOpen(
 /** What the model reads of a search's passages (the best first) in an arm. */
 export const givenTo = ({ limit, k }: ArmSettings, query: string, passages: Passage[]): Passage[] =>
   readUnder(limit, passages.slice(0, howMany(query, k)))
+
+/**
+ * An answer with only the numbers that the app counted, in the short form of every arm, so that the
+ * sheets do not tell the arms apart. `given`: its passages.
+ */
+export function asCounted(answer: Answer, { wording }: ArmSettings, given: Passage[]): Answer {
+  if (!wording?.startsWith('quote')) return answer
+  const works = [...new Set(given.map((p) => p.source))]
+  // The first version took a title for words of the passage too.
+  const title = (source: string) =>
+    wording === 'quote' ? '' : ((titles as Record<string, string>)[source] ?? '')
+  const passagesOf = (n: number) =>
+    given
+      .filter((p) => p.source === works[n - 1])
+      .map((p) => ({ title: title(p.source), text: p.text }))
+  const { text } = checkQuotes(answer.raw, passagesOf, true)
+  return { ...answer, raw: text.replace(/[^\S\n]*\[0\]/g, '') }
+}
 
 const bare = (text: string) => withoutMarkers(text).replace(/\s+/g, ' ').trim()
 

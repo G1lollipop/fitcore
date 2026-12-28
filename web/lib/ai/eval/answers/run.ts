@@ -3,7 +3,8 @@
 /**
  * Two real coach answers to each question, A and B, compared blind. `--test limit` (round 3, the
  * default): 12,000 or 24,000 characters of research. `--test rules` (round 4): the old or the new
- * wording of when a sentence gets the number of a source. `--test trial-1`: only the claims of a wording.
+ * wording of when a sentence gets the number of a source. `--test trial-1` to `trial-4`: only the
+ * claims of a wording; 3 and 4 (round 5) have words of the passage beside each number.
  *
  *   npx tsx lib/ai/eval/answers/run.ts ask --test rules --max-requests 6 --questions 3    (--env <file>)
  *   npx tsx lib/ai/eval/answers/run.ts show --test rules --out <folder>
@@ -29,6 +30,7 @@ import { holds, mean } from '../retrieval/score'
 import {
   ASPECTS,
   armsInTurn,
+  asCounted,
   chosen,
   citedSentences,
   claimSheets,
@@ -143,17 +145,19 @@ function prepared() {
     ARMS.every((arm) => rows.some((r) => isAnswer(r) && r.id === q.id && r.arm === arm))
   )
   const ids = new Set(asked.map((q) => q.id))
-  const answers = rows.filter(isAnswer).filter((r) => ids.has(r.id))
   const passages = textsByKey(readCorpus())
   const given = (answer: Answer) => answer.given.map((key) => passages.get(key)!)
+  const written = rows.filter(isAnswer).filter((r) => ids.has(r.id))
+  const answers = written.map((r) => asCounted(r, test.arms[r.arm], given(r)))
   return {
     rows,
+    written,
     asked,
     answers,
     given,
     answerOf: (id: string, arm: Arm) => answers.find((r) => r.id === id && r.arm === arm)!,
     questionOf: (id: string) => asked.find((q) => q.id === id)!,
-    pairs: pairSheets([...ids], PAIRS_A_SHEET),
+    pairs: test.trial ? [] : pairSheets([...ids], PAIRS_A_SHEET),
     claims: claimSheets(answers, ANSWERS_A_SHEET),
   }
 }
@@ -252,6 +256,10 @@ function take() {
   )
 }
 
+/** In a trial no pairs are judged, so every preference is 0. */
+const NO_DIFFERENCE = { overall: '=', answers: '=', correct: '=', useful: '=' } as const
+const asPair = (id: string) => ({ key: id, id, left: 'A' as Arm, repeat: false })
+
 const fixed = (x: number, digits = 2) => x.toFixed(digits)
 const signed = (x: number, digits = 2) => (x > 0 ? '+' : '') + fixed(x, digits)
 const range = ({ value, low, high }: Interval, digits = 2) =>
@@ -272,11 +280,39 @@ function preferences(rows: Case[]) {
   }
 }
 
+/** Beside the judgements: the numbers the model wrote, those the app counted, and who still names a work. */
+function markers(direct: string[]) {
+  const { written, answers } = prepared()
+  console.log('Numbers of works')
+  for (const arm of ARMS) {
+    const raw = written.filter((a) => a.arm === arm).map((a) => a.raw)
+    const mine = answers.filter((a) => a.arm === arm)
+    const marks = raw.join('\n').match(/\[\s*\d{1,2}(?:\s*[,;]\s*\d{1,2})*\s*[:\]]/g) ?? []
+    const alone = marks.filter((m) => m.endsWith(']')).length
+    const naming = mine.filter((a) => direct.includes(a.id) && a.cited.length).length
+    console.log(
+      `  ${arm}: ${marks.length} markers, ${alone} without words; a work is listed for ${naming} of ${direct.length} questions that a passage answers`
+    )
+  }
+}
+
 function report() {
-  const { rows, asked, pairs, claims, given } = prepared()
-  const judged = JSON.parse(readFileSync(test.judgements, 'utf8')) as Judgements
-  const all = cases(rows, pairs.flat(), claims.flat(), judged)
+  const { rows, asked, pairs, claims, given, answers, answerOf } = prepared()
   const evidence = readEvidence('dev')
+  if (test.trial) {
+    const answered = (id: string, arm: Arm) =>
+      given(answerOf(id, arm)).some((p) =>
+        evidence[id]!.evidence.some((e) => e.grade === 2 && holds(p, e))
+      )
+    markers(asked.map((q) => q.id).filter((id) => ARMS.every((arm) => answered(id, arm))))
+    if (!existsSync(test.judgements)) return console.log('No judge has read the sentences.')
+  }
+  const judged = JSON.parse(readFileSync(test.judgements, 'utf8')) as Judgements
+  const shownOnce = test.trial ? asked.map((q) => asPair(q.id)) : pairs.flat()
+  if (test.trial)
+    for (const judge of JUDGES)
+      judged.pairs[judge] = Object.fromEntries(shownOnce.map((p) => [p.key, NO_DIFFERENCE]))
+  const all = cases(answers, shownOnce, claims.flat(), judged)
   const hasAnswer = (id: string, arm: Arm, without: Arm[] = []) => {
     const c = all.find((x) => x.id === id)!
     const other = without.flatMap((o) => c.answers[o].given)
@@ -296,15 +332,17 @@ function report() {
       `  ${arm}: ${failed.filter((r) => r.arm === arm && 'newSearch' in r).length} left out for a new search, ${failed.filter((r) => r.arm === arm && !('newSearch' in r)).length} failed`
     )
 
-  console.log('\nWhich answer is better: all questions')
-  preferences(all)
+  if (!test.trial) {
+    console.log('\nWhich answer is better: all questions')
+    preferences(all)
+  }
   const adds = all.filter((c) => hasAnswer(c.id, 'B', ['A']))
   const parts: [string, Case[]][] = [
     ['B adds a passage with a direct answer', adds],
     ['B adds none', all.filter((c) => !adds.includes(c))],
     ['only B has such a passage', all.filter((c) => hasAnswer(c.id, 'B') && !hasAnswer(c.id, 'A'))],
   ]
-  for (const [name, part] of parts) {
+  for (const [name, part] of test.trial ? [] : parts) {
     console.log(`\n${name}: ${part.length} questions`)
     if (part.length) preferences(part)
   }
@@ -375,6 +413,7 @@ function report() {
     )
   }
 
+  if (test.trial) return
   console.log('\nThe judges')
   const shown = pairs.flat()
   for (const judge of JUDGES) {

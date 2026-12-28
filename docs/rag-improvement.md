@@ -2,7 +2,7 @@
 
 Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Until round 3 nothing here changed the app; since then the coach [gets more text](#round-3-real-answers-with-twice-the-text). How the search works is in [research-index.md](./research-index.md).
 
-**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. With the longer text and smaller pieces [no gap to a seven times larger embedding model is shown](#small-against-large-the-answer) in what the coach reads, with all labels. Smaller pieces won under the open 0.6B model; Gemini's vectors still have to confirm that. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text, so the app now gives the coach up to 24,000 characters and 12 passages. [Two stricter wordings](#the-two-trials) of when a sentence gets a source number did not lower the share of unsupported ones. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
+**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. With the longer text and smaller pieces [no gap to a seven times larger embedding model is shown](#small-against-large-the-answer) in what the coach reads, with all labels. Smaller pieces won under the open 0.6B model; Gemini's vectors still have to confirm that. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text, so the app now gives the coach up to 24,000 characters and 12 passages. [Two stricter wordings](#the-two-trials) of when a sentence gets a source number did not lower the share of unsupported ones, and [quoting the passage](#the-trials-of-round-5) did not lower it enough. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
 
 ## The test
 
@@ -692,6 +692,64 @@ December 27, 2026, 82 requests. **Neither wording lowered the share.** The first
 
 **A check in code was looked at and left out.** On the 345 judged sentences of round 3, too few shared words with the passage (under 40%) finds 22 of the 93 unsupported sentences and takes the number from 15 supported ones. A figure that is not in the passage occurs in 6 sentences, 4 of them unsupported.
 
+## Round 5: a source counts only with words of its passage
+
+**Do fewer sentences name a work that does not say them when the model has to quote it (B), against a number alone (A)?** **[Not enough fewer: the goal was not met](#the-trials-of-round-5), and the app has the number alone.** In the version that was tried, the model writes `[2: "twice a week is enough"]`. The app takes the marker out as before, and lists the work only when a passage of it holds these words, apart from case, spaces, punctuation and kinds of quotation marks. The sentence always stays, and there is no extra model call.
+
+### Why this form
+
+| How others do it | What is taken from it |
+|---|---|
+| [GopherCite](https://arxiv.org/abs/2203.11147): the model writes its answer and a quote in one text, in a fixed form that code can read, so that the quote surely is verbatim. Whether it supports the claim is left to people | The form, and the same limit: words that are found do not prove the sentence |
+| [Claude's citations](https://platform.claude.com/docs/en/build-with-claude/citations): the service reads the citations and takes the quoted text from the document itself | Code decides what is a valid source, not the model |
+| [Claude's guide against made-up facts](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations): find a quote for each claim, and drop the claim when there is none | Here only the work is dropped, not the sentence |
+| [Attribute First, then Generate](https://arxiv.org/abs/2403.17104): choose the words of the source first, then write the sentence from them | Kept for a second version: the quote stands before its sentence |
+| [Cohere](https://docs.cohere.com/docs/rag-citations) offers citations inside the text or, more exact, after it; [Google's grounding](https://docs.cloud.google.com/vertex-ai/generative-ai/docs/reference/rest/v1/GroundingMetadata) gives sources to parts of the text, for its own searches | Not used: the first needs its model, the second its search |
+
+- **A number alone (`[2]`) counts for nothing.** It is taken out of the text, and the work is not listed. The same holds for a quote of fewer than three words and for words that only another work holds.
+- **A work named by its complete title** still counts, as before.
+
+### The rule of round 5, written down before the first request
+
+**What is asked and judged** is as in [round 4](#the-rule-of-round-4-written-down-before-the-first-request): the answer step of the app, the stored searches, 24,000 characters and 12 passages in both arms, only `gemini-3.5-flash-lite`, at most 12 requests a minute and 280 in all. `claude-opus-5-6` and `claude-sonnet-5-6` read blind sheets in fresh sessions, and their reasons are kept. **A sentence counts as cited only when the app counts its work.** The sheets show both arms with plain numbers and no quotes, and a number that the app rejects is not on them.
+
+**Trial.** At most two versions, each on the first 40 questions of round 3, whose old answers are stored. Both judges read the claims, old and new answers mixed.
+
+**Going on to the confirmation** needs all three:
+
+1. B's share of unsupported sentences, as the mean of both judges, is **at most half of A's**. In a simulation from round 3's answers (24% unsupported), a confirmation with 89 questions shows a fall of this size about 2 times in 3, and a fall by 40% only 1 time in 3.
+2. Each judge alone finds a lower share in B.
+3. At least 9 of 10 questions that a given passage answers still get a work in B.
+
+A second version is tried only when the first one fails. If none meets all three, the test stops there and the app keeps what it has.
+
+**Confirmation.** Once, on the 89 questions that were never asked, both arms, with the version chosen and committed before. A question whose answer wants another search is left out. The version stays in the app when it meets the three conditions of round 4: the 95% interval of the difference in the share is below 0 and each judge finds a lower one; where a passage answers the question, answers that list a work become at most 10 points fewer; and the answers are not judged worse. Otherwise the app keeps the old wording and the number alone. The mean over the questions where both answers name a work is reported beside it, and so are times and tokens.
+
+### The trials of round 5
+
+**The goal was not met, and the app stays as it was.** Neither version met the conditions for going on, so the confirmation was not asked, and the 89 questions stay fresh. December 27, 2026, 80 requests, none refused, and 8 sessions of judging.
+
+| The first 40 questions of round 3 | Old: a number alone | First: the quote behind the sentence | Second: the quote before it |
+|---|---:|---:|---:|
+| Sentences that the app counts as cited | 74 | 57 | not judged |
+| Unsupported, by Opus / Sonnet | 18 / 15 | 9 / 8 | not judged |
+| Share, mean of both judges | 22% | 15% | not judged |
+| Share, against the old one | | -7 points [-17, 1] | |
+| Questions that a passage answers, with a work | 25 of 25 | 24 of 25 | **22 of 25** |
+| Answers with a sentence that the quote broke, by reading them | | 0 | **12 of 40** |
+| Tokens out, median | 74 | 91 | 78 |
+| Time to the first text, median | 0.91 s | 1.13 s | 0.81 s |
+
+- **First version: half as many unsupported sentences, but of fewer cited ones.** Its share is 0.67 of the old one, and the rule asked for 0.5. The sentence is already written when the model looks for the words, and often says more than they do: "low consumption of whole grains, fruits, nuts" stood behind a sentence on the fiber in fruit. The code cannot see that, because the words are really in the passage. It rejected few markers: 14 of 75, 6 of them numbers without words.
+- Some of its quotes were only the title of the work. Without them the share would be 13%, still too high.
+- **Second version, written down before it was asked:** the words first, then a sentence that says only that; a title does not count; no list of works at the end. The model wove the quote into its own sentence, so that taking it out left "However, may help achieve greater weight loss". It failed the third condition, 22 of 25, so no judge read it.
+- **The first version costs** a median of 19 more tokens for each answer [2, 37]. The times differ by less than they vary from one run to the next: the median of the differences to the first text is +0.14 s [-0.12, 0.53]. In 2 of its 40 answers the user would have seen titles of works at the end, which the old wording never did there.
+- No part of a marker was ever shown.
+
+**What this says:** exact words prove that the model read the passage, not that its sentence follows from it. That is also the limit that GopherCite names. The fall in the first version may be real; 40 questions do not show it.
+
+**The versions** are in the history of this branch: the first in commit `ee62e65`, the second in `343a902`. The check of the words is kept for the runner ([`quotes.ts`](../web/lib/ai/eval/answers/quotes.ts)), and `run.ts report --test trial-3` and `--test trial-4` print the numbers above.
+
 ## A second test: NFCorpus
 
 Our questions and labels come from one judge. [NFCorpus](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/) (Boteva et al. 2016) is public and independent of us: 3,633 medical abstracts and, in the version of [BEIR](https://arxiv.org/abs/2104.08663), 323 test and 324 development queries. They are titles and topics of the website NutritionFacts.org, in plain words, such as "Citrus to Reduce Muscle Fatigue".
@@ -1007,7 +1065,7 @@ Use read recall and nDCG@10 to choose, and read hit as the check that nothing br
 
 ## Requests used
 
-Rounds 1 and 2 used none, round 3 used 204 to the model that answers, and the trials of round 4 used 82. Before them: 359 requests to the planner's model and 686 embeddings, all in the free tier, on December 26 and 27. The queries' vectors are stored; the runner uses none. After a change of questions, [`ask.ts`](../web/lib/ai/eval/retrieval/ask.ts) asks only for what is missing and can be stopped and started again.
+Rounds 1 and 2 used none, round 3 used 204 to the model that answers, the trials of round 4 used 82, and those of round 5 used 80. Before them: 359 requests to the planner's model and 686 embeddings, all in the free tier, on December 26 and 27. The queries' vectors are stored; the runner uses none. After a change of questions, [`ask.ts`](../web/lib/ai/eval/retrieval/ask.ts) asks only for what is missing and can be stopped and started again.
 
 ## Practice this follows
 
