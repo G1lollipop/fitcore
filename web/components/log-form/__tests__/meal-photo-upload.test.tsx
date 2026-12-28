@@ -11,16 +11,18 @@ import { PhotoRows } from '@/components/dashboard/photo-rows'
 import { MealPhotoProvider } from '../meal-photo-context'
 import { MealPhotoUpload } from '../meal-photo-upload'
 
-const { parseFoodFromPhoto, saveDietLog, updateDietLog } = vi.hoisted(() => ({
+const { parseFoodFromPhoto, saveDietLog, updateDietLog, deleteDietLog } = vi.hoisted(() => ({
   parseFoodFromPhoto: vi.fn(),
   saveDietLog: vi.fn(),
   updateDietLog: vi.fn(),
+  deleteDietLog: vi.fn(),
 }))
 vi.mock('@/app/actions/parseFoodFromPhoto', () => ({ parseFoodFromPhoto }))
 vi.mock('@/app/actions/food-log', () => ({
   saveDietLog,
   updateDietLog,
-  deleteDietLog: vi.fn(), restoreDietLog: vi.fn(),
+  deleteDietLog,
+  restoreDietLog: vi.fn(),
 }))
 vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), restoreWorkoutLog: vi.fn() }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
@@ -307,6 +309,27 @@ describe('logging a meal photo', () => {
     expect(await screen.findByText(new RegExp(en.errors.NO_ANSWER!))).toBeInTheDocument()
     expect(await foodName()).toHaveTextContent('Mystery stew')
     expect(save()).toBeEnabled()
+  })
+
+  it.each([
+    ['deletes it when its save got no answer: it may be stored', new TypeError('Failed to fetch'), 1],
+    ['deletes nothing when its save was refused', undefined, 0],
+  ])('leaves no meal behind that is discarded, and %s', async (_, lost, deletes) => {
+    deleteDietLog.mockReset().mockResolvedValue({ success: true })
+    parseFoodFromPhoto.mockResolvedValue(read('Mystery stew', 0.4))
+    if (lost) saveDietLog.mockRejectedValueOnce(lost)
+    else saveDietLog.mockResolvedValueOnce({ success: false, error: 'DB_INSERT_FAILED' })
+    const { user, pick } = open()
+    await pick()
+    await foodName()
+    await user.click(save())
+    await waitFor(() => expect(save()).toBeEnabled())
+    await user.keyboard('{Escape}')
+    const { discard, discardAsk } = en.dashboard.mealPage
+    expect(await screen.findByText(discardAsk)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: discard }))
+    await waitFor(() => expect(deleteDietLog).toHaveBeenCalledTimes(deletes))
+    if (deletes) expect(deleteDietLog).toHaveBeenCalledWith(saveDietLog.mock.calls[0]![0].id)
   })
 
   it('retries only the save when the photo was read but could not be saved', async () => {
