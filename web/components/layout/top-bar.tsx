@@ -27,7 +27,7 @@ export function TopBar({ activeNav, onNavChange, userName, phoneTitle }: TopBarP
   const title = coach.isOpen ? null : phoneTitle
 
   return (
-    <header className="sticky top-0 z-30 bg-background pt-[env(safe-area-inset-top)]">
+    <header className="behind-workout:covered sticky top-0 z-30 bg-background pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-(--topbar-h) w-full max-w-6xl items-center gap-3 px-4 md:gap-10 md:h-16 md:px-8">
         <span
           className={cn('font-display text-xl font-bold text-foreground', title && 'max-md:hidden')}

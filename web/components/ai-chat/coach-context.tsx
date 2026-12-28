@@ -17,6 +17,8 @@ interface CoachContextValue {
   isOpen: boolean
   open: (prompt?: string) => void
   close: () => void
+  /** Goes up with each prompt that waits, so that an open coach notices it too. */
+  prompts: number
   consumePrompt: () => string | null
 }
 
@@ -24,10 +26,14 @@ const CoachContext = createContext<CoachContextValue | null>(null)
 
 export function CoachProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
+  const [prompts, setPrompts] = useState(0)
   const pendingPrompt = useRef<string | null>(null)
 
   const open = useCallback((prompt?: string) => {
-    if (prompt && prompt.trim()) pendingPrompt.current = prompt.trim()
+    if (prompt?.trim()) {
+      pendingPrompt.current = prompt.trim()
+      setPrompts((n) => n + 1)
+    }
     setIsOpen(true)
   }, [])
 
@@ -44,9 +50,10 @@ export function CoachProvider({ children }: { children: ReactNode }) {
       isOpen,
       open,
       close,
+      prompts,
       consumePrompt,
     }),
-    [isOpen, open, close, consumePrompt]
+    [isOpen, open, close, prompts, consumePrompt]
   )
 
   return <CoachContext.Provider value={value}>{children}</CoachContext.Provider>

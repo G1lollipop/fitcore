@@ -55,15 +55,15 @@ export function usedWorks(answer: string, marked: ReadonlySet<number>, offered: 
 }
 
 const WORKS_HEADING =
-  /^\s*(?:#{1,6}[^\S\n]+)?[*_]*(works? used|sources?|references?|related research)[*_]*[^\S\n]*(?::[*_]*|(?=\n|$))/i
+  /^\s*(?:(?:[-*+•]|#{1,6})[^\S\n]+)?[*_]*((?:fitcore )?works? used|works?|sources?|references?|related research)[*_]*[^\S\n]*(?::[*_]*|(?=\n|$))/i
 const LIST_ITEM = /^\s*(?:[-*+•]|\d{1,2}[.)])\s/
 
-/** Whether a list of works may begin here: "Works used:", "**Sources**" or "## References". */
+/** Whether a list of works may begin here: "Works used:", "- Works:", "**Sources**" or "## References". */
 export const beginsWorksList = (text: string) => WORKS_HEADING.test(text)
 
 /**
  * Whether `text` is only such a heading and works. The app shows its own list, so this
- * one is left out. "Sources:" can also head foods, so there each line has to name a work.
+ * one is left out. "Sources:" can also head foods and "Works:" muscles, so there each line has to name a work.
  */
 export function isWorksList(text: string, offered: Citation[]): boolean {
   const heading = WORKS_HEADING.exec(text)
@@ -77,7 +77,7 @@ export function isWorksList(text: string, offered: Citation[]): boolean {
       return words.includes(whole) || (words.trim().split(" ").length >= 3 && whole.includes(words))
     })
   }
-  const clear = !/^source/i.test(heading[1])
+  const clear = !/^(?:sources?|works?)$/i.test(heading[1])
   const [first, ...lines] = text.slice(heading[0].length).split("\n")
   return names(first) && lines.every((line) => names(line) || (clear && LIST_ITEM.test(line)))
 }

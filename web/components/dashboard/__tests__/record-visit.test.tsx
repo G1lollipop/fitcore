@@ -31,9 +31,9 @@ vi.mock('@/app/actions/editWorkoutSets', () => ({
 vi.mock('@/app/actions/parseFoodFromPhoto', () => ({
   parseFoodFromPhoto: mocks.parseFoodFromPhoto,
 }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: mocks.saveDietLog }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: mocks.updateDietLog }))
-vi.mock('@/app/actions/logFood', () => ({
+vi.mock('@/app/actions/food-log', () => ({
+  saveDietLog: mocks.saveDietLog,
+  updateDietLog: mocks.updateDietLog,
   deleteDietLog: mocks.deleteDietLog,
   restoreDietLog: mocks.restoreDietLog,
 }))
@@ -49,7 +49,7 @@ vi.mock('@/app/actions/history', () => ({
   }),
   getWorkoutHistory: async (_: string, end: string) => ({ [end]: [] }),
 }))
-vi.mock('@/app/actions/logWorkout', () => ({
+vi.mock('@/app/actions/workout-log', () => ({
   deleteWorkoutLog: vi.fn(),
   updateWorkoutLog: vi.fn(),
   createWorkoutLog: vi.fn(),
@@ -124,6 +124,8 @@ function dashboard(): DashboardData {
 }
 
 beforeEach(() => {
+  // Midday in Chicago, so that no test runs past midnight into a new day.
+  vi.setSystemTime('2026-07-08T18:00:00Z')
   vi.clearAllMocks()
   db.foods = []
   window.history.replaceState({ next: 'kept' }, '')
@@ -176,7 +178,7 @@ const food = (id: string, food_name: string, meal?: DietLogItem['meal']): DietLo
   protein: 20,
   carbs: 30,
   fat: 10,
-  logged_at: new Date().toISOString(),
+  logged_at: '2026-07-08T17:00:00.000Z',
   meal,
 })
 const plate = food('m1', 'Salmon plate', {

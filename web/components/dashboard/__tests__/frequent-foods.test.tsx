@@ -6,7 +6,7 @@ import type { DashboardData, DietLogItem } from '@/app/actions/types'
 import { Toaster } from '@/components/ui/toaster'
 import { toast } from '@/hooks/use-toast'
 import { en } from '@/lib/i18n/dictionaries/en'
-import { addDays, getTodayDate } from '@/lib/utils/date'
+import { addDays } from '@/lib/utils/date'
 import { DashboardClient } from '../dashboard-client'
 
 // The server's food rows. The real Today and Record run on these.
@@ -17,8 +17,11 @@ const { db, mocks } = vi.hoisted(() => ({
 }))
 vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), editWorkoutSets: vi.fn() }))
 vi.mock('@/app/actions/training-history', () => ({ getWorkoutSets: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: mocks.saveDietLog }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: mocks.deleteDietLog }))
+vi.mock('@/app/actions/food-log', () => ({
+  saveDietLog: mocks.saveDietLog,
+  deleteDietLog: mocks.deleteDietLog,
+  updateDietLog: vi.fn(),
+}))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: mocks.quickLog }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: mocks.getDashboardData }))
 vi.mock('@/app/actions/history', () => ({
@@ -26,8 +29,7 @@ vi.mock('@/app/actions/history', () => ({
   getNutritionRange: mocks.getNutritionRange,
   getWorkoutHistory: vi.fn(async () => ({})),
 }))
-vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
+vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn() }))
 vi.mock('@/components/layout/app-shell', async () => {
   const { MealPhotoProvider } = await import('@/components/log-form/meal-photo-context')
@@ -39,7 +41,7 @@ vi.mock('@/components/dashboard/weekly-activity', () => ({ WeeklyActivity: () =>
 vi.mock('@/components/dashboard/coach-ask-bar', () => ({ CoachAskBar: () => null }))
 
 const text = en.logForm.frequent
-const today = getTodayDate()
+const today = '2026-07-08'
 const row = (id: string, back: number, food_name: string, calories: number): Row => ({
   id, date: addDays(today, -back), food_name, calories, protein: 12, carbs: 30, fat: 6, logged_at: `${addDays(today, -back)}T18:00:00.000Z`,
 })
@@ -99,7 +101,8 @@ const eaten = () => screen.getByTestId('calories-eaten').textContent
 const example = () => screen.queryByRole('button', { name: '2 eggs' })
 
 beforeEach(() => {
-  vi.useFakeTimers({ shouldAdvanceTime: true })
+  // Midday in Chicago, so that no test runs past midnight into a new day.
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(`${today}T18:00:00Z`) })
   Element.prototype.hasPointerCapture = () => false
   db.historyDown = false
   db.rows = [

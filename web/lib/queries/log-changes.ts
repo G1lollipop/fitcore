@@ -96,6 +96,12 @@ export function useLogChanges() {
     ]
   )
 
+  /** "Last time", "Best yet" and Trends: a finished workout moved to another day or is gone. */
+  const readTrainingAgain = useCallback(() => {
+    void qc.invalidateQueries({ queryKey: ['training-history'] })
+    void qc.invalidateQueries({ queryKey: ['progress'] })
+  }, [qc])
+
   /** A change made on the day Today or Record shows. A move changes two days or more. */
   const handleDayChanged = useCallback(
     ({ date, kind, patched, edited, movedTo = date, tried = [] }: DayChange) => {
@@ -106,16 +112,14 @@ export function useLogChanges() {
         for (const day of days) if (day !== today) invalidateRecordDay(day, kind)
       }
       // "Last time" is kept for the length of a session, and goes by the day.
-      if (days.length > 1 && kind !== 'food') {
-        void qc.invalidateQueries({ queryKey: ['training-history'] })
-      }
+      if (days.length > 1 && kind !== 'food') readTrainingAgain()
       // Of an earlier day, Today shows only this week's chart (Monday onwards),
       // unless the page is still on that day after midnight.
       const shown = qc.getQueryData<DashboardData | null>(DASHBOARD_KEY)?.date
       const monday = addDays(today, -weekdayIndex(today))
       if (days.some((day) => day >= monday || day === shown)) refreshToday()
     },
-    [qc, refreshToday, invalidateRecordDay, showEdited]
+    [qc, refreshToday, invalidateRecordDay, readTrainingAgain, showEdited]
   )
 
   /** Every day in Record is drawn against the current targets. */
@@ -124,5 +128,5 @@ export function useLogChanges() {
     void qc.invalidateQueries({ queryKey: nutritionRangeKey })
   }, [qc, refreshToday])
 
-  return { refreshToday, handleLogged, handleDayChanged, handleTargetsSaved }
+  return { refreshToday, handleLogged, handleDayChanged, handleTargetsSaved, readTrainingAgain }
 }

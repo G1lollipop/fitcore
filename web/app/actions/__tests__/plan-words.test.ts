@@ -551,6 +551,15 @@ describe('the live retest', () => {
     expect(notes).toEqual({ notDone: [], weights: [] })
   })
 
+  it.each([
+    'use dumbbells up to 3 times a week', 'dumbbells max 2 times per week', 'dumbbells for arms, at most 5 exercises',
+    'more dumbbells please, no more than 6 per day', 'dumbbells with up to 30 seconds rest',
+  ])('a count is no limit for the dumbbells: %s', async (text) => {
+    const { days, notes } = await adjusted(text, reply())
+    expect(days).toEqual(BASE)
+    expect(notes!.weights).toEqual([])
+  })
+
   it.each(['too tiring', "it's too hard", 'This week is way too much!', "I'm so tired", 'make it easier please'])('A8: takes a set off instead of asking: %s', async (text) => {
     const { days, notes } = await adjusted(text, live.A8)
     expect(days).toEqual(week((d) => d.forEach((one) => one.exercises.forEach((e) => { e.sets! -= 1 }))))
@@ -622,7 +631,8 @@ describe('the review of 77539a6', () => {
   const harder = reply((d) => d.forEach((one) => one.exercises.forEach((e) => { e.sets! += 1; e.reps_min! += 4; e.reps_max! += 4 })))
   it.each([
     'my knee hurts', 'I am pregnant, make it easier', 'I have the flu', 'make monday easier', 'lower the intensity', 'reduce the intensity',
-    'easy week please', 'light week please', 'go easy on me', 'keep it light', 'my knee hurts, bench 5 sets of 10',
+    'easy week please', 'light week please', 'make sure it is not too hard', 'go easy on me', 'keep it light', 'my knee hurts, bench 5 sets of 10',
+    'Make sure the plan is not too hard', "Make it a plan that's not too hard", 'I want workouts that are not too hard', "Change it to something that isn't too tiring",
   ])('nothing gets harder: %s', async (text) => {
     const { days, notes } = await adjusted(text, harder)
     expect(days).toEqual(BASE)
@@ -635,7 +645,10 @@ describe('the review of 77539a6', () => {
     h.plans[0]!.name = 'Check with a physio first: Easy week'
     expect((await adjusted('more sets', harder)).days).toEqual(BASE)
   })
-  it.each(['more sets and reps', 'make it harder', 'too easy week, more of everything', 'it feels easier now, more sets and reps'])('still gets harder when asked: %s', async (text) => {
+  it.each(['more sets and reps', 'make it harder', 'too easy week, more of everything', 'it feels easier now, more sets and reps',
+    'it is not too hard, give me more of everything', "it isn't too hard, more sets", 'I never feel tired, more sets', "don't make it easier, add sets",
+    'the light day is boring, more sets everywhere', 'cut back squats and add sets to the rest',
+  ])('still gets harder when asked: %s', async (text) => {
     const { days, notes } = await adjusted(text, harder)
     expect(find(days, 'Bench Press')).toEqual(ex('Bench Press', 5, 10, 12, 70))
     expect(notes!.weights).toEqual([])
@@ -763,6 +776,15 @@ describe('going back', () => {
     expect(h.settings[0]!.current_plan_id).toBe('plan-1')
     await expect(changePlan('plan-1', to, from)).resolves.toEqual({ success: true })
     expect(row()).toMatchObject({ name: NAME, description: 'Four days', structure: { days: BASE } })
+  })
+
+  it('leaves a long description from before the limit alone when only the days change', async () => {
+    const description = 'a'.repeat(1500)
+    row().description = description
+    await expect(changePlan('plan-1', { ...from, description }, { ...from, description, days: to.days })).resolves.toEqual({ success: true })
+    expect(row()).toMatchObject({ description, structure: { days: to.days } })
+    await changePlan('plan-1', { ...from, days: to.days }, { ...to, description: 'b'.repeat(1500) })
+    expect(row().description).toHaveLength(1000)
   })
 
   it('is safe to repeat after a lost answer', async () => {

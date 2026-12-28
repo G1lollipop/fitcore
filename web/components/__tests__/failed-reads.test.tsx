@@ -5,7 +5,7 @@ import { MotionGlobalConfig } from 'framer-motion'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDashboardData } from '@/app/actions/dashboard'
-import { deleteDietLog } from '@/app/actions/logFood'
+import { deleteDietLog } from '@/app/actions/food-log'
 import { DashboardClient } from '@/components/dashboard/dashboard-client'
 import { HistoryCenter } from '@/components/history/history-center'
 import { MealPhotoProvider } from '@/components/log-form/meal-photo-context'
@@ -59,17 +59,14 @@ vi.mock('@/lib/auth/require-user', () => ({ getUserIdOrNull: async () => 'user-1
 vi.mock('@/app/actions/quickLog', () => ({ quickLog }))
 vi.mock('@/app/actions/generatePlan', () => ({
   previewWorkoutPlan: vi.fn(),
-  confirmWorkoutPlan: vi.fn(),
   generateWorkoutPlan: vi.fn(),
 }))
-vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), updatePlanStructure: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))
+vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))
 vi.mock('@/app/actions/training', () => ({ finishTrainingSession: vi.fn() }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn() }))
 vi.mock('@/app/actions/settings', () => ({ updateDietPlan: vi.fn() }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
-vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
+vi.mock('@/app/actions/food-log', () => ({ deleteDietLog: vi.fn(), saveDietLog: vi.fn(), updateDietLog: vi.fn() }))
+vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
 vi.mock('@/components/layout/app-shell', () => ({
   AppShell: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))

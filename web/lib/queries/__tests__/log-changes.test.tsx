@@ -27,7 +27,7 @@ const run: WorkoutLogItem = {
   id: 'run', workout_name: 'Run', sets: null, duration_minutes: 30, calories_burned: 300, logged_at: `${TODAY}T18:00:00Z`,
 }
 const trendDay = (dateIso: string, isToday = false) => ({
-  dateIso, dayLabel: '', kcalIntake: isToday ? 0 : 50, kcalBurn: 0, workoutMinutes: 0, isToday,
+  dateIso, kcalIntake: isToday ? 0 : 50, kcalBurn: 0, workoutMinutes: 0, isToday,
 })
 
 function payload(diet_logs: DietLogItem[] = [], workout_logs: WorkoutLogItem[] = [], date = TODAY): DashboardData {

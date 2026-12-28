@@ -15,9 +15,7 @@ const { quickLog } = vi.hoisted(() => ({
 }))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
+vi.mock('@/app/actions/food-log', () => ({ updateDietLog: vi.fn(), saveDietLog: vi.fn(), deleteDietLog: vi.fn() }))
 vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn() }))
 
 const text = en.logForm.quick
@@ -354,6 +352,44 @@ describe('retries across both bars', () => {
     const [home, floating, retry, otherRetry, newMeal] = sentIds()
     expect(new Set([retry, otherRetry])).toEqual(new Set([home, floating]))
     expect([home, floating]).not.toContain(newMeal)
+  })
+
+  it('Retry keeps words that were typed since and not sent', async () => {
+    const { user, settle, homeInput, log } = renderBars()
+    const response = holdResponse()
+    await log.home('two eggs')
+    await user.type(homeInput(), 'black coffee')
+    await response.lose()
+    quickLog.mockResolvedValueOnce(saved)
+    await user.click(retryButton()!)
+    await settle(2)
+    expect(quickLog.mock.calls[1]![0]).toBe('two eggs')
+    expect(homeInput()).toHaveValue('black coffee')
+  })
+
+  it('sends dictated words once, also when the last ones are heard after sending', async () => {
+    class Recognition {
+      onresult: ((event: unknown) => void) | null = null
+      onend: (() => void) | null = null
+      start = vi.fn(() => { heard = this })
+      stop = vi.fn()
+      abort = vi.fn()
+    }
+    let heard: Recognition | undefined
+    const say = (words: string, isFinal: boolean) =>
+      act(() => heard!.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: words }], { isFinal })] }))
+    vi.stubGlobal('webkitSpeechRecognition', Recognition)
+    const { user, settle, homeInput } = renderBars()
+    quickLog.mockResolvedValue(saved)
+
+    await user.click(screen.getByRole('button', { name: text.micStart }))
+    say('two eggs', false)
+    await user.type(homeInput(), '{Enter}')
+    await settle(1)
+    say('two eggs', true)
+    expect(heard!.abort).toHaveBeenCalled()
+    expect(homeInput()).toHaveValue('')
+    vi.unstubAllGlobals()
   })
 
   it('gives a failed request to an explicit Retry only once, and only to its own user', () => {

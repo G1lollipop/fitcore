@@ -28,11 +28,35 @@ interface StoredMessage {
 
 export interface ChatConversationSummary {
   conversationId: string;
+  /** When the user last wrote in it. */
   lastAt: string;
   /** What the user first asked about; null when they wrote nothing readable. */
   title: string | null;
 }
 
+/** As many rows as one read gives. */
+const PAGE = 1000;
+
+/** The user's own messages, newest first: the answers are longer, and the list needs none of them. */
+async function readQuestions(userId: string) {
+  const rows: { conversation_id: string | null; created_at: string | null; content: string | null }[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from('chat_messages')
+      .select('conversation_id, created_at, content')
+      .eq('user_id', userId)
+      .not('conversation_id', 'is', null)
+      .or('role.is.null,role.neq.assistant')
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(rows.length, rows.length + PAGE - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...data);
+    if (data.length < PAGE) return rows;
+  }
+}
+
+/** Every conversation of the user, by the time of its last question, newest first. */
 export async function listChatConversations(): Promise<{
   success: boolean;
   conversations?: ChatConversationSummary[];
@@ -40,43 +64,20 @@ export async function listChatConversations(): Promise<{
 }> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
-  const userId = a.userId;
   try {
-    const { data, error } = await supabase
-      .from('chat_messages')
-      .select('conversation_id, created_at, content, role')
-      .eq('user_id', userId)
-      .not('conversation_id', 'is', null)
-      .order('created_at', { ascending: false })
-      .limit(400);
-
-    if (error) {
-      console.error('[listChatConversations] Query error:', error);
-      return { success: false, error: 'Failed to fetch conversation list' };
-    }
-
-    // Rows come newest first: a conversation's first row dates it, and its user
-    // messages are collected in reverse.
+    // The first row of a conversation dates it, and its messages are collected in reverse.
     const map = new Map<string, { lastAt: string; userMessages: string[] }>();
-    for (const row of data ?? []) {
-      const cid = row.conversation_id;
-      if (!cid) continue;
-      let entry = map.get(cid);
-      if (!entry) {
-        entry = { lastAt: row.created_at ?? '', userMessages: [] };
-        map.set(cid, entry);
-      }
-      if (row.role !== 'assistant' && row.content) entry.userMessages.push(row.content);
+    for (const { conversation_id: id, created_at, content } of await readQuestions(a.userId)) {
+      if (!id) continue;
+      let entry = map.get(id);
+      if (!entry) map.set(id, (entry = { lastAt: created_at ?? '', userMessages: [] }));
+      if (content) entry.userMessages.push(content);
     }
-
-    const conversations: ChatConversationSummary[] = Array.from(map.entries())
-      .map(([conversationId, { lastAt, userMessages }]) => ({
-        conversationId,
-        lastAt,
-        title: conversationTitle(userMessages.reverse()),
-      }))
-      .sort((a, b) => b.lastAt.localeCompare(a.lastAt));
-
+    const conversations = Array.from(map, ([conversationId, { lastAt, userMessages }]) => ({
+      conversationId,
+      lastAt,
+      title: conversationTitle(userMessages.reverse()),
+    }));
     return { success: true, conversations };
   } catch (error) {
     console.error('[listChatConversations] Error:', error);
@@ -247,18 +248,19 @@ export async function submitMessageFeedback(
   }
 }
 
+/** Deletes one conversation. */
 export async function clearChatHistory(
-  conversationId?: string | null
+  conversationId: string
 ): Promise<{ success: boolean; error?: string }> {
   const a = await authedUserId();
   if (!a.ok) return a.result;
   const userId = a.userId;
   try {
-    let q = supabase.from('chat_messages').delete().eq('user_id', userId);
-    if (conversationId?.trim()) {
-      q = q.eq('conversation_id', conversationId.trim());
-    }
-    const { error } = await q;
+    const { error } = await supabase
+      .from('chat_messages')
+      .delete()
+      .eq('user_id', userId)
+      .eq('conversation_id', conversationId);
 
     if (error) {
       console.error('[clearChatHistory] Clear error:', error);

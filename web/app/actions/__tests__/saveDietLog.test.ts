@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { saveDietLog } from '../saveDietLog'
+import { getTodayDate, toLocalDateStr } from '@/lib/utils/date'
+import { saveDietLog } from '../food-log'
 
 const { db, recompute } = vi.hoisted(() => ({
   db: { rows: [] as Record<string, unknown>[] },
@@ -71,6 +72,21 @@ describe('saveDietLog sent twice with one id', () => {
     expect(await saveDietLog({ ...item, calories: 300 })).toEqual({ success: false, error: 'DB_INSERT_FAILED' })
     db.rows[0]!.user_id = 'user-2'
     expect(await saveDietLog(item)).toEqual({ success: false, error: 'DB_INSERT_FAILED' })
+  })
+})
+
+describe('the day', () => {
+  it('is today, at the time of the entry, unless one is given', async () => {
+    await saveDietLog(item)
+    expect(db.rows[0]).toMatchObject({ user_id: 'user-1', date: getTodayDate(), logged_at: item.logged_at })
+    expect(recompute.mock.calls).toEqual([['user-1', getTodayDate()]])
+  })
+
+  it('is the one given, with a time on it, and its totals are added up', async () => {
+    const { data } = await saveDietLog(item, '2026-07-01')
+    expect(db.rows[0]).toMatchObject({ date: '2026-07-01', logged_at: data!.logged_at })
+    expect(toLocalDateStr(new Date(data!.logged_at))).toBe('2026-07-01')
+    expect(recompute.mock.calls).toEqual([['user-1', '2026-07-01']])
   })
 })
 

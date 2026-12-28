@@ -5,7 +5,6 @@ import { en } from '@/lib/i18n/dictionaries/en'
 
 const { ask } = vi.hoisted(() => ({ ask: vi.fn() }))
 vi.mock('@/app/actions/generatePlan', () => ({ generateWorkoutPlan: ask, previewWorkoutPlan: ask }))
-vi.mock('@/app/actions/plans', () => ({ updatePlanStructure: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
 import { PlanDetailSheet } from '../plan-detail-sheet'
@@ -29,7 +28,7 @@ describe.each([
   [
     'a change to the plan',
     async () => {
-      render(<PlanDetailSheet plan={plan} onOpenChange={vi.fn()} onSaved={vi.fn()} />)
+      render(<PlanDetailSheet plan={plan} onOpenChange={vi.fn()} onSave={vi.fn()} />)
       return screen.getByLabelText(en.plans.detail.aiTitle)
     },
   ],

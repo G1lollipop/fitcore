@@ -27,7 +27,7 @@ interface AIChatWidgetProps {
 export function AIChatWidget({ userId }: AIChatWidgetProps) {
   // Open/closed state lives in CoachProvider so the home coach bar can open the
   // coach (and queue a prompt).
-  const { isOpen, close, consumePrompt } = useCoach()
+  const { isOpen, close, prompts, consumePrompt } = useCoach()
   const [input, setInput] = useState('')
 
   const conv = useConversations(userId, isOpen)
@@ -46,18 +46,19 @@ export function AIChatWidget({ userId }: AIChatWidgetProps) {
 
   // When opened with a queued prompt (e.g. from a home chip), auto-send it once.
   // The first open waits for the history, which would otherwise replace the
-  // question and its answer when it arrives. It is still sent if the coach was
-  // closed during that wait.
+  // question and its answer when it arrives. A prompt that comes while an answer
+  // is written waits for its end. It is still sent if the coach was closed
+  // during that wait.
   const { isLoadingHistory } = conv
   useEffect(() => {
-    if (isLoadingHistory) return
+    if (isLoadingHistory || isTyping) return
     const prompt = consumePrompt()
     if (prompt) {
       void sendMessage(prompt)
     }
     // Only run on these transitions; sendMessage identity is stable enough here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, isLoadingHistory])
+  }, [prompts, isLoadingHistory, isTyping])
 
   return (
     <AnimatePresence>

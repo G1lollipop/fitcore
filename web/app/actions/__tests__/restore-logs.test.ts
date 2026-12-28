@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { restoreDietLog } from '../logFood'
-import { restoreWorkoutLog } from '../logWorkout'
+import { restoreDietLog } from '../food-log'
+import { restoreWorkoutLog } from '../workout-log'
 
 const { db, recompute } = vi.hoisted(() => ({
   db: { rows: [] as Record<string, unknown>[], error: null as { code: string; message: string } | null },

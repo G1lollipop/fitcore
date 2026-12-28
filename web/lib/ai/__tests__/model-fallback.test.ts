@@ -12,7 +12,7 @@ import {
   GEMINI_GENERATION_MODELS,
   GOOGLE_OPENAI_BASE_URL,
   failoverReason,
-  isQuotaError,
+  isProviderOut,
   resolveModelChain,
   withModelFallback,
   withoutUnsupportedSampling,
@@ -147,8 +147,6 @@ describe('failoverReason', () => {
     expect(failoverReason({ response: { status: 429 } })).toBe('quota')
     // A stream that fails part-way reports only the body.
     expect(failoverReason(new Error('{"error":{"status":"RESOURCE_EXHAUSTED"}}'))).toBe('quota')
-    expect(isQuotaError(rateLimited())).toBe(true)
-    expect(isQuotaError(overloaded())).toBe(false)
   })
 
   it('moves on for an unavailable model: HTTP 503 or UNAVAILABLE', () => {
@@ -783,6 +781,20 @@ describe('streamChatCompletion', () => {
     expect(error).toBeInstanceOf(AttemptTimeoutError)
     expect(tried).toEqual([FIRST, THIRD])
     expect(Date.now() - startedAt).toBeLessThan(1_000)
+  })
+
+  it('reports a timeout when one model was too slow and the others were out of quota', async () => {
+    const { client, tried } = streamingClient({
+      [FIRST]: [null, 'hang'],
+      [SECOND]: [overloaded()],
+      [THIRD]: [rateLimited()],
+      [FOURTH]: [rateLimited()],
+      [FIFTH]: [resourceExhausted()],
+    })
+    const { error } = await run(client)
+    expect(tried).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
+    expect(isProviderOut(error)).toBe(false)
+    expect(error).toMatchObject({ name: 'AttemptTimeoutError', model: FIRST })
   })
 
   it('fails with the last error when every model has failed over', async () => {

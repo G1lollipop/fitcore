@@ -28,7 +28,7 @@ describe('with RESEARCH_BACKEND=service', () => {
     const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body as string))
     expect(bodies).toEqual([
       { query: 'creatine dose', topK: 5 },
-      { query: 'creatine dose', topK: 0 },
+      { query: 'creatine dose', topK: 12 },
     ])
   })
 
@@ -122,11 +122,9 @@ describe('the search in the app', () => {
     expect(Object.keys(titles).sort()).toEqual([...sources].sort())
   })
 
-  it('chooses the number of passages when none is named', async () => {
+  it('returns as many passages as one answer may be given when no number is named', async () => {
     embeds()
-    expect(await chatWithRagRetrieve({ query: 'What is creatine' })).toHaveLength(3)
-    expect(await chatWithRagRetrieve({ query: 'creatine' })).toHaveLength(5)
-    expect(await chatWithRagRetrieve({ query: 'Compare creatine and caffeine for strength training' })).toHaveLength(8)
+    expect(await chatWithRagRetrieve({ query: 'What is creatine' })).toHaveLength(12)
   })
 
   it('fails when the query could not be embedded, instead of searching worse', async () => {

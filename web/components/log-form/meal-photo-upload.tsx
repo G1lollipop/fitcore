@@ -2,15 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DietLogEditDialog } from './diet-log-edit-dialog';
-import { PhotoMealPage } from '@/components/dashboard/meal-page';
+import { PhotoMealPage } from '@/components/dashboard/photo-meal-page';
 import { ToastAction } from '@/components/ui/toast';
 import { useToast } from '@/hooks/use-toast';
 import { useT } from '@/lib/i18n/provider';
 import { tError } from '@/lib/i18n';
 import { parseFoodFromPhoto, type ParsedMealPhoto } from '@/app/actions/parseFoodFromPhoto';
-import { saveDietLog } from '@/app/actions/saveDietLog';
-import { updateDietLog } from '@/app/actions/updateDietLog';
-import { deleteDietLog } from '@/app/actions/logFood';
+import { deleteDietLog, saveDietLog, updateDietLog } from '@/app/actions/food-log';
 import { useCoach } from '@/components/ai-chat/coach-context';
 import { useMealPhoto, type NoteSource } from './meal-photo-context';
 import type { DietLogItem } from '@/app/actions/types';
@@ -55,7 +53,6 @@ export type PhotoResult = {
 };
 
 type Props = {
-  userId: string;
   /**
    * A meal was saved. `photo` comes with one the user has not checked yet, to be
    * shown for checking, but not over the coach or Record (`inSight`). Answer true if

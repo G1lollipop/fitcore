@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { DashboardData, DietLogItem } from '@/app/actions/types'
-import { updateDietLog } from '@/app/actions/updateDietLog'
+import { updateDietLog } from '@/app/actions/food-log'
 import { useToast } from '@/hooks/use-toast'
 import { trackLoggingEvent } from '@/lib/analytics/logging-events'
 import { ActionError } from '@/lib/errors'

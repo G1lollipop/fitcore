@@ -178,16 +178,33 @@ export function failoverReason(error: unknown): FailoverReason | null {
   return reasonFromText(errorText(error))
 }
 
+/**
+ * True when a model could not answer right now: every one of them out of quota,
+ * unavailable, too slow or out of reach. The same request is worth another try later.
+ */
+export function isTransientAiFailure(error: unknown): boolean {
+  if (failoverReason(error) !== null) return true
+  if (!(error instanceof Error)) return false
+  if (error.name === 'AbortError' || error.name === 'TimeoutError') return true
+  return /fetch failed|^Connection error/.test(error.message)
+}
+
+/**
+ * True when the provider was out of quota or unavailable: the only failure after which a
+ * guest gets the AI action back. A timeout is not one, because a guest could cause it on
+ * purpose with a request that takes long to answer. So {@link withModelFallback} and
+ * `streamChatCompletion` report a timeout if any of the models had one.
+ */
+export function isProviderOut(error: unknown): boolean {
+  const reason = failoverReason(error)
+  return reason === "quota" || reason === "unavailable"
+}
+
 function reasonFromText(text: string): FailoverReason | null {
   if (/\bRESOURCE_EXHAUSTED\b/.test(text)) return "quota"
   if (/\bUNAVAILABLE\b/.test(text)) return "unavailable"
   if (/\bDEADLINE_EXCEEDED\b/.test(text)) return "timeout"
   return null
-}
-
-/** True only for a quota or rate-limit failure (HTTP 429 / `RESOURCE_EXHAUSTED`). */
-export function isQuotaError(error: unknown): boolean {
-  return failoverReason(error) === "quota"
 }
 
 export interface FallbackOptions {
@@ -263,8 +280,9 @@ export function cancellationError(signal: AbortSignal): unknown {
  *
  * The next model is tried only when the current one is out of quota, is
  * unavailable, or does not answer within its time ({@link failoverReason}).
- * Any other error is thrown as it is, as is the last model's error. The time
- * limit is enforced here, so a model that never answers is abandoned on time
+ * Any other error is thrown as it is. When every model fails over, the last
+ * model's error is thrown, or the last timeout if there was one
+ * ({@link isProviderOut}). The time limit is enforced here, so a model that never answers is abandoned on time
  * whatever the SDK does; the SDK should be given `context.signal` so that the
  * abandoned request is actually cancelled, and must not retry on its own —
  * that would only delay the move to the next model.
@@ -282,6 +300,7 @@ export async function withModelFallback<T>(
   const userSignal = options.signal
   let retried = false
   let geminiError: unknown
+  let timeout: unknown
 
   for (let i = 0; ; i++) {
     const model = models[i]
@@ -325,15 +344,18 @@ export async function withModelFallback<T>(
     } catch (error) {
       if (userSignal?.aborted) throw cancellationError(userSignal)
       const reason = failoverReason(error)
+      if (reason === "timeout") timeout = error
       const again = model === LAST_RESORT_MODEL && reason === "unavailable" && !retried
       if (model === LAST_RESORT_MODEL && !again && geminiError) {
         // The answer to the user stays the one from before the last resort was asked.
         console.warn(`[ai] ${model} could not help either:`, error)
-        throw geminiError
+        throw timeout ?? geminiError
       }
-      if (reason === null || (i === models.length - 1 && !again)) throw error
-      // No time left for another model: report what stopped this one.
-      if (nextAttemptTimeout(startedAt, options) === null) throw error
+      if (reason === null) throw error
+      // No model or no time left: report what stopped this one, or an earlier timeout.
+      if ((i === models.length - 1 && !again) || nextAttemptTimeout(startedAt, options) === null) {
+        throw timeout ?? error
+      }
       if (again) {
         retried = true
         i--
@@ -405,9 +427,8 @@ export const QUICK_LOG_MODELS = AI_USES_GOOGLE ? withLastResort(AI_FAST_MODELS) 
 /** A new meal photo. Corrections use {@link GEMINI_VISION_MODELS}: they can change a saved entry unseen. */
 export const MEAL_PHOTO_MODELS = withLastResort(GEMINI_VISION_MODELS)
 
-/** The model tried first for each kind of call (for labels and logs). */
+/** The model tried first for the coach and plans (for labels and logs). */
 export const AI_CHAT_MODEL = AI_CHAT_MODELS[0]
-export const AI_FAST_MODEL = AI_FAST_MODELS[0]
 
 // Vision always goes to Google; the text settings only count there too.
 const settingsToCheck = AI_USES_GOOGLE

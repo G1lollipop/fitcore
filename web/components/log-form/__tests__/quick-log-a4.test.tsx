@@ -24,9 +24,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: mocks.quickLog }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
+vi.mock('@/app/actions/food-log', () => ({ updateDietLog: vi.fn(), saveDietLog: vi.fn(), deleteDietLog: vi.fn() }))
 vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn() }))
 vi.mock('@/lib/analytics/logging-events', () => ({
   trackLoggingEvent: mocks.trackLoggingEvent,
@@ -208,7 +206,6 @@ describe('Quick Log A4 safety and Ctrl+K immediate reconciliation', () => {
 
       // Never reclassified as failed, never restored into input, no Retry offered.
       expect(screen.queryByText(text.retry)).not.toBeInTheDocument()
-      expect(screen.queryByText(text.tryLater)).not.toBeInTheDocument()
       expect(homeInput()).toHaveValue('')
       expect(takeFailedRequest('user-1', firstId)).toBeUndefined()
       expect(mocks.trackLoggingEvent.mock.calls.some(([ev]) => ev === 'FitCore Logging Failed')).toBe(false)

@@ -7,7 +7,7 @@ vi.mock('@/lib/ai/rag-client', () => ({ chatWithRagRetrieve: mocks.rag }))
 
 import { runAgent } from '@/lib/ai/agent'
 import { HISTORY_UNREAD, TOOL_ALIASES, UNKNOWN_TOOL } from '@/lib/ai/agent-tools'
-import { HISTORY_WAIT_MS, MAX_TOOL_CALLS, RESEARCH_MAX_CHARS } from '@/lib/ai/coach-limits'
+import { HISTORY_WAIT_MS, MAX_TOOL_CALLS, RESEARCH_MAX_CHARS, RESEARCH_MAX_PASSAGES } from '@/lib/ai/coach-limits'
 import type { StoredWorkout } from '@/lib/ai/training-history'
 import type { UserContextPart } from '@/lib/ai/types'
 import { TODAY, day, userContext, workout } from './coach-fixtures'
@@ -113,6 +113,15 @@ describe('research given to the model', () => {
 
     expect(citations).toHaveLength(1)
     expect(toolResults().join('').length).toBeLessThan(RESEARCH_MAX_CHARS)
+  })
+
+  it('is at most a fixed number of passages, over all searches', async () => {
+    planTools = ['query_knowledge_base', 'query_knowledge_base']
+    const short = (search: string) =>
+      Array.from({ length: RESEARCH_MAX_PASSAGES - 2 }, (_, i) => passage(`${search} ${i}`, `${search} ${i}.`))
+    mocks.rag.mockResolvedValueOnce(short('One')).mockResolvedValueOnce(short('Two'))
+    await ask()
+    expect(toolResults().join('\n').match(/^\[\d+\] /gm)).toHaveLength(RESEARCH_MAX_PASSAGES)
   })
 
   it('cuts a single passage longer than the whole limit', async () => {

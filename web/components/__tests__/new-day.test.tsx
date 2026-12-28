@@ -45,7 +45,7 @@ function dashboard(date = getTodayDate()): DashboardData {
     todayWorkout: server.noPlan ? null : {
       plan: { id: 'plan-1', name: 'My plan' },
       todayDay: { id: 'd', name, isRestDay: false },
-      exercises: [{ id: 'e', text: '', exerciseName: exercise.name, sets: 3, repsMin: 8, repsMax: 10, weight: 60 }],
+      exercises: [{ id: 'e', exerciseName: exercise.name, sets: 3, repsMin: 8, repsMax: 10, weight: 60 }],
     },
     currentPlan: server.noPlan ? null : {
       id: 'plan-1', name: 'My plan', description: null,
@@ -81,18 +81,20 @@ vi.mock('@/app/actions/history', () => ({
   getWorkoutHistory: async (start: string, end: string) => (server.down ? {} : days(start, end, () => [])),
 }))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: vi.fn() }))
-vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn(), confirmWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn() }))
-vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), updatePlanStructure: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))
+vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn() }))
+vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))
 vi.mock('@/app/actions/training', () => ({
   finishTrainingSession: async ({ revision }: { revision: number }) => ({ success: true, workoutLogId: 'w', revision }),
 }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn() }))
 vi.mock('@/app/actions/settings', () => ({ updateDietPlan: vi.fn() }))
-vi.mock('@/app/actions/logFood', () => ({ deleteDietLog: vi.fn() }))
-vi.mock('@/app/actions/logWorkout', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: async (data: unknown) => ({ success: true, data }) }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: vi.fn() }))
+vi.mock('@/app/actions/food-log', () => ({
+  deleteDietLog: vi.fn(),
+  saveDietLog: async (data: unknown) => ({ success: true, data }),
+  updateDietLog: vi.fn(),
+}))
+vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
 vi.mock('@/components/dashboard/coach-ask-bar', () => ({ CoachAskBar: () => null }))
 vi.mock('@/components/layout/app-shell', () => ({
   AppShell: ({ children, onNavChange }: { children: ReactNode; onNavChange: (id: string) => void }) => (

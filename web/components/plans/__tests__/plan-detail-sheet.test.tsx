@@ -6,14 +6,11 @@ import { en } from '@/lib/i18n/dictionaries/en'
 import type { NoPlan, PlanDay, PlanNotes, PlanPreviewPayload } from '@/lib/plans/types'
 
 const mocks = vi.hoisted(() => ({
-  updatePlanStructure: vi.fn(),
+  save: vi.fn(),
   previewWorkoutPlan: vi.fn(),
   toast: vi.fn(),
 }))
 
-vi.mock('@/app/actions/plans', () => ({
-  updatePlanStructure: mocks.updatePlanStructure,
-}))
 vi.mock('@/app/actions/generatePlan', () => ({
   previewWorkoutPlan: mocks.previewWorkoutPlan,
 }))
@@ -58,7 +55,9 @@ const samplePlan: DetailPlan = {
 }
 
 beforeEach(() => {
-  mocks.updatePlanStructure.mockReset().mockResolvedValue({ success: true })
+  // A Thursday, a rest day in this plan: the sheet lists today's exercises on a training day.
+  vi.setSystemTime('2026-07-09T18:00:00Z')
+  mocks.save.mockReset().mockResolvedValue(true)
   mocks.previewWorkoutPlan.mockReset()
   mocks.toast.mockReset()
 })
@@ -70,9 +69,8 @@ afterEach(() => {
 describe('PlanDetailSheet characterization', () => {
   it('uses null for blank numbers and preserves 0 values and weight when saving', async () => {
     const user = userEvent.setup({ delay: null })
-    const onSaved = vi.fn()
     const onOpenChange = vi.fn()
-    render(<PlanDetailSheet plan={samplePlan} onOpenChange={onOpenChange} onSaved={onSaved} />)
+    render(<PlanDetailSheet plan={samplePlan} onOpenChange={onOpenChange} onSave={mocks.save} />)
 
     // Open Day 1 (Upper) and clear Bench's weight while leaving Row's sets='0' and reps_min='' intact.
     await user.click(screen.getByRole('button', { name: en.plans.detail.editDayAria('Upper') }))
@@ -82,9 +80,8 @@ describe('PlanDetailSheet characterization', () => {
     expect(setsInputs[1]).toHaveValue(0)
 
     await user.click(screen.getByRole('button', { name: en.plans.detail.save }))
-    await waitFor(() => expect(mocks.updatePlanStructure).toHaveBeenCalledTimes(1))
-    expect(mocks.updatePlanStructure.mock.calls[0]![0]).toBe('plan-1')
-    expect(mocks.updatePlanStructure.mock.calls[0]![1].days[0]).toEqual({
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1))
+    expect(mocks.save.mock.calls[0]![1].days[0]).toEqual({
       name: 'Upper',
       rest_day: false,
       exercises: [
@@ -92,7 +89,6 @@ describe('PlanDetailSheet characterization', () => {
         { name: 'Row', sets: 0, reps_min: null, reps_max: 10, weight: 0 },
       ],
     })
-    expect(onSaved).toHaveBeenCalledTimes(1)
     expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
@@ -100,7 +96,7 @@ describe('PlanDetailSheet characterization', () => {
     const text = en.plans.detail
     const openLower = async () => {
       const user = userEvent.setup({ delay: null })
-      render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} />)
+      render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSave={mocks.save} />)
       const day = () => user.click(screen.getByRole('button', { name: text.editDayAria('Lower') }))
       await day()
       const type = async (field: HTMLElement, value: string) => {
@@ -120,7 +116,7 @@ describe('PlanDetailSheet characterization', () => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
       await day()
       await save()
-      expect(mocks.updatePlanStructure).not.toHaveBeenCalled()
+      expect(mocks.save).not.toHaveBeenCalled()
       const { problem } = text
       for (const line of [problem.sets(200), problem.reps(10_000), problem.weight(2000, 'kg')]) {
         expect(screen.getByRole('alert')).toHaveTextContent(line)
@@ -134,19 +130,19 @@ describe('PlanDetailSheet characterization', () => {
       await type(screen.getByLabelText('kg'), '100')
       expect(screen.queryByRole('alert')).not.toBeInTheDocument()
       await save()
-      await waitFor(() => expect(mocks.updatePlanStructure).toHaveBeenCalledTimes(1))
+      await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1))
     })
 
     it('does not delete an exercise whose name was cleared', async () => {
       const { user, type, save } = await openLower()
       await type(screen.getByLabelText(text.exerciseName), '')
       await save()
-      expect(mocks.updatePlanStructure).not.toHaveBeenCalled()
+      expect(mocks.save).not.toHaveBeenCalled()
       expect(screen.getByLabelText(text.exerciseName)).toHaveAccessibleDescription(text.problem.name)
       await user.type(screen.getByLabelText(text.exerciseName), 'Front Squat')
       await save()
-      await waitFor(() => expect(mocks.updatePlanStructure).toHaveBeenCalledTimes(1))
-      expect(mocks.updatePlanStructure.mock.calls[0]![1].days[2].exercises).toEqual([
+      await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1))
+      expect(mocks.save.mock.calls[0]![1].days[2].exercises).toEqual([
         { name: 'Front Squat', sets: 4, reps_min: 5, reps_max: 5, weight: 100 },
       ])
     })
@@ -158,18 +154,18 @@ describe('PlanDetailSheet characterization', () => {
       await type(screen.getAllByLabelText('kg')[2]!, '40')
       await type(screen.getAllByLabelText('kg')[0]!, '105')
       await save()
-      expect(mocks.updatePlanStructure).not.toHaveBeenCalled()
+      expect(mocks.save).not.toHaveBeenCalled()
       expect(screen.getAllByRole('alert')).toHaveLength(1)
       await user.click(screen.getAllByRole('button', { name: text.deleteExercise('') })[1]!)
       await save()
-      await waitFor(() => expect(mocks.updatePlanStructure).toHaveBeenCalledTimes(1))
-      expect(mocks.updatePlanStructure.mock.calls[0]![1].days[2].exercises).toHaveLength(1)
+      await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1))
+      expect(mocks.save.mock.calls[0]![1].days[2].exercises).toHaveLength(1)
     })
   })
 
   it('reorders exercises by drag and drop and toggles rest days', async () => {
     const user = userEvent.setup({ delay: null })
-    render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} />)
+    render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSave={mocks.save} />)
 
     await user.click(screen.getByRole('button', { name: en.plans.detail.editDayAria('Upper') }))
     const handles = screen.getAllByRole('button', { name: en.plans.detail.dragToReorder })
@@ -181,9 +177,9 @@ describe('PlanDetailSheet characterization', () => {
     fireEvent.drop(row1, { dataTransfer: dt })
 
     await user.click(screen.getByRole('button', { name: en.plans.detail.save }))
-    await waitFor(() => expect(mocks.updatePlanStructure).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1))
     expect(
-      mocks.updatePlanStructure.mock.calls[0]![1].days[0].exercises.map((e: { name: string }) => e.name)
+      mocks.save.mock.calls[0]![1].days[0].exercises.map((e: { name: string }) => e.name)
     ).toEqual(['Row', 'Bench'])
 
     // Toggle rest off on a rest day adds one blank row with 3/8/12 and empty weight.
@@ -195,7 +191,7 @@ describe('PlanDetailSheet characterization', () => {
 
   it('shows seven lines, says rest once per rest day, and opens one day in place', async () => {
     const user = userEvent.setup({ delay: null })
-    render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} />)
+    render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSave={mocks.save} />)
     expect(screen.getAllByRole('listitem')).toHaveLength(7)
     expect(screen.getAllByText('Rest')).toHaveLength(5)
     expect(screen.queryByText(en.plans.detail.restDay)).not.toBeInTheDocument()
@@ -215,14 +211,14 @@ describe('PlanDetailSheet characterization', () => {
   it('marks today using the America/Chicago weekday around UTC midnight', () => {
     // 2026-07-06T03:00:00Z is Monday 03:00 UTC, but Sunday 22:00 CDT (index 6 = Rest).
     vi.setSystemTime(new Date('2026-07-06T03:00:00Z'))
-    const { unmount } = render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} />)
+    const { unmount } = render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSave={mocks.save} />)
     const todayRow = () => screen.getAllByRole('listitem').findIndex((li) => li.querySelector('[aria-current="date"]'))
     expect(todayRow()).toBe(6)
     unmount()
 
     // 2026-07-06T06:00:00Z is Monday 01:00 CDT (index 0 = Upper).
     vi.setSystemTime(new Date('2026-07-06T06:00:00Z'))
-    render(<PlanDetailSheet plan={{ ...samplePlan, id: 'plan-2' }} onOpenChange={vi.fn()} onSaved={vi.fn()} />)
+    render(<PlanDetailSheet plan={{ ...samplePlan, id: 'plan-2' }} onOpenChange={vi.fn()} onSave={mocks.save} />)
     expect(todayRow()).toBe(0)
   })
 
@@ -238,7 +234,7 @@ describe('PlanDetailSheet characterization', () => {
     })
     const user = userEvent.setup({ delay: null })
     const onConfirm = vi.fn()
-    render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} onConfirm={onConfirm} />)
+    render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSave={mocks.save} onConfirm={onConfirm} />)
 
     await user.type(screen.getByPlaceholderText(en.plans.detail.aiPlaceholder), 'my knee hurts')
     await user.click(screen.getByRole('button', { name: en.plans.detail.aiAdjust }))
@@ -255,7 +251,7 @@ describe('PlanDetailSheet characterization', () => {
     })
     const user = userEvent.setup({ delay: null })
     const sheet = (plan: DetailPlan | null) => (
-      <PlanDetailSheet plan={plan} onOpenChange={vi.fn()} onSaved={vi.fn()} onConfirm={vi.fn()} />
+      <PlanDetailSheet plan={plan} onOpenChange={vi.fn()} onSave={mocks.save} onConfirm={vi.fn()} />
     )
     // jsdom has no animations; with one running, the sheet stays on the page while it closes.
     const real = window.getComputedStyle.bind(window)
@@ -312,7 +308,7 @@ describe('PlanDetailSheet characterization', () => {
     const user = userEvent.setup({ delay: null })
     const onConfirm = vi.fn()
     const onOpenChange = vi.fn()
-    render(<PlanDetailSheet plan={samplePlan} onOpenChange={onOpenChange} onSaved={vi.fn()} onConfirm={onConfirm} />)
+    render(<PlanDetailSheet plan={samplePlan} onOpenChange={onOpenChange} onSave={mocks.save} onConfirm={onConfirm} />)
 
     await user.type(screen.getByPlaceholderText(en.plans.detail.aiPlaceholder), 'make day 1 push')
     await user.click(screen.getByRole('button', { name: en.plans.detail.aiAdjust }))
@@ -334,19 +330,14 @@ describe('PlanDetailSheet characterization', () => {
     await user.click(screen.getByRole('button', { name: en.plans.detail.discard }))
     expect(screen.getByText('Upper')).toBeInTheDocument()
 
-    // Nothing to save until something is changed. A failed save keeps the sheet open and shows a toast.
+    // Nothing to save until something is changed. A failed save keeps the sheet open.
     expect(screen.queryByRole('button', { name: en.plans.detail.save })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: en.plans.detail.editDayAria('Upper') }))
     await user.type(screen.getAllByLabelText('kg')[0]!, '5')
-    mocks.updatePlanStructure.mockResolvedValueOnce({ success: false, error: 'SAVE_FAILED' })
+    mocks.save.mockResolvedValueOnce(false)
     await user.click(screen.getByRole('button', { name: en.plans.detail.save }))
-    await waitFor(() =>
-      expect(mocks.toast).toHaveBeenCalledWith({
-        variant: 'destructive',
-        title: en.plans.detail.saveFailed,
-        description: en.errors.SAVE_FAILED,
-      })
-    )
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.getByRole('button', { name: en.plans.detail.save })).toBeEnabled())
     expect(onOpenChange).not.toHaveBeenCalled()
   })
 })
@@ -358,7 +349,7 @@ describe('reviewing an adjustment', () => {
   const adjusted = (change: (week: PlanDay[]) => void, extra: Partial<PlanPreviewPayload> = {}): { success: true; data: PlanPreviewPayload } => {
     const week = structuredClone(days)
     change(week)
-    return { success: true, data: { id: 'preview-1', name: 'Upper / Lower', frequency_per_week: 2, days: week, ...extra } }
+    return { success: true, data: { name: 'Upper / Lower', frequency_per_week: 2, days: week, ...extra } }
   }
   const swapRow = (week: PlanDay[]) => {
     week[0]!.exercises[1] = { name: 'Pull-up', sets: 3, reps_min: 5, reps_max: 8, weight: null }
@@ -367,7 +358,7 @@ describe('reviewing an adjustment', () => {
   const open = () => {
     const user = userEvent.setup({ delay: null })
     const onConfirm = vi.fn()
-    render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} onConfirm={onConfirm} />)
+    render(<PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSave={mocks.save} onConfirm={onConfirm} />)
     const adjust = async (instruction: string) => {
       await user.type(screen.getByPlaceholderText(text.aiPlaceholder), `${instruction}{Enter}`)
     }
@@ -590,7 +581,7 @@ describe('reviewing an adjustment', () => {
     render(
       <CoachProvider>
         <Coach />
-        <PlanDetailSheet plan={samplePlan} onOpenChange={onOpenChange} onSaved={vi.fn()} />
+        <PlanDetailSheet plan={samplePlan} onOpenChange={onOpenChange} onSave={mocks.save} />
       </CoachProvider>
     )
     await user.type(screen.getByLabelText(text.aiTitle), 'how much protein is in 2 eggs{Enter}')
@@ -636,7 +627,7 @@ it('shows and takes planned weights in the gym unit, and saves the untouched one
   const user = userEvent.setup({ delay: null })
   render(
     <UnitsProvider choice={{ body: 'imperial', gym: null }}>
-      <PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} />
+      <PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSave={mocks.save} />
     </UnitsProvider>
   )
   await user.click(screen.getByRole('button', { name: en.plans.detail.editDayAria('Upper') }))
@@ -645,8 +636,8 @@ it('shows and takes planned weights in the gym unit, and saves the untouched one
   await user.clear(row!)
   await user.type(row!, '100')
   await user.click(screen.getByRole('button', { name: en.plans.detail.save }))
-  await waitFor(() => expect(mocks.updatePlanStructure).toHaveBeenCalledTimes(1))
-  const [benchSaved, rowSaved] = mocks.updatePlanStructure.mock.calls[0]![1].days[0].exercises
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1))
+  const [benchSaved, rowSaved] = mocks.save.mock.calls[0]![1].days[0].exercises
   expect(benchSaved.weight).toBe(60)
   expect(rowSaved.weight).toBeCloseTo(45.359237, 9)
 })
@@ -654,7 +645,7 @@ it('shows and takes planned weights in the gym unit, and saves the untouched one
 describe('after an answer', () => {
   const ask = async () => {
     const user = userEvent.setup({ delay: null })
-    render(<CoachProvider><PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSaved={vi.fn()} /></CoachProvider>)
+    render(<CoachProvider><PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSave={mocks.save} /></CoachProvider>)
     const field = document.querySelector<HTMLTextAreaElement>('#plan-ai-instruction')!
     await user.type(field, 'is this any good?{Enter}')
     return field

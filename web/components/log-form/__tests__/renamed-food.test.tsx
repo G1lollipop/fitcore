@@ -6,8 +6,7 @@ import { DietLogEditDialog } from '../diet-log-edit-dialog'
 
 const mocks = vi.hoisted(() => ({ estimateFood: vi.fn(), updateDietLog: vi.fn(), toast: vi.fn() }))
 vi.mock('@/app/actions/estimateFood', () => ({ estimateFood: mocks.estimateFood }))
-vi.mock('@/app/actions/updateDietLog', () => ({ updateDietLog: mocks.updateDietLog }))
-vi.mock('@/app/actions/saveDietLog', () => ({ saveDietLog: vi.fn() }))
+vi.mock('@/app/actions/food-log', () => ({ updateDietLog: mocks.updateDietLog, saveDietLog: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 
 const text = en.amounts.renamed

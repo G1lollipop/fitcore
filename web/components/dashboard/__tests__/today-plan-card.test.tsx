@@ -15,10 +15,10 @@ vi.mock('@/app/actions/editWorkoutSets', () => ({ getWorkoutToEdit: vi.fn(), edi
 vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn() }))
 vi.mock('@/app/actions/history', () => ({ getNutritionRange: vi.fn(), getWorkoutHistory: vi.fn() }))
 vi.mock('@/app/actions/generatePlan', () => ({
-  previewWorkoutPlan: vi.fn(), confirmWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn(),
+  previewWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn(),
 }))
 vi.mock('@/app/actions/plans', () => ({
-  deletePlan: vi.fn(), updatePlanStructure: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn(),
+  deletePlan: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn(),
 }))
 vi.mock('@/app/actions/dashboard', () => ({ getDashboardData: vi.fn() }))
 vi.mock('@/components/training/training-mode', () => ({ TrainingMode: () => <p>training</p> }))
@@ -90,6 +90,11 @@ describe('training on Today', () => {
       expect(dips).toHaveTextContent(/^Dips3 × 10$/)
     }
   )
+
+  it('shows the reps when only the most are planned', () => {
+    const block = show({ ...push, exercises: [{ name: 'Dips', sets: 3, reps_min: null, reps_max: 12, weight: null }] })
+    expect(block.getByRole('listitem')).toHaveTextContent(/^Dips3 × 12$/)
+  })
 
   it('starts the workout, and opens the week', async () => {
     const block = show(push)

@@ -13,7 +13,7 @@ FitCore is a phone-first fitness app for people who want to track food and train
 - The app has had no trial users. No entry shows how real people use it or whether it improves their fitness.
 - No person graded the coach's answers. Fixed checks and AI judges did, or one reader looked at them without a score.
 - Most evaluations are small, and many have one answer for each question. A new run can give other numbers.
-- State of the project: December 26, 2026. Dates of merged pull requests (PRs) are in UTC.
+- State of the project: December 27, 2026. Dates of merged pull requests (PRs) are in UTC.
 
 **Status of an entry**
 
@@ -187,17 +187,19 @@ The database holds 262 works. The app ships 233 of them, as 4,064 passages. Left
 
 The coach's search used to need a separate Python server. The knowledge base is small, so the passages, their vectors and a word index are now files that ship with the app. A search embeds the query with Gemini, takes the 10 nearest passages by cosine similarity and the 10 best by BM25, and joins both lists by weighted rank. Vectors find other wordings, and BM25 finds exact terms. Only the search query leaves the app, never the profile or the log. A failed search is reported to the user and never replaced by a weaker one.
 
+One answer gets up to 24,000 characters and 12 passages. It used to be 12,000 characters and at most 8 passages. In a blind comparison of 100 pairs of answers on December 27, 2026, two AI judges preferred the longer text a little: +0.17 on a scale from −1 to +1 (95% interval 0.01 to 0.33). The gain is close to the edge, and no person graded.
+
 The ranking was kept the same on purpose. With the same works, the first 8 passages had the same order as the old service for 39 of 40 questions (December 22, 2026). What the move brought is one service less to run and no server that has to wake up. This entry makes no claim about speed: the old times came from a free host, and the new ones were measured on a development computer.
 
 **Status:** in the live app since December 23, 2026.
 
-**Evidence:** [how it works](./research-index.md#how-a-search-works) · [ranking](../web/lib/ai/research-index.ts) · [build script](../web/scripts/build-research-index.mjs) · [comparison](./research-index.md#compared-with-the-rag-service-december-22-2026) · [PR 342](https://github.com/G1lollipop/fitcore/pull/342)
+**Evidence:** [how it works](./research-index.md#how-a-search-works) · [ranking](../web/lib/ai/research-index.ts) · [build script](../web/scripts/build-research-index.mjs) · [comparison](./research-index.md#compared-with-the-rag-service-december-22-2026) · [test of the longer text](./rag-improvement.md#result) · [PR 342](https://github.com/G1lollipop/fitcore/pull/342)
 
 ### 17. Search quality is checked on every change, without a model
 
 A change to the collection can push good passages down without anyone noticing. The vectors of 40 test questions are stored in the repository, so continuous integration (CI) repeats the search and compares it with fixed limits. It needs no key and no model call.
 
-On December 25, 2026, an expected source was among the first five passages for 70% of 37 questions. It was 81% on December 22. Part of the fall is credit that passages without findings should never have had; the rest came when works were added and off-topic ones taken out. The limits in CI were lowered with each of these changes, and the report gives the reasons. For 11 newer questions, about works added in December, the expected work was first each time. The test compares file names. Nobody judged whether the passages answer the questions, and a good passage from an unnamed work counts as a miss.
+On December 25, 2026, an expected source was among the first five passages for 70% of 37 questions. It was 81% on December 22. Part of the fall is credit that passages without findings should never have had; the rest came when works were added and off-topic ones taken out. The limits in CI were lowered with each of these changes, and the report gives the reasons. For 11 newer questions, about works added in December, the expected work was first each time. The test compares file names. It does not judge whether the passages answer the questions, and a good passage from an unnamed work counts as a miss. The search experiments use a larger test with labelled evidence ([entry 61](#61-search-experiments-on-a-test-set-of-its-own)).
 
 **Status:** used in development, in CI.
 
@@ -591,11 +593,11 @@ All system text is now one message, and the shared function for model calls refu
 
 A number such as "[2]" beside a sentence says that the source holds that sentence. Earlier versions of the coach showed such numbers. On December 25, 2026, 25 answers of a version that was asked to use them more strictly were judged, and two AI judges both rejected 10 of about 45 credited claims. Typical faults were "may" turned into a fact, or a result for one group given for everyone.
 
-The stricter rule in the prompt had not fixed the fault. A second model that checks each claim was tried outside the app: it caught 5 of 10 wrong claims, below the limit of three in four that was set first, and many of its requests failed because the model was overloaded. So the numbers were taken out, and the page lists related works without tying them to sentences. This avoids wrong credits and does not cure them: a sentence can still be firmer than its source. No person graded the claims.
+The stricter rule in the prompt had not fixed the fault. A second model that checks each claim was tried outside the app: it caught 5 of 10 wrong claims, below the limit of three in four that was set first, and many of its requests failed because the model was overloaded. So the numbers were taken out, and the page lists related works without tying them to sentences. This avoids wrong credits and does not cure them: a sentence can still be firmer than its source. On December 27, two stricter wordings and two ways of quoting the source were tried on 40 questions. None met the goal set before, and none was shipped. No person graded the claims.
 
 **Status:** replaced on December 25, 2026, by a list without numbers. The second check was tried and not shipped.
 
-**Evidence:** [the run after the change](./coach-research-eval.md#the-run-after-the-change) · [the second check](./coach-research-eval.md#can-a-second-check-take-the-wrong-numbers-out-not-well-enough) · [the decision](./coach-research-eval.md#the-decision-no-numbers-in-the-answer) · [PR 392](https://github.com/G1lollipop/fitcore/pull/392)
+**Evidence:** [the run after the change](./coach-research-eval.md#the-run-after-the-change) · [the second check](./coach-research-eval.md#can-a-second-check-take-the-wrong-numbers-out-not-well-enough) · [the decision](./coach-research-eval.md#the-decision-no-numbers-in-the-answer) · [stricter wordings](./rag-improvement.md#the-two-trials) · [quotes](./rag-improvement.md#the-trials-of-round-5) · [PR 392](https://github.com/G1lollipop/fitcore/pull/392)
 
 ### 58. A change that failed its own gate
 
@@ -626,3 +628,13 @@ The training phrases were cut from USDA descriptions, and the validation set was
 **Status:** tried, not shipped.
 
 **Evidence:** [training runs and conclusion](../nutrition/eval/results/r4-selector-pilot.md#r4-conclusion) · [data in natural wording](../nutrition/eval/results/r6-3-realistic-mentions.md) · [pilots with it](../nutrition/eval/results/r6-4-e4b-pilot.md)
+
+### 61. Search experiments on a test set of its own
+
+What limits the search: the embedding model, its dimensions, the size of the chunks, the order, or the amount of text? To find out, 357 questions were written and split, and evidence for the 196 development questions in scope was marked as exact quotes. Open models then ran on free GPUs, and a public set, NFCorpus, served as a second test.
+
+Qwen3-Embedding-0.6B reads less of the known evidence than the 4B: −0.078 (95% interval −0.110 to −0.050). With 1,800-character chunks no gap is shown any more, but the 4B was not tried with those. Of three rerankers the best added 0.030, and the one light enough for the app lost 0.031. Only the longer text went into the app ([entry 16](#16-hybrid-search-inside-the-web-app)). The smaller chunks are not proven for Gemini's vectors, and testing that is not planned. AI models of one family wrote the questions and the labels, no person graded, and the test part is unopened.
+
+**Status:** research only, except for the longer text.
+
+**Evidence:** [results on one page](./rag-results.md) · [full record](./rag-improvement.md) · [questions, labels and runner](../web/lib/ai/eval/retrieval/) · [PR 404](https://github.com/G1lollipop/fitcore/pull/404), [PR 409](https://github.com/G1lollipop/fitcore/pull/409), [PR 414](https://github.com/G1lollipop/fitcore/pull/414), [PR 418](https://github.com/G1lollipop/fitcore/pull/418)
