@@ -2,7 +2,7 @@
 
 Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Until round 3 nothing here changed the app; since then the coach [gets more text](#round-3-real-answers-with-twice-the-text). How the search works is in [research-index.md](./research-index.md).
 
-**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. Smaller pieces won under the open 0.6B model; Gemini's vectors still have to confirm that. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text, so the app now gives the coach up to 24,000 characters and 12 passages. [Two stricter wordings](#the-two-trials) of when a sentence gets a source number did not lower the share of unsupported ones. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
+**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. With the longer text and smaller pieces [no gap to a seven times larger embedding model is shown](#small-against-large-the-answer) in what the coach reads, with all labels. Smaller pieces won under the open 0.6B model; Gemini's vectors still have to confirm that. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text, so the app now gives the coach up to 24,000 characters and 12 passages. [Two stricter wordings](#the-two-trials) of when a sentence gets a source number did not lower the share of unsupported ones. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
 
 ## The test
 
@@ -53,7 +53,8 @@ The app does not search with the user's question. The planner writes a query, so
 | Answer or not | 100% (4 answers) | 1.00 |
 
   All 10 differences are between help and nothing, and Sonnet was higher in 9. So this round holds a little too much weak help, and that favours the smaller cuts: at 24,000 characters today's cut reads none of this round's evidence, the 1,800 cut 98 pieces and the 1,000 cut 191. [How much of their gain rests on it](#b-chunking) is checked beside the result. Most of these passages hold nothing, which makes agreement easier than in the rounds before.
-- **The result on today's works:** 2,212 pieces of evidence, 638 of them answers. 121 questions have an answer, 57 only help, 18 have nothing. With the works of the larger collection that were judged it is 2,974 pieces and 920 answers.
+- **A sixth round** came with [the 0.6B against the 4B](#small-against-large-the-answer): 600 pairs that the vectors alone put in front of the coach at 24,000 characters, 552 of them from the 1,800 cut. Sonnet read them with the rules of the fourth round and gave 0 to 539, 1 to 56 and 2 to 5. **Nobody read a sample a second time.** It helps mostly one row: of its 61 new pieces of evidence the 1,800 cut reads 38 at 24,000 characters, the 4B 2. Without this round the 1,800 cut has +0.017 [-0.021, 0.055] in read recall against the 4B at 24,000, not +0.028: the same conclusion. The tables of rounds 1 and 2 were not worked out again.
+- **The result on today's works:** 2,273 pieces of evidence, 643 of them answers. 121 questions have an answer, 57 only help, 18 have nothing. With the works of the larger collection that were judged it is 3,035 pieces and 925 answers.
 - `pool.ts agreement` puts all rounds together, but leaves out passages that are not in the index it reads. To count those of the larger collection too, add `--index <folder of the collection>`.
 - **Known flaws, left as they are:** `r052` quotes "1–4 g/kg/day", which looks like a typo in the paper itself. Several quotes of one work can say the same thing, and each counts. The runner leaves out evidence from works that the index under test does not hold.
 
@@ -131,7 +132,7 @@ December 27, 2026. Development part, 4,064 passages of 233 works, weight 0.5, 3,
 
 **After the fifth round** it has hit@10 0.848, nDCG@10 0.404, read hit 0.747 and read recall 0.258, now over 178 questions. Again the search did not change: the round found 420 more pieces of evidence, most of which it misses. **The tables of round 2 use these labels,** so compare them with each other, not with round 1.
 
-**With the app's new limits** (24,000 characters, 12 passages) and the same labels, read hit is 0.837 [0.781, 0.888] and read recall 0.399 [0.363, 0.436]; the order is the same. Everywhere else in rounds 1 to 3, "the app" and "today" mean the old limits.
+**With the app's new limits** (24,000 characters, 12 passages) and all labels up to the sixth round, read hit is 0.837 [0.781, 0.888] and read recall 0.393 [0.357, 0.430]; the order is the same. Everywhere else in rounds 1 to 3, "the app" and "today" mean the old limits.
 
 The search did not change, but the values in the tables are up to 0.03 lower than when they were first measured (nDCG@10 was 0.456, read recall 0.331): the third round found more evidence that this search misses.
 
@@ -608,7 +609,7 @@ December 27, 2026. **By the rule: B is better, so change the app to 24,000 chara
 | Unsupported, by both | 44 | 38 |
 | Share, mean of both judges | 30% | 24% |
 
-**Unsupported claims: no difference shown,** -0.06 for each answer [-0.21, 0.08], and -6.5 points in the share [-15.5, 1.7]. The noise that more text could have brought is not seen. The share is high in both arms: the judges were told to count a "may" that became a fact, or other people than those studied. The user sees no source beside a sentence ([why](./coach-research-eval.md#the-decision-no-numbers-in-the-answer)).
+**Unsupported claims: no difference shown,** -0.06 for each answer [-0.21, 0.08], and -6.5 points in the share [-15.5, 1.7]. The noise that more text could have brought is not seen. The share is high in both arms, and strict judging explains only part of it: in a later sample of 15 of these sentences, read with their passages, 8 really were unsupported and 2 partly; in 4 the wording was only too loose, such as a "may" that became a fact, and in 1 the judge was too strict. The user sees no source beside a sentence ([why](./coach-research-eval.md#the-decision-no-numbers-in-the-answer)).
 
 | Cost for each answer, median | A | B | Median of the differences |
 |---|---:|---:|---|
@@ -622,7 +623,7 @@ December 27, 2026. **By the rule: B is better, so change the app to 24,000 chara
 
 Times count from the start of the answer step, without the first step and the search. One in 20 first texts took longer than 3.9 s in A and 4.6 s in B. B costs half as many input tokens again, and no request more.
 
-**The judges.** They give the same verdict on 80 of 100 pairs and opposite ones on 1. Of the 20 pairs shown again with the sides swapped, each judge gave 16 the same verdict; the other 4 moved to or from "no real difference". **Neither ever stayed on the same side instead of the same answer,** and left and right win about equally often (41 to 38, 34 to 36). On supported or not they agree for 323 of 345 sentences.
+**The judges.** They give the same verdict on 80 of 100 pairs and opposite ones on 1. Of the 20 pairs shown again with the sides swapped, each judge gave 16 the same verdict; the other 4 moved to or from "no real difference". **Neither ever stayed on the same side instead of the same answer,** and left and right win about equally often (41 to 38, 34 to 36). On supported or not they agree for 323 of 345 sentences. **They prefer the longer answer:** where their mean favours one side and the lengths differ, it wins 52 of 78, but this explains only a small part of the result, because B is hardly longer: adjusted for length the main measure is +0.14 [-0.01, 0.30], no longer clearly above 0.
 
 **Limits**
 
@@ -812,7 +813,7 @@ Trial of the 0.6B on an RTX 5060 Laptop (8 GB) with 200 passages of the whole co
 
 How much does a larger embedding model give here, and what does it cost? Two open models of one family answer that. Only size and dimensions are compared; no embedding model is fine-tuned.
 
-**[Qwen3-Embedding-4B](https://huggingface.co/Qwen/Qwen3-Embedding-4B) is measured once, with the basic setup, as a fixed reference line.** No improvement is repeated on it. The question at the end is how **the improved small system compares with the plain 4B**. A better score then does not mean that the small model has become as good as the large one, because the same improvements might help the 4B too.
+**[Qwen3-Embedding-4B](https://huggingface.co/Qwen/Qwen3-Embedding-4B) with the basic setup is the fixed reference line.** The question is how **the improved small system compares with it** ([the answer](#small-against-large-the-answer)). A better score does not mean that the small model has become as good as the large one, because the same improvements might help the 4B too. So the 4B is also shown with the longer text; the smaller cut was not embedded with it.
 
 | | |
 |---|---|
@@ -828,6 +829,61 @@ How much does a larger embedding model give here, and what does it cost? Two ope
 - First the new passages among the first 10 of both models are judged. Otherwise the search whose passages were read before wins.
 - If the interval of a difference holds zero, the result is **"no gap shown"**. That is not "no gap".
 - The time for one query is comparable only on the same card: the 0.6B is measured once more on Colab's T4.
+
+### Small against large: the answer
+
+December 27, 2026. Today's 233 works, 196 development questions, 178 with evidence, all labels up to the sixth round. Vectors alone, unless a row says BM25. Each row of the 0.6B adds one step to the row above it. Paired 95% intervals; in **bold** they do not hold zero.
+
+| Row | Read recall | Against the 4B, basic | Against the 4B, 24,000 | Read hit | Against the 4B, basic | Against the 4B, 24,000 | Answer read, of 196 | nDCG@10 |
+|---|---:|---|---|---:|---|---|---:|---:|
+| **4B, basic: the reference** | 0.242 | | | 0.775 | | | 108 | 0.448 |
+| 4B, 24,000 characters | 0.406 | **+0.163 [0.141, 0.187]** | | 0.826 | **+0.051 [0.022, 0.084]** | | 108 | 0.448 |
+| **0.6B, basic** | 0.202 | **-0.040 [-0.063, -0.020]** | | 0.702 | **-0.073 [-0.118, -0.028]** | | 97 | 0.349 |
+| + 24,000 characters, 12 passages | 0.328 | **+0.086 [0.058, 0.111]** | **-0.078 [-0.110, -0.050]** | 0.753 | -0.022 [-0.062, 0.017] | **-0.073 [-0.118, -0.028]** | 103 | 0.349 |
+| **+ the 1,800 cut** | 0.434 | **+0.192 [0.155, 0.228]** | +0.028 [-0.010, 0.066] | 0.826 | +0.051 [-0.006, 0.107] | 0.000 [-0.056, 0.056] | 110 | |
+| + BM25, as in the app | 0.462 | **+0.220 [0.184, 0.257]** | **+0.057 [0.015, 0.099]** | 0.876 | **+0.101 [0.039, 0.163]** | +0.051 [-0.006, 0.107] | 112 | |
+| + Qwen3 reranker | not measured | | | | | | | |
+| Gemini, as in the app, 12,000 | 0.254 | +0.012 [-0.020, 0.046] | | 0.747 | -0.028 [-0.090, 0.034] | | 99 | 0.403 |
+| Gemini, as in the app, 24,000 | 0.392 | **+0.150 [0.119, 0.182]** | -0.013 [-0.049, 0.023] | 0.837 | **+0.062 [0.006, 0.118]** | +0.011 [-0.045, 0.062] | 107 | 0.403 |
+
+**Conclusion.** With the same longer text for both, the 0.6B stays behind the 4B; with the smaller cut as well, no gap is shown any more in what the coach reads. That is not proof that they are equal: a true gap of up to 0.010 in read recall and 0.056 in read hit still fits the intervals, and with only the labels from before the fifth round the small model is just behind (read recall -0.040 [-0.081, -0.000]). It is also not a result about the models alone, because the 4B was never given the smaller cut, which might help it too.
+
+- **The text does not close the gap, the cut does.** Against the plain 4B at 12,000 characters the small model with 24,000 looks better, but the 4B gains 0.163 from the same text.
+- **The order is not closed at all.** No step here changes the 0.6B's nDCG@10 on today's cut by an amount that can be shown: **-0.099 [-0.124, -0.075]** against the 4B, and still **-0.093 [-0.120, -0.065]** with BM25. For the 1,800 cut it is left out, because its first 10 pieces hold half the text.
+- **BM25 is not a win over the 4B either.** With the strict labels its +0.057 is -0.005 [-0.051, 0.039]. Beside the 4B, BM25 at 24,000 characters shows no gain in read recall (-0.026 [-0.052, 0.000]) or read hit (+0.034 [0.000, 0.073]), with 113 answers read.
+- **No difference in answers read is shown** between the improved small rows and the 4B: 110 and 112 against 108.
+- **The reranker:** the stored scores are for candidates from Gemini's vectors. They cover 1,323 of the 1,960 first passages of the 0.6B and none of the 1,800 cut, so that row needs a graphics card.
+
+**Fewer dimensions,** basic setup, against the 4B at 2,560:
+
+| Row | Read recall | Read hit | nDCG@10 | Answer read | Not judged, of what is read |
+|---|---|---|---|---:|---:|
+| 4B, 1,024 | 0.242, 0.000 [-0.014, 0.016] | 0.764, -0.011 [-0.045, 0.017] | 0.431, **-0.017 [-0.030, -0.004]** | 105 | 1.4% |
+| 4B, 512 | 0.228, -0.014 [-0.035, 0.006] | 0.730, -0.045 [-0.090, 0.000] | 0.405, **-0.043 [-0.063, -0.024]** | 102 | 6.1% |
+| 4B, 256 | 0.210, **-0.032 [-0.053, -0.011]** | 0.713, **-0.062 [-0.112, -0.017]** | 0.364, **-0.085 [-0.108, -0.062]** | 98 | 13.8% |
+| 0.6B, 512 | 0.198, **-0.045 [-0.067, -0.024]** | 0.663, **-0.112 [-0.163, -0.067]** | 0.334, **-0.114 [-0.139, -0.090]** | 93 | 4.0% |
+| 0.6B, 256 | 0.175, **-0.067 [-0.095, -0.042]** | 0.624, **-0.152 [-0.213, -0.096]** | 0.300, **-0.148 [-0.176, -0.121]** | 88 | 14.4% |
+
+What was not judged counts as wrong, so the rows with 4% or more look worse than they are. Among the first 10, which nDCG@10 uses, it is 7% to 22%.
+
+**Cost:**
+
+| | One query on a T4, median / 95% | Graphics memory | Vectors of today's works | Embeddings to make | Text for an answer, mean |
+|---|---:|---:|---:|---:|---:|
+| 4B, 2,560, basic | 70 / 77 ms | 7.7 GB | 20.8 MB | 4,064 | 10,955 characters |
+| 4B, 2,560, 24,000 | 70 / 77 ms | 7.7 GB | 20.8 MB | 4,064 | 22,856 |
+| 4B, 1,024 / 512 / 256 | 70 / 77 ms | 7.7 GB | 8.3 / 4.2 / 2.1 MB | 4,064 | 10,900 |
+| 0.6B, 1,024, basic | 52 / 54 ms | 1.1 GB | 8.3 MB | 4,064 | 11,004 |
+| 0.6B, 512 / 256 | 52 / 54 ms | 1.1 GB | 4.2 / 2.1 MB | 4,064 | 11,000 |
+| 0.6B, 24,000 | 52 / 54 ms | 1.1 GB | 8.3 MB | 4,064 | 22,738 |
+| 0.6B, 1,800 cut | 52 / 54 ms | 1.1 GB | 17.7 MB | 8,648 | 22,198 |
+| Gemini, 768 | an API call, not measured | none | 6.2 MB | 4,064 | 10,986 / 23,023 |
+
+So on a T4 the improved small system needs about a seventh of the graphics memory and three quarters of the time for a query. The smaller cut takes back most of what its shorter vectors save.
+
+**For the app nothing changes.** It asks Gemini's API for its vectors, and neither model runs inside its function. No gap in what is read is shown between Gemini and the 4B at the same text, so this is no reason to host a model. What it supports is the order already planned: the longer text first, then the [1,800 cut under Gemini's vectors](#b-chunking).
+
+**How it was run.** `run.ts` with `--weight 1`, and for 12,000 characters `--limit 12000 --k adaptive`, which was the default then; for 24,000 characters `--limit 24000 --k 12 --candidates 25`, so that all 12 passages come from the vectors, and for the 1,800 cut `--k 25 --candidates 50`, the same amount of text; its BM25 row has `--weight 0.5 --candidates 21`. Quotes cut in two count as in `cuts.ts`. After the sixth round of [labels](#labels) nothing that the ladder reads is unjudged, except 4 of the 1,819 passages of the 0.6B at 24,000. `run.ts` prints more unjudged pieces for the 1,800 cut, because it compares the words of a piece with the judged passages, while this count, as in `cuts.ts`, takes a piece as judged when the passages of today around it are.
 
 ### First results, on NFCorpus
 
@@ -866,7 +922,7 @@ Every mix is worse than the vectors alone here, and the exact words of the app c
 
 ### On our own questions
 
-Vectors alone (weight 1), today's 233 works, the 171 development questions with evidence. Measured before the third round of labels, so the values are a little higher than with today's.
+Vectors alone (weight 1), today's 233 works, the 171 development questions with evidence. Measured before the third round of labels, so the values are a little higher than with today's, which are [above](#small-against-large-the-answer).
 
 | Model and dimensions | Recall@10 | nDCG@5 | nDCG@10 | Hit@10 | MRR | Read hit | Read recall | Not judged, first 10 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -903,7 +959,7 @@ The smallest true difference that is found 4 times in 5, from the spread in the 
 | Weights | 0.03 to 0.05 | 0.05 to 0.06 | 0.04 to 0.05 | 0.06 to 0.11 |
 | 24,000 characters | | | 0.03 | 0.06 |
 
-- **The improved small system against the plain 4B:** differences of about 5 points in nDCG@10 or read recall.
+- **The improved small system against the 4B:** differences of about 5 points in nDCG@10 or read recall ([the result](#small-against-large-the-answer)).
 - Smaller steps stay undecided, and then the cheaper setting is kept.
 - The test part will have about 114 questions with evidence, so differences there have to be about 1.2 times as large.
 
@@ -922,7 +978,7 @@ The last column is an estimate: Gemini has no vectors for the new works, so it t
 
 ### Where it runs
 
-On a free T4, because the graphics card of the owner's computer is in use: first in Google Colab, started with [Google's Colab CLI](https://github.com/googlecolab/google-colab-cli), and since December 27 at [Kaggle](https://www.kaggle.com/docs/notebooks), started with [its command line tool](https://github.com/Kaggle/kaggle-cli), when Colab had no free T4 to give. The data goes there as a private dataset, and the scripts are the same. The collection is final (`2652e1a`). With the 0.6B all 35,135 passages took 44 minutes, and the 4B needs about 3.2 hours. **Both models have now all passages and all 686 searches.** The parts of the 4B are not joined to an index yet (`join`, no card needed).
+On a free T4, because the graphics card of the owner's computer is in use: first in Google Colab, started with [Google's Colab CLI](https://github.com/googlecolab/google-colab-cli), and since December 27 at [Kaggle](https://www.kaggle.com/docs/notebooks), started with [its command line tool](https://github.com/Kaggle/kaggle-cli), when Colab had no free T4 to give. The data goes there as a private dataset, and the scripts are the same. The collection is final (`2652e1a`). With the 0.6B all 35,135 passages took 44 minutes, and the 4B needs about 3.2 hours. **Both models have now all passages and all 686 searches.** For the 4B only today's 233 works are joined to an index, which is all that the comparison needs. The rest stays in parts, because its first passages on the larger collection have no labels.
 
 ## What the test can tell apart
 

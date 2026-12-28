@@ -53,7 +53,7 @@ import {
 } from './rank'
 import { AREAS } from './areas'
 import { column, difference, fixed, table, withInterval, type Scores } from './report'
-import { holds, mean, scoreRanking, scoreRead, wasJudged } from './score'
+import { holds, joined, mean, scoreRanking, scoreRead, wasJudged, type Piece } from './score'
 
 const { values: args } = parseArgs({
   options: {
@@ -159,6 +159,9 @@ function search(
   )
 }
 
+/** As in cuts.ts: a quote cut in two was read when both pieces were, if the index knows their places. */
+const asText = (read: Passage[]) => (read.every((p) => 'at' in p) ? joined(read as Piece[]) : read)
+
 type EvidenceOf = (q: Question) => Judgement['evidence']
 const inScope = questions.filter((q) => q.inScope)
 
@@ -169,7 +172,12 @@ function scoresOf(runs: Map<string, Run>, evidenceOf: EvidenceOf): Scores {
       const evidence = evidenceOf(q)
       const run = runs.get(q.id)!
       return evidence.length
-        ? [[q.id, { ...scoreRanking(run.ranking, evidence), ...scoreRead(run.read, evidence) }]]
+        ? [
+            [
+              q.id,
+              { ...scoreRanking(run.ranking, evidence), ...scoreRead(asText(run.read), evidence) },
+            ],
+          ]
         : []
     })
   )
@@ -221,7 +229,8 @@ function causeOf(
     return judgements[q.id] ? '7 no evidence in the collection' : '8 not judged yet'
   if (!answers.length) return '6 the collection only helps, no answer'
   const isHeld = (list: Passage[]) => list.some((p) => answers.some((e) => holds(p, e)))
-  if (isHeld(run.read)) return q.queries?.length ? '0 read' : '0 read, if the coach had searched'
+  if (isHeld(asText(run.read)))
+    return q.queries?.length ? '0 read' : '0 read, if the coach had searched'
   if (isHeld(asTyped.read))
     return '1 the words of the user find it, the query of the planner does not'
   if (isHeld(run.given)) return '2 found, cut by the limit'
