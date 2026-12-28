@@ -34,7 +34,7 @@ export interface StoredWorkout {
 
 /**
  * Training used to save an exercise as the plan displays it ("Bench Press 4 sets
- * 6-8 reps 70kg", see `formatPlanExercise`), so its stored name changed with the
+ * 6-8 reps 70kg"), so its stored name changed with the
  * plan. Only that exact ending is taken off, and only when it has the sets: a
  * weight alone can be part of a name ("Kettlebell Swing 24kg").
  */

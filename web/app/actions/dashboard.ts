@@ -95,7 +95,6 @@ async function getPlanData(userId: string, today: string): Promise<PlanData | nu
         : null,
       exercises: result.exercises.map((e) => ({
         id: e.id,
-        text: e.text,
         exerciseName: e.exerciseName,
         sets: e.sets ?? undefined,
         repsMin: e.repsMin ?? undefined,
@@ -131,8 +130,6 @@ async function getUserGoals(
   };
 }
 
-const TREND_DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-
 type TrendTotals = { intake: number; burn: number; minutes: number };
 
 /**
@@ -148,7 +145,7 @@ function buildTrend(today: string, byDate: Map<string, TrendTotals>): WeeklyTren
   const monday = addDays(today, -todayIndex);
   let maxKcal = 0;
 
-  const days: WeeklyTrendDay[] = TREND_DAY_LABELS.map((label, i) => {
+  const days: WeeklyTrendDay[] = Array.from({ length: 7 }, (_, i) => {
     const dateIso = addDays(monday, i);
     const row = byDate.get(dateIso);
     const kcalIntake = row?.intake ?? 0;
@@ -156,7 +153,6 @@ function buildTrend(today: string, byDate: Map<string, TrendTotals>): WeeklyTren
     maxKcal = Math.max(maxKcal, kcalIntake, kcalBurn);
     return {
       dateIso,
-      dayLabel: label,
       kcalIntake,
       kcalBurn,
       workoutMinutes: row?.minutes ?? 0,

@@ -90,9 +90,8 @@ gha-creds-*.json
 **/coverage.xml
 **/lcov.info
 
-# Default Quick Log eval result files (timestamped; tagged evidence stays tracked)
-/web/lib/ai/eval/results/quick-log-replay-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]-[0-9][0-9]-[0-9][0-9].json
-/web/lib/ai/eval/results/quick-log-live-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]-[0-9][0-9]-[0-9][0-9].json
+# Quick Log eval reports (the results that count are in docs/quick-log-eval.md)
+/web/lib/ai/eval/results/quick-log-*
 
 # ---- RAG runtime artifacts ----
 **/chroma/

@@ -358,7 +358,7 @@ describe('reviewing an adjustment', () => {
   const adjusted = (change: (week: PlanDay[]) => void, extra: Partial<PlanPreviewPayload> = {}): { success: true; data: PlanPreviewPayload } => {
     const week = structuredClone(days)
     change(week)
-    return { success: true, data: { id: 'preview-1', name: 'Upper / Lower', frequency_per_week: 2, days: week, ...extra } }
+    return { success: true, data: { name: 'Upper / Lower', frequency_per_week: 2, days: week, ...extra } }
   }
   const swapRow = (week: PlanDay[]) => {
     week[0]!.exercises[1] = { name: 'Pull-up', sets: 3, reps_min: 5, reps_max: 8, weight: null }

@@ -55,7 +55,6 @@ export type PhotoResult = {
 };
 
 type Props = {
-  userId: string;
   /**
    * A meal was saved. `photo` comes with one the user has not checked yet, to be
    * shown for checking, but not over the coach or Record (`inSight`). Answer true if

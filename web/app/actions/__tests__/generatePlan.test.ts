@@ -64,7 +64,7 @@ vi.mock('@/lib/supabaseClient', () => ({
 import { ActionError } from '@/lib/errors'
 import { PLAN_REQUEST_MAX_LENGTH } from '@/lib/plans/adjust-plan'
 import type { PlanDay, PlanPreviewPayload } from '@/lib/plans/types'
-import { confirmWorkoutPlan, generateWorkoutPlan, previewWorkoutPlan } from '../generatePlan'
+import { generateWorkoutPlan, previewWorkoutPlan } from '../generatePlan'
 import { createCustomPlan } from '../plans'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -287,16 +287,6 @@ describe('generating a plan', () => {
 })
 
 describe('storing under one id', () => {
-  const preview: PlanPreviewPayload = { id: ID, name: 'New', frequency_per_week: 2, days: week }
-
-  it('reports a failed activation, and activates the stored plan on the next try', async () => {
-    h.failActivation = 1
-    await expect(confirmWorkoutPlan(preview)).resolves.toEqual({ success: false, error: ActionError.PLAN_NOT_ACTIVE })
-    await expect(confirmWorkoutPlan(preview)).resolves.toMatchObject({ success: true, data: { id: ID } })
-    expect(h.plans).toHaveLength(2)
-    expect(current()).toBe(ID)
-  })
-
   it('creates one plan when the save is repeated, with the latest content', async () => {
     const plan = { name: 'Mine', frequency_per_week: 2, days: week }
     await createCustomPlan(plan, undefined, ID)
@@ -306,7 +296,7 @@ describe('storing under one id', () => {
 
   it("never touches someone else's plan", async () => {
     h.plans.push({ id: ID, creator_id: 'user-2', name: 'Theirs' })
-    await expect(confirmWorkoutPlan(preview)).resolves.toEqual({ success: false, error: ActionError.DB_INSERT_FAILED })
+    await expect(createCustomPlan({ name: 'New', frequency_per_week: 2, days: week }, undefined, ID)).resolves.toEqual({ success: false, error: ActionError.DB_INSERT_FAILED })
     expect(h.plans[1]).toEqual({ id: ID, creator_id: 'user-2', name: 'Theirs' })
     expect(current()).toBe('plan-1')
   })

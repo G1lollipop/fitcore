@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { formatPlanExercise } from '@/lib/plans/types'
 import {
   buildExerciseHistory,
   describeSets,
@@ -26,13 +25,11 @@ const workout = (
 
 describe('exercise names', () => {
   it.each([
-    { name: 'Bench Press', sets: 4, reps_min: 6, reps_max: 8, weight: 70 },
-    { name: 'Bench Press', sets: 3, reps_min: 5, weight: 72.5 },
-    { name: 'Bench Press', sets: 5 },
-    { name: 'Bench Press', sets: 5, weight: 60 },
-  ])('reads the plain name out of the long form old workouts were saved under: %o', (planned) => {
-    const saved = formatPlanExercise(planned)
-    expect(saved).not.toBe('Bench Press')
+    'Bench Press 4 sets 6-8 reps 70kg',
+    'Bench Press 3 sets 5 reps 72.5kg',
+    'Bench Press 5 sets',
+    'Bench Press 5 sets 60kg',
+  ])('reads the plain name out of the long form old workouts were saved under: %s', (saved) => {
     expect(plainExerciseName(saved)).toBe('Bench Press')
     expect(exerciseKey(saved)).toBe(exerciseKey('bench  press '))
   })

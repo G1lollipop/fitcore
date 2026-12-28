@@ -209,7 +209,7 @@ The [cache study](../nutrition/eval/results/r8-cache-study.md) has [the arithmet
 
 ## Quick Log result files
 
-Git tracks 157 Quick Log files in `web/lib/ai/eval/results/`. A name is a tag and a time, such as `quick-log-baseline-holdout-…`. The tag alone does not say whether a file is a formal baseline, a passing run or a trial. The results that count are in the [Quick Log evaluation](./quick-log-eval.md).
+`npm run eval:quicklog` writes its report to `web/lib/ai/eval/results/quick-log-<tag>-<time>.json`. Git ignores these files. The results that count are in the [Quick Log evaluation](./quick-log-eval.md). The 157 reports that were tracked until December 2026 are in the history, last in commit `f0f9991`.
 
 ## Commands
 
