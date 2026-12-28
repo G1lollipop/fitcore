@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactElement } from 'react'
@@ -461,4 +461,43 @@ it.each([
   mocks.demo.mockResolvedValue({ isGuest: true, ai })
   await open()
   expect((await screen.findByText(/using the demo/)).textContent).toContain(start)
+})
+
+describe('signing out', () => {
+  const unknown = /^Sign out\? If you are using the demo/
+  it.each([
+    ['could not be read', () => Promise.reject(new Error('Auth is down'))],
+    ['is still being read', () => new Promise(() => {})],
+  ])('asks first while it %s whether this is a guest', async (_, status) => {
+    mocks.demo.mockImplementation(status)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const { tap } = await open()
+    await tap(text.signOut)
+    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(unknown))
+    expect(signOut).not.toHaveBeenCalled()
+    confirm.mockReturnValue(true)
+    await tap(text.signOut)
+    await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1))
+    confirm.mockRestore()
+  })
+
+  it('asks a guest about the demo, and a member nothing', async () => {
+    mocks.demo.mockResolvedValue({ isGuest: true, ai: null })
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const { tap } = await open()
+    await screen.findByRole('button', { name: 'End demo' })
+    await tap('End demo')
+    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/^Sign out of the demo\?/))
+    expect(signOut).not.toHaveBeenCalled()
+    cleanup()
+
+    mocks.demo.mockClear().mockResolvedValue({ isGuest: false })
+    confirm.mockClear()
+    const member = await open()
+    await waitFor(() => expect(mocks.demo).toHaveBeenCalled())
+    await member.tap(text.signOut)
+    await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1))
+    expect(confirm).not.toHaveBeenCalled()
+    confirm.mockRestore()
+  })
 })
