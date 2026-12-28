@@ -15,7 +15,7 @@ vi.mock('@/app/actions/generatePlan', () => ({
 }))
 vi.mock('@/app/actions/plans', () => ({
   deletePlan: vi.fn(),
- 
+
   createCustomPlan: vi.fn(),
   setCurrentPlan: vi.fn(),
 }))

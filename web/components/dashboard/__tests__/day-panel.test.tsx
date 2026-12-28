@@ -21,15 +21,30 @@ vi.mock('@/components/dashboard/today-diet-details', () => ({
 }))
 
 const food = {
-  id: 'm1', food_name: 'Rice bowl', calories: 1200, protein: 95, carbs: 180, fat: 40,
+  id: 'm1',
+  food_name: 'Rice bowl',
+  calories: 1200,
+  protein: 95,
+  carbs: 180,
+  fat: 40,
   logged_at: '2026-07-08T17:30:00.000Z',
 }
 const day = {
-  total_calories: 1200, total_protein: 95, total_carbs: 180, total_fat: 40, calories_burned: 0,
-  diet_logs: [food], workout_logs: [],
+  total_calories: 1200,
+  total_protein: 95,
+  total_carbs: 180,
+  total_fat: 40,
+  calories_burned: 0,
+  diet_logs: [food],
+  workout_logs: [],
 } as unknown as TodayStats
 const empty = {
-  ...day, total_calories: 0, total_protein: 0, total_carbs: 0, total_fat: 0, diet_logs: [],
+  ...day,
+  total_calories: 0,
+  total_protein: 0,
+  total_carbs: 0,
+  total_fat: 0,
+  diet_logs: [],
 } as TodayStats
 const goals: UserGoals = { target_calories: 2500, target_protein: 150, target_carbs: 300, target_fat: 80 }
 
@@ -57,7 +72,11 @@ describe('the day panel', () => {
 
   it('names each macro with its amount and target', () => {
     show(day)
-    for (const [label, value] of [['Protein', '95 of 150 g'], ['Carbs', '180 of 300 g'], ['Fat', '40 of 80 g']])
+    for (const [label, value] of [
+      ['Protein', '95 of 150 g'],
+      ['Carbs', '180 of 300 g'],
+      ['Fat', '40 of 80 g'],
+    ])
       expect(screen.getByText(label!).parentElement).toHaveTextContent(value!)
   })
 
@@ -80,14 +99,15 @@ describe('the day panel', () => {
     expect(within(panel()).getByRole('textbox', { name: 'log' })).toBeInTheDocument()
   })
 
-  it.each([['a day', day], ['an empty day', empty], ['an unread day', null]])(
-    'opens the targets from %s',
-    async (_, today) => {
-      show(today)
-      await userEvent.click(screen.getByRole('button', { name: /edit targets/i }))
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
-    }
-  )
+  it.each([
+    ['a day', day],
+    ['an empty day', empty],
+    ['an unread day', null],
+  ])('opens the targets from %s', async (_, today) => {
+    show(today)
+    await userEvent.click(screen.getByRole('button', { name: /edit targets/i }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
 })
 
 it("opens the day's meals", async () => {

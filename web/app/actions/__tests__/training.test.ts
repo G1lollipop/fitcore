@@ -509,10 +509,7 @@ describe('finishTrainingSession', () => {
     }
     const atLimits = {
       ...input,
-      exercises: [
-        fullExercise,
-        ...Array.from({ length: 99 }, () => ({ name: 'Plank', completedSets: [] })),
-      ],
+      exercises: [fullExercise, ...Array.from({ length: 99 }, () => ({ name: 'Plank', completedSets: [] }))],
     }
 
     expect(await finishTrainingSession(atLimits)).toEqual(saved(3))
@@ -536,16 +533,10 @@ describe('finishTrainingSession', () => {
         durationMinutes: expect.any(Number),
       })
     }
-    for (const id of [
-      '2b1d6f0e3c4a4b5d9e8f7a6b5c4d3e2f',
-      '{2b1d6f0e-3c4a-4b5d-9e8f-7a6b5c4d3e2f}',
-      '',
-    ]) {
+    for (const id of ['2b1d6f0e3c4a4b5d9e8f7a6b5c4d3e2f', '{2b1d6f0e-3c4a-4b5d-9e8f-7a6b5c4d3e2f}', '']) {
       expect(await finishTrainingSession({ ...input, requestId: id })).toEqual(invalid)
     }
-    expect(await finishTrainingSession({ ...input, startedAt: '2026-07-08T04:00:00Z' })).toEqual(
-      saved(3)
-    )
+    expect(await finishTrainingSession({ ...input, startedAt: '2026-07-08T04:00:00Z' })).toEqual(saved(3))
     for (const startedAt of ['2026-07-08T04:00:00+02:00', '2026-07-08']) {
       expect(await finishTrainingSession({ ...input, startedAt })).toEqual(invalid)
     }
@@ -604,8 +595,6 @@ describe('finishTrainingSession', () => {
     expect(await finishTrainingSession(withExtras)).toEqual(saved(3))
     const args = mocks.rpc.mock.calls[0][1]
     expect(args.p_user_id).toBe('user-1')
-    expect(args.p_sets).toEqual([
-      { exercise_name: 'Bench Press', set_number: 1, weight_kg: 60, reps: 10 },
-    ])
+    expect(args.p_sets).toEqual([{ exercise_name: 'Bench Press', set_number: 1, weight_kg: 60, reps: 10 }])
   })
 })

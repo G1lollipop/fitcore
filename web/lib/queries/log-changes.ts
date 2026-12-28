@@ -30,20 +30,9 @@ export interface DayChange {
  */
 export function useLogChanges() {
   const qc = useQueryClient()
-  const {
-    invalidate: refreshToday,
-    applyDietLog,
-    applyWorkoutLog,
-    removeLogs,
-  } = useDashboardActions()
-  const {
-    invalidateDate,
-    invalidateRecordDay,
-    addPendingFood,
-    removeFood,
-    addPendingWorkout,
-    removeWorkout,
-  } = useHistoryActions()
+  const { invalidate: refreshToday, applyDietLog, applyWorkoutLog, removeLogs } = useDashboardActions()
+  const { invalidateDate, invalidateRecordDay, addPendingFood, removeFood, addPendingWorkout, removeWorkout } =
+    useHistoryActions()
 
   /**
    * Entries were added to or removed from every cache for `patchedDate`: there
@@ -84,16 +73,7 @@ export function useLogChanges() {
         addPendingWorkout(to, log)
       }
     },
-    [
-      qc,
-      applyDietLog,
-      applyWorkoutLog,
-      removeLogs,
-      addPendingFood,
-      removeFood,
-      addPendingWorkout,
-      removeWorkout,
-    ]
+    [qc, applyDietLog, applyWorkoutLog, removeLogs, addPendingFood, removeFood, addPendingWorkout, removeWorkout]
   )
 
   /** "Last time", "Best yet" and Trends: a finished workout moved to another day or is gone. */

@@ -1,5 +1,5 @@
-import OpenAI from 'openai';
-import { AI_BASE_URL } from '@/lib/ai/models/model';
+import OpenAI from 'openai'
+import { AI_BASE_URL } from '@/lib/ai/models/model'
 
 /**
  * Chat/completions client for the text AI flows (coach agent, food/workout
@@ -19,4 +19,4 @@ import { AI_BASE_URL } from '@/lib/ai/models/model';
 export const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || process.env.GOOGLE_AI_STUDIO_API_KEY,
   baseURL: AI_BASE_URL,
-});
+})

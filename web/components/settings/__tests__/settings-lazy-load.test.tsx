@@ -9,7 +9,15 @@ import { SettingsSheet } from '../settings-sheet'
 
 // The settings row on the server.
 const { row, getUserSettings } = vi.hoisted(() => ({
-  row: { age: 30, height: 180, weight: 80, target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
+  row: {
+    age: 30,
+    height: 180,
+    weight: 80,
+    target_calories: 2000,
+    target_protein: 150,
+    target_carbs: 200,
+    target_fat: 70,
+  },
   getUserSettings: vi.fn(),
 }))
 
@@ -80,9 +88,7 @@ describe('Settings and Targets', () => {
 
     // Reopen while the read that follows the save is still on its way.
     let release!: () => void
-    getUserSettings.mockImplementationOnce(
-      () => new Promise((resolve) => (release = () => resolve({ ...row })))
-    )
+    getUserSettings.mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve({ ...row }))))
     await user.click(screen.getByRole('button', { name: en.plans.dietPlan.save }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await user.click(screen.getByRole('button', { name: 'targets' }))

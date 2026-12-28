@@ -42,18 +42,18 @@ const user = userEvent.setup({ delay: null })
 afterEach(() => vi.unstubAllGlobals())
 
 describe('the focus of a dialog or sheet', () => {
-  it.each([['Sheet', 'open sheet'], ['Dialog', 'open dialog']])(
-    '%s: opens on the box, Tab goes on to its first field, and closing returns',
-    async (name, opener) => {
-      render(<Page />)
-      await user.click(button(opener))
-      expect(screen.getByRole('dialog', { name })).toHaveFocus()
-      await user.tab()
-      expect(screen.getByRole('textbox', { name: 'first field' })).toHaveFocus()
-      await user.keyboard('{Escape}')
-      await waitFor(() => expect(button(opener)).toHaveFocus())
-    }
-  )
+  it.each([
+    ['Sheet', 'open sheet'],
+    ['Dialog', 'open dialog'],
+  ])('%s: opens on the box, Tab goes on to its first field, and closing returns', async (name, opener) => {
+    render(<Page />)
+    await user.click(button(opener))
+    expect(screen.getByRole('dialog', { name })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('textbox', { name: 'first field' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(button(opener)).toHaveFocus())
+  })
 
   it('starts in a field that asks for it', async () => {
     render(<Page typing />)
@@ -70,19 +70,19 @@ describe('the focus of a dialog or sheet', () => {
     await waitFor(() => expect(button('open sheet')).toHaveFocus())
   })
 
-  it.each([[true, false], [false, true]])(
-    'does not return to a field on a touch screen (touch: %s)',
-    async (touch, returns) => {
-      vi.stubGlobal('matchMedia', () => ({ matches: touch }))
-      render(<Page />)
-      const bar = screen.getByRole('textbox', { name: 'log bar' })
-      await user.type(bar, '{Enter}')
-      await user.keyboard('{Escape}')
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-      await new Promise((done) => setTimeout(done))
-      expect(document.activeElement === bar).toBe(returns)
-    }
-  )
+  it.each([
+    [true, false],
+    [false, true],
+  ])('does not return to a field on a touch screen (touch: %s)', async (touch, returns) => {
+    vi.stubGlobal('matchMedia', () => ({ matches: touch }))
+    render(<Page />)
+    const bar = screen.getByRole('textbox', { name: 'log bar' })
+    await user.type(bar, '{Enter}')
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await new Promise((done) => setTimeout(done))
+    expect(document.activeElement === bar).toBe(returns)
+  })
 
   it('gives the focus back one view at a time, and leaves nothing behind', async () => {
     function Nested() {
@@ -162,7 +162,12 @@ describe('the focus of a dialog or sheet', () => {
     const back = vi.spyOn(screen.getByText('open sheet'), 'focus')
     const left = vi.fn()
     field.addEventListener('blur', left)
-    act(() => void sheet.dispatchEvent(Object.assign(new Event('animationend', { bubbles: true }), { animationName: 'closed' })))
+    act(
+      () =>
+        void sheet.dispatchEvent(
+          Object.assign(new Event('animationend', { bubbles: true }), { animationName: 'closed' })
+        )
+    )
     await waitFor(() => expect(sheet).not.toBeInTheDocument())
     await later()
     expect(back).not.toHaveBeenCalled()

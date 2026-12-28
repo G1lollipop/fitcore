@@ -57,8 +57,7 @@ beforeEach(() => {
   vi.stubGlobal('confirm', () => true)
   vi.stubGlobal('fetch', mocks.fetch)
   mocks.fetch.mockImplementation(
-    async () =>
-      new Response('data: {"type":"token","content":"150 g."}\n\ndata: {"type":"done"}\n\n')
+    async () => new Response('data: {"type":"token","content":"150 g."}\n\ndata: {"type":"done"}\n\n')
   )
 })
 
@@ -67,10 +66,7 @@ describe('a conversation that could not be loaded', () => {
     ['the server says so', () => Promise.resolve({ success: false, error: 'down' })],
     ['there is no connection', () => Promise.reject(new TypeError('Failed to fetch'))],
   ])('is not shown as an empty one when %s, and Try again loads it', async (_, fail) => {
-    mocks.history
-      .mockImplementationOnce(fail)
-      .mockImplementationOnce(fail)
-      .mockResolvedValue(earlier)
+    mocks.history.mockImplementationOnce(fail).mockImplementationOnce(fail).mockResolvedValue(earlier)
     const user = await openCoach()
     expect(await screen.findByText(text.loadFailed)).toBeInTheDocument()
     expect(screen.queryByText(text.welcome)).not.toBeInTheDocument()
@@ -108,11 +104,7 @@ it.each([
     () => Promise.resolve({ success: false, error: 'Failed to clear history' }),
     en.logForm.edit.tryLater,
   ],
-  [
-    'there is no connection',
-    () => Promise.reject(new TypeError('Failed to fetch')),
-    en.errors.NO_ANSWER,
-  ],
+  ['there is no connection', () => Promise.reject(new TypeError('Failed to fetch')), en.errors.NO_ANSWER],
 ])('says that a conversation was not cleared when %s, and keeps it', async (_, fail, why) => {
   mocks.history.mockResolvedValue(earlier)
   mocks.clear.mockImplementation(fail)

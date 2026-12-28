@@ -10,10 +10,7 @@ const NEAR_MINUTES = 120
 const DAY_MINUTES = 24 * 60
 const NOON = 12 * 60
 
-export type FrequentFood = Pick<
-  DietLogItem,
-  'food_name' | 'calories' | 'protein' | 'carbs' | 'fat'
-> & {
+export type FrequentFood = Pick<DietLogItem, 'food_name' | 'calories' | 'protein' | 'carbs' | 'fat'> & {
   /** The same for every spelling that counts as this food. */
   key: string
 }
@@ -48,10 +45,7 @@ export function frequentFoods(
   /** Minutes past midnight in the app time zone. */
   nowMinutes: number
 ): FrequentFood[] {
-  const foods = new Map<
-    string,
-    { near: number; count: number; lastEaten: number; latest: DietLogItem }
-  >()
+  const foods = new Map<string, { near: number; count: number; lastEaten: number; latest: DietLogItem }>()
   let entries = 0
 
   for (const date of Object.keys(days).sort()) {

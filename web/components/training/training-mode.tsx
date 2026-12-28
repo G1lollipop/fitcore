@@ -48,17 +48,12 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
   const present = useIsPresent()
 
   const [session, setSession] = useState<TrainingSession>(
-    () =>
-      loadTrainingSession({ userId, planId, dayId, date: today }) ??
-      createTrainingSession(planId, day)
+    () => loadTrainingSession({ userId, planId, dayId, date: today }) ?? createTrainingSession(planId, day)
   )
   // One exercise on screen; a resumed session opens at the first unfinished one.
   const [current, setCurrent] = useState(() => nextOpen(session.exercises, -1) ?? 0)
   const [adding, setAdding] = useState(false)
-  const { rest, muted, start: startRest, stop: stopRest, shift, toggleMuted, cue } = useRest(
-    userId,
-    session.requestId
-  )
+  const { rest, muted, start: startRest, stop: stopRest, shift, toggleMuted, cue } = useRest(userId, session.requestId)
   useWakeLock()
   const [elapsed, setElapsed] = useState(0)
   // Finishing with sets left is asked about once for the same sets: trying a
@@ -81,18 +76,17 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
     return () => clearInterval(id)
   }, [session.startedAt])
 
-  const handleLogSet =
-    (exerciseIdx: number) => (setNumber: number, weightKg: number | null, reps: number | null) => {
-      setSession((s) => logSet(s, exerciseIdx, setNumber, weightKg, reps))
-      setAdding(false)
-      startRest(exerciseKey(session.exercises[exerciseIdx].exercise.name))
-    }
+  const handleLogSet = (exerciseIdx: number) => (setNumber: number, weightKg: number | null, reps: number | null) => {
+    setSession((s) => logSet(s, exerciseIdx, setNumber, weightKg, reps))
+    setAdding(false)
+    startRest(exerciseKey(session.exercises[exerciseIdx].exercise.name))
+  }
 
   const handleRemoveSet = useCallback(
     (exerciseIdx: number) => (setNumber: number) => {
       setSession((s) => removeSet(s, exerciseIdx, setNumber))
     },
-    [],
+    []
   )
 
   const { exercises } = session
@@ -105,7 +99,11 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
   )
   const histories = earlier.data
 
-  const { finish, saving, problem: saveError } = useFinishWorkout({
+  const {
+    finish,
+    saving,
+    problem: saveError,
+  } = useFinishWorkout({
     session,
     keptUnder: { userId, planId, dayId, date: today },
     kept,
@@ -328,9 +326,7 @@ export function TrainingMode({ planId, userId, day, onClose, onFinish }: Trainin
               {t.resilience.workoutNotKept}
             </p>
           )}
-          {finishIsMain && !hasSets && (
-            <p className="mb-2 text-sm text-muted-foreground">{t.resilience.needSet}</p>
-          )}
+          {finishIsMain && !hasSets && <p className="mb-2 text-sm text-muted-foreground">{t.resilience.needSet}</p>}
           {/* The keys keep these apart. As one element, "Next" would turn into the
               submit button during its own tap, and log a set nobody did. */}
           {logging ? (

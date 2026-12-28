@@ -29,7 +29,7 @@ vi.mock('@/app/actions/generatePlan', () => ({
 }))
 vi.mock('@/app/actions/plans', () => ({
   deletePlan: vi.fn(),
- 
+
   createCustomPlan: vi.fn(),
   setCurrentPlan: vi.fn(),
 }))
@@ -118,7 +118,18 @@ it('keeps an unfinished workout within reach when an adjusted plan becomes the a
 describe('when the plan is changed with AI around a workout of today', () => {
   const plan = (days: PlanDay[]) => ({ id: 'plan-1', name: 'My plan', description: null, structure: { days } })
   const legs = { ...push, name: 'Legs' }
-  const log = { id: 'log-1', workout_name: 'Push', sets: 4, duration_minutes: 30, calories_burned: 200, plan_id: 'plan-1', day_id: null, session_revision: 4, logged_at: new Date().toISOString(), exercises: info!.exercises.map((ex) => ex.exerciseName) } as unknown as WorkoutLogItem
+  const log = {
+    id: 'log-1',
+    workout_name: 'Push',
+    sets: 4,
+    duration_minutes: 30,
+    calories_burned: 200,
+    plan_id: 'plan-1',
+    day_id: null,
+    session_revision: 4,
+    logged_at: new Date().toISOString(),
+    exercises: info!.exercises.map((ex) => ex.exerciseName),
+  } as unknown as WorkoutLogItem
   const page = (client: QueryClient, today: PlanDay, days: PlanDay[], logs: WorkoutLogItem[] = []) => (
     <QueryClientProvider client={client}>
       <HomePlanSection
@@ -171,7 +182,9 @@ describe('when the plan is changed with AI around a workout of today', () => {
     finishTraining()
     await waitFor(() => expect(finishTrainingSession).toHaveBeenCalledTimes(1))
     expect(finishTrainingSession.mock.calls[0]![0]).toMatchObject({
-      planId: 'plan-1', workoutName: 'Push', exercises: [{ name: 'Bench Press' }, { name: 'Overhead Press' }],
+      planId: 'plan-1',
+      workoutName: 'Push',
+      exercises: [{ name: 'Bench Press' }, { name: 'Overhead Press' }],
     })
   })
 })
@@ -234,8 +247,16 @@ describe('a minimized workout whose plan is deleted', () => {
     ['without a plan', null, undefined],
     ['while the plan cannot be read', null, () => {}],
     ['with a new plan', { ...info!, plan: { id: 'plan-2', name: 'Next' } }, undefined],
-    ['on a rest day of a new plan', { plan: { id: 'plan-2', name: 'Next' }, todayDay: { id: 'r', name: 'Rest day', isRestDay: true }, exercises: [] }, undefined],
-    ['with a new plan that has no day for today', { plan: { id: 'plan-2', name: 'Next' }, todayDay: null, exercises: [] }, undefined],
+    [
+      'on a rest day of a new plan',
+      { plan: { id: 'plan-2', name: 'Next' }, todayDay: { id: 'r', name: 'Rest day', isRestDay: true }, exercises: [] },
+      undefined,
+    ],
+    [
+      'with a new plan that has no day for today',
+      { plan: { id: 'plan-2', name: 'Next' }, todayDay: null, exercises: [] },
+      undefined,
+    ],
   ])('is still there after the page is opened again %s', async (_what, later, onRetry) => {
     const { user, unmount } = await deleteDuringWorkout()
     unmount()

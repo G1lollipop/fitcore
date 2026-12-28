@@ -76,11 +76,9 @@ export async function seedGuestDemo(userId: string, isNew = false): Promise<void
     )
   )
   await all(
-    supabase.from('workout_set_logs').insert(
-      workouts.flatMap((w) =>
-        w.sets.map((set) => ({ ...set, workout_log_id: w.id, logged_at: w.loggedAt }))
-      )
-    )
+    supabase
+      .from('workout_set_logs')
+      .insert(workouts.flatMap((w) => w.sets.map((set) => ({ ...set, workout_log_id: w.id, logged_at: w.loggedAt }))))
   )
 
   const { gender, age, height, weight, activityLevel } = data.profile
@@ -125,8 +123,7 @@ function dailyStats(userId: string, { foods, workouts }: GuestDemoData) {
   return dates.map((date) => {
     const eaten = foods.filter((food) => food.date === date)
     const trained = workouts.filter((workout) => workout.date === date)
-    const sum = <T>(rows: T[], value: (row: T) => number) =>
-      rows.reduce((total, row) => total + value(row), 0)
+    const sum = <T>(rows: T[], value: (row: T) => number) => rows.reduce((total, row) => total + value(row), 0)
     return {
       user_id: userId,
       date,

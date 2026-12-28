@@ -66,9 +66,7 @@ describe('conversationTitle', () => {
 
   it('keeps the text around an image or link', () => {
     expect(conversationTitle(['![x](a.png) Is this meal ok?'])).toBe('Is this meal ok?')
-    expect(conversationTitle(['Is [this study](https://e.com/a) right?'])).toBe(
-      'Is this study right?'
-    )
+    expect(conversationTitle(['Is [this study](https://e.com/a) right?'])).toBe('Is this study right?')
   })
 
   it('names a long message after its first full question', () => {

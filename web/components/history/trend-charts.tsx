@@ -63,9 +63,7 @@ function DayBars({
 
   return (
     <section>
-      <h3 className={lead ? 'font-display text-xl leading-tight font-bold md:text-2xl' : 'font-bold'}>
-        {title}
-      </h3>
+      <h3 className={lead ? 'font-display text-xl leading-tight font-bold md:text-2xl' : 'font-bold'}>{title}</h3>
       <p className="text-sm text-muted-foreground">{summary}</p>
       <div className={cn('relative mt-3 border-b border-border', lead ? 'h-28 md:h-48' : 'h-20 md:h-24')}>
         <ol aria-label={title} {...columns} className={cn('h-full', columns.className)}>
@@ -80,10 +78,7 @@ function DayBars({
                 </span>
                 <span
                   aria-hidden
-                  className={cn(
-                    'absolute inset-x-0 bottom-0 mx-auto max-w-10 bg-chart-1',
-                    !over && round
-                  )}
+                  className={cn('absolute inset-x-0 bottom-0 mx-auto max-w-10 bg-chart-1', !over && round)}
                   style={{ height: pct(over ? goal : v), minHeight: v > 0 ? 2 : 0 }}
                 />
                 {over && (
@@ -152,8 +147,7 @@ function DayBars({
 export function TrendCharts({ week, goals, strength }: TrendChartsProps) {
   const t = useT()
   const eating = averagedDays(week)
-  const average = (value: (day: WeekDay) => number) =>
-    eating.reduce((sum, day) => sum + value(day), 0) / eating.length
+  const average = (value: (day: WeekDay) => number) => eating.reduce((sum, day) => sum + value(day), 0) / eating.length
   const nothing = week.some((day) => day.calories > 0) ? t.trends.noFullDay : t.trends.nothing
   const versusGoal = (value: (day: WeekDay) => number, goal: number, unit: string) =>
     [

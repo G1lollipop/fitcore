@@ -49,7 +49,13 @@ const lost = () => Promise.reject(new TypeError('Failed to fetch'))
 const answer = (n: number): QuickLogResponse => ({
   success: true,
   items: Array.from({ length: n }, (_, i) => ({
-    kind: 'food', id: `f${i}`, name: `Food ${i}`, calories: 100, protein: 1, carbs: 1, fat: 1,
+    kind: 'food',
+    id: `f${i}`,
+    name: `Food ${i}`,
+    calories: 100,
+    protein: 1,
+    carbs: 1,
+    fat: 1,
   })),
   stamp: { date: getTodayDate(), loggedAt: new Date().toISOString() },
 })
@@ -61,8 +67,14 @@ function open({ readToday = true } = {}) {
     failed: readToday ? [] : ['today'],
     today: readToday
       ? {
-          total_calories: 0, total_protein: 0, total_carbs: 0, total_fat: 0,
-          calories_burned: 0, workout_duration: 0, diet_logs: db.foods, workout_logs: [],
+          total_calories: 0,
+          total_protein: 0,
+          total_carbs: 0,
+          total_fat: 0,
+          calories_burned: 0,
+          workout_duration: 0,
+          diet_logs: db.foods,
+          workout_logs: [],
         }
       : null,
   }
@@ -89,8 +101,7 @@ function open({ readToday = true } = {}) {
 
 const retry = () => screen.queryByRole('button', { name: text.retry })
 /** Beside Retry. The pencil in the bar has the same name, and comes first. */
-const byHand = () =>
-  within(screen.getByRole('alert').parentElement!).queryByRole('button', { name: text.manual })
+const byHand = () => within(screen.getByRole('alert').parentElement!).queryByRole('button', { name: text.manual })
 const pencil = () => screen.getAllByRole('button', { name: text.manual })[0]!
 
 beforeEach(() => {

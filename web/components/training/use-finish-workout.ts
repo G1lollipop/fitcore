@@ -5,11 +5,7 @@ import { finishTrainingSession } from '@/app/actions/training'
 import { ActionError } from '@/lib/errors'
 import type { ExerciseHistory } from '@/lib/metrics/training-history'
 import { useForgetWorkoutSets } from '@/lib/queries/training-history'
-import {
-  clearTrainingSessionIfSaved,
-  countDone,
-  type TrainingSession,
-} from '@/lib/training/session-state'
+import { clearTrainingSessionIfSaved, countDone, type TrainingSession } from '@/lib/training/session-state'
 import { bestExercises, countLeft } from '@/lib/training/workout-progress'
 import type { WorkoutSummary } from '@/lib/training/workout-summary'
 import { settle } from '@/lib/utils/settle'
@@ -29,13 +25,7 @@ interface FinishWorkoutOptions {
 }
 
 /** Saves a workout as finished: its summary and every set, in one transaction. */
-export function useFinishWorkout({
-  session,
-  keptUnder,
-  kept,
-  histories,
-  onSaved,
-}: FinishWorkoutOptions) {
+export function useFinishWorkout({ session, keptUnder, kept, histories, onSaved }: FinishWorkoutOptions) {
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState<SaveProblem | null>(null)
   const forgetWorkoutSets = useForgetWorkoutSets()
@@ -94,8 +84,7 @@ export function useFinishWorkout({
         if (!res.success) {
           // The server holds a different save of this session and kept it.
           if (res.error === ActionError.SAVE_CONFLICT) why = 'conflict'
-          else if (res.error === 'UNEXPECTED_ANSWER' || res.error === ActionError.UNAUTHORIZED)
-            why = 'unexpected'
+          else if (res.error === 'UNEXPECTED_ANSWER' || res.error === ActionError.UNAUTHORIZED) why = 'unexpected'
           break
         }
         // Only a confirmation of the snapshot that was sent counts. A reply

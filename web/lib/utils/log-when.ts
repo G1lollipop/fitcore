@@ -20,8 +20,7 @@ const MINUTE_MS = 60_000
 export const withinMinute = (loggedAt: string) => Date.parse(loggedAt) % MINUTE_MS
 
 /** The items of one sentence are a millisecond apart, so that every list keeps their order. */
-export const itemLoggedAt = (loggedAt: string, index: number) =>
-  new Date(Date.parse(loggedAt) + index).toISOString()
+export const itemLoggedAt = (loggedAt: string, index: number) => new Date(Date.parse(loggedAt) + index).toISOString()
 
 /** Giving a stored entry another day or time. `from` is the day it was shown on. */
 export interface LogMove extends LogWhen {
@@ -35,8 +34,7 @@ export const EARLIER_DAY_TIME = '12:00'
 const FIRST_DAY = '2000-01-01'
 
 export type ResolvedWhen =
-  | { ok: true; date: string; loggedAt: string }
-  | { ok: false; error: 'LOG_TIME_INVALID' | 'LOG_TIME_FUTURE' }
+  { ok: true; date: string; loggedAt: string } | { ok: false; error: 'LOG_TIME_INVALID' | 'LOG_TIME_FUTURE' }
 
 /**
  * The `date` and `logged_at` to store for a chosen day and time. Forms and server

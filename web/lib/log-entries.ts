@@ -40,11 +40,7 @@ const failed = (table: Table, what: string, message: string, error: string): Fai
 }
 
 const readEntry = async <T extends Table>(table: T, userId: string, id: string) => {
-  const { data } = await from(table)
-    .select(COLUMNS[table])
-    .eq('id', id)
-    .eq('user_id', userId)
-    .maybeSingle()
+  const { data } = await from(table).select(COLUMNS[table]).eq('id', id).eq('user_id', userId).maybeSingle()
   return data as unknown as (Entries[T] & { date: string }) | null
 }
 
@@ -90,11 +86,7 @@ export async function updateEntry<T extends Table>(
   if (moved && !moved.ok) return { success: false, error: moved.error }
   let storedDate: string | undefined
   if (moved) {
-    const { data: stored, error } = await from(table)
-      .select('date')
-      .eq('id', id)
-      .eq('user_id', userId)
-      .maybeSingle()
+    const { data: stored, error } = await from(table).select('date').eq('id', id).eq('user_id', userId).maybeSingle()
     if (error) return failed(table, 'read', error.message, ActionError.DB_UPDATE_FAILED)
     if (!stored) return { success: false, error: ActionError.ORIGINAL_RECORD_GONE }
     storedDate = stored.date
@@ -116,16 +108,8 @@ export async function updateEntry<T extends Table>(
 }
 
 /** Delete an entry. `data` and `date` are the entry and its day as stored, for an Undo. */
-export async function deleteEntry<T extends Table>(
-  table: T,
-  userId: string,
-  id: string
-): Promise<Stored<T> | Failure> {
-  const { data: deleted, error } = await from(table)
-    .delete()
-    .eq('id', id)
-    .eq('user_id', userId)
-    .select(COLUMNS[table])
+export async function deleteEntry<T extends Table>(table: T, userId: string, id: string): Promise<Stored<T> | Failure> {
+  const { data: deleted, error } = await from(table).delete().eq('id', id).eq('user_id', userId).select(COLUMNS[table])
   if (error) return failed(table, 'delete', error.message, ActionError.DB_DELETE_FAILED)
   const [entry] = (deleted ?? []) as unknown as (Entries[T] & { date: string })[]
   if (!entry) return { success: false, error: ActionError.RECORD_NOT_FOUND }

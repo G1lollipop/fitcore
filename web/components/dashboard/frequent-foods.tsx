@@ -210,9 +210,7 @@ export function FrequentFoods({ userId, foods, onLogged, className }: FrequentFo
     const failed = unconfirmed.get(`${userId}\n${key}`)
     failed?.dismiss()
     const isRetry = failed && failed.date === date && isRecent(failed) && !isListed(failed.item.id)
-    const item = isRetry
-      ? failed.item
-      : { ...food, id: crypto.randomUUID(), logged_at: new Date().toISOString() }
+    const item = isRetry ? failed.item : { ...food, id: crypto.randomUUID(), logged_at: new Date().toISOString() }
     void save(key, item, date)
   }
 
@@ -244,12 +242,8 @@ export function FrequentFoods({ userId, foods, onLogged, className }: FrequentFo
           >
             <bdi className="max-w-44 truncate">{food.food_name}</bdi>
             <span className="relative font-semibold text-muted-foreground">
-              <span className={cn(saving && 'invisible')}>
-                {Math.round(food.calories).toLocaleString('en-US')}
-              </span>
-              {saving && (
-                <Check size={16} className="absolute inset-0 m-auto text-foreground" aria-hidden />
-              )}
+              <span className={cn(saving && 'invisible')}>{Math.round(food.calories).toLocaleString('en-US')}</span>
+              {saving && <Check size={16} className="absolute inset-0 m-auto text-foreground" aria-hidden />}
             </span>
           </button>
         )

@@ -159,7 +159,12 @@ describe('Quick Log feedback, placeholder lifecycle, and telemetry', () => {
       vi.mocked(saveDietLog).mockResolvedValueOnce({
         success: true,
         data: {
-          id: 'm1', food_name: 'chicken tacos', calories: 480, protein: 30, carbs: 40, fat: 20,
+          id: 'm1',
+          food_name: 'chicken tacos',
+          calories: 480,
+          protein: 30,
+          carbs: 40,
+          fat: 20,
           logged_at: new Date().toISOString(),
         },
       })
@@ -195,7 +200,10 @@ describe('Quick Log feedback, placeholder lifecycle, and telemetry', () => {
   it('home bar inserts a placeholder while pending, reconciles mixed save, and tracks exactly one outcome', async () => {
     let resolveCall!: (r: QuickLogResponse) => void
     mocks.quickLog.mockImplementationOnce(
-      () => new Promise<QuickLogResponse>((resolve) => { resolveCall = resolve })
+      () =>
+        new Promise<QuickLogResponse>((resolve) => {
+          resolveCall = resolve
+        })
     )
     const { submitHome, dayDietLogs, dashboardToday, onLogged } = setup()
 
@@ -294,7 +302,10 @@ describe('Quick Log feedback, placeholder lifecycle, and telemetry', () => {
   it('Ctrl+K bar adds no placeholder, dismisses loading toast, and formats saved/nothingToLog/refused/lost toasts', async () => {
     let resolveCall!: (r: QuickLogResponse) => void
     mocks.quickLog.mockImplementationOnce(
-      () => new Promise<QuickLogResponse>((resolve) => { resolveCall = resolve })
+      () =>
+        new Promise<QuickLogResponse>((resolve) => {
+          resolveCall = resolve
+        })
     )
     const { openFloatingAndSubmit, dayDietLogs, dashboardToday, onLogged } = setup()
 

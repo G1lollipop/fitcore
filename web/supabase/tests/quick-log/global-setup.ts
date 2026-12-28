@@ -21,16 +21,10 @@ declare module 'vitest' {
   }
 }
 
-const MIGRATION = path.resolve(
-  __dirname,
-  '../../migrations/20261015140111_quick_log_atomic_idempotency.sql'
-)
+const MIGRATION = path.resolve(__dirname, '../../migrations/20261015140111_quick_log_atomic_idempotency.sql')
 const BASE_SCHEMA = path.resolve(__dirname, 'base-schema.sql')
 const GUEST_BASE_SCHEMA = path.resolve(__dirname, '../guest/guest-base-schema.sql')
-const GUEST_MIGRATION = path.resolve(
-  __dirname,
-  '../../migrations/20261202120000_guest_demo_accounts.sql'
-)
+const GUEST_MIGRATION = path.resolve(__dirname, '../../migrations/20261202120000_guest_demo_accounts.sql')
 
 export default async function setup(project: TestProject) {
   let stop: (() => Promise<void>) | undefined

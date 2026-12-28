@@ -36,8 +36,7 @@ export function asStoredMeal(
   }
 }
 
-export const partsOf = ({ foods }: StoredMeal): MealPart[] =>
-  foods.map(({ portion: _, ...part }) => part)
+export const partsOf = ({ foods }: StoredMeal): MealPart[] => foods.map(({ portion: _, ...part }) => part)
 
 export const amountsOf = ({ portion, foods }: StoredMeal) => ({
   whole: portion as Portion,

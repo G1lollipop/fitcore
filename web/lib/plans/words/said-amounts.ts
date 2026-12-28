@@ -13,8 +13,28 @@ import { statedNow } from './stated-weights'
 
 type Unit = GymUnit | 'percent' | null
 
-const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
-  'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
+const ONES = [
+  'zero',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+  'thirteen',
+  'fourteen',
+  'fifteen',
+  'sixteen',
+  'seventeen',
+  'eighteen',
+  'nineteen',
+]
 const TENS = ['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety']
 const WORD = `(?:${[...ONES, ...TENS, 'hundred'].join('|')})`
 const ENGLISH = new RegExp(
@@ -43,13 +63,15 @@ function englishNumber(text: string): number {
 
 /** The sentence with every number as digits. */
 function withDigits(text: string): string {
-  return text
-    .normalize('NFKC')
-    .toLowerCase()
-    // Half of it is left, except in "half as much more".
-    .replace(/\bby half\b/g, ' by 50% ')
-    .replace(/\b(?:in|to) half\b/g, ' to 50% ')
-    .replace(ENGLISH, (n) => String(englishNumber(n)))
+  return (
+    text
+      .normalize('NFKC')
+      .toLowerCase()
+      // Half of it is left, except in "half as much more".
+      .replace(/\bby half\b/g, ' by 50% ')
+      .replace(/\b(?:in|to) half\b/g, ' to 50% ')
+      .replace(ENGLISH, (n) => String(englishNumber(n)))
+  )
 }
 
 const UNITS: [GymUnit | 'percent', string][] = [
@@ -67,7 +89,8 @@ const CLAUSE_END = new RegExp(CLAUSE)
 /** What a number counts when it is no weight. */
 const COUNTED_AFTER =
   /^[\s-]*(?:(?:more|extra|additional|fewer|less)\s+)?(?:(?:sets?|reps?|rounds?|exercises?|workouts?|sessions?|days?|weeks?|wks?|months?|mins?|minutes?|hours?|hrs?|times?|secs?|seconds?|years?|yrs?|yo|arms?|legs?|hands?|degrees?|per set|rm|cm|km|k|miles?|k?cal|calories|g|am|pm|st|nd|rd|th|s)\b|\/|°|x\s*(?:a|per)\b)/
-const COUNTED_BEFORE = /\b(?:sets(?: of)?|set of|reps?|weeks?|days?|rpe|rir|age|aged)\s*$|\d\s*(?:kgs?|kilos?|lbs?|pounds?)?\s+for\s+$/
+const COUNTED_BEFORE =
+  /\b(?:sets(?: of)?|set of|reps?|weeks?|days?|rpe|rir|age|aged)\s*$|\d\s*(?:kgs?|kilos?|lbs?|pounds?)?\s+for\s+$/
 /** The clause is about the reps or sets themselves: "raise bench reps to 10". */
 const ABOUT_COUNT = /(?<!\d\s?|\d-)\b(?:reps?|repetitions|sets)\b/
 const WEIGHT_MARK = /(?:\b(?:at|with)|@)\s*$/
@@ -117,7 +140,10 @@ const BY = new RegExp(String.raw`\bby` + ABOUT)
 const UP_VERB = new RegExp(
   String.raw`\b(?:increas(?:e|ed|ing)|${BEFORE_RAISE.replace('<=', '<!')}rais(?:e|ed|ing)|bump(?:ed|ing)?)\b|(?<!\b(?:push|pull|step|chin|sit|warm)[ -]?)\bup\b`
 )
-const UP_RIGHT_BEFORE = new RegExp(String.raw`(?:\b(?:add|adding|added|another|extra|additional|more|plus|put|heavier(?: by)?|higher(?: by)?)|\+)` + ABOUT)
+const UP_RIGHT_BEFORE = new RegExp(
+  String.raw`(?:\b(?:add|adding|added|another|extra|additional|more|plus|put|heavier(?: by)?|higher(?: by)?)|\+)` +
+    ABOUT
+)
 const UP_AFTER = /^\s*(?:more|heavier|extra|additional|higher|up)\b/
 const DOWN_VERB =
   /\b(?:reduc(?:e|ed|ing)|decreas(?:e|ed|ing)|lower(?! (?:body|back))|drop(?:ped|ping)?(?! sets?)|minus|cut(?:ting)?|lighten|subtract|remove|deload(?:ing)?|take off)\b|(?<!\b(?:pull|push)[ -]?)\bdown\b/
@@ -129,7 +155,8 @@ const TAKEN = /^[^.;,]*?\b(?:off|from|away)\b/
 /** A load change without an exercise: "add 5 kg", "5 kg lighter", "take 5 off". */
 const PLEASE = String.raw`^(?:\s|\b(?:please|also|now|ok|okay|just|can|could|you|i|want|let['’]?s|lets|to|this|week)\b)*`
 const LOAD_CHANGE = new RegExp(
-  PLEASE + String.raw`\b(?:add|increase|raise|bump|reduce|decrease|lower|deload|take|take off|minus|go (?:up|to)|use|start (?:with|at)|start)\b`
+  PLEASE +
+    String.raw`\b(?:add|increase|raise|bump|reduce|decrease|lower|deload|take|take off|minus|go (?:up|to)|use|start (?:with|at)|start)\b`
 )
 /** "Make that 95", "no, 95", "95 instead": about the amount given before. */
 const CORRECTION =
@@ -186,7 +213,9 @@ function namesPattern(names: string[]): string {
 /** "Everything", for the whole week and without an exception. */
 export const meansEveryLift = (text: string) =>
   new RegExp(ALL_LIFTS, 'i').test(text) &&
-  !/\b(?:except|besides|but not|other than|apart from|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|today|tomorrow)\b/i.test(text)
+  !/\b(?:except|besides|but not|other than|apart from|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|today|tomorrow)\b/i.test(
+    text
+  )
 
 /** Every number that can be an amount of weight or a percentage, with what is said about it. */
 export function saidAmounts(text: string, { changes, exercises = [], earlier = [] }: AmountContext): SaidAmount[] {
@@ -222,7 +251,10 @@ export function saidAmounts(text: string, { changes, exercises = [], earlier = [
         SETS_BEFORE.test(said.slice(0, from)))
     const notToTrain =
       ANOTHER_LANGUAGE.test(clause) ||
-      BODY.test(clause) || BODY_AFTER.test(after) || RECORD.test(clause) || AT_HAND.test(clause) ||
+      BODY.test(clause) ||
+      BODY_AFTER.test(after) ||
+      RECORD.test(clause) ||
+      AT_HAND.test(clause) ||
       (!changes && ONE_DAY.test(clause))
 
     const last = found.at(-1)
@@ -234,17 +266,26 @@ export function saidAmounts(text: string, { changes, exercises = [], earlier = [
     const moreBeforeUnit = /^[\s-]*(?:more|extra|additional)\b/.test(rest)
     const up = UP_VERB.test(before) || UP_RIGHT_BEFORE.test(before) || moreBeforeUnit || UP_AFTER.test(after)
     const down =
-      DOWN_VERB.test(before) || DOWN_RIGHT_BEFORE.test(before) || DOWN_AFTER.test(after) ||
+      DOWN_VERB.test(before) ||
+      DOWN_RIGHT_BEFORE.test(before) ||
+      DOWN_AFTER.test(after) ||
       (TAKE.test(before) && TAKEN.test(after))
     const says = moreBeforeUnit || UP_AFTER.test(after) || DOWN_AFTER.test(after)
     let kind: SaidAmount['kind'] =
-      !says && (TO.test(before) || (unit === 'percent' && /^\s*of\b/.test(after))) ? 'to'
-        : up || down || BY.test(before) ? 'by'
-          : WITH.test(before) ? 'to' : null
+      !says && (TO.test(before) || (unit === 'percent' && /^\s*of\b/.test(after)))
+        ? 'to'
+        : up || down || BY.test(before)
+          ? 'by'
+          : WITH.test(before)
+            ? 'to'
+            : null
     let direction = kind === 'by' && up !== down ? up : null
     if (kind === 'by' && !up && !down) {
       // "Increase bench, squat and deadlift by 5 kg".
-      const sentence = said.slice(0, from).split(/[.;!?\n](?!\d)/).at(-1)!
+      const sentence = said
+        .slice(0, from)
+        .split(/[.;!?\n](?!\d)/)
+        .at(-1)!
       if (UP_VERB.test(sentence) !== DOWN_VERB.test(sentence)) direction = UP_VERB.test(sentence)
     }
 
@@ -273,8 +314,12 @@ export function saidAmounts(text: string, { changes, exercises = [], earlier = [
     if (last && (range || instead)) {
       tied ||= last.tied
       if (range || kind === null) [kind, direction] = [last.kind, last.up]
-    } else if (last?.kind === 'by' && direction === null && !(up && down) &&
-      (kind === 'by' || (kind === null && right && !before.trim()))) {
+    } else if (
+      last?.kind === 'by' &&
+      direction === null &&
+      !(up && down) &&
+      (kind === 'by' || (kind === null && right && !before.trim()))
+    ) {
       ;[kind, direction] = ['by', last.up]
     }
     if (range && last) {
@@ -284,27 +329,60 @@ export function saidAmounts(text: string, { changes, exercises = [], earlier = [
     }
 
     found.push({
-      value, unit, kind, up: direction, tied, corrects, from, end, notNow: false,
-      lifts: [], sameAsLast: range || instead || TIED_BEFORE.test(before),
+      value,
+      unit,
+      kind,
+      up: direction,
+      tied,
+      corrects,
+      from,
+      end,
+      notNow: false,
+      lifts: [],
+      sameAsLast: range || instead || TIED_BEFORE.test(before),
       // Worth a word when nothing comes of it. "I'm 80 kg" is not.
       beside:
-        !counted && unit !== 'percent' && (TIED_BEFORE.test(before) || !(BODY.test(clause) || BODY_AFTER.test(after))) &&
-        (unit !== null ? new RegExp(targets).test(clause) : value > 20 && value < 1000 && (tied || TIED_BEFORE.test(before))),
+        !counted &&
+        unit !== 'percent' &&
+        (TIED_BEFORE.test(before) || !(BODY.test(clause) || BODY_AFTER.test(after))) &&
+        (unit !== null
+          ? new RegExp(targets).test(clause)
+          : value > 20 && value < 1000 && (tied || TIED_BEFORE.test(before))),
       refused: NOT.test(before) || isOld || AS_IT_IS.test(after),
       rangeFrom: range ? last! : null,
       other: counted || notToTrain || (range && last!.other && unit === null),
     })
   }
   const weights = found.filter((amount) => !amount.other)
-  const patterns = { lifts: LIFTS, targets: [LIFTS, namesPattern(exercises)].filter(Boolean).join('|'), before: GAP, after: GAP_AFTER }
+  const patterns = {
+    lifts: LIFTS,
+    targets: [LIFTS, namesPattern(exercises)].filter(Boolean).join('|'),
+    before: GAP,
+    after: GAP_AFTER,
+  }
   const lifts = liftsBeside(said, patterns, weights)
   weights.forEach((amount, i) => (amount.lifts = amount.corrects?.lifts ?? lifts[i]!))
   if (!changes) {
     const beside = found.filter((amount) => amount.beside)
-    const stated = statedNow(said, targets, CLAUSE, beside.map(({ from }) => from))
+    const stated = statedNow(
+      said,
+      targets,
+      CLAUSE,
+      beside.map(({ from }) => from)
+    )
     for (const amount of beside) {
-      const inRange = [amount.rangeFrom, ...found.filter((one) => one.rangeFrom === amount)].some((one) => one && !(one as Found).other)
-      if (amount.tied && !amount.other && !amount.refused && !inRange && amount.kind !== 'by' && stated.has(amount.from)) continue
+      const inRange = [amount.rangeFrom, ...found.filter((one) => one.rangeFrom === amount)].some(
+        (one) => one && !(one as Found).other
+      )
+      if (
+        amount.tied &&
+        !amount.other &&
+        !amount.refused &&
+        !inRange &&
+        amount.kind !== 'by' &&
+        stated.has(amount.from)
+      )
+        continue
       Object.assign(amount, { tied: false, notNow: true, other: false })
     }
     for (const amount of found) if (!amount.beside && amount.unit !== 'percent') amount.tied = false

@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), rag: vi.fn() }))
-vi.mock('@/lib/ai/models/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.create } } } }))
+vi.mock('@/lib/ai/models/openai-compatible-client', () => ({
+  openai: { chat: { completions: { create: mocks.create } } },
+}))
 vi.mock('@/lib/ai/research/rag-client', () => ({ chatWithRagRetrieve: mocks.rag }))
 
 import { runAgent } from '@/lib/ai/coach/agent'
@@ -48,19 +50,33 @@ beforeEach(() => {
       }))
       return {
         model: params.model,
-        choices: [{ index: 0, finish_reason: planTools.length ? 'tool_calls' : 'stop', message: { role: 'assistant', content: null, tool_calls } }],
+        choices: [
+          {
+            index: 0,
+            finish_reason: planTools.length ? 'tool_calls' : 'stop',
+            message: { role: 'assistant', content: null, tool_calls },
+          },
+        ],
       }
     }
     answerPrompt = [...params.messages]
     if (searchesBeforeAnswer > 0) {
       searchesBeforeAnswer--
-      const call = { index: 0, id: 'again', type: 'function', function: { name: 'query_knowledge_base', arguments: toolArguments } }
+      const call = {
+        index: 0,
+        id: 'again',
+        type: 'function',
+        function: { name: 'query_knowledge_base', arguments: toolArguments },
+      }
       return (async function* () {
         yield { model: params.model, choices: [{ index: 0, delta: { tool_calls: [call] } }] }
       })()
     }
     return (async function* () {
-      yield { model: params.model, choices: [{ index: 0, delta: { content: answerText }, finish_reason: finishReason }] }
+      yield {
+        model: params.model,
+        choices: [{ index: 0, delta: { content: answerText }, finish_reason: finishReason }],
+      }
     })()
   })
 })
@@ -70,7 +86,14 @@ afterEach(() => {
 })
 
 const ask = (userContext = context(), readWorkouts = history, signal?: AbortSignal) =>
-  runAgent({ message: 'Should I take creatine?', userContext, readWorkouts, signal, conversationHistory: [], onToken: () => {} })
+  runAgent({
+    message: 'Should I take creatine?',
+    userContext,
+    readWorkouts,
+    signal,
+    conversationHistory: [],
+    onToken: () => {},
+  })
 const toolResults = () => answerPrompt.filter((m) => m.role === 'tool').map((m) => m.content)
 
 describe('research given to the model', () => {
@@ -121,7 +144,11 @@ describe('research given to the model', () => {
       Array.from({ length: RESEARCH_MAX_PASSAGES - 2 }, (_, i) => passage(`${search} ${i}`, `${search} ${i}.`))
     mocks.rag.mockResolvedValueOnce(short('One')).mockResolvedValueOnce(short('Two'))
     await ask()
-    expect(toolResults().join('\n').match(/^\[\d+\] /gm)).toHaveLength(RESEARCH_MAX_PASSAGES)
+    expect(
+      toolResults()
+        .join('\n')
+        .match(/^\[\d+\] /gm)
+    ).toHaveLength(RESEARCH_MAX_PASSAGES)
   })
 
   it('cuts a single passage longer than the whole limit', async () => {
@@ -142,7 +169,11 @@ describe('research given to the model', () => {
 
     const { citations } = await ask()
 
-    const labels = [...toolResults().join('\n').matchAll(/\[(\d)\] "\w"\n(\w \w+)/g)].map(([, n, text]) => `${n} ${text}`)
+    const labels = [
+      ...toolResults()
+        .join('\n')
+        .matchAll(/\[(\d)\] "\w"\n(\w \w+)/g),
+    ].map(([, n, text]) => `${n} ${text}`)
     expect(labels).toEqual(['1 A one', '2 B one', '1 A two', '2 B two', '3 C one'])
     expect(citations).toEqual([expect.objectContaining({ title: 'B', snippet: 'B one.' })])
   })
@@ -220,17 +251,24 @@ describe('the label of an answer', () => {
     expect(await ask()).toMatchObject({ mode: 'personal', citations: [] })
   })
 
-  it.each(['stop', 'length', null])('leaves out a list of works that the model adds, and lists them itself (%s)', async (reason) => {
-    planTools = ['query_knowledge_base']
-    finishReason = reason
-    answerText = 'Foam rolling can ease sore muscles.\n\nWorks used:\n- Does the type of foam roller influence recovery?'
-    mocks.rag.mockResolvedValue([passage('Creatine and strength', 'One'), passage('Does the type of foam roller influence recovery?', 'Two')])
-    const { answer, citations } = await ask()
-    expect(answer.trimEnd()).toBe('Foam rolling can ease sore muscles.')
-    expect(citations.map((c) => c.title)).toEqual(['Does the type of foam roller influence recovery?'])
-    // The plan and one answer: a list that broke off needs no other request.
-    expect(mocks.create).toHaveBeenCalledTimes(2)
-  })
+  it.each(['stop', 'length', null])(
+    'leaves out a list of works that the model adds, and lists them itself (%s)',
+    async (reason) => {
+      planTools = ['query_knowledge_base']
+      finishReason = reason
+      answerText =
+        'Foam rolling can ease sore muscles.\n\nWorks used:\n- Does the type of foam roller influence recovery?'
+      mocks.rag.mockResolvedValue([
+        passage('Creatine and strength', 'One'),
+        passage('Does the type of foam roller influence recovery?', 'Two'),
+      ])
+      const { answer, citations } = await ask()
+      expect(answer.trimEnd()).toBe('Foam rolling can ease sore muscles.')
+      expect(citations.map((c) => c.title)).toEqual(['Does the type of foam roller influence recovery?'])
+      // The plan and one answer: a list that broke off needs no other request.
+      expect(mocks.create).toHaveBeenCalledTimes(2)
+    }
+  )
 
   it('goes away with a sentence that the safety guard replaces', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -385,7 +423,13 @@ describe('a tool that does not exist', () => {
 
 it('is told when the earlier messages could not be read, and only then', async () => {
   await ask()
-  await runAgent({ message: 'And for me?', userContext: context(), readWorkouts: history, conversationHistory: null, onToken: () => {} })
+  await runAgent({
+    message: 'And for me?',
+    userContext: context(),
+    readWorkouts: history,
+    conversationHistory: null,
+    onToken: () => {},
+  })
   const told = mocks.create.mock.calls.map(([params]) => params.messages[0].content.includes(HISTORY_UNREAD))
   expect(told).toEqual([false, false, true, true])
 })

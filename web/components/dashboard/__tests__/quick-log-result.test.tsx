@@ -12,7 +12,14 @@ import { DashboardClient } from '../dashboard-client'
 // The server's rows. Every action below reads or writes these.
 const { db, mocks } = vi.hoisted(() => ({
   db: { foods: [] as DietLogItem[], workouts: [] as WorkoutLogItem[] },
-  mocks: { quickLog: vi.fn(), updateDietLog: vi.fn(), deleteDietLog: vi.fn(), deleteWorkoutLog: vi.fn(), toast: vi.fn(), getDashboardData: vi.fn() },
+  mocks: {
+    quickLog: vi.fn(),
+    updateDietLog: vi.fn(),
+    deleteDietLog: vi.fn(),
+    deleteWorkoutLog: vi.fn(),
+    toast: vi.fn(),
+    getDashboardData: vi.fn(),
+  },
 }))
 
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: mocks.quickLog }))
@@ -38,9 +45,7 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }
 vi.mock('@/components/layout/app-shell', async () => {
   const { MealPhotoProvider } = await import('@/components/meal/meal-photo-context')
   return {
-    AppShell: ({ children }: { children: ReactNode }) => (
-      <MealPhotoProvider>{children}</MealPhotoProvider>
-    ),
+    AppShell: ({ children }: { children: ReactNode }) => <MealPhotoProvider>{children}</MealPhotoProvider>,
   }
 })
 vi.mock('@/components/dashboard/nutrition-targets-dialog', () => ({
@@ -57,8 +62,7 @@ const items: QuickLogResult[] = [
 const SENTENCE = 'two eggs on toast and a 30 min easy run'
 
 function dashboard(): DashboardData {
-  const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
-    db.foods.reduce((total, row) => total + row[key], 0)
+  const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') => db.foods.reduce((total, row) => total + row[key], 0)
   return {
     date: getTodayDate(),
     goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
@@ -76,15 +80,12 @@ function dashboard(): DashboardData {
 }
 
 const panel = () => screen.queryByRole('region', { name: en.dashboard.result.title })
-const highlighted = () =>
-  [...(panel()?.querySelectorAll('p mark') ?? [])].map((mark) => mark.textContent)
+const highlighted = () => [...(panel()?.querySelectorAll('p mark') ?? [])].map((mark) => mark.textContent)
 
 async function log(sentence = SENTENCE) {
   const user = userEvent.setup({ delay: null })
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })}
-    >
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })}>
       <DashboardClient userId="user-1" userName="Sam" initialDashboardData={dashboard()} />
     </QueryClientProvider>
   )
@@ -102,9 +103,7 @@ beforeEach(() => {
   mocks.getDashboardData.mockImplementation(async () => dashboard())
   mocks.quickLog.mockImplementation(async () => {
     const logged_at = new Date().toISOString()
-    db.foods = [
-      { id: 'f1', food_name: 'Eggs on toast', calories: 290, protein: 17, carbs: 28, fat: 12, logged_at },
-    ]
+    db.foods = [{ id: 'f1', food_name: 'Eggs on toast', calories: 290, protein: 17, carbs: 28, fat: 12, logged_at }]
     db.workouts = [
       { id: 'w1', workout_name: 'Easy run', sets: null, duration_minutes: 30, calories_burned: 270, logged_at },
     ]
@@ -188,9 +187,7 @@ describe('Quick Log result on Today', () => {
     await user.click(screen.getByRole('button', { name: en.dashboard.result.undo }))
 
     await waitFor(() =>
-      expect(mocks.toast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: en.dashboard.result.undoFailed })
-      )
+      expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: en.dashboard.result.undoFailed }))
     )
     expect(within(panel()!).getByText('Easy run')).toBeInTheDocument()
     expect(within(panel()!).queryByText('Eggs on toast')).not.toBeInTheDocument()
@@ -200,15 +197,12 @@ describe('Quick Log result on Today', () => {
     const user = await log()
     await user.click(screen.getByRole('button', { name: en.dashboard.result.done }))
     expect(panel()).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Edit Eggs on toast/ })).not.toHaveTextContent(
-      /AI estimate/
-    )
+    expect(screen.getByRole('button', { name: /Edit Eggs on toast/ })).not.toHaveTextContent(/AI estimate/)
   })
 })
 
 describe('how much of a typed food was eaten', () => {
-  const portion = (n: number) =>
-    within(panel()!).getByRole('button', { name: en.amounts.portions[n] })
+  const portion = (n: number) => within(panel()!).getByRole('button', { name: en.amounts.portions[n] })
   const eaten = () => screen.getByTestId('calories-eaten').textContent
 
   it('scales from the logged values however often it is tapped, without AI, and stays unchecked', async () => {
@@ -236,9 +230,7 @@ describe('how much of a typed food was eaten', () => {
     mocks.updateDietLog.mockResolvedValue({ success: false, error: 'DB_UPDATE_FAILED' })
     await user.click(portion(0.5))
     await waitFor(() =>
-      expect(mocks.toast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: en.dashboard.photoResult.saveFailed })
-      )
+      expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: en.dashboard.photoResult.saveFailed }))
     )
     await waitFor(() => expect(eaten()).toBe('580 eaten'))
     expect(portion(2)).toHaveAttribute('aria-pressed', 'true')

@@ -127,14 +127,10 @@ it('marks adjusted targets as custom, within the limits for typed ones', async (
 })
 
 it('refuses numbers that are not the suggested ones, and a goal that is not on offer', async () => {
-  expect(await saveOnboardingData(person, { ...suggest(person), calories: 900 })).toEqual(
-    refused('TARGETS_OUTDATED')
-  )
+  expect(await saveOnboardingData(person, { ...suggest(person), calories: 900 })).toEqual(refused('TARGETS_OUTDATED'))
   const teen = { ...person, age: 17 }
   for (const custom of [false, true]) {
-    expect(await saveOnboardingData(teen, suggest(teen), { custom })).toEqual(
-      refused('GOAL_UNAVAILABLE')
-    )
+    expect(await saveOnboardingData(teen, suggest(teen), { custom })).toEqual(refused('GOAL_UNAVAILABLE'))
   }
   expect(mocks.insert).not.toHaveBeenCalled()
 })
@@ -158,9 +154,9 @@ describe('details the formula says nothing useful about', () => {
   const typed = { calories: 1100, protein: 60, carbs: 130, fat: 35 }
 
   it('save only with targets the user typed', async () => {
-    expect(
-      await saveOnboardingData(small, { calories: 720, protein: 60, carbs: 75, fat: 20 })
-    ).toEqual(refused('TARGETS_OUTDATED'))
+    expect(await saveOnboardingData(small, { calories: 720, protein: 60, carbs: 75, fat: 20 })).toEqual(
+      refused('TARGETS_OUTDATED')
+    )
     expect(mocks.insert).not.toHaveBeenCalled()
     expect(await saveOnboardingData(small, typed, { custom: true })).toEqual({ success: true })
     expect(mocks.insert.mock.calls[0]![0]).toMatchObject({

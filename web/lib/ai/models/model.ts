@@ -15,12 +15,12 @@
 export const GEMINI_GENERATION_MODELS = [
   // Default: the free tier gives it far more requests per day (500) than the
   // last three (20 each), which are kept as fallbacks.
-  "gemini-3.5-flash-lite",
+  'gemini-3.5-flash-lite',
   // Has 500 a day of its own; see SECOND_FLASH_LITE.
-  "gemini-3.1-flash-lite",
-  "gemini-4-hydrogen",
-  "gemini-3.8-flash",
-  "gemini-3.6-flash",
+  'gemini-3.1-flash-lite',
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
 ] as const
 
 /**
@@ -28,7 +28,7 @@ export const GEMINI_GENERATION_MODELS = [
  * takes the time of the model behind it ({@link attemptTimeout}). Google lists it
  * until at least 7 May 2027.
  */
-const SECOND_FLASH_LITE = "gemini-3.1-flash-lite"
+const SECOND_FLASH_LITE = 'gemini-3.1-flash-lite'
 
 /**
  * Asked after every Gemini model, and only for Quick Log text and new meal
@@ -36,11 +36,11 @@ const SECOND_FLASH_LITE = "gemini-3.1-flash-lite"
  * overloaded, so a 503 gets one more try. It needs minimal thinking: with more,
  * its thoughts come in front of the JSON.
  */
-export const LAST_RESORT_MODEL = "gemma-4-26b-a4b-it"
+export const LAST_RESORT_MODEL = 'gemma-4-26b-a4b-it'
 
 /** Whether a reply names this model: Google may add "models/" before it, or a version after it. */
 export function isModel(answeredBy: string, model: string): boolean {
-  const name = answeredBy.slice(answeredBy.lastIndexOf("/") + 1)
+  const name = answeredBy.slice(answeredBy.lastIndexOf('/') + 1)
   return name === model || name.startsWith(`${model}-`)
 }
 
@@ -50,9 +50,9 @@ export function isModel(answeredBy: string, model: string): boolean {
  * from this list means "nobody chose a model", not "use this model" — it must
  * not pin the app to a retired default.
  */
-const SUPERSEDED_GEMINI_MODELS = new Set(["gemini-2.5-flash"])
+const SUPERSEDED_GEMINI_MODELS = new Set(['gemini-2.5-flash'])
 
-export const GOOGLE_OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+export const GOOGLE_OPENAI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/'
 
 /**
  * How long one model gets to answer (or, when streaming, to start showing
@@ -65,12 +65,16 @@ export const AI_TOTAL_TIMEOUT_MS = 75_000
 /** No model is started with less than this share of an attempt's time left. */
 const MIN_ATTEMPT_FRACTION = 0.1
 
-const bareModelName = (name: string) => name.trim().replace(/^models\//i, "").toLowerCase()
+const bareModelName = (name: string) =>
+  name
+    .trim()
+    .replace(/^models\//i, '')
+    .toLowerCase()
 
 /** True when the base URL is Google's OpenAI-compatible Gemini endpoint. */
 export function isGoogleGenerativeEndpoint(baseUrl: string): boolean {
   try {
-    return new URL(baseUrl).hostname.toLowerCase() === "generativelanguage.googleapis.com"
+    return new URL(baseUrl).hostname.toLowerCase() === 'generativelanguage.googleapis.com'
   } catch {
     return false
   }
@@ -78,7 +82,7 @@ export function isGoogleGenerativeEndpoint(baseUrl: string): boolean {
 
 /** True for a model setting that should be treated as not set at all. */
 export function isSupersededModel(configured: string | undefined | null): boolean {
-  return SUPERSEDED_GEMINI_MODELS.has(bareModelName(configured ?? ""))
+  return SUPERSEDED_GEMINI_MODELS.has(bareModelName(configured ?? ''))
 }
 
 /**
@@ -95,7 +99,7 @@ export function resolveModelChain(
   configured: string | undefined | null,
   options: { googleEndpoint?: boolean } = {}
 ): string[] {
-  const name = (configured ?? "").trim()
+  const name = (configured ?? '').trim()
   if (options.googleEndpoint === false) return [name || GEMINI_GENERATION_MODELS[0]]
   if (!name || isSupersededModel(name)) return [...GEMINI_GENERATION_MODELS]
 
@@ -114,27 +118,27 @@ export class AttemptTimeoutError extends Error {
     readonly timeoutMs: number
   ) {
     super(`${model} did not answer within ${Math.round(timeoutMs / 100) / 10}s`)
-    this.name = "AttemptTimeoutError"
+    this.name = 'AttemptTimeoutError'
   }
 }
 
-export type FailoverReason = "quota" | "unavailable" | "timeout"
+export type FailoverReason = 'quota' | 'unavailable' | 'timeout'
 
 function errorText(error: object): string {
   const e = error as Record<string, unknown>
   const details: string[] = []
   // The status name can sit in the message, the code, or the parsed error body
   // (OpenAI SDK: `error`; Google SDK: `errorDetails`).
-  for (const key of ["message", "code", "statusText", "error", "errorDetails", "body"]) {
+  for (const key of ['message', 'code', 'statusText', 'error', 'errorDetails', 'body']) {
     const value = e[key]
     if (value === undefined || value === null) continue
     try {
-      details.push(typeof value === "string" ? value : JSON.stringify(value))
+      details.push(typeof value === 'string' ? value : JSON.stringify(value))
     } catch {
       // Unserialisable detail: ignore it.
     }
   }
-  return details.join(" ")
+  return details.join(' ')
 }
 
 /**
@@ -157,24 +161,24 @@ function errorText(error: object): string {
  * message that happens to say "unavailable" is never mistaken for one.
  */
 export function failoverReason(error: unknown): FailoverReason | null {
-  if (error instanceof AttemptTimeoutError) return "timeout"
-  if (typeof error === "string") return reasonFromText(error)
-  if (!error || typeof error !== "object") return null
+  if (error instanceof AttemptTimeoutError) return 'timeout'
+  if (typeof error === 'string') return reasonFromText(error)
+  if (!error || typeof error !== 'object') return null
 
   const e = error as Record<string, unknown>
   const response = e.response as Record<string, unknown> | undefined
-  const status = [e.status, e.statusCode, response?.status].find((s) => typeof s === "number")
+  const status = [e.status, e.statusCode, response?.status].find((s) => typeof s === 'number')
   if (status !== undefined) {
-    if (status === 429) return "quota"
-    if (status === 503) return "unavailable"
-    if (status === 504) return "timeout"
+    if (status === 429) return 'quota'
+    if (status === 503) return 'unavailable'
+    if (status === 504) return 'timeout'
     return null
   }
 
   // The OpenAI SDK's own request timeout.
-  if (e.name === "APIConnectionTimeoutError") return "timeout"
+  if (e.name === 'APIConnectionTimeoutError') return 'timeout'
   // A cancelled request has no status either; it is never a reason to go on.
-  if (e.name === "AbortError" || e.name === "APIUserAbortError") return null
+  if (e.name === 'AbortError' || e.name === 'APIUserAbortError') return null
   return reasonFromText(errorText(error))
 }
 
@@ -197,13 +201,13 @@ export function isTransientAiFailure(error: unknown): boolean {
  */
 export function isProviderOut(error: unknown): boolean {
   const reason = failoverReason(error)
-  return reason === "quota" || reason === "unavailable"
+  return reason === 'quota' || reason === 'unavailable'
 }
 
 function reasonFromText(text: string): FailoverReason | null {
-  if (/\bRESOURCE_EXHAUSTED\b/.test(text)) return "quota"
-  if (/\bUNAVAILABLE\b/.test(text)) return "unavailable"
-  if (/\bDEADLINE_EXCEEDED\b/.test(text)) return "timeout"
+  if (/\bRESOURCE_EXHAUSTED\b/.test(text)) return 'quota'
+  if (/\bUNAVAILABLE\b/.test(text)) return 'unavailable'
+  if (/\bDEADLINE_EXCEEDED\b/.test(text)) return 'timeout'
   return null
 }
 
@@ -272,7 +276,7 @@ export function attemptTimeout(
 export function cancellationError(signal: AbortSignal): unknown {
   return signal.reason instanceof Error
     ? signal.reason
-    : Object.assign(new Error("The request was cancelled"), { name: "AbortError" })
+    : Object.assign(new Error('The request was cancelled'), { name: 'AbortError' })
 }
 
 /**
@@ -295,7 +299,7 @@ export async function withModelFallback<T>(
   attempt: (model: string, context: AttemptContext) => Promise<T>,
   options: FallbackOptions = {}
 ): Promise<T> {
-  if (models.length === 0) throw new Error("No model configured")
+  if (models.length === 0) throw new Error('No model configured')
   const startedAt = Date.now()
   const userSignal = options.signal
   let retried = false
@@ -334,18 +338,14 @@ export async function withModelFallback<T>(
           reject(error)
           controller.abort(error)
         }
-        userSignal.addEventListener("abort", onCancel, { once: true })
+        userSignal.addEventListener('abort', onCancel, { once: true })
       })
-      return await Promise.race([
-        attempt(model, { signal: controller.signal, timeoutMs }),
-        timedOut,
-        cancelled,
-      ])
+      return await Promise.race([attempt(model, { signal: controller.signal, timeoutMs }), timedOut, cancelled])
     } catch (error) {
       if (userSignal?.aborted) throw cancellationError(userSignal)
       const reason = failoverReason(error)
-      if (reason === "timeout") timeout = error
-      const again = model === LAST_RESORT_MODEL && reason === "unavailable" && !retried
+      if (reason === 'timeout') timeout = error
+      const again = model === LAST_RESORT_MODEL && reason === 'unavailable' && !retried
       if (model === LAST_RESORT_MODEL && !again && geminiError) {
         // The answer to the user stays the one from before the last resort was asked.
         console.warn(`[ai] ${model} could not help either:`, error)
@@ -365,22 +365,22 @@ export async function withModelFallback<T>(
       logFallback(model, models[i + 1], reason)
     } finally {
       clearTimeout(timer)
-      if (onCancel) userSignal?.removeEventListener("abort", onCancel)
+      if (onCancel) userSignal?.removeEventListener('abort', onCancel)
     }
   }
 }
 
 const REASON_TEXT: Record<FailoverReason, string> = {
-  quota: "hit a quota or rate limit",
-  unavailable: "is unavailable",
-  timeout: "timed out",
+  quota: 'hit a quota or rate limit',
+  unavailable: 'is unavailable',
+  timeout: 'timed out',
 }
 
 export function logFallback(from: string, to: string, reason: FailoverReason): void {
   console.warn(`[ai] ${from} ${REASON_TEXT[reason]}; trying ${to}`)
 }
 
-const SAMPLING_PARAMETERS = ["temperature", "top_p", "frequency_penalty", "presence_penalty"] as const
+const SAMPLING_PARAMETERS = ['temperature', 'top_p', 'frequency_penalty', 'presence_penalty'] as const
 
 /**
  * Drop the sampling parameters for the models that no longer take them.
@@ -432,8 +432,8 @@ export const AI_CHAT_MODEL = AI_CHAT_MODELS[0]
 
 // Vision always goes to Google; the text settings only count there too.
 const settingsToCheck = AI_USES_GOOGLE
-  ? (["AI_CHAT_MODEL", "AI_FAST_MODEL", "GEMINI_VISION_MODEL"] as const)
-  : (["GEMINI_VISION_MODEL"] as const)
+  ? (['AI_CHAT_MODEL', 'AI_FAST_MODEL', 'GEMINI_VISION_MODEL'] as const)
+  : (['GEMINI_VISION_MODEL'] as const)
 for (const variable of settingsToCheck) {
   if (isSupersededModel(process.env[variable])) {
     console.warn(

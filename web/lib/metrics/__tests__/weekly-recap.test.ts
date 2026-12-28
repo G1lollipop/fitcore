@@ -93,13 +93,24 @@ describe('the sentence', () => {
     const SUNDAY = '2026-12-27'
     /** What the read brings on that day: 84 days, today included. */
     const readOn = (today: string, all: StoredWorkout[]) =>
-      gain(all.filter(({ date }) => date >= addDays(today, 1 - STRENGTH_DAYS) && date <= today), today)
+      gain(
+        all.filter(({ date }) => date >= addDays(today, 1 - STRENGTH_DAYS) && date <= today),
+        today
+      )
 
     it.each([
       // 80 kg on 4 October is read on Monday, but no longer on Sunday.
-      ['an old best drops out of the read', lift('Row', 'kg', ['2026-10-04', 80], ['2026-12-08', 70], ['2026-12-15', 75]), 70],
+      [
+        'an old best drops out of the read',
+        lift('Row', 'kg', ['2026-10-04', 80], ['2026-12-08', 70], ['2026-12-15', 75]),
+        70,
+      ],
       // 5 October is the last day still read on Sunday.
-      ['an old best is just inside it', lift('Row', 'kg', ['2026-10-05', 72], ['2026-12-08', 70], ['2026-12-15', 75]), 72],
+      [
+        'an old best is just inside it',
+        lift('Row', 'kg', ['2026-10-05', 72], ['2026-12-08', 70], ['2026-12-15', 75]),
+        72,
+      ],
       [
         'this week adds a weight to an exercise done without one',
         [

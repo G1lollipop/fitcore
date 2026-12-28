@@ -130,9 +130,7 @@ describe('getExerciseHistory', () => {
     expect(await getExerciseHistory([hostile, 'Übung 腕'], SESSION)).toEqual([])
     const url = mocks.requests[0]!
     expect(url.searchParams.get('user_id')).toBe('eq.user-1')
-    expect(url.searchParams.get('workout_set_logs.or')).toMatch(
-      /^\((exercise_name\.ilike\.[a-z0-9%]+,?)+\)$/
-    )
+    expect(url.searchParams.get('workout_set_logs.or')).toMatch(/^\((exercise_name\.ilike\.[a-z0-9%]+,?)+\)$/)
   })
 
   it('claims no bests when there may be more workouts than one read brings', async () => {
@@ -205,7 +203,10 @@ describe('getProgress', () => {
           key: 'squat',
           name: 'Squat',
           unit: 'kg',
-          points: [{ date: '2026-12-08', value: 70 }, { date: '2026-12-15', value: 75 }],
+          points: [
+            { date: '2026-12-08', value: 70 },
+            { date: '2026-12-15', value: 75 },
+          ],
         },
       ],
     })
@@ -213,10 +214,7 @@ describe('getProgress', () => {
 
   it('makes two requests, both scoped to the user, and reaches sets only through workouts', async () => {
     await getProgress(TODAY)
-    expect(mocks.requests.map((url) => url.pathname)).toEqual([
-      '/rest/v1/workout_logs',
-      '/rest/v1/food_logs',
-    ])
+    expect(mocks.requests.map((url) => url.pathname)).toEqual(['/rest/v1/workout_logs', '/rest/v1/food_logs'])
     for (const url of mocks.requests) expect(url.searchParams.get('user_id')).toBe('eq.user-1')
   })
 

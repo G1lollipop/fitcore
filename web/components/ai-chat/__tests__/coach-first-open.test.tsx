@@ -22,9 +22,7 @@ vi.mock('../chat-window', () => ({
     onClose: () => void
   }) => (
     <div role="dialog">
-      <p data-testid="log">
-        {props.isLoadingHistory ? 'loading' : props.messages.map((m) => m.content).join('|')}
-      </p>
+      <p data-testid="log">{props.isLoadingHistory ? 'loading' : props.messages.map((m) => m.content).join('|')}</p>
       <button onClick={props.onStartNewChat}>new</button>
       <button onClick={props.onClose}>close</button>
     </div>

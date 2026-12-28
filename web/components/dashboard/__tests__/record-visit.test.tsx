@@ -105,8 +105,7 @@ const parsed: ParsedMealPhoto = {
 }
 
 function dashboard(): DashboardData {
-  const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
-    db.foods.reduce((total, row) => total + row[key], 0)
+  const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') => db.foods.reduce((total, row) => total + row[key], 0)
   return {
     date: getTodayDate(),
     goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
@@ -137,8 +136,7 @@ beforeEach(() => {
   mocks.toast.mockReturnValue({ dismiss: vi.fn() })
   mocks.getDashboardData.mockImplementation(async () => dashboard())
   // The columns are integers: the database refuses a fraction.
-  const refused = (item: DietLogItem) =>
-    ![item.calories, item.protein, item.carbs, item.fat].every(Number.isInteger)
+  const refused = (item: DietLogItem) => ![item.calories, item.protein, item.carbs, item.fat].every(Number.isInteger)
   mocks.saveDietLog.mockImplementation(async (item: DietLogItem) => {
     if (refused(item)) return { success: false, error: 'DB_INSERT_FAILED' }
     db.foods = [...db.foods, item]
@@ -146,8 +144,7 @@ beforeEach(() => {
   })
   mocks.updateDietLog.mockReset().mockImplementation(async (id: string, next: DietLogItem) => {
     if (refused(next)) return { success: false, error: 'DB_UPDATE_FAILED' }
-    if (!db.foods.some((food) => food.id === id))
-      return { success: false, error: 'ORIGINAL_RECORD_GONE' }
+    if (!db.foods.some((food) => food.id === id)) return { success: false, error: 'ORIGINAL_RECORD_GONE' }
     db.foods = db.foods.map((food) => (food.id === id ? { ...food, ...next } : food))
     return { success: true }
   })
@@ -159,9 +156,7 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
     drawImage: vi.fn(),
   } as never)
-  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) =>
-    done(new Blob(['jpeg']))
-  )
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(new Blob(['jpeg'])))
   URL.createObjectURL = vi.fn(() => 'blob:photo')
   URL.revokeObjectURL = vi.fn()
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -193,9 +188,7 @@ const plate = food('m1', 'Salmon plate', {
 function open(...foods: DietLogItem[]) {
   db.foods = foods
   const { container } = render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })}
-    >
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })}>
       <DashboardClient userId="user-1" userName="Sam" initialDashboardData={dashboard()} />
     </QueryClientProvider>
   )
@@ -208,10 +201,8 @@ const findLine = () => screen.findByRole('button', { name: /logged today/ })
 /** An entry in Record. Its list is there from the start, but hidden. */
 const entry = (name: string) => screen.findByRole('button', { name: new RegExp(`^Edit ${name}`) })
 const dialogs = () => screen.queryAllByRole('dialog')
-const tab = (name: string) =>
-  screen.getAllByRole('button', { name }).find((button) => button.closest('nav.fixed'))!
-const popped = () =>
-  new Promise((done) => window.addEventListener('popstate', done, { once: true }))
+const tab = (name: string) => screen.getAllByRole('button', { name }).find((button) => button.closest('nav.fixed'))!
+const popped = () => new Promise((done) => window.addEventListener('popstate', done, { once: true }))
 /** The phone's Back, once the browser has got there. */
 const back = async () => {
   const gone = popped()
@@ -284,8 +275,7 @@ describe('Back from Record', () => {
 })
 
 describe('a meal of today, opened from Record', () => {
-  const close = (user: User) =>
-    user.click(screen.getByRole('button', { name: en.dashboard.mealPage.close }))
+  const close = (user: User) => user.click(screen.getByRole('button', { name: en.dashboard.mealPage.close }))
 
   it('has its photo and "Tell the AI" as long as the app is open', async () => {
     mocks.parseFoodFromPhoto.mockResolvedValue({ success: true, data: parsed })
@@ -325,9 +315,7 @@ describe('a meal of today, opened from Record', () => {
     await close(user)
     await toRecord(user)
     await user.click(await entry('Toast'))
-    const page = within(
-      await screen.findByRole('dialog', { name: en.dashboard.mealPage.typedTitle })
-    )
+    const page = within(await screen.findByRole('dialog', { name: en.dashboard.mealPage.typedTitle }))
     for (const name of ['Eggs', 'Toast', 'Coffee']) expect(page.getByText(name)).toBeInTheDocument()
   })
 })

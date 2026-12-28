@@ -15,10 +15,7 @@ describe('markSentence', () => {
   })
 
   it('ignores case, plurals and word order', () => {
-    expect(marked('2 Eggs, then rice with chicken', ['egg', 'Chicken rice'])).toEqual([
-      'Eggs',
-      'rice with chicken',
-    ])
+    expect(marked('2 Eggs, then rice with chicken', ['egg', 'Chicken rice'])).toEqual(['Eggs', 'rice with chicken'])
   })
 
   it('gives up on the whole sentence when any name is not in it', () => {

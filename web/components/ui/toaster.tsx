@@ -2,14 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { useToast } from '@/hooks/use-toast'
-import {
-  Toast,
-  ToastClose,
-  ToastDescription,
-  ToastProvider,
-  ToastTitle,
-  ToastViewport,
-} from '@/components/ui/toast'
+import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from '@/components/ui/toast'
 
 const noop = () => () => {}
 
@@ -20,7 +13,11 @@ function markTall(text: HTMLDivElement | null) {
 }
 
 function useIsClient() {
-  return useSyncExternalStore(noop, () => true, () => false)
+  return useSyncExternalStore(
+    noop,
+    () => true,
+    () => false
+  )
 }
 
 export function Toaster() {
@@ -39,9 +36,7 @@ export function Toaster() {
           <Toast key={id} {...props}>
             <div ref={markTall} className="grid sm:gap-1">
               {title && <ToastTitle>{title}</ToastTitle>}
-              {description && (
-                <ToastDescription>{description}</ToastDescription>
-              )}
+              {description && <ToastDescription>{description}</ToastDescription>}
             </div>
             {action}
             <ToastClose />

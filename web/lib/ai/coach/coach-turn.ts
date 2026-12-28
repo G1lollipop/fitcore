@@ -1,18 +1,18 @@
-import { COACH_FIRST_WORD_MS, COACH_TURN_MS } from "@/lib/ai/coach-limits"
+import { COACH_FIRST_WORD_MS, COACH_TURN_MS } from '@/lib/ai/coach-limits'
 
 /** The turn as a whole ran out of time, whichever step it was in. */
 export class CoachTurnTimeoutError extends Error {
   constructor(limitMs: number) {
     super(`The coach turn did not finish within ${limitMs / 1000}s`)
-    this.name = "CoachTurnTimeoutError"
+    this.name = 'CoachTurnTimeoutError'
   }
 }
 
 /** The user pressed Stop, closed the page or lost the connection. */
 export class CoachTurnStoppedError extends Error {
   constructor() {
-    super("The user is no longer waiting for this answer")
-    this.name = "CoachTurnStoppedError"
+    super('The user is no longer waiting for this answer')
+    this.name = 'CoachTurnStoppedError'
   }
 }
 
@@ -25,14 +25,13 @@ export class CoachTurnStoppedError extends Error {
 export function startCoachTurn(clientSignal: AbortSignal) {
   const controller = new AbortController()
   const startedAt = Date.now()
-  const outOfTime = (ms: number) =>
-    setTimeout(() => controller.abort(new CoachTurnTimeoutError(ms)), ms)
+  const outOfTime = (ms: number) => setTimeout(() => controller.abort(new CoachTurnTimeoutError(ms)), ms)
   const firstWordTimer = outOfTime(COACH_FIRST_WORD_MS)
   const turnTimer = outOfTime(COACH_TURN_MS)
 
   const stop = () => controller.abort(new CoachTurnStoppedError())
   if (clientSignal.aborted) stop()
-  clientSignal.addEventListener("abort", stop, { once: true })
+  clientSignal.addEventListener('abort', stop, { once: true })
 
   return {
     signal: controller.signal,
@@ -44,15 +43,15 @@ export function startCoachTurn(clientSignal: AbortSignal) {
     end: () => {
       clearTimeout(firstWordTimer)
       clearTimeout(turnTimer)
-      clientSignal.removeEventListener("abort", stop)
+      clientSignal.removeEventListener('abort', stop)
     },
     run: <T>(work: Promise<T>): Promise<T> => {
       const { signal } = controller
       return new Promise<T>((resolve, reject) => {
         const giveUp = () => reject(signal.reason)
         if (signal.aborted) giveUp()
-        signal.addEventListener("abort", giveUp, { once: true })
-        work.then(resolve, reject).finally(() => signal.removeEventListener("abort", giveUp))
+        signal.addEventListener('abort', giveUp, { once: true })
+        work.then(resolve, reject).finally(() => signal.removeEventListener('abort', giveUp))
       })
     },
   }

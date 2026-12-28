@@ -36,9 +36,7 @@ export function ChatHeader({
           onSwitch={onSwitchConversation}
         />
       ) : (
-        <span className="ml-3 min-w-0 flex-1 truncate text-sm text-muted-foreground">
-          {t.aiChat.loading}
-        </span>
+        <span className="ml-3 min-w-0 flex-1 truncate text-sm text-muted-foreground">{t.aiChat.loading}</span>
       )}
 
       <button

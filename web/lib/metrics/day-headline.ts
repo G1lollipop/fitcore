@@ -47,9 +47,7 @@ function paceOf({ calories, calorieGoal, nowMinutes }: DayHeadlineInput): Pace {
  */
 export function dayVerdict(input: DayHeadlineInput): string | null {
   if (input.calories <= 0 || input.calorieGoal <= 0) return null
-  return { over: null, full: 'About full', ahead: 'Ahead of pace', behind: 'Plenty left', on: 'On pace' }[
-    paceOf(input)
-  ]
+  return { over: null, full: 'About full', ahead: 'Ahead of pace', behind: 'Plenty left', on: 'On pace' }[paceOf(input)]
 }
 
 /** For a day without entries, by the time of day. */
@@ -88,8 +86,7 @@ export function pastDayHeadline(
   if (meals === 0) return workouts > 0 ? 'Trained, but no meals logged.' : 'Nothing logged this day.'
 
   const short = Math.round(proteinGoal - protein)
-  const proteinPart =
-    proteinGoal <= 0 ? null : short > 0 ? `${n(short)}\u00a0g short on protein.` : 'Protein goal met.'
+  const proteinPart = proteinGoal <= 0 ? null : short > 0 ? `${n(short)}\u00a0g short on protein.` : 'Protein goal met.'
   if (calorieGoal <= 0) return join(`${n(calories)} calories.`, proteinPart)
 
   const left = Math.round(calorieGoal - calories)

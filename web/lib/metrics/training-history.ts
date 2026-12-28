@@ -38,8 +38,7 @@ export interface StoredWorkout {
  * plan. Only that exact ending is taken off, and only when it has the sets: a
  * weight alone can be part of a name ("Kettlebell Swing 24kg").
  */
-const PLAN_ENDING =
-  /^(.+?) \d+(?:\.\d+)? sets(?: \d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)? reps)?(?: \d+(?:\.\d+)?kg)?$/
+const PLAN_ENDING = /^(.+?) \d+(?:\.\d+)? sets(?: \d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)? reps)?(?: \d+(?:\.\d+)?kg)?$/
 
 /** The exercise's own name, without the sets, reps and weight old rows carry. */
 export function plainExerciseName(name: string): string {
@@ -48,8 +47,7 @@ export function plainExerciseName(name: string): string {
 }
 
 /** The same for every spelling that counts as this exercise. Never merges similar names. */
-export const exerciseKey = (name: string) =>
-  plainExerciseName(name.normalize('NFKC')).toLowerCase()
+export const exerciseKey = (name: string) => plainExerciseName(name.normalize('NFKC')).toLowerCase()
 
 /** What earlier workouts hold about each of `names`. An exercise never done is left out. */
 export function buildExerciseHistory(
@@ -116,9 +114,7 @@ export function isBestYet(set: SetValues, before: SetValues[]): boolean {
   if (comparable.some((other) => !isHeavier(load, other.weight ?? 0) && other.reps >= reps)) return false
   return (
     comparable.every((other) => isHeavier(load, other.weight ?? 0)) ||
-    comparable.some(
-      ({ weight: other }) => !isHeavier(load, other ?? 0) && !isHeavier(other ?? 0, load)
-    )
+    comparable.some(({ weight: other }) => !isHeavier(load, other ?? 0) && !isHeavier(other ?? 0, load))
   )
 }
 

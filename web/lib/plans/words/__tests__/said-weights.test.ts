@@ -5,7 +5,8 @@ import { saidAmounts } from '../said-amounts'
 import { createWeigher, mustNotRaise, type WeightWords } from '../said-weights'
 
 const LB = 0.45359237
-const said = (text: string) => saidAmounts(text, { changes: true }).map(({ value, unit }) => (unit ? `${value} ${unit}` : value))
+const said = (text: string) =>
+  saidAmounts(text, { changes: true }).map(({ value, unit }) => (unit ? `${value} ${unit}` : value))
 
 describe('the amounts in a sentence', () => {
   it.each<[string, (string | number)[]]>([
@@ -71,7 +72,7 @@ describe('the new weight', () => {
     ['bench 60 kg', set(60), 50, 'lb', 60],
     ['10% less', percent(-10), 70, 'kg', 62.5],
     ['10% more', percent(10), 14, 'kg', 15],
-    ['10% less', percent(-10), lb(155) , 'lb', lb(140)],
+    ['10% less', percent(-10), lb(155), 'lb', lb(140)],
     // The model may take "10%" for a plain amount.
     ['add 10%', add(10), 100, 'kg', 110],
   ])('%s, from %o on %s kg (%s) is %s', (text, change, was, gym, expected) =>
@@ -85,7 +86,9 @@ describe('the new weight', () => {
   })
 
   it('counts a corrected amount from the weight before the review', () => {
-    expect(weigh('make that 5', add(5, { instead: true }), 92.5, { before: 90, earlier: ['add 2.5 kg to squats'] })).toEqual([95, null])
+    expect(
+      weigh('make that 5', add(5, { instead: true }), 92.5, { before: 90, earlier: ['add 2.5 kg to squats'] })
+    ).toEqual([95, null])
     expect(weigh('and 5 more', add(5), 92.5, { before: 90, earlier: ['add 2.5 kg to squats'] })).toEqual([97.5, null])
   })
 
@@ -200,7 +203,9 @@ describe('a number that is no training weight', () => {
   it('does not make a corrected number of reps a weight', () => {
     expect(weigh('make that 10', set(10), 70, { earlier: ['raise bench reps to 8'] })).toEqual([70, 'notSaid'])
     expect(weigh('make that 5', set(5), 70, { earlier: ['add 2.5 kg to bench'] })).toEqual([70, 'unclear'])
-    expect(weigh('make that 10', add(10, { instead: true }), 75, { before: 70, earlier: ['add 5 kg to bench'] })).toEqual([80, null])
+    expect(
+      weigh('make that 10', add(10, { instead: true }), 75, { before: 70, earlier: ['add 5 kg to bench'] })
+    ).toEqual([80, null])
   })
 })
 
@@ -218,7 +223,9 @@ describe('to or by', () => {
     ['60% less on squats', percent(-60), 40],
     ['cut squats in half', percent(-50), 50],
     ['increase squat by 10%', percent(10), 110],
-  ])('%s, answered with %o: 100 kg becomes %s kg', (text, change, kg) => expect(weigh(text, change, 100)).toEqual([kg, null]))
+  ])('%s, answered with %o: 100 kg becomes %s kg', (text, change, kg) =>
+    expect(weigh(text, change, 100)).toEqual([kg, null])
+  )
 
   it.each<[string, unknown]>([
     ['squat 60%', percent(60)],
@@ -320,12 +327,29 @@ describe('what holds after Apply', () => {
 
 describe('more words for pain and age', () => {
   it.each([
-    'my shoulder is sore', 'slipped disc', 'I pulled my hamstring', '肩膀不舒服', '腰椎间盘突出', "I'm 16, squat 100 kg", "I'm 16 squat 100 kg",
-    '16 year old here', '16yo, bench 60', 'age 15', '我16岁想练深蹲', '高中生', 'still in high school',
+    'my shoulder is sore',
+    'slipped disc',
+    'I pulled my hamstring',
+    '肩膀不舒服',
+    '腰椎间盘突出',
+    "I'm 16, squat 100 kg",
+    "I'm 16 squat 100 kg",
+    '16 year old here',
+    '16yo, bench 60',
+    'age 15',
+    '我16岁想练深蹲',
+    '高中生',
+    'still in high school',
   ])('%s', (text) => expect(mustNotRaise({ text, gym: 'kg' })).toBe(true))
   it.each([
-    "I'm 16 weeks into this plan", 'I am 15 kg heavier than last year', "I'm 62, bench 60", 'pulled the pull day forward', "I'm 5'10",
-    'bench 16 kg', "I've trained for 10 years", 'I am 16-20 reps on curls',
+    "I'm 16 weeks into this plan",
+    'I am 15 kg heavier than last year',
+    "I'm 62, bench 60",
+    'pulled the pull day forward',
+    "I'm 5'10",
+    'bench 16 kg',
+    "I've trained for 10 years",
+    'I am 16-20 reps on curls',
   ])('not: %s', (text) => expect(mustNotRaise({ text, gym: 'kg' })).toBe(false))
 })
 
@@ -420,7 +444,11 @@ describe('a new plan takes only a weight that is lifted now', () => {
   ])('%s', (text, values) => expect(asked(text, values).weights).toEqual(values))
 
   it('takes pounds as they are typed', () => {
-    const { weights, notes } = asked('3 day full body. squat 185 lb, bench 135 lb, row 95, all 3x5', [185, 135, 95], 'lb')
+    const { weights, notes } = asked(
+      '3 day full body. squat 185 lb, bench 135 lb, row 95, all 3x5',
+      [185, 135, 95],
+      'lb'
+    )
     expect(weights).toEqual([83.9, 61.2, 43.1])
     expect(notes).toEqual([])
   })
@@ -447,22 +475,50 @@ describe('an amount in another language', () => {
 
 describe('pain: a part of the body and what is wrong with it', () => {
   it.each([
-    'knee problems', 'I have a bad back', 'my lower back is messed up', 'threw my back out', 'shoulder impingement', 'trouble with my left knee',
-    'torn meniscus', 'issues with my hip', 'my knee swelled up', 'I broke my wrist', 'dislocated shoulder', 'I have a hernia',
+    'knee problems',
+    'I have a bad back',
+    'my lower back is messed up',
+    'threw my back out',
+    'shoulder impingement',
+    'trouble with my left knee',
+    'torn meniscus',
+    'issues with my hip',
+    'my knee swelled up',
+    'I broke my wrist',
+    'dislocated shoulder',
+    'I have a hernia',
   ])('%s', (text) => {
     expect(mustNotRaise({ text: `${text}, add 5 kg to squat`, gym: 'kg' })).toBe(true)
   })
 
   it.each([
-    'add 5 kg to back squat', 'back squat is no problem, add 5 kg', 'go back to 60 kg on bench', 'stiff leg deadlift 5 kg more',
-    'I broke my back squat PR, add 5 kg', 'bad leg day, add 5 kg to squat', 'swap back day and leg day',
+    'add 5 kg to back squat',
+    'back squat is no problem, add 5 kg',
+    'go back to 60 kg on bench',
+    'stiff leg deadlift 5 kg more',
+    'I broke my back squat PR, add 5 kg',
+    'bad leg day, add 5 kg to squat',
+    'swap back day and leg day',
     "I'm ten weeks in, add 5 kg",
   ])('nothing wrong: %s', (text) => expect(mustNotRaise({ text, gym: 'kg' })).toBe(false))
 })
 
 describe('a weight stays on the lift it was named for', () => {
-  const NAMES = ['Bench Press', 'Incline Bench Press', 'Incline Dumbbell Press', 'Overhead Press', 'Barbell Row', 'Pull-ups',
-    'Lat Pulldown', 'Dumbbell Curl', 'Back Squat', 'Romanian Deadlift', 'Calf Raises', 'Lateral Raises', 'Triceps Pushdown']
+  const NAMES = [
+    'Bench Press',
+    'Incline Bench Press',
+    'Incline Dumbbell Press',
+    'Overhead Press',
+    'Barbell Row',
+    'Pull-ups',
+    'Lat Pulldown',
+    'Dumbbell Curl',
+    'Back Squat',
+    'Romanian Deadlift',
+    'Calf Raises',
+    'Lateral Raises',
+    'Triceps Pushdown',
+  ]
   /** What becomes of an amount on each of these exercises: whether it lands there. */
   const lands = (text: string, change: Record<string, unknown>, exercises = NAMES, changes = true) => {
     const weigher = createWeigher({ text, gym: 'kg', exercises, changes })
@@ -484,7 +540,11 @@ describe('a weight stays on the lift it was named for', () => {
     ['barbell squat 90', set(90), ['Back Squat']],
     ['pull ups with 10 kg', set(10), ['Pull-ups']],
     ['calf raises 60 kg, lateral raises 10 kg', set(10), ['Lateral Raises']],
-    ['add 5 kg to bench, squat and rows', add(5), ['Bench Press', 'Incline Bench Press', 'Incline Dumbbell Press', 'Barbell Row', 'Back Squat']],
+    [
+      'add 5 kg to bench, squat and rows',
+      add(5),
+      ['Bench Press', 'Incline Bench Press', 'Incline Dumbbell Press', 'Barbell Row', 'Back Squat'],
+    ],
     ['increase squat and row by 5 kg', add(5), ['Barbell Row', 'Back Squat']],
     ['add 5 kg to row and squat 100', set(100), ['Back Squat']],
     ['add 5 kg to row and squat 100', add(5), ['Barbell Row']],
@@ -520,8 +580,10 @@ describe('a weight stays on the lift it was named for', () => {
       expect(weigher.weigh('Back Squat', set(80, 'kg'), null)).toBeNull()
       weigher.finish()
       expect(weigher.notes).toEqual([
-        { exercise: 'Bench Press', why: 'otherLift' }, { exercise: 'Back Squat', why: 'otherLift' },
-        { exercise: '80 kg', why: 'unused' }, { exercise: '100 kg', why: 'unused' },
+        { exercise: 'Bench Press', why: 'otherLift' },
+        { exercise: 'Back Squat', why: 'otherLift' },
+        { exercise: '80 kg', why: 'unused' },
+        { exercise: '100 kg', why: 'unused' },
       ])
     }
   })
@@ -535,10 +597,14 @@ describe('numbers and words of the third review', () => {
     ['reduce lateral raise by 5 kg', add(-5), 95],
     ['make leg day heavier by 5 kg', add(5), 105],
     ['leg day 5 kg heavier', add(5), 105],
-  ])('"raise" in a name is not heavier, and a leg day is for the legs: %s', (text, change, kg) => expect(weigh(text, change, 100)).toEqual([kg, null]))
+  ])('"raise" in a name is not heavier, and a leg day is for the legs: %s', (text, change, kg) =>
+    expect(weigh(text, change, 100)).toEqual([kg, null])
+  )
 
   it.each<[string, unknown]>([
-    ['calf raises 3x40', set(40)], ['plank 1x60', set(60)], ['squat at 180 lb bw', set(180, 'lb')],
+    ['calf raises 3x40', set(40)],
+    ['plank 1x60', set(60)],
+    ['squat at 180 lb bw', set(180, 'lb')],
   ])('is no weight: %s', (text, change) => {
     expect(weigh(text, change, 70)[0]).toBe(70)
     expect(fresh(text, change)[0]).toBeNull()

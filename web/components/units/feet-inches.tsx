@@ -8,7 +8,10 @@ import { cn } from '@/lib/utils'
 
 /** Keeps the decimal point: dropping it would join the next digit on, 1.5 to 15. */
 const digits = (raw: string) => {
-  const [whole = '', ...rest] = raw.replace(/,/g, '.').replace(/[^\d.]/g, '').split('.')
+  const [whole = '', ...rest] = raw
+    .replace(/,/g, '.')
+    .replace(/[^\d.]/g, '')
+    .split('.')
   return (rest.length ? `${whole}.${rest.join('')}` : whole).slice(0, 5)
 }
 
@@ -46,9 +49,7 @@ export function FeetInches({
               aria-invalid={problem === key}
               aria-describedby={problem === key ? problemId : undefined}
               value={part}
-              onChange={(e) =>
-                onChange(typeInto(HEIGHT, value, join(digits(e.target.value)), 'imperial'))
-              }
+              onChange={(e) => onChange(typeInto(HEIGHT, value, join(digits(e.target.value)), 'imperial'))}
               className={cn('pr-6 pl-2.5', className)}
             />
             <span

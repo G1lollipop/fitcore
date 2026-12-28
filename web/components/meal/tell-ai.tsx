@@ -40,18 +40,7 @@ interface TellAiProps {
  * is. Until there is a usable answer the meal stays as it was, and closing this drops one
  * that is still on its way.
  */
-export function TellAi({
-  id,
-  photo,
-  note,
-  about,
-  parts,
-  onAsking,
-  onUnsent,
-  onAnswer,
-  storing,
-  onClose,
-}: TellAiProps) {
+export function TellAi({ id, photo, note, about, parts, onAsking, onUnsent, onAnswer, storing, onClose }: TellAiProps) {
   const t = useT()
   const text = t.dashboard.mealPage.tell
   const [words, setWords] = useState('')
@@ -170,20 +159,14 @@ export function TellAi({
         {failed && demoOver ? (
           <DemoSignUp className={cn(buttonVariants(), 'h-11 px-5 md:h-11')} />
         ) : (
-        <Button type="submit" className="h-11 px-5 md:h-11" disabled={!said || asking}>
-          {asking && <Loader2 className="animate-spin" aria-hidden />}
-          <span aria-live="polite">
-            {storing ? text.saving : asking ? text.asking : failed || unsaved ? t.common.tryAgain : text.send}
-          </span>
-        </Button>
+          <Button type="submit" className="h-11 px-5 md:h-11" disabled={!said || asking}>
+            {asking && <Loader2 className="animate-spin" aria-hidden />}
+            <span aria-live="polite">
+              {storing ? text.saving : asking ? text.asking : failed || unsaved ? t.common.tryAgain : text.send}
+            </span>
+          </Button>
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          className="h-11 px-4 md:h-11"
-          disabled={storing}
-          onClick={onClose}
-        >
+        <Button type="button" variant="ghost" className="h-11 px-4 md:h-11" disabled={storing} onClick={onClose}>
           {t.common.cancel}
         </Button>
       </div>

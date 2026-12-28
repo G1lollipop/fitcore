@@ -54,11 +54,7 @@ export function PlanStarts({
             {picked === goal ? (
               <Check size={16} aria-hidden className="shrink-0 low-phone:hidden" />
             ) : (
-              <ArrowRight
-                size={16}
-                aria-hidden
-                className="shrink-0 text-muted-foreground low-phone:hidden"
-              />
+              <ArrowRight size={16} aria-hidden className="shrink-0 text-muted-foreground low-phone:hidden" />
             )}
           </button>
         ))}

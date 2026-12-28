@@ -15,14 +15,7 @@ const conversations = [
 async function setup() {
   const onSwitch = vi.fn()
   const user = userEvent.setup({ delay: null })
-  render(
-    <ConversationPicker
-      conversationId="c1"
-      conversations={conversations}
-      disabled={false}
-      onSwitch={onSwitch}
-    />
-  )
+  render(<ConversationPicker conversationId="c1" conversations={conversations} disabled={false} onSwitch={onSwitch} />)
   const trigger = screen.getByRole('button', { name: en.aiChat.switchSession(LONG) })
   await user.click(trigger)
   const dialog = screen.getByRole('dialog', { name: en.aiChat.conversations })

@@ -41,11 +41,7 @@ export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
 
   return (
     <div>
-      <div
-        aria-live="polite"
-        role="status"
-        className="text-[15px] leading-relaxed wrap-anywhere text-foreground"
-      >
+      <div aria-live="polite" role="status" className="text-[15px] leading-relaxed wrap-anywhere text-foreground">
         <MarkdownText text={text} />
         {msg.isStreaming &&
           (msg.content ? (
@@ -64,9 +60,7 @@ export function ChatMessage({ msg, onRetry }: ChatMessageProps) {
           {t.common.tryAgain}
         </Button>
       )}
-      {msg.demoOver && (
-        <DemoSignUp className={cn(buttonVariants({ variant: 'outline' }), 'mt-3 h-11 md:h-11')} />
-      )}
+      {msg.demoOver && <DemoSignUp className={cn(buttonVariants({ variant: 'outline' }), 'mt-3 h-11 md:h-11')} />}
       <CitationsList citations={msg.citations ?? []} />
       {!msg.emergency && (
         <div className="mt-1 flex min-h-11 items-center gap-2 text-[13px] text-muted-foreground">
@@ -87,9 +81,7 @@ const given = new Map<string, 1 | -1 | null>()
 
 function FeedbackButtons({ msg }: { msg: Message }) {
   const t = useT()
-  const [rating, setRating] = useState<1 | -1 | null>(
-    () => given.get(msg.serverMessageId ?? '') ?? msg.rating ?? null
-  )
+  const [rating, setRating] = useState<1 | -1 | null>(() => given.get(msg.serverMessageId ?? '') ?? msg.rating ?? null)
   const [pending, setPending] = useState(false)
 
   if (!msg.serverMessageId || msg.isStreaming) return null
@@ -115,11 +107,7 @@ function FeedbackButtons({ msg }: { msg: Message }) {
 
   return (
     <div className="ml-auto flex items-center" aria-live="polite">
-      {rating !== null && (
-        <span className="mr-1">
-          {t.aiChat.feedback.thanks}
-        </span>
-      )}
+      {rating !== null && <span className="mr-1">{t.aiChat.feedback.thanks}</span>}
       <button
         type="button"
         onClick={() => send(1)}

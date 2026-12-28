@@ -13,11 +13,7 @@ vi.mock('@/lib/supabaseClient', () => ({
   supabase: {
     from: () => {
       let written: Row | null = null
-      const write = (values: Row) => (
-        h.writes.push(values),
-        (written = { ...h.plan, ...values }),
-        query
-      )
+      const write = (values: Row) => (h.writes.push(values), (written = { ...h.plan, ...values }), query)
       const answer = async () => ({ data: written ?? h.plan, error: null })
       const query = {
         select: () => query,
@@ -52,8 +48,7 @@ const many = (n: number, one = squat) => Array.from({ length: n }, () => one)
 const GOOD = week([squat])
 /** Each way to store a week in a plan that holds `stored`. */
 const ways = {
-  createCustomPlan: (days: PlanDay[]) =>
-    createCustomPlan({ name: 'Mine', frequency_per_week: 1, days }, ID),
+  createCustomPlan: (days: PlanDay[]) => createCustomPlan({ name: 'Mine', frequency_per_week: 1, days }, ID),
   changePlan: (days: PlanDay[], stored: PlanDay[]) =>
     changePlan(ID, { name: 'Mine', days: stored }, { name: 'New', days }),
 }
@@ -70,8 +65,7 @@ const store = (way: keyof typeof ways, days: PlanDay[], stored = GOOD) => {
 }
 
 beforeEach(() => {
-  for (const level of ['error', 'info', 'warn', 'log'] as const)
-    vi.spyOn(console, level).mockImplementation(() => {})
+  for (const level of ['error', 'info', 'warn', 'log'] as const) vi.spyOn(console, level).mockImplementation(() => {})
 })
 
 describe.each(Object.keys(ways) as (keyof typeof ways)[])('%s', (way) => {
@@ -94,14 +88,9 @@ describe.each(Object.keys(ways) as (keyof typeof ways)[])('%s', (way) => {
   it.each([
     [
       'the most that a workout can hold',
-      week(
-        many(100, { name: 'a'.repeat(200), sets: 200, reps_min: 1, reps_max: 10_000, weight: 2000 })
-      ),
+      week(many(100, { name: 'a'.repeat(200), sets: 200, reps_min: 1, reps_max: 10_000, weight: 2000 })),
     ],
-    [
-      'no numbers, and half a kilo',
-      week([{ name: 'Plank' }, { ...squat, weight: 62.5 }]),
-    ],
+    ['no numbers, and half a kilo', week([{ name: 'Plank' }, { ...squat, weight: 62.5 }])],
     [
       'the week the editor starts with',
       rowsToStructure(
@@ -146,12 +135,7 @@ describe('changePlan of a plan from before the limits', () => {
 })
 
 it('says so when there are no days at all', async () => {
-  expect(
-    await createCustomPlan(
-      { name: 'Mine', frequency_per_week: 1, days: undefined as never },
-      ID
-    )
-  ).toEqual({
+  expect(await createCustomPlan({ name: 'Mine', frequency_per_week: 1, days: undefined as never }, ID)).toEqual({
     success: false,
     error: 'VALIDATION_FAILED',
   })
@@ -168,6 +152,8 @@ it('cuts the texts around a plan, which are one line each', async () => {
     goal: 'x'.repeat(100),
     experience_level: 'x'.repeat(100),
   })
-  expect(await createCustomPlan({ ...plan, description: 'Four days', goal: 'strength' }, ID)).toMatchObject({ success: true })
+  expect(await createCustomPlan({ ...plan, description: 'Four days', goal: 'strength' }, ID)).toMatchObject({
+    success: true,
+  })
   expect(h.writes[1]).toMatchObject({ description: 'Four days', goal: 'strength' })
 })

@@ -147,7 +147,13 @@ describe('waiting for the coach', () => {
 
 describe('what the coach window shows', () => {
   const question: Message = { id: 'q', role: 'user', content: QUESTION, timestamp: '' }
-  const answer = (rest: Partial<Message>): Message => ({ id: 'a', role: 'assistant', content: '', timestamp: '', ...rest })
+  const answer = (rest: Partial<Message>): Message => ({
+    id: 'a',
+    role: 'assistant',
+    content: '',
+    timestamp: '',
+    ...rest,
+  })
   const onRetry = vi.fn()
   const show = (messages: Message[], isTyping = false) =>
     render(

@@ -45,7 +45,9 @@ export function useTakenLine(): (notes: Notes | undefined) => string | null {
       const shown = `${plannedIn(weight, gym)} ${gym}`
       byWeight.set(shown, [...(byWeight.get(shown) ?? []), exercise])
     }
-    return byWeight.size ? text.taken([...byWeight].map(([weight, names]) => text.takenAt(shortened(text, names), weight))) : null
+    return byWeight.size
+      ? text.taken([...byWeight].map(([weight, names]) => text.takenAt(shortened(text, names), weight)))
+      : null
   }
 }
 

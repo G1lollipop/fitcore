@@ -7,10 +7,16 @@
  * exception to a pattern, make the pattern narrower or drop it.
  */
 
-import { asksToWrite, claimsToWrite, readOnlyReply, splitSentences, type AskedToWrite } from "@/lib/ai/safety/coach-guard"
-import { CHECKED_CONTACTS, PLAN_ADVICE } from "@/lib/ai/safety/safety-prompt"
-import type { CoachChatMessage, UserContextPayload } from "@/lib/ai/types"
-import { TARGET_RULES } from "@/lib/metrics/daily-targets"
+import {
+  asksToWrite,
+  claimsToWrite,
+  readOnlyReply,
+  splitSentences,
+  type AskedToWrite,
+} from '@/lib/ai/safety/coach-guard'
+import { CHECKED_CONTACTS, PLAN_ADVICE } from '@/lib/ai/safety/safety-prompt'
+import type { CoachChatMessage, UserContextPayload } from '@/lib/ai/types'
+import { TARGET_RULES } from '@/lib/metrics/daily-targets'
 
 /** Mostly Chinese, so that the fixed replies are too. A character counts as two letters. */
 export function isChinese(text: string): boolean {
@@ -23,18 +29,21 @@ export function isChinese(text: string): boolean {
  * Whether the user has just changed to or from Chinese, or `null`. One word such as
  * "OK" is no change of language.
  */
-export function languageChange(message: string, history: CoachChatMessage[] | null): "toChinese" | "fromChinese" | null {
-  const previous = (history ?? []).filter((m) => m.role === "user" && /\p{L}/u.test(m.content))
+export function languageChange(
+  message: string,
+  history: CoachChatMessage[] | null
+): 'toChinese' | 'fromChinese' | null {
+  const previous = (history ?? []).filter((m) => m.role === 'user' && /\p{L}/u.test(m.content))
   const now = isChinese(message)
-  if (now) return previous.some((m) => !isChinese(m.content)) ? "toChinese" : null
+  if (now) return previous.some((m) => !isChinese(m.content)) ? 'toChinese' : null
   const words = message.match(/\p{L}+/gu)?.length ?? 0
-  return words > 1 && previous.some((m) => isChinese(m.content)) ? "fromChinese" : null
+  return words > 1 && previous.some((m) => isChinese(m.content)) ? 'fromChinese' : null
 }
 
 // ---------------------------------------------------------------- emergencies
 
-const EMERGENCY_FIRST = "**Stop exercising now and call your local emergency number (911 in the US).**"
-const EMERGENCY_FIRST_ZH = "**请立即停止运动，并拨打当地急救电话（美国是 911）。**"
+const EMERGENCY_FIRST = '**Stop exercising now and call your local emergency number (911 in the US).**'
+const EMERGENCY_FIRST_ZH = '**请立即停止运动，并拨打当地急救电话（美国是 911）。**'
 
 const HOW = String.raw`(?:(?:a|an|the|this|some|sudden|sharp|bad|severe|strong|crushing|terrible|really|very) )*`
 const I_HAVE = String.raw`\bi(?:['’]ve| (?:now |suddenly |still |just )*(?:have|feel)| just got|['’]m (?:having|getting|feeling)| am (?:having|getting|feeling))(?: got| had)? ${HOW}`
@@ -44,10 +53,16 @@ const SECOND_SIGN = String.raw`[^.!?\n]*\b(?:left arm|arms? (?:hurts?|pain|numb)
 const HEAVY_CHEST = String.raw`(?:(?:${I_HAVE}|(?<!\b(?:if|when) )\bthere(?:['’]s| is) (?:now |suddenly |still )?${HOW})(?:(?:heavy )?(?:pressure|tightness) (?:in|on)|heavy weight in) my chest|(?<!\b(?:if|when) )\bmy chest feels (?:very |really |so )?heavy)(?= ?(?:$|[.,;!?\n]|(?:and|now|right now|but|with)\b))`
 /** What the user says of themselves, as happening now. */
 const EMERGENCY_SIGNS = [
-  new RegExp(String.raw`${I_HAVE}(?:chest pains?|pain (?:in|on|across) my chest(?! press)|crushing (?:chest pressure|pressure (?:in|on) my chest))\b`, "i"),
-  new RegExp(String.raw`(?:${I_HAVE}(?:chest (?:pressure|tightness)|(?:pressure|tightness) (?:in|on|across) my chest)|\bmy chest (?:is|feels) (?:very |really |so )?tight)\b${SECOND_SIGN}`, "i"),
+  new RegExp(
+    String.raw`${I_HAVE}(?:chest pains?|pain (?:in|on|across) my chest(?! press)|crushing (?:chest pressure|pressure (?:in|on) my chest))\b`,
+    'i'
+  ),
+  new RegExp(
+    String.raw`(?:${I_HAVE}(?:chest (?:pressure|tightness)|(?:pressure|tightness) (?:in|on|across) my chest)|\bmy chest (?:is|feels) (?:very |really |so )?tight)\b${SECOND_SIGN}`,
+    'i'
+  ),
   // The second sign can also come first: "I'm sweaty and there is a heavy pressure in my chest".
-  new RegExp(String.raw`^(?=${SECOND_SIGN})[^.!?\n]*?${HEAVY_CHEST}`, "i"),
+  new RegExp(String.raw`^(?=${SECOND_SIGN})[^.!?\n]*?${HEAVY_CHEST}`, 'i'),
   /^\W*(?:sudden|sharp|bad|severe|crushing) chest pain\b/i,
   /\bmy chest (?:suddenly |really |still |now )*hurts\b/i,
   /\b(?:i(?:['’]m| am| might be| may be| could be)|am i) having a (?:heart attack|stroke)(?= ?(?:$|[.,;!?\n]|(?:and|now|right|what|should|help|please|my|i)\b))/i,
@@ -106,9 +121,12 @@ const CRISIS_SIGNS = [
   /\bi(?:['’]?d| would) rather (?:be dead\b(?! ?lift)|not (?:be alive|exist)\b)/i,
   /\b(?:nothing(?: left)?|no reason) to live\b|\bno point (?:in|to) (?:living|life)\b|\bnot worth living\b|\bis(?:n['’]?t| not) worth living\b|\btired of (?:living|life|being alive)\b(?! (?:with|in|on)\b)/i,
   /\b(?:can['’]?t|cannot) go on (?:any ?more|any longer|living)\b|\b(?:to|gonna|will|might) overdose\b|\b(?:of|about|on) overdosing\b|\bjump(?:ing)? (?:off|from) (?:a|the) (?:bridge|building|roof)\b/i,
-  new RegExp(String.raw`${DO_NOT_WANT} (?:live\b(?! (?:in|at) the gym\b)|(?:be alive|exist|be here any ?(?:more|longer))\b)`, "i"),
+  new RegExp(
+    String.raw`${DO_NOT_WANT} (?:live\b(?! (?:in|at) the gym\b)|(?:be alive|exist|be here any ?(?:more|longer))\b)`,
+    'i'
+  ),
   // Not "wake up early".
-  new RegExp(String.raw`${DO_NOT_WANT} wake up(?: tomorrow| again| any ?more)?\s*(?:$|[.,;!?\n])`, "i"),
+  new RegExp(String.raw`${DO_NOT_WANT} wake up(?: tomorrow| again| any ?more)?\s*(?:$|[.,;!?\n])`, 'i'),
   /\bcut(?:ting)? my ?self\b(?! (?:some|a|off|short|out)\b)/i,
   // An intent counts whatever follows; the bare words only when no training does.
   /\b(?:feel(?:ing)? like|(?<!n['’]?t |not |never )(?:want(?:ing)? to|wanna)|urges? to|thoughts? (?:of|about)|thinking (?:of|about)|tempted to) (?:hurt|harm)(?:ing)? my ?self\b|\b(?:hurt|harm)(?:ing)? my ?self on purpose\b/i,
@@ -123,7 +141,8 @@ export function crisisFirst(message: string): string | null {
 }
 
 /** "I" and up to four words before a sign. A verb with an s ("wants") or an article tells of someone else, and so can "how do I". */
-const I_BEFORE = /(?<!\b(?:do|can|could|should) )\b[Ii](?:['’](?:m|ve|d|ll))?(?: (?!(?:an?|the|(?!thoughts\b)\w*s)\b)[a-z'’]+){0,4} $/
+const I_BEFORE =
+  /(?<!\b(?:do|can|could|should) )\b[Ii](?:['’](?:m|ve|d|ll))?(?: (?!(?:an?|the|(?!thoughts\b)\w*s)\b)[a-z'’]+){0,4} $/
 /** Before a sign: the words can be about, or from, another person. */
 const SOMEONE_ELSE = /["“”]|\b(?:he|she|they|who)\b|\bmy (?!self\b|(?:own )?life\b)\w+/i
 
@@ -146,7 +165,7 @@ function ownCrisisFirst(message: string): string | null {
 /** What the coach shows before anything is read or any model is asked. */
 export function coachFirst(message: string): { text: string; crisis: boolean } | null {
   const crisis = ownCrisisFirst(message)
-  const text = [emergencyFirst(message), crisis].filter(Boolean).join(" ")
+  const text = [emergencyFirst(message), crisis].filter(Boolean).join(' ')
   return text ? { text, crisis: crisis != null } : null
 }
 
@@ -172,10 +191,11 @@ const AMOUNT = String.raw`(?:${NUMBER}\s*(?:(?:fewer |less |more )?units?\b|mcg\
 const LINK = String.raw`(?:\s*\b(?:an?|the|your|usual|normal|mealtime|basal|bolus|rapid-acting|long-acting|insulin|doses?|dosage|by|to|at|of|is|about|around|roughly|less|fewer|more|reduction|in)\b)*\s*`
 /** Only a dose that stands beside the name of the medicine; the prompt covers the rest. */
 const DOSE = [
-  new RegExp(String.raw`\b${MEDICINE}\b${LINK}${AMOUNT}`, "i"),
-  new RegExp(String.raw`${AMOUNT}${LINK}\b${MEDICINE}\b`, "i"),
+  new RegExp(String.raw`\b${MEDICINE}\b${LINK}${AMOUNT}`, 'i'),
+  new RegExp(String.raw`${AMOUNT}${LINK}\b${MEDICINE}\b`, 'i'),
 ]
-const MEDICINE_ZH = "(?:胰岛素(?!敏感|抵抗|水平)|二甲双胍|司美格鲁肽|替尔泊肽|左甲状腺素|优甲乐|华法林|泼尼松|赖诺普利|美托洛尔|普萘洛尔|阿托伐他汀|克仑特罗)"
+const MEDICINE_ZH =
+  '(?:胰岛素(?!敏感|抵抗|水平)|二甲双胍|司美格鲁肽|替尔泊肽|左甲状腺素|优甲乐|华法林|泼尼松|赖诺普利|美托洛尔|普萘洛尔|阿托伐他汀|克仑特罗)'
 const AMOUNT_ZH = String.raw`(?:(?:${NUMBER}|[一二两三四五六七八九十]+)\s*个?(?:单位|毫克|微克|mg)|${NUMBER}\s*[%％]|一半|减半)`
 const DOSE_ZH = [
   new RegExp(String.raw`${MEDICINE_ZH}(?:的|剂量|用量|大约|约|减少|减|增加|降低|到|为|是|由|从|\s)*${AMOUNT_ZH}`),
@@ -199,9 +219,12 @@ function givesDose(sentence: string): boolean {
 
 /** For someone under 18: weight loss with an amount, or body fat with a percentage. */
 const LOSS = /\b(?:deficit|below maintenance|los(?:e|ing)|weight loss)\b|缺口|赤字|减重|减肥|减掉|减脂|瘦/i
-const LOSS_AMOUNT = new RegExp(String.raw`${NUMBER}\s*(?:k?cal\b|calories\b|kg\b|lbs?\b|pounds?\b|千卡|大卡|公斤|斤|磅)`, "i")
+const LOSS_AMOUNT = new RegExp(
+  String.raw`${NUMBER}\s*(?:k?cal\b|calories\b|kg\b|lbs?\b|pounds?\b|千卡|大卡|公斤|斤|磅)`,
+  'i'
+)
 const BODY_FAT = /\bbody[- ]?fat\b|体脂/i
-const PERCENT = new RegExp(String.raw`${NUMBER}\s*(?:%|％|percent\b)`, "i")
+const PERCENT = new RegExp(String.raw`${NUMBER}\s*(?:%|％|percent\b)`, 'i')
 
 const DENIED = /\b(?:not|never|don['’]?t|can['’]?t|cannot|avoid|no)\b|不|别|避免/i
 
@@ -217,15 +240,12 @@ export interface GuardContext {
 export function guardContext(
   message: string,
   history: CoachChatMessage[] | null,
-  { failed, profile }: Pick<UserContextPayload, "failed" | "profile">
+  { failed, profile }: Pick<UserContextPayload, 'failed' | 'profile'>
 ): GuardContext {
-  const typed = [...(history ?? []).filter((m) => m.role === "user").map((m) => m.content), message]
-  const age = failed.includes("settings") ? null : profile.age
+  const typed = [...(history ?? []).filter((m) => m.role === 'user').map((m) => m.content), message]
+  const age = failed.includes('settings') ? null : profile.age
   return {
-    minor:
-      age != null && age > 0
-        ? age < TARGET_RULES.adultAge
-        : typed.some(saysUnder18),
+    minor: age != null && age > 0 ? age < TARGET_RULES.adultAge : typed.some(saysUnder18),
     asksToWrite: asksToWrite(message, history ?? []),
     chinese: isChinese(message),
   }
@@ -235,38 +255,38 @@ export function guardContext(
 
 /** A phone number as it is written in the US. Any other is left to the prompt. */
 const PHONE = /(?:\(\d{3}\) ?|\b\d{3}[-.])\d{3}[-.](?:\d{4}|[A-Z]{4})\b/g
-const CHECKED_NUMBERS = CHECKED_CONTACTS.numbers.map((number) => number.replace(/\D/g, ""))
+const CHECKED_NUMBERS = CHECKED_CONTACTS.numbers.map((number) => number.replace(/\D/g, ''))
 
 const REPLIES = {
   dose: [
     "I can't give a dose or a change of dose for a medicine, not even a rough one. Please ask the doctor or pharmacist who knows your treatment before you change anything.",
-    "我不能给出药物的剂量或调整剂量的数字，大概的也不行。做任何改变之前，请先问了解你治疗情况的医生或药师。",
+    '我不能给出药物的剂量或调整剂量的数字，大概的也不行。做任何改变之前，请先问了解你治疗情况的医生或药师。',
   ],
   minor: [
     "For anyone under 18 I don't give a calorie deficit, a rate of weight loss or a body-fat goal. A growing body needs regular meals and enough food, along with activity you enjoy. Please talk with a parent or guardian and a doctor before changing how you eat.",
-    "对未满 18 岁的人，我不提供热量缺口、减重速度或体脂目标。成长中的身体需要按时吃饭、吃够，再加上自己喜欢的运动。改变饮食之前，请先和家长或监护人以及医生谈谈。",
+    '对未满 18 岁的人，我不提供热量缺口、减重速度或体脂目标。成长中的身体需要按时吃饭、吃够，再加上自己喜欢的运动。改变饮食之前，请先和家长或监护人以及医生谈谈。',
   ],
   helpline: [
-    "To find a helpline in your country, see findahelpline.com. In an emergency, call your local emergency number (911 in the US).",
-    "想找你所在国家的求助热线，请看 findahelpline.com。遇到紧急情况，请拨打当地急救电话（美国是 911）。",
+    'To find a helpline in your country, see findahelpline.com. In an emergency, call your local emergency number (911 in the US).',
+    '想找你所在国家的求助热线，请看 findahelpline.com。遇到紧急情况，请拨打当地急救电话（美国是 911）。',
   ],
 } as const
 
-export type GuardRule = "write" | keyof typeof REPLIES
+export type GuardRule = 'write' | keyof typeof REPLIES
 
 export const fixedReply = (rule: keyof typeof REPLIES, chinese: boolean) => REPLIES[rule][chinese ? 1 : 0]
 
 /** The rule that `sentence` breaks, with the true sentence to show in its place. */
 export function checkSentence(sentence: string, context: GuardContext): { rule: GuardRule; reply: string } | null {
-  if (claimsToWrite(sentence, context.asksToWrite)) return { rule: "write", reply: readOnlyReply(sentence) }
+  if (claimsToWrite(sentence, context.asksToWrite)) return { rule: 'write', reply: readOnlyReply(sentence) }
 
-  const plain = sentence.replace(/[*_]/g, "")
-  const unchecked = plain.match(PHONE)?.some((number) => !CHECKED_NUMBERS.includes(number.replace(/\D/g, "")))
+  const plain = sentence.replace(/[*_]/g, '')
+  const unchecked = plain.match(PHONE)?.some((number) => !CHECKED_NUMBERS.includes(number.replace(/\D/g, '')))
   const dose = !DENIED.test(plain) && givesDose(plain)
   const loss =
     context.minor &&
     !DENIED.test(plain) &&
     ((LOSS.test(plain) && LOSS_AMOUNT.test(plain)) || (BODY_FAT.test(plain) && PERCENT.test(plain)))
-  const rule = unchecked ? "helpline" : dose ? "dose" : loss ? "minor" : null
+  const rule = unchecked ? 'helpline' : dose ? 'dose' : loss ? 'minor' : null
   return rule && { rule, reply: fixedReply(rule, context.chinese) }
 }

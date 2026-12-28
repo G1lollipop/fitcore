@@ -25,7 +25,9 @@ const day = (date: string) => {
   const none = date === addDays(today, -2)
   return {
     goals,
-    dietLogs: none ? [] : [{ id: date, food_name: 'Rice', calories, protein: 50, carbs: 50, fat: 10, logged_at: `${date}T18:00:00Z` }],
+    dietLogs: none
+      ? []
+      : [{ id: date, food_name: 'Rice', calories, protein: 50, carbs: 50, fat: 10, logged_at: `${date}T18:00:00Z` }],
   }
 }
 const range = <T,>(start: string, end: string, value: (date: string) => T) => {
@@ -56,12 +58,31 @@ vi.mock('@/app/actions/training-history', () => ({
 }))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: vi.fn() }))
 vi.mock('@/app/actions/food-log', () => ({ deleteDietLog: vi.fn(), saveDietLog: vi.fn(), updateDietLog: vi.fn() }))
-vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
+vi.mock('@/app/actions/workout-log', () => ({
+  deleteWorkoutLog: vi.fn(),
+  updateWorkoutLog: vi.fn(),
+  createWorkoutLog: vi.fn(),
+}))
 
 const progress: Progress = {
-  recap: { start: '2026-12-14', end: '2026-12-20', loggedDays: 5, workouts: 3, gain: { name: 'Squat', unit: 'kg', from: 70, to: 75 }, hasEarlier: true },
+  recap: {
+    start: '2026-12-14',
+    end: '2026-12-20',
+    loggedDays: 5,
+    workouts: 3,
+    gain: { name: 'Squat', unit: 'kg', from: 70, to: 75 },
+    hasEarlier: true,
+  },
   strength: [
-    { key: 'squat', name: 'Squat', unit: 'kg', points: [{ date: '2026-12-08', value: 70 }, { date: '2026-12-18', value: 75 }] },
+    {
+      key: 'squat',
+      name: 'Squat',
+      unit: 'kg',
+      points: [
+        { date: '2026-12-08', value: 70 },
+        { date: '2026-12-18', value: 75 },
+      ],
+    },
   ],
 }
 
@@ -101,7 +122,9 @@ describe('Trends', () => {
   it('reads the sentence and the lines when opened, and 30 days only when they are chosen', async () => {
     const { user, before, sheet } = await openTrends()
     expect(before).toEqual([`food ${weekStart} ${today}`, `workouts ${weekStart} ${today}`])
-    expect(await sheet.findByText('You logged 5 days and trained 3 times. Squat went from 70 to 75 kg.')).toBeInTheDocument()
+    expect(
+      await sheet.findByText('You logged 5 days and trained 3 times. Squat went from 70 to 75 kg.')
+    ).toBeInTheDocument()
     expect(bars()).toHaveLength(7)
     expect(reads.slice(2)).toEqual(['progress'])
 

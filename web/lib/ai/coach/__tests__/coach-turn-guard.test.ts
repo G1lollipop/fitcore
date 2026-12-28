@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ create: vi.fn() }))
-vi.mock('@/lib/ai/models/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.create } } } }))
+vi.mock('@/lib/ai/models/openai-compatible-client', () => ({
+  openai: { chat: { completions: { create: mocks.create } } },
+}))
 vi.mock('@/lib/ai/research/rag-client', () => ({ chatWithRagRetrieve: async () => [] }))
 vi.mock('@/lib/ai/models/model', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/ai/models/model')>()),
@@ -31,7 +33,10 @@ beforeEach(() => {
   mocks.create.mockImplementation(async (params: Request & { model: string }) => {
     requests.push(params)
     if (!params.stream) {
-      return { model: params.model, choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: null } }] }
+      return {
+        model: params.model,
+        choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: null } }],
+      }
     }
     const reply = replies.shift() ?? {}
     if (reply instanceof Error) throw reply
@@ -68,7 +73,10 @@ describe('an answer that stops in the middle', () => {
     ['a filter', 'content_filter'],
     ['no reason', null],
   ])('goes on after the last whole sentence, reported as %s', async (_, finish) => {
-    replies = [{ text: ['Eat protein at each meal. Studies sug', 'gest that'], finish }, { text: ['About 1.6 g/kg is enough.'] }]
+    replies = [
+      { text: ['Eat protein at each meal. Studies sug', 'gest that'], finish },
+      { text: ['About 1.6 g/kg is enough.'] },
+    ]
     const { result, shown } = ask('How much protein?')
     expect((await result).answer).toBe('Eat protein at each meal. About 1.6 g/kg is enough.')
     expect(shown()).toBe('Eat protein at each meal. About 1.6 g/kg is enough.')
@@ -86,7 +94,10 @@ describe('an answer that stops in the middle', () => {
   })
 
   it('is an error, never a finished answer, when going on is cut off too', async () => {
-    replies = [{ text: ['First. Second is'], finish: 'length' }, { text: ['Third. Fourth is'], finish: 'length' }]
+    replies = [
+      { text: ['First. Second is'], finish: 'length' },
+      { text: ['Third. Fourth is'], finish: 'length' },
+    ]
     const { result, shown } = ask('Tell me more')
     await expect(result).rejects.toMatchObject({ name: 'AnswerCutError', message: expect.stringContaining('length') })
     expect(shown()).toBe('First. Third. Fourth is')
@@ -139,7 +150,10 @@ describe('an answer that stops in the middle', () => {
   it.each(['ใช่ ควรกินโปรตีนทุกมื้อ', 'You have 1,440 kcal left today'])(
     'shows %j rather than an error when no reason comes twice',
     async (text) => {
-      replies = [{ text: [text], finish: null }, { text: [text], finish: null }]
+      replies = [
+        { text: [text], finish: null },
+        { text: [text], finish: null },
+      ]
       expect((await ask('And?').result).answer).toBe(text)
     }
   )

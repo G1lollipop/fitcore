@@ -37,9 +37,14 @@ vi.mock('@/lib/supabaseClient', () => {
     db.tables.daily_stats = [
       ...db.tables.daily_stats!.filter((row) => row.date !== date),
       {
-        user_id: 'user-1', date,
-        total_calories: sum(f, 'calories'), total_protein: sum(f, 'protein'), total_carbs: sum(f, 'carbs'),
-        total_fat: sum(f, 'fat'), calories_burned: sum(w, 'calories_burned'), workout_duration: sum(w, 'duration_minutes'),
+        user_id: 'user-1',
+        date,
+        total_calories: sum(f, 'calories'),
+        total_protein: sum(f, 'protein'),
+        total_carbs: sum(f, 'carbs'),
+        total_fat: sum(f, 'fat'),
+        calories_burned: sum(w, 'calories_burned'),
+        workout_duration: sum(w, 'duration_minutes'),
       },
     ]
   }
@@ -66,7 +71,10 @@ vi.mock('@/lib/supabaseClient', () => {
     let rows = db.tables[table] ?? []
     let change: Row | 'delete' | undefined
     const run = async () => {
-      const found = rows.map((row) => ({ ...row, workout_set_logs: db.tables.workout_set_logs!.filter((set) => set.workout_log_id === row.id) }))
+      const found = rows.map((row) => ({
+        ...row,
+        workout_set_logs: db.tables.workout_set_logs!.filter((set) => set.workout_log_id === row.id),
+      }))
       if (change === 'delete') db.tables[table] = db.tables[table]!.filter((row) => !rows.includes(row))
       else if (change) {
         for (const row of rows) Object.assign(row, change)
@@ -166,18 +174,56 @@ beforeEach(() => {
   db.updates = []
   db.down = false
   db.tables = {
-    user_settings: [{ user_id: 'user-1', target_calories: 2000, target_protein: 140, target_carbs: 180, target_fat: 60 }],
+    user_settings: [
+      { user_id: 'user-1', target_calories: 2000, target_protein: 140, target_carbs: 180, target_fat: 60 },
+    ],
     daily_stats: [{ user_id: 'user-1', date: today, total_calories: 600 }],
-    food_logs: [{ id: uuid(1), user_id: 'user-1', date: today, food_name: 'Rice bowl', calories: 600, protein: 40, carbs: 60, fat: 20, logged_at: midnight }],
-    workout_logs: [{ id: uuid(2), user_id: 'user-1', date: today, workout_name: 'Push day', sets: 1, duration_minutes: 30, calories_burned: 250, plan_id: null, day_id: null, session_revision: 7, logged_at: midnight }],
-    workout_set_logs: [{ workout_log_id: uuid(2), exercise_name: 'Bench Press', set_number: 1, weight_kg: 70, reps: 8 }],
+    food_logs: [
+      {
+        id: uuid(1),
+        user_id: 'user-1',
+        date: today,
+        food_name: 'Rice bowl',
+        calories: 600,
+        protein: 40,
+        carbs: 60,
+        fat: 20,
+        logged_at: midnight,
+      },
+    ],
+    workout_logs: [
+      {
+        id: uuid(2),
+        user_id: 'user-1',
+        date: today,
+        workout_name: 'Push day',
+        sets: 1,
+        duration_minutes: 30,
+        calories_burned: 250,
+        plan_id: null,
+        day_id: null,
+        session_revision: 7,
+        logged_at: midnight,
+      },
+    ],
+    workout_set_logs: [
+      { workout_log_id: uuid(2), exercise_name: 'Bench Press', set_number: 1, weight_kg: 70, reps: 8 },
+    ],
   }
   charge.mockReset().mockResolvedValue(null)
   ask.mockReset().mockResolvedValue({
-    choices: [{ message: { content: JSON.stringify({ items: [
-      { kind: 'food', food_name: 'burrito', calories: 700, protein: 30, carbs: 80, fat: 25 },
-      { kind: 'workout', workout_name: 'Walk', duration_minutes: 20, calories_burned: 90 },
-    ] }) } }],
+    choices: [
+      {
+        message: {
+          content: JSON.stringify({
+            items: [
+              { kind: 'food', food_name: 'burrito', calories: 700, protein: 30, carbs: 80, fat: 25 },
+              { kind: 'workout', workout_name: 'Walk', duration_minutes: 20, calories_burned: 90 },
+            ],
+          }),
+        },
+      },
+    ],
   })
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
@@ -212,7 +258,13 @@ it('logs a sentence to the day on screen at the time shown, marks it, and undoes
 })
 
 it('keeps the log bar behind one button on a day with entries, until it is needed', async () => {
-  db.tables.food_logs!.push({ ...db.tables.food_logs![0]!, id: uuid(3), date: yesterday, food_name: 'Soup', logged_at: noon(yesterday) })
+  db.tables.food_logs!.push({
+    ...db.tables.food_logs![0]!,
+    id: uuid(3),
+    date: yesterday,
+    food_name: 'Soup',
+    logged_at: noon(yesterday),
+  })
   const { user } = await openYesterday()
   const add = () => screen.queryByRole('button', { name: text.addTo(label(yesterday)) })
   await user.click(add()!)
@@ -519,7 +571,11 @@ describe('a sentence about the day before, logged on Today', () => {
     expect([stored('Burrito')!.logged_at, apart()]).toEqual([typedAt, 1])
 
     // The result is back, and its own Undo still deletes everything.
-    await user.click(within(screen.getByRole('region', { name: en.dashboard.result.title })).getByRole('button', { name: en.dashboard.result.undo }))
+    await user.click(
+      within(screen.getByRole('region', { name: en.dashboard.result.title })).getByRole('button', {
+        name: en.dashboard.result.undo,
+      })
+    )
     await waitFor(() => expect(eaten()).toBe('600 eaten'))
     expect([total(today), total(yesterday), foods(yesterday).length]).toEqual([600, 0, 0])
   })
@@ -569,7 +625,10 @@ describe('a sentence about the day before, logged on Today', () => {
       expect(stored('Burrito')).toMatchObject({ date: today })
       await user.click(button(past.moveAll))
       await screen.findByText(text.movedTo(label(yesterday)))
-      expect(stored('Burrito')).toMatchObject({ date: yesterday, logged_at: zonedWallTime(yesterday, 19).toISOString() })
+      expect(stored('Burrito')).toMatchObject({
+        date: yesterday,
+        logged_at: zonedWallTime(yesterday, 19).toISOString(),
+      })
       await user.click(button(en.dashboard.result.undo))
       await screen.findByText(past.movedBack)
       expect(stored('Burrito')).toMatchObject({ date: today, logged_at: zonedWallTime(today, 0, 20).toISOString() })
@@ -588,8 +647,19 @@ describe('a sentence about the day before, logged on Today', () => {
 describe('a meal stored with its foods', () => {
   const page = en.dashboard.mealPage
   const photo = en.dashboard.photoResult
-  const food = (name: string, calories: number, portion = 1) => ({ name, calories, protein: 10, carbs: 20, fat: 5, portion })
-  const BREAKFAST = { name: 'Eggs and beans', portion: 1, foods: [food('Eggs', 200), food('Beans', 100), food('Tea', 40)] }
+  const food = (name: string, calories: number, portion = 1) => ({
+    name,
+    calories,
+    protein: 10,
+    carbs: 20,
+    fat: 5,
+    portion,
+  })
+  const BREAKFAST = {
+    name: 'Eggs and beans',
+    portion: 1,
+    foods: [food('Eggs', 200), food('Beans', 100), food('Tea', 40)],
+  }
   const dialog = () => {
     const found = screen.getAllByRole('dialog').find((one) => one.hasAttribute('data-meal-page'))
     return within(found!)
@@ -610,8 +680,17 @@ describe('a meal stored with its foods', () => {
   }
   const start = async (change = {}, date = yesterday) => {
     db.tables.food_logs!.push({
-      id: uuid(4), user_id: 'user-1', date, food_name: 'Eggs and beans',
-      calories: 340, protein: 30, carbs: 60, fat: 15, logged_at: noon(yesterday), meal: BREAKFAST, ...change,
+      id: uuid(4),
+      user_id: 'user-1',
+      date,
+      food_name: 'Eggs and beans',
+      calories: 340,
+      protein: 30,
+      carbs: 60,
+      fat: 15,
+      logged_at: noon(yesterday),
+      meal: BREAKFAST,
+      ...change,
     })
     return openYesterday()
   }
@@ -681,7 +760,14 @@ describe('a meal stored with its foods', () => {
     await openMeal(user)
     db.updates.push('error')
     vi.spyOn(db.updates, 'shift').mockImplementationOnce(() => {
-      Object.assign(stored(), { food_name: 'Eggs and beans', calories: 340, protein: 30, carbs: 60, fat: 15, meal: BREAKFAST })
+      Object.assign(stored(), {
+        food_name: 'Eggs and beans',
+        calories: 340,
+        protein: 30,
+        carbs: 60,
+        fat: 15,
+        meal: BREAKFAST,
+      })
       db.updates.length = 0
       return 'error'
     })

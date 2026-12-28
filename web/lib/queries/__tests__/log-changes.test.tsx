@@ -21,13 +21,29 @@ vi.mock('@/lib/utils/date', async (importOriginal) => ({
 const TODAY = '2026-10-08'
 const goals = { calories: 2000, protein: 150, carbs: 200, fat: 70 }
 const food = (id: string, extra?: Partial<DietLogItem>): DietLogItem => ({
-  id, food_name: id, calories: 100, protein: 10, carbs: 10, fat: 1, logged_at: `${TODAY}T17:00:00Z`, ...extra,
+  id,
+  food_name: id,
+  calories: 100,
+  protein: 10,
+  carbs: 10,
+  fat: 1,
+  logged_at: `${TODAY}T17:00:00Z`,
+  ...extra,
 })
 const run: WorkoutLogItem = {
-  id: 'run', workout_name: 'Run', sets: null, duration_minutes: 30, calories_burned: 300, logged_at: `${TODAY}T18:00:00Z`,
+  id: 'run',
+  workout_name: 'Run',
+  sets: null,
+  duration_minutes: 30,
+  calories_burned: 300,
+  logged_at: `${TODAY}T18:00:00Z`,
 }
 const trendDay = (dateIso: string, isToday = false) => ({
-  dateIso, kcalIntake: isToday ? 0 : 50, kcalBurn: 0, workoutMinutes: 0, isToday,
+  dateIso,
+  kcalIntake: isToday ? 0 : 50,
+  kcalBurn: 0,
+  workoutMinutes: 0,
+  isToday,
 })
 
 function payload(diet_logs: DietLogItem[] = [], workout_logs: WorkoutLogItem[] = [], date = TODAY): DashboardData {
@@ -35,8 +51,14 @@ function payload(diet_logs: DietLogItem[] = [], workout_logs: WorkoutLogItem[] =
     date,
     goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
     today: {
-      total_calories: 0, total_protein: 0, total_carbs: 0, total_fat: 0, calories_burned: 0, workout_duration: 0,
-      diet_logs, workout_logs,
+      total_calories: 0,
+      total_protein: 0,
+      total_carbs: 0,
+      total_fat: 0,
+      calories_burned: 0,
+      workout_duration: 0,
+      diet_logs,
+      workout_logs,
     },
     weeklyTrend: { days: [trendDay('2026-10-07'), trendDay(TODAY, true)], maxKcal: 50 },
   }
@@ -121,9 +143,9 @@ describe('what is read again after a save', () => {
     const ids = (logs?: { id: string }[]) => logs?.map((log) => log.id)
     const record = client.getQueryData<Record<string, NutritionDayData>>([...nutritionRangeKey, ...week])
     expect(ids(record?.[TODAY]?.dietLogs)).toEqual(['eggs'])
-    expect(
-      ids(client.getQueryData<Record<string, WorkoutLogItem[]>>([...workoutsRangeKey, ...week])?.[TODAY])
-    ).toEqual(['run'])
+    expect(ids(client.getQueryData<Record<string, WorkoutLogItem[]>>([...workoutsRangeKey, ...week])?.[TODAY])).toEqual(
+      ['run']
+    )
     // The line still being parsed is not on the server yet, so it stays.
     expect(ids(client.getQueryData<NutritionDayData>(nutritionKey(TODAY))?.dietLogs)).toEqual(['eggs', 'parsing'])
   })
@@ -147,9 +169,12 @@ describe('what is read again after a save', () => {
     const { client, result, staleRanges } = setup()
     getDashboardData.mockImplementation(() => new Promise(() => {}))
     client.setQueryData(['training-history', 'user-1', 's'], [])
-    const [name, prefix] = kind === 'food' ? ['nutrition', nutritionRangeKey] as const : ['workouts', workoutsRangeKey] as const
+    const [name, prefix] =
+      kind === 'food' ? (['nutrition', nutritionRangeKey] as const) : (['workouts', workoutsRangeKey] as const)
     const ids = (range: string[], day: string) => {
-      const held = client.getQueryData<Record<string, NutritionDayData | WorkoutLogItem[]>>([...prefix, ...range])?.[day]
+      const held = client.getQueryData<Record<string, NutritionDayData | WorkoutLogItem[]>>([...prefix, ...range])?.[
+        day
+      ]
       return (Array.isArray(held) ? held : held?.dietLogs)?.map(({ id }) => id)
     }
     const move = (date: string, movedTo: string) =>

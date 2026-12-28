@@ -40,7 +40,11 @@ describe('the sources under an answer', () => {
   )
 
   it('is headed as related, and shows no numbers', () => {
-    render(<CitationsList citations={['Sleep', 'Protein'].map((title) => ({ source: `${title}.txt`, title, snippet: '' }))} />)
+    render(
+      <CitationsList
+        citations={['Sleep', 'Protein'].map((title) => ({ source: `${title}.txt`, title, snippet: '' }))}
+      />
+    )
     expect(screen.getByRole('heading')).toHaveTextContent('Related research')
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Sleep', 'Protein'])
   })
@@ -48,11 +52,14 @@ describe('the sources under an answer', () => {
   it('shows no sentence out of a passage, which can be beside the question', () => {
     const snippet = 'Energy balance decides whether body weight changes.'
     render(<CitationsList citations={[{ title: 'Protein', source: 'auto_issn_protein.txt', snippet }]} />)
-    expect(screen.getByRole('listitem')).toHaveTextContent(/^Protein \(opens in a new tab\)Ralf Jäger et al\. · CC BY 4\.0$/)
+    expect(screen.getByRole('listitem')).toHaveTextContent(
+      /^Protein \(opens in a new tab\)Ralf Jäger et al\. · CC BY 4\.0$/
+    )
   })
 
   it('says whose each work is and under which licence', () => {
-    for (const [source] of works) expect((bylines as Record<string, string>)[source], source).toMatch(/^.+ · (CC BY|Public domain)/)
+    for (const [source] of works)
+      expect((bylines as Record<string, string>)[source], source).toMatch(/^.+ · (CC BY|Public domain)/)
     render(<CitationsList citations={[{ title: 'Protein', source: 'auto_issn_protein.txt', snippet: '' }]} />)
     expect(screen.getByText(/^Ralf Jäger et al\. · CC BY 4\.0$/)).toBeInTheDocument()
   })

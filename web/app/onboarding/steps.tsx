@@ -1,27 +1,22 @@
-"use client"
+'use client'
 
-import { Check } from "lucide-react"
-import {
-  BelowFloorNotice,
-  TargetFields,
-  toTargetForm,
-  type TargetForm,
-} from "@/components/goals/target-fields"
-import { TargetNotes } from "@/components/goals/target-notes"
-import { ChoiceRow, Field } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { FeetInches } from "@/components/units/feet-inches"
-import { useT } from "@/lib/i18n/provider"
-import { GOALS, type calculateDailyTargets } from "@/lib/metrics/daily-targets"
-import type { NutritionGoals } from "@/lib/metrics/goals"
-import { BODY_UNITS, BODY_WEIGHT, HEIGHT, textOf, typeInto, type BodyUnits } from "@/lib/units"
-import { cn } from "@/lib/utils"
-import type { OnboardingFormState } from "./answers"
+import { Check } from 'lucide-react'
+import { BelowFloorNotice, TargetFields, toTargetForm, type TargetForm } from '@/components/goals/target-fields'
+import { TargetNotes } from '@/components/goals/target-notes'
+import { ChoiceRow, Field } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { FeetInches } from '@/components/units/feet-inches'
+import { useT } from '@/lib/i18n/provider'
+import { GOALS, type calculateDailyTargets } from '@/lib/metrics/daily-targets'
+import type { NutritionGoals } from '@/lib/metrics/goals'
+import { BODY_UNITS, BODY_WEIGHT, HEIGHT, textOf, typeInto, type BodyUnits } from '@/lib/units'
+import { cn } from '@/lib/utils'
+import type { OnboardingFormState } from './answers'
 
-const ACTIVITY_VALUES = ["sedentary", "light", "moderate", "heavy"] as const
+const ACTIVITY_VALUES = ['sedentary', 'light', 'moderate', 'heavy'] as const
 
 const LINK =
-  "h-11 text-sm font-bold underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground disabled:opacity-60"
+  'h-11 text-sm font-bold underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground disabled:opacity-60'
 
 /** Options with a line of explanation each, one below the other. */
 function ChoiceList<T extends string>({
@@ -46,12 +41,12 @@ function ChoiceList<T extends string>({
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
             className={cn(
-              "flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl px-4 py-2 text-left transition-colors short-phone:py-1",
-              selected ? "on-panel bg-panel" : "bg-secondary hover:bg-accent"
+              'flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl px-4 py-2 text-left transition-colors short-phone:py-1',
+              selected ? 'on-panel bg-panel' : 'bg-secondary hover:bg-accent'
             )}
           >
             <span>
-              <span className={cn("block text-base", selected && "font-bold")}>{option.label}</span>
+              <span className={cn('block text-base', selected && 'font-bold')}>{option.label}</span>
               <span className="block text-sm text-muted-foreground">{option.description}</span>
             </span>
             {selected && <Check size={20} strokeWidth={3} className="shrink-0" aria-hidden />}
@@ -79,7 +74,7 @@ function NumberField({
     <Field label={label}>
       <Input
         type="text"
-        inputMode={decimals ? "decimal" : "numeric"}
+        inputMode={decimals ? 'decimal' : 'numeric'}
         value={value}
         onChange={(e) => onType(cleanNumber(e.target.value, decimals))}
         placeholder={placeholder}
@@ -91,9 +86,12 @@ function NumberField({
 
 /** Keep digits and, for a decimal field, one separator (a comma counts as one). */
 function cleanNumber(raw: string, decimals: boolean): string {
-  if (!decimals) return raw.replace(/\D/g, "")
-  const [whole = "", ...rest] = raw.replace(/,/g, ".").replace(/[^\d.]/g, "").split(".")
-  return rest.length ? `${whole}.${rest.join("")}` : whole
+  if (!decimals) return raw.replace(/\D/g, '')
+  const [whole = '', ...rest] = raw
+    .replace(/,/g, '.')
+    .replace(/[^\d.]/g, '')
+    .split('.')
+  return rest.length ? `${whole}.${rest.join('')}` : whole
 }
 
 interface StepProps {
@@ -109,7 +107,7 @@ export function GoalStep({ form, onChange }: StepProps) {
         label={t.goals.label}
         options={GOALS.map((value) => ({ value, ...t.goals.options[value] }))}
         value={form.goal}
-        onChange={(goal) => onChange("goal", goal)}
+        onChange={(goal) => onChange('goal', goal)}
       />
       <p className="mt-4 text-sm text-muted-foreground">{t.goals.health}</p>
     </div>
@@ -123,17 +121,17 @@ export function AboutStep({ form, onChange }: StepProps) {
       <ChoiceRow
         label={text.genderLabel}
         options={[
-          { value: "male", label: text.genders.male },
-          { value: "female", label: text.genders.female },
+          { value: 'male', label: text.genders.male },
+          { value: 'female', label: text.genders.female },
         ]}
         value={form.gender}
-        onChange={(value) => onChange("gender", value)}
+        onChange={(value) => onChange('gender', value)}
       />
       <NumberField
         label={text.ageLabel}
         placeholder={text.agePlaceholder}
         value={form.age}
-        onType={(typed) => onChange("age", typed)}
+        onType={(typed) => onChange('age', typed)}
         decimals={false}
       />
     </div>
@@ -149,7 +147,7 @@ export function BodyStep({
 }: StepProps & { units: BodyUnits; onUnits: (units: BodyUnits) => void }) {
   const t = useT()
   const text = t.onboarding
-  const imperial = units === "imperial"
+  const imperial = units === 'imperial'
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
@@ -162,10 +160,8 @@ export function BodyStep({
               aria-pressed={units === value}
               onClick={() => onUnits(value)}
               className={cn(
-                "h-11 px-2 text-sm underline-offset-4 transition-colors",
-                units === value
-                  ? "font-bold underline decoration-2"
-                  : "text-muted-foreground hover:text-foreground"
+                'h-11 px-2 text-sm underline-offset-4 transition-colors',
+                units === value ? 'font-bold underline decoration-2' : 'text-muted-foreground hover:text-foreground'
               )}
             >
               {t.units.bodyOptions[value]}
@@ -177,7 +173,7 @@ export function BodyStep({
         {imperial ? (
           <FeetInches
             value={form.height}
-            onChange={(height) => onChange("height", height)}
+            onChange={(height) => onChange('height', height)}
             className="h-14 text-2xl font-bold md:h-14 md:text-2xl"
           />
         ) : (
@@ -185,18 +181,14 @@ export function BodyStep({
             label={text.heightLabel}
             placeholder={text.heightPlaceholder}
             value={textOf(HEIGHT, form.height, units)}
-            onType={(typed) =>
-              onChange("height", typeInto(HEIGHT, form.height, typed, units))
-            }
+            onType={(typed) => onChange('height', typeInto(HEIGHT, form.height, typed, units))}
           />
         )}
         <NumberField
           label={imperial ? t.units.weightLabel : text.weightLabel}
           placeholder={imperial ? t.units.weightPlaceholder : text.weightPlaceholder}
           value={textOf(BODY_WEIGHT, form.weight, units)}
-          onType={(typed) =>
-            onChange("weight", typeInto(BODY_WEIGHT, form.weight, typed, units))
-          }
+          onType={(typed) => onChange('weight', typeInto(BODY_WEIGHT, form.weight, typed, units))}
         />
       </div>
       <div className="mt-6 short-phone:mt-3">
@@ -207,7 +199,7 @@ export function BodyStep({
           label={text.activityTitle}
           options={ACTIVITY_VALUES.map((value) => ({ value, ...text.activities[value]! }))}
           value={form.activityLevel}
-          onChange={(value) => onChange("activityLevel", value)}
+          onChange={(value) => onChange('activityLevel', value)}
         />
       </div>
     </div>
@@ -255,36 +247,29 @@ export function TargetsStep({
         </div>
       )}
       {fields ? (
-        <TargetFields
-          form={fields}
-          onChange={onType}
-        />
+        <TargetFields form={fields} onChange={onType} />
       ) : suggested ? (
         <div className="on-panel space-y-4 rounded-[2rem] bg-panel p-5">
           <p className="flex items-baseline gap-2">
             <span className="font-display text-[3.9rem] leading-none font-bold">
-              {suggested.calories.toLocaleString("en-US")}
+              {suggested.calories.toLocaleString('en-US')}
             </span>
             <span className="text-lg font-semibold text-muted-foreground">
               {text.perDay}
               {current && (
                 <span className="block text-sm font-normal">
-                  {t.goals.offer.now(current.calories.toLocaleString("en-US"))}
+                  {t.goals.offer.now(current.calories.toLocaleString('en-US'))}
                   {current.custom && ` (${t.goals.custom.toLowerCase()})`}
                 </span>
               )}
             </span>
           </p>
           <dl className="grid grid-cols-3 gap-2">
-            {(["protein", "carbs", "fat"] as const).map((key) => (
+            {(['protein', 'carbs', 'fat'] as const).map((key) => (
               <div key={key}>
                 <dt className="text-sm text-muted-foreground">{text[key]}</dt>
                 <dd className="text-xl font-bold">{suggested[key]} g</dd>
-                {current && (
-                  <dd className="text-sm text-muted-foreground">
-                    {t.goals.offer.now(`${current[key]} g`)}
-                  </dd>
-                )}
+                {current && <dd className="text-sm text-muted-foreground">{t.goals.offer.now(`${current[key]} g`)}</dd>}
               </div>
             ))}
           </dl>
@@ -304,12 +289,7 @@ export function TargetsStep({
             {adjusting ? t.goals.undoAdjust : t.goals.adjust}
           </button>
           {!tip && (
-            <button
-              type="button"
-              onClick={onTip}
-              disabled={tipLoading || saving}
-              className={LINK}
-            >
+            <button type="button" onClick={onTip} disabled={tipLoading || saving} className={LINK}>
               {tipLoading ? t.goals.tip.loading : t.goals.tip.get}
             </button>
           )}

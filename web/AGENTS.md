@@ -11,7 +11,7 @@ npm run dev # local dev (http://localhost:3000)
 npm run build # production build
 npm run lint # ESLint
 npm run typecheck # tsc --noEmit (always run after changing TS)
-npm run format # Prettier
+npm run format # Prettier (always run after a change; CI checks it)
 ```
 
 See `web/.env.local.example` for environment variables (Supabase / `GOOGLE_AI_STUDIO_API_KEY`; a single Gemini key covers all AI). Auth uses Supabase Auth (Google OAuth + email/password).

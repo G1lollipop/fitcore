@@ -59,10 +59,7 @@ export function TypedMealPage({
   useCloseWhenGone(open, entries.length === 0, onClose)
 
   const busy = undoing || stored.moving
-  const calories = entries.reduce(
-    (sum, entry) => sum + (entry.kind === 'food' ? entry.log.calories : 0),
-    0
-  )
+  const calories = entries.reduce((sum, entry) => sum + (entry.kind === 'food' ? entry.log.calories : 0), 0)
   const undo = async () => {
     if (await takeBack()) onClose()
   }
@@ -73,12 +70,7 @@ export function TypedMealPage({
       open={open && entries.length > 0}
       onClose={() => !busy && onClose()}
       action={
-        <Button
-          variant="ghost"
-          className="h-11 px-3 text-[15px] md:h-11"
-          disabled={busy}
-          onClick={() => void undo()}
-        >
+        <Button variant="ghost" className="h-11 px-3 text-[15px] md:h-11" disabled={busy} onClick={() => void undo()}>
           {undoing ? t.dashboard.result.undoing : t.dashboard.result.undo}
         </Button>
       }
@@ -160,12 +152,7 @@ function TypedRow({
       detail={whole === 1 ? undefined : t.amounts.portions[whole]}
       calories={entry.log.calories}
     >
-      <PortionPicker
-        name={entry.log.food_name}
-        value={whole}
-        onChange={setWhole}
-        disabled={props.disabled}
-      />
+      <PortionPicker name={entry.log.food_name} value={whole} onChange={setWhole} disabled={props.disabled} />
       <button
         type="button"
         disabled={props.disabled}

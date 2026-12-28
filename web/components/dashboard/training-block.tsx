@@ -100,9 +100,7 @@ export function TrainingBlock({
     <section aria-label={text.section} className={cn('relative flex flex-col', className)}>
       <div className="flex min-h-13 shrink-0 items-center gap-3">
         <div className="min-w-0 flex-1">
-          <h2 className="font-display truncate text-xl leading-tight font-bold md:text-2xl">
-            {title}
-          </h2>
+          <h2 className="font-display truncate text-xl leading-tight font-bold md:text-2xl">{title}</h2>
           {status && <p className="truncate text-sm font-semibold md:text-[15px]">{status}</p>}
           <div className="mt-0.5 flex gap-x-1.5 text-sm text-muted-foreground md:text-[15px]">
             <p className="min-w-0 truncate">{summary}</p>
@@ -154,22 +152,14 @@ export function TrainingBlock({
                   )}
                 >
                   {line.done && (
-                    <Check
-                      role="img"
-                      aria-label={text.done}
-                      className="mr-1 inline size-4 align-[-0.15em] md:hidden"
-                    />
+                    <Check role="img" aria-label={text.done} className="mr-1 inline size-4 align-[-0.15em] md:hidden" />
                   )}
                   {line.name}
                   {line.before && (
-                    <span className="block text-sm text-muted-foreground max-md:hidden">
-                      {line.before}
-                    </span>
+                    <span className="block text-sm text-muted-foreground max-md:hidden">{line.before}</span>
                   )}
                 </span>
-                <span className="shrink-0 text-muted-foreground max-md:text-[15px]">
-                  {line.sets}
-                </span>
+                <span className="shrink-0 text-muted-foreground max-md:text-[15px]">{line.sets}</span>
                 <span
                   className={cn(
                     'min-w-15 shrink-0 text-right whitespace-nowrap max-md:min-w-12',
@@ -203,9 +193,7 @@ export function TrainingBlock({
                 )}
               </li>
             ))}
-            {footnote && (
-              <li className="py-1.5 text-sm text-muted-foreground max-md:hidden">{footnote}</li>
-            )}
+            {footnote && <li className="py-1.5 text-sm text-muted-foreground max-md:hidden">{footnote}</li>}
           </ul>
         </div>
       )}

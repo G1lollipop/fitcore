@@ -44,9 +44,7 @@ function biggestGain(lines: StrengthLine[], start: string): StrengthGain | null 
     const more = unit === 'kg' ? isHeavier(to, from) : to > from
     return from > 0 && more ? [{ name, unit, from, to }] : []
   })
-  gains.sort(
-    (a, b) => Number(a.unit === 'reps') - Number(b.unit === 'reps') || b.to / b.from - a.to / a.from
-  )
+  gains.sort((a, b) => Number(a.unit === 'reps') - Number(b.unit === 'reps') || b.to / b.from - a.to / a.from)
   return gains[0] ?? null
 }
 

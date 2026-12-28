@@ -1,20 +1,7 @@
 'use client'
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type Dispatch,
-  type DragEvent,
-  type SetStateAction,
-} from 'react'
-import {
-  rowEdits,
-  rowProblems,
-  type DayRow,
-  type ExerciseRow,
-  type RowProblems,
-} from '@/lib/plans/editor-rows'
+import { useEffect, useRef, useState, type Dispatch, type DragEvent, type SetStateAction } from 'react'
+import { rowEdits, rowProblems, type DayRow, type ExerciseRow, type RowProblems } from '@/lib/plans/editor-rows'
 import type { PlanDay } from '@/lib/plans/types'
 
 export function usePlanRows(initial: () => DayRow[]): {
@@ -33,13 +20,10 @@ export function usePlanRows(initial: () => DayRow[]): {
     setDays,
     patchDay: (idx, patch) => setDays((prev) => rowEdits.patchDay(prev, idx, patch)),
     toggleRest: (idx) => setDays((prev) => rowEdits.toggleRest(prev, idx)),
-    patchExercise: (dayIdx, exIdx, patch) =>
-      setDays((prev) => rowEdits.patchExercise(prev, dayIdx, exIdx, patch)),
+    patchExercise: (dayIdx, exIdx, patch) => setDays((prev) => rowEdits.patchExercise(prev, dayIdx, exIdx, patch)),
     addExercise: (dayIdx) => setDays((prev) => rowEdits.addExercise(prev, dayIdx)),
-    removeExercise: (dayIdx, exIdx) =>
-      setDays((prev) => rowEdits.removeExercise(prev, dayIdx, exIdx)),
-    moveExercise: (dayIdx, from, to) =>
-      setDays((prev) => rowEdits.moveExercise(prev, dayIdx, from, to)),
+    removeExercise: (dayIdx, exIdx) => setDays((prev) => rowEdits.removeExercise(prev, dayIdx, exIdx)),
+    moveExercise: (dayIdx, from, to) => setDays((prev) => rowEdits.moveExercise(prev, dayIdx, from, to)),
   }
 }
 
@@ -54,9 +38,7 @@ export function useRowCheck(days: DayRow[], stored?: PlanDay[]) {
   // Shown, not focused: a phone would open its keyboard over the message.
   useEffect(() => {
     if (tries > 0) {
-      listRef.current
-        ?.querySelector('[data-row-problem]')
-        ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+      listRef.current?.querySelector('[data-row-problem]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
     }
   }, [tries])
   return {

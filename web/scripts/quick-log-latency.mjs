@@ -165,14 +165,10 @@ async function measure(page, actions) {
     .filter((a) => a.endedAt === null)
     .map((a) => ({ action: labelAction(a.body), sentAt: a.sentAt }))
   await input.press('Enter')
-  await page.waitForFunction(
-    () => window.__quickLogProbe.confirmed || window.__quickLogProbe.error,
-    null,
-    {
-      timeout: 200_000,
-      polling: 50,
-    }
-  )
+  await page.waitForFunction(() => window.__quickLogProbe.confirmed || window.__quickLogProbe.error, null, {
+    timeout: 200_000,
+    polling: 50,
+  })
   const p = await page.evaluate(() => ({ ...window.__quickLogProbe }))
   await sleep(500) // let the request-finished event land
 

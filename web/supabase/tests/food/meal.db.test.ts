@@ -29,7 +29,8 @@ const rights = async () => [
     )
   ).rows,
   ...(await db.query(`select relrowsecurity from pg_class where relname = 'food_logs'`)).rows,
-  ...(await db.query(`select policyname, cmd, roles, qual, with_check from pg_policies where tablename = 'food_logs'`)).rows,
+  ...(await db.query(`select policyname, cmd, roles, qual, with_check from pg_policies where tablename = 'food_logs'`))
+    .rows,
 ]
 
 beforeAll(async () => {
@@ -99,7 +100,12 @@ it('stores the largest meal the app can send', async () => {
     amount: '麺'.repeat(24),
     calories: 33333.333333333336,
   }))
-  const meal = asStoredMeal('蛋'.repeat(400), parts, parts.map(() => 1), 1)
+  const meal = asStoredMeal(
+    '蛋'.repeat(400),
+    parts,
+    parts.map(() => 1),
+    1
+  )
   expect(storedMealSchema.safeParse(meal).success).toBe(true)
   expect(await store(meal)).toEqual(meal)
 })
@@ -141,8 +147,14 @@ describe('refuses in the database and in the app', () => {
   ])('%s', async (_, meal) => {
     const sent = meal === undefined ? 'null' : JSON.stringify(meal)
     const refused = await db
-      .query(`insert into public.food_logs (user_id, date, food_name, meal) values ($1, '2026-07-08', 'x', $2::jsonb)`, [USER, sent])
-      .then(() => null, (error) => error.constraint)
+      .query(
+        `insert into public.food_logs (user_id, date, food_name, meal) values ($1, '2026-07-08', 'x', $2::jsonb)`,
+        [USER, sent]
+      )
+      .then(
+        () => null,
+        (error) => error.constraint
+      )
     expect(refused).toBe('food_logs_meal_check')
     if (meal !== undefined) expect(storedMealSchema.safeParse(meal).success).toBe(false)
   })

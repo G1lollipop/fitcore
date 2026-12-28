@@ -1,6 +1,6 @@
-import { ActionError } from '@/lib/errors';
-import { createAuthServerClient } from '@/lib/supabase/server';
-import { isAuthOutage } from './auth-outage';
+import { ActionError } from '@/lib/errors'
+import { createAuthServerClient } from '@/lib/supabase/server'
+import { isAuthOutage } from './auth-outage'
 
 /**
  * Server-only auth guard for Server Actions.
@@ -15,7 +15,7 @@ import { isAuthOutage } from './auth-outage';
  * to the database — always resolve identity here.
  */
 export async function requireUserId(): Promise<string> {
-  return (await requireUser()).id;
+  return (await requireUser()).id
 }
 
 /**
@@ -24,19 +24,18 @@ export async function requireUserId(): Promise<string> {
  * allowance (see `lib/auth/guest-ai-credit.ts`).
  */
 export async function requireUser(): Promise<{ id: string; isGuest: boolean }> {
-  const supabase = await createAuthServerClient();
+  const supabase = await createAuthServerClient()
   const {
     data: { user },
     error,
-  } = await supabase.auth.getUser();
+  } = await supabase.auth.getUser()
   if (!user) {
-    throw new Error(isAuthOutage(error) ? ActionError.AUTH_UNAVAILABLE : ActionError.UNAUTHORIZED);
+    throw new Error(isAuthOutage(error) ? ActionError.AUTH_UNAVAILABLE : ActionError.UNAUTHORIZED)
   }
-  return { id: user.id, isGuest: user.is_anonymous === true };
+  return { id: user.id, isGuest: user.is_anonymous === true }
 }
 
-const isUnavailable = (error: unknown) =>
-  error instanceof Error && error.message === ActionError.AUTH_UNAVAILABLE;
+const isUnavailable = (error: unknown) => error instanceof Error && error.message === ActionError.AUTH_UNAVAILABLE
 
 /**
  * Auth template for "result-shaped" Server Actions (those returning
@@ -51,12 +50,11 @@ const isUnavailable = (error: unknown) =>
  * each action's public return shape unchanged.
  */
 export async function authedUserId(): Promise<
-  | { ok: true; userId: string; isGuest: boolean }
-  | { ok: false; result: { success: false; error: string } }
+  { ok: true; userId: string; isGuest: boolean } | { ok: false; result: { success: false; error: string } }
 > {
   try {
-    const user = await requireUser();
-    return { ok: true, userId: user.id, isGuest: user.isGuest };
+    const user = await requireUser()
+    return { ok: true, userId: user.id, isGuest: user.isGuest }
   } catch (error) {
     return {
       ok: false,
@@ -64,7 +62,7 @@ export async function authedUserId(): Promise<
         success: false,
         error: isUnavailable(error) ? ActionError.AUTH_UNAVAILABLE : ActionError.UNAUTHORIZED,
       },
-    };
+    }
   }
 }
 
@@ -78,9 +76,9 @@ export async function authedUserId(): Promise<
  */
 export async function getUserIdOrNull(): Promise<string | null> {
   try {
-    return await requireUserId();
+    return await requireUserId()
   } catch {
-    return null;
+    return null
   }
 }
 
@@ -90,10 +88,10 @@ export async function getUserIdOrNull(): Promise<string | null> {
  */
 export async function getUserOrNull(): Promise<{ id: string; isGuest: boolean } | null> {
   try {
-    return await requireUser();
+    return await requireUser()
   } catch (error) {
-    if (isUnavailable(error)) throw error;
-    return null;
+    if (isUnavailable(error)) throw error
+    return null
   }
 }
 
@@ -102,8 +100,8 @@ export async function getUserOrNull(): Promise<{ id: string; isGuest: boolean } 
  * no answer it throws, so that the error page offers Try again.
  */
 export async function pageUser() {
-  const supabase = await createAuthServerClient();
-  const { data, error } = await supabase.auth.getUser();
-  if (isAuthOutage(error)) throw new Error(ActionError.AUTH_UNAVAILABLE);
-  return data.user;
+  const supabase = await createAuthServerClient()
+  const { data, error } = await supabase.auth.getUser()
+  if (isAuthOutage(error)) throw new Error(ActionError.AUTH_UNAVAILABLE)
+  return data.user
 }

@@ -45,7 +45,11 @@ const samplePlan: DetailPlan = {
         ],
       },
       { name: 'Rest', rest_day: true, exercises: [] },
-      { name: 'Lower', rest_day: false, exercises: [{ name: 'Squat', sets: 4, reps_min: 5, reps_max: 5, weight: 100 }] },
+      {
+        name: 'Lower',
+        rest_day: false,
+        exercises: [{ name: 'Squat', sets: 4, reps_min: 5, reps_max: 5, weight: 100 }],
+      },
       { name: 'Rest', rest_day: true, exercises: [] },
       { name: 'Rest', rest_day: true, exercises: [] },
       { name: 'Rest', rest_day: true, exercises: [] },
@@ -178,9 +182,10 @@ describe('PlanDetailSheet characterization', () => {
 
     await user.click(screen.getByRole('button', { name: en.plans.detail.save }))
     await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1))
-    expect(
-      mocks.save.mock.calls[0]![1].days[0].exercises.map((e: { name: string }) => e.name)
-    ).toEqual(['Row', 'Bench'])
+    expect(mocks.save.mock.calls[0]![1].days[0].exercises.map((e: { name: string }) => e.name)).toEqual([
+      'Row',
+      'Bench',
+    ])
 
     // Toggle rest off on a rest day adds one blank row with 3/8/12 and empty weight.
     await user.click(screen.getAllByRole('button', { name: en.plans.detail.editDayAria('Rest') })[0]!)
@@ -229,7 +234,13 @@ describe('PlanDetailSheet characterization', () => {
       data: {
         name,
         frequency_per_week: 1,
-        days: [{ name: 'Walk', rest_day: false, exercises: [{ name: 'Easy walking', sets: 1, reps_min: 1, reps_max: 1, weight: null }] }],
+        days: [
+          {
+            name: 'Walk',
+            rest_day: false,
+            exercises: [{ name: 'Easy walking', sets: 1, reps_min: 1, reps_max: 1, weight: null }],
+          },
+        ],
       },
     })
     const user = userEvent.setup({ delay: null })
@@ -286,7 +297,11 @@ describe('PlanDetailSheet characterization', () => {
       name: 'Upper / Lower',
       frequency_per_week: 1,
       days: [
-        { name: 'Push A', rest_day: false, exercises: [{ name: 'OHP', sets: 3, reps_min: 6, reps_max: 8, weight: 40 }] },
+        {
+          name: 'Push A',
+          rest_day: false,
+          exercises: [{ name: 'OHP', sets: 3, reps_min: 6, reps_max: 8, weight: 40 }],
+        },
         { name: 'Rest', rest_day: true, exercises: [] },
         { name: 'Rest', rest_day: true, exercises: [] },
         { name: 'Rest', rest_day: true, exercises: [] },
@@ -298,7 +313,13 @@ describe('PlanDetailSheet characterization', () => {
     const previewB: PlanPreviewPayload = {
       ...previewA,
       days: previewA.days.map((d, i) =>
-        i === 0 ? { ...d, name: 'Push B', exercises: [{ name: 'Incline DB', sets: 4, reps_min: 8, reps_max: 12, weight: 30 }] } : d
+        i === 0
+          ? {
+              ...d,
+              name: 'Push B',
+              exercises: [{ name: 'Incline DB', sets: 4, reps_min: 8, reps_max: 12, weight: 30 }],
+            }
+          : d
       ),
     }
     mocks.previewWorkoutPlan
@@ -346,7 +367,10 @@ describe('reviewing an adjustment', () => {
   const text = en.plans.detail
   const review = en.planAdjust
   const days = (samplePlan.structure as { days: PlanDay[] }).days
-  const adjusted = (change: (week: PlanDay[]) => void, extra: Partial<PlanPreviewPayload> = {}): { success: true; data: PlanPreviewPayload } => {
+  const adjusted = (
+    change: (week: PlanDay[]) => void,
+    extra: Partial<PlanPreviewPayload> = {}
+  ): { success: true; data: PlanPreviewPayload } => {
     const week = structuredClone(days)
     change(week)
     return { success: true, data: { name: 'Upper / Lower', frequency_per_week: 2, days: week, ...extra } }
@@ -365,7 +389,9 @@ describe('reviewing an adjustment', () => {
     return { user, onConfirm, adjust }
   }
   const linesOn = (day: string) =>
-    within(screen.getByRole('list', { name: review.changesOn(day) })).getAllByRole('listitem').map((li) => li.textContent)
+    within(screen.getByRole('list', { name: review.changesOn(day) }))
+      .getAllByRole('listitem')
+      .map((li) => li.textContent)
 
   it('sends the week on screen with its weights', async () => {
     mocks.previewWorkoutPlan.mockResolvedValue(adjusted(swapRow))
@@ -401,7 +427,11 @@ describe('reviewing an adjustment', () => {
     mocks.previewWorkoutPlan.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
     await adjust('and fewer sets')
     expect(status).toHaveTextContent(text.aiAdjusting)
-    answer(adjusted((week) => { week[0]!.exercises[0]!.sets = 1 }))
+    answer(
+      adjusted((week) => {
+        week[0]!.exercises[0]!.sets = 1
+      })
+    )
     await waitFor(() => expect(status).toHaveTextContent(text.previewGenerated))
     expect(mocks.toast).not.toHaveBeenCalled()
   })
@@ -413,8 +443,8 @@ describe('reviewing an adjustment', () => {
     const { adjust, user } = open()
     const status = screen.getByRole('status')
     const next = () =>
-      mocks.previewWorkoutPlan.mockImplementationOnce(async ({ current }) =>
-        answer ?? { success: true, data: { ...current, id: 'same', frequency_per_week: 2 } }
+      mocks.previewWorkoutPlan.mockImplementationOnce(
+        async ({ current }) => answer ?? { success: true, data: { ...current, id: 'same', frequency_per_week: 2 } }
       )
     const said = async () => {
       for (const word of words) await waitFor(() => expect(status).toHaveTextContent(word))
@@ -451,7 +481,11 @@ describe('reviewing an adjustment', () => {
 
     mocks.previewWorkoutPlan.mockImplementationOnce(async ({ current }) => ({
       success: true,
-      data: { ...current, id: 'preview-2', days: current.days.map((d: PlanDay, i: number) => (i === 2 ? { ...d, name: 'Legs' } : d)) },
+      data: {
+        ...current,
+        id: 'preview-2',
+        days: current.days.map((d: PlanDay, i: number) => (i === 2 ? { ...d, name: 'Legs' } : d)),
+      },
     }))
     await adjust('call Wednesday Legs')
     await waitFor(() => expect(mocks.previewWorkoutPlan).toHaveBeenCalledTimes(2))
@@ -465,14 +499,24 @@ describe('reviewing an adjustment', () => {
   })
 
   it.each<[string, (week: PlanDay[]) => void, Partial<PlanPreviewPayload>, number]>([
-    ['reps', (week) => { week[0]!.exercises[0]!.reps_max = 20 }, {}, 1],
+    [
+      'reps',
+      (week) => {
+        week[0]!.exercises[0]!.reps_max = 20
+      },
+      {},
+      1,
+    ],
     ['the plan name', () => {}, { name: 'Lighter bench' }, 0],
-  ])('says that weights stay when a request for lighter weights only changes %s', async (_what, change, extra, count) => {
-    mocks.previewWorkoutPlan.mockResolvedValue(adjusted(change, extra))
-    await open().adjust('make bench lighter')
-    expect(await screen.findByText(review.weightNote)).toBeInTheDocument()
-    expect(screen.getByText(review.summary(count))).toBeInTheDocument()
-  })
+  ])(
+    'says that weights stay when a request for lighter weights only changes %s',
+    async (_what, change, extra, count) => {
+      mocks.previewWorkoutPlan.mockResolvedValue(adjusted(change, extra))
+      await open().adjust('make bench lighter')
+      expect(await screen.findByText(review.weightNote)).toBeInTheDocument()
+      expect(screen.getByText(review.summary(count))).toBeInTheDocument()
+    }
+  )
 
   it('shows a weight that got lost in a move', async () => {
     mocks.previewWorkoutPlan.mockResolvedValue(
@@ -510,10 +554,17 @@ describe('reviewing an adjustment', () => {
     ['the last step', false, ['Changed Bench 3 × 8–12 · 60 kg → 1 × 8–12 · 60 kg']],
     ['everything', true, null],
   ])('"undo that" in a review takes back %s', async (_what, all, left) => {
-    const fewer = (week: PlanDay[]) => { week[0]!.exercises[0]!.sets = 1 }
+    const fewer = (week: PlanDay[]) => {
+      week[0]!.exercises[0]!.sets = 1
+    }
     mocks.previewWorkoutPlan
       .mockResolvedValueOnce(adjusted(fewer))
-      .mockResolvedValueOnce(adjusted((week) => { fewer(week); week[2]!.name = 'Legs' }))
+      .mockResolvedValueOnce(
+        adjusted((week) => {
+          fewer(week)
+          week[2]!.name = 'Legs'
+        })
+      )
       .mockResolvedValueOnce({ success: true, noPlan: { kind: 'undo', all } })
     const { adjust } = open()
     await adjust('one set of bench')
@@ -549,18 +600,27 @@ describe('reviewing an adjustment', () => {
   })
 
   it('says what pounds became in a plan in kg, in one line each and not as "not done"', async () => {
-    const rounded = [{ said: '5 lb', as: 2.5 }, { said: '5 lb', as: 2 }, { said: '185 lb', as: 85 }]
+    const rounded = [
+      { said: '5 lb', as: 2.5 },
+      { said: '5 lb', as: 2 },
+      { said: '185 lb', as: 85 },
+    ]
     mocks.previewWorkoutPlan.mockResolvedValue({ ...adjusted(swapRow), notes: { notDone: [], weights: [], rounded } })
     const { adjust } = open()
     await adjust('add 5 lb to everything')
     const status = screen.getByRole('status')
-    expect(await within(status).findByText('5 lb became 2 to 2.5 kg, rounded to a weight you can load.')).toBeInTheDocument()
+    expect(
+      await within(status).findByText('5 lb became 2 to 2.5 kg, rounded to a weight you can load.')
+    ).toBeInTheDocument()
     expect(within(status).getByText('185 lb became 85 kg, rounded to a weight you can load.')).toBeInTheDocument()
     expect(status).not.toHaveTextContent(review.notDone)
   })
 
   it('says that a change for next week stays, without calling it "not done"', async () => {
-    mocks.previewWorkoutPlan.mockResolvedValue({ ...adjusted(swapRow), notes: { notDone: [], weights: [], stays: true } })
+    mocks.previewWorkoutPlan.mockResolvedValue({
+      ...adjusted(swapRow),
+      notes: { notDone: [], weights: [], stays: true },
+    })
     const { adjust } = open()
     await adjust('travelling next week')
     const status = screen.getByRole('status')
@@ -575,7 +635,9 @@ describe('reviewing an adjustment', () => {
     let asked: string | null = null
     const Coach = () => {
       const { isOpen, consumePrompt } = useCoach()
-      useEffect(() => { if (isOpen) asked = consumePrompt() }, [isOpen, consumePrompt])
+      useEffect(() => {
+        if (isOpen) asked = consumePrompt()
+      }, [isOpen, consumePrompt])
       return null
     }
     render(
@@ -645,7 +707,11 @@ it('shows and takes planned weights in the gym unit, and saves the untouched one
 describe('after an answer', () => {
   const ask = async () => {
     const user = userEvent.setup({ delay: null })
-    render(<CoachProvider><PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSave={mocks.save} /></CoachProvider>)
+    render(
+      <CoachProvider>
+        <PlanDetailSheet plan={samplePlan} onOpenChange={vi.fn()} onSave={mocks.save} />
+      </CoachProvider>
+    )
     const field = document.querySelector<HTMLTextAreaElement>('#plan-ai-instruction')!
     await user.type(field, 'is this any good?{Enter}')
     return field
@@ -663,7 +729,10 @@ describe('after an answer', () => {
   })
 
   it('shows the advice that came with a question', async () => {
-    mocks.previewWorkoutPlan.mockResolvedValue({ success: true, noPlan: { kind: 'question', advice: 'Call a crisis line now' } })
+    mocks.previewWorkoutPlan.mockResolvedValue({
+      success: true,
+      noPlan: { kind: 'question', advice: 'Call a crisis line now' },
+    })
     await ask()
     expect(await screen.findByText('Call a crisis line now')).toBeInTheDocument()
     expect(screen.getByText(en.planAdjust.noPlan.question.title)).toBeInTheDocument()

@@ -40,9 +40,7 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }
 vi.mock('@/components/layout/app-shell', async () => {
   const { MealPhotoProvider } = await import('@/components/meal/meal-photo-context')
   return {
-    AppShell: ({ children }: { children: ReactNode }) => (
-      <MealPhotoProvider>{children}</MealPhotoProvider>
-    ),
+    AppShell: ({ children }: { children: ReactNode }) => <MealPhotoProvider>{children}</MealPhotoProvider>,
   }
 })
 vi.mock('@/components/dashboard/nutrition-targets-dialog', () => ({
@@ -68,8 +66,7 @@ const items: QuickLogResult[] = [
 const SENTENCE = 'two eggs, toast with butter and a coffee'
 
 function dashboard(): DashboardData {
-  const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
-    db.foods.reduce((n, row) => n + row[key], 0)
+  const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') => db.foods.reduce((n, row) => n + row[key], 0)
   return {
     date: getTodayDate(),
     goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
@@ -94,9 +91,7 @@ const eaten = () => screen.getByTestId('calories-eaten').textContent
 const button = (name: string | RegExp) => inPage().getByRole('button', { name })
 
 function App() {
-  const [client] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })
-  )
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }))
   return (
     <QueryClientProvider client={client}>
       <DashboardClient userId="user-1" userName="Sam" initialDashboardData={dashboard()} />
@@ -122,10 +117,7 @@ beforeEach(() => {
   mocks.quickLog.mockImplementation(async () => {
     const logged_at = new Date().toISOString()
     db.foods = items.map((item) => {
-      const { id, name, calories, protein, carbs, fat } = item as Extract<
-        QuickLogResult,
-        { kind: 'food' }
-      >
+      const { id, name, calories, protein, carbs, fat } = item as Extract<QuickLogResult, { kind: 'food' }>
       return { id, food_name: name, calories, protein, carbs, fat, logged_at }
     })
     return { success: true, items, stamp: { date: getTodayDate(), loggedAt: logged_at } }
@@ -155,9 +147,7 @@ describe('three typed foods on a phone', () => {
     for (const { name } of items) expect(button(new RegExp(`^${name}`))).toBeInTheDocument()
     await user.click(button(/^Done/))
     expect(page()).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^Edit Coffee/ })).not.toHaveTextContent(
-      /AI estimate/
-    )
+    expect(screen.getByRole('button', { name: /^Edit Coffee/ })).not.toHaveTextContent(/AI estimate/)
   })
 
   it('do not cover the words of the next line', async () => {

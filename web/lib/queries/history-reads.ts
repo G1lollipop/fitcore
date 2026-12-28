@@ -22,9 +22,9 @@ export async function readNutritionRange(qc: QueryClient, start: string, end: st
   const days = loaded(await getNutritionRange(start, end))
   return Object.fromEntries(
     Object.entries(days).map(([date, day]) => {
-      const pending = (
-        qc.getQueryData<NutritionDayData>(nutritionKey(date))?.dietLogs ?? []
-      ).filter((log) => log.pending)
+      const pending = (qc.getQueryData<NutritionDayData>(nutritionKey(date))?.dietLogs ?? []).filter(
+        (log) => log.pending
+      )
       return [date, pending.length ? { ...day, dietLogs: [...day.dietLogs, ...pending] } : day]
     })
   )
@@ -40,8 +40,7 @@ export const recordWeekNutrition = (today: string) => {
   })
 }
 
-export const readWorkoutRange = async (start: string, end: string) =>
-  loaded(await getWorkoutHistory(start, end))
+export const readWorkoutRange = async (start: string, end: string) => loaded(await getWorkoutHistory(start, end))
 
 /**
  * The days a 30-day view needs beside the week Record already holds, so that week

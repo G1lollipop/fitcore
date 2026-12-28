@@ -15,8 +15,14 @@ const text = en.editWorkout
 const read = vi.mocked(getWorkoutToEdit)
 const send = vi.mocked(editWorkoutSets)
 const log: WorkoutLogItem = {
-  id: 'w1', workout_name: 'Push', sets: 3, duration_minutes: 48, calories_burned: 218,
-  plan_id: 'plan-1', session_revision: 7, logged_at: '2026-12-23T18:00:00Z',
+  id: 'w1',
+  workout_name: 'Push',
+  sets: 3,
+  duration_minutes: 48,
+  calories_burned: 218,
+  plan_id: 'plan-1',
+  session_revision: 7,
+  logged_at: '2026-12-23T18:00:00Z',
 }
 const saved = { id: 'w1', sets: 4, calories_burned: 218, session_revision: 1_000_008 }
 
@@ -73,7 +79,13 @@ it('corrects, adds and removes, and sends the whole workout under its own id', a
     exercises: [
       // The name stays as it is stored, or "last time" would lose it.
       { name: 'Bench Press 4 sets 6-8 reps 70kg', sets: [{ weightKg: 72.5, reps: 8 }] },
-      { name: 'Dips', sets: [{ weightKg: null, reps: 12 }, { weightKg: null, reps: 9 }] },
+      {
+        name: 'Dips',
+        sets: [
+          { weightKg: null, reps: 12 },
+          { weightKg: null, reps: 9 },
+        ],
+      },
       { name: 'Plank', sets: [{ weightKg: null, reps: 1 }] },
     ],
   })
@@ -186,7 +198,12 @@ it('does not send an empty set, a nameless exercise or an empty workout', async 
   await user.type(screen.getByRole('textbox', { name: text.exerciseName }), 'Plank')
   await user.click(save())
   expect(screen.getByRole('alert')).toHaveTextContent(text.needValues)
-  for (const [name, set] of [['Plank', 1], ['Dips', 1], ['Bench Press', 2], ['Bench Press', 1]] as const) {
+  for (const [name, set] of [
+    ['Plank', 1],
+    ['Dips', 1],
+    ['Bench Press', 2],
+    ['Bench Press', 1],
+  ] as const) {
     await user.click(button(text.removeAria(name, set)))
   }
   expect(screen.getByText(text.empty)).toBeInTheDocument()

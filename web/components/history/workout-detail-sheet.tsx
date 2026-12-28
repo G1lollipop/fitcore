@@ -116,11 +116,7 @@ export function WorkoutDetailSheet({ log, onClose, onEdit, onEditSets }: Workout
 
             <SheetFooter className="border-t border-border px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
               {exercises.length > 0 && (
-                <Button
-                  variant="outline"
-                  className="h-12 text-base font-bold md:h-12"
-                  onClick={() => onEditSets(log)}
-                >
+                <Button variant="outline" className="h-12 text-base font-bold md:h-12" onClick={() => onEditSets(log)}>
                   {t.trainingHistory.editSets}
                 </Button>
               )}

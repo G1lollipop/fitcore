@@ -5,10 +5,12 @@ export type ExerciseField = 'name' | 'sets' | 'reps' | 'weight'
 
 /** A name the AI wrote, cut to what can be stored; never in the middle of an emoji. */
 export const cutName = (name: string) =>
-  name.slice(0, TRAINING_LIMITS.nameLength).replace(/[\uD800-\uDBFF]$/, '').trimEnd()
+  name
+    .slice(0, TRAINING_LIMITS.nameLength)
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .trimEnd()
 
-const isWhole = (value: number, most: number) =>
-  Number.isInteger(value) && value >= 1 && value <= most
+const isWhole = (value: number, most: number) => Number.isInteger(value) && value >= 1 && value <= most
 
 /**
  * The fields of an exercise that cannot be planned; the forms and the server share this.
@@ -28,23 +30,13 @@ export function exerciseProblems(ex: PlanExercise, stored: PlanDay[] = []): Exer
     (value) =>
       value == null ||
       isWhole(value, reps) ||
-      stored.some((day) =>
-        day.exercises.some((old) => old.reps_min === value || old.reps_max === value)
-      )
+      stored.some((day) => day.exercises.some((old) => old.reps_min === value || old.reps_max === value))
   )
   if (!each) problems.push('reps')
   else {
-    check(
-      'reps',
-      min == null || max == null || min <= max,
-      (old) => old.reps_min === min && old.reps_max === max
-    )
+    check('reps', min == null || max == null || min <= max, (old) => old.reps_min === min && old.reps_max === max)
   }
-  check(
-    'weight',
-    ex.weight == null || (ex.weight >= 0 && ex.weight <= weightKg),
-    (old) => old.weight === ex.weight
-  )
+  check('weight', ex.weight == null || (ex.weight >= 0 && ex.weight <= weightKg), (old) => old.weight === ex.weight)
   return problems
 }
 

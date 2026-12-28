@@ -43,10 +43,7 @@ export function bestSetNumbers(
 }
 
 /** The names of the exercises with such a set, each once. */
-export function bestExercises(
-  exercises: ExerciseProgress[],
-  histories: ExerciseHistory[] = []
-): string[] {
+export function bestExercises(exercises: ExerciseProgress[], histories: ExerciseHistory[] = []): string[] {
   const names = new Map<string, string>()
   exercises.forEach(({ exercise: { name } }, i) => {
     const key = exerciseKey(name)

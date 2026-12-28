@@ -21,9 +21,7 @@ function makeDay(name: string, exercises: PlanDay['exercises'] = []): PlanDay {
 
 function makeSession(
   planId = 'plan-1',
-  day: PlanDay = makeDay('Push', [
-    { name: 'Bench Press', sets: 3, reps_min: 8, reps_max: 12, weight: 60 },
-  ])
+  day: PlanDay = makeDay('Push', [{ name: 'Bench Press', sets: 3, reps_min: 8, reps_max: 12, weight: 60 }])
 ): TrainingSession {
   return createTrainingSession(planId, day)
 }
@@ -65,9 +63,7 @@ describe('session-state persistence helpers', () => {
 
     it('keeps the request id stable across a save/restore round trip', () => {
       const session = makeSession()
-      expect(session.requestId).toMatch(
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
-      )
+      expect(session.requestId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/)
 
       const restored = deserializeSession(JSON.stringify(serializeSession(session)))
       expect(restored!.requestId).toBe(session.requestId)
@@ -144,14 +140,14 @@ describe('session-state persistence helpers', () => {
   describe('removeSet — reindexes remaining sets', () => {
     it('renumbers sets sequentially after removing a middle set', () => {
       const session = makeSession()
-      let s = logSet(session, 0, 1, 60, 8)   // setNumber 1
-      s = logSet(s, 0, 2, 65, 10)             // setNumber 2
-      s = logSet(s, 0, 3, 70, 12)             // setNumber 3
-      expect(s.exercises[0].completedSets.map(x => x.setNumber)).toEqual([1, 2, 3])
+      let s = logSet(session, 0, 1, 60, 8) // setNumber 1
+      s = logSet(s, 0, 2, 65, 10) // setNumber 2
+      s = logSet(s, 0, 3, 70, 12) // setNumber 3
+      expect(s.exercises[0].completedSets.map((x) => x.setNumber)).toEqual([1, 2, 3])
 
       // Remove the set that currently has setNumber 2
       s = removeSet(s, 0, 2)
-      expect(s.exercises[0].completedSets.map(x => x.setNumber)).toEqual([1, 2])
+      expect(s.exercises[0].completedSets.map((x) => x.setNumber)).toEqual([1, 2])
       expect(s.exercises[0].completedSets[1].weightKg).toBe(70) // was set 3, now set 2
     })
 
@@ -160,7 +156,7 @@ describe('session-state persistence helpers', () => {
       let s = logSet(session, 0, 1, 60, 8)
       s = logSet(s, 0, 2, 65, 10)
       s = removeSet(s, 0, 1)
-      expect(s.exercises[0].completedSets.map(x => x.setNumber)).toEqual([1])
+      expect(s.exercises[0].completedSets.map((x) => x.setNumber)).toEqual([1])
       expect(s.exercises[0].completedSets[0].weightKg).toBe(65)
     })
   })

@@ -1,4 +1,4 @@
-import { z } from "zod"
+import { z } from 'zod'
 
 /**
  * What the page shows with an answer besides its text, kept in `chat_messages.answer_info`.
@@ -9,7 +9,7 @@ import { z } from "zod"
  */
 const answerInfoSchema = z.object({
   /** Which look-ups the answer had. Not shown: every answer is also given the user's profile, goal and day. */
-  mode: z.enum(["knowledge", "personal", "hybrid", "direct"]),
+  mode: z.enum(['knowledge', 'personal', 'hybrid', 'direct']),
   citations: z.array(z.object({ title: z.string(), source: z.string(), snippet: z.string() })),
   /** A search failed and the answer has no sources. */
   researchUnavailable: z.boolean().optional(),

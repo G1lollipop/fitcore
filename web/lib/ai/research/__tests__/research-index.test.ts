@@ -56,15 +56,32 @@ describe('ranking', () => {
 
 describe('credits', () => {
   it('lets through public domain and Creative Commons, but no ND and nothing unknown', () => {
-    for (const license of ['CC BY 4.0', 'CC BY-SA 4.0', 'CC BY-NC 4.0', 'CC BY-NC-SA 4.0', 'Public domain (US government)'])
+    for (const license of [
+      'CC BY 4.0',
+      'CC BY-SA 4.0',
+      'CC BY-NC 4.0',
+      'CC BY-NC-SA 4.0',
+      'Public domain (US government)',
+    ])
       expect(mayShip({ license }), license).toBe(true)
-    const refused = ['CC BY-ND 4.0', 'CC BY-NC-ND 4.0', 'CC BY-NC-SA 4.0, CC BY-ND 4.0', 'Public domain', 'All rights reserved', '']
+    const refused = [
+      'CC BY-ND 4.0',
+      'CC BY-NC-ND 4.0',
+      'CC BY-NC-SA 4.0, CC BY-ND 4.0',
+      'Public domain',
+      'All rights reserved',
+      '',
+    ]
     for (const license of refused) expect(mayShip({ license }), license).toBe(false)
     expect(mayShip({})).toBe(false)
   })
 
   it('names the publisher in the title of a page, and one or two authors in full', () => {
-    const page = { title: 'Body Weight', authors: ['National Library of Medicine, MedlinePlus'], license: 'Public domain (US government)' }
+    const page = {
+      title: 'Body Weight',
+      authors: ['National Library of Medicine, MedlinePlus'],
+      license: 'Public domain (US government)',
+    }
     expect(titleOf(page)).toBe('Body Weight (MedlinePlus)')
     expect(titleOf({ ...page, authors: ["Office on Women's Health"] })).toBe("Body Weight (Office on Women's Health)")
     const paper = { title: 'Sleep', authors: ['A', 'B'], license: 'CC BY 4.0' }
@@ -122,7 +139,10 @@ describe('the shipped index', () => {
       if (!item.in_scope) continue
       const wanted = (item.relevant_sources ?? []).map((s) => s.source)
       if (wanted.length) hits.push(found.some((h) => wanted.includes(h.source)) ? 1 : 0)
-      const text = found.map((h) => h.text).join(' ').toLowerCase()
+      const text = found
+        .map((h) => h.text)
+        .join(' ')
+        .toLowerCase()
       const words = item.expected_keywords ?? []
       if (words.length) coverage.push(words.filter((w) => text.includes(w.toLowerCase())).length / words.length)
     }

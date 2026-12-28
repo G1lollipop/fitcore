@@ -114,9 +114,7 @@ export function DayPanel({
                           : 'max-md:@max-[21.375rem]:text-base'
                     )}
                   >
-                    <span className="day-number font-bold proportional-nums md:block">
-                      {n(amount)}
-                    </span>{' '}
+                    <span className="day-number font-bold proportional-nums md:block">{n(amount)}</span>{' '}
                     <span
                       className={cn(
                         // The longest words take two lines beside the number where the phone is
@@ -153,15 +151,10 @@ export function DayPanel({
                       [t.nutrition.rings.fat, today.total_fat, goals?.target_fat],
                     ] as const
                   ).map(([label, value, target]) => (
-                    <div
-                      key={label}
-                      className="text-sm text-muted-foreground max-[359px]:text-[13px] md:text-base"
-                    >
+                    <div key={label} className="text-sm text-muted-foreground max-[359px]:text-[13px] md:text-base">
                       <dt>{label}</dt>
                       <dd className="whitespace-nowrap">
-                        <b className="text-[17px] text-foreground max-[359px]:text-[15px] md:text-xl">
-                          {n(value)}
-                        </b>{' '}
+                        <b className="text-[17px] text-foreground max-[359px]:text-[15px] md:text-xl">{n(value)}</b>{' '}
                         {target ? text.ofGrams(n(target)) : 'g'}
                       </dd>
                     </div>
@@ -177,11 +170,7 @@ export function DayPanel({
         {children}
       </div>
 
-      <NutritionTargetsDialog
-        open={targetsOpen}
-        onOpenChange={setTargetsOpen}
-        onSaved={onTargetsSaved}
-      />
+      <NutritionTargetsDialog open={targetsOpen} onOpenChange={setTargetsOpen} onSaved={onTargetsSaved} />
     </section>
   )
 }

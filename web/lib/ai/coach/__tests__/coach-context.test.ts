@@ -18,15 +18,7 @@ const bench = { name: 'Bench Press', sets: 4, reps_min: 6, reps_max: 8, weight: 
 const plan = (name = 'PPL', exercise = bench): UserContextPayload['plan'] => ({
   name,
   structure: normalizePlanStructure({
-    days: [
-      rest,
-      { name: 'Push', rest_day: false, exercises: [exercise] },
-      rest,
-      rest,
-      rest,
-      rest,
-      rest,
-    ],
+    days: [rest, { name: 'Push', rest_day: false, exercises: [exercise] }, rest, rest, rest, rest, rest],
   }),
 })
 
@@ -41,8 +33,13 @@ describe('what every request says about the user', () => {
   })
 
   it.each([
-    ['04:59', 'night'], ['05:00', 'morning'], ['12:00', 'afternoon'], ['17:00', 'evening'],
-    ['19:00', 'evening'], ['21:59', 'evening'], ['22:00', 'night'],
+    ['04:59', 'night'],
+    ['05:00', 'morning'],
+    ['12:00', 'afternoon'],
+    ['17:00', 'evening'],
+    ['19:00', 'evening'],
+    ['21:59', 'evening'],
+    ['22:00', 'night'],
   ])('calls %s %s, also in the log', (time, part) => {
     const ctx = userContext({ now: { date: TODAY, time } })
     expect(formatUserBrief(ctx)).toContain(`${time}, ${part} (`)
@@ -51,7 +48,9 @@ describe('what every request says about the user', () => {
 
   it('works out the protein left today, and only from what is known', () => {
     const left = (values: Partial<UserContextPayload>) =>
-      formatUserBrief(userContext(values)).split('\n').find((l) => l.startsWith('Protein left today'))
+      formatUserBrief(userContext(values))
+        .split('\n')
+        .find((l) => l.startsWith('Protein left today'))
     expect(left({ today: day(TODAY, { protein: 67.4 }) })).toBe('Protein left today: 63 g')
     expect(left({ today: day(TODAY, { protein: 131 }) })).toBe('Protein left today: none, the target is reached')
     expect(left({ failed: ['meals'] })).toBeUndefined()
@@ -61,11 +60,21 @@ describe('what every request says about the user', () => {
 
   it("says in numbers what is in today's log, and what is not known", () => {
     const line = (values: Partial<UserContextPayload>) =>
-      formatUserBrief(userContext(values)).split('\n').find((l) => l.startsWith("In today's log now"))
+      formatUserBrief(userContext(values))
+        .split('\n')
+        .find((l) => l.startsWith("In today's log now"))
     expect(line({})).toMatch(
       /^In today's log now: no food logged; no finished workout logged\. .*does not mean.*rest day/
     )
-    const food = (id: string, logged_at: string) => ({ id, food_name: 'Rice', calories: 200, protein: 17, carbs: 1, fat: 1, logged_at })
+    const food = (id: string, logged_at: string) => ({
+      id,
+      food_name: 'Rice',
+      calories: 200,
+      protein: 17,
+      carbs: 1,
+      fat: 1,
+      logged_at,
+    })
     const logs = {
       dietLogs: [food('1', `${TODAY}T18:00:00Z`), food('2', `${TODAY}T18:40:00Z`)],
       workoutLogs: [],
@@ -120,15 +129,9 @@ describe('what every request says about the user', () => {
     const origin = (targets: UserContextPayload['targets']) =>
       formatUserBrief(userContext({ targets })).split('\n').at(-1)
     const { calories, protein, carbs, fat } = suggested
-    expect(origin({ calories, protein, carbs, fat, custom: false })).toContain(
-      "the app's suggestion"
-    )
-    expect(origin({ calories, protein, carbs, fat, custom: true })).toContain(
-      'typed in by the user'
-    )
-    expect(origin({ calories: 1999, protein, carbs, fat, custom: false })).toContain(
-      'not known whether'
-    )
+    expect(origin({ calories, protein, carbs, fat, custom: false })).toContain("the app's suggestion")
+    expect(origin({ calories, protein, carbs, fat, custom: true })).toContain('typed in by the user')
+    expect(origin({ calories: 1999, protein, carbs, fat, custom: false })).toContain('not known whether')
   })
 
   it.each([
@@ -139,18 +142,19 @@ describe('what every request says about the user', () => {
     ['lose', 55, null],
     // The floor leaves less than the usual deficit.
     ['lose', 60, /maintenance is about (\d+) kcal, so this is a deficit of about (\d+) kcal a day/, 'sedentary'],
-  ] as [Goal, number, RegExp | null, ('sedentary' | 'light')?][])('works out the surplus or deficit: %s at %d kg', (goal, weight, said, activityLevel = 'light') => {
-    const profile = { age: 30, height: 180, weight, gender: 'male', activityLevel } as const
-    const targets = calculateDailyTargets(profile, goal)!
-    const brief = formatUserBrief(
-      userContext({ goal, profile, targets: { ...targets, custom: false } })
-    )
-    expect(brief).toContain("the app's suggestion")
-    if (!said) return expect(brief).not.toMatch(/surplus|deficit/)
-    const [, maintenance, change] = said.exec(brief)!
-    expect(Number(maintenance)).toBe(targets.maintenance)
-    expect(Math.abs(Math.abs(targets.calories - targets.maintenance) - Number(change))).toBeLessThan(6)
-  })
+  ] as [Goal, number, RegExp | null, ('sedentary' | 'light')?][])(
+    'works out the surplus or deficit: %s at %d kg',
+    (goal, weight, said, activityLevel = 'light') => {
+      const profile = { age: 30, height: 180, weight, gender: 'male', activityLevel } as const
+      const targets = calculateDailyTargets(profile, goal)!
+      const brief = formatUserBrief(userContext({ goal, profile, targets: { ...targets, custom: false } }))
+      expect(brief).toContain("the app's suggestion")
+      if (!said) return expect(brief).not.toMatch(/surplus|deficit/)
+      const [, maintenance, change] = said.exec(brief)!
+      expect(Number(maintenance)).toBe(targets.maintenance)
+      expect(Math.abs(Math.abs(targets.calories - targets.maintenance) - Number(change))).toBeLessThan(6)
+    }
+  )
 
   it('names no surplus or deficit that is not known', () => {
     const { goal, profile } = userContext()
@@ -172,9 +176,7 @@ describe('what every request says about the user', () => {
   })
 
   it('does not guess what was never set', () => {
-    const brief = formatUserBrief(
-      userContext({ goal: null, profile: {}, targets: { custom: false } })
-    )
+    const brief = formatUserBrief(userContext({ goal: null, profile: {}, targets: { custom: false } }))
     expect(brief).toContain('Goal: not set (do not assume one)')
     expect(brief).toContain('Age: not set. Sex: not set. Height: not set. Weight: not set.')
     expect(brief).toContain('Daily targets: not set')
@@ -320,9 +322,7 @@ describe('the answer of get_user_stats', () => {
         ],
       })
     )
-    expect(stats).toContain(
-      'Average of the 2 days with food logged, without today: 2100 kcal, protein 110 g'
-    )
+    expect(stats).toContain('Average of the 2 days with food logged, without today: 2100 kcal, protein 110 g')
     expect(stats).toContain('Workouts in the last 7 days, today included: 3 on 2 days')
     expect(stats).toContain('- Sun 2026-12-20: no food logged; trained "Push", "Run", 80 min')
     expect(stats).not.toContain('2026-12-18')
@@ -342,8 +342,7 @@ describe('the answer of get_user_stats', () => {
 })
 
 describe('size limits', () => {
-  const times = <T>(n: number, make: (i: number) => T) =>
-    Array.from({ length: n }, (_, i) => make(i))
+  const times = <T>(n: number, make: (i: number) => T) => Array.from({ length: n }, (_, i) => make(i))
   const LONG = 'x'.repeat(200)
   const entry = (i: number) => ({
     id: `${i}`,
@@ -413,9 +412,7 @@ describe('size limits', () => {
     expect(some.match(/Latest 6 sessions:/g)).toHaveLength(4)
     expect(some.match(/^- /gm)).toHaveLength(4 * 6)
     // The latest sessions, not the oldest.
-    expect(some.match(/2026-12-\d\d(?=: )/g)!.slice(0, 6)).toEqual(
-      times(6, (i) => `2026-12-${20 - i}`)
-    )
+    expect(some.match(/2026-12-\d\d(?=: )/g)!.slice(0, 6)).toEqual(times(6, (i) => `2026-12-${20 - i}`))
     const row = formatTrainingHistory(history, 'row', userContext())
     expect(row).toContain(`50kg × ${times(12, (n) => 189 + n).join(', ')} (the last 12 of 200 sets)`)
   })
@@ -442,9 +439,7 @@ describe('size limits', () => {
     const stats = formatUserStats(
       userContext({
         plan: bigPlan(500, () => LONG),
-        earlierDays: times(6, (i) =>
-          day(`2026-12-${21 - i}`, { workouts: times(150, () => LONG) })
-        ),
+        earlierDays: times(6, (i) => day(`2026-12-${21 - i}`, { workouts: times(150, () => LONG) })),
         logs: {
           dietLogs: times(20, (i) => ({ ...entry(i), food_name: LONG })),
           workoutLogs: times(20, (i) => ({ ...session(i), workout_name: LONG })),
@@ -502,7 +497,9 @@ describe('the answer of get_training_history', () => {
       'Of the latest 90kg: 2.5% is 2.25kg, 5% is 4.5kg, 10% is 9kg'
     )
     const ctx = userContext({ units: { body: 'metric', gym: 'lb' } })
-    expect(formatTrainingHistory(history, 'back squat', ctx)).toContain('Of the latest 198.5lb: 2.5% is 4.96lb, 5% is 9.93lb, 10% is 19.85lb')
+    expect(formatTrainingHistory(history, 'back squat', ctx)).toContain(
+      'Of the latest 198.5lb: 2.5% is 4.96lb, 5% is 9.93lb, 10% is 19.85lb'
+    )
     const latest = (...sets: [string, number, number][]) =>
       formatTrainingHistory([workout('2026-12-19', 'Arms', sets)], 'curl', userContext())
     expect(latest(['Curl', 10, 8], ['Curl', 12, 6], ['Curl', 14, 0])).toContain('Of the latest 12kg')

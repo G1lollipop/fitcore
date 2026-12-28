@@ -51,11 +51,7 @@ interface NutritionTargetsDialogProps {
  * right where the home overview shows the matching progress. Typed by hand, or
  * the ones suggested for the profile and goal, which only fill the form.
  */
-export function NutritionTargetsDialog({
-  open,
-  onOpenChange,
-  onSaved,
-}: NutritionTargetsDialogProps) {
+export function NutritionTargetsDialog({ open, onOpenChange, onSaved }: NutritionTargetsDialogProps) {
   const t = useT()
   const { toast } = useToast()
   // Read on the first open and cached, shared with the Settings sheet.
@@ -80,9 +76,7 @@ export function NutritionTargetsDialog({
   const isStoredCustom =
     settings != null &&
     hasCustomTargets(settings.preferences) &&
-    Object.entries(storedTargetForm(settings)).every(
-      ([key, value]) => form[key as keyof TargetForm] === value
-    )
+    Object.entries(storedTargetForm(settings)).every(([key, value]) => form[key as keyof TargetForm] === value)
 
   // Seed the targets from the cached settings when the dialog opens, using the
   // render-time "adjust state on prop change" pattern (no effect). If the
@@ -179,11 +173,7 @@ export function NutritionTargetsDialog({
             <DialogFooter>
               <Button type="button" onClick={handleSave} disabled={saving}>
                 {saving && <Loader2 className="animate-spin" />}
-                {saving
-                  ? t.plans.dietPlan.saving
-                  : warned
-                    ? t.goals.saveAnyway
-                    : t.plans.dietPlan.save}
+                {saving ? t.plans.dietPlan.saving : warned ? t.goals.saveAnyway : t.plans.dietPlan.save}
               </Button>
             </DialogFooter>
           </>

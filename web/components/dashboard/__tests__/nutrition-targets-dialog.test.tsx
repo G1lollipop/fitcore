@@ -19,8 +19,15 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.spyOn(console, 'error').mockImplementation(() => {})
   read.mockResolvedValue({
-    gender: 'female', age: 41, height: 168, weight: 72, activity_level: 'light',
-    target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70,
+    gender: 'female',
+    age: 41,
+    height: 168,
+    weight: 72,
+    activity_level: 'light',
+    target_calories: 2000,
+    target_protein: 150,
+    target_carbs: 200,
+    target_fat: 70,
   })
 })
 
@@ -100,8 +107,16 @@ describe('NutritionTargetsDialog without an answer from the server', () => {
 
 describe('suggested and typed targets', () => {
   const stored = {
-    gender: 'male', age: 30, height: 180, weight: 80, activity_level: 'moderate', preferences: { goal: 'lose' },
-    target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70,
+    gender: 'male',
+    age: 30,
+    height: 180,
+    weight: 80,
+    activity_level: 'moderate',
+    preferences: { goal: 'lose' },
+    target_calories: 2000,
+    target_protein: 150,
+    target_carbs: 200,
+    target_fat: 70,
   }
   const how = 'About 15% below your estimated maintenance of 2,759.'
   const useSuggested = `${en.goals.useSuggested} (2,350 kcal)`
@@ -153,7 +168,14 @@ describe('suggested and typed targets', () => {
   })
 
   it('does not ask to confirm its own suggestion below the floor', async () => {
-    read.mockResolvedValue({ ...stored, gender: 'female', age: 70, height: 150, weight: 45, activity_level: 'sedentary' })
+    read.mockResolvedValue({
+      ...stored,
+      gender: 'female',
+      age: 70,
+      height: 150,
+      weight: 45,
+      activity_level: 'sedentary',
+    })
     save.mockResolvedValue({ success: true })
     const { user } = open()
     await user.click(await screen.findByRole('button', { name: `${en.goals.useSuggested} (1,050 kcal)` }))
@@ -162,7 +184,14 @@ describe('suggested and typed targets', () => {
   })
 
   it('suggests nothing for extreme details, and still saves typed numbers', async () => {
-    read.mockResolvedValue({ ...stored, gender: 'female', age: 95, height: 140, weight: 30, activity_level: 'sedentary' })
+    read.mockResolvedValue({
+      ...stored,
+      gender: 'female',
+      age: 95,
+      height: 140,
+      weight: 30,
+      activity_level: 'sedentary',
+    })
     save.mockResolvedValue({ success: true })
     const { user } = open()
     expect(await screen.findByText(en.goals.noSuggestion)).toBeInTheDocument()

@@ -8,8 +8,8 @@
  * with a single model.
  */
 
-import type OpenAI from "openai"
-import { openai } from "@/lib/ai/models/openai-compatible-client"
+import type OpenAI from 'openai'
+import { openai } from '@/lib/ai/models/openai-compatible-client'
 import {
   AttemptTimeoutError,
   attemptTimeout,
@@ -21,12 +21,12 @@ import {
   withModelFallback,
   withoutUnsupportedSampling,
   type FallbackOptions,
-} from "@/lib/ai/models/model"
+} from '@/lib/ai/models/model'
 
-type Completions = OpenAI["chat"]["completions"]
+type Completions = OpenAI['chat']['completions']
 /** The part of the client these helpers need; lets tests pass a stand-in. */
 export interface ChatClient {
-  chat: { completions: Pick<Completions, "create"> }
+  chat: { completions: Pick<Completions, 'create'> }
 }
 
 export interface ChatOptions extends FallbackOptions {
@@ -44,9 +44,9 @@ type Chunk = OpenAI.Chat.Completions.ChatCompletionChunk
  * nothing, so with two the model answers without its real prompt, safety rules
  * included. No answer is better than that one.
  */
-function assertOneSystemMessage(messages: CreateParams["messages"]): void {
-  if (messages.some(({ role }, i) => i > 0 && (role === "system" || role === "developer"))) {
-    throw new Error("All system text must be in one system message, the first of the request")
+function assertOneSystemMessage(messages: CreateParams['messages']): void {
+  if (messages.some(({ role }, i) => i > 0 && (role === 'system' || role === 'developer'))) {
+    throw new Error('All system text must be in one system message, the first of the request')
   }
 }
 
@@ -66,7 +66,7 @@ function assertOneSystemMessage(messages: CreateParams["messages"]): void {
  */
 export async function createChatCompletion(
   models: readonly string[],
-  params: Omit<CreateParams, "model" | "stream">,
+  params: Omit<CreateParams, 'model' | 'stream'>,
   options: ChatOptions = {}
 ): Promise<Completion> {
   assertOneSystemMessage(params.messages)
@@ -83,7 +83,7 @@ export async function createChatCompletion(
       client.chat.completions.create(
         {
           ...withoutUnsupportedSampling(model, { ...params, model }),
-          ...(model === LAST_RESORT_MODEL ? { reasoning_effort: "minimal" as const } : {}),
+          ...(model === LAST_RESORT_MODEL ? { reasoning_effort: 'minimal' as const } : {}),
         },
         { signal: attempt.signal, maxRetries: 0 }
       ),
@@ -93,9 +93,7 @@ export async function createChatCompletion(
 
 /** True once a chunk carries something the user would see (or a tool call). */
 function hasOutput(chunk: Chunk): boolean {
-  return chunk.choices.some(
-    (choice) => !!choice.delta?.content || (choice.delta?.tool_calls?.length ?? 0) > 0
-  )
+  return chunk.choices.some((choice) => !!choice.delta?.content || (choice.delta?.tool_calls?.length ?? 0) > 0)
 }
 
 /**
@@ -116,10 +114,10 @@ function hasOutput(chunk: Chunk): boolean {
  */
 export async function* streamChatCompletion(
   models: readonly string[],
-  params: Omit<StreamParams, "model" | "stream">,
+  params: Omit<StreamParams, 'model' | 'stream'>,
   options: ChatOptions = {}
 ): AsyncGenerator<Chunk, void, undefined> {
-  if (models.length === 0) throw new Error("No model configured")
+  if (models.length === 0) throw new Error('No model configured')
   assertOneSystemMessage(params.messages)
   const client = options.client ?? openai
   const failover = models.length > 1
@@ -137,7 +135,7 @@ export async function* streamChatCompletion(
     // Aborted when this attempt runs out of time or the caller cancels.
     const controller = new AbortController()
     const aborted = new Promise<never>((_, reject) => {
-      controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true })
+      controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true })
     })
     aborted.catch(() => {}) // only matters while something is racing against it
     const timer =
@@ -145,7 +143,7 @@ export async function* streamChatCompletion(
         ? undefined
         : setTimeout(() => controller.abort(new AttemptTimeoutError(model, timeoutMs)), timeoutMs)
     const onCancel = () => controller.abort(cancellationError(userSignal!))
-    userSignal?.addEventListener("abort", onCancel, { once: true })
+    userSignal?.addEventListener('abort', onCancel, { once: true })
 
     let textStarted = false
     let iterator: AsyncIterator<Chunk> | undefined
@@ -182,7 +180,7 @@ export async function* streamChatCompletion(
       if (userSignal?.aborted) throw cancellationError(userSignal)
       const reason = failover ? failoverReason(error) : null
       if (reason === null) throw error
-      if (reason === "timeout") timeout = error
+      if (reason === 'timeout') timeout = error
       // No model or no time left: report what stopped this one, or an earlier timeout.
       if (i === models.length - 1 || nextAttemptTimeout(startedAt, options) === null) {
         throw timeout ?? error
@@ -190,7 +188,7 @@ export async function* streamChatCompletion(
       logFallback(model, models[i + 1], reason)
     } finally {
       clearTimeout(timer)
-      userSignal?.removeEventListener("abort", onCancel)
+      userSignal?.removeEventListener('abort', onCancel)
       // Cancels the request if it is still open (abandoned, or the consumer
       // stopped reading); a no-op once it has finished.
       controller.abort()

@@ -119,7 +119,12 @@ export function adjustmentMessage(
 
 /** Tells exercises apart by name: "Pull-Up", "pull up" and "Pullup" are the same one. */
 export function exerciseKey(name: string): string {
-  return name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') || name.trim()
+  return (
+    name
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]/gu, '') || name.trim()
+  )
 }
 
 type Raw = Record<string, unknown>
@@ -230,7 +235,16 @@ export function reconcileWeek(
       : []
   )
   type Old = (typeof olds)[number]
-  type Item = { d: number; i: number; id: string; key: string; raw: Raw; result: PlanExercise | null; matched: boolean; from: number }
+  type Item = {
+    d: number
+    i: number
+    id: string
+    key: string
+    raw: Raw
+    result: PlanExercise | null
+    matched: boolean
+    from: number
+  }
 
   const items: Item[] = []
   for (const [d, day] of answered) {
@@ -242,7 +256,8 @@ export function reconcileWeek(
       const id = asText(raw.id)
       // An id without a name still says which exercise stays.
       const name = asText(raw.name) || (olds.find((old) => old.id === id)?.ex.name ?? '')
-      if (name) items.push({ d, i, id, key: exerciseKey(name), raw: { ...raw, name }, result: null, matched: false, from: d })
+      if (name)
+        items.push({ d, i, id, key: exerciseKey(name), raw: { ...raw, name }, result: null, matched: false, from: d })
     })
   }
 
@@ -279,7 +294,9 @@ export function reconcileWeek(
       item.from = old!.d
       const now = weigher
         ? weigher.weigh(old!.ex.name, item.raw.weight_change, certain ? weight : null, weightBefore(item.key))
-        : certain ? weight : null
+        : certain
+          ? weight
+          : null
       item.result = notHarder(old!.ex, keptExercise(old!.ex, item.raw, now), weigher)
     }
   }
@@ -290,7 +307,11 @@ export function reconcileWeek(
     const back = stays ? undefined : earlier.find((ex) => exerciseKey(ex.name) === item.key)
     const weight = weightBefore(item.key)
     item.result = back
-      ? notHarder(back, keptExercise(back, item.raw, weigher?.weigh(back.name, item.raw.weight_change, weight) ?? weight), weigher)
+      ? notHarder(
+          back,
+          keptExercise(back, item.raw, weigher?.weigh(back.name, item.raw.weight_change, weight) ?? weight),
+          weigher
+        )
       : newExercise(item.raw, weigher)
   }
 
@@ -299,7 +320,9 @@ export function reconcileWeek(
     if (current[d]!.rest_day && weigher!.lightDay) return listed.map((item) => item.result!)
     // A day that moved brings its own sets, and what was there before this review may come back.
     const days = new Set([d, ...listed.map((item) => item.from)])
-    const most = Math.max(...[...days].flatMap((from) => [current[from], before?.[from]]).map((day) => setsOf(day?.exercises ?? [])))
+    const most = Math.max(
+      ...[...days].flatMap((from) => [current[from], before?.[from]]).map((day) => setsOf(day?.exercises ?? []))
+    )
     let left = most - setsOf(listed.filter((item) => item.matched).map((item) => item.result!))
     return listed.flatMap((item) => {
       const ex = item.result!
@@ -311,39 +334,40 @@ export function reconcileWeek(
     })
   }
 
-  const weekWith = (limited: boolean) => current.map((day, d): PlanDay => {
-    const raw = answered.get(d)
-    if (!raw) return day
-    // The same exercise twice in a day is a slip, unless the numbers differ.
-    const listed = items
-      .filter((item) => item.d === d)
-      .filter(
-        (item, i, all) =>
-          item.matched ||
-          !all.some(
-            (other, j) =>
-              other.key === item.key && (other.matched || j < i) && sameNumbers(other.result!, item.result!)
-          )
+  const weekWith = (limited: boolean) =>
+    current.map((day, d): PlanDay => {
+      const raw = answered.get(d)
+      if (!raw) return day
+      // The same exercise twice in a day is a slip, unless the numbers differ.
+      const listed = items
+        .filter((item) => item.d === d)
+        .filter(
+          (item, i, all) =>
+            item.matched ||
+            !all.some(
+              (other, j) =>
+                other.key === item.key && (other.matched || j < i) && sameNumbers(other.result!, item.result!)
+            )
+        )
+      const exercises = (limited ? withinSets(d, listed) : listed.map((item) => item.result!)).slice(
+        0,
+        Math.max(TRAINING_LIMITS.exercises, day.exercises.length)
       )
-    const exercises = (limited ? withinSets(d, listed) : listed.map((item) => item.result!)).slice(
-      0,
-      Math.max(TRAINING_LIMITS.exercises, day.exercises.length)
-    )
-    const rest = exercises.length === 0
-    if (rest && day.rest_day) return day
-    const said = asText(raw.name) === day.name ? day.name : cutName(asText(raw.name))
-    const name = !rest && /^rest( day)?$/i.test(said) ? '' : said
-    return {
-      name:
-        name && name.toLowerCase() !== day.name.toLowerCase()
-          ? name
-          : rest === day.rest_day
-            ? day.name
-            : name || (rest ? 'Rest' : `Training day ${d + 1}`),
-      rest_day: rest,
-      exercises,
-    }
-  })
+      const rest = exercises.length === 0
+      if (rest && day.rest_day) return day
+      const said = asText(raw.name) === day.name ? day.name : cutName(asText(raw.name))
+      const name = !rest && /^rest( day)?$/i.test(said) ? '' : said
+      return {
+        name:
+          name && name.toLowerCase() !== day.name.toLowerCase()
+            ? name
+            : rest === day.rest_day
+              ? day.name
+              : name || (rest ? 'Rest' : `Training day ${d + 1}`),
+        rest_day: rest,
+        exercises,
+      }
+    })
   const trains = (week: PlanDay[]) => week.some((day) => !day.rest_day)
   // Easy walking on a rest day may be all that is left, such as after an emergency.
   const week = [weekWith(!!weigher?.gentle), weekWith(false)].find(trains)

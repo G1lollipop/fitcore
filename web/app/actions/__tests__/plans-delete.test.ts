@@ -40,7 +40,10 @@ vi.mock('@/lib/supabaseClient', () => {
           if (referenced) {
             return {
               data: null,
-              error: { message: 'update or delete on table "workout_plans" violates foreign key constraint "user_settings_current_plan_id_fkey"' },
+              error: {
+                message:
+                  'update or delete on table "workout_plans" violates foreign key constraint "user_settings_current_plan_id_fkey"',
+              },
             }
           }
         }
@@ -61,7 +64,8 @@ vi.mock('@/lib/supabaseClient', () => {
         const row = (data as Row[])[0]
         return row ? { data: row, error: null } : { data: null, error: { code: 'PGRST116' } }
       },
-      then: (resolve: (r: unknown) => unknown, reject?: (e: unknown) => unknown) => Promise.resolve(run()).then(resolve, reject),
+      then: (resolve: (r: unknown) => unknown, reject?: (e: unknown) => unknown) =>
+        Promise.resolve(run()).then(resolve, reject),
     }
     return builder
   }
@@ -102,7 +106,10 @@ describe('deletePlan', () => {
     expect(result).toEqual({ success: false, error: 'DB_DELETE_FAILED' })
     expect(db.tables.workout_plans.map((p) => p.id)).toEqual(['plan-1', 'plan-2'])
     // Same plan and the same start date as before: as if nothing had happened.
-    expect(db.tables.user_settings[0]).toMatchObject({ current_plan_id: 'plan-1', current_plan_start_date: '2026-11-01' })
+    expect(db.tables.user_settings[0]).toMatchObject({
+      current_plan_id: 'plan-1',
+      current_plan_start_date: '2026-11-01',
+    })
     expect(db.writes).toEqual(['update user_settings', 'delete workout_plans', 'update user_settings'])
   })
 
@@ -112,12 +119,16 @@ describe('deletePlan', () => {
       kind: 'delete',
       message: 'connection reset',
       // Another tab makes plan-2 current in the meantime.
-      during: () => Object.assign(db.tables.user_settings[0], { current_plan_id: 'plan-2', current_plan_start_date: '2026-11-15' }),
+      during: () =>
+        Object.assign(db.tables.user_settings[0], { current_plan_id: 'plan-2', current_plan_start_date: '2026-11-15' }),
     }
 
     await expect(deletePlan('plan-1')).resolves.toMatchObject({ success: false })
 
-    expect(db.tables.user_settings[0]).toMatchObject({ current_plan_id: 'plan-2', current_plan_start_date: '2026-11-15' })
+    expect(db.tables.user_settings[0]).toMatchObject({
+      current_plan_id: 'plan-2',
+      current_plan_start_date: '2026-11-15',
+    })
   })
 
   it('does not delete anything when unsetting the current plan fails', async () => {
@@ -127,7 +138,10 @@ describe('deletePlan', () => {
 
     expect(db.writes).toEqual(['update user_settings'])
     expect(db.tables.workout_plans.map((p) => p.id)).toEqual(['plan-1', 'plan-2'])
-    expect(db.tables.user_settings[0]).toMatchObject({ current_plan_id: 'plan-1', current_plan_start_date: '2026-11-01' })
+    expect(db.tables.user_settings[0]).toMatchObject({
+      current_plan_id: 'plan-1',
+      current_plan_start_date: '2026-11-01',
+    })
   })
 
   it('reports the failure when the delete and the restore both fail', async () => {
@@ -137,7 +151,9 @@ describe('deletePlan', () => {
       table: 'workout_plans',
       kind: 'delete',
       message: 'connection reset',
-      during: () => { db.fail = { table: 'user_settings', kind: 'update', message: 'connection reset', nth: 2 } },
+      during: () => {
+        db.fail = { table: 'user_settings', kind: 'update', message: 'connection reset', nth: 2 }
+      },
     }
 
     await expect(deletePlan('plan-1')).resolves.toMatchObject({ success: false })
@@ -150,7 +166,10 @@ describe('deletePlan', () => {
     await expect(deletePlan('plan-2')).resolves.toEqual({ success: true })
 
     expect(db.tables.workout_plans.map((p) => p.id)).toEqual(['plan-1'])
-    expect(db.tables.user_settings[0]).toMatchObject({ current_plan_id: 'plan-1', current_plan_start_date: '2026-11-01' })
+    expect(db.tables.user_settings[0]).toMatchObject({
+      current_plan_id: 'plan-1',
+      current_plan_start_date: '2026-11-01',
+    })
     // The settings row is not touched at all.
     expect(db.writes).toEqual(['delete workout_plans'])
   })

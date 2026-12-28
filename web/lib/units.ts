@@ -20,8 +20,7 @@ export interface UnitChoice {
 /** For everyone who never chose. */
 export const METRIC: UnitChoice = { body: 'metric', gym: null }
 
-export const gymUnitOf = ({ body, gym }: UnitChoice): GymUnit =>
-  gym ?? (body === 'imperial' ? 'lb' : 'kg')
+export const gymUnitOf = ({ body, gym }: UnitChoice): GymUnit => gym ?? (body === 'imperial' ? 'lb' : 'kg')
 
 const KG_PER_LB = 0.45359237
 const CM_PER_INCH = 2.54
@@ -158,9 +157,7 @@ export const HEIGHT: Kind<BodyUnits> = {
     const [feet, inches] = splitFeet(text)
     const whole = toNumber(feet)
     // To a whole cm, which always reads as the same inches again.
-    return whole === null
-      ? null
-      : Math.round((whole * 12 + (toNumber(inches) ?? 0)) * CM_PER_INCH)
+    return whole === null ? null : Math.round((whole * 12 + (toNumber(inches) ?? 0)) * CM_PER_INCH)
   },
 }
 
@@ -179,8 +176,7 @@ export function feetProblem(text: string): 'feet' | 'inches' | null {
   return Number(inches) >= 12 ? 'inches' : null
 }
 
-export const joinFeet = (feet: string, inches: string) =>
-  feet || inches ? `${feet}'${inches}` : ''
+export const joinFeet = (feet: string, inches: string) => (feet || inches ? `${feet}'${inches}` : '')
 
 export const LIFTED: Kind<GymUnit> = {
   show: (kg, unit) => String(liftedIn(kg, unit)),
@@ -252,8 +248,6 @@ const US_TIME_ZONE =
  * language does not, since `en-US` is set on devices all over the world. The 50
  * states and Washington, D.C.; the territories start in metric.
  */
-export function deviceBodyUnits(
-  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-): BodyUnits {
+export function deviceBodyUnits(timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone): BodyUnits {
   return US_TIME_ZONE.test(timeZone ?? '') ? 'imperial' : 'metric'
 }

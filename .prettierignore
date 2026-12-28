@@ -1,0 +1,13 @@
+# Prettier formats web/ and runs there (npm run format), with web/.prettierignore.
+# This list is for editors that are opened on the whole repository.
+
+# Python: ruff formats it
+rag/
+nutrition/
+
+docs/
+*.md
+
+# As in web/.prettierignore
+web/lib/ai/eval/
+web/research-index/

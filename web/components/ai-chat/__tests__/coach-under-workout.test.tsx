@@ -26,17 +26,26 @@ const [, media, selector] = /@custom-variant under-workout \{\s*@media (\(.*?\))
 const page = (training: boolean, otherTab = false) => {
   const none = vi.fn()
   const chat: ComponentProps<typeof ChatWindow> = {
-    conversationId: 'c1', sessionOptions: [], isLoadingHistory: false, messages: [], isTyping: false,
-    input: '', setInput: none, onClose: none, onSwitchConversation: none, onStartNewChat: none,
-    onClearHistory: none, onStop: none, onRetry: none, onSend: none,
+    conversationId: 'c1',
+    sessionOptions: [],
+    isLoadingHistory: false,
+    messages: [],
+    isTyping: false,
+    input: '',
+    setInput: none,
+    onClose: none,
+    onSwitchConversation: none,
+    onStartNewChat: none,
+    onClearHistory: none,
+    onStop: none,
+    onRetry: none,
+    onSend: none,
   }
   const day = { day: 1, name: 'Push', exercises: [{ name: 'Dips', sets: 3, reps_min: 8, reps_max: 10 }] }
   return (
     <div data-coach-open>
       <main hidden={otherTab}>
-        {training && (
-          <TrainingMode planId="p" userId="u" day={day as never} onClose={none} onFinish={none} />
-        )}
+        {training && <TrainingMode planId="p" userId="u" day={day as never} onClose={none} onFinish={none} />}
       </main>
       <ChatWindow {...chat} />
     </div>

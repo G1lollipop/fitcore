@@ -1,30 +1,21 @@
-"use client"
+'use client'
 
-import { useState, useEffect, useRef, useSyncExternalStore } from "react"
-import { useQueryClient } from "@tanstack/react-query"
-import { useRouter, useSearchParams } from "next/navigation"
-import { Button } from "@/components/ui/button"
-import { LoadFailed } from "@/components/ui/load-failed"
-import { cn } from "@/lib/utils"
-import { holdTaps } from "@/lib/utils/hold-taps"
-import { isUnanswered, settle } from "@/lib/utils/settle"
-import { ActionError } from "@/lib/errors"
-import { tError } from "@/lib/i18n"
-import { useLanguage } from "@/lib/i18n/provider"
-import { EMPTY_FORM, toAnswers, type OnboardingFormState } from "./answers"
-import { AboutStep, BodyStep, GoalStep, TargetsStep } from "./steps"
-import {
-  getNutritionTip,
-  saveOnboardingData,
-  getUserSettings,
-} from "@/app/actions/onboarding"
-import {
-  EMPTY_TARGETS,
-  storedTargetForm,
-  toTargetNumbers,
-  type TargetForm,
-} from "@/components/goals/target-fields"
-import { goalsFromSettings, type NutritionGoals } from "@/lib/metrics/goals"
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Button } from '@/components/ui/button'
+import { LoadFailed } from '@/components/ui/load-failed'
+import { cn } from '@/lib/utils'
+import { holdTaps } from '@/lib/utils/hold-taps'
+import { isUnanswered, settle } from '@/lib/utils/settle'
+import { ActionError } from '@/lib/errors'
+import { tError } from '@/lib/i18n'
+import { useLanguage } from '@/lib/i18n/provider'
+import { EMPTY_FORM, toAnswers, type OnboardingFormState } from './answers'
+import { AboutStep, BodyStep, GoalStep, TargetsStep } from './steps'
+import { getNutritionTip, saveOnboardingData, getUserSettings } from '@/app/actions/onboarding'
+import { EMPTY_TARGETS, storedTargetForm, toTargetNumbers, type TargetForm } from '@/components/goals/target-fields'
+import { goalsFromSettings, type NutritionGoals } from '@/lib/metrics/goals'
 import {
   calculateDailyTargets,
   calorieFloor,
@@ -37,14 +28,9 @@ import {
   knownGender,
   sameTargets,
   unitsFromPreferences,
-} from "@/lib/metrics/daily-targets"
-import {
-  deviceBodyUnits,
-  measured,
-  METRIC,
-  type BodyUnits,
-} from "@/lib/units"
-import { Loader2 } from "lucide-react"
+} from '@/lib/metrics/daily-targets'
+import { deviceBodyUnits, measured, METRIC, type BodyUnits } from '@/lib/units'
+import { Loader2 } from 'lucide-react'
 
 const TOTAL_STEPS = 4
 
@@ -69,7 +55,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
   // later was written for someone else.
   const tipRequest = useRef(0)
   // Reassess mode is driven by the URL — derive it (no state/effect needed).
-  const isReassess = searchParams.get("reassess") === "true"
+  const isReassess = searchParams.get('reassess') === 'true'
   const [isLoadingSettings, setIsLoadingSettings] = useState(isReassess)
   const [settingsFailed, setSettingsFailed] = useState(false)
   // Raised by "Try again", which reads the saved settings once more.
@@ -107,7 +93,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
       if (settings) {
         setFormData({
           gender: knownGender(settings.gender),
-          age: settings.age != null ? String(settings.age) : "",
+          age: settings.age != null ? String(settings.age) : '',
           height: measured(settings.height),
           weight: measured(settings.weight),
           activityLevel: knownActivity(settings.activity_level),
@@ -127,10 +113,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     }
   }, [isReassess, settingsRead])
 
-  const updateFormData = <K extends keyof OnboardingFormState>(
-    key: K,
-    value: OnboardingFormState[K]
-  ) => {
+  const updateFormData = <K extends keyof OnboardingFormState>(key: K, value: OnboardingFormState[K]) => {
     setFormData((prev) => ({ ...prev, [key]: value }))
     setError(null)
     // What was typed or written for other answers no longer applies.
@@ -146,7 +129,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
   const suggested = usable ? calculateDailyTargets(answers, answers.goal) : null
   // Without a suggestion there is only typing.
   const fields = typed ?? (usable && !suggested ? storedForm : null)
-  const complete = fields ? Object.values(fields).every((value) => value !== "") : suggested !== null
+  const complete = fields ? Object.values(fields).every((value) => value !== '') : suggested !== null
 
   const handleTip = async () => {
     if (!answers) return
@@ -156,7 +139,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
     const result = await settle(getNutritionTip(answers))
     if (request !== tipRequest.current) return
     setTipLoading(false)
-    if (result.success && "tip" in result && result.tip) setTip(result.tip)
+    if (result.success && 'tip' in result && result.tip) setTip(result.tip)
     else setError(`${t.goals.tip.failed} ${tError(t, result.error)}`)
   }
 
@@ -170,7 +153,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
           ? invalidDetail(answers)
           : null
     if (wrong) {
-      const code = { age: "AGE_INVALID", height: "HEIGHT_INVALID", weight: "WEIGHT_INVALID" }[wrong]
+      const code = { age: 'AGE_INVALID', height: 'HEIGHT_INVALID', weight: 'WEIGHT_INVALID' }[wrong]
       setError(tError(t, code, bodyUnits))
       return
     }
@@ -218,14 +201,14 @@ export default function OnboardingForm({ userName }: { userName: string }) {
         // Signing in opened "/" and proxy.ts sent this new user here. The router keeps
         // that redirect for minutes and would follow it again without asking the server.
         // The button stays locked until the page is replaced.
-        window.location.replace("/")
+        window.location.replace('/')
         return
       }
       setIsLoading(false)
-      router.push("/")
+      router.push('/')
     } else {
       setIsLoading(false)
-      console.error("Failed to save:", result.error)
+      console.error('Failed to save:', result.error)
       // Without an answer it may have been stored all the same.
       if (isUnanswered(result)) queryClient.clear()
       setError(
@@ -256,7 +239,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
           }}
           className="py-4"
         />
-        <Button type="button" variant="link" onClick={() => router.push("/")} className="self-start px-0">
+        <Button type="button" variant="link" onClick={() => router.push('/')} className="self-start px-0">
           {t.resilience.backToToday}
         </Button>
       </div>
@@ -264,11 +247,9 @@ export default function OnboardingForm({ userName }: { userName: string }) {
   }
 
   const text = t.onboarding
-  const stepDone = [
-    formData.goal !== null,
-    formData.gender !== null && Number(formData.age) > 0,
-    answers !== null,
-  ][currentStep - 1]
+  const stepDone = [formData.goal !== null, formData.gender !== null && Number(formData.age) > 0, answers !== null][
+    currentStep - 1
+  ]
   const heading = [
     isReassess
       ? { title: text.reassessTitle, subtitle: t.goals.ask }
@@ -289,7 +270,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
           {isReassess && (
             <button
               type="button"
-              onClick={() => router.push("/")}
+              onClick={() => router.push('/')}
               disabled={isLoading}
               className="-mr-2 h-11 px-2 font-bold text-foreground underline-offset-4 hover:underline disabled:opacity-50"
             >
@@ -300,7 +281,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
       </div>
       <div aria-hidden className="grid grid-cols-4 gap-1.5">
         {Array.from({ length: TOTAL_STEPS }, (_, i) => (
-          <span key={i} className={cn("h-1.5 rounded-full", i < currentStep ? "bg-chart-1" : "bg-secondary")} />
+          <span key={i} className={cn('h-1.5 rounded-full', i < currentStep ? 'bg-chart-1' : 'bg-secondary')} />
         ))}
       </div>
 
@@ -308,9 +289,7 @@ export default function OnboardingForm({ userName }: { userName: string }) {
         <h1 className="font-display text-[2rem] leading-[1.08] font-bold text-balance wrap-anywhere md:text-[2.5rem]">
           {heading.title}
         </h1>
-        {heading.subtitle && (
-          <p className="mt-2 text-[15px] text-muted-foreground">{heading.subtitle}</p>
-        )}
+        {heading.subtitle && <p className="mt-2 text-[15px] text-muted-foreground">{heading.subtitle}</p>}
 
         {currentStep === 1 && <GoalStep form={formData} onChange={updateFormData} />}
         {currentStep === 2 && <AboutStep form={formData} onChange={updateFormData} />}

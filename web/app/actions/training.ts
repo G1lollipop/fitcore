@@ -143,10 +143,7 @@ export async function finishTrainingSession(
   // Success is reported only for the snapshot sent in this call: written now
   // ('saved') or already stored identically ('unchanged'), at this revision.
   // Anything else must leave the client holding its local copy.
-  if (
-    (reply.status !== 'saved' && reply.status !== 'unchanged') ||
-    reply.revision !== revision
-  ) {
+  if ((reply.status !== 'saved' && reply.status !== 'unchanged') || reply.revision !== revision) {
     console.error('[finishTrainingSession] atomic save returned an invalid result')
     return { success: false, error: ActionError.DB_INSERT_FAILED }
   }

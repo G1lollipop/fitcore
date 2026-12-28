@@ -50,9 +50,7 @@ vi.mock('@/lib/supabaseClient', () => {
           return { data: null, error: mocks.settingsError }
         }
         const row = run()[0] ?? null
-        return row
-          ? { data: row, error: null }
-          : { data: null, error: { code: 'PGRST116', message: 'No rows found' } }
+        return row ? { data: row, error: null } : { data: null, error: { code: 'PGRST116', message: 'No rows found' } }
       },
       insert: async (payload: Row) => {
         if (table === 'user_settings') mocks.insertedSettings.push(payload)
@@ -62,8 +60,7 @@ vi.mock('@/lib/supabaseClient', () => {
       update: () => ({
         eq: async () => ({ data: null, error: null }),
       }),
-      then: (resolve: (result: { data: Row[]; error: null }) => unknown) =>
-        resolve({ data: run(), error: null }),
+      then: (resolve: (result: { data: Row[]; error: null }) => unknown) => resolve({ data: run(), error: null }),
     }
     return builder
   }
@@ -107,9 +104,7 @@ describe('shared default nutrition goals behavior', () => {
       target_fat: 80,
     })
     expect((await getNutritionByDate('2026-07-07'))!.goals).toEqual(EXPECTED_DEFAULTS)
-    expect((await getNutritionRange('2026-07-07', '2026-07-07'))['2026-07-07'].goals).toEqual(
-      EXPECTED_DEFAULTS
-    )
+    expect((await getNutritionRange('2026-07-07', '2026-07-07'))['2026-07-07'].goals).toEqual(EXPECTED_DEFAULTS)
   })
 
   it('preserves valid zero macro targets while falling back on invalid zero calories across dashboard, daily, and range reads', async () => {
@@ -250,9 +245,7 @@ describe('shared default nutrition goals behavior', () => {
   it('sends the units along with the page, metric when none were chosen', async () => {
     mocks.tables.user_settings = [{ user_id: 'user-1', preferences: { goal: 'lose' } }]
     expect((await getDashboardData())?.units).toEqual({ body: 'metric', gym: null })
-    mocks.tables.user_settings = [
-      { user_id: 'user-1', preferences: { bodyUnits: 'imperial', gymUnit: 'kg' } },
-    ]
+    mocks.tables.user_settings = [{ user_id: 'user-1', preferences: { bodyUnits: 'imperial', gymUnit: 'kg' } }]
     expect((await getDashboardData())?.units).toEqual({ body: 'imperial', gym: 'kg' })
   })
 

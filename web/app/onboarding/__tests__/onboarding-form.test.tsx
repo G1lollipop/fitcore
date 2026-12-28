@@ -72,7 +72,10 @@ beforeEach(() => {
 const { goals } = en
 
 /** Fill in the four steps up to the result. */
-async function answer(user: ReturnType<typeof open>, { goal = 'lose' as keyof typeof goals.options, age = '34', height = '165', weight = '78' } = {}) {
+async function answer(
+  user: ReturnType<typeof open>,
+  { goal = 'lose' as keyof typeof goals.options, age = '34', height = '165', weight = '78' } = {}
+) {
   await user.click(option(goals.options[goal].label))
   await user.click(button(text.next))
   await user.click(button(text.genders.female))
@@ -336,7 +339,12 @@ describe('a returning user', () => {
 
   it('has to choose a goal when none was stored, or nothing usable', async () => {
     mocks.getUserSettings.mockResolvedValue({
-      gender: 'female', age: 41, height: 168, weight: 72.5, activity_level: 'light', preferences: 'lose',
+      gender: 'female',
+      age: 41,
+      height: 168,
+      weight: 72.5,
+      activity_level: 'light',
+      preferences: 'lose',
     })
     open('reassess=true')
     await screen.findByText(goals.ask)
@@ -345,7 +353,13 @@ describe('a returning user', () => {
   })
 
   it('leaves what was never saved empty instead of guessing it', async () => {
-    mocks.getUserSettings.mockResolvedValue({ gender: null, age: null, height: null, weight: null, activity_level: null })
+    mocks.getUserSettings.mockResolvedValue({
+      gender: null,
+      age: null,
+      height: null,
+      weight: null,
+      activity_level: null,
+    })
     const user = open('reassess=true')
     await screen.findByText(goals.ask)
     await user.click(option(goals.options.gain.label))

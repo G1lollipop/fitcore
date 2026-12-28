@@ -74,8 +74,7 @@ function open() {
   const { container } = render(<Page />)
   const user = userEvent.setup({ delay: null, advanceTimers: vi.advanceTimersByTime })
   const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
-  const pick = (name = 'lunch.jpg') =>
-    user.upload(input, new File([name], name, { type: 'image/jpeg' }))
+  const pick = (name = 'lunch.jpg') => user.upload(input, new File([name], name, { type: 'image/jpeg' }))
   return { user, input, pick }
 }
 
@@ -195,9 +194,7 @@ describe('logging a meal photo', () => {
   })
 
   it('asks about the meal in sight when the user goes back, not about the next one too', async () => {
-    parseFoodFromPhoto
-      .mockResolvedValueOnce(read('Stew', 0.4))
-      .mockResolvedValueOnce(read('Curry', 0.4))
+    parseFoodFromPhoto.mockResolvedValueOnce(read('Stew', 0.4)).mockResolvedValueOnce(read('Curry', 0.4))
     const { user, input, pick } = open()
     await pick()
     await foodName()
@@ -217,9 +214,7 @@ describe('logging a meal photo', () => {
   })
 
   it('reviews two unsure photos one after the other', async () => {
-    parseFoodFromPhoto
-      .mockResolvedValueOnce(read('Stew', 0.4))
-      .mockResolvedValueOnce(read('Curry', 0.4))
+    parseFoodFromPhoto.mockResolvedValueOnce(read('Stew', 0.4)).mockResolvedValueOnce(read('Curry', 0.4))
     const { user, input, pick } = open()
     await pick()
     expect(await foodName()).toHaveTextContent('Stew')
@@ -370,19 +365,22 @@ describe('logging a meal photo', () => {
   it.each([
     [['mismatch'] as const, 'do not match'],
     [['calories', 'fat'] as const, 'calories, fat'],
-  ])('asks before saving when the numbers are not believable (%s), however sure the AI is', async (problems, reason) => {
-    parseFoodFromPhoto.mockResolvedValue({
-      success: true,
-      data: { ...meal('Rice bowl', 0.95), problems: [...problems] },
-    })
-    const { user, pick } = open()
-    await pick()
-    expect(await foodName()).toHaveTextContent('Rice bowl')
-    expect(screen.getByText(new RegExp(reason))).toBeInTheDocument()
-    expect(saveDietLog).not.toHaveBeenCalled()
-    await user.click(save())
-    await waitFor(() => expect(saveDietLog).toHaveBeenCalledTimes(1))
-  })
+  ])(
+    'asks before saving when the numbers are not believable (%s), however sure the AI is',
+    async (problems, reason) => {
+      parseFoodFromPhoto.mockResolvedValue({
+        success: true,
+        data: { ...meal('Rice bowl', 0.95), problems: [...problems] },
+      })
+      const { user, pick } = open()
+      await pick()
+      expect(await foodName()).toHaveTextContent('Rice bowl')
+      expect(screen.getByText(new RegExp(reason))).toBeInTheDocument()
+      expect(saveDietLog).not.toHaveBeenCalled()
+      await user.click(save())
+      await waitFor(() => expect(saveDietLog).toHaveBeenCalledTimes(1))
+    }
+  )
 
   it('lets a phone offer its photo library, not only the camera', () => {
     const { input } = open()
