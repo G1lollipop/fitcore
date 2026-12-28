@@ -22,6 +22,8 @@ Groups for `web/` (a dependency goes to the first group that matches it):
 
 Any other major update arrives on its own. A deferred pull request that stays open takes one of the four slots, so decide on deferred updates promptly.
 
+Vercel does not deploy `dependabot/**` branches (`git.deploymentEnabled` in [`web/vercel.json`](../web/vercel.json)); Web CI already builds the ones that change `web/`.
+
 ## Security advisories
 
 Dependabot alerts and Dependabot security updates are **repository settings**, not part of `.github/dependabot.yml`, and nothing in this repository turns them on. Before relying on them, check *Settings → Code security*, or run `gh api repos/<owner>/<repo>/vulnerability-alerts` (HTTP 204: alerts on; 404: off).
