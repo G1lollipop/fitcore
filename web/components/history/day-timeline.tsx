@@ -9,7 +9,7 @@ import { useHistoryActions } from '@/lib/queries/history'
 import type { DayChange } from '@/lib/queries/log-changes'
 import { cn } from '@/lib/utils'
 import { EntryRow, mergeEntries, type DayEntry } from '@/components/dashboard/entry-row'
-import { StoredMealPage } from '@/components/dashboard/stored-meal-page'
+import { useEntryEditor } from '@/hooks/use-entry-editor'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'
 import type { EntryDays } from '@/components/log-form/when-fields'
@@ -57,10 +57,6 @@ export function DayTimeline({
   const t = useT()
   const history = useHistoryActions()
   const { deleteEntry, confirmDialog } = useDeleteEntry(userId)
-  const [editing, setEditing] = useState<DayEntry | null>(null)
-  const [byHand, setByHand] = useState(false)
-  // So does a photographed meal on its foods.
-  const [openMeal, setOpenMeal] = useState<string | null>(null)
   // A workout opens on its sets first; editing is one tap further.
   const [viewing, setViewing] = useState<WorkoutLogItem | null>(null)
   const [correcting, setCorrecting] = useState<WorkoutLogItem | null>(null)
@@ -94,11 +90,19 @@ export function DayTimeline({
       ?.scrollIntoView?.({ block: 'nearest' })
   }, [loggedId])
 
-  const handleEdited = (saved?: DietLogItem | WorkoutLogItem, days?: EntryDays) => {
-    if (!editing) return
-    onChecked?.(editing.log.id)
-    handleChanged(editing.kind, false, saved, days)
-  }
+  const editor = useEntryEditor({
+    date: dateStr,
+    foods: dietData?.dietLogs,
+    markedIds,
+    onChecked: (id) => onChecked?.(id),
+    onSaved: (saved, days, { kind, log }) => {
+      onChecked?.(log.id)
+      handleChanged(kind, false, saved, days)
+    },
+    onUnconfirmed: (kind, days) => handleChanged(kind, false, undefined, days),
+    onMealChanged: (patched) => handleChanged('food', !!patched),
+    onDelete: (entry, then) => deleteEntry(entry, dateStr, then),
+  })
 
   // By hand, for the day being viewed.
   const addButton = (kind: 'diet' | 'workout', label: string) => (
@@ -112,14 +116,10 @@ export function DayTimeline({
     </button>
   )
 
-  const closeEditor = () => setEditing(null)
-
   const open = (entry: DayEntry) => {
     if (onOpen?.(entry)) return
     if (entry.kind === 'workout') return setViewing(entry.log)
-    if (entry.log.meal) return setOpenMeal(entry.log.id)
-    setByHand(false)
-    setEditing(entry)
+    editor.open(entry)
   }
 
   const dialogs = (
@@ -129,7 +129,7 @@ export function DayTimeline({
         onClose={() => setViewing(null)}
         onEdit={(log) => {
           setViewing(null)
-          setEditing({ kind: 'workout', log })
+          editor.edit({ kind: 'workout', log })
         }}
         onEditSets={(log) => {
           setViewing(null)
@@ -141,25 +141,9 @@ export function DayTimeline({
         onClose={() => setCorrecting(null)}
         onSaved={(log) => handleChanged('workout', false, log)}
         onUnconfirmed={() => handleChanged('workout', false)}
-        onEditDetails={(log) => setEditing({ kind: 'workout', log })}
+        onEditDetails={(log) => editor.edit({ kind: 'workout', log })}
       />
-      {openMeal && (
-        <StoredMealPage
-          key={openMeal}
-          log={dietData?.dietLogs.find((log) => log.id === openMeal)}
-          date={dateStr}
-          marked={markedIds.has(openMeal)}
-          onClose={() => setOpenMeal(null)}
-          onChecked={() => onChecked?.(openMeal)}
-          onEdit={(log, startByHand) => {
-            setByHand(startByHand)
-            setEditing({ kind: 'food', log })
-          }}
-          onChanged={(patched) => handleChanged('food', !!patched)}
-        />
-      )}
-      <DietLogEditDialog startByHand={byHand} quiet={!!openMeal} log={editing?.kind === 'food' ? editing.log : null} marked={!!editing && markedIds.has(editing.log.id)} dateStr={dateStr} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={(days) => handleChanged('food', false, undefined, days)} onDelete={(log) => deleteEntry({ kind: 'food', log }, dateStr, closeEditor)} />
-      <WorkoutLogEditDialog log={editing?.kind === 'workout' ? editing.log : null} dateStr={dateStr} onClose={() => setEditing(null)} onSuccess={handleEdited} onUnconfirmed={(days) => handleChanged('workout', false, undefined, days)} onDelete={(log) => deleteEntry({ kind: 'workout', log }, dateStr, closeEditor)} />
+      {editor.editor}
       <DietLogEditDialog
         mode="create"
         open={adding === 'diet'}
