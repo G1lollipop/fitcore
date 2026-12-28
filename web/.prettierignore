@@ -3,3 +3,6 @@ node_modules
 public
 package-lock.json
 lib/database.types.ts
+# One item a line; the test part is frozen by its hash
+lib/ai/eval/retrieval/*.json
+lib/ai/eval/answers/*.json

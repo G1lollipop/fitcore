@@ -134,6 +134,8 @@ async function openSheet() {
 }
 
 beforeEach(() => {
+  // Midday in Chicago, so that no test runs past midnight into a new day.
+  vi.setSystemTime('2026-07-08T18:00:00Z')
   vi.clearAllMocks()
   current = { id: 'plan-1', name: 'My plan', description: null, structure: { days: weekOf('', 'Row').days } }
   getDashboardData.mockImplementation(async () => dashboard())

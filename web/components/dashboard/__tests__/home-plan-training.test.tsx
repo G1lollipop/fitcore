@@ -53,6 +53,8 @@ const info: TodayWorkoutInfo = {
 }
 
 beforeEach(() => {
+  // Midday in Chicago, so that no test runs past midnight into a new day.
+  vi.setSystemTime('2026-07-08T18:00:00Z')
   localStorage.clear()
   finishTrainingSession.mockClear()
   toast.mockClear()

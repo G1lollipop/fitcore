@@ -20,7 +20,7 @@
 - [AI modules](../web/lib/ai/README.md): the files behind Quick Log, meal photos and the coach.
 - **Quick Log:** [evaluation](./quick-log-eval.md).
 - **Coach:** [results](./coach-eval-results.md) · [suite and rules](./coach-eval-suite.md) · [test with and without research](./coach-research-eval.md) · [safety questions to try by hand](./coach-safety-checks.md)
-- **Research search:** [how the coach searches inside the app](./research-index.md) · [sources and licences](../web/research-index/SOURCES.md) · [knowledge base and former Python service](../rag/README.md) · [its evaluation](../rag/eval/README.md)
+- **Research search:** [**RAG experiments: results on one page**](./rag-results.md) · [their full record](./rag-improvement.md) · [how the coach searches inside the app](./research-index.md) · [a larger knowledge base: lists and cost](./kb-expansion.md) · [sources and licences](../web/research-index/SOURCES.md) · [knowledge base and former Python service](../rag/README.md) · [its evaluation](../rag/eval/README.md)
 - **Nutrition model research:** [overview and results](../nutrition/README.md) · [model card](../nutrition/MODEL_CARD.md) · [training data](../nutrition/DATASHEET.md) · [serving](../nutrition/serve/README.md) · [inference case study](../nutrition/eval/results/r8-systems-review.md)
 
 ## Operations

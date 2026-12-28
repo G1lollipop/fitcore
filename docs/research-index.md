@@ -1,14 +1,15 @@
 # Research index
 
-The coach searches its knowledge base inside the web app. There is no research service to call or to wake.
+The coach searches its knowledge base inside the web app. There is no research service to call or to wake. What was tried to improve the search is in [the RAG results](./rag-results.md).
 
 ## How a search works
 
 1. `chatWithRagRetrieve` ([rag-client.ts](../web/lib/ai/rag-client.ts)) sends the search query, and nothing else, to `gemini-embedding-001`: one request per search, as with the RAG service.
 2. At the same time the server instance reads `web/research-index/`, once in its life.
 3. [research-index.ts](../web/lib/ai/research-index.ts) takes the 10 nearest passages by cosine similarity and the 10 best by BM25, and joins them by weighted reciprocal rank (0.5 each).
+4. The model gets the best of them, whole: up to 12 passages and 24,000 characters for one answer, over all its searches ([coach-limits.ts](../web/lib/ai/coach-limits.ts), [measured](./rag-improvement.md#round-3-real-answers-with-twice-the-text)).
 
-This is the ranking of the Python service in [`rag/`](../rag/README.md), with the settings the deployed one ran with. Passage ids, titles, sources, snippets and scores are the same too. A search that fails is reported to the user as before; it never falls back to a weaker search.
+The ranking is that of the Python service in [`rag/`](../rag/README.md), with the settings the deployed one ran with. Only the amount of text for an answer has changed since: it was 12,000 characters and at most 8 passages. Passage ids, titles, sources, snippets and scores are the same too. A search that fails is reported to the user as before; it never falls back to a weaker search.
 
 | File | Content |
 |---|---|

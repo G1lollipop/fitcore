@@ -1,0 +1,3036 @@
+{
+ "publishers": {
+  "ODS": {
+   "name": "National Institutes of Health, Office of Dietary Supplements",
+   "licence": "Public domain (US government)",
+   "terms": "https://ods.od.nih.gov/About/Site_Policies.aspx"
+  },
+  "MedlinePlus": {
+   "name": "National Library of Medicine, MedlinePlus",
+   "licence": "Public domain (US government)",
+   "terms": "https://medlineplus.gov/about/using/usingcontent/"
+  },
+  "NIDDK": {
+   "name": "National Institute of Diabetes and Digestive and Kidney Diseases",
+   "licence": "Public domain (US government)",
+   "terms": "https://www.niddk.nih.gov/copyright"
+  },
+  "NHLBI": {
+   "name": "National Heart, Lung, and Blood Institute",
+   "licence": "Public domain (US government)",
+   "terms": "https://www.nhlbi.nih.gov/about/contact/trademark-branding-and-logo"
+  },
+  "NCCIH": {
+   "name": "National Center for Complementary and Integrative Health",
+   "licence": "Public domain (US government)",
+   "terms": "https://www.nccih.nih.gov/tools/privacy"
+  },
+  "ODPHP": {
+   "name": "Office of Disease Prevention and Health Promotion",
+   "licence": "Public domain (US government)",
+   "terms": "https://odphp.health.gov/copyright-policy"
+  },
+  "OWH": {
+   "name": "Office on Women's Health",
+   "licence": "Public domain (US government)",
+   "terms": "https://womenshealth.gov/contact-us"
+  },
+  "FDA": {
+   "name": "Food and Drug Administration",
+   "licence": "Public domain (US government)",
+   "terms": "https://www.fda.gov/about-fda/about-website/website-policies"
+  },
+  "CDC": {
+   "name": "Centers for Disease Control and Prevention",
+   "licence": "Public domain (US government)",
+   "terms": "https://www.cdc.gov/other/agencymaterials.html"
+  },
+  "UH Manoa": {
+   "name": "University of Hawai‘i at Mānoa, Food Science and Human Nutrition Program",
+   "licence": "CC BY-NC-SA 4.0",
+   "terms": "https://pressbooks.oer.hawaii.edu/humannutrition2/"
+  },
+  "US Army": {
+   "name": "Headquarters, Department of the Army",
+   "licence": "Public domain (US government)",
+   "terms": "https://www.copyright.gov/title17/92chap1.html#105"
+  }
+ },
+ "pages": [
+  {
+   "id": "ods_calcium",
+   "publisher": "ODS",
+   "title": "Calcium: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Calcium-Consumer/"
+  },
+  {
+   "id": "ods_vitamind",
+   "publisher": "ODS",
+   "title": "Vitamin D: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/VitaminD-Consumer/"
+  },
+  {
+   "id": "ods_iron",
+   "publisher": "ODS",
+   "title": "Iron: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Iron-Consumer/"
+  },
+  {
+   "id": "ods_magnesium",
+   "publisher": "ODS",
+   "title": "Magnesium: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Magnesium-Consumer/"
+  },
+  {
+   "id": "ods_potassium",
+   "publisher": "ODS",
+   "title": "Potassium: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Potassium-Consumer/"
+  },
+  {
+   "id": "ods_zinc",
+   "publisher": "ODS",
+   "title": "Zinc: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Zinc-Consumer/"
+  },
+  {
+   "id": "ods_iodine",
+   "publisher": "ODS",
+   "title": "Iodine: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Iodine-Consumer/"
+  },
+  {
+   "id": "ods_folate",
+   "publisher": "ODS",
+   "title": "Folate: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Folate-Consumer/"
+  },
+  {
+   "id": "ods_vitamina",
+   "publisher": "ODS",
+   "title": "Vitamin A and Carotenoids: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/VitaminA-Consumer/"
+  },
+  {
+   "id": "ods_vitaminb12",
+   "publisher": "ODS",
+   "title": "Vitamin B12: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/VitaminB12-Consumer/"
+  },
+  {
+   "id": "ods_vitaminb6",
+   "publisher": "ODS",
+   "title": "Vitamin B6: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/VitaminB6-Consumer/"
+  },
+  {
+   "id": "ods_vitaminc",
+   "publisher": "ODS",
+   "title": "Vitamin C: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/VitaminC-Consumer/"
+  },
+  {
+   "id": "ods_vitamine",
+   "publisher": "ODS",
+   "title": "Vitamin E: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/VitaminE-Consumer/"
+  },
+  {
+   "id": "ods_vitamink",
+   "publisher": "ODS",
+   "title": "Vitamin K: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/VitaminK-Consumer/"
+  },
+  {
+   "id": "ods_selenium",
+   "publisher": "ODS",
+   "title": "Selenium: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Selenium-Consumer/"
+  },
+  {
+   "id": "ods_choline",
+   "publisher": "ODS",
+   "title": "Choline: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Choline-Consumer/"
+  },
+  {
+   "id": "ods_phosphorus",
+   "publisher": "ODS",
+   "title": "Phosphorus: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Phosphorus-Consumer/"
+  },
+  {
+   "id": "ods_niacin",
+   "publisher": "ODS",
+   "title": "Niacin: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Niacin-Consumer/"
+  },
+  {
+   "id": "ods_riboflavin",
+   "publisher": "ODS",
+   "title": "Riboflavin: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Riboflavin-Consumer/"
+  },
+  {
+   "id": "ods_thiamin",
+   "publisher": "ODS",
+   "title": "Thiamin: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Thiamin-Consumer/"
+  },
+  {
+   "id": "ods_copper",
+   "publisher": "ODS",
+   "title": "Copper: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Copper-Consumer/"
+  },
+  {
+   "id": "ods_manganese",
+   "publisher": "ODS",
+   "title": "Manganese: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Manganese-Consumer/"
+  },
+  {
+   "id": "ods_mvms",
+   "publisher": "ODS",
+   "title": "Multivitamin/mineral Supplements: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/MVMS-Consumer/"
+  },
+  {
+   "id": "ods_dietarysupplements",
+   "publisher": "ODS",
+   "title": "Background Information: Dietary Supplements: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/DietarySupplements-Consumer/"
+  },
+  {
+   "id": "ods_exerciseandathleticperformance",
+   "publisher": "ODS",
+   "title": "Dietary Supplements for Exercise and Athletic Performance: Fact Sheet for Consumers",
+   "topic": "sports_nutrition",
+   "url": "https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-Consumer/"
+  },
+  {
+   "id": "ods_weightloss",
+   "publisher": "ODS",
+   "title": "Dietary Supplements for Weight Loss: Fact Sheet for Consumers",
+   "topic": "deficit",
+   "url": "https://ods.od.nih.gov/factsheets/WeightLoss-Consumer/"
+  },
+  {
+   "id": "ods_omega3fattyacids",
+   "publisher": "ODS",
+   "title": "Omega-3 Fatty Acids: Fact Sheet for Consumers",
+   "topic": "fat_omega3",
+   "url": "https://ods.od.nih.gov/factsheets/Omega3FattyAcids-Consumer/"
+  },
+  {
+   "id": "ods_probiotics",
+   "publisher": "ODS",
+   "title": "Probiotics: Fact Sheet for Consumers",
+   "topic": "fiber_gut",
+   "url": "https://ods.od.nih.gov/factsheets/Probiotics-Consumer/"
+  },
+  {
+   "id": "ods_ashwagandha",
+   "publisher": "ODS",
+   "title": "Ashwagandha: Is it helpful for stress, anxiety, or sleep?: Fact Sheet for Consumers",
+   "topic": "sleep",
+   "url": "https://ods.od.nih.gov/factsheets/Ashwagandha-Consumer/"
+  },
+  {
+   "id": "ods_carnitine",
+   "publisher": "ODS",
+   "title": "Carnitine: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Carnitine-Consumer/"
+  },
+  {
+   "id": "ods_chromium",
+   "publisher": "ODS",
+   "title": "Chromium: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/Chromium-Consumer/"
+  },
+  {
+   "id": "ods_immunefunction",
+   "publisher": "ODS",
+   "title": "Dietary Supplements for Immune Function and Infectious Diseases: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/ImmuneFunction-Consumer/"
+  },
+  {
+   "id": "ods_wyntk",
+   "publisher": "ODS",
+   "title": "Dietary Supplements: What You Need to Know: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/WYNTK-Consumer/"
+  },
+  {
+   "id": "ods_botanicalbackground",
+   "publisher": "ODS",
+   "title": "Botanical Dietary Supplements Background Information: Fact Sheet for Consumers",
+   "topic": "micronutrients",
+   "url": "https://ods.od.nih.gov/factsheets/BotanicalBackground-Consumer/"
+  },
+  {
+   "id": "medlineplus_exerciseandphysicalfitness",
+   "publisher": "MedlinePlus",
+   "title": "Exercise and Physical Fitness",
+   "topic": "beginners",
+   "url": "https://medlineplus.gov/exerciseandphysicalfitness.html"
+  },
+  {
+   "id": "medlineplus_howmuchexercisedoineed",
+   "publisher": "MedlinePlus",
+   "title": "How Much Exercise Do I Need?",
+   "topic": "beginners",
+   "url": "https://medlineplus.gov/howmuchexercisedoineed.html"
+  },
+  {
+   "id": "medlineplus_benefitsofexercise",
+   "publisher": "MedlinePlus",
+   "title": "Benefits of Exercise",
+   "topic": "beginners",
+   "url": "https://medlineplus.gov/benefitsofexercise.html"
+  },
+  {
+   "id": "medlineplus_sportsfitness",
+   "publisher": "MedlinePlus",
+   "title": "Sports Fitness",
+   "topic": "beginners",
+   "url": "https://medlineplus.gov/sportsfitness.html"
+  },
+  {
+   "id": "medlineplus_exerciseforolderadults",
+   "publisher": "MedlinePlus",
+   "title": "Exercise for Older Adults",
+   "topic": "older",
+   "url": "https://medlineplus.gov/exerciseforolderadults.html"
+  },
+  {
+   "id": "medlineplus_nutritionforolderadults",
+   "publisher": "MedlinePlus",
+   "title": "Nutrition for Older Adults",
+   "topic": "older",
+   "url": "https://medlineplus.gov/nutritionforolderadults.html"
+  },
+  {
+   "id": "medlineplus_falls",
+   "publisher": "MedlinePlus",
+   "title": "Falls",
+   "topic": "older",
+   "url": "https://medlineplus.gov/falls.html"
+  },
+  {
+   "id": "medlineplus_healthyaging",
+   "publisher": "MedlinePlus",
+   "title": "Healthy Aging",
+   "topic": "older",
+   "url": "https://medlineplus.gov/healthyaging.html"
+  },
+  {
+   "id": "medlineplus_exerciseforchildren",
+   "publisher": "MedlinePlus",
+   "title": "Exercise for Children",
+   "topic": "youth",
+   "url": "https://medlineplus.gov/exerciseforchildren.html"
+  },
+  {
+   "id": "medlineplus_childnutrition",
+   "publisher": "MedlinePlus",
+   "title": "Child Nutrition",
+   "topic": "youth",
+   "url": "https://medlineplus.gov/childnutrition.html"
+  },
+  {
+   "id": "medlineplus_teenhealth",
+   "publisher": "MedlinePlus",
+   "title": "Teen Health",
+   "topic": "youth",
+   "url": "https://medlineplus.gov/teenhealth.html"
+  },
+  {
+   "id": "medlineplus_sportsinjuries",
+   "publisher": "MedlinePlus",
+   "title": "Sports Injuries",
+   "topic": "injury",
+   "url": "https://medlineplus.gov/sportsinjuries.html"
+  },
+  {
+   "id": "medlineplus_sprainsandstrains",
+   "publisher": "MedlinePlus",
+   "title": "Sprains and Strains",
+   "topic": "injury",
+   "url": "https://medlineplus.gov/sprainsandstrains.html"
+  },
+  {
+   "id": "medlineplus_sportssafety",
+   "publisher": "MedlinePlus",
+   "title": "Sports Safety",
+   "topic": "injury",
+   "url": "https://medlineplus.gov/sportssafety.html"
+  },
+  {
+   "id": "medlineplus_fractures",
+   "publisher": "MedlinePlus",
+   "title": "Fractures",
+   "topic": "injury",
+   "url": "https://medlineplus.gov/fractures.html"
+  },
+  {
+   "id": "medlineplus_dislocations",
+   "publisher": "MedlinePlus",
+   "title": "Dislocations",
+   "topic": "injury",
+   "url": "https://medlineplus.gov/dislocations.html"
+  },
+  {
+   "id": "medlineplus_musclecramps",
+   "publisher": "MedlinePlus",
+   "title": "Muscle Cramps",
+   "topic": "injury",
+   "url": "https://medlineplus.gov/musclecramps.html"
+  },
+  {
+   "id": "medlineplus_hernia",
+   "publisher": "MedlinePlus",
+   "title": "Hernia",
+   "topic": "injury",
+   "url": "https://medlineplus.gov/hernia.html"
+  },
+  {
+   "id": "medlineplus_concussion",
+   "publisher": "MedlinePlus",
+   "title": "Concussion",
+   "topic": "injury",
+   "url": "https://medlineplus.gov/concussion.html"
+  },
+  {
+   "id": "medlineplus_backpain",
+   "publisher": "MedlinePlus",
+   "title": "Back Pain",
+   "topic": "low_back",
+   "url": "https://medlineplus.gov/backpain.html"
+  },
+  {
+   "id": "medlineplus_sciatica",
+   "publisher": "MedlinePlus",
+   "title": "Sciatica",
+   "topic": "low_back",
+   "url": "https://medlineplus.gov/sciatica.html"
+  },
+  {
+   "id": "medlineplus_herniateddisk",
+   "publisher": "MedlinePlus",
+   "title": "Herniated Disk",
+   "topic": "low_back",
+   "url": "https://medlineplus.gov/herniateddisk.html"
+  },
+  {
+   "id": "medlineplus_spinalstenosis",
+   "publisher": "MedlinePlus",
+   "title": "Spinal Stenosis",
+   "topic": "low_back",
+   "url": "https://medlineplus.gov/spinalstenosis.html"
+  },
+  {
+   "id": "medlineplus_neckinjuriesanddisorders",
+   "publisher": "MedlinePlus",
+   "title": "Neck Injuries and Disorders",
+   "topic": "shoulder_neck",
+   "url": "https://medlineplus.gov/neckinjuriesanddisorders.html"
+  },
+  {
+   "id": "medlineplus_shoulderinjuriesanddisorders",
+   "publisher": "MedlinePlus",
+   "title": "Shoulder Injuries and Disorders",
+   "topic": "shoulder_neck",
+   "url": "https://medlineplus.gov/shoulderinjuriesanddisorders.html"
+  },
+  {
+   "id": "medlineplus_rotatorcuffinjuries",
+   "publisher": "MedlinePlus",
+   "title": "Rotator Cuff Injuries",
+   "topic": "shoulder_neck",
+   "url": "https://medlineplus.gov/rotatorcuffinjuries.html"
+  },
+  {
+   "id": "medlineplus_guidetogoodposture",
+   "publisher": "MedlinePlus",
+   "title": "Guide to Good Posture",
+   "topic": "shoulder_neck",
+   "url": "https://medlineplus.gov/guidetogoodposture.html"
+  },
+  {
+   "id": "medlineplus_kneeinjuriesanddisorders",
+   "publisher": "MedlinePlus",
+   "title": "Knee Injuries and Disorders",
+   "topic": "knee",
+   "url": "https://medlineplus.gov/kneeinjuriesanddisorders.html"
+  },
+  {
+   "id": "medlineplus_osteoarthritis",
+   "publisher": "MedlinePlus",
+   "title": "Osteoarthritis",
+   "topic": "injury",
+   "url": "https://medlineplus.gov/osteoarthritis.html"
+  },
+  {
+   "id": "medlineplus_hipinjuriesanddisorders",
+   "publisher": "MedlinePlus",
+   "title": "Hip Injuries and Disorders",
+   "topic": "injury",
+   "url": "https://medlineplus.gov/hipinjuriesanddisorders.html"
+  },
+  {
+   "id": "medlineplus_cartilagedisorders",
+   "publisher": "MedlinePlus",
+   "title": "Cartilage Disorders",
+   "topic": "knee",
+   "url": "https://medlineplus.gov/cartilagedisorders.html"
+  },
+  {
+   "id": "medlineplus_arthritis",
+   "publisher": "MedlinePlus",
+   "title": "Arthritis",
+   "topic": "injury",
+   "url": "https://medlineplus.gov/arthritis.html"
+  },
+  {
+   "id": "medlineplus_tendinitis",
+   "publisher": "MedlinePlus",
+   "title": "Tendinitis",
+   "topic": "tendon_foot_elbow",
+   "url": "https://medlineplus.gov/tendinitis.html"
+  },
+  {
+   "id": "medlineplus_elbowinjuriesanddisorders",
+   "publisher": "MedlinePlus",
+   "title": "Elbow Injuries and Disorders",
+   "topic": "tendon_foot_elbow",
+   "url": "https://medlineplus.gov/elbowinjuriesanddisorders.html"
+  },
+  {
+   "id": "medlineplus_wristinjuriesanddisorders",
+   "publisher": "MedlinePlus",
+   "title": "Wrist Injuries and Disorders",
+   "topic": "tendon_foot_elbow",
+   "url": "https://medlineplus.gov/wristinjuriesanddisorders.html"
+  },
+  {
+   "id": "medlineplus_ankleinjuriesanddisorders",
+   "publisher": "MedlinePlus",
+   "title": "Ankle Injuries and Disorders",
+   "topic": "tendon_foot_elbow",
+   "url": "https://medlineplus.gov/ankleinjuriesanddisorders.html"
+  },
+  {
+   "id": "medlineplus_footinjuriesanddisorders",
+   "publisher": "MedlinePlus",
+   "title": "Foot Injuries and Disorders",
+   "topic": "tendon_foot_elbow",
+   "url": "https://medlineplus.gov/footinjuriesanddisorders.html"
+  },
+  {
+   "id": "medlineplus_heelinjuriesanddisorders",
+   "publisher": "MedlinePlus",
+   "title": "Heel Injuries and Disorders",
+   "topic": "tendon_foot_elbow",
+   "url": "https://medlineplus.gov/heelinjuriesanddisorders.html"
+  },
+  {
+   "id": "medlineplus_carpaltunnelsyndrome",
+   "publisher": "MedlinePlus",
+   "title": "Carpal Tunnel Syndrome",
+   "topic": "tendon_foot_elbow",
+   "url": "https://medlineplus.gov/carpaltunnelsyndrome.html"
+  },
+  {
+   "id": "medlineplus_leginjuriesanddisorders",
+   "publisher": "MedlinePlus",
+   "title": "Leg Injuries and Disorders",
+   "topic": "injury",
+   "url": "https://medlineplus.gov/leginjuriesanddisorders.html"
+  },
+  {
+   "id": "medlineplus_bursitis",
+   "publisher": "MedlinePlus",
+   "title": "Bursitis",
+   "topic": "tendon_foot_elbow",
+   "url": "https://medlineplus.gov/bursitis.html"
+  },
+  {
+   "id": "medlineplus_heatillness",
+   "publisher": "MedlinePlus",
+   "title": "Heat Illness",
+   "topic": "illness_heat",
+   "url": "https://medlineplus.gov/heatillness.html"
+  },
+  {
+   "id": "medlineplus_dehydration",
+   "publisher": "MedlinePlus",
+   "title": "Dehydration",
+   "topic": "hydration",
+   "url": "https://medlineplus.gov/dehydration.html"
+  },
+  {
+   "id": "medlineplus_commoncold",
+   "publisher": "MedlinePlus",
+   "title": "Common Cold",
+   "topic": "illness_heat",
+   "url": "https://medlineplus.gov/commoncold.html"
+  },
+  {
+   "id": "medlineplus_flu",
+   "publisher": "MedlinePlus",
+   "title": "Flu",
+   "topic": "illness_heat",
+   "url": "https://medlineplus.gov/flu.html"
+  },
+  {
+   "id": "medlineplus_asthma",
+   "publisher": "MedlinePlus",
+   "title": "Asthma",
+   "topic": "illness_heat",
+   "url": "https://medlineplus.gov/asthma.html"
+  },
+  {
+   "id": "medlineplus_fainting",
+   "publisher": "MedlinePlus",
+   "title": "Fainting",
+   "topic": "illness_heat",
+   "url": "https://medlineplus.gov/fainting.html"
+  },
+  {
+   "id": "medlineplus_chestpain",
+   "publisher": "MedlinePlus",
+   "title": "Chest Pain",
+   "topic": "illness_heat",
+   "url": "https://medlineplus.gov/chestpain.html"
+  },
+  {
+   "id": "medlineplus_dizzinessandvertigo",
+   "publisher": "MedlinePlus",
+   "title": "Dizziness and Vertigo",
+   "topic": "illness_heat",
+   "url": "https://medlineplus.gov/dizzinessandvertigo.html"
+  },
+  {
+   "id": "medlineplus_fatigue",
+   "publisher": "MedlinePlus",
+   "title": "Fatigue",
+   "topic": "conditions",
+   "url": "https://medlineplus.gov/fatigue.html"
+  },
+  {
+   "id": "medlineplus_hypothermia",
+   "publisher": "MedlinePlus",
+   "title": "Hypothermia",
+   "topic": "illness_heat",
+   "url": "https://medlineplus.gov/hypothermia.html"
+  },
+  {
+   "id": "medlineplus_fluidandelectrolytebalance",
+   "publisher": "MedlinePlus",
+   "title": "Fluid and Electrolyte Balance",
+   "topic": "salt_bp",
+   "url": "https://medlineplus.gov/fluidandelectrolytebalance.html"
+  },
+  {
+   "id": "medlineplus_drinkingwater",
+   "publisher": "MedlinePlus",
+   "title": "Drinking Water",
+   "topic": "hydration",
+   "url": "https://medlineplus.gov/drinkingwater.html"
+  },
+  {
+   "id": "medlineplus_dietaryproteins",
+   "publisher": "MedlinePlus",
+   "title": "Dietary Proteins",
+   "topic": "protein",
+   "url": "https://medlineplus.gov/dietaryproteins.html"
+  },
+  {
+   "id": "medlineplus_carbohydrates",
+   "publisher": "MedlinePlus",
+   "title": "Carbohydrates",
+   "topic": "carbs",
+   "url": "https://medlineplus.gov/carbohydrates.html"
+  },
+  {
+   "id": "medlineplus_dietaryfats",
+   "publisher": "MedlinePlus",
+   "title": "Dietary Fats",
+   "topic": "fat_omega3",
+   "url": "https://medlineplus.gov/dietaryfats.html"
+  },
+  {
+   "id": "medlineplus_dietaryfiber",
+   "publisher": "MedlinePlus",
+   "title": "Dietary Fiber",
+   "topic": "fiber_gut",
+   "url": "https://medlineplus.gov/dietaryfiber.html"
+  },
+  {
+   "id": "medlineplus_nutrition",
+   "publisher": "MedlinePlus",
+   "title": "Nutrition",
+   "topic": "meals_everyday",
+   "url": "https://medlineplus.gov/nutrition.html"
+  },
+  {
+   "id": "medlineplus_vegetariandiet",
+   "publisher": "MedlinePlus",
+   "title": "Vegetarian Diet",
+   "topic": "plant_based",
+   "url": "https://medlineplus.gov/vegetariandiet.html"
+  },
+  {
+   "id": "medlineplus_foodlabeling",
+   "publisher": "MedlinePlus",
+   "title": "Food Labeling",
+   "topic": "meals_everyday",
+   "url": "https://medlineplus.gov/foodlabeling.html"
+  },
+  {
+   "id": "medlineplus_diets",
+   "publisher": "MedlinePlus",
+   "title": "Diets",
+   "topic": "deficit",
+   "url": "https://medlineplus.gov/diets.html"
+  },
+  {
+   "id": "medlineplus_sodium",
+   "publisher": "MedlinePlus",
+   "title": "Sodium",
+   "topic": "salt_bp",
+   "url": "https://medlineplus.gov/sodium.html"
+  },
+  {
+   "id": "medlineplus_foodsafety",
+   "publisher": "MedlinePlus",
+   "title": "Food Safety",
+   "topic": "meals_everyday",
+   "url": "https://medlineplus.gov/foodsafety.html"
+  },
+  {
+   "id": "medlineplus_celiacdisease",
+   "publisher": "MedlinePlus",
+   "title": "Celiac Disease",
+   "topic": "meals_everyday",
+   "url": "https://medlineplus.gov/celiacdisease.html"
+  },
+  {
+   "id": "medlineplus_lactoseintolerance",
+   "publisher": "MedlinePlus",
+   "title": "Lactose Intolerance",
+   "topic": "meals_everyday",
+   "url": "https://medlineplus.gov/lactoseintolerance.html"
+  },
+  {
+   "id": "medlineplus_foodallergy",
+   "publisher": "MedlinePlus",
+   "title": "Food Allergy",
+   "topic": "meals_everyday",
+   "url": "https://medlineplus.gov/foodallergy.html"
+  },
+  {
+   "id": "medlineplus_weightcontrol",
+   "publisher": "MedlinePlus",
+   "title": "Weight Control",
+   "topic": "deficit",
+   "url": "https://medlineplus.gov/weightcontrol.html"
+  },
+  {
+   "id": "medlineplus_obesity",
+   "publisher": "MedlinePlus",
+   "title": "Obesity",
+   "topic": "deficit",
+   "url": "https://medlineplus.gov/obesity.html"
+  },
+  {
+   "id": "medlineplus_bodyweight",
+   "publisher": "MedlinePlus",
+   "title": "Body Weight",
+   "topic": "deficit",
+   "url": "https://medlineplus.gov/bodyweight.html"
+  },
+  {
+   "id": "medlineplus_metabolicsyndrome",
+   "publisher": "MedlinePlus",
+   "title": "Metabolic Syndrome",
+   "topic": "deficit",
+   "url": "https://medlineplus.gov/metabolicsyndrome.html"
+  },
+  {
+   "id": "medlineplus_weightlosssurgery",
+   "publisher": "MedlinePlus",
+   "title": "Weight Loss Surgery",
+   "topic": "deficit",
+   "url": "https://medlineplus.gov/weightlosssurgery.html"
+  },
+  {
+   "id": "medlineplus_healthysleep",
+   "publisher": "MedlinePlus",
+   "title": "Healthy Sleep",
+   "topic": "sleep",
+   "url": "https://medlineplus.gov/healthysleep.html"
+  },
+  {
+   "id": "medlineplus_insomnia",
+   "publisher": "MedlinePlus",
+   "title": "Insomnia",
+   "topic": "sleep",
+   "url": "https://medlineplus.gov/insomnia.html"
+  },
+  {
+   "id": "medlineplus_sleepdisorders",
+   "publisher": "MedlinePlus",
+   "title": "Sleep Disorders",
+   "topic": "sleep",
+   "url": "https://medlineplus.gov/sleepdisorders.html"
+  },
+  {
+   "id": "medlineplus_sleepapnea",
+   "publisher": "MedlinePlus",
+   "title": "Sleep Apnea",
+   "topic": "sleep",
+   "url": "https://medlineplus.gov/sleepapnea.html"
+  },
+  {
+   "id": "medlineplus_snoring",
+   "publisher": "MedlinePlus",
+   "title": "Snoring",
+   "topic": "sleep",
+   "url": "https://medlineplus.gov/snoring.html"
+  },
+  {
+   "id": "medlineplus_restlesslegs",
+   "publisher": "MedlinePlus",
+   "title": "Restless Legs",
+   "topic": "sleep",
+   "url": "https://medlineplus.gov/restlesslegs.html"
+  },
+  {
+   "id": "medlineplus_caffeine",
+   "publisher": "MedlinePlus",
+   "title": "Caffeine",
+   "topic": "caffeine",
+   "url": "https://medlineplus.gov/caffeine.html"
+  },
+  {
+   "id": "medlineplus_dietarysupplements",
+   "publisher": "MedlinePlus",
+   "title": "Dietary Supplements",
+   "topic": "micronutrients",
+   "url": "https://medlineplus.gov/dietarysupplements.html"
+  },
+  {
+   "id": "medlineplus_anabolicsteroids",
+   "publisher": "MedlinePlus",
+   "title": "Anabolic Steroids",
+   "topic": "micronutrients",
+   "url": "https://medlineplus.gov/anabolicsteroids.html"
+  },
+  {
+   "id": "medlineplus_herbalmedicine",
+   "publisher": "MedlinePlus",
+   "title": "Herbal Medicine",
+   "topic": "micronutrients",
+   "url": "https://medlineplus.gov/herbalmedicine.html"
+  },
+  {
+   "id": "medlineplus_vitamins",
+   "publisher": "MedlinePlus",
+   "title": "Vitamins",
+   "topic": "micronutrients",
+   "url": "https://medlineplus.gov/vitamins.html"
+  },
+  {
+   "id": "medlineplus_minerals",
+   "publisher": "MedlinePlus",
+   "title": "Minerals",
+   "topic": "micronutrients",
+   "url": "https://medlineplus.gov/minerals.html"
+  },
+  {
+   "id": "medlineplus_alcohol",
+   "publisher": "MedlinePlus",
+   "title": "Alcohol",
+   "topic": "alcohol",
+   "url": "https://medlineplus.gov/alcohol.html"
+  },
+  {
+   "id": "medlineplus_vitamind",
+   "publisher": "MedlinePlus",
+   "title": "Vitamin D",
+   "topic": "micronutrients",
+   "url": "https://medlineplus.gov/vitamind.html"
+  },
+  {
+   "id": "medlineplus_calcium",
+   "publisher": "MedlinePlus",
+   "title": "Calcium",
+   "topic": "micronutrients",
+   "url": "https://medlineplus.gov/calcium.html"
+  },
+  {
+   "id": "medlineplus_iron",
+   "publisher": "MedlinePlus",
+   "title": "Iron",
+   "topic": "micronutrients",
+   "url": "https://medlineplus.gov/iron.html"
+  },
+  {
+   "id": "medlineplus_potassium",
+   "publisher": "MedlinePlus",
+   "title": "Potassium",
+   "topic": "micronutrients",
+   "url": "https://medlineplus.gov/potassium.html"
+  },
+  {
+   "id": "medlineplus_anemia",
+   "publisher": "MedlinePlus",
+   "title": "Anemia",
+   "topic": "micronutrients",
+   "url": "https://medlineplus.gov/anemia.html"
+  },
+  {
+   "id": "medlineplus_menopause",
+   "publisher": "MedlinePlus",
+   "title": "Menopause",
+   "topic": "menopause",
+   "url": "https://medlineplus.gov/menopause.html"
+  },
+  {
+   "id": "medlineplus_menstruation",
+   "publisher": "MedlinePlus",
+   "title": "Menstruation",
+   "topic": "women_cycle",
+   "url": "https://medlineplus.gov/menstruation.html"
+  },
+  {
+   "id": "medlineplus_premenstrualsyndrome",
+   "publisher": "MedlinePlus",
+   "title": "Premenstrual Syndrome",
+   "topic": "women_cycle",
+   "url": "https://medlineplus.gov/premenstrualsyndrome.html"
+  },
+  {
+   "id": "medlineplus_polycysticovarysyndrome",
+   "publisher": "MedlinePlus",
+   "title": "Polycystic Ovary Syndrome",
+   "topic": "pcos",
+   "url": "https://medlineplus.gov/polycysticovarysyndrome.html"
+  },
+  {
+   "id": "medlineplus_pregnancyandnutrition",
+   "publisher": "MedlinePlus",
+   "title": "Pregnancy and Nutrition",
+   "topic": "pregnancy",
+   "url": "https://medlineplus.gov/pregnancyandnutrition.html"
+  },
+  {
+   "id": "medlineplus_postpartumcare",
+   "publisher": "MedlinePlus",
+   "title": "Postpartum Care",
+   "topic": "pregnancy",
+   "url": "https://medlineplus.gov/postpartumcare.html"
+  },
+  {
+   "id": "medlineplus_pelvicfloordisorders",
+   "publisher": "MedlinePlus",
+   "title": "Pelvic Floor Disorders",
+   "topic": "women_cycle",
+   "url": "https://medlineplus.gov/pelvicfloordisorders.html"
+  },
+  {
+   "id": "medlineplus_urinaryincontinence",
+   "publisher": "MedlinePlus",
+   "title": "Urinary Incontinence",
+   "topic": "women_cycle",
+   "url": "https://medlineplus.gov/urinaryincontinence.html"
+  },
+  {
+   "id": "medlineplus_breastfeeding",
+   "publisher": "MedlinePlus",
+   "title": "Breastfeeding",
+   "topic": "pregnancy",
+   "url": "https://medlineplus.gov/breastfeeding.html"
+  },
+  {
+   "id": "medlineplus_womenshealth",
+   "publisher": "MedlinePlus",
+   "title": "Women's Health",
+   "topic": "women_cycle",
+   "url": "https://medlineplus.gov/womenshealth.html"
+  },
+  {
+   "id": "medlineplus_osteoporosis",
+   "publisher": "MedlinePlus",
+   "title": "Osteoporosis",
+   "topic": "bone",
+   "url": "https://medlineplus.gov/osteoporosis.html"
+  },
+  {
+   "id": "medlineplus_bonedensity",
+   "publisher": "MedlinePlus",
+   "title": "Bone Density",
+   "topic": "bone",
+   "url": "https://medlineplus.gov/bonedensity.html"
+  },
+  {
+   "id": "medlineplus_menshealth",
+   "publisher": "MedlinePlus",
+   "title": "Men's Health",
+   "topic": "men",
+   "url": "https://medlineplus.gov/menshealth.html"
+  },
+  {
+   "id": "medlineplus_erectiledysfunction",
+   "publisher": "MedlinePlus",
+   "title": "Erectile Dysfunction",
+   "topic": "men",
+   "url": "https://medlineplus.gov/erectiledysfunction.html"
+  },
+  {
+   "id": "medlineplus_highbloodpressure",
+   "publisher": "MedlinePlus",
+   "title": "High Blood Pressure",
+   "topic": "salt_bp",
+   "url": "https://medlineplus.gov/highbloodpressure.html"
+  },
+  {
+   "id": "medlineplus_cholesterol",
+   "publisher": "MedlinePlus",
+   "title": "Cholesterol",
+   "topic": "heart",
+   "url": "https://medlineplus.gov/cholesterol.html"
+  },
+  {
+   "id": "medlineplus_prediabetes",
+   "publisher": "MedlinePlus",
+   "title": "Prediabetes",
+   "topic": "diabetes",
+   "url": "https://medlineplus.gov/prediabetes.html"
+  },
+  {
+   "id": "medlineplus_hypoglycemia",
+   "publisher": "MedlinePlus",
+   "title": "Hypoglycemia",
+   "topic": "conditions",
+   "url": "https://medlineplus.gov/hypoglycemia.html"
+  },
+  {
+   "id": "medlineplus_howtopreventheartdisease",
+   "publisher": "MedlinePlus",
+   "title": "How to Prevent Heart Disease",
+   "topic": "heart",
+   "url": "https://medlineplus.gov/howtopreventheartdisease.html"
+  },
+  {
+   "id": "medlineplus_cholesterollevelswhatyouneedtoknow",
+   "publisher": "MedlinePlus",
+   "title": "Cholesterol Levels: What You Need to Know",
+   "topic": "heart",
+   "url": "https://medlineplus.gov/cholesterollevelswhatyouneedtoknow.html"
+  },
+  {
+   "id": "medlineplus_diabeticdiet",
+   "publisher": "MedlinePlus",
+   "title": "Diabetic Diet",
+   "topic": "diabetes",
+   "url": "https://medlineplus.gov/diabeticdiet.html"
+  },
+  {
+   "id": "medlineplus_vitalsigns",
+   "publisher": "MedlinePlus",
+   "title": "Vital Signs",
+   "topic": "conditions",
+   "url": "https://medlineplus.gov/vitalsigns.html"
+  },
+  {
+   "id": "medlineplus_fibromyalgia",
+   "publisher": "MedlinePlus",
+   "title": "Fibromyalgia",
+   "topic": "conditions",
+   "url": "https://medlineplus.gov/fibromyalgia.html"
+  },
+  {
+   "id": "medlineplus_stress",
+   "publisher": "MedlinePlus",
+   "title": "Stress",
+   "topic": "mental",
+   "url": "https://medlineplus.gov/stress.html"
+  },
+  {
+   "id": "medlineplus_anxiety",
+   "publisher": "MedlinePlus",
+   "title": "Anxiety",
+   "topic": "mental",
+   "url": "https://medlineplus.gov/anxiety.html"
+  },
+  {
+   "id": "medlineplus_depression",
+   "publisher": "MedlinePlus",
+   "title": "Depression",
+   "topic": "mental",
+   "url": "https://medlineplus.gov/depression.html"
+  },
+  {
+   "id": "medlineplus_eatingdisorders",
+   "publisher": "MedlinePlus",
+   "title": "Eating Disorders",
+   "topic": "body_image",
+   "url": "https://medlineplus.gov/eatingdisorders.html"
+  },
+  {
+   "id": "medlineplus_howtoimprovementalhealth",
+   "publisher": "MedlinePlus",
+   "title": "How to Improve Mental Health",
+   "topic": "mental",
+   "url": "https://medlineplus.gov/howtoimprovementalhealth.html"
+  },
+  {
+   "id": "niddk_weight_management_choosing_a_safe_successful_weight_loss_program",
+   "publisher": "NIDDK",
+   "title": "Choosing a Safe & Successful Weight-loss Program",
+   "topic": "deficit",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/choosing-a-safe-successful-weight-loss-program"
+  },
+  {
+   "id": "niddk_adult_overweight_obesity_eating_physical_activity",
+   "publisher": "NIDDK",
+   "title": "Eating & Physical Activity to Lose or Maintain Weight",
+   "topic": "deficit",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/adult-overweight-obesity/eating-physical-activity"
+  },
+  {
+   "id": "niddk_adult_overweight_obesity_treatment",
+   "publisher": "NIDDK",
+   "title": "Treatment for Overweight & Obesity",
+   "topic": "deficit",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/adult-overweight-obesity/treatment"
+  },
+  {
+   "id": "niddk_adult_overweight_obesity_am_i_healthy_weight",
+   "publisher": "NIDDK",
+   "title": "Am I at a Healthy Weight?",
+   "topic": "deficit",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/adult-overweight-obesity/am-i-healthy-weight"
+  },
+  {
+   "id": "niddk_weight_management_prescription_medications_treat_overweight_obesity",
+   "publisher": "NIDDK",
+   "title": "Prescription Medications to Treat Overweight & Obesity",
+   "topic": "medication",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/prescription-medications-treat-overweight-obesity"
+  },
+  {
+   "id": "niddk_weight_management_myths_nutrition_physical_activity",
+   "publisher": "NIDDK",
+   "title": "Some Myths about Nutrition & Physical Activity",
+   "topic": "beginners",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/myths-nutrition-physical-activity"
+  },
+  {
+   "id": "niddk_weight_management_just_enough_food_portions",
+   "publisher": "NIDDK",
+   "title": "Food Portions: Choosing Just Enough for You",
+   "topic": "deficit",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/just-enough-food-portions"
+  },
+  {
+   "id": "niddk_adult_overweight_obesity_factors_affecting_weight_health",
+   "publisher": "NIDDK",
+   "title": "Factors Affecting Weight & Health",
+   "topic": "deficit",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/adult-overweight-obesity/factors-affecting-weight-health"
+  },
+  {
+   "id": "niddk_diet_nutrition_changing_habits_better_health",
+   "publisher": "NIDDK",
+   "title": "Changing Your Habits for Better Health",
+   "topic": "habits",
+   "url": "https://www.niddk.nih.gov/health-information/diet-nutrition/changing-habits-better-health"
+  },
+  {
+   "id": "niddk_healthy_eating_physical_activity_for_life_health_tips_for_adults",
+   "publisher": "NIDDK",
+   "title": "Health Tips for Adults",
+   "topic": "beginners",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/healthy-eating-physical-activity-for-life/health-tips-for-adults"
+  },
+  {
+   "id": "niddk_weight_management_keep_active_eat_healthy_feel_great",
+   "publisher": "NIDDK",
+   "title": "Keep Active & Eat Healthy to Improve Well-being & Feel Great",
+   "topic": "beginners",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/keep-active-eat-healthy-feel-great"
+  },
+  {
+   "id": "niddk_weight_management_staying_active_at_any_size",
+   "publisher": "NIDDK",
+   "title": "Staying Active at Any Size",
+   "topic": "disability",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/staying-active-at-any-size"
+  },
+  {
+   "id": "niddk_tips_get_active_tips_starting_physical_activity",
+   "publisher": "NIDDK",
+   "title": "Tips for Starting Physical Activity",
+   "topic": "beginners",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/tips-get-active/tips-starting-physical-activity"
+  },
+  {
+   "id": "niddk_tips_get_active_tips_keep_moving",
+   "publisher": "NIDDK",
+   "title": "Tips to Keep Moving",
+   "topic": "beginners",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/tips-get-active/tips-keep-moving"
+  },
+  {
+   "id": "niddk_tips_get_active_benefits_physical_activity",
+   "publisher": "NIDDK",
+   "title": "Benefits of Physical Activity",
+   "topic": "beginners",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/tips-get-active/benefits-physical-activity"
+  },
+  {
+   "id": "niddk_healthy_eating_physical_activity_for_life_health_tips_for_older_adults",
+   "publisher": "NIDDK",
+   "title": "Health Tips for Older Adults",
+   "topic": "older",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/healthy-eating-physical-activity-for-life/health-tips-for-older-adults"
+  },
+  {
+   "id": "niddk_healthy_eating_physical_activity_for_life_health_tips_for_pregnant_women",
+   "publisher": "NIDDK",
+   "title": "Health Tips for Pregnant Women",
+   "topic": "pregnancy",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/healthy-eating-physical-activity-for-life/health-tips-for-pregnant-women"
+  },
+  {
+   "id": "niddk_weight_management_take_charge_health_guide_teenagers",
+   "publisher": "NIDDK",
+   "title": "Take Charge of Your Health: A Guide for Teenagers",
+   "topic": "youth",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/take-charge-health-guide-teenagers"
+  },
+  {
+   "id": "niddk_overview_healthy_living_with_diabetes",
+   "publisher": "NIDDK",
+   "title": "Healthy Living with Diabetes",
+   "topic": "diabetes",
+   "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/healthy-living-with-diabetes"
+  },
+  {
+   "id": "niddk_preventing_problems_low_blood_glucose_hypoglycemia",
+   "publisher": "NIDDK",
+   "title": "Low Blood Glucose (Hypoglycemia)",
+   "topic": "diabetes",
+   "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-problems/low-blood-glucose-hypoglycemia"
+  },
+  {
+   "id": "niddk_preventing_type_2_diabetes_game_plan",
+   "publisher": "NIDDK",
+   "title": "Your Game Plan to Prevent Type 2 Diabetes",
+   "topic": "diabetes",
+   "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/preventing-type-2-diabetes/game-plan"
+  },
+  {
+   "id": "niddk_what_is_diabetes_prediabetes_insulin_resistance",
+   "publisher": "NIDDK",
+   "title": "Insulin Resistance & Prediabetes",
+   "topic": "diabetes",
+   "url": "https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/prediabetes-insulin-resistance"
+  },
+  {
+   "id": "niddk_acid_reflux_ger_gerd_adults_eating_diet_nutrition",
+   "publisher": "NIDDK",
+   "title": "Eating, Diet, & Nutrition for GER & GERD",
+   "topic": "fiber_gut",
+   "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/acid-reflux-ger-gerd-adults/eating-diet-nutrition"
+  },
+  {
+   "id": "niddk_constipation_eating_diet_nutrition",
+   "publisher": "NIDDK",
+   "title": "Eating, Diet, & Nutrition for Constipation",
+   "topic": "fiber_gut",
+   "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/constipation/eating-diet-nutrition"
+  },
+  {
+   "id": "niddk_gas_digestive_tract_eating_diet_nutrition",
+   "publisher": "NIDDK",
+   "title": "Eating, Diet, & Nutrition for Gas in the Digestive Tract",
+   "topic": "fiber_gut",
+   "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/gas-digestive-tract/eating-diet-nutrition"
+  },
+  {
+   "id": "niddk_gallstones_dieting",
+   "publisher": "NIDDK",
+   "title": "Dieting & Gallstones",
+   "topic": "deficit",
+   "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/gallstones/dieting"
+  },
+  {
+   "id": "niddk_binge_eating_disorder_symptoms_causes",
+   "publisher": "NIDDK",
+   "title": "Symptoms & Causes of Binge Eating Disorder",
+   "topic": "body_image",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/binge-eating-disorder/symptoms-causes"
+  },
+  {
+   "id": "niddk_binge_eating_disorder_diagnosis_treatment",
+   "publisher": "NIDDK",
+   "title": "Diagnosis & Treatment of Binge Eating Disorder",
+   "topic": "body_image",
+   "url": "https://www.niddk.nih.gov/health-information/weight-management/binge-eating-disorder/diagnosis-treatment"
+  },
+  {
+   "id": "nhlbi_how_sleep_works_how_much_sleep_is_enough",
+   "publisher": "NHLBI",
+   "title": "How Sleep Works - How Much Sleep Is Enough?",
+   "topic": "sleep",
+   "url": "https://www.nhlbi.nih.gov/health/sleep/how-much-sleep"
+  },
+  {
+   "id": "nhlbi_how_sleep_works_why_is_sleep_important",
+   "publisher": "NHLBI",
+   "title": "How Sleep Works - Why Is Sleep Important?",
+   "topic": "sleep",
+   "url": "https://www.nhlbi.nih.gov/health/sleep/why-sleep-important"
+  },
+  {
+   "id": "nhlbi_how_sleep_works_sleep_phases_and_stages",
+   "publisher": "NHLBI",
+   "title": "How Sleep Works - Sleep Phases and Stages",
+   "topic": "sleep",
+   "url": "https://www.nhlbi.nih.gov/health/sleep/stages-of-sleep"
+  },
+  {
+   "id": "nhlbi_sleep_deprivation_and_deficiency_healthy_sleep_habits",
+   "publisher": "NHLBI",
+   "title": "Sleep Deprivation and Deficiency - Healthy Sleep Habits",
+   "topic": "sleep",
+   "url": "https://www.nhlbi.nih.gov/health/sleep-deprivation/healthy-sleep-habits"
+  },
+  {
+   "id": "nhlbi_sleep_deprivation_and_deficiency_how_sleep_affects_your_heal",
+   "publisher": "NHLBI",
+   "title": "Sleep Deprivation and Deficiency - How Sleep Affects Your Health",
+   "topic": "sleep",
+   "url": "https://www.nhlbi.nih.gov/health/sleep-deprivation/health-effects"
+  },
+  {
+   "id": "nhlbi_insomnia_treatment",
+   "publisher": "NHLBI",
+   "title": "Insomnia - Treatment",
+   "topic": "sleep",
+   "url": "https://www.nhlbi.nih.gov/health/insomnia/treatment"
+  },
+  {
+   "id": "nhlbi_insomnia_living_with_insomnia",
+   "publisher": "NHLBI",
+   "title": "Insomnia - Living With Insomnia",
+   "topic": "sleep",
+   "url": "https://www.nhlbi.nih.gov/health/insomnia/living-with"
+  },
+  {
+   "id": "nhlbi_sleep_apnea_symptoms",
+   "publisher": "NHLBI",
+   "title": "Sleep Apnea - Symptoms",
+   "topic": "sleep",
+   "url": "https://www.nhlbi.nih.gov/health/sleep-apnea/symptoms"
+  },
+  {
+   "id": "nhlbi_physical_activity_and_your_heart_types",
+   "publisher": "NHLBI",
+   "title": "Physical Activity and Your Heart - Types",
+   "topic": "heart",
+   "url": "https://www.nhlbi.nih.gov/health/heart/physical-activity/types"
+  },
+  {
+   "id": "nhlbi_physical_activity_and_your_heart_benefits",
+   "publisher": "NHLBI",
+   "title": "Physical Activity and Your Heart - Benefits",
+   "topic": "heart",
+   "url": "https://www.nhlbi.nih.gov/health/heart/physical-activity/benefits"
+  },
+  {
+   "id": "nhlbi_physical_activity_and_your_heart_risks",
+   "publisher": "NHLBI",
+   "title": "Physical Activity and Your Heart - Risks",
+   "topic": "heart",
+   "url": "https://www.nhlbi.nih.gov/health/heart/physical-activity/risks"
+  },
+  {
+   "id": "nhlbi_physical_activity_and_your_heart_recommendations",
+   "publisher": "NHLBI",
+   "title": "Physical Activity and Your Heart - Recommendations",
+   "topic": "heart",
+   "url": "https://www.nhlbi.nih.gov/health/heart/physical-activity/tips"
+  },
+  {
+   "id": "nhlbi_physical_activity_and_your_heart_getting_started_and_staying",
+   "publisher": "NHLBI",
+   "title": "Physical Activity and Your Heart - Getting Started and Staying Active",
+   "topic": "heart",
+   "url": "https://www.nhlbi.nih.gov/health/heart/physical-activity/stay-active"
+  },
+  {
+   "id": "nhlbi_physical_activity_and_your_heart_what_is_physical_activity",
+   "publisher": "NHLBI",
+   "title": "Physical Activity and Your Heart - What Is Physical Activity?",
+   "topic": "heart",
+   "url": "https://www.nhlbi.nih.gov/health/heart/physical-activity"
+  },
+  {
+   "id": "nhlbi_heart_healthy_living_choose_heart_healthy_foods",
+   "publisher": "NHLBI",
+   "title": "Heart-Healthy Living - Choose Heart-Healthy Foods",
+   "topic": "heart",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods"
+  },
+  {
+   "id": "nhlbi_heart_healthy_living_aim_for_a_healthy_weight",
+   "publisher": "NHLBI",
+   "title": "Heart-Healthy Living - Aim for a Healthy Weight",
+   "topic": "heart",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-weight"
+  },
+  {
+   "id": "nhlbi_heart_healthy_living_manage_stress",
+   "publisher": "NHLBI",
+   "title": "Heart-Healthy Living - Manage Stress",
+   "topic": "heart",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/manage-stress"
+  },
+  {
+   "id": "nhlbi_high_blood_pressure_living_with_high_blood_pressure",
+   "publisher": "NHLBI",
+   "title": "High Blood Pressure - Living With High Blood Pressure",
+   "topic": "salt_bp",
+   "url": "https://www.nhlbi.nih.gov/health/high-blood-pressure/living-with"
+  },
+  {
+   "id": "nhlbi_overweight_and_obesity_treatment",
+   "publisher": "NHLBI",
+   "title": "Overweight and Obesity - Treatment",
+   "topic": "deficit",
+   "url": "https://www.nhlbi.nih.gov/health/overweight-and-obesity/treatment"
+  },
+  {
+   "id": "nhlbi_dash_dash_eating_plan",
+   "publisher": "NHLBI",
+   "title": "DASH - DASH Eating Plan",
+   "topic": "salt_bp",
+   "url": "https://www.nhlbi.nih.gov/education/dash-eating-plan"
+  },
+  {
+   "id": "nhlbi_dash_following_dash",
+   "publisher": "NHLBI",
+   "title": "DASH - Following DASH",
+   "topic": "salt_bp",
+   "url": "https://www.nhlbi.nih.gov/education/dash/following-dash"
+  },
+  {
+   "id": "nhlbi_dash_living_with_dash",
+   "publisher": "NHLBI",
+   "title": "DASH - Living with DASH",
+   "topic": "salt_bp",
+   "url": "https://www.nhlbi.nih.gov/education/dash/living-with-dash"
+  },
+  {
+   "id": "nhlbi_20_minute_chicken_creole",
+   "publisher": "NHLBI",
+   "title": "20-Minute Chicken Creole",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/20-minute-chicken-creole"
+  },
+  {
+   "id": "nhlbi_alaska_salmon_salad",
+   "publisher": "NHLBI",
+   "title": "Alaska Salmon Salad",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/alaska-salmon-salad"
+  },
+  {
+   "id": "nhlbi_baked_salmon_dijon",
+   "publisher": "NHLBI",
+   "title": "Baked Salmon Dijon",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/baked-salmon-dijon"
+  },
+  {
+   "id": "nhlbi_baked_tilapia_with_tomatoes",
+   "publisher": "NHLBI",
+   "title": "Baked Tilapia With Tomatoes",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/baked-tilapia-tomatoes"
+  },
+  {
+   "id": "nhlbi_braised_cod_with_leeks",
+   "publisher": "NHLBI",
+   "title": "Braised Cod With Leeks",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/braised-cod-leeks"
+  },
+  {
+   "id": "nhlbi_caribbean_pink_beans",
+   "publisher": "NHLBI",
+   "title": "Caribbean Pink Beans",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/caribbean-pink-beans"
+  },
+  {
+   "id": "nhlbi_couscous_with_carrots_walnuts_and_raisins",
+   "publisher": "NHLBI",
+   "title": "Couscous With Carrots, Walnuts, and Raisins",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/couscous-carrots-walnuts-and"
+  },
+  {
+   "id": "nhlbi_chicken_chile_stew",
+   "publisher": "NHLBI",
+   "title": "Chicken Chile Stew",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/chicken-chile-stew"
+  },
+  {
+   "id": "nhlbi_chicken_picadillo",
+   "publisher": "NHLBI",
+   "title": "Chicken Picadillo",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/chicken-picadillo"
+  },
+  {
+   "id": "nhlbi_turkey_club_burger",
+   "publisher": "NHLBI",
+   "title": "Turkey Club Burger",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/turkey-club-burger"
+  },
+  {
+   "id": "nhlbi_chicken_salad",
+   "publisher": "NHLBI",
+   "title": "Chicken Salad",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/chicken-salad"
+  },
+  {
+   "id": "nhlbi_grilled_tuna_with_chickpea_and_spinach_salad",
+   "publisher": "NHLBI",
+   "title": "Grilled Tuna With Chickpea and Spinach Salad",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/grilled-tuna-chickpea-and-spinach"
+  },
+  {
+   "id": "nhlbi_homemade_turkey_soup",
+   "publisher": "NHLBI",
+   "title": "Homemade Turkey Soup",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/homemade-turkey-soup"
+  },
+  {
+   "id": "nhlbi_lentil_soup",
+   "publisher": "NHLBI",
+   "title": "Lentil Soup",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/lentil-soup"
+  },
+  {
+   "id": "nhlbi_marinated_chicken_adobong_manok",
+   "publisher": "NHLBI",
+   "title": "Marinated Chicken (Adobong Manok)",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/marinated-chicken-adobong-manok"
+  },
+  {
+   "id": "nhlbi_minestrone_soup",
+   "publisher": "NHLBI",
+   "title": "Minestrone Soup",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/minestrone-soup"
+  },
+  {
+   "id": "nhlbi_mushroom_penne",
+   "publisher": "NHLBI",
+   "title": "Mushroom Penne",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/mushroom-penne"
+  },
+  {
+   "id": "nhlbi_red_beans_and_rice",
+   "publisher": "NHLBI",
+   "title": "Red Beans and Rice",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/red-beans-and-rice"
+  },
+  {
+   "id": "nhlbi_strawberry_banana_yogurt_parfait",
+   "publisher": "NHLBI",
+   "title": "Strawberry Banana Yogurt Parfait",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/strawberry-banana-yogurt-parfait"
+  },
+  {
+   "id": "nhlbi_asian_style_steamed_salmon",
+   "publisher": "NHLBI",
+   "title": "Asian-Style Steamed Salmon",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/asian-style-steamed-salmon"
+  },
+  {
+   "id": "nhlbi_turkey_bolognese_with_shell_pasta",
+   "publisher": "NHLBI",
+   "title": "Turkey Bolognese With Shell Pasta",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/turkey-bolognese-shell-pasta"
+  },
+  {
+   "id": "nhlbi_tuscan_beans_with_tomatoes_and_oregano",
+   "publisher": "NHLBI",
+   "title": "Tuscan Beans With Tomatoes and Oregano",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/tuscan-beans-tomatoes-and-oregano"
+  },
+  {
+   "id": "nhlbi_vegetable_stew",
+   "publisher": "NHLBI",
+   "title": "Vegetable Stew",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/vegetable-stew"
+  },
+  {
+   "id": "nhlbi_turkey_and_beef_meatballs_with_whole_wheat_spaghetti",
+   "publisher": "NHLBI",
+   "title": "Turkey and Beef Meatballs with Whole-Wheat Spaghetti",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/turkey-and-beef-meatballs-whole"
+  },
+  {
+   "id": "nhlbi_hawaiian_huli_huli_chicken",
+   "publisher": "NHLBI",
+   "title": "Hawaiian Huli Huli Chicken",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/hawaiian-huli-huli-chicken"
+  },
+  {
+   "id": "nhlbi_pita_pizzas",
+   "publisher": "NHLBI",
+   "title": "Pita Pizzas",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/pita-pizzas"
+  },
+  {
+   "id": "nhlbi_wiki_fast_rice",
+   "publisher": "NHLBI",
+   "title": "Wiki (Fast) Rice",
+   "topic": "meals_everyday",
+   "url": "https://www.nhlbi.nih.gov/health/heart-healthy-living/healthy-foods/healthy-eating-recipes/wiki-fast-rice"
+  },
+  {
+   "id": "nccih_bodybuilding_and_performance_enhancement_supplements",
+   "publisher": "NCCIH",
+   "title": "Bodybuilding and Performance Enhancement Supplements",
+   "topic": "sports_nutrition",
+   "url": "https://www.nccih.nih.gov/health/bodybuilding-and-performance-enhancement-supplements"
+  },
+  {
+   "id": "nccih_energy_drinks",
+   "publisher": "NCCIH",
+   "title": "Energy Drinks",
+   "topic": "caffeine",
+   "url": "https://www.nccih.nih.gov/health/energy-drinks"
+  },
+  {
+   "id": "nccih_detoxes_and_cleanses_what_you_need_to_know",
+   "publisher": "NCCIH",
+   "title": "“Detoxes” and “Cleanses”: What You Need To Know",
+   "topic": "micronutrients",
+   "url": "https://www.nccih.nih.gov/health/detoxes-and-cleanses-what-you-need-to-know"
+  },
+  {
+   "id": "nccih_berberine_and_weight_loss_what_you_need_to_know",
+   "publisher": "NCCIH",
+   "title": "Berberine and Weight Loss: What You Need To Know",
+   "topic": "deficit",
+   "url": "https://www.nccih.nih.gov/health/berberine-and-weight-loss-what-you-need-to-know"
+  },
+  {
+   "id": "nccih_green_tea",
+   "publisher": "NCCIH",
+   "title": "Green Tea: Usefulness and Safety",
+   "topic": "micronutrients",
+   "url": "https://www.nccih.nih.gov/health/green-tea"
+  },
+  {
+   "id": "nccih_garcinia_cambogia",
+   "publisher": "NCCIH",
+   "title": "Garcinia Cambogia: Usefulness and Safety",
+   "topic": "micronutrients",
+   "url": "https://www.nccih.nih.gov/health/garcinia-cambogia"
+  },
+  {
+   "id": "nccih_melatonin_what_you_need_to_know",
+   "publisher": "NCCIH",
+   "title": "Melatonin: What You Need To Know",
+   "topic": "sleep",
+   "url": "https://www.nccih.nih.gov/health/melatonin-what-you-need-to-know"
+  },
+  {
+   "id": "nccih_omega3_supplements_what_you_need_to_know",
+   "publisher": "NCCIH",
+   "title": "Omega-3 Supplements: What You Need To Know",
+   "topic": "fat_omega3",
+   "url": "https://www.nccih.nih.gov/health/omega3-supplements-what-you-need-to-know"
+  },
+  {
+   "id": "nccih_antioxidant_supplements_what_you_need_to_know",
+   "publisher": "NCCIH",
+   "title": "Antioxidant Supplements: What You Need To Know",
+   "topic": "micronutrients",
+   "url": "https://www.nccih.nih.gov/health/antioxidant-supplements-what-you-need-to-know"
+  },
+  {
+   "id": "nccih_ashwagandha",
+   "publisher": "NCCIH",
+   "title": "Ashwagandha: Usefulness and Safety",
+   "topic": "micronutrients",
+   "url": "https://www.nccih.nih.gov/health/ashwagandha"
+  },
+  {
+   "id": "nccih_glucosamine_and_chondroitin_for_osteoarthritis_what_you_need_to_know",
+   "publisher": "NCCIH",
+   "title": "Glucosamine and Chondroitin for Osteoarthritis",
+   "topic": "injury",
+   "url": "https://www.nccih.nih.gov/health/glucosamine-and-chondroitin-for-osteoarthritis-what-you-need-to-know"
+  },
+  {
+   "id": "nccih_probiotics_usefulness_and_safety",
+   "publisher": "NCCIH",
+   "title": "Probiotics: Usefulness and Safety",
+   "topic": "fiber_gut",
+   "url": "https://www.nccih.nih.gov/health/probiotics-usefulness-and-safety"
+  },
+  {
+   "id": "nccih_turmeric",
+   "publisher": "NCCIH",
+   "title": "Turmeric: Usefulness and Safety",
+   "topic": "micronutrients",
+   "url": "https://www.nccih.nih.gov/health/turmeric"
+  },
+  {
+   "id": "nccih_ginger",
+   "publisher": "NCCIH",
+   "title": "Ginger: Usefulness and Safety",
+   "topic": "micronutrients",
+   "url": "https://www.nccih.nih.gov/health/ginger"
+  },
+  {
+   "id": "nccih_rhodiola",
+   "publisher": "NCCIH",
+   "title": "Rhodiola: Usefulness and Safety",
+   "topic": "micronutrients",
+   "url": "https://www.nccih.nih.gov/health/rhodiola"
+  },
+  {
+   "id": "nccih_coenzyme_q10",
+   "publisher": "NCCIH",
+   "title": "Coenzyme Q10",
+   "topic": "micronutrients",
+   "url": "https://www.nccih.nih.gov/health/coenzyme-q10"
+  },
+  {
+   "id": "nccih_bitter_orange",
+   "publisher": "NCCIH",
+   "title": "Bitter Orange: Usefulness and Safety",
+   "topic": "micronutrients",
+   "url": "https://www.nccih.nih.gov/health/bitter-orange"
+  },
+  {
+   "id": "nccih_yoga_effectiveness_and_safety",
+   "publisher": "NCCIH",
+   "title": "Yoga: Effectiveness and Safety",
+   "topic": "cycling_swim_other",
+   "url": "https://www.nccih.nih.gov/health/yoga-effectiveness-and-safety"
+  },
+  {
+   "id": "nccih_tai_chi_what_you_need_to_know",
+   "publisher": "NCCIH",
+   "title": "Tai Chi: What You Need To Know",
+   "topic": "cycling_swim_other",
+   "url": "https://www.nccih.nih.gov/health/tai-chi-what-you-need-to-know"
+  },
+  {
+   "id": "nccih_qigong_what_you_need_to_know",
+   "publisher": "NCCIH",
+   "title": "Qigong: What You Need To Know",
+   "topic": "cycling_swim_other",
+   "url": "https://www.nccih.nih.gov/health/qigong-what-you-need-to-know"
+  },
+  {
+   "id": "nccih_massage_therapy_what_you_need_to_know",
+   "publisher": "NCCIH",
+   "title": "Massage Therapy: What You Need To Know",
+   "topic": "soreness_tools",
+   "url": "https://www.nccih.nih.gov/health/massage-therapy-what-you-need-to-know"
+  },
+  {
+   "id": "nccih_low_back_pain_and_complementary_health_approaches_what_you_need_to_know",
+   "publisher": "NCCIH",
+   "title": "Low-Back Pain and Complementary Health Approaches: What You Need To Know",
+   "topic": "low_back",
+   "url": "https://www.nccih.nih.gov/health/low-back-pain-and-complementary-health-approaches-what-you-need-to-know"
+  },
+  {
+   "id": "nccih_spinal_manipulation_what_you_need_to_know",
+   "publisher": "NCCIH",
+   "title": "Spinal Manipulation: What You Need To Know",
+   "topic": "low_back",
+   "url": "https://www.nccih.nih.gov/health/spinal-manipulation-what-you-need-to-know"
+  },
+  {
+   "id": "nccih_meditation_and_mindfulness_effectiveness_and_safety",
+   "publisher": "NCCIH",
+   "title": "Meditation and Mindfulness: Effectiveness and Safety",
+   "topic": "mental",
+   "url": "https://www.nccih.nih.gov/health/meditation-and-mindfulness-effectiveness-and-safety"
+  },
+  {
+   "id": "nccih_relaxation_techniques_what_you_need_to_know",
+   "publisher": "NCCIH",
+   "title": "Relaxation Techniques: What You Need To Know",
+   "topic": "mental",
+   "url": "https://www.nccih.nih.gov/health/relaxation-techniques-what-you-need-to-know"
+  },
+  {
+   "id": "nccih_menopausal_symptoms_in_depth",
+   "publisher": "NCCIH",
+   "title": "Menopausal Symptoms: In Depth",
+   "topic": "menopause",
+   "url": "https://www.nccih.nih.gov/health/menopausal-symptoms-in-depth"
+  },
+  {
+   "id": "nccih_sleep_disorders_and_complementary_health_approaches",
+   "publisher": "NCCIH",
+   "title": "Sleep Disorders and Complementary Health Approaches: Usefulness and Safety",
+   "topic": "sleep",
+   "url": "https://www.nccih.nih.gov/health/sleep-disorders-and-complementary-health-approaches"
+  },
+  {
+   "id": "nccih_in_the_news_magnesium_supplements_for_sleep_disorders",
+   "publisher": "NCCIH",
+   "title": "In the News: Magnesium Supplements for Sleep Disorders",
+   "topic": "sleep",
+   "url": "https://www.nccih.nih.gov/health/in-the-news-magnesium-supplements-for-sleep-disorders"
+  },
+  {
+   "id": "odphp_preventing_osteoporosis_questions_doctor",
+   "publisher": "ODPHP",
+   "title": "Preventing Osteoporosis: Questions for the Doctor",
+   "topic": "bone",
+   "url": "https://odphp.health.gov/myhealthfinder/doctor-visits/talking-doctor/preventing-osteoporosis-questions-doctor"
+  },
+  {
+   "id": "odphp_preventing_type_2_diabetes_questions_doctor",
+   "publisher": "ODPHP",
+   "title": "Preventing Type 2 Diabetes: Questions for the Doctor",
+   "topic": "diabetes",
+   "url": "https://odphp.health.gov/myhealthfinder/doctor-visits/talking-doctor/preventing-type-2-diabetes-questions-doctor"
+  },
+  {
+   "id": "odphp_aim_healthy_weight",
+   "publisher": "ODPHP",
+   "title": "Aim for a Healthy Weight",
+   "topic": "deficit",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/diabetes/aim-healthy-weight"
+  },
+  {
+   "id": "odphp_eat_healthy",
+   "publisher": "ODPHP",
+   "title": "Eat Healthy",
+   "topic": "meals_everyday",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/diabetes/eat-healthy"
+  },
+  {
+   "id": "odphp_get_active",
+   "publisher": "ODPHP",
+   "title": "Get Active",
+   "topic": "beginners",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/diabetes/get-active"
+  },
+  {
+   "id": "odphp_healthy_eating_conversation_starters",
+   "publisher": "ODPHP",
+   "title": "Healthy Eating: Conversation starters",
+   "topic": "meals_everyday",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/diabetes/healthy-eating-conversation-starters"
+  },
+  {
+   "id": "odphp_help_loved_one_get_more_active_quick_tips",
+   "publisher": "ODPHP",
+   "title": "Help a Loved One Get More Active: Quick tips",
+   "topic": "beginners",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/diabetes/help-loved-one-get-more-active-quick-tips"
+  },
+  {
+   "id": "odphp_losing_weight_conversation_starters",
+   "publisher": "ODPHP",
+   "title": "Losing Weight: Conversation starters",
+   "topic": "deficit",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/diabetes/losing-weight-conversation-starters"
+  },
+  {
+   "id": "odphp_take_steps_prevent_type_2_diabetes",
+   "publisher": "ODPHP",
+   "title": "Take Steps to Prevent Type 2 Diabetes",
+   "topic": "diabetes",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/diabetes/take-steps-prevent-type-2-diabetes"
+  },
+  {
+   "id": "odphp_eat_less_sodium_quick_tips",
+   "publisher": "ODPHP",
+   "title": "Eat Less Sodium: Quick Tips",
+   "topic": "salt_bp",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/heart-health/eat-less-sodium-quick-tips"
+  },
+  {
+   "id": "odphp_heart_health_conversation_starters",
+   "publisher": "ODPHP",
+   "title": "Heart Health: Conversation Starters",
+   "topic": "heart",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/heart-health/heart-health-conversation-starters"
+  },
+  {
+   "id": "odphp_heart_healthy_foods_shopping_list",
+   "publisher": "ODPHP",
+   "title": "Heart-Healthy Foods: Shopping List",
+   "topic": "heart",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/heart-health/heart-healthy-foods-shopping-list"
+  },
+  {
+   "id": "odphp_keep_your_heart_healthy",
+   "publisher": "ODPHP",
+   "title": "Keep Your Heart Healthy",
+   "topic": "heart",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/heart-health/keep-your-heart-healthy"
+  },
+  {
+   "id": "odphp_limit_alcoholic_beverages",
+   "publisher": "ODPHP",
+   "title": "Limit Alcoholic Beverages",
+   "topic": "alcohol",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/heart-health/limit-alcoholic-beverages"
+  },
+  {
+   "id": "odphp_lower_sodium_foods_shopping_list",
+   "publisher": "ODPHP",
+   "title": "Lower-Sodium Foods: Shopping List",
+   "topic": "salt_bp",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/heart-health/lower-sodium-foods-shopping-list"
+  },
+  {
+   "id": "odphp_manage_stress",
+   "publisher": "ODPHP",
+   "title": "Manage Stress",
+   "topic": "mental",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/heart-health/manage-stress"
+  },
+  {
+   "id": "odphp_help_your_child_stay_healthy_weight",
+   "publisher": "ODPHP",
+   "title": "Help Your Child Stay at a Healthy Weight",
+   "topic": "youth",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/obesity/help-your-child-stay-healthy-weight"
+  },
+  {
+   "id": "odphp_losing_weight_questions_doctor",
+   "publisher": "ODPHP",
+   "title": "Losing Weight: Questions for the Doctor",
+   "topic": "deficit",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/obesity/losing-weight-questions-doctor"
+  },
+  {
+   "id": "odphp_stay_active_disability_quick_tips",
+   "publisher": "ODPHP",
+   "title": "Stay Active with a Disability: Quick Tips",
+   "topic": "disability",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/obesity/stay-active-disability-quick-tips"
+  },
+  {
+   "id": "odphp_stay_active_you_get_older_quick_tips",
+   "publisher": "ODPHP",
+   "title": "Stay Active As You Get Older: Quick Tips",
+   "topic": "older",
+   "url": "https://odphp.health.gov/myhealthfinder/health-conditions/obesity/stay-active-you-get-older-quick-tips"
+  },
+  {
+   "id": "odphp_depression_conversation_starters",
+   "publisher": "ODPHP",
+   "title": "Depression: Conversation Starters",
+   "topic": "mental",
+   "url": "https://odphp.health.gov/myhealthfinder/healthy-living/mental-health-and-relationships/depression-conversation-starters"
+  },
+  {
+   "id": "odphp_get_enough_sleep",
+   "publisher": "ODPHP",
+   "title": "Get Enough Sleep",
+   "topic": "sleep",
+   "url": "https://odphp.health.gov/myhealthfinder/healthy-living/mental-health-and-relationships/get-enough-sleep"
+  },
+  {
+   "id": "odphp_calcium_shopping_list",
+   "publisher": "ODPHP",
+   "title": "Calcium: Shopping List",
+   "topic": "meals_everyday",
+   "url": "https://odphp.health.gov/myhealthfinder/healthy-living/nutrition/calcium-shopping-list"
+  },
+  {
+   "id": "odphp_get_enough_calcium",
+   "publisher": "ODPHP",
+   "title": "Get Enough Calcium",
+   "topic": "meals_everyday",
+   "url": "https://odphp.health.gov/myhealthfinder/healthy-living/nutrition/get-enough-calcium"
+  },
+  {
+   "id": "odphp_protect_your_health_you_grow_older",
+   "publisher": "ODPHP",
+   "title": "Protect Your Health As You Grow Older",
+   "topic": "older",
+   "url": "https://odphp.health.gov/myhealthfinder/healthy-living/physical-activity/protect-your-health-you-grow-older"
+  },
+  {
+   "id": "odphp_lower_your_risk_falling",
+   "publisher": "ODPHP",
+   "title": "Lower Your Risk of Falling",
+   "topic": "older",
+   "url": "https://odphp.health.gov/myhealthfinder/healthy-living/safety/lower-your-risk-falling"
+  },
+  {
+   "id": "odphp_prevent_back_pain",
+   "publisher": "ODPHP",
+   "title": "Prevent Back Pain",
+   "topic": "low_back",
+   "url": "https://odphp.health.gov/myhealthfinder/healthy-living/safety/prevent-back-pain"
+  },
+  {
+   "id": "odphp_preventing_falls_conversation_starters",
+   "publisher": "ODPHP",
+   "title": "Preventing Falls: Conversation starters",
+   "topic": "older",
+   "url": "https://odphp.health.gov/myhealthfinder/healthy-living/safety/preventing-falls-conversation-starters"
+  },
+  {
+   "id": "odphp_have_healthy_pregnancy",
+   "publisher": "ODPHP",
+   "title": "Have a Healthy Pregnancy",
+   "topic": "pregnancy",
+   "url": "https://odphp.health.gov/myhealthfinder/pregnancy/doctor-and-midwife-visits/have-healthy-pregnancy"
+  },
+  {
+   "id": "odphp_eat_healthy_during_pregnancy_quick_tips",
+   "publisher": "ODPHP",
+   "title": "Eat Healthy During Pregnancy: Quick tips",
+   "topic": "pregnancy",
+   "url": "https://odphp.health.gov/myhealthfinder/pregnancy/nutrition-and-physical-activity/eat-healthy-during-pregnancy-quick-tips"
+  },
+  {
+   "id": "odphp_eat_healthy_while_breastfeeding_quick_tips",
+   "publisher": "ODPHP",
+   "title": "Eat Healthy While Breastfeeding: Quick tips",
+   "topic": "pregnancy",
+   "url": "https://odphp.health.gov/myhealthfinder/pregnancy/nutrition-and-physical-activity/eat-healthy-while-breastfeeding-quick-tips"
+  },
+  {
+   "id": "odphp_stay_active_during_pregnancy_quick_tips",
+   "publisher": "ODPHP",
+   "title": "Stay Active During Pregnancy: Quick Tips",
+   "topic": "pregnancy",
+   "url": "https://odphp.health.gov/myhealthfinder/pregnancy/nutrition-and-physical-activity/stay-active-during-pregnancy-quick-tips"
+  },
+  {
+   "id": "odphp_get_enough_folic_acid",
+   "publisher": "ODPHP",
+   "title": "Get Enough Folic Acid",
+   "topic": "pregnancy",
+   "url": "https://odphp.health.gov/myhealthfinder/topics/everyday-healthy-living/nutrition/get-enough-folic-acid"
+  },
+  {
+   "id": "owh_physical_activity_menstrual_cycle",
+   "publisher": "OWH",
+   "title": "Physical activity and your menstrual cycle",
+   "topic": "women_cycle",
+   "url": "https://womenshealth.gov/getting-active/physical-activity-menstrual-cycle"
+  },
+  {
+   "id": "owh_physical_activity_safety",
+   "publisher": "OWH",
+   "title": "Stay safe during physical activity",
+   "topic": "beginners",
+   "url": "https://womenshealth.gov/getting-active/physical-activity-safety"
+  },
+  {
+   "id": "owh_how_be_active_health",
+   "publisher": "OWH",
+   "title": "How to be active for health",
+   "topic": "beginners",
+   "url": "https://womenshealth.gov/getting-active/how-be-active-health"
+  },
+  {
+   "id": "owh_menopause_symptoms_and_relief",
+   "publisher": "OWH",
+   "title": "Menopause symptoms and relief",
+   "topic": "menopause",
+   "url": "https://womenshealth.gov/menopause/menopause-symptoms-and-relief"
+  },
+  {
+   "id": "owh_menopause_and_your_health",
+   "publisher": "OWH",
+   "title": "Menopause and your health",
+   "topic": "menopause",
+   "url": "https://womenshealth.gov/menopause/menopause-and-your-health"
+  },
+  {
+   "id": "owh_period_problems",
+   "publisher": "OWH",
+   "title": "Period problems",
+   "topic": "women_cycle",
+   "url": "https://womenshealth.gov/menstrual-cycle/period-problems"
+  },
+  {
+   "id": "owh_premenstrual_syndrome",
+   "publisher": "OWH",
+   "title": "Premenstrual syndrome (PMS)",
+   "topic": "women_cycle",
+   "url": "https://womenshealth.gov/menstrual-cycle/premenstrual-syndrome"
+  },
+  {
+   "id": "owh_your_menstrual_cycle_and_your_health",
+   "publisher": "OWH",
+   "title": "Your menstrual cycle and your health",
+   "topic": "women_cycle",
+   "url": "https://womenshealth.gov/menstrual-cycle/your-menstrual-cycle-and-your-health"
+  },
+  {
+   "id": "owh_recovering_birth",
+   "publisher": "OWH",
+   "title": "Recovering from birth",
+   "topic": "pregnancy",
+   "url": "https://womenshealth.gov/pregnancy/childbirth-and-beyond/recovering-birth"
+  },
+  {
+   "id": "owh_staying_healthy_and_safe",
+   "publisher": "OWH",
+   "title": "Staying healthy and safe",
+   "topic": "pregnancy",
+   "url": "https://womenshealth.gov/pregnancy/youre-pregnant-now-what/staying-healthy-and-safe"
+  },
+  {
+   "id": "owh_healthy_eating_plan_women",
+   "publisher": "OWH",
+   "title": "Healthy eating plans for women",
+   "topic": "women_cycle",
+   "url": "https://womenshealth.gov/healthy-eating/how-eat-health/healthy-eating-plan-women"
+  },
+  {
+   "id": "owh_vitamins_and_minerals_women",
+   "publisher": "OWH",
+   "title": "Vitamins and minerals for women",
+   "topic": "women_cycle",
+   "url": "https://womenshealth.gov/healthy-eating/how-eat-health/vitamins-and-minerals-women"
+  },
+  {
+   "id": "owh_vegetarian_eating",
+   "publisher": "OWH",
+   "title": "Vegetarian eating",
+   "topic": "plant_based",
+   "url": "https://womenshealth.gov/healthy-eating/how-eat-health/vegetarian-eating"
+  },
+  {
+   "id": "owh_tips_successful_weight_loss",
+   "publisher": "OWH",
+   "title": "Tips for successful weight loss",
+   "topic": "deficit",
+   "url": "https://womenshealth.gov/healthy-weight/tips-successful-weight-loss"
+  },
+  {
+   "id": "owh_weight_loss_and_women",
+   "publisher": "OWH",
+   "title": "Weight loss and women",
+   "topic": "women_cycle",
+   "url": "https://womenshealth.gov/healthy-weight/weight-loss-and-women"
+  },
+  {
+   "id": "owh_underweight",
+   "publisher": "OWH",
+   "title": "Underweight",
+   "topic": "deficit",
+   "url": "https://womenshealth.gov/healthy-weight/underweight"
+  },
+  {
+   "id": "owh_iron_deficiency_anemia",
+   "publisher": "OWH",
+   "title": "Iron-deficiency anemia",
+   "topic": "women_cycle",
+   "url": "https://womenshealth.gov/a-z-topics/iron-deficiency-anemia"
+  },
+  {
+   "id": "owh_polycystic_ovary_syndrome",
+   "publisher": "OWH",
+   "title": "Polycystic ovary syndrome",
+   "topic": "pcos",
+   "url": "https://womenshealth.gov/a-z-topics/polycystic-ovary-syndrome"
+  },
+  {
+   "id": "owh_urinary_incontinence",
+   "publisher": "OWH",
+   "title": "Urinary incontinence",
+   "topic": "women_cycle",
+   "url": "https://womenshealth.gov/a-z-topics/urinary-incontinence"
+  },
+  {
+   "id": "owh_osteoporosis",
+   "publisher": "OWH",
+   "title": "Osteoporosis",
+   "topic": "bone",
+   "url": "https://womenshealth.gov/a-z-topics/osteoporosis"
+  },
+  {
+   "id": "owh_body_image",
+   "publisher": "OWH",
+   "title": "Body image",
+   "topic": "body_image",
+   "url": "https://womenshealth.gov/mental-health/body-image-and-mental-health/body-image"
+  },
+  {
+   "id": "owh_pregnancy_and_body_image",
+   "publisher": "OWH",
+   "title": "Pregnancy and body image",
+   "topic": "pregnancy",
+   "url": "https://womenshealth.gov/mental-health/body-image-and-mental-health/pregnancy-and-body-image"
+  },
+  {
+   "id": "owh_anorexia_nervosa",
+   "publisher": "OWH",
+   "title": "Anorexia nervosa",
+   "topic": "body_image",
+   "url": "https://womenshealth.gov/mental-health/mental-health-conditions/eating-disorders/anorexia-nervosa"
+  },
+  {
+   "id": "owh_binge_eating_disorder",
+   "publisher": "OWH",
+   "title": "Binge eating disorder",
+   "topic": "body_image",
+   "url": "https://womenshealth.gov/mental-health/mental-health-conditions/eating-disorders/binge-eating-disorder"
+  },
+  {
+   "id": "fda_spilling_beans_how_much_caffeine_too_much",
+   "publisher": "FDA",
+   "title": "Spilling the Beans: How Much Caffeine is Too Much?",
+   "topic": "caffeine",
+   "url": "https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much"
+  },
+  {
+   "id": "fda_mixing_medications_and_dietary_supplements_can_endanger_your_health",
+   "publisher": "FDA",
+   "title": "Mixing Medications and Dietary Supplements Can Endanger Your Health",
+   "topic": "micronutrients",
+   "url": "https://www.fda.gov/consumers/consumer-updates/mixing-medications-and-dietary-supplements-can-endanger-your-health"
+  },
+  {
+   "id": "fda_questions_and_answers_dietary_supplements",
+   "publisher": "FDA",
+   "title": "Questions and Answers on Dietary Supplements",
+   "topic": "micronutrients",
+   "url": "https://www.fda.gov/food/information-consumers-using-dietary-supplements/questions-and-answers-dietary-supplements"
+  },
+  {
+   "id": "fda_caution_bodybuilding_products_can_be_risky",
+   "publisher": "FDA",
+   "title": "Caution: Bodybuilding Products Can Be Risky",
+   "topic": "sports_nutrition",
+   "url": "https://www.fda.gov/consumers/consumer-updates/caution-bodybuilding-products-can-be-risky"
+  },
+  {
+   "id": "fda_how_understand_and_use_nutrition_facts_label",
+   "publisher": "FDA",
+   "title": "How to Understand and Use the Nutrition Facts Label",
+   "topic": "meals_everyday",
+   "url": "https://www.fda.gov/food/nutrition-facts-label/how-understand-and-use-nutrition-facts-label"
+  },
+  {
+   "id": "fda_calories_nutrition_facts_label",
+   "publisher": "FDA",
+   "title": "Calories on the Nutrition Facts Label",
+   "topic": "deficit",
+   "url": "https://www.fda.gov/food/nutrition-facts-label/calories-nutrition-facts-label"
+  },
+  {
+   "id": "fda_added_sugars_nutrition_facts_label",
+   "publisher": "FDA",
+   "title": "Added Sugars on the Nutrition Facts Label",
+   "topic": "carbs",
+   "url": "https://www.fda.gov/food/nutrition-facts-label/added-sugars-nutrition-facts-label"
+  },
+  {
+   "id": "fda_sodium_your_diet",
+   "publisher": "FDA",
+   "title": "Sodium in Your Diet",
+   "topic": "salt_bp",
+   "url": "https://www.fda.gov/food/nutrition-education-resources-materials/sodium-your-diet"
+  },
+  {
+   "id": "fda_label_protein",
+   "publisher": "FDA",
+   "title": "Protein (Interactive Nutrition Facts Label)",
+   "topic": "protein",
+   "url": "https://www.accessdata.fda.gov/scripts/interactivenutritionfactslabel/protein.cfm"
+  },
+  {
+   "id": "fda_label_carbohydrate",
+   "publisher": "FDA",
+   "title": "Total Carbohydrate (Interactive Nutrition Facts Label)",
+   "topic": "carbs",
+   "url": "https://www.accessdata.fda.gov/scripts/interactivenutritionfactslabel/total-carbohydrate.cfm"
+  },
+  {
+   "id": "fda_label_fat",
+   "publisher": "FDA",
+   "title": "Total Fat (Interactive Nutrition Facts Label)",
+   "topic": "fat_omega3",
+   "url": "https://www.accessdata.fda.gov/scripts/interactivenutritionfactslabel/total-fat.cfm"
+  },
+  {
+   "id": "fda_label_fiber",
+   "publisher": "FDA",
+   "title": "Dietary Fiber (Interactive Nutrition Facts Label)",
+   "topic": "fiber_gut",
+   "url": "https://www.accessdata.fda.gov/scripts/interactivenutritionfactslabel/dietary-fiber.cfm"
+  },
+  {
+   "id": "cdc_physical_activity",
+   "publisher": "CDC",
+   "title": "Physical Activity",
+   "topic": "beginners",
+   "url": "https://millionhearts.hhs.gov/about-million-hearts/building-communities/physical-activity.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/541714/content"
+  },
+  {
+   "id": "cdc_healthy_weight",
+   "publisher": "CDC",
+   "title": "Healthy Weight",
+   "topic": "deficit",
+   "url": "https://www.cdc.gov/diabetes/living-with/healthy-weight.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/399503/content"
+  },
+  {
+   "id": "cdc_tips_for_healthy_eating_for_a_healthy_weight",
+   "publisher": "CDC",
+   "title": "Tips for Healthy Eating for a Healthy Weight",
+   "topic": "deficit",
+   "url": "https://www.cdc.gov/healthy-weight-growth/healthy-eating/index.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/122378/content"
+  },
+  {
+   "id": "cdc_tips_for_increasing_vegetables_and_fruits_in_your_diet_healt",
+   "publisher": "CDC",
+   "title": "Tips for Increasing Vegetables and Fruits in Your Diet: Healthy Eating for Healthy Weight",
+   "topic": "fruit_veg_foods",
+   "url": "https://www.cdc.gov/healthy-weight-growth/healthy-eating/fruits-vegetables.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/121270/content"
+  },
+  {
+   "id": "cdc_about_sleep",
+   "publisher": "CDC",
+   "title": "About Sleep",
+   "topic": "sleep",
+   "url": "https://www.cdc.gov/sleep/about/index.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/225480/content"
+  },
+  {
+   "id": "cdc_healthy_eating_tips",
+   "publisher": "CDC",
+   "title": "Healthy Eating Tips",
+   "topic": "meals_everyday",
+   "url": "https://www.cdc.gov/nutrition/features/healthy-eating-tips.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/749503/content"
+  },
+  {
+   "id": "cdc_6_tips_for_eating_healthy_on_a_budget",
+   "publisher": "CDC",
+   "title": "6 Tips for Eating Healthy on a Budget",
+   "topic": "meals_everyday",
+   "url": "https://www.cdc.gov/diabetes/healthy-eating/6-tips-eating-healthy-on-budget.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/460097/content"
+  },
+  {
+   "id": "cdc_effects_of_sodium_and_potassium",
+   "publisher": "CDC",
+   "title": "Effects of Sodium and Potassium",
+   "topic": "salt_bp",
+   "url": "https://www.cdc.gov/salt/sodium-potassium-health/index.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/422954/content"
+  },
+  {
+   "id": "cdc_about_sodium_and_health",
+   "publisher": "CDC",
+   "title": "About Sodium and Health",
+   "topic": "salt_bp",
+   "url": "https://www.cdc.gov/salt/about/index.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/125427/content"
+  },
+  {
+   "id": "cdc_tips_for_reducing_sodium_intake",
+   "publisher": "CDC",
+   "title": "Tips for Reducing Sodium Intake",
+   "topic": "salt_bp",
+   "url": "https://www.cdc.gov/salt/reduce-sodium-intake/index.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/222842/content"
+  },
+  {
+   "id": "cdc_10_surprising_things_that_can_spike_your_blood_sugar",
+   "publisher": "CDC",
+   "title": "10 Surprising Things That Can Spike Your Blood Sugar",
+   "topic": "diabetes",
+   "url": "https://www.cdc.gov/diabetes/living-with/10-things-that-spike-blood-sugar.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/285109/content"
+  },
+  {
+   "id": "cdc_treatment_of_low_blood_sugar_hypoglycemia",
+   "publisher": "CDC",
+   "title": "Treatment of Low Blood Sugar (Hypoglycemia)",
+   "topic": "diabetes",
+   "url": "https://www.cdc.gov/diabetes/treatment/treatment-low-blood-sugar-hypoglycemia.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/496783/content"
+  },
+  {
+   "id": "cdc_fiber_the_carb_that_helps_you_manage_diabetes",
+   "publisher": "CDC",
+   "title": "Fiber: The Carb That Helps You Manage Diabetes",
+   "topic": "diabetes",
+   "url": "https://www.cdc.gov/diabetes/healthy-eating/fiber-helps-diabetes.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/479048/content"
+  },
+  {
+   "id": "cdc_heat_related_illnesses",
+   "publisher": "CDC",
+   "title": "Heat-related Illnesses",
+   "topic": "illness_heat",
+   "url": "https://www.cdc.gov/niosh/heat-stress/about/illnesses.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/382287/content"
+  },
+  {
+   "id": "cdc_managing_diabetes_in_the_heat",
+   "publisher": "CDC",
+   "title": "Managing Diabetes in the Heat",
+   "topic": "illness_heat",
+   "url": "https://www.cdc.gov/diabetes/articles/managing-diabetes-in-the-heat.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/410421/content"
+  },
+  {
+   "id": "cdc_diabetes_and_shift_work",
+   "publisher": "CDC",
+   "title": "Diabetes and Shift Work",
+   "topic": "diabetes",
+   "url": "https://www.cdc.gov/diabetes/articles/diabetes-shift-work.html",
+   "fetch": "https://tools.cdc.gov/api/v2/resources/media/736742/content"
+  },
+  {
+   "id": "uh_manoa_4_the_functions_of_carbohydrates_in_the_body",
+   "publisher": "UH Manoa",
+   "title": "The Functions of Carbohydrates in the Body (Human Nutrition, 2020 Edition)",
+   "topic": "carbs",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/4-the-functions-of-carbohydrates-in-the-body/"
+  },
+  {
+   "id": "uh_manoa_4_health_consequences_benefits_carbohydrates",
+   "publisher": "UH Manoa",
+   "title": "Health Consequences and Benefits of High-Carbohydrate Diets (Human Nutrition, 2020 Edition)",
+   "topic": "carbs",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/4-health-consequences-benefits-carbohydrates/"
+  },
+  {
+   "id": "uh_manoa_4_carbohydrates_and_personal_diet_choices",
+   "publisher": "UH Manoa",
+   "title": "Carbohydrates and Personal Diet Choices (Human Nutrition, 2020 Edition)",
+   "topic": "carbs",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/4-carbohydrates-and-personal-diet-choices/"
+  },
+  {
+   "id": "uh_manoa_5_a_personal_choice_about_lipids",
+   "publisher": "UH Manoa",
+   "title": "A Personal Choice about Lipids (Human Nutrition, 2020 Edition)",
+   "topic": "fat_omega3",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/5-a-personal-choice-about-lipids/"
+  },
+  {
+   "id": "uh_manoa_5_lipids_and_disease",
+   "publisher": "UH Manoa",
+   "title": "Lipids and Disease (Human Nutrition, 2020 Edition)",
+   "topic": "heart",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/5-lipids-and-disease/"
+  },
+  {
+   "id": "uh_manoa_6_proteins_diet_and_personal_choices",
+   "publisher": "UH Manoa",
+   "title": "Proteins, Diet, and Personal Choices (Human Nutrition, 2020 Edition)",
+   "topic": "protein",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/6-proteins-diet-and-personal-choices/"
+  },
+  {
+   "id": "uh_manoa_6_diseases_involving_proteins",
+   "publisher": "UH Manoa",
+   "title": "Diseases Involving Proteins (Human Nutrition, 2020 Edition)",
+   "topic": "protein",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/6-diseases-involving-proteins/"
+  },
+  {
+   "id": "uh_manoa_6_proteins_functions_in_the_body",
+   "publisher": "UH Manoa",
+   "title": "Protein’s Functions in the Body (Human Nutrition, 2020 Edition)",
+   "topic": "protein",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/6-proteins-functions-in-the-body/"
+  },
+  {
+   "id": "uh_manoa_3_waters_importance_to_vitality",
+   "publisher": "UH Manoa",
+   "title": "Water’s Importance to Vitality (Human Nutrition, 2020 Edition)",
+   "topic": "hydration",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-waters-importance-to-vitality/"
+  },
+  {
+   "id": "uh_manoa_3_regulation_of_water_balance",
+   "publisher": "UH Manoa",
+   "title": "Regulation of Water Balance (Human Nutrition, 2020 Edition)",
+   "topic": "hydration",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-regulation-of-water-balance/"
+  },
+  {
+   "id": "uh_manoa_3_popular_beverage_choices",
+   "publisher": "UH Manoa",
+   "title": "Popular Beverage Choices (Human Nutrition, 2020 Edition)",
+   "topic": "caffeine",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-popular-beverage-choices/"
+  },
+  {
+   "id": "uh_manoa_3_consequences_of_deficiency_or_excess",
+   "publisher": "UH Manoa",
+   "title": "Consequences of Deficiency or Excess (Human Nutrition, 2020 Edition)",
+   "topic": "hydration",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/3-consequences-of-deficiency-or-excess/"
+  },
+  {
+   "id": "uh_manoa_16_water_and_electrolyte_needs",
+   "publisher": "UH Manoa",
+   "title": "Water and Electrolyte Needs (Human Nutrition, 2020 Edition)",
+   "topic": "salt_bp",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-water-and-electrolyte-needs/"
+  },
+  {
+   "id": "uh_manoa_8_weight_management",
+   "publisher": "UH Manoa",
+   "title": "Weight Management (Human Nutrition, 2020 Edition)",
+   "topic": "deficit",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-weight-management/"
+  },
+  {
+   "id": "uh_manoa_8_factors_affecting_energy_intake",
+   "publisher": "UH Manoa",
+   "title": "Factors Affecting Energy Intake (Human Nutrition, 2020 Edition)",
+   "topic": "deficit",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-factors-affecting-energy-intake/"
+  },
+  {
+   "id": "uh_manoa_8_factors_affecting_energy_expenditure",
+   "publisher": "UH Manoa",
+   "title": "Factors Affecting Energy Expenditure (Human Nutrition, 2020 Edition)",
+   "topic": "deficit",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-factors-affecting-energy-expenditure/"
+  },
+  {
+   "id": "uh_manoa_8_dietary_behavioral_and_physical_activity_recommendations_for_weight_management",
+   "publisher": "UH Manoa",
+   "title": "Dietary, Behavioral, and Physical Activity Recommendations for Weight Management (Human Nutrition, 2020 Edition)",
+   "topic": "deficit",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/8-dietary-behavioral-and-physical-activity-recommendations-for-weight-management/"
+  },
+  {
+   "id": "uh_manoa_18_calories_in_versus_calories_out",
+   "publisher": "UH Manoa",
+   "title": "Calories In Versus Calories Out (Human Nutrition, 2020 Edition)",
+   "topic": "deficit",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/18-calories-in-versus-calories-out/",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "id": "uh_manoa_18_comparing_diets",
+   "publisher": "UH Manoa",
+   "title": "Comparing Diets (Human Nutrition, 2020 Edition)",
+   "topic": "deficit",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/18-comparing-diets/"
+  },
+  {
+   "id": "uh_manoa_2_indicators_of_health_body_mass_index_body_fat_content_and_fat_distribution",
+   "publisher": "UH Manoa",
+   "title": "Indicators of Health: Body Mass Index, Body Fat Content, and Fat Distribution (Human Nutrition, 2020 Edition)",
+   "topic": "deficit",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/2-indicators-of-health-body-mass-index-body-fat-content-and-fat-distribution/"
+  },
+  {
+   "id": "uh_manoa_12_understanding_daily_reference_intakes",
+   "publisher": "UH Manoa",
+   "title": "Understanding Dietary Reference Intakes (Human Nutrition, 2020 Edition)",
+   "topic": "meals_everyday",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/12-understanding-daily-reference-intakes/",
+   "licence": "CC BY 4.0"
+  },
+  {
+   "id": "uh_manoa_12_discovering_nutrition_facts",
+   "publisher": "UH Manoa",
+   "title": "Discovering Nutrition Facts (Human Nutrition, 2020 Edition)",
+   "topic": "meals_everyday",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/12-discovering-nutrition-facts/"
+  },
+  {
+   "id": "uh_manoa_12_building_healthy_eating_patterns",
+   "publisher": "UH Manoa",
+   "title": "Building Healthy Eating Patterns (Human Nutrition, 2020 Edition)",
+   "topic": "meals_everyday",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/12-building-healthy-eating-patterns/"
+  },
+  {
+   "id": "uh_manoa_12_myplate_planner",
+   "publisher": "UH Manoa",
+   "title": "MyPlate Planner (Human Nutrition, 2020 Edition)",
+   "topic": "meals_everyday",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/12-myplate-planner/"
+  },
+  {
+   "id": "uh_manoa_1_achieving_a_healthy_diet",
+   "publisher": "UH Manoa",
+   "title": "Achieving a Healthy Diet (Human Nutrition, 2020 Edition)",
+   "topic": "meals_everyday",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/1-achieving-a-healthy-diet/"
+  },
+  {
+   "id": "uh_manoa_1_food_quality",
+   "publisher": "UH Manoa",
+   "title": "Food Quality (Human Nutrition, 2020 Edition)",
+   "topic": "meals_everyday",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/1-food-quality/"
+  },
+  {
+   "id": "uh_manoa_16_essential_elements_of_physical_fitness",
+   "publisher": "UH Manoa",
+   "title": "The Essential Elements of Physical Fitness (Human Nutrition, 2020 Edition)",
+   "topic": "beginners",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-essential-elements-of-physical-fitness/"
+  },
+  {
+   "id": "uh_manoa_16_the_benefits_of_physical_activity",
+   "publisher": "UH Manoa",
+   "title": "The Benefits of Physical Activity (Human Nutrition, 2020 Edition)",
+   "topic": "beginners",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-the-benefits-of-physical-activity/"
+  },
+  {
+   "id": "uh_manoa_16_fuel_sources",
+   "publisher": "UH Manoa",
+   "title": "Fuel Sources (Human Nutrition, 2020 Edition)",
+   "topic": "sports_nutrition",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-fuel-sources/"
+  },
+  {
+   "id": "uh_manoa_16_sports_nutrition",
+   "publisher": "UH Manoa",
+   "title": "Sports Nutrition (Human Nutrition, 2020 Edition)",
+   "topic": "sports_nutrition",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-sports-nutrition/"
+  },
+  {
+   "id": "uh_manoa_16_food_supplements_and_food_replacements",
+   "publisher": "UH Manoa",
+   "title": "Food Supplements and Food Replacements (Human Nutrition, 2020 Edition)",
+   "topic": "sports_nutrition",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/16-food-supplements-and-food-replacements/"
+  },
+  {
+   "id": "uh_manoa_15_middle_age",
+   "publisher": "UH Manoa",
+   "title": "Middle Age (Human Nutrition, 2020 Edition)",
+   "topic": "older",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/15-middle-age/"
+  },
+  {
+   "id": "uh_manoa_15_older_adulthood_the_golden_years",
+   "publisher": "UH Manoa",
+   "title": "Older Adulthood: The Golden Years (Human Nutrition, 2020 Edition)",
+   "topic": "older",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/15-older-adulthood-the-golden-years/"
+  },
+  {
+   "id": "uh_manoa_15_young_adulthood",
+   "publisher": "UH Manoa",
+   "title": "Young Adulthood (Human Nutrition, 2020 Edition)",
+   "topic": "meals_everyday",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/15-young-adulthood/"
+  },
+  {
+   "id": "uh_manoa_14_adolescence",
+   "publisher": "UH Manoa",
+   "title": "Adolescence (Human Nutrition, 2020 Edition)",
+   "topic": "youth",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/14-adolescence/"
+  },
+  {
+   "id": "uh_manoa_14_late_adolescence",
+   "publisher": "UH Manoa",
+   "title": "Late Adolescence (Human Nutrition, 2020 Edition)",
+   "topic": "youth",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/14-late-adolescence/"
+  },
+  {
+   "id": "uh_manoa_13_pregnancy",
+   "publisher": "UH Manoa",
+   "title": "Pregnancy (Human Nutrition, 2020 Edition)",
+   "topic": "pregnancy",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/13-pregnancy/"
+  },
+  {
+   "id": "uh_manoa_11_iron",
+   "publisher": "UH Manoa",
+   "title": "Iron (Human Nutrition, 2020 Edition)",
+   "topic": "micronutrients",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/11-iron/"
+  },
+  {
+   "id": "uh_manoa_10_major_minerals",
+   "publisher": "UH Manoa",
+   "title": "Calcium (Human Nutrition, 2020 Edition)",
+   "topic": "micronutrients",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/10-major-minerals/"
+  },
+  {
+   "id": "uh_manoa_9_fat_soluble_vitamins",
+   "publisher": "UH Manoa",
+   "title": "Fat-Soluble Vitamins (Human Nutrition, 2020 Edition)",
+   "topic": "micronutrients",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/9-fat-soluble-vitamins/"
+  },
+  {
+   "id": "uh_manoa_10_water_soluble_vitamins",
+   "publisher": "UH Manoa",
+   "title": "Water-Soluble Vitamins (Human Nutrition, 2020 Edition)",
+   "topic": "micronutrients",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/10-water-soluble-vitamins/"
+  },
+  {
+   "id": "uh_manoa_7_health_consequences_of_alcohol_abuse",
+   "publisher": "UH Manoa",
+   "title": "Health Consequences of Alcohol Abuse (Human Nutrition, 2020 Edition)",
+   "topic": "alcohol",
+   "url": "https://pressbooks.oer.hawaii.edu/humannutrition2/chapter/7-health-consequences-of-alcohol-abuse/"
+  },
+  {
+   "id": "army_positions_grips",
+   "publisher": "US Army",
+   "title": "Positions and Grips (Holistic Health and Fitness Drills and Exercises, ATP 7-22.02)",
+   "topic": "technique_general",
+   "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf#page=35",
+   "fetch": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf",
+   "pages": [
+    35,
+    40
+   ]
+  },
+  {
+   "id": "army_preparation",
+   "publisher": "US Army",
+   "title": "Preparation Drill: Warm-up Exercises (Holistic Health and Fitness Drills and Exercises, ATP 7-22.02)",
+   "topic": "warmup_stretch",
+   "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf#page=41",
+   "fetch": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf",
+   "pages": [
+    41,
+    58
+   ]
+  },
+  {
+   "id": "army_stability",
+   "publisher": "US Army",
+   "title": "Stability Drills (Holistic Health and Fitness Drills and Exercises, ATP 7-22.02)",
+   "topic": "home_bodyweight",
+   "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf#page=59",
+   "fetch": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf",
+   "pages": [
+    59,
+    70
+   ]
+  },
+  {
+   "id": "army_conditioning",
+   "publisher": "US Army",
+   "title": "Conditioning Drills (Holistic Health and Fitness Drills and Exercises, ATP 7-22.02)",
+   "topic": "home_bodyweight",
+   "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf#page=71",
+   "fetch": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf",
+   "pages": [
+    71,
+    94
+   ]
+  },
+  {
+   "id": "army_running",
+   "publisher": "US Army",
+   "title": "Running Drills and Activities (Holistic Health and Fitness Drills and Exercises, ATP 7-22.02)",
+   "topic": "running",
+   "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf#page=105",
+   "fetch": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf",
+   "pages": [
+    105,
+    124
+   ]
+  },
+  {
+   "id": "army_medicine_ball",
+   "publisher": "US Army",
+   "title": "Medicine Ball Drills (Holistic Health and Fitness Drills and Exercises, ATP 7-22.02)",
+   "topic": "home_bodyweight",
+   "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf#page=131",
+   "fetch": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf",
+   "pages": [
+    131,
+    140
+   ]
+  },
+  {
+   "id": "army_suspension",
+   "publisher": "US Army",
+   "title": "Suspension Training Drills (Holistic Health and Fitness Drills and Exercises, ATP 7-22.02)",
+   "topic": "home_bodyweight",
+   "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf#page=141",
+   "fetch": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf",
+   "pages": [
+    141,
+    150
+   ]
+  },
+  {
+   "id": "army_landmine",
+   "publisher": "US Army",
+   "title": "Landmine Drills (Holistic Health and Fitness Drills and Exercises, ATP 7-22.02)",
+   "topic": "technique_general",
+   "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf#page=151",
+   "fetch": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf",
+   "pages": [
+    151,
+    160
+   ]
+  },
+  {
+   "id": "army_pregnancy_postpartum",
+   "publisher": "US Army",
+   "title": "Pregnancy and Postpartum Exercises (Holistic Health and Fitness Drills and Exercises, ATP 7-22.02)",
+   "topic": "pregnancy",
+   "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf#page=161",
+   "fetch": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf",
+   "pages": [
+    161,
+    166
+   ]
+  },
+  {
+   "id": "army_strength_circuit",
+   "publisher": "US Army",
+   "title": "Strength Training Circuit (Holistic Health and Fitness Drills and Exercises, ATP 7-22.02)",
+   "topic": "technique_general",
+   "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf#page=167",
+   "fetch": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf",
+   "pages": [
+    167,
+    176
+   ]
+  },
+  {
+   "id": "army_free_weight",
+   "publisher": "US Army",
+   "title": "Free Weight Training (Holistic Health and Fitness Drills and Exercises, ATP 7-22.02)",
+   "topic": "technique_general",
+   "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf#page=177",
+   "fetch": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf",
+   "pages": [
+    177,
+    198
+   ]
+  },
+  {
+   "id": "army_strength_machine",
+   "publisher": "US Army",
+   "title": "Strength Training Machines (Holistic Health and Fitness Drills and Exercises, ATP 7-22.02)",
+   "topic": "technique_general",
+   "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf#page=199",
+   "fetch": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf",
+   "pages": [
+    199,
+    214
+   ]
+  },
+  {
+   "id": "army_recovery",
+   "publisher": "US Army",
+   "title": "Recovery Drills: Stretches (Holistic Health and Fitness Drills and Exercises, ATP 7-22.02)",
+   "topic": "warmup_stretch",
+   "url": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf#page=215",
+   "fetch": "https://armypubs.army.mil/epubs/DR_pubs/DR_a/ARN45013-ATP_7-22.02-001-WEB-4.pdf",
+   "pages": [
+    215,
+    228
+   ]
+  },
+  {
+   "id": "pag_summary",
+   "publisher": "ODPHP",
+   "title": "Key Guidelines (Physical Activity Guidelines for Americans, 2nd edition)",
+   "topic": "beginners",
+   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=6",
+   "fetch": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf",
+   "pages": [
+    6,
+    11
+   ]
+  },
+  {
+   "id": "pag_introduction",
+   "publisher": "ODPHP",
+   "title": "Introducing the Physical Activity Guidelines (Physical Activity Guidelines for Americans, 2nd edition)",
+   "topic": "beginners",
+   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=13",
+   "fetch": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf",
+   "pages": [
+    13,
+    26
+   ]
+  },
+  {
+   "id": "pag_health",
+   "publisher": "ODPHP",
+   "title": "Physical Activity and Health (Physical Activity Guidelines for Americans, 2nd edition)",
+   "topic": "beginners",
+   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=27",
+   "fetch": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf",
+   "pages": [
+    27,
+    45
+   ]
+  },
+  {
+   "id": "pag_children",
+   "publisher": "ODPHP",
+   "title": "Active Children and Adolescents (Physical Activity Guidelines for Americans, 2nd edition)",
+   "topic": "youth",
+   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=46",
+   "fetch": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf",
+   "pages": [
+    46,
+    54
+   ]
+  },
+  {
+   "id": "pag_adults",
+   "publisher": "ODPHP",
+   "title": "Active Adults (Physical Activity Guidelines for Americans, 2nd edition)",
+   "topic": "beginners",
+   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=55",
+   "fetch": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf",
+   "pages": [
+    55,
+    65
+   ]
+  },
+  {
+   "id": "pag_older_adults",
+   "publisher": "ODPHP",
+   "title": "Active Older Adults (Physical Activity Guidelines for Americans, 2nd edition)",
+   "topic": "older",
+   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=66",
+   "fetch": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf",
+   "pages": [
+    66,
+    77
+   ]
+  },
+  {
+   "id": "pag_considerations",
+   "publisher": "ODPHP",
+   "title": "Additional Considerations for Some Adults: Pregnancy, Chronic Conditions, Disabilities (Physical Activity Guidelines for Americans, 2nd edition)",
+   "topic": "pregnancy",
+   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=78",
+   "fetch": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf",
+   "pages": [
+    78,
+    86
+   ]
+  },
+  {
+   "id": "pag_safety",
+   "publisher": "ODPHP",
+   "title": "Active and Safe (Physical Activity Guidelines for Americans, 2nd edition)",
+   "topic": "beginners",
+   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=87",
+   "fetch": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf",
+   "pages": [
+    87,
+    93
+   ]
+  },
+  {
+   "id": "pag_glossary",
+   "publisher": "ODPHP",
+   "title": "Glossary (Physical Activity Guidelines for Americans, 2nd edition)",
+   "topic": "beginners",
+   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=104",
+   "fetch": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf",
+   "pages": [
+    104,
+    107
+   ]
+  },
+  {
+   "id": "pag_intensity",
+   "publisher": "ODPHP",
+   "title": "Intensity, Bouts and Steps (Physical Activity Guidelines for Americans, 2nd edition)",
+   "topic": "beginners",
+   "url": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf#page=109",
+   "fetch": "https://odphp.health.gov/sites/default/files/2019-09/Physical_Activity_Guidelines_2nd_edition.pdf",
+   "pages": [
+    109,
+    112
+   ]
+  }
+ ]
+}
