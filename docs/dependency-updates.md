@@ -1,6 +1,6 @@
 # Dependency updates
 
-How dependency updates reach this repository, how security advisories are tracked, and how the one ignored version range is reviewed. The Dependabot configuration is [`.github/dependabot.yml`](../.github/dependabot.yml).
+How dependency updates reach this repository, how security advisories are tracked, and how the ignored version ranges are reviewed. The Dependabot configuration is [`.github/dependabot.yml`](../.github/dependabot.yml).
 
 ## What Dependabot does here
 
@@ -52,6 +52,7 @@ So keep ignore rules few and narrow, and treat an advisory for an ignored packag
 | Package | Ignored | Why | Review when | Review by |
 | --- | --- | --- | --- | --- |
 | `@types/node` (`web/`) | `>=25.0.0` | The runtime is Node 24 (`.nvmrc`, used by CI). Types for a newer Node describe APIs the runtime does not have. `24.x` updates still arrive. | `.nvmrc` or the CI Node version changes, or an advisory names `@types/node` | 2027-06-30 |
+| `typescript` (`web/`) | `>=6.1.0` | `eslint-config-next` lints with typescript-eslint, which supports TypeScript below 6.1 only (its peer range is `>=4.8.4 <6.1.0`) and refuses to run with 7. `6.0.x` updates still arrive. | A typescript-eslint release supports TypeScript 7 and `eslint-config-next` uses it, or an advisory names `typescript` | 2027-06-30 |
 
 To review an entry:
 1. Check that the reason still holds.
