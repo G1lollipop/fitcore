@@ -50,6 +50,17 @@
   }
 }
 
+/* The page itself, in every window. It is there until the workout has slid over it. */
+@custom-variant behind-workout {
+  &:where(:has([data-workout]) *) {
+    @slot;
+  }
+}
+@utility covered {
+  visibility: hidden;
+  transition: visibility 0s 0.5s;
+}
+
 /* `lg` and `xl` by the room the page has: `--coach-w` more while the coach is beside it.
    The pages use these, or they would keep two columns where only one fits. */
 @custom-variant wide {

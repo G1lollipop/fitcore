@@ -25,6 +25,7 @@ export function MobileTabBar({ activeNav, onNavChange }: MobileTabBarProps) {
       aria-label={t.nav.main}
       className={cn(
         'fixed inset-x-0 bottom-0 z-40 pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden',
+        'behind-workout:covered',
         // Today's panel runs on under it.
         current === 'dashboard' ? 'on-panel bg-panel' : 'bg-background'
       )}
