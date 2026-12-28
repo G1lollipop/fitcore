@@ -24,11 +24,11 @@ import numpy as np
 
 from scripts.embed_experiment import (
     SEPARATORS,
+    _asked,
     _covered,
     _key,
     _pieces,
     _places,
-    _questions,
     _write,
 )
 
@@ -349,23 +349,23 @@ def main() -> None:
         report[(folder / name).relative_to(args.out).as_posix()] = lengths(pieces)
 
     # The test questions stay closed, so only those of the development part go along.
-    own = [t for q in _questions("dev") for t in [q["question"], *q.get("queries", [])]]
+    own = _asked()
     covered = list(_covered(args.texts))
     today = [
         {"id": i, "source": source, "text": text[a:b], "at": [a, b]}
         for source, text, spans, _ in covered
         for a, b, i in spans
     ]
-    _save(args.out / "today", today, sorted(set(own)))
+    _save(args.out / "today", today, own)
     for name, cut in cuts.items():
         pieces = []
         for source, text, spans, runs in covered:
             places = [(a + x, a + y) for a, b in runs for x, y in cut(text[a:b])]
             pieces += _pieces(source, text, spans, places)
-        save(args.out, name, pieces, sorted(set(own)))
+        save(args.out, name, pieces, own)
         if name == "base":
             works = {source: (0, text) for source, text, _, _ in covered}
-            _save(args.out / "title", with_section(pieces, works), sorted(set(own)))
+            _save(args.out / "title", with_section(pieces, works), own)
 
     if args.chroma:
         works, questions = chroma_works(args.chroma)

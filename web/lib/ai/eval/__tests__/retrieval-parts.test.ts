@@ -11,7 +11,6 @@ import {
   stems,
   stemSearch,
   vectorSearch,
-  verdict,
   withNeighbours,
   withoutRepeats,
   type Asked,
@@ -157,6 +156,12 @@ describe('what is read', () => {
   it('takes so many of one work', () => {
     expect(atMost(2)([...work, other]).map((p) => p.text)).toEqual(['one', 'two', 'other'])
   })
+  it('gives no place of a work to a piece that does not fit', () => {
+    const long = (n: number, chars: number) => ({ ...passage('x'.repeat(chars)), id: `long ${n}` })
+    const list = [long(1, 20_000), long(2, 5_000), long(3, 3_000), long(4, 900)]
+    expect(atMost(3)(list).map((p) => p.id)).toEqual(['long 1', 'long 3', 'long 4'])
+    expect(atMost(2)(list).map((p) => p.id)).toEqual(['long 1', 'long 3'])
+  })
   it('leaves out what was said', () => {
     const said = 'four sets a week are enough for most beginners who lift'
     const again = passage(`${said} here`)
@@ -176,13 +181,6 @@ describe('measures', () => {
         [[8, 16]]
       )
     ).toBe(0.5)
-  })
-  it('decide as the protocol says', () => {
-    const many = (x: number) => Array.from({ length: 100 }, () => x)
-    expect(verdict(many(0.1), many(0))).toBe('gain')
-    expect(verdict(many(0.1), many(-0.1))).toBe('answers lost')
-    expect(verdict(many(-0.01), many(0))).toBe('not worse')
-    expect(verdict(many(-0.03), many(0))).toBe('undecided')
   })
   it('ask for the passages of today around a piece that nobody read', () => {
     const at = (a: number, b: number, id: string): Piece => ({

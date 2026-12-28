@@ -1,8 +1,8 @@
 /** The settings of the second series, one change of the base each. See docs/rag-experiments-2.md. */
 import { newStemmer } from 'snowball-stemmers'
 import type { Corpus, Passage } from './data'
-import { createSearcher, joinByRank, joinLists, plainWords, type Hit } from './rank'
-import { bootstrap, shingles } from './score'
+import { createSearcher, joinByRank, joinLists, plainWords, readUnder, type Hit } from './rank'
+import { shingles } from './score'
 
 export const LIMIT = 24_000
 /** Pieces that each of the two searches puts forward: as much text as the app's 10 passages. */
@@ -245,24 +245,27 @@ export function withNeighbours(pieces: Passage[]): Gather {
   ]
 }
 
+/** So many of one work. A piece that does not fit under the limit any more takes no place. */
 export function atMost(count: number): Gather {
   return (list) => {
     const taken = new Map<string, number>()
-    return list.filter(({ source }) => {
-      taken.set(source, (taken.get(source) ?? 0) + 1)
-      return taken.get(source)! <= count
+    const of = ({ source }: Passage) => taken.get(source) ?? 0
+    return readUnder(LIMIT, list, {
+      may: (piece) => of(piece) < count,
+      took: (piece) => taken.set(piece.source, of(piece) + 1),
     })
   }
 }
 
-/** Without a piece when half of its runs of 8 words stand in the ones above it. */
+/** Without a piece when half of its runs of 8 words stand in those that are read before it. */
 export const withoutRepeats: Gather = (list) => {
   const taken = new Set<string>()
-  return list.filter((piece) => {
-    const own = shingles(piece)
-    if (own.filter((s) => taken.has(s)).length >= own.length / 2) return false
-    own.forEach((s) => taken.add(s))
-    return true
+  return readUnder(LIMIT, list, {
+    may: (piece) => {
+      const own = shingles(piece)
+      return own.filter((s) => taken.has(s)).length < own.length / 2
+    },
+    took: (piece) => shingles(piece).forEach((s) => taken.add(s)),
   })
 }
 
@@ -275,19 +278,6 @@ export const readings = (pieces: Passage[]): Record<string, { gather: Gather; li
   'F 3 of a work': { gather: atMost(3), limit: LIMIT },
   'F no repeats': { gather: withoutRepeats, limit: LIMIT },
 })
-
-// --- What is decided --------------------------------------------------------
-
-/** A loss of read recall that still counts as "not worse". */
-const MARGIN = 0.02
-
-/** The protocol's words for a difference to the base. */
-export function verdict(recall: number[], hit: number[]): string {
-  const [r, h] = [bootstrap(recall), bootstrap(hit)]
-  if (h.high < 0) return 'answers lost'
-  if (r.low > 0) return 'gain'
-  return r.low > -MARGIN ? 'not worse' : 'undecided'
-}
 
 // --- Chroma's test ------------------------------------------------------------
 

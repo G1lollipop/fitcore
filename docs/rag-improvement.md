@@ -850,7 +850,7 @@ A small trial with 200 passages of today's works is no such check: with so few t
 
 ```sh
 cd rag    # with the Python of .venv
-python scripts/embed_experiment.py cut     --out <folder> --texts <texts> --manifest <manifest.csv>
+python scripts/embed_experiment.py cut     --out <folder> --texts <texts> --manifest <manifest.csv> --with-test
 python scripts/embed_experiment.py run     --out <nfcorpus folder> <folder> --model <path>/Qwen3-Embedding-0.6B --dims 1024 512 256
 ```
 

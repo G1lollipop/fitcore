@@ -225,16 +225,21 @@ export const howMany = (query: string, k: Settings['k']) =>
 /**
  * What the model reads of the passages it is given, in order: whole passages up to the limit, as
  * `formatPassages` in `lib/ai/agent.ts` hands them over. One that does not fit is left out, and a
- * shorter one after it can still get in.
+ * shorter one after it can still get in. A `rule` can leave out more, by what was read before.
  */
-export function readUnder(limit: number, passages: Passage[]): Passage[] {
+export function readUnder(
+  limit: number,
+  passages: Passage[],
+  rule?: { may(passage: Passage): boolean; took(passage: Passage): void }
+): Passage[] {
   const read: Passage[] = []
   const given = new Set<string>()
   let chars = 0
   for (const passage of passages) {
     if (given.has(passage.text)) continue
     const text = chars === 0 ? passage.text.slice(0, limit) : passage.text
-    if (chars + text.length > limit) continue
+    if (chars + text.length > limit || rule?.may(passage) === false) continue
+    rule?.took(passage)
     chars += text.length
     given.add(passage.text)
     read.push(text === passage.text ? passage : { ...passage, text })

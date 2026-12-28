@@ -8,7 +8,11 @@
  *   ... pool --data <folder> --base <index> [--todo <file>]
  *     how many passages nobody has read yet. Prints no score.
  *   ... run --data <folder> --base <index> [--only <part of a name>] [--labels <file>]
- *     every setting against the base, on the development questions
+ *     every setting against the base, on the development questions, and the winner of each part. Saves the
+ *     scores by question (--save). --shared <labels>: only questions that have evidence there too.
+ *     --whole <names>: searches alone that were judged to the end
+ *   ... compare --data <folder> --scores <file,...> --names "one|other"
+ *     two systems on the same questions, for the combinations and the target
  *   ... chroma --data <folder>                          A and B on Chroma's PubMed part
  *   ... nfcorpus --data <folder> --beir <nfcorpus> --base <its index>       C, D and E on NFCorpus
  *
@@ -39,12 +43,22 @@ import {
   readings,
   searches,
   shareRead,
-  verdict,
   type Asked,
   type Find,
 } from './parts'
+import {
+  against,
+  baseOf,
+  both,
+  COSTS,
+  isAlone,
+  paired,
+  verdict,
+  winner,
+  type Candidate,
+} from './decide'
 import { readUnder, searchedAs } from './rank'
-import { difference, fixed, withInterval, type Scores } from './report'
+import { difference, fixed, type Scores } from './report'
 import {
   holds,
   joined,
@@ -64,7 +78,6 @@ const CARRIED = ['title', 'context']
 const ALONE = 8_000
 /** Above this many pairs nothing is written: the protocol has to be changed first. */
 const MOST = 6_500
-const isAlone = (name: string) => /alone$/.test(name)
 
 const { values: args, positionals } = parseArgs({
   allowPositionals: true,
@@ -74,11 +87,20 @@ const { values: args, positionals } = parseArgs({
     beir: { type: 'string' },
     only: { type: 'string', default: '' },
     labels: { type: 'string' },
+    shared: { type: 'string' },
+    whole: { type: 'string', default: '' },
+    save: { type: 'string' },
+    scores: { type: 'string' },
+    names: { type: 'string' },
     todo: { type: 'string' },
   },
 })
 if (!args.data) throw new Error('--data is needed')
 const data = args.data
+
+/** Searches alone that were judged to the end since, so that they can win D: see the protocol. */
+const whole = args.whole.split(',')
+const depthOf = (name: string) => (isAlone(name) && !whole.includes(name) ? ALONE : LIMIT)
 
 const readJson = <T>(file: string) => JSON.parse(readFileSync(file, 'utf8')) as T
 const piecesOf = (folder: string) =>
@@ -139,6 +161,7 @@ function ownTest() {
   const shipped = readCorpus()
   const inIndex = new Set(shipped.passages.map((p) => p.source))
   const judged = args.labels ? readJson<Judgements>(args.labels) : readJudgements('dev')
+  const also = args.shared ? readJson<Judgements>(args.shared) : undefined
   const textOf = textsByKey(shipped)
   const keys = new Map(shipped.passages.map((p) => [p.id, textKey(p.text)]))
   const questions = readQuestions('dev')
@@ -147,18 +170,24 @@ function ownTest() {
       const { seen, evidence } = judged[q.id]!
       const read = new Set(seen)
       const known = new Map<string, boolean>()
-      const judge = wasJudged(judged[q.id]!, (p) => textKey(p.text), textOf)
+      // By the words that were read, not by a known quote: the rest of its passage can be unread.
+      const judge = wasJudged({ seen, evidence: [] }, (p) => textKey(p.text), textOf)
+      const isJudged = (p: Passage) => {
+        // The same piece comes back in most settings.
+        if (!known.has(p.text)) known.set(p.text, judge(p))
+        return known.get(p.text)!
+      }
       return {
         id: q.id,
         question: q.question,
         query: searchedAs(q)[0]!,
-        evidence: evidence.filter((e) => inIndex.has(e.source)),
-        seen: (p: Passage) => read.has(keys.get(p.id)!),
-        // The same piece comes back in most settings.
-        judged: (p: Passage) => {
-          if (!known.has(p.text)) known.set(p.text, judge(p))
-          return known.get(p.text)!
-        },
+        // To compare two sets of labels, only questions that have evidence in both are counted.
+        evidence:
+          also && !also[q.id]?.evidence.some((e) => inIndex.has(e.source))
+            ? []
+            : evidence.filter((e) => inIndex.has(e.source)),
+        seen: (p: Passage) => read.has(keys.get(p.id)!) || isJudged(p),
+        judged: isJudged,
       }
     })
   return { shipped, questions }
@@ -255,7 +284,7 @@ function pool() {
         return memory.get(key)!
       })
     )
-  const own = all.map((s) => new Set(pairs(s, isAlone(s.name) ? ALONE : LIMIT)))
+  const own = all.map((s) => new Set(pairs(s, depthOf(s.name))))
   const times = new Map<string, number>()
   own.forEach((set) => set.forEach((pair) => times.set(pair, (times.get(pair) ?? 0) + 1)))
   console.log('Pairs to read, and of them those that no other setting finds')
@@ -294,35 +323,115 @@ function run() {
     return { scores, unread: unread / read.flat().length, chars }
   }
   const all = settings(test.questions)
-  const bases = new Map<string, Scores>()
-  /** The scores of the base at the same length: its vectors alone, or for D what it would replace. */
-  const baseOf = (name: string, limit: number) => {
-    const own = isAlone(name) && !name.startsWith('D ') ? 'base, vectors alone' : 'base'
-    const key = `${own} ${limit}`
-    if (!bases.has(key))
-      bases.set(key, measure(all.find((s) => s.name === own)!.order, limit).scores)
-    return bases.get(key)!
+  const counted = test.questions.filter((q) => q.evidence.length).length
+  console.log(
+    `Means over ${counted} of ${test.questions.length} questions: the others have no evidence`
+  )
+  /** Scores by question, by setting and characters read. */
+  const saved: Record<string, Record<string, Scores>> = {}
+  const rows = all.flatMap(({ name, order, limit, time }) => {
+    const depths = isAlone(name) ? [...new Set([depthOf(name), ALONE, LIMIT])] : [limit]
+    return depths.map((at) => {
+      const measured = measure(order, at)
+      ;(saved[name] ??= {})[at] = measured.scores
+      return { name, at, time, ...measured }
+    })
+  })
+  // One search alone is compared at its own length, a shorter text with the whole base.
+  const baseAt = (name: string, at: number) => {
+    const own = baseOf(name)
+    if (isAlone(name) && !saved[own]![at])
+      saved[own]![at] = measure(all.find((s) => s.name === own)!.order, at).scores
+    return saved[own]![isAlone(name) ? at : LIMIT]!
   }
-  for (const { name, order, limit, time } of all)
-    for (const at of isAlone(name) ? [ALONE, LIMIT] : [limit]) {
-      const { scores, unread, chars } = measure(order, at)
-      const before = baseOf(name, isAlone(name) ? at : LIMIT)
-      const deltas = (x: string) =>
-        Object.keys(before).map((id) => scores[id]![x]! - before[id]![x]!)
-      const of = (x: string) =>
-        `${x} ${fixed(mean(Object.values(scores).map((s) => s[x]!)))} ${withInterval(deltas(x))}`
-      // Ten places hold other amounts of text there.
-      const ranks = name.startsWith('A ') || name === 'F neighbours' ? '' : `  ${of('ndcg@10')}`
-      // Deeper than it was judged, one search alone is only shown.
-      const says =
-        isAlone(name) && at !== ALONE
-          ? 'only shown'
-          : verdict(deltas('read recall'), deltas('read hit'))
-      const cost = time === undefined ? '' : `, ${fixed(time, 1)} ms`
-      console.log(
-        `${name.padEnd(32)} ${String(at).padStart(5)}  ${of('read recall')}  ${of('read hit')}${ranks}  ${says}  ${Math.round(chars)} characters, ${fixed(unread * 100, 1)}% not judged${cost}`
-      )
+  for (const { name, at, time, scores, unread, chars } of rows) {
+    const before = baseAt(name, at)
+    const of = (x: string) => {
+      const d = paired(scores, before, x)
+      const own = mean(Object.values(scores).map((s) => s[x]!))
+      return `${x} ${fixed(own)} ${fixed(d.mean)} [${fixed(d.low)}, ${fixed(d.high)}]`
     }
+    // Ten places hold other amounts of text there.
+    const ranks = name.startsWith('A ') || name === 'F neighbours' ? '' : `  ${of('ndcg@10')}`
+    // Deeper than it was judged, one search alone is only shown.
+    const says = isAlone(name) && at !== depthOf(name) ? 'only shown' : verdict(scores, before)
+    const cost = time === undefined ? '' : `, ${fixed(time, 1)} ms`
+    console.log(
+      `${name.padEnd(32)} ${String(at).padStart(5)}  ${of('read recall')}  ${of('read hit')}${ranks}  ${says}  ${Math.round(chars)} characters, ${fixed(unread * 100, 1)}% not judged${cost}`
+    )
+  }
+  const file = args.save ?? join(data, 'scores.json')
+  writeFileSync(file, JSON.stringify({ labels: args.labels ?? 'all', questions: counted, saved }))
+  console.log(`\nScores by question: ${file}`)
+  if (!args.only) winners(saved)
+}
+
+/** The winner of each part, by the rule of the protocol. */
+function winners(saved: Record<string, Record<string, Scores>>) {
+  console.log('\nWinners')
+  const base = saved.base![LIMIT]!
+  for (const [part, costs] of Object.entries(COSTS)) {
+    const names = Object.keys(costs).filter((name) => name !== 'base')
+    const missing = names.filter((name) => !saved[name])
+    if (missing.length) {
+      console.log(`  ${part}: not decided, ${missing.join(', ')} not made yet`)
+      continue
+    }
+    const candidate = (name: string): Candidate => {
+      const at = isAlone(name) ? depthOf(name) : Number(Object.keys(saved[name]!)[0])
+      const scores = saved[name]![at]!
+      let says = verdict(scores, saved[baseOf(name)]![isAlone(name) ? at : LIMIT]!)
+      if (part === 'C') {
+        const alone = `${name}, vectors alone`
+        says = both(says, verdict(saved[alone]![ALONE]!, saved[baseOf(alone)]![ALONE]!))
+        console.log(`    ${name}: ${says}, from both rows`)
+      }
+      return { name, cost: costs[name]!, says, scores }
+    }
+    const all = names.map(candidate)
+    // One search alone is judged to 8,000 characters only and cannot be set beside the others.
+    const short = all.filter((c) => isAlone(c.name) && depthOf(c.name) < LIMIT)
+    const rest = all.filter((c) => !short.includes(c))
+    const { name, why } = winner(rest, {
+      name: 'base',
+      cost: costs.base!,
+      says: 'not worse',
+      scores: base,
+    })
+    console.log(`  ${part}: ${name}, ${why}`)
+    const gained = rest.some((c) => c.says === 'gain')
+    const open = short.filter((c) => c.says === 'gain' || (c.says === 'not worse' && !gained))
+    if (open.length)
+      console.log(
+        `    but first judge to the end, then add --whole "${open.map((c) => c.name).join(',')}"`
+      )
+  }
+}
+
+/** Two systems of one file of scores, or of two: for the combinations (G1) and the target (G3). */
+function compare() {
+  const [one, other] = args.names?.split('|') ?? []
+  const files = (args.scores ?? '').split(',').filter(Boolean)
+  if (!one || !other || !files.length)
+    throw new Error('--scores <file,...> and --names "one|other" are needed')
+  const all = files.map((f) => readJson<{ saved: Record<string, Record<string, Scores>> }>(f).saved)
+  const find = (name: string) => {
+    const found = all.find((saved) => saved[name]?.[LIMIT])
+    if (!found) throw new Error(`No scores of "${name}" at ${LIMIT} characters`)
+    return found[name]![LIMIT]!
+  }
+  const [a, b] = [find(one), find(other)]
+  for (const measure of ['read recall', 'read hit']) {
+    const d = paired(a, b, measure)
+    console.log(
+      `${measure}: ${one} less ${other} ${fixed(d.mean)} [${fixed(d.low)}, ${fixed(d.high)}] on ${d.questions} questions`
+    )
+  }
+  const { low, high } = paired(a, b)
+  console.log(
+    low <= 0 && high >= 0 ? 'No difference shown: the cheaper one' : 'A difference is shown'
+  )
+  console.log(`If ${other} is the target: ${against(a, b)}`)
 }
 
 // --- Are the quotes still there? ----------------------------------------------
@@ -370,7 +479,7 @@ function chroma() {
   if (!all.base) throw new Error('The base is not embedded yet')
   for (const [name, scores] of Object.entries(all)) {
     console.log(`\n${name}: ${fixed(mean(Object.values(scores).map((s) => s['share read']!)))}`)
-    difference(scores, name.endsWith('alone') ? all['base, vectors alone']! : all.base)
+    difference(scores, all[baseOf(name)]!)
   }
 }
 
@@ -380,9 +489,9 @@ function nfcorpus() {
   const index = readIndex(args.base)!
   const variants = asker()
   const labels = [...beir.labels('test')]
-  let before: Scores | undefined
+  const all: Record<string, Scores> = {}
   for (const [name, find] of Object.entries(searches(index.corpus))) {
-    if (name !== 'base' && !name.includes(args.only)) continue
+    if (!name.startsWith('base') && !name.includes(args.only)) continue
     const asked = labels.map(([id]): Asked => {
       const query = beir.queries.get(id)!
       return { query, vector: index.vectorOf(query), ...variants?.(query) }
@@ -395,15 +504,15 @@ function nfcorpus() {
         return [id, { 'ndcg@10': ndcg, 'recall@10': recall }]
       })
     )
-    before ??= scores
-    const all = Object.values(scores)
+    all[name] = scores
+    const own = Object.values(scores)
     console.log(
-      `\n${name}: nDCG@10 ${fixed(mean(all.map((s) => s['ndcg@10']!)), 4)}, recall@10 ${fixed(mean(all.map((s) => s['recall@10']!)), 4)}`
+      `\n${name}: nDCG@10 ${fixed(mean(own.map((s) => s['ndcg@10']!)), 4)}, recall@10 ${fixed(mean(own.map((s) => s['recall@10']!)), 4)}`
     )
-    difference(scores, before)
+    difference(scores, all[baseOf(name)]!)
   }
 }
 
-const task = { evidence, pool, run, chroma, nfcorpus }[positionals[0] ?? '']
-if (!task) throw new Error('Say evidence, pool, run, chroma or nfcorpus')
+const task = { evidence, pool, run, compare, chroma, nfcorpus }[positionals[0] ?? '']
+if (!task) throw new Error('Say evidence, pool, run, compare, chroma or nfcorpus')
 task()

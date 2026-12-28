@@ -136,10 +136,12 @@ def _questions(split: str) -> list[dict[str, Any]]:
     ]
 
 
-def _asked() -> list[str]:
-    """Every question and every search the planner wrote for it."""
-    both = [*_questions("dev"), *_questions("test")]
-    return sorted({t for q in both for t in [q["question"], *q.get("queries", [])]})
+def _asked(with_test: bool = False) -> list[str]:
+    """Every question and every search the planner wrote for it. The test part only when it is asked for."""
+    questions = [*_questions("dev"), *(_questions("test") if with_test else [])]
+    return sorted(
+        {t for q in questions for t in [q["question"], *q.get("queries", [])]}
+    )
 
 
 def _places(text: str, pieces: list[str], overlap: int) -> list[int]:
@@ -261,7 +263,10 @@ def cut(args: argparse.Namespace) -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     lines = "".join(json.dumps(p, ensure_ascii=False) + "\n" for p in passages)
     _write(args.out / "passages.jsonl", lines.encode())
-    _write(args.out / "asked.json", json.dumps(_asked(), ensure_ascii=False).encode())
+    _write(
+        args.out / "asked.json",
+        json.dumps(_asked(args.with_test), ensure_ascii=False).encode(),
+    )
     print(f"{len(passages)} passages of {len({p['source'] for p in passages})} works")
 
 
@@ -614,6 +619,11 @@ def main() -> None:
     )
     parser.add_argument(
         "--model", type=Path, help="its folder; for join, agree and pack its name"
+    )
+    parser.add_argument(
+        "--with-test",
+        action="store_true",
+        help="for cut: the test questions too, which stay closed until the last step",
     )
     parser.add_argument("--zip", type=Path)
     parser.add_argument(
