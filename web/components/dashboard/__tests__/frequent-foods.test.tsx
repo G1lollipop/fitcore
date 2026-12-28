@@ -32,7 +32,7 @@ vi.mock('@/app/actions/history', () => ({
 vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: vi.fn() }))
 vi.mock('@/components/layout/app-shell', async () => {
-  const { MealPhotoProvider } = await import('@/components/log-form/meal-photo-context')
+  const { MealPhotoProvider } = await import('@/components/meal/meal-photo-context')
   return { AppShell: ({ children }: { children: ReactNode }) => <MealPhotoProvider>{children}</MealPhotoProvider> }
 })
 vi.mock('@/components/dashboard/nutrition-targets-dialog', () => ({ NutritionTargetsDialog: () => null }))

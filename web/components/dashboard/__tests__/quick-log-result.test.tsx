@@ -36,7 +36,7 @@ vi.mock('@/app/actions/workout-log', () => ({
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 vi.mock('@/components/layout/app-shell', async () => {
-  const { MealPhotoProvider } = await import('@/components/log-form/meal-photo-context')
+  const { MealPhotoProvider } = await import('@/components/meal/meal-photo-context')
   return {
     AppShell: ({ children }: { children: ReactNode }) => (
       <MealPhotoProvider>{children}</MealPhotoProvider>

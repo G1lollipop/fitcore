@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
   meanwhile: null as (() => void) | null,
 }))
 
-vi.mock('@/lib/ai/chat-completion', () => ({ createChatCompletion: h.ask }))
+vi.mock('@/lib/ai/models/chat-completion', () => ({ createChatCompletion: h.ask }))
 vi.mock('@/lib/auth/guest-ai-credit', () => ({ chargeGuestAiCredit: async () => null, refundGuestAiCredit: vi.fn() }))
 vi.mock('@/lib/auth/require-user', () => ({ authedUserId: async () => ({ ok: true, userId: 'user-1', isGuest: false }) }))
 vi.mock('@/lib/supabaseClient', () => ({
@@ -54,8 +54,8 @@ vi.mock('@/lib/supabaseClient', () => ({
   },
 }))
 
-import { checkSentence, guardContext } from '@/lib/ai/coach-safety-guard'
-import { splitQuickLog } from '@/lib/ai/quick-log-parser'
+import { checkSentence, guardContext } from '@/lib/ai/safety/coach-safety-guard'
+import { splitQuickLog } from '@/lib/ai/quick-log/quick-log-parser'
 import { ActionError } from '@/lib/errors'
 import { planChanges } from '@/lib/plans/plan-changes'
 import type { PlanDay, PlanExercise } from '@/lib/plans/types'

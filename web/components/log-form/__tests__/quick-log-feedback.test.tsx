@@ -12,7 +12,7 @@ import { saveDietLog } from '@/app/actions/food-log'
 import { DASHBOARD_KEY } from '@/lib/queries/dashboard'
 import { nutritionKey, nutritionRangeKey, workoutsRangeKey } from '@/lib/queries/history'
 import { getTodayDate } from '@/lib/utils/date'
-import { MealPhotoProvider } from '../meal-photo-context'
+import { MealPhotoProvider } from '@/components/meal/meal-photo-context'
 import { QuickLogProvider } from '../quick-log-provider'
 
 const mocks = vi.hoisted(() => ({

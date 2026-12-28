@@ -3,7 +3,7 @@ import { getUserSettings } from '../onboarding'
 
 const mocks = vi.hoisted(() => ({ userId: vi.fn(), read: vi.fn() }))
 vi.mock('@/lib/auth/require-user', () => ({ getUserIdOrNull: mocks.userId, authedUserId: vi.fn() }))
-vi.mock('@/lib/ai/chat-completion', () => ({ createChatCompletion: vi.fn() }))
+vi.mock('@/lib/ai/models/chat-completion', () => ({ createChatCompletion: vi.fn() }))
 vi.mock('@/lib/supabaseClient', () => ({
   supabase: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.read }) }) }) },
 }))

@@ -7,7 +7,7 @@
  * empty `exercises` list.
  */
 
-import type { RoundedAmount, WeightNote } from './said-weights'
+import type { RoundedAmount, WeightNote } from './words/said-weights'
 
 export interface PlanExercise {
   /** Free-text exercise name, e.g. "Bench Press". */

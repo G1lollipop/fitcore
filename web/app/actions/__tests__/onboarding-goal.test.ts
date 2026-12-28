@@ -16,7 +16,7 @@ vi.mock('@/lib/auth/guest-ai-credit', () => ({
   chargeGuestAiCredit: mocks.charge,
   refundGuestAiCredit: mocks.refund,
 }))
-vi.mock('@/lib/ai/chat-completion', () => ({ createChatCompletion: mocks.ai }))
+vi.mock('@/lib/ai/models/chat-completion', () => ({ createChatCompletion: mocks.ai }))
 vi.mock('@/lib/supabaseClient', () => ({
   supabase: {
     from: () => ({

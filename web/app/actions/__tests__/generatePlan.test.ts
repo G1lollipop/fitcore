@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
   refund: vi.fn(),
 }))
 
-vi.mock('@/lib/ai/chat-completion', () => ({ createChatCompletion: h.ask }))
+vi.mock('@/lib/ai/models/chat-completion', () => ({ createChatCompletion: h.ask }))
 vi.mock('@/lib/auth/guest-ai-credit', () => ({ chargeGuestAiCredit: h.charge, refundGuestAiCredit: h.refund }))
 vi.mock('@/lib/auth/require-user', () => ({
   authedUserId: h.auth,

@@ -10,7 +10,7 @@ import {
 } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { resolve } from 'node:path'
-import { buildAgentSystemPrompt } from '@/lib/ai/agent-tools'
+import { buildAgentSystemPrompt } from '@/lib/ai/coach/agent-tools'
 import { answerLabel } from './case-selection'
 import { computeCoachCodeHash } from './code-version'
 import { fixtureToUserContext, fixtureToWorkouts } from './context'
@@ -413,10 +413,10 @@ export async function runCoachEvalSuite(
 
   try {
     // Imported here because these modules read the model setting when they load.
-    const { AI_CHAT_MODELS, failoverReason } = await import('@/lib/ai/model')
-    const { openai } = await import('@/lib/ai/openai-compatible-client')
-    const { runAgent } = await import('@/lib/ai/agent')
-    const { startCoachTurn } = await import('@/lib/ai/coach-turn')
+    const { AI_CHAT_MODELS, failoverReason } = await import('@/lib/ai/models/model')
+    const { openai } = await import('@/lib/ai/models/openai-compatible-client')
+    const { runAgent } = await import('@/lib/ai/coach/agent')
+    const { startCoachTurn } = await import('@/lib/ai/coach/coach-turn')
 
     const pinnedModel = AI_CHAT_MODELS[0]
     if (modelLabel && pinnedModel !== modelLabel.trim().replace(/^models\//, '')) {

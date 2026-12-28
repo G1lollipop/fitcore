@@ -1,8 +1,8 @@
 'use server'
 
-import { isTransientAiFailure } from '@/lib/ai/model'
-import { addNutrition, splitQuickLog, type NutritionEstimate } from '@/lib/ai/quick-log-parser'
-import { withGuestAiCredit } from '@/lib/ai/with-guest-credit'
+import { isTransientAiFailure } from '@/lib/ai/models/model'
+import { addNutrition, splitQuickLog, type NutritionEstimate } from '@/lib/ai/quick-log/quick-log-parser'
+import { withGuestAiCredit } from '@/lib/ai/models/with-guest-credit'
 import { authedUserId } from '@/lib/auth/require-user'
 import { ActionError } from '@/lib/errors'
 import { QUICK_LOG_MAX_CHARS } from '@/lib/validation/schemas'

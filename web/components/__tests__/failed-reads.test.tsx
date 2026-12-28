@@ -8,7 +8,7 @@ import { getDashboardData } from '@/app/actions/dashboard'
 import { deleteDietLog } from '@/app/actions/food-log'
 import { DashboardClient } from '@/components/dashboard/dashboard-client'
 import { HistoryCenter } from '@/components/history/history-center'
-import { MealPhotoProvider } from '@/components/log-form/meal-photo-context'
+import { MealPhotoProvider } from '@/components/meal/meal-photo-context'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { addDays, getTodayDate } from '@/lib/utils/date'
 

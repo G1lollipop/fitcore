@@ -6,7 +6,7 @@
 - [Project overview](./project-overview.md): everything that was built, tried and measured, with status and evidence.
 - [Demo guide](./demo.md): what to try in the live app in one minute.
 - [Development guide](../DEVELOPMENT.md): setup, environment variables, tests, deployment, problems.
-- [AGENTS.md](../AGENTS.md): product rules, and a map of the code with the parts that surprise people.
+- [AGENTS.md](../AGENTS.md): product rules, and the list of guides to each area of the code with the parts that surprise people.
 
 ## Product
 

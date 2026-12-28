@@ -13,8 +13,8 @@ import { HomeLogBar } from '@/components/dashboard/home-log-bar'
 import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { emptyDayLine } from '@/lib/metrics/day-headline'
 import { LogHeading, TodayHeadline, TodayTitle } from '@/components/dashboard/today-headline'
-import { MealPages } from '@/components/dashboard/meal-pages'
-import { PhotoRows } from '@/components/dashboard/photo-rows'
+import { MealPages } from '@/components/meal/meal-pages'
+import { PhotoRows } from '@/components/meal/photo-rows'
 import { QuickLogResultPanel } from '@/components/dashboard/quick-log-result'
 import { useDeleteEntry } from '@/hooks/use-delete-entry'
 import { useEntryEditor } from '@/hooks/use-entry-editor'
@@ -25,7 +25,7 @@ import { useMoveEntries } from '@/hooks/use-move-entries'
 import { mergeEntries, type DayEntry } from '@/components/dashboard/entry-row'
 import { EmptyDayHeading, LoggedTodayLine } from '@/components/dashboard/logged-today-line'
 import type { EntryDays } from '@/components/log-form/when-fields'
-import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
+import type { PhotoResult } from '@/components/meal/meal-photo-upload'
 import { HistoryCenter } from '@/components/history/history-center'
 import { LoadFailed } from '@/components/ui/load-failed'
 import { useDashboardActions, useDashboardData } from '@/lib/queries/dashboard'
@@ -59,7 +59,7 @@ const AIChatWidget = dynamic(
  * code is only needed once a photo is picked.
  */
 const MealPhotoUpload = dynamic(
-  () => import('@/components/log-form/meal-photo-upload').then((m) => m.MealPhotoUpload),
+  () => import('@/components/meal/meal-photo-upload').then((m) => m.MealPhotoUpload),
   { ssr: false }
 )
 

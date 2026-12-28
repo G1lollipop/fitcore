@@ -3,7 +3,7 @@
 import { useCoach } from '@/components/ai-chat/coach-context'
 import { useGymUnit } from '@/components/units/units-context'
 import { useT } from '@/lib/i18n/provider'
-import type { WeightLeft } from '@/lib/plans/said-weights'
+import type { WeightLeft } from '@/lib/plans/words/said-weights'
 import type { NoPlan, PlanNotes as Notes } from '@/lib/plans/types'
 import { plannedIn } from '@/lib/units'
 import { cn } from '@/lib/utils'

@@ -52,9 +52,9 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 async function askQueries() {
   // After the key: these modules read it when they load.
-  const { createAgentPlan } = await import('@/lib/ai/plan-step')
-  const { formatUserBrief } = await import('@/lib/ai/coach-context')
-  const { coachFirst } = await import('@/lib/ai/coach-safety-guard')
+  const { createAgentPlan } = await import('@/lib/ai/coach/plan-step')
+  const { formatUserBrief } = await import('@/lib/ai/coach/coach-context')
+  const { coachFirst } = await import('@/lib/ai/safety/coach-safety-guard')
   const { UNKNOWN_USER } = await import('./unknown-user')
   const userBrief = formatUserBrief(UNKNOWN_USER)
 

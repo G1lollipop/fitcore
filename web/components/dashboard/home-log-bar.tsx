@@ -6,7 +6,7 @@ import { useT } from '@/lib/i18n/provider'
 import { useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
 import { useFrequentFoods } from '@/lib/queries/frequent-foods'
-import { useMealPhoto } from '@/components/log-form/meal-photo-context'
+import { useMealPhoto } from '@/components/meal/meal-photo-context'
 import { FrequentFoods } from '@/components/dashboard/frequent-foods'
 import { LogBarExamples } from '@/components/dashboard/log-bar-examples'
 import {

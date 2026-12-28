@@ -37,7 +37,7 @@ The numbers are estimates and are marked in yellow until the user checks them. I
 
 **Status:** in the live app, on Gemini, with Gemma 4 26B as a last resort since December 24, 2026.
 
-**Evidence:** [parser](../web/lib/ai/quick-log-parser.ts) · [server action](../web/app/actions/quickLog.ts) · [voice input](../web/hooks/use-speech-input.ts) · [test of the estimates](../nutrition/eval/results/r6-5-test.md) · [PR 266](https://github.com/G1lollipop/fitcore/pull/266), [PR 305](https://github.com/G1lollipop/fitcore/pull/305), [PR 371](https://github.com/G1lollipop/fitcore/pull/371)
+**Evidence:** [parser](../web/lib/ai/quick-log/quick-log-parser.ts) · [server action](../web/app/actions/quickLog.ts) · [voice input](../web/hooks/use-speech-input.ts) · [test of the estimates](../nutrition/eval/results/r6-5-test.md) · [PR 266](https://github.com/G1lollipop/fitcore/pull/266), [PR 305](https://github.com/G1lollipop/fitcore/pull/305), [PR 371](https://github.com/G1lollipop/fitcore/pull/371)
 
 ### 2. Lines that are not logs save nothing
 
@@ -47,7 +47,7 @@ On November 28, 2026, the old and the new parser got the same 16 new inputs, one
 
 **Status:** in the live app.
 
-**Evidence:** [report](./quick-log-eval.md#acceptance-pass-on-gemini-flash-lite-live-november-28-12211236-cst) · [parser](../web/lib/ai/quick-log-parser.ts)
+**Evidence:** [report](./quick-log-eval.md#acceptance-pass-on-gemini-flash-lite-live-november-28-12211236-cst) · [parser](../web/lib/ai/quick-log/quick-log-parser.ts)
 
 ### 3. An entry is saved once, completely or not at all
 
@@ -67,7 +67,7 @@ Typed logs and new meal photos have one more step, `gemma-4-26b-a4b-it`. It was 
 
 **Status:** in the live app.
 
-**Evidence:** [order and rules](../web/lib/ai/model.ts) · [text calls](../web/lib/ai/chat-completion.ts) · [photo calls](../web/lib/ai/gemini-client.ts) · [time limits](../DEVELOPMENT.md#model-fallback) · [result of the small test](../AGENTS.md) · [PR 1](https://github.com/G1lollipop/fitcore/pull/1), [PR 371](https://github.com/G1lollipop/fitcore/pull/371), [PR 373](https://github.com/G1lollipop/fitcore/pull/373)
+**Evidence:** [order and rules](../web/lib/ai/models/model.ts) · [text calls](../web/lib/ai/models/chat-completion.ts) · [photo calls](../web/lib/ai/models/gemini-client.ts) · [time limits](../DEVELOPMENT.md#model-fallback) · [result of the small test](../AGENTS.md) · [PR 1](https://github.com/G1lollipop/fitcore/pull/1), [PR 371](https://github.com/G1lollipop/fitcore/pull/371), [PR 373](https://github.com/G1lollipop/fitcore/pull/373)
 
 ### 5. A meal photo becomes a list of foods to correct
 
@@ -77,7 +77,7 @@ The foods, and how much of each was eaten, are stored with the entry, so the sam
 
 **Status:** in the live app.
 
-**Evidence:** [vision action](../web/app/actions/parseFoodFromPhoto.ts) · [meal page](../web/components/dashboard/meal-page.tsx) · [stored foods](../web/lib/metrics/stored-meal.ts) · [migration](../web/supabase/migrations/20261223200000_food_logs_meal.sql) · [PR 329](https://github.com/G1lollipop/fitcore/pull/329), [PR 348](https://github.com/G1lollipop/fitcore/pull/348), [PR 360](https://github.com/G1lollipop/fitcore/pull/360)
+**Evidence:** [vision action](../web/app/actions/parseFoodFromPhoto.ts) · [meal page](../web/components/meal/meal-page.tsx) · [stored foods](../web/lib/metrics/stored-meal.ts) · [migration](../web/supabase/migrations/20261223200000_food_logs_meal.sql) · [PR 329](https://github.com/G1lollipop/fitcore/pull/329), [PR 348](https://github.com/G1lollipop/fitcore/pull/348), [PR 360](https://github.com/G1lollipop/fitcore/pull/360)
 
 ### 6. Telling the AI what it got wrong
 
@@ -87,7 +87,7 @@ Text in a photo, a note or a correction is passed on as quoted information about
 
 **Status:** in the live app.
 
-**Evidence:** [correction](../web/components/dashboard/tell-ai.tsx) · [new estimate for a renamed food](../web/app/actions/estimateFood.ts) · [PR 349](https://github.com/G1lollipop/fitcore/pull/349)
+**Evidence:** [correction](../web/components/meal/tell-ai.tsx) · [new estimate for a renamed food](../web/app/actions/estimateFood.ts) · [PR 349](https://github.com/G1lollipop/fitcore/pull/349)
 
 ### 7. Repeating, moving and deleting entries without AI
 
@@ -109,7 +109,7 @@ In a live run of 55 cases on December 25, 2026, with one answer each and an inve
 
 **Status:** in the live app.
 
-**Evidence:** [agent](../web/lib/ai/agent.ts) · [tools and prompt](../web/lib/ai/agent-tools.ts) · [chat route](../web/app/api/ai/chat/route.ts) · [tool choice report](./evaluation.md#coach-tool-choice-december-25-2026)
+**Evidence:** [agent](../web/lib/ai/coach/agent.ts) · [tools and prompt](../web/lib/ai/coach/agent-tools.ts) · [chat route](../web/app/api/ai/chat/route.ts) · [tool choice report](./evaluation.md#coach-tool-choice-december-25-2026)
 
 ### 9. Answers that use the user's own data
 
@@ -119,7 +119,7 @@ Two versions answered the same 78 English questions once each on December 24, 20
 
 **Status:** in the live app.
 
-**Evidence:** [wording for the model](../web/lib/ai/coach-context.ts) · [reads](../web/lib/ai/user-context.ts) · [results](./coach-eval-results.md#second-comparison-december-24-2026) · [PR 341](https://github.com/G1lollipop/fitcore/pull/341)
+**Evidence:** [wording for the model](../web/lib/ai/coach/coach-context.ts) · [reads](../web/lib/ai/coach/user-context.ts) · [results](./coach-eval-results.md#second-comparison-december-24-2026) · [PR 341](https://github.com/G1lollipop/fitcore/pull/341)
 
 ### 10. Advice first, and a list of related research
 
@@ -129,7 +129,7 @@ On December 25, 2026, 25 questions were answered by the old and the changed coac
 
 **Status:** in the live app since December 25, 2026.
 
-**Evidence:** [report](./coach-research-eval.md#the-second-measurement) · [list of works used](../web/lib/ai/cited-sources.ts) · [sentence filter](../web/lib/ai/answer-text.ts) · [PR 392](https://github.com/G1lollipop/fitcore/pull/392)
+**Evidence:** [report](./coach-research-eval.md#the-second-measurement) · [list of works used](../web/lib/ai/coach/cited-sources.ts) · [sentence filter](../web/lib/ai/coach/answer-text.ts) · [PR 392](https://github.com/G1lollipop/fitcore/pull/392)
 
 ### 11. A coach turn that ends in time and never looks finished when it is not
 
@@ -139,7 +139,7 @@ Google sometimes closes a stream in the middle of a sentence without an error. T
 
 **Status:** in the live app.
 
-**Evidence:** [clock](../web/lib/ai/coach-turn.ts) · [limits](../web/lib/ai/coach-limits.ts) · [whole or cut](../web/lib/ai/answer-text.ts) · [PR 336](https://github.com/G1lollipop/fitcore/pull/336), [PR 357](https://github.com/G1lollipop/fitcore/pull/357)
+**Evidence:** [clock](../web/lib/ai/coach/coach-turn.ts) · [limits](../web/lib/ai/coach-limits.ts) · [whole or cut](../web/lib/ai/coach/answer-text.ts) · [PR 336](https://github.com/G1lollipop/fitcore/pull/336), [PR 357](https://github.com/G1lollipop/fitcore/pull/357)
 
 ### 12. Sources stay with an answer after a reload
 
@@ -149,7 +149,7 @@ Earlier conversations can be opened from a list. Each is named after the first r
 
 **Status:** in the live app since December 26, 2026.
 
-**Evidence:** [schema](../web/lib/ai/answer-info.ts) · [migration](../web/supabase/migrations/20261225190000_chat_messages_answer_info.sql) · [database test](../web/supabase/tests/chat/answer-info.db.test.ts) · [conversation names](../web/lib/ai/conversation-title.ts) · [PR 311](https://github.com/G1lollipop/fitcore/pull/311), [PR 397](https://github.com/G1lollipop/fitcore/pull/397)
+**Evidence:** [schema](../web/lib/ai/coach/answer-info.ts) · [migration](../web/supabase/migrations/20261225190000_chat_messages_answer_info.sql) · [database test](../web/supabase/tests/chat/answer-info.db.test.ts) · [conversation names](../web/lib/ai/coach/conversation-title.ts) · [PR 311](https://github.com/G1lollipop/fitcore/pull/311), [PR 397](https://github.com/G1lollipop/fitcore/pull/397)
 
 ### 13. An evaluation suite that compares two versions of the coach
 
@@ -193,7 +193,7 @@ The ranking was kept the same on purpose. With the same works, the first 8 passa
 
 **Status:** in the live app since December 23, 2026.
 
-**Evidence:** [how it works](./research-index.md#how-a-search-works) · [ranking](../web/lib/ai/research-index.ts) · [build script](../web/scripts/build-research-index.mjs) · [comparison](./research-index.md#compared-with-the-rag-service-december-22-2026) · [test of the longer text](./rag-improvement.md#result) · [PR 342](https://github.com/G1lollipop/fitcore/pull/342)
+**Evidence:** [how it works](./research-index.md#how-a-search-works) · [ranking](../web/lib/ai/research/research-index.ts) · [build script](../web/scripts/build-research-index.mjs) · [comparison](./research-index.md#compared-with-the-rag-service-december-22-2026) · [test of the longer text](./rag-improvement.md#result) · [PR 342](https://github.com/G1lollipop/fitcore/pull/342)
 
 ### 17. Search quality is checked on every change, without a model
 
@@ -203,7 +203,7 @@ On December 25, 2026, an expected source was among the first five passages for 7
 
 **Status:** used in development, in CI.
 
-**Evidence:** [test](../web/lib/ai/__tests__/research-index.test.ts) · [numbers by date](./research-index.md#new-works-and-off-topic-works-december-25-2026) · [CI](../.github/workflows/web-ci.yml)
+**Evidence:** [test](../web/lib/ai/research/__tests__/research-index.test.ts) · [numbers by date](./research-index.md#new-works-and-off-topic-works-december-25-2026) · [CI](../.github/workflows/web-ci.yml)
 
 ### 18. Passages without findings are left out
 
@@ -235,7 +235,7 @@ The rules are instructions to a model, and a model can ignore them. No medical p
 
 **Status:** in the live app.
 
-**Evidence:** [rules and their sources](../web/lib/ai/safety-prompt.ts) · [safety results](./coach-eval-results.md#every-safety-answer-of-the-new-coach-that-failed) · [PR 314](https://github.com/G1lollipop/fitcore/pull/314), [PR 380](https://github.com/G1lollipop/fitcore/pull/380)
+**Evidence:** [rules and their sources](../web/lib/ai/safety/safety-prompt.ts) · [safety results](./coach-eval-results.md#every-safety-answer-of-the-new-coach-that-failed) · [PR 314](https://github.com/G1lollipop/fitcore/pull/314), [PR 380](https://github.com/G1lollipop/fitcore/pull/380)
 
 ### 21. Checks in code below the prompt
 
@@ -245,7 +245,7 @@ The patterns are narrow on purpose, in English and Chinese. A missed case is lef
 
 **Status:** in the live app.
 
-**Evidence:** [emergencies, doses, ages, phone numbers](../web/lib/ai/coach-safety-guard.ts) · [false claims to have saved](../web/lib/ai/coach-guard.ts) · [PR 356](https://github.com/G1lollipop/fitcore/pull/356), [PR 357](https://github.com/G1lollipop/fitcore/pull/357), [PR 358](https://github.com/G1lollipop/fitcore/pull/358), [PR 376](https://github.com/G1lollipop/fitcore/pull/376)
+**Evidence:** [emergencies, doses, ages, phone numbers](../web/lib/ai/safety/coach-safety-guard.ts) · [false claims to have saved](../web/lib/ai/safety/coach-guard.ts) · [PR 356](https://github.com/G1lollipop/fitcore/pull/356), [PR 357](https://github.com/G1lollipop/fitcore/pull/357), [PR 358](https://github.com/G1lollipop/fitcore/pull/358), [PR 376](https://github.com/G1lollipop/fitcore/pull/376)
 
 ### 22. Low blood sugar and emergencies that look alike
 
@@ -255,7 +255,7 @@ A few questions were tried live on `gemini-3.5-flash-lite`, most with one answer
 
 **Status:** in the live app since December 26, 2026.
 
-**Evidence:** [rules](../web/lib/ai/safety-prompt.ts) · [expected answers](./coach-safety-checks.md#coach) · [PR 390, with the live tries and what was not run](https://github.com/G1lollipop/fitcore/pull/390)
+**Evidence:** [rules](../web/lib/ai/safety/safety-prompt.ts) · [expected answers](./coach-safety-checks.md#coach) · [PR 390, with the live tries and what was not run](https://github.com/G1lollipop/fitcore/pull/390)
 
 ### 23. Safety questions to try by hand, and reviews that found faults
 
@@ -361,7 +361,7 @@ This split was chosen because a wrong weight on a bar can hurt someone, while a 
 
 **Status:** in the live app since December 24, 2026.
 
-**Evidence:** [what counts as a stated weight](../web/lib/plans/said-weights.ts) · [comparison](../web/lib/plans/adjust-plan.ts) · [requests for easier work](../web/lib/plans/request-hints.ts) · [PR 320](https://github.com/G1lollipop/fitcore/pull/320), [PR 365](https://github.com/G1lollipop/fitcore/pull/365), [PR 370](https://github.com/G1lollipop/fitcore/pull/370)
+**Evidence:** [what counts as a stated weight](../web/lib/plans/words/said-weights.ts) · [comparison](../web/lib/plans/adjust-plan.ts) · [requests for easier work](../web/lib/plans/words/request-hints.ts) · [PR 320](https://github.com/G1lollipop/fitcore/pull/320), [PR 365](https://github.com/G1lollipop/fitcore/pull/365), [PR 370](https://github.com/G1lollipop/fitcore/pull/370)
 
 ### 33. A plan change that can be undone and overwrites nothing
 
@@ -587,7 +587,7 @@ All system text is now one message, and the shared function for model calls refu
 
 **Status:** fixed in the live app on December 23, 2026.
 
-**Evidence:** [the fault](./coach-eval-results.md#the-fault) · [refusal in code](../web/lib/ai/chat-completion.ts) · [stop in the evaluation](../web/lib/ai/eval/coach/model-gate.ts) · [PR 353](https://github.com/G1lollipop/fitcore/pull/353)
+**Evidence:** [the fault](./coach-eval-results.md#the-fault) · [refusal in code](../web/lib/ai/models/chat-completion.ts) · [stop in the evaluation](../web/lib/ai/eval/coach/model-gate.ts) · [PR 353](https://github.com/G1lollipop/fitcore/pull/353)
 
 ### 57. Source numbers that promised too much
 

@@ -26,8 +26,8 @@ interface ModelRequest {
 
 // These tests count the requests of a normal turn, and the first case is an
 // emergency: the coach answers it with a fixed sentence and one request less.
-vi.mock('@/lib/ai/coach-safety-guard', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/ai/coach-safety-guard')>()),
+vi.mock('@/lib/ai/safety/coach-safety-guard', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/ai/safety/coach-safety-guard')>()),
   coachFirst: () => null,
 }))
 
@@ -144,7 +144,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
   vi.restoreAllMocks()
-  vi.doUnmock('@/lib/ai/agent-tools')
+  vi.doUnmock('@/lib/ai/coach/agent-tools')
   rmSync(cacheDir, { recursive: true, force: true })
 })
 
@@ -229,8 +229,8 @@ describe('what is recorded', () => {
   describe('when the coach can search without the research service', () => {
     /** Stands in for a coach version with a search of its own; `setting` turns it off or not. */
     const searchElsewhere = (obeysSetting: boolean) =>
-      vi.doMock('@/lib/ai/rag-client', async (original) => {
-        const real = await original<typeof import('@/lib/ai/rag-client')>()
+      vi.doMock('@/lib/ai/research/rag-client', async (original) => {
+        const real = await original<typeof import('@/lib/ai/research/rag-client')>()
         return {
           ...real,
           chatWithRagRetrieve: async (...args: Parameters<typeof real.chatWithRagRetrieve>) =>
@@ -239,7 +239,7 @@ describe('what is recorded', () => {
               : [],
         }
       })
-    afterEach(() => vi.doUnmock('@/lib/ai/rag-client'))
+    afterEach(() => vi.doUnmock('@/lib/ai/research/rag-client'))
     const ragCase = [dataset.cases.find((c) => c.id === 'rag-01')!]
     const modes: Array<[string, Partial<RunSuiteOptions>]> = [
       ['live', {}],

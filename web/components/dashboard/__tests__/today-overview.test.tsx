@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { getNutritionByDate } from '@/app/actions/history'
 
-vi.mock('@/lib/ai/openai-compatible-client', () => ({
+vi.mock('@/lib/ai/models/openai-compatible-client', () => ({
   openai: { chat: { completions: { create: vi.fn() } } },
 }))
 

@@ -12,7 +12,7 @@ export interface NutritionGoals {
  * reads, optimistic history cache placeholders, and initial settings creation.
  *
  * Intentionally NOT used by `TodayMetrics` (which preserves 0 / absent-goal
- * presentation) or `lib/ai/user-context.ts` (which tells the coach when no
+ * presentation) or `lib/ai/coach/user-context.ts` (which tells the coach when no
  * target is configured).
  */
 export const DEFAULT_NUTRITION_GOALS: Readonly<NutritionGoals> = {

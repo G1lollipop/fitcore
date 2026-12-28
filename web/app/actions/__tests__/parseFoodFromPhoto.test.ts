@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   refund: vi.fn(),
 }))
 vi.unmock('@/app/actions/parseFoodFromPhoto')
-vi.mock('@/lib/ai/gemini-client', () => ({ generateVisionJson: mocks.generate }))
+vi.mock('@/lib/ai/models/gemini-client', () => ({ generateVisionJson: mocks.generate }))
 vi.mock('@/lib/auth/require-user', () => ({
   authedUserId: async () => ({ ok: true, userId: 'guest-1', isGuest: true }),
 }))
@@ -15,7 +15,7 @@ vi.mock('@/lib/auth/guest-ai-credit', () => ({
   refundGuestAiCredit: mocks.refund,
 }))
 
-import { GEMINI_VISION_MODELS, LAST_RESORT_MODEL, MEAL_PHOTO_MODELS } from '@/lib/ai/model'
+import { GEMINI_VISION_MODELS, LAST_RESORT_MODEL, MEAL_PHOTO_MODELS } from '@/lib/ai/models/model'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { parseFoodFromPhoto } from '../parseFoodFromPhoto'
 
