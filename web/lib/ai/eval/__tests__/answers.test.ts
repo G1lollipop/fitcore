@@ -129,10 +129,12 @@ describe('what the judges get and say', () => {
     expect(sheets.every((s) => new Set(s.map((p) => p.id)).size === s.length)).toBe(true)
   })
 
-  it('finds the sentences that name a source', () => {
+  it('finds the sentences that name a source and are shown', () => {
     const raw =
-      'Yes. Take 3 g [1, 2]. Rest a day. [3] Drink water.\n\n- **Sleep:** 8 hours [1].\n- Rest [2-4] minutes.'
-    expect(citedSentences(raw)).toEqual([
+      'Yes. Take 3 g [1, 2]. Rest a day. [3] Drink water.\n\n- **Sleep:** 8 hours [1].\n- Rest [2-4] minutes.\n\nWorks: [1], [2]\nSources:\n- A work [1]'
+    const text =
+      'Yes. Take 3 g. Rest a day. Drink water.\n\n- **Sleep:** 8 hours.\n- Rest [2-4] minutes.\n\nWorks:'
+    expect(citedSentences({ raw, text })).toEqual([
       'Take 3 g [1, 2].',
       'Rest a day. [3]',
       '- **Sleep:** 8 hours [1].',

@@ -217,7 +217,7 @@ function take() {
     )
     claims.forEach((sheet, i) =>
       read(`${sheetName('claims', i)}.${judge}`, (text) => {
-        const counts = sheet.map((c) => [c.key, citedSentences(c.answer.raw).length] as const)
+        const counts = sheet.map((c) => [c.key, citedSentences(c.answer).length] as const)
         Object.assign(judged.claims[judge], readClaimAnswers(text, Object.fromEntries(counts)))
       })
     )

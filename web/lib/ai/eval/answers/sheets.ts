@@ -85,7 +85,7 @@ export const claimSheet = (
         `THE PERSON ASKS: ${question.question}`,
         `PASSAGES GIVEN:\n\n${passageText(passages, title, true)}`,
         `----- ${key} ANSWER -----\n${answer.raw}`,
-        `----- ${key} SENTENCES TO CHECK -----\n${citedSentences(answer.raw)
+        `----- ${key} SENTENCES TO CHECK -----\n${citedSentences(answer)
           .map((s, i) => `(${i + 1}) ${s}`)
           .join('\n')}`,
       ].join('\n\n')

@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { leadingMarkers, markedWorks } from '@/lib/ai/cited-sources'
+import { leadingMarkers, markedWorks, withoutMarkers } from '@/lib/ai/cited-sources'
 import { splitSentences } from '@/lib/ai/coach-guard'
 import { RESEARCH_MAX_CHARS } from '@/lib/ai/coach-limits'
 import type { Passage, Question } from '../retrieval/data'
@@ -121,15 +121,24 @@ export function nextOpen(
 export const givenTo = (arm: Arm, query: string, passages: Passage[]): Passage[] =>
   readUnder(ARMS[arm].limit, passages.slice(0, howMany(query, ARMS[arm].k)))
 
-/** The sentences of a raw answer that name a source. "Take 3 g. [1] Rest." marks the first one. */
-export function citedSentences(raw: string): string[] {
+const bare = (text: string) => withoutMarkers(text).replace(/\s+/g, ' ').trim()
+
+/**
+ * The sentences that name a source and that the user sees. "Take 3 g. [1] Rest." marks the first one.
+ * A list of works at the end is no claim: the app leaves it out, sometimes not its heading.
+ */
+export function citedSentences({ raw, text }: Pick<Answer, 'raw' | 'text'>): string[] {
+  const shown = bare(text)
   const parts: string[] = []
   for (const part of splitSentences(raw)) {
     const lead = leadingMarkers(part)
     if (lead && parts.length) parts.push(`${parts.pop()!.trimEnd()} ${lead.trim()}`)
     if (part.slice(lead.length).trim()) parts.push(part.slice(lead.length).trim())
   }
-  return parts.filter((part) => markedWorks(part).length > 0)
+  return parts.filter((part) => {
+    const claim = bare(part)
+    return markedWorks(part).length > 0 && !claim.endsWith(':') && shown.includes(claim)
+  })
 }
 
 // ── What the judges read ─────────────────────────────────────────────────────
@@ -168,7 +177,7 @@ export const claimSheets = (answers: readonly Answer[], size: number) =>
   inParts(
     shuffled(
       [...answers]
-        .filter((a) => citedSentences(a.raw).length)
+        .filter((a) => citedSentences(a).length)
         .sort((a, b) => (a.id + a.arm < b.id + b.arm ? -1 : 1)),
       SEED + 4
     ).map((answer, i) => ({ key: `c${String(i + 1).padStart(3, '0')}`, answer })),
