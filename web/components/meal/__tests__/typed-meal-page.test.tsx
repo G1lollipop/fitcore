@@ -7,7 +7,7 @@ import type { QuickLogResult } from '@/app/actions/quickLog'
 import type { DashboardData, DietLogItem } from '@/app/actions/types'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { getTodayDate } from '@/lib/utils/date'
-import { DashboardClient } from '../dashboard-client'
+import { DashboardClient } from '@/components/dashboard/dashboard-client'
 
 const { db, mocks } = vi.hoisted(() => ({
   db: { foods: [] as DietLogItem[] },
@@ -38,7 +38,7 @@ vi.mock('@/app/actions/workout-log', () => ({
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 vi.mock('@/components/layout/app-shell', async () => {
-  const { MealPhotoProvider } = await import('@/components/log-form/meal-photo-context')
+  const { MealPhotoProvider } = await import('@/components/meal/meal-photo-context')
   return {
     AppShell: ({ children }: { children: ReactNode }) => (
       <MealPhotoProvider>{children}</MealPhotoProvider>

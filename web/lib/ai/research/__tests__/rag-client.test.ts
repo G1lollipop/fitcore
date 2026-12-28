@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RESEARCH_WAIT_MS } from '@/lib/ai/coach-limits'
-import { chatWithRagRetrieve } from '@/lib/ai/rag-client'
-import { loadResearchIndex } from '@/lib/ai/research-index'
+import { chatWithRagRetrieve } from '@/lib/ai/research/rag-client'
+import { loadResearchIndex } from '@/lib/ai/research/research-index'
 import titles from '@/research-index/titles.json'
 
 function ragAnswers(chunks: unknown[]) {

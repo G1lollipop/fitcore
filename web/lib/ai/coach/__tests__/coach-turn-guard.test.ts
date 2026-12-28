@@ -2,18 +2,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ create: vi.fn() }))
-vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.create } } } }))
-vi.mock('@/lib/ai/rag-client', () => ({ chatWithRagRetrieve: async () => [] }))
-vi.mock('@/lib/ai/model', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/ai/model')>()),
+vi.mock('@/lib/ai/models/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.create } } } }))
+vi.mock('@/lib/ai/research/rag-client', () => ({ chatWithRagRetrieve: async () => [] }))
+vi.mock('@/lib/ai/models/model', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/ai/models/model')>()),
   AI_USES_GOOGLE: true,
 }))
 
-import { runAgent } from '@/lib/ai/agent'
-import { CONTINUE_INSTRUCTION, languageNote, MINOR_NOTE } from '@/lib/ai/agent-tools'
-import { crisisFirst, emergencyFirst, fixedReply } from '@/lib/ai/coach-safety-guard'
-import { READ_ONLY_REPLY } from '@/lib/ai/coach-guard'
-import { COACH_SAFETY_RULES } from '@/lib/ai/safety-prompt'
+import { runAgent } from '@/lib/ai/coach/agent'
+import { CONTINUE_INSTRUCTION, languageNote, MINOR_NOTE } from '@/lib/ai/coach/agent-tools'
+import { crisisFirst, emergencyFirst, fixedReply } from '@/lib/ai/safety/coach-safety-guard'
+import { READ_ONLY_REPLY } from '@/lib/ai/safety/coach-guard'
+import { COACH_SAFETY_RULES } from '@/lib/ai/safety/safety-prompt'
 import { userContext } from './coach-fixtures'
 
 type Reply = { text?: string[]; finish?: string | null; tool?: string } | Error

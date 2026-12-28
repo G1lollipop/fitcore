@@ -7,7 +7,7 @@
  * "Unknown workout" or a missing duration saved as 0 count against the entry.
  */
 
-import type { QuickLogResult } from '@/lib/ai/quick-log-parser'
+import type { QuickLogResult } from '@/lib/ai/quick-log/quick-log-parser'
 
 export type QuickLogCategory = 'food' | 'workout' | 'mixed' | 'correction' | 'no_log'
 

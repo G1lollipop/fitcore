@@ -5,14 +5,14 @@ import { ActionError } from "@/lib/errors"
 import { z } from "zod"
 
 import type { AgentSSEEvent, CoachChatMessage } from "@/lib/ai/types"
-import { runAgent, type AgentResult } from "@/lib/ai/agent"
-import { asAnswerInfo, type AnswerInfo } from "@/lib/ai/answer-info"
-import { coachFirst } from "@/lib/ai/coach-safety-guard"
+import { runAgent, type AgentResult } from "@/lib/ai/coach/agent"
+import { asAnswerInfo, type AnswerInfo } from "@/lib/ai/coach/answer-info"
+import { coachFirst } from "@/lib/ai/safety/coach-safety-guard"
 import { COACH_MESSAGE_MAX_LENGTH, CONTEXT_WAIT_MS } from "@/lib/ai/coach-limits"
-import { CoachTurnStoppedError, CoachTurnTimeoutError, startCoachTurn } from "@/lib/ai/coach-turn"
-import { failoverReason, isProviderOut } from "@/lib/ai/model"
-import { readWorkouts } from "@/lib/ai/training-history"
-import { buildUserContext } from "@/lib/ai/user-context"
+import { CoachTurnStoppedError, CoachTurnTimeoutError, startCoachTurn } from "@/lib/ai/coach/coach-turn"
+import { failoverReason, isProviderOut } from "@/lib/ai/models/model"
+import { readWorkouts } from "@/lib/ai/coach/training-history"
+import { buildUserContext } from "@/lib/ai/coach/user-context"
 
 /**
  * Persist a lightweight per-turn observability trace (stage latencies + token

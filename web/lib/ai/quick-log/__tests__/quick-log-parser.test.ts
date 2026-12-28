@@ -2,16 +2,16 @@ import { quickLogItemsToRows } from '@/lib/queries/quick-log-rows'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The default client only needs to import; split tests pass their own.
-vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: {} }))
+vi.mock('@/lib/ai/models/openai-compatible-client', () => ({ openai: {} }))
 
-import { createChatCompletion, type ChatClient } from '../chat-completion'
+import { createChatCompletion, type ChatClient } from '@/lib/ai/models/chat-completion'
 import {
   AI_ATTEMPT_TIMEOUT_MS,
   AI_TOTAL_TIMEOUT_MS,
   AttemptTimeoutError,
   GEMINI_GENERATION_MODELS,
   isTransientAiFailure,
-} from '../model'
+} from '@/lib/ai/models/model'
 import {
   addNutrition,
   ImplausibleWorkoutError,
@@ -313,14 +313,14 @@ describe('splitQuickLog: time limits', () => {
 
 describe('displayFoodName', () => {
   it('drops a lone leading article and capitalizes', async () => {
-    const { displayFoodName } = await import('@/lib/ai/quick-log-parser')
+    const { displayFoodName } = await import('@/lib/ai/quick-log/quick-log-parser')
     expect(displayFoodName('a banana')).toBe('Banana')
     expect(displayFoodName('an apple and peanut butter')).toBe('Apple and peanut butter')
     expect(displayFoodName('The chicken caesar salad')).toBe('Chicken caesar salad')
   })
 
   it('keeps portions, words that start with an article, and falls back when empty', async () => {
-    const { displayFoodName } = await import('@/lib/ai/quick-log-parser')
+    const { displayFoodName } = await import('@/lib/ai/quick-log/quick-log-parser')
     expect(displayFoodName('2 eggs')).toBe('2 eggs')
     expect(displayFoodName('30g whey protein')).toBe('30g whey protein')
     expect(displayFoodName('apple')).toBe('Apple')

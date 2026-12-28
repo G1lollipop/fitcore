@@ -59,8 +59,8 @@ try {
   // .env.local optional
 }
 
-import type { ChatClient } from '../chat-completion'
-import type { NutritionEstimate, ParsedSegment, QuickLogResult } from '../quick-log-parser'
+import type { ChatClient } from '@/lib/ai/models/chat-completion'
+import type { NutritionEstimate, ParsedSegment, QuickLogResult } from '@/lib/ai/quick-log/quick-log-parser'
 import {
   scoreCase,
   summarize,
@@ -175,8 +175,8 @@ async function runParse(
   nutritionMs: number
   splitSegments: ParsedSegment[]
 }> {
-  const { splitQuickLog, addNutrition, toQuickLogItems } = await import('../quick-log-parser')
-  const { isTransientAiFailure } = await import('../model')
+  const { splitQuickLog, addNutrition, toQuickLogItems } = await import('@/lib/ai/quick-log/quick-log-parser')
+  const { isTransientAiFailure } = await import('@/lib/ai/models/model')
   const { ActionError } = await import('../../errors')
   const started = Date.now()
   let splitDone = started
@@ -232,8 +232,8 @@ async function runParse(
 // ── Live: record every attempt ───────────────────────────────────────────────
 
 async function liveClients(budget: { left: number }, onlyModel?: string) {
-  const { openai } = await import('../openai-compatible-client')
-  const { AttemptTimeoutError, QUICK_LOG_MODELS } = await import('../model')
+  const { openai } = await import('@/lib/ai/models/openai-compatible-client')
+  const { AttemptTimeoutError, QUICK_LOG_MODELS } = await import('@/lib/ai/models/model')
   const chat: ChatAttempt[] = []
   // An attempt abandoned on timeout settles after the next model has started
   // (or finished): wait for all of them before the attempts are recorded.
@@ -288,7 +288,7 @@ async function liveClients(budget: { left: number }, onlyModel?: string) {
 // ── Replay: same parser, recorded answers ────────────────────────────────────
 
 async function replayClients(recording: Recording) {
-  const { AttemptTimeoutError } = await import('../model')
+  const { AttemptTimeoutError } = await import('@/lib/ai/models/model')
   let next = 0
   const chatClient: ChatClient = {
     chat: {
@@ -432,7 +432,7 @@ function printReport(scores: (CaseScore & { source: string; model: string | null
 
 async function main() {
   const args = parseArgs(process.argv.slice(2))
-  const { QUICK_LOG_SYSTEM_PROMPT } = await import('../quick-log-parser')
+  const { QUICK_LOG_SYSTEM_PROMPT } = await import('@/lib/ai/quick-log/quick-log-parser')
   const promptHash = createHash('sha256').update(QUICK_LOG_SYSTEM_PROMPT).digest('hex').slice(0, 16)
   const all = (JSON.parse(readFileSync(CASES, 'utf8')) as { cases: QuickLogCase[] }).cases
 
@@ -457,7 +457,7 @@ async function main() {
   const budget = { left: args.maxGeminiCalls }
 
   if (args.live) {
-    const { QUICK_LOG_MODELS } = await import('../model')
+    const { QUICK_LOG_MODELS } = await import('@/lib/ai/models/model')
     const models = args.model
       ? `model ${args.model} only (eval override; production order unchanged)`
       : `model order ${QUICK_LOG_MODELS.join(' → ')}`

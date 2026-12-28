@@ -3,15 +3,15 @@
  * Used by runAgent and the offline agent eval harness.
  */
 
-import { createChatCompletion } from "@/lib/ai/chat-completion"
-import { AI_CHAT_MODELS, type FallbackOptions } from "@/lib/ai/model"
+import { createChatCompletion } from "@/lib/ai/models/chat-completion"
+import { AI_CHAT_MODELS, type FallbackOptions } from "@/lib/ai/models/model"
 
 /** An explicitly requested model is used on its own (evals compare models). */
 const modelsFor = (model?: string) => (model ? [model] : AI_CHAT_MODELS)
 import {
   AGENT_TOOLS,
   buildAgentPlanMessages,
-} from "@/lib/ai/agent-tools"
+} from "@/lib/ai/coach/agent-tools"
 import type { CoachChatMessage } from "@/lib/ai/types"
 
 export interface ParsedToolCall {

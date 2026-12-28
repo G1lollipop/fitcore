@@ -4,9 +4,9 @@ import { z } from 'zod';
 import { supabase } from '@/lib/supabaseClient';
 import type { Json } from '@/lib/database.types';
 import { authedUserId } from '@/lib/auth/require-user';
-import { asAnswerInfo, type AnswerInfo } from '@/lib/ai/answer-info';
+import { asAnswerInfo, type AnswerInfo } from '@/lib/ai/coach/answer-info';
 import { RESEARCH_MAX_CHARS } from '@/lib/ai/coach-limits';
-import { conversationTitle } from '@/lib/ai/conversation-title';
+import { conversationTitle } from '@/lib/ai/coach/conversation-title';
 import type { Citation } from '@/lib/ai/types';
 import { ActionError } from '@/lib/errors';
 

@@ -19,9 +19,9 @@
  */
 
 import { randomUUID } from 'crypto'
-import { createChatCompletion, type ChatClient } from '@/lib/ai/chat-completion'
-import { AI_FAST_MODELS, isModel, LAST_RESORT_MODEL } from '@/lib/ai/model'
-import { parseModelJson } from '@/lib/ai/model-json'
+import { createChatCompletion, type ChatClient } from '@/lib/ai/models/chat-completion'
+import { AI_FAST_MODELS, isModel, LAST_RESORT_MODEL } from '@/lib/ai/models/model'
+import { parseModelJson } from '@/lib/ai/models/model-json'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import { itemLoggedAt } from '@/lib/utils/log-when'
 import { aiWorkoutSchema } from '@/lib/validation/schemas'
@@ -108,7 +108,7 @@ Rules:
 
 /**
  * How long Quick Log waits for Gemini, well below the shared defaults in
- * `lib/ai/model.ts`: someone is watching the log bar. The default model
+ * `lib/ai/models/model.ts`: someone is watching the log bar. The default model
  * normally answers in about a second (slowest recorded: 3.0 s), so 8 s without
  * a reply means it is stuck and the next model should be tried. When time runs
  * out the entry fails as `AI_UNAVAILABLE`, which the user can retry.

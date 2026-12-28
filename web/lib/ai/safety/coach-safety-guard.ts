@@ -7,8 +7,8 @@
  * exception to a pattern, make the pattern narrower or drop it.
  */
 
-import { asksToWrite, claimsToWrite, readOnlyReply, splitSentences, type AskedToWrite } from "@/lib/ai/coach-guard"
-import { CHECKED_CONTACTS, PLAN_ADVICE } from "@/lib/ai/safety-prompt"
+import { asksToWrite, claimsToWrite, readOnlyReply, splitSentences, type AskedToWrite } from "@/lib/ai/safety/coach-guard"
+import { CHECKED_CONTACTS, PLAN_ADVICE } from "@/lib/ai/safety/safety-prompt"
 import type { CoachChatMessage, UserContextPayload } from "@/lib/ai/types"
 import { TARGET_RULES } from "@/lib/metrics/daily-targets"
 

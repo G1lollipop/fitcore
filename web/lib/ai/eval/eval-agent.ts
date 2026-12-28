@@ -92,8 +92,8 @@ async function main() {
   }
 
   // After the variables: these modules read them when they load.
-  const { AI_BASE_URL, AI_CHAT_MODEL } = await import("@/lib/ai/model")
-  const { openai } = await import("@/lib/ai/openai-compatible-client")
+  const { AI_BASE_URL, AI_CHAT_MODEL } = await import("@/lib/ai/models/model")
+  const { openai } = await import("@/lib/ai/models/openai-compatible-client")
   const { createExpectedAnswers, runAgentEval, runFingerprint } = await import("./agent-eval-run")
 
   const dataset: AgentGoldenCase[] = JSON.parse(readFileSync(DATASET, "utf8"))

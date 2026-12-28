@@ -5,7 +5,7 @@ import {
   formatUserStats,
   matchExercises,
   quoted,
-} from '@/lib/ai/coach-context'
+} from '@/lib/ai/coach/coach-context'
 import { HISTORY_MAX_WORKOUTS, TOOL_RESULT_MAX_CHARS } from '@/lib/ai/coach-limits'
 import type { UserContextPayload } from '@/lib/ai/types'
 import { calculateDailyTargets, type Goal } from '@/lib/metrics/daily-targets'

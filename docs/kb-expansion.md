@@ -137,7 +137,7 @@ So each size contains the smaller ones, and nothing about a work decides when it
 
 ## Part 3: size, speed and cost
 
-Measured with the real texts, made-up vectors and `web/lib/ai/research-index.ts`, on a development computer, three runs each. Not on Vercel.
+Measured with the real texts, made-up vectors and `web/lib/ai/research/research-index.ts`, on a development computer, three runs each. Not on Vercel.
 
 | | Today | + step 1 | + all of B | All of A |
 |---|---:|---:|---:|---:|

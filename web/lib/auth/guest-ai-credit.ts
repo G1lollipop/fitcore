@@ -57,7 +57,7 @@ export async function chargeGuestAiCredit(
 /**
  * Gives back the guest's most recent AI action when the provider was out of
  * quota or unavailable, so a busy day there does not use up a visitor's
- * allowance. Nothing else is given back (`isProviderOut` in lib/ai/model.ts).
+ * allowance. Nothing else is given back (`isProviderOut` in lib/ai/models/model.ts).
  * No-op for signed-up users. Best-effort: a failed refund only costs the guest
  * one action.
  */

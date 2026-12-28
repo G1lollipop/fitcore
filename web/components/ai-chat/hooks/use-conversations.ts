@@ -11,7 +11,7 @@ import {
   createConversationId,
   loadOrCreateConversationId,
   persistConversationId,
-} from '@/lib/ai/conversation-id'
+} from '@/lib/ai/coach/conversation-id'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import type { Dictionary } from '@/lib/i18n'

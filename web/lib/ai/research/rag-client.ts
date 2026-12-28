@@ -1,6 +1,6 @@
 import { RESEARCH_MAX_PASSAGES, RESEARCH_WAIT_MS } from "@/lib/ai/coach-limits"
-import { EMBEDDING_DIM, EMBEDDING_MODEL, loadResearchIndex, searchIndex } from "@/lib/ai/research-index"
-import { passageExcerpt } from "@/lib/ai/markdown"
+import { EMBEDDING_DIM, EMBEDDING_MODEL, loadResearchIndex, searchIndex } from "@/lib/ai/research/research-index"
+import { passageExcerpt } from "@/lib/ai/coach/markdown"
 import type { Citation } from "@/lib/ai/types"
 import titles from "@/research-index/titles.json"
 

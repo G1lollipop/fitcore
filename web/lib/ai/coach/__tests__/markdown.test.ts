@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseInline, parseMarkdown, stripMarkdown, passageExcerpt } from '@/lib/ai/markdown'
+import { parseInline, parseMarkdown, stripMarkdown, passageExcerpt } from '@/lib/ai/coach/markdown'
 
 describe('coach markdown', () => {
   it('reads bold, italic and code inline', () => {

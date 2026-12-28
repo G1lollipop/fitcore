@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDashboardData } from '@/app/actions/dashboard'
 import { DashboardClient } from '@/components/dashboard/dashboard-client'
-import { MealPhotoProvider } from '@/components/log-form/meal-photo-context'
+import { MealPhotoProvider } from '@/components/meal/meal-photo-context'
 import { Toaster } from '@/components/ui/toaster'
 import { toast } from '@/hooks/use-toast'
 import { en } from '@/lib/i18n/dictionaries/en'
@@ -101,7 +101,7 @@ vi.mock('@/lib/auth/require-user', () => ({
   authedUserId: async () => ({ ok: true, userId: 'user-1', isGuest: true }),
 }))
 vi.mock('@/lib/auth/guest-ai-credit', () => ({ chargeGuestAiCredit: charge, refundGuestAiCredit: vi.fn() }))
-vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completions: { create: ask } } } }))
+vi.mock('@/lib/ai/models/openai-compatible-client', () => ({ openai: { chat: { completions: { create: ask } } } }))
 vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn() }))
 vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))
 vi.mock('@/app/actions/training', () => ({ finishTrainingSession: vi.fn() }))

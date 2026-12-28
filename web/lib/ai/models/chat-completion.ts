@@ -9,7 +9,7 @@
  */
 
 import type OpenAI from "openai"
-import { openai } from "@/lib/ai/openai-compatible-client"
+import { openai } from "@/lib/ai/models/openai-compatible-client"
 import {
   AttemptTimeoutError,
   attemptTimeout,
@@ -21,7 +21,7 @@ import {
   withModelFallback,
   withoutUnsupportedSampling,
   type FallbackOptions,
-} from "@/lib/ai/model"
+} from "@/lib/ai/models/model"
 
 type Completions = OpenAI["chat"]["completions"]
 /** The part of the client these helpers need; lets tests pass a stand-in. */

@@ -1,6 +1,6 @@
 /** The name of a plan the AI made: a short one, never a rule from its instructions. Pure. */
 
-import { PLAN_ADVICE } from '@/lib/ai/safety-prompt'
+import { PLAN_ADVICE } from '@/lib/ai/safety/safety-prompt'
 
 const MAX_LENGTH = 60
 const MAX_WORDS = 9

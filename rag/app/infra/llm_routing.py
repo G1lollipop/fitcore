@@ -3,7 +3,7 @@
 The chat model tries the Gemini generation models in a fixed order and moves
 to the next one only when the current one cannot answer right now: it is out
 of quota, unavailable, or too slow. See ``failover_reason`` for the exact rule.
-The same rules live in ``web/lib/ai/model.ts``; keep the two in step.
+The same rules live in ``web/lib/ai/models/model.ts``; keep the two in step.
 """
 
 from __future__ import annotations

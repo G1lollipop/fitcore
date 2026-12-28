@@ -8,7 +8,7 @@
  */
 
 import { HISTORY_MAX_WORKOUTS, TOOL_RESULT_MAX_CHARS } from '@/lib/ai/coach-limits'
-import type { StoredWorkout } from '@/lib/ai/training-history'
+import type { StoredWorkout } from '@/lib/ai/coach/training-history'
 import type { CoachDay, UserContextPayload } from '@/lib/ai/types'
 import {
   calculateDailyTargets,

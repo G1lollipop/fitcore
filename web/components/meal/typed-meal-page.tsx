@@ -12,8 +12,8 @@ import {
   useCloseWhenGone,
   useOpenRow,
   type StoredProps,
-} from '@/components/dashboard/meal-page'
-import { PortionPicker } from '@/components/log-form/portion-picker'
+} from '@/components/meal/meal-page'
+import { PortionPicker } from '@/components/meal/portion-picker'
 import { Button } from '@/components/ui/button'
 import { DialogTitle } from '@/components/ui/dialog'
 import { useDeleteEntry } from '@/hooks/use-delete-entry'

@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { parseFoodFromPhoto, type ParsedMealPhoto } from '@/app/actions/parseFoodFromPhoto'
-import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
+import type { PhotoResult } from '@/components/meal/meal-photo-upload'
 import { DemoSignUp } from '@/components/demo/sign-up'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

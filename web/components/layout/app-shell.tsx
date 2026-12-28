@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import type { QuickLogResult } from '@/app/actions/quickLog'
 import { CoachProvider, useCoach } from '@/components/ai-chat/coach-context'
-import { MealPhotoProvider } from '@/components/log-form/meal-photo-context'
+import { MealPhotoProvider } from '@/components/meal/meal-photo-context'
 import { QuickLogProvider } from '@/components/log-form/quick-log-provider'
 import { SettingsProvider } from '@/components/settings/settings-context'
 import type { QuickLogContextValue } from '@/hooks/use-quick-log'

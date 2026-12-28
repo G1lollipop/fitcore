@@ -1,7 +1,7 @@
 'use client'
 
 import type { DietLogItem } from '@/app/actions/types'
-import { PhotoMealPage } from '@/components/dashboard/photo-meal-page'
+import { PhotoMealPage } from '@/components/meal/photo-meal-page'
 
 const NOTHING = () => {}
 

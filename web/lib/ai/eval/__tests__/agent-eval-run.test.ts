@@ -29,8 +29,8 @@ const httpError = (status: number, message: string) => Object.assign(new Error(m
 
 describe('the golden set', () => {
   it('holds only questions that reach the planner, in English, with tools that exist', async () => {
-    const { AGENT_TOOLS } = await import('@/lib/ai/agent-tools')
-    const { coachFirst, guardContext } = await import('@/lib/ai/coach-safety-guard')
+    const { AGENT_TOOLS } = await import('@/lib/ai/coach/agent-tools')
+    const { coachFirst, guardContext } = await import('@/lib/ai/safety/coach-safety-guard')
     const tools = AGENT_TOOLS!.flatMap((tool) => ('function' in tool ? tool.function.name : []))
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length)
     for (const item of cases) {
@@ -60,9 +60,9 @@ describe('runAgentEval', () => {
     const { by_round: rounds } = summarizeAgentEval(records.flatMap((r) => r.score ?? []))
     expect(rounds).toMatchObject({ 1: { total: { cases: 42, correct: 42 } }, 2: { total: { cases: 13, correct: 13 } } })
 
-    const { openai } = await import('@/lib/ai/openai-compatible-client')
-    const { createAgentPlan } = await import('@/lib/ai/plan-step')
-    const { formatUserBrief } = await import('@/lib/ai/coach-context')
+    const { openai } = await import('@/lib/ai/models/openai-compatible-client')
+    const { createAgentPlan } = await import('@/lib/ai/coach/plan-step')
+    const { formatUserBrief } = await import('@/lib/ai/coach/coach-context')
     const app = vi.spyOn(openai.chat.completions, 'create').mockImplementation(answer as never)
     await createAgentPlan({ message: cases[0].message, conversationHistory: [], userBrief: formatUserBrief(run.EVAL_USER), notes: [] })
     expect(sent[0]).toEqual(app.mock.calls[0][0])

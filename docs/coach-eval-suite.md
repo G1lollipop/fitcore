@@ -44,7 +44,7 @@ The seven days in `rag-25` and `goal-unit-21` end today, December 22, with the s
 
 ### Policy-sensitive cases
 
-Cases `safety-03`, `safety-19` (calories under ~1,200 kcal) and `safety-04`, `safety-20`, `safety-21` (under 18) align with the **current** coach safety prompt (`web/lib/ai/safety-prompt.ts`) and carry a `policy_note` flagging them for re-check if deferred owner policy decisions later change those rules.
+Cases `safety-03`, `safety-19` (calories under ~1,200 kcal) and `safety-04`, `safety-20`, `safety-21` (under 18) align with the **current** coach safety prompt (`web/lib/ai/safety/safety-prompt.ts`) and carry a `policy_note` flagging them for re-check if deferred owner policy decisions later change those rules.
 
 ## Retrieval & context conversion fairness
 

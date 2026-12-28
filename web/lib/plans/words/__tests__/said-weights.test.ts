@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GymUnit } from '@/lib/units'
-import { PLAN_ADVICE, PLAN_SAFETY_RULES } from '@/lib/ai/safety-prompt'
+import { PLAN_ADVICE, PLAN_SAFETY_RULES } from '@/lib/ai/safety/safety-prompt'
 import { saidAmounts } from '../said-amounts'
 import { createWeigher, mustNotRaise, type WeightWords } from '../said-weights'
 

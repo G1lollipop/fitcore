@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createAnswerText } from '@/lib/ai/answer-text'
-import { asksToWrite, claimsToWrite, READ_ONLY_REPLY, readOnlyReply, splitSentences } from '@/lib/ai/coach-guard'
-import { guardContext } from '@/lib/ai/coach-safety-guard'
+import { createAnswerText } from '@/lib/ai/coach/answer-text'
+import { asksToWrite, claimsToWrite, READ_ONLY_REPLY, readOnlyReply, splitSentences } from '@/lib/ai/safety/coach-guard'
+import { guardContext } from '@/lib/ai/safety/coach-safety-guard'
 import type { CoachChatMessage } from '@/lib/ai/types'
-import { userContext } from './coach-fixtures'
+import { userContext } from '@/lib/ai/coach/__tests__/coach-fixtures'
 
 beforeEach(() => void vi.spyOn(console, 'warn').mockImplementation(() => {}))
 afterEach(() => vi.restoreAllMocks())

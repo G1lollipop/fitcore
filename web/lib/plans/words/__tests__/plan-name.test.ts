@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PLAN_ADVICE } from '@/lib/ai/safety-prompt'
+import { PLAN_ADVICE } from '@/lib/ai/safety/safety-prompt'
 import { planName } from '../plan-name'
 
 const PLAIN = '4-day workout plan'

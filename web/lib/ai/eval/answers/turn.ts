@@ -5,12 +5,12 @@
  * they load.
  */
 import type OpenAI from 'openai'
-import { runAgent } from '@/lib/ai/agent'
+import { runAgent } from '@/lib/ai/coach/agent'
 import { COACH_TURN_MS } from '@/lib/ai/coach-limits'
 import { createModelGate, type RunStop } from '../coach/model-gate'
-import { failoverReason, GOOGLE_OPENAI_BASE_URL } from '@/lib/ai/model'
-import { openai } from '@/lib/ai/openai-compatible-client'
-import { loadResearchIndex, searchIndex } from '@/lib/ai/research-index'
+import { failoverReason, GOOGLE_OPENAI_BASE_URL } from '@/lib/ai/models/model'
+import { openai } from '@/lib/ai/models/openai-compatible-client'
+import { loadResearchIndex, searchIndex } from '@/lib/ai/research/research-index'
 import titles from '@/research-index/titles.json'
 import { fromBase64, textKey, type Passage, type Question } from '../retrieval/data'
 import { howMany } from '../retrieval/rank'

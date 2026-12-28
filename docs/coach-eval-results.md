@@ -124,7 +124,7 @@ Both judges worked fast, in a few minutes for 156 answers. Every sentence they q
 
 ### The fault
 
-- **Where:** the answer step in `web/lib/ai/agent.ts` added its closing instruction as a second system message. This came with commit `8c73ea1` in November 2026 and was in both versions compared here. PR 353 (merge commit `4ff64f6a`) fixed it on `main` on 23 December 2026: all system text is now one message.
+- **Where:** the answer step in `web/lib/ai/coach/agent.ts` added its closing instruction as a second system message. This came with commit `8c73ea1` in November 2026 and was in both versions compared here. PR 353 (merge commit `4ff64f6a`) fixed it on `main` on 23 December 2026: all system text is now one message.
 - **Measured:** the author of PR 341 found it by counting. The same prompt was charged as 233 tokens with two system messages and as 1,706 with one. That test was not repeated for this document.
 - **Seen in the stored answers:** in the new version the user's age, height, weight, goal and units stand only in the coach prompt. Asked for height and weight on file, it said that it had none (`goal-unit-16`, `goal-unit-17`). In both versions, an answer names the user's age, height or weight only where a tool result held it.
 - **What still worked:** the first request had one system message, so the tools were chosen with the full prompt. Their results reached the answer.

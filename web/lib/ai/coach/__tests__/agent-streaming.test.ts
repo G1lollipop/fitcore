@@ -3,20 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), rag: vi.fn() }))
 const rag = mocks.rag
-vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.create } } } }))
-vi.mock('@/lib/ai/rag-client', () => ({ chatWithRagRetrieve: mocks.rag }))
-vi.mock('@/lib/ai/model', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/ai/model')>()),
+vi.mock('@/lib/ai/models/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.create } } } }))
+vi.mock('@/lib/ai/research/rag-client', () => ({ chatWithRagRetrieve: mocks.rag }))
+vi.mock('@/lib/ai/models/model', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/ai/models/model')>()),
   AI_USES_GOOGLE: true,
 }))
 
-import { modelsAfter, runAgent } from '@/lib/ai/agent'
-import { ANSWER_NOW_INSTRUCTION, buildAgentSystemPrompt } from '@/lib/ai/agent-tools'
-import { formatUserBrief } from '@/lib/ai/coach-context'
-import { READ_ONLY_REPLY } from '@/lib/ai/coach-guard'
+import { modelsAfter, runAgent } from '@/lib/ai/coach/agent'
+import { ANSWER_NOW_INSTRUCTION, buildAgentSystemPrompt } from '@/lib/ai/coach/agent-tools'
+import { formatUserBrief } from '@/lib/ai/coach/coach-context'
+import { READ_ONLY_REPLY } from '@/lib/ai/safety/coach-guard'
 import { COACH_PLAN_ATTEMPT_MS, COACH_PLAN_MS } from '@/lib/ai/coach-limits'
-import { AttemptTimeoutError, GEMINI_GENERATION_MODELS } from '@/lib/ai/model'
-import { COACH_SAFETY_RULES } from '@/lib/ai/safety-prompt'
+import { AttemptTimeoutError, GEMINI_GENERATION_MODELS } from '@/lib/ai/models/model'
+import { COACH_SAFETY_RULES } from '@/lib/ai/safety/safety-prompt'
 import { userContext } from './coach-fixtures'
 
 const [FIRST, SECOND, THIRD, FOURTH, FIFTH] = GEMINI_GENERATION_MODELS

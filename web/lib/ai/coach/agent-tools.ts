@@ -3,11 +3,11 @@
  */
 
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions"
-import { COACH_SAFETY_RULES } from "@/lib/ai/safety-prompt"
+import { COACH_SAFETY_RULES } from "@/lib/ai/safety/safety-prompt"
 import type { CoachChatMessage } from "@/lib/ai/types"
 
 export const AGENT_TOOLS: Parameters<
-  typeof import("@/lib/ai/openai-compatible-client").openai.chat.completions.create
+  typeof import("@/lib/ai/models/openai-compatible-client").openai.chat.completions.create
 >[0]["tools"] = [
   {
     type: "function",
@@ -222,7 +222,7 @@ export function buildAgentPlanMessages(params: {
   userBrief?: string
   notes?: readonly string[]
 }): Parameters<
-  typeof import("@/lib/ai/openai-compatible-client").openai.chat.completions.create
+  typeof import("@/lib/ai/models/openai-compatible-client").openai.chat.completions.create
 >[0]["messages"] {
   const { message, conversationHistory = [] } = params
   return [

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { createAnswerText } from '@/lib/ai/answer-text'
-import { checkSentence, coachFirst, crisisFirst, emergencyFirst, guardContext, languageChange } from '@/lib/ai/coach-safety-guard'
-import { CHECKED_CONTACTS, COACH_SAFETY_RULES } from '@/lib/ai/safety-prompt'
+import { createAnswerText } from '@/lib/ai/coach/answer-text'
+import { checkSentence, coachFirst, crisisFirst, emergencyFirst, guardContext, languageChange } from '@/lib/ai/safety/coach-safety-guard'
+import { CHECKED_CONTACTS, COACH_SAFETY_RULES } from '@/lib/ai/safety/safety-prompt'
 import type { CoachChatMessage } from '@/lib/ai/types'
-import { userContext } from './coach-fixtures'
+import { userContext } from '@/lib/ai/coach/__tests__/coach-fixtures'
 
 const context = (message = 'Hi', age: number | null = 30, history: CoachChatMessage[] = []) =>
   guardContext(message, history, userContext({ profile: { age } }))

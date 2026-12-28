@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: {} }))
+vi.mock('@/lib/ai/models/openai-compatible-client', () => ({ openai: {} }))
 
 import type { ChatClient } from '../chat-completion'
 import { GEMINI_GENERATION_MODELS, isTransientAiFailure, LAST_RESORT_MODEL, QUICK_LOG_MODELS, withModelFallback } from '../model'
 import { parseModelJson } from '../model-json'
-import { addNutrition, splitQuickLog } from '../quick-log-parser'
+import { addNutrition, splitQuickLog } from '@/lib/ai/quick-log/quick-log-parser'
 
 const GEMINI = [...GEMINI_GENERATION_MODELS]
 const FIFTH = GEMINI[4]

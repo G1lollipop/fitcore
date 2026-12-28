@@ -193,7 +193,7 @@ The [cache study](../nutrition/eval/results/r8-cache-study.md) has [the arithmet
 | Quick Log | [`eval-quick-log.ts`](../web/lib/ai/eval/eval-quick-log.ts) | Understood entries, false saves, missed and extra items, time | Nothing for a replay; a Gemini key for `--live` |
 | Coach answers | [`coach/cli.ts`](../web/lib/ai/eval/coach/cli.ts) ([guide](./coach-eval-suite.md)) | Fixed checks and two AI judges | A Gemini key, and two judges |
 | Coach tool choice | [`eval-agent.ts`](../web/lib/ai/eval/eval-agent.ts) | Right tools, needless calls, precision and recall for each tool, and what the answer step had (not what the answer used) | A Gemini key for `--live` |
-| Search in the app | [`research-index.test.ts`](../web/lib/ai/__tests__/research-index.test.ts) | Expected sources and keywords in the first 8 passages, from stored vectors | Nothing |
+| Search in the app | [`research-index.test.ts`](../web/lib/ai/research/__tests__/research-index.test.ts) | Expected sources and keywords in the first 8 passages, from stored vectors | Nothing |
 | Saving | `npm run test:db` ([config](../web/vitest.db.config.ts)) | No double entries, right totals, guest limits, access rights | Nothing |
 | Search in `rag/` | [`eval_retrieval.py`](../rag/eval/eval_retrieval.py) | Expected sources in the first k; optional LLM judge | An ingested knowledge base, a Gemini key |
 
@@ -213,7 +213,7 @@ From `web/`:
 ```sh
 # No keys and no model calls
 npm run test:db
-npx vitest run lib/ai/__tests__/quick-log-parser.test.ts app/actions/__tests__/quickLog.test.ts
+npx vitest run lib/ai/quick-log/__tests__/quick-log-parser.test.ts app/actions/__tests__/quickLog.test.ts
 npm run eval:agent -- --dry-run
 
 # Replay. Reads the file with the frozen cases, see above

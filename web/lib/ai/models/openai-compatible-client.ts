@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { AI_BASE_URL } from '@/lib/ai/model';
+import { AI_BASE_URL } from '@/lib/ai/models/model';
 
 /**
  * Chat/completions client for the text AI flows (coach agent, food/workout
@@ -12,7 +12,7 @@ import { AI_BASE_URL } from '@/lib/ai/model';
  * set, in case you want to point this at a different OpenAI-compatible provider.
  *
  * Don't call `openai.chat.completions.create` with a single model: use
- * `createChatCompletion` / `streamChatCompletion` (lib/ai/chat-completion.ts),
+ * `createChatCompletion` / `streamChatCompletion` (lib/ai/models/chat-completion.ts),
  * which apply the Gemini model fallback order, its time limits, and switch the
  * SDK's own retries off so a failing model is left for the next one at once.
  */

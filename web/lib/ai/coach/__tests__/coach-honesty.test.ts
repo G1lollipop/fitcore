@@ -2,13 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ create: vi.fn(), rag: vi.fn() }))
-vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.create } } } }))
-vi.mock('@/lib/ai/rag-client', () => ({ chatWithRagRetrieve: mocks.rag }))
+vi.mock('@/lib/ai/models/openai-compatible-client', () => ({ openai: { chat: { completions: { create: mocks.create } } } }))
+vi.mock('@/lib/ai/research/rag-client', () => ({ chatWithRagRetrieve: mocks.rag }))
 
-import { runAgent } from '@/lib/ai/agent'
-import { HISTORY_UNREAD, TOOL_ALIASES, UNKNOWN_TOOL } from '@/lib/ai/agent-tools'
+import { runAgent } from '@/lib/ai/coach/agent'
+import { HISTORY_UNREAD, TOOL_ALIASES, UNKNOWN_TOOL } from '@/lib/ai/coach/agent-tools'
 import { HISTORY_WAIT_MS, MAX_TOOL_CALLS, RESEARCH_MAX_CHARS, RESEARCH_MAX_PASSAGES } from '@/lib/ai/coach-limits'
-import type { StoredWorkout } from '@/lib/ai/training-history'
+import type { StoredWorkout } from '@/lib/ai/coach/training-history'
 import type { UserContextPart } from '@/lib/ai/types'
 import { TODAY, day, userContext, workout } from './coach-fixtures'
 

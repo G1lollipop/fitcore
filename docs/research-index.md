@@ -4,9 +4,9 @@ The coach searches its knowledge base inside the web app. There is no research s
 
 ## How a search works
 
-1. `chatWithRagRetrieve` ([rag-client.ts](../web/lib/ai/rag-client.ts)) sends the search query, and nothing else, to `gemini-embedding-001`: one request per search, as with the RAG service.
+1. `chatWithRagRetrieve` ([rag-client.ts](../web/lib/ai/research/rag-client.ts)) sends the search query, and nothing else, to `gemini-embedding-001`: one request per search, as with the RAG service.
 2. At the same time the server instance reads `web/research-index/`, once in its life.
-3. [research-index.ts](../web/lib/ai/research-index.ts) takes the 10 nearest passages by cosine similarity and the 10 best by BM25, and joins them by weighted reciprocal rank (0.5 each).
+3. [research-index.ts](../web/lib/ai/research/research-index.ts) takes the 10 nearest passages by cosine similarity and the 10 best by BM25, and joins them by weighted reciprocal rank (0.5 each).
 4. The model gets the best of them, whole: up to 12 passages and 24,000 characters for one answer, over all its searches ([coach-limits.ts](../web/lib/ai/coach-limits.ts), [measured](./rag-improvement.md#round-3-real-answers-with-twice-the-text)).
 
 The ranking is that of the Python service in [`rag/`](../rag/README.md), with the settings the deployed one ran with. Only the amount of text for an answer has changed since: it was 12,000 characters and at most 8 passages. Passage ids, titles, sources, snippets and scores are the same too. A search that fails is reported to the user as before; it never falls back to a weaker search.
@@ -32,7 +32,7 @@ Give a new work its `pmcid` or `doi` in `rag/data/sources.yaml` (harvested works
 
 ```sh
 node --env-file=.env.local scripts/build-research-index.mjs --download <file outside the repository>.jsonl
-npx vitest run lib/ai/__tests__/research-index.test.ts
+npx vitest run lib/ai/research/__tests__/research-index.test.ts
 ```
 
 The download only reads. The build uses the stored vectors and calls no model; it stops when a work has no credit. Each new index adds about 11 MB to the git history, so collect changes before rebuilding.

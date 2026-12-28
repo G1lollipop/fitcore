@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { DietLogEditDialog } from './diet-log-edit-dialog';
-import { PhotoMealPage } from '@/components/dashboard/photo-meal-page';
+import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog';
+import { PhotoMealPage } from '@/components/meal/photo-meal-page';
 import { ToastAction } from '@/components/ui/toast';
 import { useToast } from '@/hooks/use-toast';
 import { useT } from '@/lib/i18n/provider';

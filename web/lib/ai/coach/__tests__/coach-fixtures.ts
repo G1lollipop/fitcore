@@ -1,4 +1,4 @@
-import type { StoredWorkout } from '@/lib/ai/training-history'
+import type { StoredWorkout } from '@/lib/ai/coach/training-history'
 import type { CoachDay, UserContextPayload } from '@/lib/ai/types'
 import { addDays } from '@/lib/utils/date'
 

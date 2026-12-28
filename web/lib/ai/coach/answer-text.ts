@@ -1,5 +1,5 @@
-import { isWhole, splitSentences } from "@/lib/ai/coach-guard"
-import { checkSentence, type GuardContext, type GuardRule } from "@/lib/ai/coach-safety-guard"
+import { isWhole, splitSentences } from "@/lib/ai/safety/coach-guard"
+import { checkSentence, type GuardContext, type GuardRule } from "@/lib/ai/safety/coach-safety-guard"
 import {
   beginsWorksList,
   isWorksList,
@@ -7,9 +7,9 @@ import {
   markedWorks,
   withoutMarkers,
   withoutOpenMarker,
-} from "@/lib/ai/cited-sources"
+} from "@/lib/ai/coach/cited-sources"
 import type { Citation } from "@/lib/ai/types"
-import { hasVisibleText } from "@/lib/ai/visible-text"
+import { hasVisibleText } from "@/lib/ai/coach/visible-text"
 
 /** The sign that ends a sentence in any script, with what can follow it: closing marks, Markdown and emoji. */
 const SENTENCE_END = /\p{Sentence_Terminal}[\p{Pe}\p{Pf}"'*_`\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}\s]*$/u

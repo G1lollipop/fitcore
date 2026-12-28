@@ -1,8 +1,8 @@
 // @vitest-environment node
 import type { Citation } from '@/lib/ai/types'
 import { describe, expect, it, vi } from 'vitest'
-import { markedWorks, usedWorks, withoutMarkers } from '@/lib/ai/cited-sources'
-import { createAnswerText } from '@/lib/ai/answer-text'
+import { markedWorks, usedWorks, withoutMarkers } from '@/lib/ai/coach/cited-sources'
+import { createAnswerText } from '@/lib/ai/coach/answer-text'
 import titles from '@/research-index/titles.json'
 
 const work = (file: keyof typeof titles): Citation => ({ title: titles[file], source: file, snippet: '' })

@@ -36,8 +36,8 @@ vi.mock('@/lib/supabaseClient', () => ({
 }))
 
 import { CONTEXT_WAIT_MS } from '@/lib/ai/coach-limits'
-import { readWorkouts } from '@/lib/ai/training-history'
-import { buildUserContext } from '@/lib/ai/user-context'
+import { readWorkouts } from '@/lib/ai/coach/training-history'
+import { buildUserContext } from '@/lib/ai/coach/user-context'
 
 const food = (date: string, calories: number) => ({
   id: date,

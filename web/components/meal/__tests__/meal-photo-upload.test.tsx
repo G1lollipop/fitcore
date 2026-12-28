@@ -7,7 +7,7 @@ import { CoachProvider } from '@/components/ai-chat/coach-context'
 import { Toaster } from '@/components/ui/toaster'
 import { toast, useToast } from '@/hooks/use-toast'
 import { en } from '@/lib/i18n/dictionaries/en'
-import { PhotoRows } from '@/components/dashboard/photo-rows'
+import { PhotoRows } from '@/components/meal/photo-rows'
 import { MealPhotoProvider } from '../meal-photo-context'
 import { MealPhotoUpload } from '../meal-photo-upload'
 

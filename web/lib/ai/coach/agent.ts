@@ -4,9 +4,9 @@ import type {
   ChatCompletionMessageToolCall,
   ChatCompletionToolMessageParam,
 } from "openai/resources/chat/completions"
-import { streamChatCompletion } from "@/lib/ai/chat-completion"
-import { AI_CHAT_MODELS, AI_USES_GOOGLE, cancellationError, isModel } from "@/lib/ai/model"
-import { createAgentPlan } from "@/lib/ai/plan-step"
+import { streamChatCompletion } from "@/lib/ai/models/chat-completion"
+import { AI_CHAT_MODELS, AI_USES_GOOGLE, cancellationError, isModel } from "@/lib/ai/models/model"
+import { createAgentPlan } from "@/lib/ai/coach/plan-step"
 import {
   COACH_ANSWER_ATTEMPT_MS,
   COACH_FIRST_WORD_MS,
@@ -28,15 +28,15 @@ import {
   TOOL_ALIASES,
   UNKNOWN_TOOL,
   withoutToolCalls,
-} from "@/lib/ai/agent-tools"
-import { usedWorks, withoutMarkers } from "@/lib/ai/cited-sources"
-import { createAnswerText, endsWhole, hasSentenceEnds } from "@/lib/ai/answer-text"
-import { coachFirst, guardContext, languageChange } from "@/lib/ai/coach-safety-guard"
-import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach-context"
-import { hasVisibleText } from "@/lib/ai/visible-text"
-import type { StoredWorkout } from "@/lib/ai/training-history"
+} from "@/lib/ai/coach/agent-tools"
+import { usedWorks, withoutMarkers } from "@/lib/ai/coach/cited-sources"
+import { createAnswerText, endsWhole, hasSentenceEnds } from "@/lib/ai/coach/answer-text"
+import { coachFirst, guardContext, languageChange } from "@/lib/ai/safety/coach-safety-guard"
+import { formatTrainingHistory, formatUserBrief, formatUserStats } from "@/lib/ai/coach/coach-context"
+import { hasVisibleText } from "@/lib/ai/coach/visible-text"
+import type { StoredWorkout } from "@/lib/ai/coach/training-history"
 import type { Citation, CoachStep, AgentMode, UserContextPayload, CoachChatMessage } from "@/lib/ai/types"
-import { chatWithRagRetrieve, type RagPassage } from "@/lib/ai/rag-client"
+import { chatWithRagRetrieve, type RagPassage } from "@/lib/ai/research/rag-client"
 
 /** Whether any of the log could be read: without it, no answer counts as personal. */
 const hasReadableLog = (ctx: UserContextPayload) =>

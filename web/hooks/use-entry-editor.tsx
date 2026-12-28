@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import type { DietLogItem, WorkoutLogItem } from '@/app/actions/types'
 import type { DayEntry } from '@/components/dashboard/entry-row'
-import { StoredMealPage } from '@/components/dashboard/stored-meal-page'
+import { StoredMealPage } from '@/components/meal/stored-meal-page'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import type { EntryDays } from '@/components/log-form/when-fields'
 import { WorkoutLogEditDialog } from '@/components/log-form/workout-log-edit-dialog'

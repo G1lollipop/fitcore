@@ -15,7 +15,7 @@ import { mealSlotOf } from '@/lib/utils/meal-slot'
 import { pendingSave } from '@/lib/utils/pending-saves'
 import { NUTRITION_LIMITS } from '@/lib/validation/nutrition-check'
 import { DeleteEntryButton, EntryDialog, useEntryForm, type EntryFormProps } from './entry-form'
-import { PortionPicker } from './portion-picker'
+import { PortionPicker } from '@/components/meal/portion-picker'
 import { RenamedFood, useRenamedFood } from './renamed-food'
 import { WhenFields } from './when-fields'
 

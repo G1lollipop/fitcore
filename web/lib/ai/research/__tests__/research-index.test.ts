@@ -10,7 +10,7 @@ import {
   searchIndex,
   type IndexFile,
   type ResearchIndex,
-} from '@/lib/ai/research-index'
+} from '@/lib/ai/research/research-index'
 import { bylineOf, mayShip, titleOf } from '@/scripts/credit-lines.mjs'
 import fixture from '@/lib/ai/eval/fixtures/research-queries.json'
 

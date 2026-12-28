@@ -11,13 +11,13 @@ vi.mock('@google/generative-ai', () => ({
   },
 }))
 
-import { generateVisionJson } from '@/lib/ai/gemini-client'
+import { generateVisionJson } from '@/lib/ai/models/gemini-client'
 import {
   AttemptTimeoutError,
   GEMINI_GENERATION_MODELS,
   LAST_RESORT_MODEL,
   MEAL_PHOTO_MODELS,
-} from '@/lib/ai/model'
+} from '@/lib/ai/models/model'
 
 const [FIRST, SECOND, THIRD, FOURTH, FIFTH] = GEMINI_GENERATION_MODELS
 const parts = ['Describe the meal as JSON.', { inlineData: { data: 'aGVsbG8=', mimeType: 'image/jpeg' } }]

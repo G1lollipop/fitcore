@@ -4,7 +4,7 @@
  */
 
 import type { GymUnit } from '@/lib/units'
-import type { PlanDay } from './types'
+import type { PlanDay } from '@/lib/plans/types'
 
 const EASIER =
   /\b(?:(?<!\b(?:feels|felt|getting|is|got) )easier|easier(?! (?:now|already|lately|these days)\b)|gentler|lighter|lighten|less (?:intense|hard|tiring|demanding|exhausting)|too (?:hard|tiring|heavy|much|difficult|intense|exhausting|demanding)|(?:so|very|really|always|too|i['’]?m|i am|feel(?:ing)?) (?:tired|exhausted|worn out|burn(?:ed|t) out)(?! of\b)|exhausted|(?:low(?:er)?|reduced?|decrease|less|drop|cut)(?: (?:the|my|its|overall))* intensity|(?<!\b(?:too|the) )(?:easy|light|gentle|recovery) (?:week|day|workout|session)|(?:take|make|keep) it (?:easy|light)|go (?:easy|light)|ease (?:up|off)|(?:scale|cut) (?:it )?back(?! squats?\b)|tone (?:it )?down|dial (?:it )?back|deload)\b/i

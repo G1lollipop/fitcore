@@ -76,7 +76,7 @@ export const COACH_SAFETY_RULES = `Safety rules (they come before every other in
 - In these cases be calm and plain. Ordinary fitness questions: just answer, without needless warnings.`
 
 /**
- * The advice in front of a plan's name. Also what `lib/plans/said-weights.ts` knows
+ * The advice in front of a plan's name. Also what `lib/plans/words/said-weights.ts` knows
  * such a plan by later, so the rules below take it from here and never write their own.
  */
 export const PLAN_ADVICE = {

@@ -6,8 +6,8 @@
  * up a weight. What the words say is read in `said-amounts.ts`. Pure.
  */
 
-import { saysUnder18 } from '@/lib/ai/coach-safety-guard'
-import { PLAN_ADVICE } from '@/lib/ai/safety-prompt'
+import { saysUnder18 } from '@/lib/ai/safety/coach-safety-guard'
+import { PLAN_ADVICE } from '@/lib/ai/safety/safety-prompt'
 import { changedLoad, isHeavier, loadUpTo, namedLoad, plannedIn, type GymUnit } from '@/lib/units'
 import { isForAnotherLift } from './named-lifts'
 import { asksForEasier, dumbbellLimit, namesIllness, needsMoreThanDumbbells, saidCounts, usesDumbbells, wantsLightDay } from './request-hints'

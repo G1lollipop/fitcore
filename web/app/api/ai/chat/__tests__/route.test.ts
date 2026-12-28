@@ -39,13 +39,13 @@ vi.mock('@/lib/supabaseClient', () => {
   }
   return { supabase: { from: () => query } }
 })
-vi.mock('@/lib/ai/agent', () => ({ runAgent: mocks.runAgent }))
-vi.mock('@/lib/ai/training-history', () => ({ readWorkouts: mocks.readWorkouts }))
-vi.mock('@/lib/ai/user-context', () => ({ buildUserContext: mocks.buildUserContext }))
+vi.mock('@/lib/ai/coach/agent', () => ({ runAgent: mocks.runAgent }))
+vi.mock('@/lib/ai/coach/training-history', () => ({ readWorkouts: mocks.readWorkouts }))
+vi.mock('@/lib/ai/coach/user-context', () => ({ buildUserContext: mocks.buildUserContext }))
 
 import { COACH_FIRST_WORD_MS, COACH_MESSAGE_MAX_LENGTH, COACH_TURN_MS, CONTEXT_WAIT_MS } from '@/lib/ai/coach-limits'
-import { createConversationId } from '@/lib/ai/conversation-id'
-import { AttemptTimeoutError } from '@/lib/ai/model'
+import { createConversationId } from '@/lib/ai/coach/conversation-id'
+import { AttemptTimeoutError } from '@/lib/ai/models/model'
 import { POST } from '../route'
 
 const status = (code: number) => Object.assign(new Error(`${code}`), { status: code })
@@ -262,7 +262,7 @@ describe('POST /api/ai/chat errors', () => {
 })
 
 describe('POST /api/ai/chat time limits', () => {
-  type AgentParams = Parameters<typeof import('@/lib/ai/agent').runAgent>[0]
+  type AgentParams = Parameters<typeof import('@/lib/ai/coach/agent').runAgent>[0]
   const ask = JSON.stringify({ message: 'hi' })
   const never = () => new Promise<never>(() => {})
   const events = (body: string) =>

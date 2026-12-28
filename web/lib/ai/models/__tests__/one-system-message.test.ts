@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: {} }))
+vi.mock('@/lib/ai/models/openai-compatible-client', () => ({ openai: {} }))
 
-import { createChatCompletion, streamChatCompletion, type ChatClient } from '@/lib/ai/chat-completion'
-import { GEMINI_GENERATION_MODELS } from '@/lib/ai/model'
+import { createChatCompletion, streamChatCompletion, type ChatClient } from '@/lib/ai/models/chat-completion'
+import { GEMINI_GENERATION_MODELS } from '@/lib/ai/models/model'
 
 type Messages = Parameters<typeof createChatCompletion>[1]['messages']
 

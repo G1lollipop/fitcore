@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ create: vi.fn() }))
-vi.mock('@/lib/ai/chat-completion', () => ({ createChatCompletion: mocks.create }))
+vi.mock('@/lib/ai/models/chat-completion', () => ({ createChatCompletion: mocks.create }))
 // The plan request reads the unit of the gym.
 vi.mock('@/lib/supabaseClient', () => ({
   supabase: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }) },
@@ -18,8 +18,8 @@ vi.mock('@/app/actions/plans', () => ({}))
 
 import { previewWorkoutPlan } from '@/app/actions/generatePlan'
 import { getNutritionTip } from '@/app/actions/onboarding'
-import { buildAgentPlanMessages } from '@/lib/ai/agent-tools'
-import { splitQuickLog } from '@/lib/ai/quick-log-parser'
+import { buildAgentPlanMessages } from '@/lib/ai/coach/agent-tools'
+import { splitQuickLog } from '@/lib/ai/quick-log/quick-log-parser'
 
 /** The text of the last request sent to the model. */
 const sentPrompt = () =>
@@ -103,7 +103,7 @@ describe('safety sections in the prompts', () => {
   })
 
   it('the coach is told of its real tools and no other', async () => {
-    const { AGENT_TOOLS } = await import('@/lib/ai/agent-tools')
+    const { AGENT_TOOLS } = await import('@/lib/ai/coach/agent-tools')
     const real = AGENT_TOOLS!.flatMap((tool) => ('function' in tool ? tool.function.name : []))
     const prompt = String(buildAgentPlanMessages({ message: 'hi' })[0].content)
     expect([...new Set(prompt.match(/\b[a-z]+(?:_[a-z]+)+\b/g))].sort()).toEqual([...real].sort())
@@ -115,7 +115,7 @@ describe('safety sections in the prompts', () => {
   })
 
   it('the coach is told not to put personal details in a search', async () => {
-    const { AGENT_TOOLS } = await import('@/lib/ai/agent-tools')
+    const { AGENT_TOOLS } = await import('@/lib/ai/coach/agent-tools')
     expect(JSON.stringify(AGENT_TOOLS)).toContain("leave out the user's personal details")
   })
 

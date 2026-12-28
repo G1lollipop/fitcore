@@ -8,7 +8,7 @@ import type { DashboardData, DietLogItem } from '@/app/actions/types'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { getTodayDate } from '@/lib/utils/date'
 import { mayLeaveMeals } from '@/lib/utils/unsaved-meals'
-import { DashboardClient } from '../dashboard-client'
+import { DashboardClient } from '@/components/dashboard/dashboard-client'
 
 // The server's rows. Every action below reads or writes these.
 const { db, mocks } = vi.hoisted(() => ({
@@ -53,7 +53,7 @@ vi.mock('@/app/actions/training-history', () => ({ getWorkoutSets: vi.fn(), getE
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 vi.mock('@/components/layout/app-shell', async () => {
-  const { MealPhotoProvider } = await import('@/components/log-form/meal-photo-context')
+  const { MealPhotoProvider } = await import('@/components/meal/meal-photo-context')
   const { CoachProvider, useCoach } = await import('@/components/ai-chat/coach-context')
   const CoachButton = () => {
     const { open } = useCoach()

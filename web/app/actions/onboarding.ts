@@ -2,10 +2,10 @@
 
 import { supabase } from '@/lib/supabaseClient';
 import { Database } from '@/lib/database.types';
-import { createChatCompletion } from '@/lib/ai/chat-completion';
-import { AI_FAST_MODELS } from '@/lib/ai/model';
-import { ONBOARDING_SAFETY_RULES } from '@/lib/ai/safety-prompt';
-import { withGuestAiCredit } from '@/lib/ai/with-guest-credit';
+import { createChatCompletion } from '@/lib/ai/models/chat-completion';
+import { AI_FAST_MODELS } from '@/lib/ai/models/model';
+import { ONBOARDING_SAFETY_RULES } from '@/lib/ai/safety/safety-prompt';
+import { withGuestAiCredit } from '@/lib/ai/models/with-guest-credit';
 import { authedUserId, getUserIdOrNull } from '@/lib/auth/require-user';
 import {
   onboardingDataSchema,

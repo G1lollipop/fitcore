@@ -1,8 +1,8 @@
 'use client'
 
 import type { DayEntry } from '@/components/dashboard/entry-row'
-import { PhotoMealPage } from '@/components/dashboard/photo-meal-page'
-import { TypedMealPage } from '@/components/dashboard/typed-meal-page'
+import { PhotoMealPage } from '@/components/meal/photo-meal-page'
+import { TypedMealPage } from '@/components/meal/typed-meal-page'
 import type { MealResult } from '@/hooks/use-meal-pages'
 
 interface MealPagesProps {

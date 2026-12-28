@@ -3,9 +3,9 @@ import OpenAI from 'openai'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The shared client needs a key at import time; these tests bring their own.
-vi.mock('@/lib/ai/openai-compatible-client', () => ({ openai: {} }))
+vi.mock('@/lib/ai/models/openai-compatible-client', () => ({ openai: {} }))
 
-import { createChatCompletion, streamChatCompletion, type ChatClient } from '@/lib/ai/chat-completion'
+import { createChatCompletion, streamChatCompletion, type ChatClient } from '@/lib/ai/models/chat-completion'
 import {
   AttemptTimeoutError,
   attemptTimeout,
@@ -16,7 +16,7 @@ import {
   resolveModelChain,
   withModelFallback,
   withoutUnsupportedSampling,
-} from '@/lib/ai/model'
+} from '@/lib/ai/models/model'
 
 // Positions in the standard order: tests are about first / second / ... model, not names.
 const [FIRST, SECOND, THIRD, FOURTH, FIFTH] = GEMINI_GENERATION_MODELS
@@ -84,7 +84,7 @@ describe('the model order', () => {
 describe('environment settings', () => {
   const load = async () => {
     vi.resetModules()
-    return import('@/lib/ai/model')
+    return import('@/lib/ai/models/model')
   }
 
   it('defaults every kind of call to the standard order', async () => {

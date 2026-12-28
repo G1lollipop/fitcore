@@ -14,11 +14,11 @@ import {
   useCloseWhenGone,
   useOpenRow,
   type StoredProps,
-} from '@/components/dashboard/meal-page'
-import { TellAi } from '@/components/dashboard/tell-ai'
-import { useMealPhoto } from '@/components/log-form/meal-photo-context'
-import type { PhotoResult } from '@/components/log-form/meal-photo-upload'
-import { PortionPicker } from '@/components/log-form/portion-picker'
+} from '@/components/meal/meal-page'
+import { TellAi } from '@/components/meal/tell-ai'
+import { useMealPhoto } from '@/components/meal/meal-photo-context'
+import type { PhotoResult } from '@/components/meal/meal-photo-upload'
+import { PortionPicker } from '@/components/meal/portion-picker'
 import { Button } from '@/components/ui/button'
 import { DialogTitle } from '@/components/ui/dialog'
 import { useBackAsks } from '@/hooks/use-back-asks'

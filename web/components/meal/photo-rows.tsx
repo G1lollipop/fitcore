@@ -2,7 +2,7 @@
 
 import { Loader2, RotateCcw, XIcon } from 'lucide-react'
 import { DemoSignUp } from '@/components/demo/sign-up'
-import { useMealPhoto } from '@/components/log-form/meal-photo-context'
+import { useMealPhoto } from '@/components/meal/meal-photo-context'
 import { useT } from '@/lib/i18n/provider'
 import { cn } from '@/lib/utils'
 
