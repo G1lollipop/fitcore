@@ -51,7 +51,7 @@ export const TESTS = {
     judgements: join(HERE, 'judgements.json'),
     mostRequests: 260,
   },
-  /** Round 4: when a sentence gets the number of a source. */
+  /** Round 4: when a sentence gets the number of a source. Not asked yet: no wording did better in its trial. */
   rules: {
     arms: { A: { ...NOW, wording: 'old' }, B: { ...NOW, wording: 'first' } },
     from: 100,

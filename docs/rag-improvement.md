@@ -2,7 +2,7 @@
 
 Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Until round 3 nothing here changed the app; since then the coach [gets more text](#round-3-real-answers-with-twice-the-text). How the search works is in [research-index.md](./research-index.md).
 
-**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. Smaller pieces won under the open 0.6B model; Gemini's vectors still have to confirm that. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text, so the app now gives the coach up to 24,000 characters and 12 passages. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
+**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. Smaller pieces won under the open 0.6B model; Gemini's vectors still have to confirm that. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text, so the app now gives the coach up to 24,000 characters and 12 passages. [Two stricter wordings](#the-two-trials) of when a sentence gets a source number did not lower the share of unsupported ones. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
 
 ## The test
 
@@ -647,7 +647,7 @@ npx tsx lib/ai/eval/answers/run.ts show --out <folder>          # the sheets; ta
 
 ## Round 4: source numbers only where the source says it
 
-**Do fewer sentences name a work that does not say them when the coach's rule is stricter (B) than until now (A)?** In round 3 about a quarter of the sentences with a source number were not supported by the passage they name. Most were ordinary training advice that got a number because a passage was on the topic, or a result carried over from another exercise or comparison. The user sees no number, but sees that work under the answer.
+**Do fewer sentences name a work that does not say them when the coach's rule is stricter (B) than until now (A)?** In round 3 about a quarter of the sentences with a source number were not supported by the passage they name. Most were ordinary training advice that got a number because a passage was on the topic, or a result carried over from another exercise or comparison. The user sees no number, but sees that work under the answer. **[Not shown: the goal was not met](#the-two-trials), and the app has the old wording.** The test was stopped after its trials.
 
 ### The rule of round 4, written down before the first request
 
@@ -674,6 +674,8 @@ The new wording **meets the goal** and stays when all three hold:
 Reported besides, but not deciding: supported sentences for each answer, words, works listed, sentences held only by another passage, and times. With 89 questions only a fall of about 13 points is found 4 times in 5.
 
 ### The two trials
+
+**The goal was not met, and the old wording stays in the app.** The rule above asked for the confirmation with the better of the two wordings. It was stopped after the trials, before any of the 89 questions was asked: neither wording did better than the old one, so the confirmation would most likely have failed, for 178 requests and about 42 sessions of judging. The 89 questions stay fresh for another idea. So this shows no effect of the two wordings; it does not prove that there is none.
 
 December 27, 2026, 82 requests. **Neither wording lowered the share.** The first 40 questions of round 3, judged by Opus alone, the old answers mixed in each time:
 
