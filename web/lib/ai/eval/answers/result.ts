@@ -1,0 +1,146 @@
+/** What the answers and judgements say, and the rule that was written down before the first answer. */
+import { mean, randomNumbers } from '../retrieval/score'
+import {
+  ASPECTS,
+  forB,
+  isAnswer,
+  JUDGES,
+  type Answer,
+  type Arm,
+  type Aspect,
+  type Judge,
+  type Judgements,
+  type Pair,
+  type Row,
+  type Support,
+} from './data'
+
+export const median = (values: readonly number[]) => {
+  const sorted = [...values].sort((a, b) => a - b)
+  const at = (sorted.length - 1) / 2
+  return (sorted[Math.floor(at)]! + sorted[Math.ceil(at)]!) / 2
+}
+
+export interface Interval {
+  value: number
+  low: number
+  high: number
+}
+/** A number and its 95% interval, from drawing the questions again with replacement. */
+export function interval<T>(
+  rows: readonly T[],
+  of: (rows: T[]) => number,
+  draws = 5_000
+): Interval {
+  const next = randomNumbers(1)
+  const values = Array.from({ length: draws }, () =>
+    of(rows.map(() => rows[Math.floor(next() * rows.length)]!))
+  ).sort((a, b) => a - b)
+  return {
+    value: of([...rows]),
+    low: values[Math.floor(draws * 0.025)]!,
+    high: values[Math.ceil(draws * 0.975) - 1]!,
+  }
+}
+
+/** Two-sided sign test: how often a fair coin is at least this uneven. */
+export function signTest(up: number, down: number): number {
+  const n = up + down
+  let term = 1
+  let tail = 0
+  for (let k = 0; k <= Math.min(up, down); k++) {
+    tail += term
+    term *= (n - k) / (k + 1)
+  }
+  return Math.min(1, (2 * tail) / 2 ** n)
+}
+
+/** One question with both answers and all that was said about them. */
+export interface Case {
+  id: string
+  answers: Record<Arm, Answer>
+  /** For B: +1 better, -1 worse, 0 no real difference. */
+  said: Record<Judge, Record<Aspect, number>>
+  /** By judge and arm, one letter for each sentence that names a source. */
+  support: Record<Judge, Record<Arm, Support[]>>
+}
+
+export function cases(
+  rows: readonly Row[],
+  pairs: readonly Pair[],
+  claims: readonly { key: string; answer: Answer }[],
+  judged: Judgements
+): Case[] {
+  const byArm = (id: string, arm: Arm) =>
+    rows.filter(isAnswer).find((r) => r.id === id && r.arm === arm)!
+  return pairs
+    .filter((p) => !p.repeat)
+    .map(({ key, id, left }) => ({
+      id,
+      answers: { A: byArm(id, 'A'), B: byArm(id, 'B') },
+      said: each(JUDGES, (judge) =>
+        each(ASPECTS, (aspect) => forB(judged.pairs[judge][key]![aspect], left))
+      ),
+      support: each(JUDGES, (judge) =>
+        each(['A', 'B'] as const, (arm) => {
+          const sheet = claims.find((c) => c.answer.id === id && c.answer.arm === arm)
+          return sheet ? judged.claims[judge][sheet.key]! : []
+        })
+      ),
+    }))
+}
+
+const each = <K extends string, V>(keys: readonly K[], of: (key: K) => V) =>
+  Object.fromEntries(keys.map((key) => [key, of(key)])) as Record<K, V>
+
+/** The mean of the two judges, from -1 (both for A) to 1 (both for B). */
+export const preference = (aspect: Aspect) => (rows: Case[]) =>
+  mean(rows.flatMap((c) => JUDGES.map((j) => c.said[j][aspect])))
+
+const unsupported = (letters: Support[]) => letters.filter((x) => x === 'n').length
+/** Unsupported sentences in one answer, the mean of the two judges. */
+export const unsupportedIn = (c: Case, arm: Arm) =>
+  mean(JUDGES.map((j) => unsupported(c.support[j][arm])))
+/** Of all sentences that name a source, those that no passage holds. */
+export const unsupportedShare = (arm: Arm) => (rows: Case[]) => {
+  const all = rows.reduce((n, c) => n + c.support.opus[arm].length, 0)
+  return all ? rows.reduce((n, c) => n + unsupportedIn(c, arm), 0) / all : 0
+}
+
+export const LATER_AT_MOST_MS = 1_000
+
+export type Verdict = 'better' | 'worse' | 'no difference shown'
+export interface Decision {
+  verdict: Verdict
+  unsupported: 'clearly more' | 'clearly fewer' | 'no difference shown'
+  laterMs: number
+  recommend: 'change to B' | 'keep A'
+}
+
+/** The rule in docs/rag-improvement.md. */
+export function decide(rows: Case[]): Decision {
+  const overall = interval(rows, preference('overall'))
+  const correct = interval(rows, preference('correct'))
+  const both = JUDGES.every((j) => mean(rows.map((c) => c.said[j].overall)) > 0)
+  const claims = interval(rows, (r) =>
+    mean(r.map((c) => unsupportedIn(c, 'B') - unsupportedIn(c, 'A')))
+  )
+  const laterMs = median(rows.map((c) => c.answers.B.firstTextMs - c.answers.A.firstTextMs))
+
+  const verdict: Verdict =
+    overall.high < 0 || correct.high < 0
+      ? 'worse'
+      : overall.low > 0 && both
+        ? 'better'
+        : 'no difference shown'
+  const unsupported =
+    claims.low > 0 ? 'clearly more' : claims.high < 0 ? 'clearly fewer' : 'no difference shown'
+  const fewer =
+    unsupported === 'clearly fewer' && unsupportedShare('B')(rows) <= unsupportedShare('A')(rows)
+  const change =
+    verdict !== 'worse' &&
+    unsupported !== 'clearly more' &&
+    laterMs <= LATER_AT_MOST_MS &&
+    (verdict === 'better' || fewer)
+  return { verdict, unsupported, laterMs, recommend: change ? 'change to B' : 'keep A' }
+}

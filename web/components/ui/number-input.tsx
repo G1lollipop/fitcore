@@ -9,12 +9,10 @@ type NumberInputProps = Omit<ComponentProps<typeof Input>, 'value' | 'onChange' 
   onValueChange: (value: number | '') => void
   /** Keep a cleared field blank instead of treating it as 0. */
   allowEmpty?: boolean
-  /** Allow decimals (e.g. body weight); whole numbers otherwise. */
-  decimals?: boolean
 }
 
 /**
- * A non-negative number field that lets the user type freely.
+ * A non-negative whole-number field that lets the user type freely.
  *
  * Fields that rewrote their value on every keystroke (`Math.max(0, Number(v) || 0)`)
  * could not be cleared before typing a new number, and turned "-95" into 0
@@ -25,7 +23,6 @@ export function NumberInput({
   value,
   onValueChange,
   allowEmpty = false,
-  decimals = false,
   onBlur,
   onKeyDown,
   ...props
@@ -43,8 +40,7 @@ export function NumberInput({
     if (raw.trim() === '') return allowEmpty ? '' : 0
     const n = Number(raw)
     if (!Number.isFinite(n)) return allowEmpty ? '' : 0
-    const clamped = Math.max(0, n)
-    return decimals ? clamped : Math.round(clamped)
+    return Math.round(Math.max(0, n))
   }
 
   return (
@@ -52,8 +48,8 @@ export function NumberInput({
       {...props}
       type="number"
       min={0}
-      step={decimals ? 'any' : 1}
-      inputMode={decimals ? 'decimal' : 'numeric'}
+      step={1}
+      inputMode="numeric"
       value={text}
       onKeyDown={(e) => {
         if (e.key === '-' || e.key === 'e' || e.key === 'E' || e.key === '+') e.preventDefault()

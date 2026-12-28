@@ -8,7 +8,7 @@ import { UnitsProvider } from '../units-context'
 const info: NonNullable<TodayWorkoutInfo> = {
   plan: { id: 'p', name: 'Plan' },
   todayDay: { id: 'd', name: 'Legs', isRestDay: false },
-  exercises: [{ id: 'e', text: 'Squat', exerciseName: 'Squat', sets: 3, repsMin: 5, weight: 60 }],
+  exercises: [{ id: 'e', exerciseName: 'Squat', sets: 3, repsMin: 5, weight: 60 }],
 }
 
 it.each<[string, UnitChoice | undefined, string]>([

@@ -25,7 +25,6 @@ vi.mock('@/app/actions/training', () => ({ finishTrainingSession }))
 vi.mock('@/app/actions/training-history', () => ({ getExerciseHistory: vi.fn(async () => []) }))
 vi.mock('@/app/actions/generatePlan', () => ({
   previewWorkoutPlan: vi.fn(),
-  confirmWorkoutPlan: vi.fn(),
   generateWorkoutPlan: vi.fn(),
 }))
 vi.mock('@/app/actions/plans', () => ({

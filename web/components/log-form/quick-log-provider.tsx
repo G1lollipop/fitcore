@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { QuickLogContext, type QuickLogContextValue } from '@/hooks/use-quick-log'
 import { QuickLogBar } from './quick-log-bar'
 
@@ -18,7 +18,6 @@ interface QuickLogProviderProps {
  */
 export function QuickLogProvider({ userId, onLogged, onSaved, children }: QuickLogProviderProps) {
   const [open, setOpen] = useState(false)
-  const toggle = useCallback(() => setOpen((v) => !v), [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -41,8 +40,8 @@ export function QuickLogProvider({ userId, onLogged, onSaved, children }: QuickL
   }, [])
 
   const value = useMemo(
-    () => ({ open, setOpen, toggle, userId, onLogged, onSaved }),
-    [open, toggle, userId, onLogged, onSaved]
+    () => ({ open, setOpen, userId, onLogged, onSaved }),
+    [open, userId, onLogged, onSaved]
   )
 
   return (

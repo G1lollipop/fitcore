@@ -1,10 +1,15 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
+import { AuthApiError, AuthRetryableFetchError, AuthSessionMissingError } from '@supabase/supabase-js'
 
-const { getUser } = vi.hoisted(() => ({ getUser: vi.fn() }))
+type SetCookies = { cookies: { setAll: (cookies: { name: string; value: string; options: object }[]) => void } }
+const { getUser, client } = vi.hoisted(() => ({ getUser: vi.fn(), client: { options: null as unknown } }))
 vi.mock('@supabase/ssr', () => ({
-  createServerClient: () => ({ auth: { getUser } }),
+  createServerClient: (_url: string, _key: string, options: unknown) => {
+    client.options = options
+    return { auth: { getUser } }
+  },
 }))
 
 import proxy from '@/proxy'
@@ -110,5 +115,37 @@ describe('failed onboarding lookup', () => {
     fetchMock.mockResolvedValueOnce(Response.json([]))
     const response = await visit()
     expect(response.headers.get('location')).toBe('https://fitcore.test/onboarding')
+  })
+})
+
+describe('who is asking', () => {
+  const nobody = (error: Error) => getUser.mockResolvedValue({ data: { user: null }, error })
+
+  it.each([
+    ['no session', new AuthSessionMissingError()],
+    ['a deleted account', new AuthApiError('User not found', 403, 'user_not_found')],
+  ])('%s: goes to sign-in', async (_name, error) => {
+    nobody(error)
+    expect((await visit()).headers.get('location')).toBe('https://fitcore.test/sign-in')
+  })
+
+  it.each([
+    ['no connection', new AuthRetryableFetchError('fetch failed', 0)],
+    ['a server error', new AuthRetryableFetchError('HTTP 503', 503)],
+    ['too many requests', new AuthApiError('Request rate limit reached', 429, 'over_request_rate_limit')],
+  ])('%s: is not taken for signed out', async (_name, error) => {
+    nobody(error)
+    expect((await visit()).headers.get('location')).toBeNull()
+  })
+
+  it('a redirect keeps a session that was renewed on the way', async () => {
+    getUser.mockImplementation(async () => {
+      ;(client.options as SetCookies).cookies.setAll([{ name: 'sb-token', value: 'renewed', options: { path: '/', httpOnly: true } }])
+      return { data: { user: { id: USER_ID } } }
+    })
+    fetchMock.mockResolvedValue(Response.json([]))
+    const response = await visit()
+    expect(response.headers.get('location')).toBe('https://fitcore.test/onboarding')
+    expect(response.cookies.get('sb-token')).toMatchObject({ value: 'renewed', httpOnly: true, path: '/' })
   })
 })

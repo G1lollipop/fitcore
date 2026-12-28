@@ -57,7 +57,7 @@ function Page() {
     <QueryClientProvider client={client}>
       <CoachProvider>
         <MealPhotoProvider>
-          <MealPhotoUpload userId="user-1" />
+          <MealPhotoUpload />
           <PhotoRows />
           <Toaster />
         </MealPhotoProvider>

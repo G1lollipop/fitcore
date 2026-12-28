@@ -49,6 +49,7 @@ export const en = {
     processing: 'Processing…',
     checkEmail: 'Account created! Check your inbox for the verification email to activate it.',
     genericError: 'Something went wrong, please try again',
+    callbackFailed: 'That did not sign you in. Please try again here.',
     tryDemo: 'Try the demo, no sign-up',
     tryDemoHint: 'Opens a private guest account with three weeks of sample data. It is deleted after 3 days.',
     startingDemo: 'Setting up your demo…',
@@ -56,6 +57,7 @@ export const en = {
 
   errors: {
     UNAUTHORIZED: 'Please sign in first',
+    AUTH_UNAVAILABLE: 'Your account could not be checked. Try again in a moment.',
     FORBIDDEN: 'You do not have permission to do this',
     MISSING_PARAMS: 'Something is missing. Check what you entered and try again.',
     MISSING_FOOD_DATA: 'Something is missing. Check what you entered and try again.',
@@ -347,7 +349,6 @@ export const en = {
   },
 
   history: {
-    title: 'Record',
     last7Days: 'Last 7 days',
     pickDay: 'Pick a day',
     eatenOf: (eaten: string, goal: string | null) =>
@@ -730,7 +731,6 @@ export const en = {
       generatedDesc: (name: string, days: number) =>
         `${name} · ${days} ${days === 1 ? 'day' : 'days'} a week, set as current plan`,
       failed: 'Generation failed',
-      tryLater: 'Please try again or rephrase',
       orManual: 'or create manually',
       starts: 'Start from a goal',
       /** Shown as they are, and written into the request as they are. */
@@ -819,7 +819,6 @@ export const en = {
       logged: 'Logged',
       nothingToLog: 'Nothing to log',
       logFailed: 'Log failed',
-      tryLater: 'Please try again later',
       srTitle: 'Quick Log',
       close: 'Close',
       submit: 'Log',

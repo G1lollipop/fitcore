@@ -1,9 +1,8 @@
 import { redirect } from 'next/navigation'
-import { createAuthServerClient } from '@/lib/supabase/server'
 import { DashboardClient } from '@/components/dashboard/dashboard-client'
-import { CoachProvider } from '@/components/ai-chat/coach-context'
 import { getDashboardData } from '@/app/actions/dashboard'
 import { resolveDisplayName } from '@/lib/auth/display-name'
+import { pageUser } from '@/lib/auth/require-user'
 
 /**
  * Home is a server component: it resolves auth and fetches the dashboard
@@ -12,10 +11,7 @@ import { resolveDisplayName } from '@/lib/auth/display-name'
  * widgets) lives in the `DashboardClient` child.
  */
 export default async function DashboardPage() {
-  const supabase = await createAuthServerClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await pageUser()
   if (!user) {
     redirect('/sign-in')
   }
@@ -25,12 +21,10 @@ export default async function DashboardPage() {
   const userName = resolveDisplayName(user)
 
   return (
-    <CoachProvider>
-      <DashboardClient
-        userId={user.id}
-        userName={userName}
-        initialDashboardData={dashboardData}
-      />
-    </CoachProvider>
+    <DashboardClient
+      userId={user.id}
+      userName={userName}
+      initialDashboardData={dashboardData}
+    />
   )
 }

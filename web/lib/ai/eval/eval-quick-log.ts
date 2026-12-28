@@ -168,7 +168,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 /** Mirrors how `quickLog` turns a parse into an outcome (minus idempotency and the database). */
 async function runParse(
   input: string,
-  options: { chatClient: ChatClient }
+  options: { chatClient: ChatClient; models?: readonly string[] }
 ): Promise<{
   outcome: QuickLogOutcome
   splitMs: number
@@ -232,8 +232,8 @@ async function runParse(
 // ── Live: record every attempt ───────────────────────────────────────────────
 
 async function liveClients(budget: { left: number }, onlyModel?: string) {
-  const { openai } = await import('../../openaiClient')
-  const { AttemptTimeoutError } = await import('../model')
+  const { openai } = await import('../openai-compatible-client')
+  const { AttemptTimeoutError, QUICK_LOG_MODELS } = await import('../model')
   const chat: ChatAttempt[] = []
   // An attempt abandoned on timeout settles after the next model has started
   // (or finished): wait for all of them before the attempts are recorded.
@@ -282,7 +282,7 @@ async function liveClients(budget: { left: number }, onlyModel?: string) {
     },
   }
 
-  return { chatClient, chat, settled: () => Promise.all(pending) }
+  return { chatClient, models: QUICK_LOG_MODELS, chat, settled: () => Promise.all(pending) }
 }
 
 // ── Replay: same parser, recorded answers ────────────────────────────────────
@@ -325,7 +325,9 @@ async function replayClients(recording: Recording) {
       },
     },
   }
-  return { chatClient }
+  // The models it was recorded with: the order may have changed since.
+  const models = recording.onlyModel ? undefined : recording.chat.map((a) => a.model)
+  return { chatClient, models }
 }
 
 /**
@@ -455,10 +457,10 @@ async function main() {
   const budget = { left: args.maxGeminiCalls }
 
   if (args.live) {
-    const { AI_FAST_MODELS } = await import('../model')
+    const { QUICK_LOG_MODELS } = await import('../model')
     const models = args.model
       ? `model ${args.model} only (eval override; production order unchanged)`
-      : `model order ${AI_FAST_MODELS.join(' → ')}`
+      : `model order ${QUICK_LOG_MODELS.join(' → ')}`
     console.log(`Live run: ${selected.length} case(s); ${models}; Gemini budget ${budget.left}`)
   }
 

@@ -45,7 +45,7 @@ function dashboard(date = getTodayDate()): DashboardData {
     todayWorkout: server.noPlan ? null : {
       plan: { id: 'plan-1', name: 'My plan' },
       todayDay: { id: 'd', name, isRestDay: false },
-      exercises: [{ id: 'e', text: '', exerciseName: exercise.name, sets: 3, repsMin: 8, repsMax: 10, weight: 60 }],
+      exercises: [{ id: 'e', exerciseName: exercise.name, sets: 3, repsMin: 8, repsMax: 10, weight: 60 }],
     },
     currentPlan: server.noPlan ? null : {
       id: 'plan-1', name: 'My plan', description: null,
@@ -81,7 +81,7 @@ vi.mock('@/app/actions/history', () => ({
   getWorkoutHistory: async (start: string, end: string) => (server.down ? {} : days(start, end, () => [])),
 }))
 vi.mock('@/app/actions/quickLog', () => ({ quickLog: vi.fn() }))
-vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn(), confirmWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn() }))
+vi.mock('@/app/actions/generatePlan', () => ({ previewWorkoutPlan: vi.fn(), generateWorkoutPlan: vi.fn() }))
 vi.mock('@/app/actions/plans', () => ({ deletePlan: vi.fn(), updatePlanStructure: vi.fn(), createCustomPlan: vi.fn(), setCurrentPlan: vi.fn() }))
 vi.mock('@/app/actions/training', () => ({
   finishTrainingSession: async ({ revision }: { revision: number }) => ({ success: true, workoutLogId: 'w', revision }),

@@ -4,6 +4,7 @@ import { createAuthServerClient } from '@/lib/supabase/server'
 import { supabase } from '@/lib/supabaseClient'
 import { seedGuestDemo } from '@/lib/demo/seed-guest'
 import { ActionError } from '@/lib/errors'
+import { isAuthOutage } from '@/lib/auth/auth-outage'
 import { getUserOrNull } from '@/lib/auth/require-user'
 import { GUEST_AI_DAILY_LIMIT, GUEST_AI_LIMIT } from '@/lib/auth/guest-ai-credit'
 
@@ -23,7 +24,10 @@ export async function startDemo(): Promise<{ success: true } | { success: false;
   const auth = await createAuthServerClient()
   const {
     data: { user: existing },
+    error: authError,
   } = await auth.auth.getUser()
+  // Someone may well be signed in: a new guest would take the place of their session.
+  if (isAuthOutage(authError)) return { success: false, error: ActionError.DEMO_UNAVAILABLE }
 
   if (existing && !existing.is_anonymous) {
     return { success: true }

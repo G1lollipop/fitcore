@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { AuthRetryableFetchError } from '@supabase/supabase-js'
 import { startDemo } from '../demo'
 
 const mocks = vi.hoisted(() => ({
@@ -38,6 +39,12 @@ it('keeps what a guest has, and seeds only an account that is surely empty', asy
   mocks.settings.mockResolvedValue({ data: null, error: null })
   expect(await startDemo()).toEqual({ success: true })
   expect(mocks.seed).toHaveBeenCalledExactlyOnceWith('guest-1', false)
+})
+
+it('starts no new guest while Supabase cannot say who is signed in', async () => {
+  mocks.user.mockResolvedValue({ data: { user: null }, error: new AuthRetryableFetchError('HTTP 503', 503) })
+  expect(await startDemo()).toEqual({ success: false, error: 'DEMO_UNAVAILABLE' })
+  expect(mocks.signIn).not.toHaveBeenCalled()
 })
 
 it('seeds a new guest without looking first', async () => {

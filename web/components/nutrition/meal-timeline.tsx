@@ -59,7 +59,6 @@ export function MealTimeline({
       <EmptyState
         title={t.nutrition.empty.title}
         description={t.nutrition.empty.description}
-        size="inset"
         className={className}
       />
     )
