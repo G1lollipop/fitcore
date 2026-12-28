@@ -9,8 +9,10 @@ import { isTransientAiFailure } from './model'
 
 /**
  * One AI action of a user. A guest pays for it from the demo allowance, and gets it back
- * when `ask` throws because no model answered; a model's unusable answer has used the
- * quota all the same. Throws what `ask` throws.
+ * only when `ask` throws because no model could answer right now (`isTransientAiFailure`).
+ * A request that the provider turned down stays charged, and so does an answer that could
+ * not be used or stored: a guest could cause those on purpose, as often as they like.
+ * Throws what `ask` throws.
  *
  * Call it after any cheap checks that can still reject the request, so that a refused or
  * replayed one costs nothing.
@@ -24,12 +26,7 @@ export async function withGuestAiCredit<T>(
   try {
     return { answer: await ask() }
   } catch (error) {
-    if (noModelAnswered(error)) await refundGuestAiCredit(user.userId, user.isGuest)
+    if (isTransientAiFailure(error)) await refundGuestAiCredit(user.userId, user.isGuest)
     throw error
   }
 }
-
-/** Also when the provider turned the request down, which its clients report with a status. */
-const noModelAnswered = (error: unknown) =>
-  isTransientAiFailure(error) ||
-  (error instanceof Error && 'status' in error && typeof error.status === 'number')

@@ -106,7 +106,7 @@ export async function replaceInPlan(
   for (let i = 0; i < REPLACE_TRIES; i++) {
     const { data: stored, error } = await supabase
       .from('workout_plans')
-      .select('name, structure, updated_at')
+      .select('name, description, structure, updated_at')
       .eq('id', id)
       .eq('creator_id', userId)
       .maybeSingle()
@@ -124,7 +124,8 @@ export async function replaceInPlan(
       .from('workout_plans')
       .update({
         name: to.name.trim(),
-        description: cut(to.description, TEXT_LIMITS.description),
+        // An older one can be longer: it is cut only when it changes.
+        description: to.description === stored.description ? stored.description : cut(to.description, TEXT_LIMITS.description),
         structure: structure as unknown as Json,
         frequency_per_week: structure.days.filter((day) => !day.rest_day).length || 1,
         updated_at: new Date().toISOString(),

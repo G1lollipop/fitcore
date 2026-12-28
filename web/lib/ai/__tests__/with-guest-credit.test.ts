@@ -34,7 +34,7 @@ describe('withGuestAiCredit', () => {
 
   it.each([
     ['is out of quota', Object.assign(new Error('429'), { status: 429 })],
-    ['had an error of its own', Object.assign(new Error('500'), { status: 500 })],
+    ['is overloaded', Object.assign(new Error('503'), { status: 503 })],
     ['was too slow', new AttemptTimeoutError('gemini', 30_000)],
     ['could not be reached', new Error('Connection error.')],
   ])('gives the action back when the model %s', async (_, error) => {
@@ -42,8 +42,11 @@ describe('withGuestAiCredit', () => {
     expect(credit.refund.mock.calls).toEqual([['guest-1', true]])
   })
 
-  it('keeps it when a model answered, but not with anything usable', async () => {
-    const error = new SyntaxError('Unexpected token')
+  it.each([
+    ['the provider turned the request down', Object.assign(new Error('400'), { status: 400 })],
+    ['the provider had an error of its own', Object.assign(new Error('500'), { status: 500 })],
+    ['a model answered, but not with anything usable', new SyntaxError('Unexpected token')],
+  ])('keeps it when %s', async (_, error) => {
     await expect(withGuestAiCredit(guest, () => Promise.reject(error))).rejects.toBe(error)
     expect(credit.refund).not.toHaveBeenCalled()
   })

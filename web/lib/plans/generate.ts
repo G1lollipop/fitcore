@@ -7,7 +7,6 @@ import { AI_CHAT_MODEL, AI_CHAT_MODELS } from '@/lib/ai/model'
 import { crisisFirst, emergencyFirst } from '@/lib/ai/coach-safety-guard'
 import { PLAN_SAFETY_RULES } from '@/lib/ai/safety-prompt'
 import { withGuestAiCredit } from '@/lib/ai/with-guest-credit'
-import { refundGuestAiCredit } from '@/lib/auth/guest-ai-credit'
 import { ActionError } from '@/lib/errors'
 import { supabase } from '@/lib/supabaseClient'
 import { TARGET_RULES, unitsFromPreferences } from '@/lib/metrics/daily-targets'
@@ -341,11 +340,8 @@ export async function makePlan(user: PlanUser, input: GeneratePlanInput): Promis
     id,
     ai: { prompt: aiPrompt, model: AI_CHAT_MODEL },
   })
-  if (!created.success) {
-    // The guest got nothing for the AI action: another try has to ask again.
-    await refundGuestAiCredit(user.userId, user.isGuest)
-    return created
-  }
+  // The model has answered, so a guest's AI action stays charged.
+  if (!created.success) return created
   const active = await activate(user.userId, created.data)
   return active.success ? { ...active, notes: preview.notes } : active
 }

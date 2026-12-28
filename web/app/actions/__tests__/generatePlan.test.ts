@@ -33,6 +33,8 @@ vi.mock('@/lib/supabaseClient', () => ({
         if (write?.kind === 'insert') {
           const { values } = write
           if (h.failPlanInsert) return { data: null, error: { message: 'timeout' } }
+          // Postgres cannot store this character.
+          if (String(values.ai_prompt).includes('\u0000')) return { data: null, error: { code: '22P05', message: 'unsupported Unicode escape sequence' } }
           if (rows.some((row) => row.id !== undefined && row.id === values.id)) {
             return { data: null, error: { code: '23505', message: 'duplicate key' } }
           }
@@ -293,15 +295,30 @@ describe('generating a plan', () => {
 })
 
 describe('a guest whose plan could not be saved', () => {
-  it('gets the AI action back, and another try asks again', async () => {
+  it.each([
+    ['a goal that the database refuses', 'pull\u0000'],
+    ["the id of someone else's plan", 'pull'],
+  ])('pays each time for %s, which could be sent on purpose', async (_, goalText) => {
+    const theirs = { id: ID, creator_id: 'user-2', name: 'Theirs', ai_prompt: 'run' }
+    if (goalText === 'pull') h.plans.push({ ...theirs })
+    const before = structuredClone(h.plans)
+    for (const charges of [1, 2]) {
+      await expect(generateWorkoutPlan({ goalText, id: ID })).resolves.toEqual({ success: false, error: ActionError.DB_INSERT_FAILED })
+      expect(h.ask).toHaveBeenCalledTimes(charges)
+      expect(h.charge).toHaveBeenCalledTimes(charges)
+    }
+    expect(h.refund).not.toHaveBeenCalled()
+    expect(h.plans).toEqual(before)
+  })
+
+  it('pays for it, and another try asks again', async () => {
     h.failPlanInsert = true
     await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toEqual({ success: false, error: ActionError.DB_INSERT_FAILED })
-    expect(h.refund.mock.calls).toEqual([['user-1', true]])
     expect(current()).toBe('plan-1')
     h.failPlanInsert = false
     await expect(generateWorkoutPlan({ goalText: 'pull', id: ID })).resolves.toMatchObject({ success: true })
     expect(h.charge).toHaveBeenCalledTimes(2)
-    expect(h.refund).toHaveBeenCalledTimes(1)
+    expect(h.refund).not.toHaveBeenCalled()
   })
 
   it('pays for one that is stored but not active yet, which another try finds', async () => {
