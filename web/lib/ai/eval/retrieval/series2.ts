@@ -77,7 +77,7 @@ const CARRIED = ['title', 'context']
 /** One search alone is judged and compared this deep, everything else to the end. */
 const ALONE = 8_000
 /** Above this many pairs nothing is written: the protocol has to be changed first. */
-const MOST = 6_500
+const MOST = 7_500
 
 const { values: args, positionals } = parseArgs({
   allowPositionals: true,

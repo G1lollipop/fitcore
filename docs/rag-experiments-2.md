@@ -144,7 +144,7 @@ The means are over the development questions in scope that have evidence in toda
 
 - **One pool.** For each question, what every setting of A to F and the target read is put together, with BM25 and, for A to C, with the vectors alone.
 - **Unit:** a piece that nobody read is judged as the passage of today (up to 3,500 characters) around it. So all cuts share one set of labels.
-- **Depth:** every list with BM25, the base and the target to **24,000 characters**, where read recall decides. One search alone to **8,000**. At most **6,500** new pairs; above that nothing is judged before this protocol is changed.
+- **Depth:** every list with BM25, the base and the target to **24,000 characters**, where read recall decides. One search alone to **8,000**. At most **7,500** new pairs; above that nothing is judged before this protocol is changed.
 - **Blind:** shuffled, without setting or score, by the rules of the fourth to sixth rounds. A second reader judges a tenth again.
 - **Judged means read.** A piece counts as judged when its words were read, not because it holds a known quote.
 - **Reported twice:** with all labels, and with only those from before this round, both on the questions that have evidence in both. All labels on all their questions decide. The share of what is read that nobody judged stands beside each result.
@@ -173,7 +173,7 @@ Vectors to make · index in memory and on disk · graphics memory · preparation
 
 ## What is ready
 
-**Nothing below was run on a graphics card, and no label was read.**
+**The texts and vectors are made and checked, and the pairs to judge are known. No score was looked at and no label of this round exists.**
 
 ### Checks
 
@@ -190,7 +190,18 @@ Vectors to make · index in memory and on disk · graphics memory · preparation
 
 ### Pairs to judge
 
-Counted from stand-ins, because the vectors are not made yet: a new piece got the mean of the base's vectors it overlaps, the 4B its vectors of today's passages. Part E was counted on 24 questions with real wordings and adds 7 to 12%. The contexts are not in the table.
+**7,448 pairs,** counted with the real vectors: 2,503 passages for 196 questions, on 40 sheets, and 745 pairs a second time, blind. Lists with BM25 are judged to 24,000 characters, one search alone to 8,000.
+
+| Lists with BM25 | One search alone: 8,000 | 6,000 | 4,000 | Not judged |
+|---|---:|---:|---:|---:|
+| **24,000** | **7,448** | 7,273 | 7,192 | 6,559 |
+| 20,000 | 6,344 | 6,084 | 5,978 | 5,217 |
+| 16,000 | 5,490 | 5,116 | 4,910 | 4,058 |
+| 12,000 | 5,007 | 4,464 | 4,121 | 3,094 |
+
+Most of the pairs that no other setting finds come from the semantic cut (439), the neighbours (406) and 256 binary (244).
+
+**Before the vectors were made** the depths were chosen from stand-ins: a new piece got the mean of the base's vectors it overlaps, the 4B its vectors of today's passages. Part E was counted on 24 questions with real wordings and adds 7 to 12%. The contexts are not in the table.
 
 | Lists with BM25 | One search alone: 24,000 | 16,000 | 12,000 | 8,000 |
 |---|---:|---:|---:|---:|
@@ -199,7 +210,7 @@ Counted from stand-ins, because the vectors are not made yet: a new piece got th
 | 12,000 | 8,824 | 5,762 | 4,523 | 3,530 |
 | 8,000 | 8,713 | 5,617 | 4,354 | 3,320 |
 
-**Expected: 24,000 with BM25 and 8,000 for one search alone, about 6,000 to 6,800 pairs.** That adds part E, a little for the contexts, and up to 10% because real vectors differ more than stand-ins. `series2.ts pool` counts again when the vectors are there, and that count decides.
+That made 6,000 to 6,800 pairs likely, with part E, a little for the contexts and up to 10% for real vectors. It was too low: real vectors differ more.
 
 ### Jobs for the graphics card
 
@@ -210,6 +221,20 @@ Counted from stand-ins, because the vectors are not made yet: a new piece got th
 | `large` | The base cut by the 4B | about 0.5 h | **No,** 7.7 GB for the model alone |
 
 **About 3.5 hours of one card,** or 2 hours of a session with two. The times of `small` and `large` come from the earlier runs (8 minutes for a cut, 28.5 for the 4B). That of `write` is worked out from them and is the least sure.
+
+**What it took,** December 28, 2026:
+
+| Part | Where | Time |
+|---|---|---:|
+| `write`, 8,048 texts | Colab, T4, until the free session ended | 1 h 50 min |
+| `write`, the other 2,041 | RTX 5060 of a laptop, 8 GB | 38 min |
+| `small`, 17 folders | The same laptop | 47 min, 5.7 for a cut |
+| `large` | Kaggle, T4 | 29 min |
+
+- **Two kinds of card:** the second run of the base, on the laptop, gives the stored vectors again: cosine at least 0.99999, and 99.6% of the same pieces among the first 21. The order within those 21 is exactly the same for 46% of the queries.
+- **The texts of both cards look alike** on prompts of like length: 41 words in the median, 0.2 and 0.3% without an end.
+- **Contexts:** none is empty, 0.5% have no end, 3 of 9,051 have a figure that is not in the prompt. 73% begin with "This part" or "The part". Of 22 read by eye 15 are right, 4 say little and 3 are partly wrong.
+- **Wordings:** three for every question. 7.8% of those for our questions only repeat the question or the planner's query. A word of the prompt, such as "researcher", got into 4 of 588 for our questions and 43 of 969 for NFCorpus. Of 20 questions read by eye, 16 have three good ones and 4 have one poor one.
 
 Every job saves after each batch or 256 pieces, stops cleanly and goes on with the same command. The runner was tried on the processor with a few pieces, without the 4B.
 
@@ -246,5 +271,6 @@ Made on December 28, 2026, after the first commit of this protocol and before an
   - Vectors alone are compared with the base's vectors alone, here and on NFCorpus. The first version of the code compared them with the base with BM25.
   - The limit for a work and the near-duplicates count only what is read.
   - 178 questions are in the means, not 196.
+- **At most 7,500 pairs, not 6,500.** The real vectors differ more than the stand-ins, so there are 7,448. All of them are judged and no setting or depth was left out. Decided from counts only, before any label or score.
 - 36 settings, not 30: a wrong count. Lucene's list of stop words is named.
 - **One score was seen:** vectors alone (D), printed by accident while the base was checked: read recall 0.444, -0.020 [-0.055, 0.014]. While the code was tried with stand-ins, one verdict got through as well: vectors alone (D) are at least "not worse" at 8,000 characters with the old labels. No setting or rule was changed because of either.
