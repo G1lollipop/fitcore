@@ -101,7 +101,8 @@ The order of the pieces does not change what is read, so it is tested with the a
 1. **Read recall** at 24,000 characters decides: the share of all known evidence that is in the text read.
 2. **nDCG@10** is reported for the order. Not for A and not for neighbours, where ten places hold other amounts of text.
 3. **Read hit** checks that nothing broke: is an answer among it?
-4. **For A, B and C also the vectors alone,** because BM25 can hide a difference.
+4. **For A, B and C also the vectors alone,** because BM25 can hide a difference. They are compared with the base's vectors alone, at **8,000 characters**.
+5. **One search alone (D)** is compared with the base at **8,000 characters** too. Only there both sides are judged equally. 24,000 stands beside it with the share not judged, and decides nothing.
 
 All on the 196 development questions in scope. Differences are to the base, paired by question, with a 95% bootstrap interval (10,000 draws).
 
@@ -110,9 +111,9 @@ All on the 196 development questions in scope. Differences are to the base, pair
 ## Rules for deciding
 
 - **Gain:** the interval of read recall lies above 0, and that of read hit does not lie below 0.
-- **Not worse:** the lower end of the interval of read recall is above **−0.02**, and the interval of read hit does not lie below 0. In C this has to hold with BM25 and for the vectors alone.
+- **Not worse:** the lower end of the interval of read recall is above **−0.02**, and the interval of read hit does not lie below 0. In C this has to hold with BM25 at 24,000 characters and for the vectors alone at 8,000.
 - **Anything else is "undecided"**, and the base's value stays.
-- **Winner of a part:** the gain with the highest read recall. When the interval of its difference to a cheaper gain holds 0, the cheaper one. Without a gain, the cheapest setting that is not worse. Else the base.
+- **Winner of a part:** the gain with the highest read recall. When the interval of its difference to a cheaper gain holds 0, the cheaper one. Without a gain, the cheapest setting that is not worse. Else the base. If one search alone would win D, what it finds up to 24,000 characters is judged first, and it has to hold there too.
 
 **Why 0.02:** it is half of the smallest difference between two models that these questions can find (0.04), and a quarter of the gap between the two models on the old cut (0.078). It is also just wide enough to be shown: intervals between vector sizes were about ±0.015. Three such losses could add up to most of the gap, so the combination is measured against the base again.
 
@@ -129,7 +130,7 @@ All on the 196 development questions in scope. Differences are to the base, pair
 
 - **One pool.** For each question, what every setting of A to F and the target read is put together, with BM25 and, for A to C, with the vectors alone.
 - **Unit:** a piece that nobody read is judged as the passage of today (up to 3,500 characters) around it. So all cuts share one set of labels.
-- **Depth:** the base and the target to 24,000 characters. If the other lists at 24,000 make more than **5,130** new pairs, the size of the second and largest round, they are read less deep: 24,000, 16,000, 12,000 or 8,000. The lists with BM25 decide, so they go as deep as possible with one search alone at 8,000; then one search alone goes as deep as still fits. Fixed from counts, before any score.
+- **Depth:** every list with BM25, the base and the target to **24,000 characters**, where read recall decides. One search alone to **8,000**. At most **6,500** new pairs; above that nothing is judged before this protocol is changed.
 - **Blind:** shuffled, without setting or score, by the rules of the fourth to sixth rounds. A second reader judges a tenth again.
 - **Reported twice:** with all labels, and with only those from before this round. The share of what is read that nobody judged stands beside each result.
 
@@ -178,14 +179,12 @@ Counted from stand-ins, because the vectors are not made yet: a new piece got th
 
 | Lists with BM25 | One search alone: 24,000 | 16,000 | 12,000 | 8,000 |
 |---|---:|---:|---:|---:|
-| 24,000 | 9,496 | 6,821 | 5,864 | 5,438 |
-| **16,000** | 8,991 | 6,005 | 4,785 | **3,895** |
+| **24,000** | 9,496 | 6,821 | 5,864 | **5,438** |
+| 16,000 | 8,991 | 6,005 | 4,785 | 3,895 |
 | 12,000 | 8,824 | 5,762 | 4,523 | 3,530 |
 | 8,000 | 8,713 | 5,617 | 4,354 | 3,320 |
 
-**Expected: 16,000 with BM25 and 8,000 for one search alone, about 4,200 to 4,900 pairs.** That adds part E, a little for the contexts, and up to 15% because real vectors differ more than stand-ins. `series2.ts pool` counts again when the vectors are there, and that count decides.
-
-Between 16,000 and 24,000 characters some pieces stay unread. They count as holding nothing, which can only hold a new setting back. So the share not judged stands beside every result.
+**Expected: 24,000 with BM25 and 8,000 for one search alone, about 5,900 to 6,700 pairs.** That adds part E, a little for the contexts, and up to 10% because real vectors differ more than stand-ins. `series2.ts pool` counts again when the vectors are there, and that count decides.
 
 ### Jobs for the graphics card
 
@@ -223,6 +222,7 @@ npx tsx lib/ai/eval/retrieval/series2.ts nfcorpus --data <s2> --beir <nfcorpus> 
 
 Made on December 28, 2026, after the first commit of this protocol and before any label of this round.
 
-- **Two depths instead of one** for the labels. At one depth of 12,000 characters, half of the reading would have gone to searches alone, most of it to vectors of few bits, and less to the lists that decide.
+- **How deep is judged,** changed twice, both times from counts only. First one depth for all lists, at most 5,130 pairs. Then 16,000 characters for the lists with BM25 and 8,000 for one search alone, because searches alone would have taken half of the reading. Now 24,000 and 8,000, at most 6,500 pairs: read recall at 24,000 decides, and what nobody read counts as nothing, so gains would have been held back.
+- **One search alone is compared at 8,000 characters,** not at 24,000, because it is judged only that far.
 - 36 settings, not 30: a wrong count. Lucene's list of stop words is named.
 - **One score was seen:** vectors alone (D), printed by accident while the base was checked: read recall 0.444, -0.020 [-0.055, 0.014]. No setting or rule was changed after it because of it.

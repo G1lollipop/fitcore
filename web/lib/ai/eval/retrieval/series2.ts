@@ -6,7 +6,7 @@
  *   npx tsx lib/ai/eval/retrieval/series2.ts evidence --data <folder>
  *     is every quote found again in every cut?
  *   ... pool --data <folder> --base <index> [--todo <file>]
- *     how many passages nobody has read yet, for each depth. Prints no score.
+ *     how many passages nobody has read yet. Prints no score.
  *   ... run --data <folder> --base <index> [--only <part of a name>] [--labels <file>]
  *     every setting against the base, on the development questions
  *   ... chroma --data <folder>                          A and B on Chroma's PubMed part
@@ -60,7 +60,10 @@ const SMALL = 'Qwen3-Embedding-0.6B/dim-1024'
 const LARGE = 'Qwen3-Embedding-4B/dim-2560'
 const CUTS = ['headings', 'paragraphs', 'semantic', 'overlap-0', 'overlap-360']
 const CARRIED = ['title', 'context']
-const DEPTHS = [24_000, 16_000, 12_000, 8_000]
+/** One search alone is judged and compared this deep, everything else to the end. */
+const ALONE = 8_000
+/** Above this many pairs nothing is written: the protocol has to be changed first. */
+const MOST = 6_500
 const isAlone = (name: string) => /alone$/.test(name)
 
 const { values: args, positionals } = parseArgs({
@@ -181,7 +184,8 @@ function settings(questions: { question: string; query: string }[]): Setting[] {
   const all: Setting[] = []
   const missing: string[] = []
   const variants = asker()
-  const wanted = (name: string) => name === 'base' || name.includes(args.only)
+  const wanted = (name: string) =>
+    name === 'base' || name === 'base, vectors alone' || name.includes(args.only)
 
   function add(name: string, index: Index, find: Find) {
     if (!wanted(name)) return
@@ -251,69 +255,74 @@ function pool() {
         return memory.get(key)!
       })
     )
-  // The base and the target are read to the end; of the rest the lists that decide come first.
-  const depth = (s: Setting, both: number, alone: number) =>
-    s.name === 'base' || s.name === 'target' ? LIMIT : isAlone(s.name) ? alone : both
-  console.log(
-    'Pairs to read, by the characters of each list with BM25 (rows) and of one search alone'
-  )
-  console.log(`${' '.repeat(8)}${DEPTHS.map((n) => String(n).padStart(8)).join('')}`)
-  const pools = DEPTHS.flatMap((both) => {
-    const row = DEPTHS.map((alone) => new Set(all.flatMap((s) => pairs(s, depth(s, both, alone)))))
-    console.log(`${String(both).padStart(8)}${row.map((p) => String(p.size).padStart(8)).join('')}`)
-    return row
+  const own = all.map((s) => new Set(pairs(s, isAlone(s.name) ? ALONE : LIMIT)))
+  const times = new Map<string, number>()
+  own.forEach((set) => set.forEach((pair) => times.set(pair, (times.get(pair) ?? 0) + 1)))
+  console.log('Pairs to read, and of them those that no other setting finds')
+  all.forEach((s, i) => {
+    const only = [...own[i]!].filter((pair) => times.get(pair) === 1).length
+    console.log(
+      `  ${s.name.padEnd(32)} ${String(own[i]!.size).padStart(5)} ${String(only).padStart(5)}`
+    )
   })
-  console.log('\nOf them by one setting (all, and what no other finds), at 24,000 and 12,000')
-  for (const limit of [DEPTHS[0]!, DEPTHS[2]!]) {
-    const own = all.map((s) => new Set(pairs(s, limit)))
-    const times = new Map<string, number>()
-    own.forEach((set) => set.forEach((pair) => times.set(pair, (times.get(pair) ?? 0) + 1)))
-    all.forEach((s, i) => {
-      const only = [...own[i]!].filter((pair) => times.get(pair) === 1).length
-      console.log(`  ${limit} ${s.name.padEnd(32)} ${own[i]!.size}  ${only}`)
-    })
+  console.log(`All together: ${times.size} pairs, at most ${MOST}`)
+  if (!args.todo) return
+  if (times.size > MOST) throw new Error('Too many pairs: nothing is written')
+  const lists: Record<string, string[]> = {}
+  for (const pair of times.keys()) {
+    const [id, passage] = pair.split(' ') as [string, string]
+    ;(lists[id] ??= []).push(passage)
   }
-  if (args.todo) {
-    // The deepest that is not more than the second round read: rows first, then columns.
-    const chosen = pools.find((p) => p.size <= 5_130) ?? pools.at(-1)!
-    const lists: Record<string, string[]> = {}
-    for (const pair of chosen) {
-      const [id, passage] = pair.split(' ') as [string, string]
-      ;(lists[id] ??= []).push(passage)
-    }
-    writeFileSync(args.todo, JSON.stringify(lists))
-    console.log(`\n${chosen.size} pairs written to ${args.todo}`)
-  }
+  writeFileSync(args.todo, JSON.stringify(lists))
 }
 
 function run() {
   const test = ownTest()
   const open = toRead(test)
-  const rows = settings(test.questions).map((setting) => {
-    const read = setting.order.map((list) => readUnder(setting.limit, list) as Piece[])
+  function measure(order: Piece[][], limit: number) {
+    const read = order.map((list) => readUnder(limit, list) as Piece[])
     const scores: Scores = {}
     test.questions.forEach((q, i) => {
       if (!q.evidence.length) return
       scores[q.id] = {
         ...scoreRead(joined(read[i]!), q.evidence),
-        'ndcg@10': scoreRanking(setting.order[i]!, q.evidence)['ndcg@10']!,
+        'ndcg@10': scoreRanking(order[i]!, q.evidence)['ndcg@10']!,
       }
     })
     const unread = read.flatMap((list, i) => list.filter((p) => open(p, i).length)).length
     const chars = mean(read.map((l) => l.reduce((n, p) => n + p.text.length, 0)))
-    return { ...setting, scores, unread: unread / read.flat().length, chars }
-  })
-  const before = rows[0]!.scores
-  for (const { name, scores, unread, chars, time } of rows) {
-    const deltas = (x: string) => Object.keys(before).map((id) => scores[id]![x]! - before[id]![x]!)
-    const of = (x: string) =>
-      `${x} ${fixed(mean(Object.values(scores).map((s) => s[x]!)))} ${withInterval(deltas(x))}`
-    // Ten places hold other amounts of text there.
-    const order = name.startsWith('A ') || name === 'F neighbours' ? '' : `  ${of('ndcg@10')}`
-    console.log(
-      `${name.padEnd(32)} ${of('read recall')}  ${of('read hit')}${order}  ${verdict(deltas('read recall'), deltas('read hit'))}  ${Math.round(chars)} characters, ${fixed(unread * 100, 1)}% not judged${time === undefined ? '' : `, ${fixed(time, 1)} ms`}`
-    )
+    return { scores, unread: unread / read.flat().length, chars }
   }
+  const all = settings(test.questions)
+  const bases = new Map<string, Scores>()
+  /** The scores of the base at the same length: its vectors alone, or for D what it would replace. */
+  const baseOf = (name: string, limit: number) => {
+    const own = isAlone(name) && !name.startsWith('D ') ? 'base, vectors alone' : 'base'
+    const key = `${own} ${limit}`
+    if (!bases.has(key))
+      bases.set(key, measure(all.find((s) => s.name === own)!.order, limit).scores)
+    return bases.get(key)!
+  }
+  for (const { name, order, limit, time } of all)
+    for (const at of isAlone(name) ? [ALONE, LIMIT] : [limit]) {
+      const { scores, unread, chars } = measure(order, at)
+      const before = baseOf(name, isAlone(name) ? at : LIMIT)
+      const deltas = (x: string) =>
+        Object.keys(before).map((id) => scores[id]![x]! - before[id]![x]!)
+      const of = (x: string) =>
+        `${x} ${fixed(mean(Object.values(scores).map((s) => s[x]!)))} ${withInterval(deltas(x))}`
+      // Ten places hold other amounts of text there.
+      const ranks = name.startsWith('A ') || name === 'F neighbours' ? '' : `  ${of('ndcg@10')}`
+      // Deeper than it was judged, one search alone is only shown.
+      const says =
+        isAlone(name) && at !== ALONE
+          ? 'only shown'
+          : verdict(deltas('read recall'), deltas('read hit'))
+      const cost = time === undefined ? '' : `, ${fixed(time, 1)} ms`
+      console.log(
+        `${name.padEnd(32)} ${String(at).padStart(5)}  ${of('read recall')}  ${of('read hit')}${ranks}  ${says}  ${Math.round(chars)} characters, ${fixed(unread * 100, 1)}% not judged${cost}`
+      )
+    }
 }
 
 // --- Are the quotes still there? ----------------------------------------------
