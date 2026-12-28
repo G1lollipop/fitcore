@@ -125,6 +125,7 @@ export async function* streamChatCompletion(
   const failover = models.length > 1
   const userSignal = options.signal
   const startedAt = Date.now()
+  let timeout: unknown
 
   for (let i = 0; ; i++) {
     const model = models[i]
@@ -180,9 +181,12 @@ export async function* streamChatCompletion(
       if (textStarted) throw error
       if (userSignal?.aborted) throw cancellationError(userSignal)
       const reason = failover ? failoverReason(error) : null
-      if (reason === null || i === models.length - 1) throw error
-      // No time left for another model: report what stopped this one.
-      if (nextAttemptTimeout(startedAt, options) === null) throw error
+      if (reason === null) throw error
+      if (reason === "timeout") timeout = error
+      // No model or no time left: report what stopped this one, or an earlier timeout.
+      if (i === models.length - 1 || nextAttemptTimeout(startedAt, options) === null) {
+        throw timeout ?? error
+      }
       logFallback(model, models[i + 1], reason)
     } finally {
       clearTimeout(timer)

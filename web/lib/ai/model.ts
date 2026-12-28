@@ -189,6 +189,17 @@ export function isTransientAiFailure(error: unknown): boolean {
   return /fetch failed|^Connection error/.test(error.message)
 }
 
+/**
+ * True when the provider was out of quota or unavailable: the only failure after which a
+ * guest gets the AI action back. A timeout is not one, because a guest could cause it on
+ * purpose with a request that takes long to answer. So {@link withModelFallback} and
+ * `streamChatCompletion` report a timeout if any of the models had one.
+ */
+export function isProviderOut(error: unknown): boolean {
+  const reason = failoverReason(error)
+  return reason === "quota" || reason === "unavailable"
+}
+
 function reasonFromText(text: string): FailoverReason | null {
   if (/\bRESOURCE_EXHAUSTED\b/.test(text)) return "quota"
   if (/\bUNAVAILABLE\b/.test(text)) return "unavailable"
@@ -269,8 +280,9 @@ export function cancellationError(signal: AbortSignal): unknown {
  *
  * The next model is tried only when the current one is out of quota, is
  * unavailable, or does not answer within its time ({@link failoverReason}).
- * Any other error is thrown as it is, as is the last model's error. The time
- * limit is enforced here, so a model that never answers is abandoned on time
+ * Any other error is thrown as it is. When every model fails over, the last
+ * model's error is thrown, or the last timeout if there was one
+ * ({@link isProviderOut}). The time limit is enforced here, so a model that never answers is abandoned on time
  * whatever the SDK does; the SDK should be given `context.signal` so that the
  * abandoned request is actually cancelled, and must not retry on its own —
  * that would only delay the move to the next model.
@@ -288,6 +300,7 @@ export async function withModelFallback<T>(
   const userSignal = options.signal
   let retried = false
   let geminiError: unknown
+  let timeout: unknown
 
   for (let i = 0; ; i++) {
     const model = models[i]
@@ -331,15 +344,18 @@ export async function withModelFallback<T>(
     } catch (error) {
       if (userSignal?.aborted) throw cancellationError(userSignal)
       const reason = failoverReason(error)
+      if (reason === "timeout") timeout = error
       const again = model === LAST_RESORT_MODEL && reason === "unavailable" && !retried
       if (model === LAST_RESORT_MODEL && !again && geminiError) {
         // The answer to the user stays the one from before the last resort was asked.
         console.warn(`[ai] ${model} could not help either:`, error)
-        throw geminiError
+        throw timeout ?? geminiError
       }
-      if (reason === null || (i === models.length - 1 && !again)) throw error
-      // No time left for another model: report what stopped this one.
-      if (nextAttemptTimeout(startedAt, options) === null) throw error
+      if (reason === null) throw error
+      // No model or no time left: report what stopped this one, or an earlier timeout.
+      if ((i === models.length - 1 && !again) || nextAttemptTimeout(startedAt, options) === null) {
+        throw timeout ?? error
+      }
       if (again) {
         retried = true
         i--

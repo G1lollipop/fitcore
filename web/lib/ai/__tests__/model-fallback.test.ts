@@ -12,6 +12,7 @@ import {
   GEMINI_GENERATION_MODELS,
   GOOGLE_OPENAI_BASE_URL,
   failoverReason,
+  isProviderOut,
   resolveModelChain,
   withModelFallback,
   withoutUnsupportedSampling,
@@ -780,6 +781,20 @@ describe('streamChatCompletion', () => {
     expect(error).toBeInstanceOf(AttemptTimeoutError)
     expect(tried).toEqual([FIRST, THIRD])
     expect(Date.now() - startedAt).toBeLessThan(1_000)
+  })
+
+  it('reports a timeout when one model was too slow and the others were out of quota', async () => {
+    const { client, tried } = streamingClient({
+      [FIRST]: [null, 'hang'],
+      [SECOND]: [overloaded()],
+      [THIRD]: [rateLimited()],
+      [FOURTH]: [rateLimited()],
+      [FIFTH]: [resourceExhausted()],
+    })
+    const { error } = await run(client)
+    expect(tried).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
+    expect(isProviderOut(error)).toBe(false)
+    expect(error).toMatchObject({ name: 'AttemptTimeoutError', model: FIRST })
   })
 
   it('fails with the last error when every model has failed over', async () => {
