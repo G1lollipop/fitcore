@@ -210,8 +210,11 @@ function show() {
       }
       for (const ranking of others)
         found.push(...(ranking[q.id] ?? []).slice(0, depth).map((id) => byId.get(id)!))
+      const known = judged[q.id] ?? { seen: [], evidence: [] }
       const isJudged = wasJudged(
-        judged[q.id] ?? { seen: [], evidence: [] },
+        // A list that names what is not read yet goes by the words alone: one known quote does not say
+        // that the rest of the passage was read.
+        args.only ? { ...known, evidence: [] } : known,
         (p) => textKey(p.text),
         judgedTexts
       )
