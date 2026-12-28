@@ -173,7 +173,7 @@ Vectors to make · index in memory and on disk · graphics memory · preparation
 
 ## What is ready
 
-**The texts and vectors are made and checked, and the pairs to judge are known. No score was looked at and no label of this round exists.**
+**The texts, the vectors and the labels are made and checked.** All of this was written before the first score.
 
 ### Checks
 
@@ -211,6 +211,29 @@ Most of the pairs that no other setting finds come from the semantic cut (439), 
 | 8,000 | 8,713 | 5,617 | 4,354 | 3,320 |
 
 That made 6,000 to 6,800 pairs likely, with part E, a little for the contexts and up to 10% for real vectors. It was too low: real vectors differ more.
+
+### The labels of this round
+
+Written down on December 28, 2026, before the first score of this series. 40 readers (Sonnet, one sheet each) judged all 7,448 pairs; four others (Opus) read 745 of them again without seeing the first grades.
+
+| Grade | Pairs | Share |
+|---|---:|---:|
+| 0, nothing | 7,053 | 94.7% |
+| 1, it only helps | 366 | 4.9% |
+| 2, an answer | 29 | 0.4% |
+
+**5.3% hold evidence,** in earlier rounds about 10%. In today's works that makes 2,678 pieces of evidence, 674 of them answers; 181 questions have evidence, 3 more than before.
+
+| Second reader against the first | Same grade | Kappa, evidence or none | Differences |
+|---|---:|---:|---|
+| First reading of all sheets | 97.9% | 0.767 (0.65 to 0.87) | 11 up, 5 down |
+| **After two sheets were read again** | **98.1%** | **0.801** | 9 up, 5 down |
+| Fifth round, for comparison | 97.5% | 0.84 | 1 up, 9 down |
+
+- **Two sheets were read again,** by a rule from agreement alone: a first sheet in which the second reader found three or more pieces that the first had as 0. Those are sheets 36 (five) and 39 (three); no other has more than one. Two fresh readers (Opus) judged them in full, without the old grades, and their grades count.
+- **They confirmed most of the old zeros.** Of the eight pieces only two became evidence, and both sheets together now hold 38 pieces, not 42. So most of the eight are doubtful cases, not skipped passages. The second readers' own grades are not in the labels.
+- **Evidence is probably overlooked here and there.** The second readers saw evidence in 39 pairs, and the first readers have 30 of those. 26 of the 40 first readers listed only what they found and let a script write the zeros, so a pair they missed looks like a 0. The two new readers wrote every grade.
+- **What that does to the result:** what nobody had read before comes mostly from the settings that differ most from the base. Overlooked evidence there makes the test a little harder for them, not easier.
 
 ### Jobs for the graphics card
 
