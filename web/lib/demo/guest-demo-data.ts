@@ -8,12 +8,7 @@
  * give the same rows. `seedGuestDemo` (lib/demo/seed-guest.ts) writes them.
  */
 
-import {
-  calculateDailyTargets,
-  type Goal,
-  type TargetNumbers,
-  type TargetProfile,
-} from '@/lib/metrics/daily-targets'
+import { calculateDailyTargets, type Goal, type TargetNumbers, type TargetProfile } from '@/lib/metrics/daily-targets'
 import { estimateSession } from '@/lib/metrics/workout-calories'
 import type { PlanDay, PlanStructure } from '@/lib/plans/types'
 import { asStoredMeal, type StoredMeal } from '@/lib/metrics/stored-meal'
@@ -84,42 +79,122 @@ const withFoods = (
 
 // Together about what the target asks for: a day's meals average close to it.
 const BREAKFASTS: Meal[] = [
-  { food_name: 'Greek yogurt with granola, berries and honey', calories: 560, protein: 32, carbs: 78, fat: 14, hour: 7, minute: 40 },
+  {
+    food_name: 'Greek yogurt with granola, berries and honey',
+    calories: 560,
+    protein: 32,
+    carbs: 78,
+    fat: 14,
+    hour: 7,
+    minute: 40,
+  },
   withFoods(
-    { food_name: 'Three eggs, whole-wheat toast and avocado', calories: 610, protein: 29, carbs: 45, fat: 34, hour: 8, minute: 5 },
+    {
+      food_name: 'Three eggs, whole-wheat toast and avocado',
+      calories: 610,
+      protein: 29,
+      carbs: 45,
+      fat: 34,
+      hour: 8,
+      minute: 5,
+    },
     ['Eggs', '3 eggs', 235, 19, 2, 16],
     ['Whole-wheat toast', '2 slices', 215, 8, 34, 4],
     ['Avocado', '1/2 avocado', 160, 2, 9, 14]
   ),
-  { food_name: 'Oatmeal with banana and peanut butter', calories: 620, protein: 22, carbs: 88, fat: 20, hour: 7, minute: 55 },
+  {
+    food_name: 'Oatmeal with banana and peanut butter',
+    calories: 620,
+    protein: 22,
+    carbs: 88,
+    fat: 20,
+    hour: 7,
+    minute: 55,
+  },
 ]
 
 const LUNCHES: Meal[] = [
-  { food_name: 'Grilled chicken rice bowl with vegetables', calories: 780, protein: 52, carbs: 92, fat: 22, hour: 12, minute: 30 },
-  { food_name: 'Turkey and cheese sandwich with chips and an apple', calories: 720, protein: 38, carbs: 86, fat: 25, hour: 12, minute: 15 },
-  { food_name: 'Beef burrito bowl with black beans', calories: 860, protein: 46, carbs: 98, fat: 31, hour: 13, minute: 0 },
+  {
+    food_name: 'Grilled chicken rice bowl with vegetables',
+    calories: 780,
+    protein: 52,
+    carbs: 92,
+    fat: 22,
+    hour: 12,
+    minute: 30,
+  },
+  {
+    food_name: 'Turkey and cheese sandwich with chips and an apple',
+    calories: 720,
+    protein: 38,
+    carbs: 86,
+    fat: 25,
+    hour: 12,
+    minute: 15,
+  },
+  {
+    food_name: 'Beef burrito bowl with black beans',
+    calories: 860,
+    protein: 46,
+    carbs: 98,
+    fat: 31,
+    hour: 13,
+    minute: 0,
+  },
   { food_name: 'Tuna salad wrap with fruit', calories: 690, protein: 42, carbs: 78, fat: 23, hour: 12, minute: 45 },
 ]
 
 const SNACKS: Meal[] = [
-  { food_name: 'Protein shake with milk and a banana', calories: 420, protein: 38, carbs: 48, fat: 8, hour: 16, minute: 10 },
+  {
+    food_name: 'Protein shake with milk and a banana',
+    calories: 420,
+    protein: 38,
+    carbs: 48,
+    fat: 8,
+    hour: 16,
+    minute: 10,
+  },
   { food_name: 'Trail mix and an apple', calories: 460, protein: 11, carbs: 54, fat: 22, hour: 15, minute: 30 },
 ]
 
 const DINNERS: Meal[] = [
   withFoods(
-    { food_name: 'Salmon, roasted potatoes and broccoli', calories: 880, protein: 50, carbs: 84, fat: 38, hour: 19, minute: 0 },
+    {
+      food_name: 'Salmon, roasted potatoes and broccoli',
+      calories: 880,
+      protein: 50,
+      carbs: 84,
+      fat: 38,
+      hour: 19,
+      minute: 0,
+    },
     ['Salmon', '1 fillet', 410, 38, 0, 27],
     ['Roasted potatoes', '1 bowl', 400, 8, 72, 9],
     ['Broccoli', '1 cup', 70, 4, 12, 2]
   ),
   { food_name: 'Spaghetti bolognese', calories: 940, protein: 46, carbs: 122, fat: 30, hour: 19, minute: 20 },
   { food_name: 'Chicken stir-fry with rice', calories: 850, protein: 54, carbs: 108, fat: 22, hour: 18, minute: 45 },
-  { food_name: 'Steak, sweet potato and green beans', calories: 900, protein: 60, carbs: 80, fat: 38, hour: 19, minute: 10 },
+  {
+    food_name: 'Steak, sweet potato and green beans',
+    calories: 900,
+    protein: 60,
+    carbs: 80,
+    fat: 38,
+    hour: 19,
+    minute: 10,
+  },
 ]
 
 /** Every other day. */
-const EVENING_SNACK: Meal = { food_name: 'Cottage cheese with honey and walnuts', calories: 290, protein: 26, carbs: 22, fat: 11, hour: 20, minute: 45 }
+const EVENING_SNACK: Meal = {
+  food_name: 'Cottage cheese with honey and walnuts',
+  calories: 290,
+  protein: 26,
+  carbs: 22,
+  fat: 11,
+  hour: 20,
+  minute: 45,
+}
 
 interface Exercise {
   name: string

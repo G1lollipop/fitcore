@@ -1,11 +1,7 @@
 import { AuthTabs } from '@/app/auth-tabs'
 import { AuthForm } from '@/app/auth-form'
 
-export default async function SignInPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string | string[] }>
-}) {
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
   // `/auth/callback` sends a failed Google sign-in or email link here.
   const { error } = await searchParams
   return (

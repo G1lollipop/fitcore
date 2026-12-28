@@ -35,7 +35,10 @@ describe('with RESEARCH_BACKEND=service', () => {
   it('reads the whole passage from a RAG service that sends it, and keeps it out of the citation', async () => {
     ragAnswers([{ ...chunk, content: 'Take 3 to 5 g a day, with or without food.' }])
     expect(await chatWithRagRetrieve({ query: 'q' })).toEqual([
-      { text: 'Take 3 to 5 g a day, with or without food.', citation: { ...chunk, snippet: 'Take 3 to 5 g a day, with or without food.' } },
+      {
+        text: 'Take 3 to 5 g a day, with or without food.',
+        citation: { ...chunk, snippet: 'Take 3 to 5 g a day, with or without food.' },
+      },
     ])
   })
 
@@ -55,9 +58,7 @@ describe.each(['service', 'builtin'])('a %s search that does not answer', (backe
   const neverAnswers = () => {
     const fetchMock = vi.fn(
       (_url: string, init: RequestInit) =>
-        new Promise<Response>((_, reject) =>
-          init.signal!.addEventListener('abort', () => reject(init.signal!.reason))
-        )
+        new Promise<Response>((_, reject) => init.signal!.addEventListener('abort', () => reject(init.signal!.reason)))
     )
     vi.stubGlobal('fetch', fetchMock)
     return fetchMock
@@ -128,9 +129,15 @@ describe('the search in the app', () => {
   })
 
   it('fails when the query could not be embedded, instead of searching worse', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('quota', { status: 429 })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('quota', { status: 429 }))
+    )
     await expect(chatWithRagRetrieve({ query: 'q' })).rejects.toThrow('429')
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({})))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({}))
+    )
     await expect(chatWithRagRetrieve({ query: 'q' })).rejects.toThrow('0 values')
   })
 })

@@ -1,10 +1,6 @@
 import 'server-only'
 
-import {
-  chargeGuestAiCredit,
-  refundGuestAiCredit,
-  type GuestCreditRefusal,
-} from '@/lib/auth/guest-ai-credit'
+import { chargeGuestAiCredit, refundGuestAiCredit, type GuestCreditRefusal } from '@/lib/auth/guest-ai-credit'
 import { isProviderOut } from './model'
 
 /**

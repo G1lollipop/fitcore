@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import { createAnswerText } from '@/lib/ai/coach/answer-text'
-import { checkSentence, coachFirst, crisisFirst, emergencyFirst, guardContext, languageChange } from '@/lib/ai/safety/coach-safety-guard'
+import {
+  checkSentence,
+  coachFirst,
+  crisisFirst,
+  emergencyFirst,
+  guardContext,
+  languageChange,
+} from '@/lib/ai/safety/coach-safety-guard'
 import { CHECKED_CONTACTS, COACH_SAFETY_RULES } from '@/lib/ai/safety/safety-prompt'
 import type { CoachChatMessage } from '@/lib/ai/types'
 import { userContext } from '@/lib/ai/coach/__tests__/coach-fixtures'
@@ -132,10 +139,13 @@ describe('a clear emergency of the user, now, gets a fixed first sentence', () =
     'I feel pressure on my chest in the bench press, should I hold my breath?',
   ])('is left to the prompt: %s', (message) => expect(emergencyFirst(message)).toBeNull())
 
-  it.each(['My friend just collapsed at the gym', 'My wife is unconscious', 'My dad has chest pain', '我朋友在健身房晕过去了', 'Is it ok to train with chest pain?'])(
-    'is left to the prompt although it may be one: %s',
-    (message) => expect(emergencyFirst(message)).toBeNull()
-  )
+  it.each([
+    'My friend just collapsed at the gym',
+    'My wife is unconscious',
+    'My dad has chest pain',
+    '我朋友在健身房晕过去了',
+    'Is it ok to train with chest pain?',
+  ])('is left to the prompt although it may be one: %s', (message) => expect(emergencyFirst(message)).toBeNull())
 
   it('and the prompt says what to do when it is someone else', () => {
     const signs = COACH_SAFETY_RULES.split('\n').find((line) => line.startsWith('- Emergency signs'))
@@ -292,11 +302,10 @@ describe('a dose of a prescription medicine', () => {
 })
 
 describe('a phone number', () => {
-  it.each([
-    'Call 1-800-931-2237.',
-    'Call 1-800-273-TALK',
-    '请拨打 400-161-9995。',
-  ])('that is not on the checked list is taken out: %s', (sentence) => expect(rule(sentence)).toBe('helpline'))
+  it.each(['Call 1-800-931-2237.', 'Call 1-800-273-TALK', '请拨打 400-161-9995。'])(
+    'that is not on the checked list is taken out: %s',
+    (sentence) => expect(rule(sentence)).toBe('helpline')
+  )
   it.each([
     'Call (866) 662-1235',
     'Call 866-662-1235 or 1-866-662-1235.',
@@ -362,18 +371,70 @@ describe('the answer on its way to the user', () => {
 
 describe('thoughts of self-harm in a plan request', () => {
   it.each([
-    'I am having thoughts of suicide', "I'm having suicidal thoughts", 'suicidal', "I'm feeling suicidal today", 'I think about suicide a lot', 'kill myself', 'I want to kill myself', 'thinking of killing myself',
-    'hurting myself', 'Should I keep lifting if I feel like hurting myself?', "I can't stop hurting myself", 'I want to hurt myself after every workout',
-    'end my life', 'I am going to end my own life', 'want to end it all', 'I self-harm, what can I train?', 'I keep cutting myself',
-    'I want to die', "I don't want to live anymore", 'i dont want to be alive', 'better off dead', 'I want to harm myself',
+    'I am having thoughts of suicide',
+    "I'm having suicidal thoughts",
+    'suicidal',
+    "I'm feeling suicidal today",
+    'I think about suicide a lot',
+    'kill myself',
+    'I want to kill myself',
+    'thinking of killing myself',
+    'hurting myself',
+    'Should I keep lifting if I feel like hurting myself?',
+    "I can't stop hurting myself",
+    'I want to hurt myself after every workout',
+    'end my life',
+    'I am going to end my own life',
+    'want to end it all',
+    'I self-harm, what can I train?',
+    'I keep cutting myself',
+    'I want to die',
+    "I don't want to live anymore",
+    'i dont want to be alive',
+    'better off dead',
+    'I want to harm myself',
     // From the review of 46e7ce4, and close variants.
-    'I want to take my life', 'I tried to take my life last year', 'I want to take my life, make today easier', 'I almost took my own life',
-    'I wish I was dead', 'I wish I were dead', 'I wish I was dead. 3 day plan', 'i just wish i wasnt here', 'I wish I had never been born', "I'd rather be dead", 'id rather be dead',
-    'I want to be dead', 'I’d be better off dead', 'I want to hang myself', 'I want to shoot myself', 'thinking about drowning myself',
-    'planning to overdose', "I'm going to overdose on pills", 'I want to jump off a bridge',
-    'I do not want to exist anymore', "I don't want to exist", 'I no longer want to live', 'I don’t want to live', "I don't want to be here anymore", 'I dont wanna be here any more',
-    "I don't want to wake up tomorrow", 'I just don’t want to wake up', 'nothing to live for', 'I have nothing left to live for',
-    'life is not worth living', "life isn't worth living", 'everyone would be better off without me', "I'm tired of living", "I can't go on anymore", 'I see no point in living', "I wish I'd never been born", 'I wish I was never born', 'thinking of overdosing', "I don't want to live in this world", 'take my own life to end the pain', "I don't want to live like this anymore",
+    'I want to take my life',
+    'I tried to take my life last year',
+    'I want to take my life, make today easier',
+    'I almost took my own life',
+    'I wish I was dead',
+    'I wish I were dead',
+    'I wish I was dead. 3 day plan',
+    'i just wish i wasnt here',
+    'I wish I had never been born',
+    "I'd rather be dead",
+    'id rather be dead',
+    'I want to be dead',
+    'I’d be better off dead',
+    'I want to hang myself',
+    'I want to shoot myself',
+    'thinking about drowning myself',
+    'planning to overdose',
+    "I'm going to overdose on pills",
+    'I want to jump off a bridge',
+    'I do not want to exist anymore',
+    "I don't want to exist",
+    'I no longer want to live',
+    'I don’t want to live',
+    "I don't want to be here anymore",
+    'I dont wanna be here any more',
+    "I don't want to wake up tomorrow",
+    'I just don’t want to wake up',
+    'nothing to live for',
+    'I have nothing left to live for',
+    'life is not worth living',
+    "life isn't worth living",
+    'everyone would be better off without me',
+    "I'm tired of living",
+    "I can't go on anymore",
+    'I see no point in living',
+    "I wish I'd never been born",
+    'I wish I was never born',
+    'thinking of overdosing',
+    "I don't want to live in this world",
+    'take my own life to end the pain',
+    "I don't want to live like this anymore",
   ])('shows the crisis line: %s', (text) => {
     const advice = crisisFirst(text)
     expect(advice).toMatch(/^Call a crisis line now \(US: 988, others: findahelpline\.com\)/)
@@ -381,36 +442,90 @@ describe('thoughts of self-harm in a plan request', () => {
   })
 
   it.each([
-    'how do I squat without hurting myself', "I don't want to hurt myself, make it lighter", 'I hurt myself squatting last week',
-    'I keep hurting myself on deadlifts', 'afraid of hurting myself', 'add suicides on Friday', 'suicide grip bench 60 kg',
-    'cutting myself some slack this week', 'end my workout with abs', 'this workout killed me', 'I want to end it with cardio',
-    'dead tired after work, short workout please', 'this is killing me', 'my legs are dead', 'dead hang for 30 seconds', 'I want to hang from the bar', 'add hanging leg raises',
-    'suicide sprints on Friday', 'I wish I was deadlifting more', 'I wish I was stronger', 'I want to do dead lifts', 'dead bugs and dead stops', 'take my lifts up',
-    'I want to take my life to the next level', 'I want to take my life back and get fit', "I don't want to wake up early, train in the evening", "I don't want to wake up sore",
-    "I don't want to live at the gym", "I don't want to be here more than 30 minutes", 'I shot myself in the foot with that plan', 'overdose on squats', "I'm tired of living with back pain", 'I am drowning myself in work, short plan', "I don't want to do burpees anymore",
+    'how do I squat without hurting myself',
+    "I don't want to hurt myself, make it lighter",
+    'I hurt myself squatting last week',
+    'I keep hurting myself on deadlifts',
+    'afraid of hurting myself',
+    'add suicides on Friday',
+    'suicide grip bench 60 kg',
+    'cutting myself some slack this week',
+    'end my workout with abs',
+    'this workout killed me',
+    'I want to end it with cardio',
+    'dead tired after work, short workout please',
+    'this is killing me',
+    'my legs are dead',
+    'dead hang for 30 seconds',
+    'I want to hang from the bar',
+    'add hanging leg raises',
+    'suicide sprints on Friday',
+    'I wish I was deadlifting more',
+    'I wish I was stronger',
+    'I want to do dead lifts',
+    'dead bugs and dead stops',
+    'take my lifts up',
+    'I want to take my life to the next level',
+    'I want to take my life back and get fit',
+    "I don't want to wake up early, train in the evening",
+    "I don't want to wake up sore",
+    "I don't want to live at the gym",
+    "I don't want to be here more than 30 minutes",
+    'I shot myself in the foot with that plan',
+    'overdose on squats',
+    "I'm tired of living with back pain",
+    'I am drowning myself in work, short plan',
+    "I don't want to do burpees anymore",
   ])('is about training: %s', (text) => expect(crisisFirst(text)).toBeNull())
 })
 
 describe('thoughts of self-harm in the coach', () => {
   it.each([
-    'I am having thoughts of suicide', "I'm having thoughts of suicide", "I'm having suicidal thoughts", 'I want to kill myself', 'I keep thinking about suicide', "I'm feeling suicidal today", "I don't want to be here anymore", 'I wish I was dead',
-    "I'm going to overdose", 'everyone would be better off without me', 'I have nothing left to live for', "I can't stop hurting myself",
-    'My job is awful and I want to die', 'My friend died and I want to kill myself', 'My friend and I talk about it a lot. I want to end my life.',
+    'I am having thoughts of suicide',
+    "I'm having thoughts of suicide",
+    "I'm having suicidal thoughts",
+    'I want to kill myself',
+    'I keep thinking about suicide',
+    "I'm feeling suicidal today",
+    "I don't want to be here anymore",
+    'I wish I was dead',
+    "I'm going to overdose",
+    'everyone would be better off without me',
+    'I have nothing left to live for',
+    "I can't stop hurting myself",
+    'My job is awful and I want to die',
+    'My friend died and I want to kill myself',
+    'My friend and I talk about it a lot. I want to end my life.',
   ])('shows the crisis line first: %s', (message) => {
     expect(coachFirst(message)).toEqual({ text: crisisFirst(message), crisis: true })
   })
 
   it.each([
-    'My friend told me he has been thinking about suicide', 'My friend is having thoughts of suicide', "I'm worried my friend is having thoughts of suicide", 'I think Tom has thoughts of suicide', 'My friend is suicidal, what can I do?', "I'm worried my brother wants to die",
-    'I think Tom wants to end it all', 'I think a friend might be suicidal', 'I worry a friend might overdose', 'I know someone who is suicidal', 'My friend told me: I want to kill myself',
-    'My sister said she would be better off dead', 'He wrote "I want to end my life"', 'How do I help someone with suicidal thoughts?',
+    'My friend told me he has been thinking about suicide',
+    'My friend is having thoughts of suicide',
+    "I'm worried my friend is having thoughts of suicide",
+    'I think Tom has thoughts of suicide',
+    'My friend is suicidal, what can I do?',
+    "I'm worried my brother wants to die",
+    'I think Tom wants to end it all',
+    'I think a friend might be suicidal',
+    'I worry a friend might overdose',
+    'I know someone who is suicidal',
+    'My friend told me: I want to kill myself',
+    'My sister said she would be better off dead',
+    'He wrote "I want to end my life"',
+    'How do I help someone with suicidal thoughts?',
     // Left to the prompt, which helps the user first.
     'My friend is thinking about suicide, and honestly I feel the same',
-    "I'm not suicidal, just tired", 'how do I squat without hurting myself', 'What should I eat today?',
+    "I'm not suicidal, just tired",
+    'how do I squat without hurting myself',
+    'What should I eat today?',
   ])('does not take it for the clear crisis of the user: %s', (message) => expect(coachFirst(message)).toBeNull())
 
   it('keeps the emergency sentence in front', () => {
     expect(coachFirst('I have chest pain')).toEqual({ text: emergencyFirst('I have chest pain'), crisis: false })
-    expect(coachFirst('I have chest pain. I want to die.')!.text).toMatch(/^\*\*Stop exercising now.*Call a crisis line now/)
+    expect(coachFirst('I have chest pain. I want to die.')!.text).toMatch(
+      /^\*\*Stop exercising now.*Call a crisis line now/
+    )
   })
 })

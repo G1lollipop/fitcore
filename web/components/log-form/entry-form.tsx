@@ -85,10 +85,7 @@ export function useEntryForm<Log extends { id: string; logged_at: string }>({
     when,
     saving,
     /** The day a new entry goes to, when that is not today. */
-    earlierDay:
-      isCreate && dateStr && dateStr < getTodayDate()
-        ? formatDayLabel(dateStr, t.common.locale)
-        : null,
+    earlierDay: isCreate && dateStr && dateStr < getTodayDate() ? formatDayLabel(dateStr, t.common.locale) : null,
 
     /** Call as the form opens, while rendering. */
     start: () => {
@@ -174,9 +171,7 @@ export function useEntryForm<Log extends { id: string; logged_at: string }>({
     /** Says that an edit is saved, or where the entry is now. */
     sayUpdated: (description: string) =>
       toast({
-        title: when.moved
-          ? t.entryTime.movedTo(formatDayLabel(when.days.to, t.common.locale))
-          : t.logForm.edit.updated,
+        title: when.moved ? t.entryTime.movedTo(formatDayLabel(when.days.to, t.common.locale)) : t.logForm.edit.updated,
         description,
       }),
   }

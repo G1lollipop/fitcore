@@ -28,9 +28,7 @@ export function useLastWorkout(plan: CurrentPlan | null, name: string | undefine
   if (!plan || !name || !isNameUnique(plan.structure, weekdayIndex(today))) return null
   const days = Object.entries(data ?? {}).filter(([date]) => date < today)
   for (const [date, logs] of days.sort(([a], [b]) => b.localeCompare(a))) {
-    const log = logs.findLast(
-      (entry) => entry.plan_id === plan.id && entry.workout_name === name
-    )
+    const log = logs.findLast((entry) => entry.plan_id === plan.id && entry.workout_name === name)
     if (log) return { date, log }
   }
   return null
@@ -51,9 +49,7 @@ export function useEarlierLogs(): 'loading' | 'some' | 'none' | 'unread' {
     Object.entries(food.data ?? {}).some(([date, day]) => date < today && day.dietLogs.length > 0) ||
     Object.entries(workouts.data ?? {}).some(([date, logs]) => date < today && logs.length > 0)
   if (some) return 'some'
-  const unread = [food, workouts].some(
-    (week) => week.isError || (!week.data && week.fetchStatus === 'paused')
-  )
+  const unread = [food, workouts].some((week) => week.isError || (!week.data && week.fetchStatus === 'paused'))
   if (unread) return 'unread'
   return food.data && workouts.data ? 'none' : 'loading'
 }

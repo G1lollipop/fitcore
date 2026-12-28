@@ -73,9 +73,7 @@ export function WorkoutLogEditDialog(props: EntryFormProps<WorkoutLogItem>) {
       )
       if (!created) return
       const { id, result } = created
-      onSuccess?.(
-        ('data' in result && result.data) || { id, ...payload, logged_at: when.loggedAt }
-      )
+      onSuccess?.(('data' in result && result.data) || { id, ...payload, logged_at: when.loggedAt })
       toast({ title: t.logForm.create.workoutAdded, description: payload.workout_name })
       onClose()
       return
@@ -84,9 +82,7 @@ export function WorkoutLogEditDialog(props: EntryFormProps<WorkoutLogItem>) {
     if (!log) return
     if (!(await form.update((...move) => updateWorkoutLog(log.id, payload, ...move)))) return
     const before = fieldsOf(log)
-    const changed = (Object.keys(before) as (keyof EditFields)[]).filter(
-      (field) => fields[field] !== before[field]
-    )
+    const changed = (Object.keys(before) as (keyof EditFields)[]).filter((field) => fields[field] !== before[field])
     form.trackEdit('workout', changed.length)
     // The rest of the row too: what tells that it has sets must not get lost.
     onSuccess?.({ ...log, ...payload, logged_at: when.loggedAt }, when.days)
@@ -143,11 +139,7 @@ export function WorkoutLogEditDialog(props: EntryFormProps<WorkoutLogItem>) {
           </div>
           <WhenFields when={when} withDay={!isCreate} disabled={saving} />
           {!isCreate && onDelete && log && (
-            <DeleteEntryButton
-              label={t.deleteEntry.deleteWorkout}
-              onClick={() => onDelete(log)}
-              disabled={saving}
-            />
+            <DeleteEntryButton label={t.deleteEntry.deleteWorkout} onClick={() => onDelete(log)} disabled={saving} />
           )}
         </div>
       )}

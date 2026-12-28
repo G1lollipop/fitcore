@@ -148,13 +148,17 @@ describe.each(kinds)('the $kind form without a connection', ({ kind, Dialog: Any
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
     const id = create.mock.calls[0]![0]
-    expect(update).toHaveBeenCalledWith(
-      id,
-      expect.objectContaining({ [field]: 'Soup of the day' }),
-      { from: '2026-07-07', date: '2026-07-07', time: '12:00' }
-    )
+    expect(update).toHaveBeenCalledWith(id, expect.objectContaining({ [field]: 'Soup of the day' }), {
+      from: '2026-07-07',
+      date: '2026-07-07',
+      time: '12:00',
+    })
     // Noon in Chicago, as the server dates an entry added to an earlier day.
-    expect(onSuccess.mock.calls[0]![0]).toMatchObject({ id, [field]: 'Soup of the day', logged_at: '2026-07-07T17:00:00.000Z' })
+    expect(onSuccess.mock.calls[0]![0]).toMatchObject({
+      id,
+      [field]: 'Soup of the day',
+      logged_at: '2026-07-07T17:00:00.000Z',
+    })
   })
 
   it('does not touch a stored entry when the server simply refused', async () => {
@@ -162,7 +166,9 @@ describe.each(kinds)('the $kind form without a connection', ({ kind, Dialog: Any
     const user = await start('create')
     await user.type(name(), 'Soup')
     await user.click(save('create'))
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: en.errors.DB_INSERT_FAILED })))
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: en.errors.DB_INSERT_FAILED }))
+    )
     await user.click(save('create'))
     await waitFor(() => expect(toast).toHaveBeenCalledTimes(2))
     expect(update).not.toHaveBeenCalled()
@@ -173,15 +179,16 @@ describe.each(kinds)('the $kind form without a connection', ({ kind, Dialog: Any
     const user = await start('edit')
     await user.click(save('edit'))
     await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: expect.stringMatching(/sign in again/) }))
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ description: expect.stringMatching(/sign in again/) })
+      )
     )
   })
 })
 
 describe('how much of a saved food was eaten', () => {
   const log = { id: 'f1', food_name: 'Rice', calories: 205, protein: 5, carbs: 45, fat: 1, logged_at }
-  const portion = (n: number) =>
-    screen.getByRole('button', { name: en.amounts.portions[n] })
+  const portion = (n: number) => screen.getByRole('button', { name: en.amounts.portions[n] })
   const save = () => screen.getByRole('button', { name: text.edit.save })
 
   function open(marked = false) {
@@ -209,9 +216,7 @@ describe('how much of a saved food was eaten', () => {
     await user.click(save())
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
     // Without a day or time, so the entry stays where it is.
-    expect(update.mock.calls).toEqual([
-      ['f1', { ...log, calories: 103, protein: 3, carbs: 23, fat: 1 }],
-    ])
+    expect(update.mock.calls).toEqual([['f1', { ...log, calories: 103, protein: 3, carbs: 23, fat: 1 }]])
   })
 
   it('goes back to exactly the opened values with "All of it"', async () => {

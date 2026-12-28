@@ -28,8 +28,7 @@ vi.mock('@/lib/supabaseClient', () => {
         return builder
       },
       maybeSingle: async () => ({ data: run()[0] ?? null, error: null }),
-      then: (resolve: (result: { data: Row[]; error: null }) => unknown) =>
-        resolve({ data: run(), error: null }),
+      then: (resolve: (result: { data: Row[]; error: null }) => unknown) => resolve({ data: run(), error: null }),
     }
     return builder
   }

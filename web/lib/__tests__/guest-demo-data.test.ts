@@ -19,7 +19,16 @@ const asStored = (data: ReturnType<typeof buildGuestDemoData>): StoredWorkout[] 
 
 describe('buildGuestDemoData', () => {
   // Every weekday, including both sides of the November DST change.
-  const days = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-11-03']
+  const days = [
+    '2026-11-30',
+    '2026-12-01',
+    '2026-12-02',
+    '2026-12-03',
+    '2026-12-04',
+    '2026-12-05',
+    '2026-12-06',
+    '2026-11-03',
+  ]
 
   it.each(days)('makes %s a training day in the plan', (today) => {
     const data = buildGuestDemoData(today, NOON)
@@ -27,9 +36,7 @@ describe('buildGuestDemoData', () => {
     expect(day.rest_day).toBe(false)
     expect(day.exercises.length).toBeGreaterThan(0)
     expect(data.plan.structure.days).toHaveLength(7)
-    expect(data.plan.structure.days.filter((d) => !d.rest_day)).toHaveLength(
-      data.plan.frequency_per_week
-    )
+    expect(data.plan.structure.days.filter((d) => !d.rest_day)).toHaveLength(data.plan.frequency_per_week)
     // Same answer through the app's single source of truth.
     const workout = calculateTodayWorkout(data.plan.structure, weekdayIndex(today))
     expect(workout?.isRestDay).toBe(false)
@@ -52,7 +59,11 @@ describe('buildGuestDemoData', () => {
   it.each(days)("has a last time for every exercise of %s, and today's plan would beat it", (today) => {
     const data = buildGuestDemoData(today, NOON)
     const planned = data.plan.structure.days[weekdayIndex(today)].exercises
-    const history = buildExerciseHistory(planned.map((exercise) => exercise.name), asStored(data), true)
+    const history = buildExerciseHistory(
+      planned.map((exercise) => exercise.name),
+      asStored(data),
+      true
+    )
     expect(history).toHaveLength(planned.length)
     history.forEach(({ lastDate, bests }, i) => {
       expect(lastDate).toBe(addDays(today, -7))
@@ -77,7 +88,12 @@ describe('buildGuestDemoData', () => {
 
   it.each(days)('fills the last full week for the sentence in Trends on %s', (today) => {
     const data = buildGuestDemoData(today, NOON)
-    const recap = buildRecap(today, data.foods.map((food) => food.date), asStored(data), false)
+    const recap = buildRecap(
+      today,
+      data.foods.map((food) => food.date),
+      asStored(data),
+      false
+    )
     expect(recap).toMatchObject({ loggedDays: 7, workouts: 5 })
     expect(recap.gain).not.toBeNull()
   })
@@ -88,8 +104,7 @@ describe('buildGuestDemoData', () => {
     expect(plan.goal).toBe('muscle_gain')
     expect(targets).toEqual(calculateDailyTargets(profile, goal))
 
-    const perDay = (key: 'calories' | 'protein') =>
-      foods.reduce((sum, food) => sum + food[key], 0) / HISTORY_DAYS
+    const perDay = (key: 'calories' | 'protein') => foods.reduce((sum, food) => sum + food[key], 0) / HISTORY_DAYS
     expect(Math.abs(perDay('calories') / targets.calories - 1)).toBeLessThan(0.06)
     expect(perDay('protein')).toBeGreaterThan(targets.protein)
     // Each meal's calories are those of its macros.
@@ -104,11 +119,9 @@ describe('buildGuestDemoData', () => {
       const minutes = minutesOfDay(entry.loggedAt)
       expect(minutes).toBeGreaterThanOrEqual(7 * 60)
       expect(minutes).toBeLessThanOrEqual(21 * 60)
-      expect(
-        new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(
-          new Date(entry.loggedAt)
-        )
-      ).toBe(entry.date)
+      expect(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago' }).format(new Date(entry.loggedAt))).toBe(
+        entry.date
+      )
     }
   })
 

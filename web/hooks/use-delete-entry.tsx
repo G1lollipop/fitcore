@@ -86,8 +86,7 @@ function finish(id: string, step: Step): boolean {
 const pageUsers: string[] = []
 let messages: { userId: string; dismiss: () => void }[] = []
 
-const nameOf = (entry: DayEntry) =>
-  entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name
+const nameOf = (entry: DayEntry) => (entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name)
 
 /** The same entry with the values the server had, if it sent them. */
 const withStored = (entry: DayEntry, data: Answer | undefined): DayEntry =>
@@ -182,13 +181,7 @@ export function useDeleteEntry(userId: string | undefined) {
     </>
   )
 
-  const restore = async (
-    entry: DayEntry,
-    date: string,
-    owner: string,
-    deleting?: Promise<Answer>,
-    quiet = false
-  ) => {
+  const restore = async (entry: DayEntry, date: string, owner: string, deleting?: Promise<Answer>, quiet = false) => {
     const { id } = entry.log
     show(entry, date)
     // The entry may have been moved elsewhere since this list was read.
@@ -196,19 +189,12 @@ export function useDeleteEntry(userId: string | undefined) {
     const step = begin(id, 'restore', async () => {
       const deleted = await deleting
       if (deleted && 'date' in deleted && deleted.date) storedDate = deleted.date
-      if (
-        deleted &&
-        !deleted.success &&
-        !isUnanswered(deleted) &&
-        deleted.error !== ActionError.RECORD_NOT_FOUND
-      ) {
+      if (deleted && !deleted.success && !isUnanswered(deleted) && deleted.error !== ActionError.RECORD_NOT_FOUND) {
         return { success: true } // The delete was refused, so it is still there.
       }
       const { kind, log } = withStored(entry, deleted)
       return ask(() =>
-        kind === 'food'
-          ? restoreDietLog(log, storedDate, owner)
-          : restoreWorkoutLog(log, storedDate, owner)
+        kind === 'food' ? restoreDietLog(log, storedDate, owner) : restoreWorkoutLog(log, storedDate, owner)
       )
     })
     const answer = await step.answer
@@ -329,9 +315,7 @@ export function useDeleteEntry(userId: string | undefined) {
     <Dialog open={asking !== null} onOpenChange={(open) => !open && setAsking(null)}>
       <DialogContent className="sm:max-w-md" showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle className="wrap-anywhere">
-            {asking && text.confirmTitle(nameOf(asking.entry))}
-          </DialogTitle>
+          <DialogTitle className="wrap-anywhere">{asking && text.confirmTitle(nameOf(asking.entry))}</DialogTitle>
           <DialogDescription>{text.confirmDesc}</DialogDescription>
         </DialogHeader>
         <DialogFooter>

@@ -23,7 +23,15 @@ const MORNING = '2026-12-22T14:00:00Z' // 08:00 on Tuesday
 
 const { server, reads, toast } = vi.hoisted(() => ({
   toast: vi.fn(),
-  server: { down: false, planDown: false, noDay: false, noPlan: false, sameName: false, ahead: false, meals: {} as Record<string, unknown[]> },
+  server: {
+    down: false,
+    planDown: false,
+    noDay: false,
+    noPlan: false,
+    sameName: false,
+    ahead: false,
+    meals: {} as Record<string, unknown[]>,
+  },
   reads: [] as string[],
 }))
 const goals = { calories: 2000, protein: 150, carbs: 200, fat: 70 }
@@ -38,19 +46,29 @@ function dashboard(date = getTodayDate()): DashboardData {
     failed: [],
     today: {
       total_calories: diet_logs.reduce((sum, log) => sum + log.calories, 0),
-      total_protein: 0, total_carbs: 0, total_fat: 0, calories_burned: 0, workout_duration: 0,
+      total_protein: 0,
+      total_carbs: 0,
+      total_fat: 0,
+      calories_burned: 0,
+      workout_duration: 0,
       diet_logs,
       workout_logs: [],
     },
-    todayWorkout: server.noPlan ? null : {
-      plan: { id: 'plan-1', name: 'My plan' },
-      todayDay: { id: 'd', name, isRestDay: false },
-      exercises: [{ id: 'e', exerciseName: exercise.name, sets: 3, repsMin: 8, repsMax: 10, weight: 60 }],
-    },
-    currentPlan: server.noPlan ? null : {
-      id: 'plan-1', name: 'My plan', description: null,
-      structure: { days: Array.from({ length: 7 }, () => ({ name, rest_day: false, exercises: [exercise] })) },
-    },
+    todayWorkout: server.noPlan
+      ? null
+      : {
+          plan: { id: 'plan-1', name: 'My plan' },
+          todayDay: { id: 'd', name, isRestDay: false },
+          exercises: [{ id: 'e', exerciseName: exercise.name, sets: 3, repsMin: 8, repsMax: 10, weight: 60 }],
+        },
+    currentPlan: server.noPlan
+      ? null
+      : {
+          id: 'plan-1',
+          name: 'My plan',
+          description: null,
+          structure: { days: Array.from({ length: 7 }, () => ({ name, rest_day: false, exercises: [exercise] })) },
+        },
   }
 }
 const days = <T,>(start: string, end: string, value: (date: string) => T) => {
@@ -94,7 +112,11 @@ vi.mock('@/app/actions/food-log', () => ({
   saveDietLog: async (data: unknown) => ({ success: true, data }),
   updateDietLog: vi.fn(),
 }))
-vi.mock('@/app/actions/workout-log', () => ({ deleteWorkoutLog: vi.fn(), updateWorkoutLog: vi.fn(), createWorkoutLog: vi.fn() }))
+vi.mock('@/app/actions/workout-log', () => ({
+  deleteWorkoutLog: vi.fn(),
+  updateWorkoutLog: vi.fn(),
+  createWorkoutLog: vi.fn(),
+}))
 vi.mock('@/components/dashboard/coach-ask-bar', () => ({ CoachAskBar: () => null }))
 vi.mock('@/components/layout/app-shell', () => ({
   AppShell: ({ children, onNavChange }: { children: ReactNode; onNavChange: (id: string) => void }) => (
@@ -106,7 +128,13 @@ vi.mock('@/components/layout/app-shell', () => ({
 }))
 
 const meal = (id: string, food_name: string, calories: number, date: string): DietLogItem => ({
-  id, food_name, calories, protein: 0, carbs: 0, fat: 0, logged_at: `${date}T18:00:00.000Z`,
+  id,
+  food_name,
+  calories,
+  protein: 0,
+  carbs: 0,
+  fat: 0,
+  logged_at: `${date}T18:00:00.000Z`,
 })
 const at = (iso: string) => vi.setSystemTime(new Date(iso))
 const returnToPage = async () => {
@@ -237,7 +265,7 @@ describe('an app left open overnight', () => {
     await waitFor(() => expect(screen.getByLabelText(en.history.pickDay)).toHaveValue(TUESDAY), { timeout: 4000 })
   })
 
-  it("never passes yesterday off as today when the new day cannot be read, and recovers", async () => {
+  it('never passes yesterday off as today when the new day cannot be read, and recovers', async () => {
     const user = await openApp()
     server.down = true
     at(MORNING)
@@ -337,7 +365,7 @@ describe('a workout in progress at midnight', () => {
     await screen.findByRole('button', { name: 'Finish Training' })
     finishTraining()
     await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: "1 set, 2 skipped." }))
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: '1 set, 2 skipped.' }))
     )
   })
 
@@ -579,7 +607,9 @@ describe('a workout left unfinished, after the page is loaded anew', () => {
   }
   const banner = () => screen.queryByRole('button', { name: new RegExp(en.training.mode.inProgress) })
   const stored = () =>
-    Object.keys(localStorage).filter((key) => key.includes('training-session')).map((key) => localStorage.getItem(key)!)
+    Object.keys(localStorage)
+      .filter((key) => key.includes('training-session'))
+      .map((key) => localStorage.getItem(key)!)
 
   it('is offered with its sets on the next day', async () => {
     at(MORNING)
@@ -597,7 +627,7 @@ describe('a workout left unfinished, after the page is loaded anew', () => {
   it.each([
     ['with sets of its own', 80, ['80', '62.5']],
     ['that was only opened', null, ['62.5']],
-  ])("keeps both beside one from today %s, and offers them in turn", async (_what, weight, order) => {
+  ])('keeps both beside one from today %s, and offers them in turn', async (_what, weight, order) => {
     at(MORNING)
     leave(MONDAY, 62.5)
     const { requestId } = leave(TUESDAY, weight, 'Pull')

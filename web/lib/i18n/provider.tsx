@@ -1,12 +1,7 @@
 'use client'
 
 import { createContext, useContext } from 'react'
-import {
-  DEFAULT_LANGUAGE,
-  getDictionary,
-  type Dictionary,
-  type Language,
-} from '@/lib/i18n'
+import { DEFAULT_LANGUAGE, getDictionary, type Dictionary, type Language } from '@/lib/i18n'
 
 interface LanguageContextValue {
   language: Language

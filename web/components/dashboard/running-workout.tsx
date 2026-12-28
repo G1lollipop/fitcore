@@ -44,8 +44,7 @@ export function RunningWorkout({ userId, session, onResume, onExpand, below = 0 
   const text = t.dashboard.todayPlan
   // Training has read it already. Nothing is read here.
   const histories = useLoadedExerciseHistory(userId, session.requestId)
-  const isDone = (ex: TrainingSession['exercises'][number]) =>
-    ex.completedSets.length >= targetSets(ex)
+  const isDone = (ex: TrainingSession['exercises'][number]) => ex.completedSets.length >= targetSets(ex)
   const nextIndex = session.exercises.findIndex((ex) => !isDone(ex))
   const planned = session.exercises.reduce((sum, ex) => sum + targetSets(ex), 0)
 
@@ -75,9 +74,7 @@ export function RunningWorkout({ userId, session, onResume, onExpand, below = 0 
       }
       lines={session.exercises.map((ex, i) => {
         const history =
-          i === nextIndex
-            ? histories?.find(({ key }) => key === exerciseKey(ex.exercise.name))
-            : undefined
+          i === nextIndex ? histories?.find(({ key }) => key === exerciseKey(ex.exercise.name)) : undefined
         return {
           key: `${i}`,
           name: ex.exercise.name,

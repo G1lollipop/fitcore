@@ -56,10 +56,7 @@ async function reload(userId = 'u1') {
       useOpenQuickLogs(userId)
       useQuery({
         queryKey: ['nutrition', 'range', ...week],
-        queryFn: async () => (
-          (server.weekReads += 1),
-          Object.fromEntries(week.map((d) => [d, {}]))
-        ),
+        queryFn: async () => ((server.weekReads += 1), Object.fromEntries(week.map((d) => [d, {}]))),
         initialData: Object.fromEntries(week.map((d) => [d, {}])),
         staleTime: Infinity,
       })

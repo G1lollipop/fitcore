@@ -39,7 +39,9 @@ describe('resolveLogWhen', () => {
   it('allows today up to the current minute and nothing after it', () => {
     at('2026-07-08T04:58:30Z') // 23:58:30 on the 7th
     expect(resolveLogWhen({ date: '2026-07-07', time: '23:58' })).toEqual({
-      ok: true, date: '2026-07-07', loggedAt: '2026-07-08T04:58:00.000Z',
+      ok: true,
+      date: '2026-07-07',
+      loggedAt: '2026-07-08T04:58:00.000Z',
     })
     expect(resolveLogWhen({ date: '2026-07-07', time: '23:59' })).toEqual({ ok: false, error: 'LOG_TIME_FUTURE' })
     // Already the 8th in UTC, but not in the app.

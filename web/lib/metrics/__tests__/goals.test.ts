@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  DEFAULT_NUTRITION_GOALS,
-  defaultGoalColumns,
-  goalsFromSettings,
-  toUserGoals,
-} from '../goals'
+import { DEFAULT_NUTRITION_GOALS, defaultGoalColumns, goalsFromSettings, toUserGoals } from '../goals'
 
 describe('shared nutrition goals helpers', () => {
   it('exposes the canonical 2500/150/300/80 defaults', () => {

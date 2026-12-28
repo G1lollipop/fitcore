@@ -36,7 +36,11 @@ const ALIASES: [RegExp, string][] = [
 
 /** "Bench Presses" and "chest press" are both a bench. */
 function wordsOf(name: string): string[] {
-  let text = name.normalize('NFKC').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ')
+  let text = name
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/\(.*?\)/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
   for (const [from, to] of ALIASES) text = text.replace(from, to)
   const words = new Set(text.split(' ').filter(Boolean))
   if (words.has('bench')) for (const extra of ['press', 'chest', 'flat']) words.delete(extra)
@@ -47,7 +51,8 @@ function wordsOf(name: string): string[] {
 function exerciseWords(name: string): Set<string> {
   const words = new Set(wordsOf(name))
   if (words.has('bench')) words.add('press')
-  else if (words.has('press') && words.has('dumbbell') && !words.has('overhead') && !words.has('leg')) words.add('bench')
+  else if (words.has('press') && words.has('dumbbell') && !words.has('overhead') && !words.has('leg'))
+    words.add('bench')
   // "Incline Dumbbell Press".
   if (/\b(?:incline|decline|floor|chest)\b.*\bpress/i.test(name)) words.add('bench').add('press')
   return words
@@ -66,10 +71,17 @@ export function liftsBeside(
   amounts: { from: number; end: number; sameAsLast: boolean }[]
 ): NamedLift[][] {
   type Found = NamedLift & { start: number; end: number }
-  const phrases = [...said.matchAll(new RegExp(String.raw`(?:(?:\b${QUALIFIER}|${targets})[ -]+)*(?:${targets})`, 'g'))].map((match): Found => {
+  const phrases = [
+    ...said.matchAll(new RegExp(String.raw`(?:(?:\b${QUALIFIER}|${targets})[ -]+)*(?:${targets})`, 'g')),
+  ].map((match): Found => {
     const heads = (match[0].match(new RegExp(lifts, 'g')) ?? []).flatMap(wordsOf)
     const words = wordsOf(match[0])
-    return { start: match.index, end: match.index + match[0].length, words, heads: words.filter((word) => heads.includes(word)) }
+    return {
+      start: match.index,
+      end: match.index + match[0].length,
+      words,
+      heads: words.filter((word) => heads.includes(word)),
+    }
   })
   const touchesLeft = new RegExp(`^(?:${before})*$`)
   const touchesRight = new RegExp(`^(?:${after})*$`)
@@ -83,11 +95,15 @@ export function liftsBeside(
     const run = { left: [] as Found[], right: [] as Found[] }
     if (last && touchesLeft.test(said.slice(last.end, from))) {
       run.left = [last]
-      for (const one of left.slice(0, -1).reverse()) if (between(one, run.left[0]!)) run.left.unshift(one); else break
+      for (const one of left.slice(0, -1).reverse())
+        if (between(one, run.left[0]!)) run.left.unshift(one)
+        else break
     }
     if (first && touchesRight.test(said.slice(end, first.start))) {
       run.right = [first]
-      for (const one of right.slice(1)) if (between(run.right.at(-1)!, one)) run.right.push(one); else break
+      for (const one of right.slice(1))
+        if (between(run.right.at(-1)!, one)) run.right.push(one)
+        else break
     }
     return run
   })
@@ -126,7 +142,12 @@ function fit({ words, heads }: NamedLift, exercise: Set<string>, all: Set<string
 }
 
 /** Whether the words name an amount for a lift that this exercise surely is not. */
-export function isForAnotherLift(exercise: string, lifts: NamedLift[], others: NamedLift[], exercises: string[]): boolean {
+export function isForAnotherLift(
+  exercise: string,
+  lifts: NamedLift[],
+  others: NamedLift[],
+  exercises: string[]
+): boolean {
   if (!lifts.length) return false
   const it = exerciseWords(exercise)
   const all = exercises.map(exerciseWords)

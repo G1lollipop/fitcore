@@ -3,12 +3,7 @@ import type { QuickLogResponse, QuickLogResult } from '@/app/actions/quickLog'
 import { en } from '@/lib/i18n/dictionaries/en'
 import { quickLogItemsToRows } from '@/lib/queries/quick-log-rows'
 import { takeFailedRequest } from '../quick-log-request-id'
-import {
-  sendQuickLog,
-  startQuickLogAttempt,
-  summarizeQuickLogItems,
-  trackQuickLogSignedOut,
-} from '../quick-log-submit'
+import { sendQuickLog, startQuickLogAttempt, summarizeQuickLogItems, trackQuickLogSignedOut } from '../quick-log-submit'
 
 const mocks = vi.hoisted(() => ({
   quickLog: vi.fn<(text: string, requestId: string) => Promise<QuickLogResponse>>(),
@@ -59,9 +54,7 @@ describe('summarizeQuickLogItems', () => {
   it('formats food, workout, and mixed summaries without a Logged prefix', () => {
     expect(summarizeQuickLogItems([sampleItems[0], sampleItems[1]], en)).toBe('2 foods (+270 kcal)')
     expect(summarizeQuickLogItems([sampleItems[2]], en)).toBe('1 workout (−110 kcal)')
-    expect(summarizeQuickLogItems(sampleItems, en)).toBe(
-      '2 foods (+270 kcal) · 1 workout (−110 kcal)'
-    )
+    expect(summarizeQuickLogItems(sampleItems, en)).toBe('2 foods (+270 kcal) · 1 workout (−110 kcal)')
     expect(summarizeQuickLogItems([], en)).toBe('')
   })
 })

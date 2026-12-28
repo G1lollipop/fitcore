@@ -148,10 +148,7 @@ describe('TrainingMode — drafts follow the America/Chicago calendar', () => {
     const tomorrow = logSet(createTrainingSession('plan-1', pushDay()), 0, 1, 55, 5)
     saveTrainingSession(yesterday, { ...where, date: '2026-07-07' })
     saveTrainingSession(tomorrow, { ...where, date: '2026-07-09' })
-    const untouched = [
-      localStorage.getItem(keyFor('2026-07-07')),
-      localStorage.getItem(keyFor('2026-07-09')),
-    ]
+    const untouched = [localStorage.getItem(keyFor('2026-07-07')), localStorage.getItem(keyFor('2026-07-09'))]
 
     // 08:00 in Chicago on 8 July.
     at('2026-07-08T13:00:00Z')
@@ -160,10 +157,7 @@ describe('TrainingMode — drafts follow the America/Chicago calendar', () => {
     expect(screen.queryByText(/50kg/)).not.toBeInTheDocument()
     expect(screen.queryByText(/55kg/)).not.toBeInTheDocument()
     expect(stored('2026-07-08').exercises[0].completedSets).toEqual([])
-    expect([
-      localStorage.getItem(keyFor('2026-07-07')),
-      localStorage.getItem(keyFor('2026-07-09')),
-    ]).toEqual(untouched)
+    expect([localStorage.getItem(keyFor('2026-07-07')), localStorage.getItem(keyFor('2026-07-09'))]).toEqual(untouched)
   })
 
   it('keeps a workout that runs past Chicago midnight, and saves and clears it under the new day', async () => {

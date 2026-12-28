@@ -47,31 +47,21 @@ const BOUNDARIES: Array<[hour: number, minute: number, expected: MealSlot]> = [
 ]
 
 describe('mealSlotOf', () => {
-  it.each(BOUNDARIES)(
-    'classifies %02i:%02i CST (winter) as %s',
-    (hour, minute, expected) => {
-      // 2026-01-15 is CST (UTC-6), so UTC hour = hour + 6
-      const instant = new Date(Date.UTC(2026, 0, 15, hour + 6, minute))
-      expect(minutesOfDay(instant)).toBe(hour * 60 + minute)
-      expect(mealSlotOf(instant.toISOString())).toBe(expected)
-      expect(formatClock(instant)).toBe(
-        `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
-      )
-    }
-  )
+  it.each(BOUNDARIES)('classifies %02i:%02i CST (winter) as %s', (hour, minute, expected) => {
+    // 2026-01-15 is CST (UTC-6), so UTC hour = hour + 6
+    const instant = new Date(Date.UTC(2026, 0, 15, hour + 6, minute))
+    expect(minutesOfDay(instant)).toBe(hour * 60 + minute)
+    expect(mealSlotOf(instant.toISOString())).toBe(expected)
+    expect(formatClock(instant)).toBe(`${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`)
+  })
 
-  it.each(BOUNDARIES)(
-    'classifies %02i:%02i CDT (summer) as %s',
-    (hour, minute, expected) => {
-      // 2026-07-15 is CDT (UTC-5), so UTC hour = hour + 5
-      const instant = new Date(Date.UTC(2026, 6, 15, hour + 5, minute))
-      expect(minutesOfDay(instant)).toBe(hour * 60 + minute)
-      expect(mealSlotOf(instant.toISOString())).toBe(expected)
-      expect(formatClock(instant)).toBe(
-        `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
-      )
-    }
-  )
+  it.each(BOUNDARIES)('classifies %02i:%02i CDT (summer) as %s', (hour, minute, expected) => {
+    // 2026-07-15 is CDT (UTC-5), so UTC hour = hour + 5
+    const instant = new Date(Date.UTC(2026, 6, 15, hour + 5, minute))
+    expect(minutesOfDay(instant)).toBe(hour * 60 + minute)
+    expect(mealSlotOf(instant.toISOString())).toBe(expected)
+    expect(formatClock(instant)).toBe(`${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`)
+  })
 
   it('handles spring-forward and fall-back DST Sundays in America/Chicago', () => {
     // 2026-03-08: spring forward (02:00 CST -> 03:00 CDT)

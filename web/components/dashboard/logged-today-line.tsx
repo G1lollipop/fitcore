@@ -67,7 +67,5 @@ export function LoggedTodayLine({
 /** Before the first entry. On phones a photo that is being read takes its place too. */
 export function EmptyDayHeading({ title, className }: { title: string; className?: string }) {
   const { inProgress } = useMealPhoto()
-  return (
-    <LogHeading title={title} className={cn(inProgress.length > 0 && 'max-md:hidden', className)} />
-  )
+  return <LogHeading title={title} className={cn(inProgress.length > 0 && 'max-md:hidden', className)} />
 }

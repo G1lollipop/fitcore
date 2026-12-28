@@ -60,7 +60,13 @@ describe('the day bar', () => {
 
 describe('a new entry in the list', () => {
   const food = (id: string, food_name: string): DietLogItem => ({
-    id, food_name, calories: 300, protein: 10, carbs: 20, fat: 5, logged_at: new Date().toISOString(),
+    id,
+    food_name,
+    calories: 300,
+    protein: 10,
+    carbs: 20,
+    fat: 5,
+    logged_at: new Date().toISOString(),
   })
 
   it('settles in once; the entries the page opened with do not', () => {

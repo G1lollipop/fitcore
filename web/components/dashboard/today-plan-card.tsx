@@ -39,23 +39,14 @@ const linesOf = (exercises: PlanExercise[], gym: GymUnit): ExerciseLine[] =>
   }))
 
 /** Today's part of the plan: the workout, its result once it is done, or what comes after a rest day. */
-export function TodayPlanCard({
-  info,
-  done,
-  next,
-  last,
-  onExpand,
-  onStartTraining,
-  onEditDone,
-}: TodayPlanCardProps) {
+export function TodayPlanCard({ info, done, next, last, onExpand, onStartTraining, onEditDone }: TodayPlanCardProps) {
   const t = useT()
   const gym = useGymUnit()
   const text = t.dashboard.todayPlan
   const isRest = info.todayDay?.isRestDay ?? false
 
   const today = getTodayDate()
-  const weekday =
-    next && formatCalendarDate(addDays(today, next.inDays), t.common.locale, { weekday: 'long' })
+  const weekday = next && formatCalendarDate(addDays(today, next.inDays), t.common.locale, { weekday: 'long' })
   const nextLine = next && text.next(next.day.name, text.when(next.inDays, weekday!))
   const nextLines = next ? linesOf(next.day.exercises, gym) : []
 
@@ -97,13 +88,9 @@ export function TodayPlanCard({
             {' · '}
             {/* The widest one, "24 sets in 120 min", does not fit beside the rest. */}
             <span className="min-[390px]:hidden">
-              {done.duration_minutes > 0
-                ? text.result(null, done.duration_minutes)
-                : text.result(done.sets, 0)}
+              {done.duration_minutes > 0 ? text.result(null, done.duration_minutes) : text.result(done.sets, 0)}
             </span>
-            <span className="max-[389px]:hidden">
-              {text.result(done.sets, done.duration_minutes)}
-            </span>
+            <span className="max-[389px]:hidden">{text.result(done.sets, done.duration_minutes)}</span>
           </>
         }
         onWeek={onExpand}
@@ -140,10 +127,7 @@ export function TodayPlanCard({
       lines={lines}
       footnote={
         last &&
-        text.lastTime(
-          formatDayLabel(last.date, t.common.locale),
-          text.result(last.log.sets, last.log.duration_minutes)
-        )
+        text.lastTime(formatDayLabel(last.date, t.common.locale), text.result(last.log.sets, last.log.duration_minutes))
       }
     />
   )

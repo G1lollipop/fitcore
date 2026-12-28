@@ -46,9 +46,9 @@ function setup(at: number) {
   const set = (next: number) => (top = Math.max(0, Math.min(next, 10 * row - view)))
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const i = [...(this.parentElement?.children ?? [])].indexOf(this)
-    return (this.tagName === 'P'
-      ? { top: i * row - top, bottom: (i + 1) * row - top, height: row }
-      : { top: 0 }) as DOMRect
+    return (
+      this.tagName === 'P' ? { top: i * row - top, bottom: (i + 1) * row - top, height: row } : { top: 0 }
+    ) as DOMRect
   })
   top = at
   const list = render(<List />).getByTestId('list')

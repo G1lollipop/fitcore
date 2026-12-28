@@ -63,9 +63,7 @@ beforeEach(() => {
     vi.stubEnv(name, '')
   }
   mocks.rpc.mockImplementation(async (name: string, args: { p_items?: unknown }) =>
-    name === 'get_quick_log_result'
-      ? { data: null, error: null }
-      : { data: { items: args.p_items }, error: null }
+    name === 'get_quick_log_result' ? { data: null, error: null } : { data: { items: args.p_items }, error: null }
   )
 })
 

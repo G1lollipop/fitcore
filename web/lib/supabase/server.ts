@@ -28,9 +28,7 @@ export async function createAuthServerClient() {
         },
         setAll(cookiesToSet) {
           try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            )
+            cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options))
           } catch {
             // Called from a Server Component (read-only cookies) — ignore;
             // middleware keeps the session cookie fresh.

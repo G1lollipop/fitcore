@@ -31,7 +31,8 @@ vi.mock('@/lib/supabaseClient', () => {
       if (table === 'user_settings') return { data: { weight: db.weight }, error: null }
       if (table === 'training_session_closures') return { data: db.closed ? {} : null, error: null }
       if (call.op === 'update' && 'or' in call.filters) return { data: db.taken ? [{ id: 'w' }] : [], error: null }
-      if (call.op === 'update' && call.filters.session_revision) return { data: db.kept ? [{ id: 'w' }] : [], error: null }
+      if (call.op === 'update' && call.filters.session_revision)
+        return { data: db.kept ? [{ id: 'w' }] : [], error: null }
       return { data: call.op === 'select' ? db.log : null, error: null }
     }
     const builder = {
@@ -179,7 +180,9 @@ describe('a workout that was edited in Record', () => {
     expect(await editWorkoutSets(input())).toEqual({ success: false, error: 'SAVE_CONFLICT' })
     // The number of sets is written only under this edit's own revision, and nothing is removed.
     expect(writes().map((call) => `${call.table} ${call.op}`)).toEqual([
-      'workout_logs update', 'workout_set_logs upsert', 'workout_logs update',
+      'workout_logs update',
+      'workout_set_logs upsert',
+      'workout_logs update',
     ])
     expect(writes()[2]!.filters.session_revision).toBe(1_000_008)
   })
@@ -187,7 +190,9 @@ describe('a workout that was edited in Record', () => {
   it('writes the same rows when it is repeated while the first save still runs', async () => {
     db.closed = true
     const rowsWritten = () =>
-      writes().filter((call) => call.op === 'upsert').map((call) => (call.value as Row[]).map((row) => row.id))
+      writes()
+        .filter((call) => call.op === 'upsert')
+        .map((call) => (call.value as Row[]).map((row) => row.id))
     // Both read two sets, before either has added the third.
     db.log = log({ workout_set_logs: stored(2), sets: 2 })
     await Promise.all([editWorkoutSets(input()), editWorkoutSets(input())])
@@ -264,7 +269,11 @@ it("says that a workout is gone, or is somebody else's", async () => {
 
 it('reads the sets in the order they were done', async () => {
   const row = (exercise_name: string, set_number: number, ms: number) => ({
-    exercise_name, set_number, weight_kg: 10, reps: set_number, logged_at: new Date(ms).toISOString(),
+    exercise_name,
+    set_number,
+    weight_kg: 10,
+    reps: set_number,
+    logged_at: new Date(ms).toISOString(),
   })
   db.log = { session_revision: 7, workout_set_logs: [row('Dips', 1, 3), row('Bench', 2, 2), row('Bench', 1, 1)] }
   const read = await getWorkoutToEdit(id)

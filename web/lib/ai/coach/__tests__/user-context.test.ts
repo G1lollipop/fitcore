@@ -15,16 +15,7 @@ vi.mock('@/lib/supabaseClient', () => ({
       const query: Record<string, unknown> = {
         then: (resolve: (value: Result) => void) => resolve(db.tables[table]),
       }
-      for (const method of [
-        'select',
-        'eq',
-        'gte',
-        'lte',
-        'order',
-        'limit',
-        'maybeSingle',
-        'abortSignal',
-      ]) {
+      for (const method of ['select', 'eq', 'gte', 'lte', 'order', 'limit', 'maybeSingle', 'abortSignal']) {
         query[method] = (...args: unknown[]) => {
           call.steps.push([method, ...args])
           return query
@@ -125,11 +116,7 @@ it('does not take a plan without its days for a week of rest', async () => {
 })
 
 it('adds up each day from its own entries', async () => {
-  db.tables.food_logs.data = [
-    food('2026-12-21', 500),
-    food('2026-12-21', 700),
-    food('2026-12-22', 300),
-  ]
+  db.tables.food_logs.data = [food('2026-12-21', 500), food('2026-12-21', 700), food('2026-12-22', 300)]
   const { today, earlierDays, logs } = await buildUserContext('user-1')
   expect(today).toMatchObject({ foods: 1, calories: 300 })
   expect(earlierDays[0]).toMatchObject({ foods: 2, calories: 1200 })

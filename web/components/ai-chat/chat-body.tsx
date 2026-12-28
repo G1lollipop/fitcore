@@ -49,12 +49,7 @@ export function ChatBody({
       >
         {onRetryHistory && (
           // Reading them again would replace an answer that is being written.
-          <LoadFailed
-            message={t.aiChat.loadFailed}
-            onRetry={onRetryHistory}
-            disabled={isTyping}
-            className="mb-5"
-          />
+          <LoadFailed message={t.aiChat.loadFailed} onRetry={onRetryHistory} disabled={isTyping} className="mb-5" />
         )}
         <div data-messages className="space-y-4">
           {messages.map((msg, i) => (

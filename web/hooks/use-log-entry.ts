@@ -62,9 +62,7 @@ export function useLogEntry({
       showFeedback({ kind: 'error', text: t.logForm.quick.loginFirst })
       return
     }
-    const requestId = retryRequestId
-      ? takeFailedRequest(userId, retryRequestId)
-      : takeRequestId(userId, trimmed)
+    const requestId = retryRequestId ? takeFailedRequest(userId, retryRequestId) : takeRequestId(userId, trimmed)
     if (!requestId) return // already retried from the ⌘K bar
 
     clearFeedback()
@@ -114,17 +112,13 @@ export function useLogEntry({
           // A question, reminder or plan: drop the placeholder, touch no
           // totals, and say so without an error or a retry.
           runSafely('remove placeholder', () => history.removeFood(today, tempId))
-          runSafely('feedback update', () =>
-            showFeedback({ kind: 'info', text: t.logForm.quick.nothingToLog })
-          )
+          runSafely('feedback update', () => showFeedback({ kind: 'info', text: t.logForm.quick.nothingToLog }))
           return
         }
         // Confirmed save (A4): downstream UI/cache/callback failures must
         // never reclassify this save as failed or restore its request id.
         const { stamp } = outcome
-        const dashboardPatched = runSafely('dashboard patch', () =>
-          applyQuickLogItems(outcome.items, stamp?.loggedAt)
-        )
+        const dashboardPatched = runSafely('dashboard patch', () => applyQuickLogItems(outcome.items, stamp?.loggedAt))
         const historyPatched = runSafely('history patch', () =>
           history.applyResolvedQuickLog(today, tempId, outcome.items, stamp?.loggedAt)
         )

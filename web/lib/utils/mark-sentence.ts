@@ -6,7 +6,23 @@ export interface SentencePart {
 }
 
 /** Words that carry no identity, so matching on them alone would mark the wrong thing. */
-const FILLER = new Set(['a', 'an', 'and', 'the', 'of', 'with', 'on', 'in', 'for', 'to', 'some', 'my', 'i', 'had', 'ate'])
+const FILLER = new Set([
+  'a',
+  'an',
+  'and',
+  'the',
+  'of',
+  'with',
+  'on',
+  'in',
+  'for',
+  'to',
+  'some',
+  'my',
+  'i',
+  'had',
+  'ate',
+])
 
 /** Lower-cased and without a plural "s", so "2 eggs" finds "egg". */
 const stem = (word: string) => {
@@ -31,12 +47,14 @@ export function markSentence(sentence: string, names: string[]): SentencePart[] 
   const ranges: { start: number; end: number; item: number }[] = []
 
   for (const [item, name] of names.entries()) {
-    const wanted = [...name.matchAll(/[\p{L}\p{N}]+/gu)]
-      .map((m) => stem(m[0]))
-      .filter((w) => !FILLER.has(w))
+    const wanted = [...name.matchAll(/[\p{L}\p{N}]+/gu)].map((m) => stem(m[0])).filter((w) => !FILLER.has(w))
     if (wanted.length === 0) return null
 
-    const hits = findTogether(words.map((w) => w.stem), taken, wanted)
+    const hits = findTogether(
+      words.map((w) => w.stem),
+      taken,
+      wanted
+    )
     if (!hits) return null
     const first = Math.min(...hits)
     const last = Math.max(...hits)

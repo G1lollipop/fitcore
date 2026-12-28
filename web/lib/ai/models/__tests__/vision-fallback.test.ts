@@ -39,8 +39,7 @@ beforeEach(() => {
   mocks.generateContent.mockReset()
   mocks.getGenerativeModel.mockReset()
   mocks.getGenerativeModel.mockImplementation((config: { model: string }) => ({
-    generateContent: (input: unknown, options: RequestOptions) =>
-      mocks.generateContent(config.model, input, options),
+    generateContent: (input: unknown, options: RequestOptions) => mocks.generateContent(config.model, input, options),
   }))
 })
 afterEach(() => {
@@ -70,33 +69,36 @@ describe('generateVisionJson', () => {
   it.each([
     ['returns 503', (): unknown => Promise.reject(overloaded())],
     ['times out', hang],
-  ])('recognises the photo with the third model when the first returns 429 and the second %s', async (_label, second) => {
-    mocks.generateContent.mockImplementation((model: string, input: unknown, options: RequestOptions) => {
-      if (model === FIRST) return Promise.reject(rateLimited())
-      if (model === SECOND) return second(model, input, options)
-      return Promise.resolve(answer(meal))
-    })
+  ])(
+    'recognises the photo with the third model when the first returns 429 and the second %s',
+    async (_label, second) => {
+      mocks.generateContent.mockImplementation((model: string, input: unknown, options: RequestOptions) => {
+        if (model === FIRST) return Promise.reject(rateLimited())
+        if (model === SECOND) return second(model, input, options)
+        return Promise.resolve(answer(meal))
+      })
 
-    const result = await generateVisionJson(parts, GEMINI_GENERATION_MODELS, QUICK)
+      const result = await generateVisionJson(parts, GEMINI_GENERATION_MODELS, QUICK)
 
-    expect(modelsAsked()).toEqual([FIRST, SECOND, THIRD])
-    // Same image and JSON settings for every model, each with its own time
-    // limit: the attempt limit, except for the last model, which has nothing
-    // to fall back to and gets what is left of the total.
-    const calls = mocks.generateContent.mock.calls
-    calls.forEach(([, input, options], i) => {
-      expect(input).toBe(parts)
-      const limit = i === calls.length - 1 ? QUICK.totalTimeoutMs : QUICK.attemptTimeoutMs
-      expect(options.timeout).toBeLessThanOrEqual(limit)
-      expect(options.signal).toBeInstanceOf(AbortSignal)
-    })
-    for (const [config] of mocks.getGenerativeModel.mock.calls) {
-      expect(config.generationConfig).toEqual({ responseMimeType: 'application/json' })
+      expect(modelsAsked()).toEqual([FIRST, SECOND, THIRD])
+      // Same image and JSON settings for every model, each with its own time
+      // limit: the attempt limit, except for the last model, which has nothing
+      // to fall back to and gets what is left of the total.
+      const calls = mocks.generateContent.mock.calls
+      calls.forEach(([, input, options], i) => {
+        expect(input).toBe(parts)
+        const limit = i === calls.length - 1 ? QUICK.totalTimeoutMs : QUICK.attemptTimeoutMs
+        expect(options.timeout).toBeLessThanOrEqual(limit)
+        expect(options.signal).toBeInstanceOf(AbortSignal)
+      })
+      for (const [config] of mocks.getGenerativeModel.mock.calls) {
+        expect(config.generationConfig).toEqual({ responseMimeType: 'application/json' })
+      }
+      // The structured reply of the model that answered is what the caller parses.
+      expect(result.model).toBe(THIRD)
+      expect(JSON.parse(result.text)).toEqual(meal)
     }
-    // The structured reply of the model that answered is what the caller parses.
-    expect(result.model).toBe(THIRD)
-    expect(JSON.parse(result.text)).toEqual(meal)
-  })
+  )
 
   it.each([
     ['an invalid image', sdkError(400, 'Bad Request] Unable to process input image')],
@@ -131,10 +133,7 @@ describe('generateVisionJson', () => {
     expect(modelsAsked()).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH, LAST_RESORT_MODEL])
     const settings = mocks.getGenerativeModel.mock.calls.map(([config]) => config.generationConfig)
     const json = { responseMimeType: 'application/json' }
-    expect(settings).toEqual([
-      json, json, json, json, json,
-      { ...json, thinkingConfig: { thinkingLevel: 'minimal' } },
-    ])
+    expect(settings).toEqual([json, json, json, json, json, { ...json, thinkingConfig: { thinkingLevel: 'minimal' } }])
   })
 
   it('reports the last error when every model has failed over', async () => {

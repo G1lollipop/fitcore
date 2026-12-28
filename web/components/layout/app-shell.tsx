@@ -53,12 +53,7 @@ export function AppShell({
           <MealPhotoProvider>
             <SettingsProvider>
               <Frame>
-                <TopBar
-                  activeNav={activeNav}
-                  onNavChange={onNavChange}
-                  userName={userName}
-                  phoneTitle={phoneTitle}
-                />
+                <TopBar activeNav={activeNav} onNavChange={onNavChange} userName={userName} phoneTitle={phoneTitle} />
 
                 {/* The phone's 1rem of vertical padding and the tab bar are what
                     `--page-h` in globals.css subtracts; keep the two in step. */}
@@ -81,10 +76,7 @@ export function AppShell({
 function Frame({ children }: { children: ReactNode }) {
   const { isOpen } = useCoach()
   return (
-    <div
-      data-coach-open={isOpen || undefined}
-      className="flex min-h-dvh flex-col beside-coach:pr-(--coach-w)"
-    >
+    <div data-coach-open={isOpen || undefined} className="flex min-h-dvh flex-col beside-coach:pr-(--coach-w)">
       {children}
     </div>
   )

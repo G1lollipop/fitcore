@@ -1,6 +1,6 @@
-import 'server-only';
+import 'server-only'
 
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/lib/supabaseClient'
 
 /**
  * Recompute the `daily_stats` aggregate cache for one (user, date) through a
@@ -15,7 +15,7 @@ export async function recomputeDailyStats(userId: string, date: string): Promise
   const { error } = await supabase.rpc('recompute_daily_stats', {
     p_user_id: userId,
     p_date: date,
-  });
+  })
 
   if (error) {
     // Callers have already committed their log mutation before refreshing this
@@ -25,6 +25,6 @@ export async function recomputeDailyStats(userId: string, date: string): Promise
     console.error(
       '[recomputeDailyStats] RPC error; log mutation is committed but daily_stats may be stale:',
       error.message
-    );
+    )
   }
 }

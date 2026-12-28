@@ -24,14 +24,10 @@ const preferencesKey = (userId: string) => `fitcore-rest-preferences:${userId}`
 const runningKey = (sessionId: string) => `fitcore-rest-running:${sessionId}`
 
 const isRest = (value: unknown): value is number =>
-  typeof value === 'number' &&
-  Number.isInteger(value) &&
-  value >= REST_STEP &&
-  value <= MAX_REST_SECONDS
+  typeof value === 'number' && Number.isInteger(value) && value >= REST_STEP && value <= MAX_REST_SECONDS
 
 /** A length the preferences accept. */
-export const clampRest = (seconds: number) =>
-  Math.min(MAX_REST_SECONDS, Math.max(REST_STEP, seconds))
+export const clampRest = (seconds: number) => Math.min(MAX_REST_SECONDS, Math.max(REST_STEP, seconds))
 
 function parse(raw: string | null): Record<string, unknown> {
   try {
@@ -53,30 +49,22 @@ export function loadRestPreferences(userId: string): RestPreferences {
 }
 
 export function saveRestPreferences(userId: string, preferences: RestPreferences): void {
-  withStorage(undefined, (storage) =>
-    storage.setItem(preferencesKey(userId), JSON.stringify(preferences))
-  )
+  withStorage(undefined, (storage) => storage.setItem(preferencesKey(userId), JSON.stringify(preferences)))
 }
 
 export const restSeconds = (preferences: RestPreferences, exercise: string) =>
-  Object.hasOwn(preferences.seconds, exercise)
-    ? preferences.seconds[exercise]!
-    : DEFAULT_REST_SECONDS
+  Object.hasOwn(preferences.seconds, exercise) ? preferences.seconds[exercise]! : DEFAULT_REST_SECONDS
 
 /** Keep a rest across Minimize; `null` forgets it. */
 export function saveRunningRest(sessionId: string, rest: RunningRest | null): void {
   withStorage(undefined, (storage) =>
-    rest
-      ? storage.setItem(runningKey(sessionId), JSON.stringify(rest))
-      : storage.removeItem(runningKey(sessionId))
+    rest ? storage.setItem(runningKey(sessionId), JSON.stringify(rest)) : storage.removeItem(runningKey(sessionId))
   )
 }
 
 /** The rest this session was minimized with, unless it has ended since. */
 export function loadRunningRest(sessionId: string, now = Date.now()): RunningRest | null {
-  const { exercise, seconds, endsAt } = parse(
-    withStorage(null, (storage) => storage.getItem(runningKey(sessionId)))
-  )
+  const { exercise, seconds, endsAt } = parse(withStorage(null, (storage) => storage.getItem(runningKey(sessionId))))
   if (typeof exercise !== 'string' || !isRest(seconds) || typeof endsAt !== 'number') return null
   const left = endsAt - now
   // More time left than any rest has: the phone's clock was changed.

@@ -1,12 +1,5 @@
 import type { Json } from '@/lib/database.types'
-import {
-  BODY_UNITS,
-  GYM_UNITS,
-  METRIC,
-  type BodyUnits,
-  type GymUnit,
-  type UnitChoice,
-} from '@/lib/units'
+import { BODY_UNITS, GYM_UNITS, METRIC, type BodyUnits, type GymUnit, type UnitChoice } from '@/lib/units'
 
 /**
  * Daily targets worked out from the body profile and the user's goal. Pure, so
@@ -63,9 +56,7 @@ export function invalidDetail(
   if (!Number.isInteger(profile.age)) return 'age'
   const keys = ['age', 'height', 'weight'] as const
   return (
-    keys.find(
-      (key) => !(profile[key] >= PROFILE_LIMITS[key].min && profile[key] <= PROFILE_LIMITS[key].max)
-    ) ?? null
+    keys.find((key) => !(profile[key] >= PROFILE_LIMITS[key].min && profile[key] <= PROFILE_LIMITS[key].max)) ?? null
   )
 }
 
@@ -74,12 +65,8 @@ export function knownGender(value: string | null | undefined): TargetProfile['ge
   return value === 'male' || value === 'female' ? value : null
 }
 
-export function knownActivity(
-  value: string | null | undefined
-): TargetProfile['activityLevel'] | null {
-  return value && Object.hasOwn(ACTIVITY_MULTIPLIERS, value)
-    ? (value as TargetProfile['activityLevel'])
-    : null
+export function knownActivity(value: string | null | undefined): TargetProfile['activityLevel'] | null {
+  return value && Object.hasOwn(ACTIVITY_MULTIPLIERS, value) ? (value as TargetProfile['activityLevel']) : null
 }
 
 /** The body details of a settings row, or `null` while they are incomplete or unusable. */
@@ -108,8 +95,7 @@ export function profileFromSettings(
 export type DeficitBlock = 'under18' | 'lowWeight'
 
 /** How the calories follow from maintenance; the page words it (`t.goals.how`). */
-export type TargetBasis =
-  'maintenance' | 'percent' | 'cap' | 'floor' | 'floorAboveMaintenance' | DeficitBlock
+export type TargetBasis = 'maintenance' | 'percent' | 'cap' | 'floor' | 'floorAboveMaintenance' | DeficitBlock
 
 export interface TargetNumbers {
   calories: number
@@ -180,9 +166,7 @@ function caloriesFor(
     return { calories: down(maintenance, 10), basis: 'floorAboveMaintenance' }
   }
   const lowered = maintenance - change
-  return lowered < floor
-    ? { calories: floor, basis: 'floor' }
-    : { calories: up(lowered, 10), basis }
+  return lowered < floor ? { calories: floor, basis: 'floor' } : { calories: up(lowered, 10), basis }
 }
 
 /** The same for every goal, so changing the goal does not move protein. */
@@ -203,10 +187,7 @@ function macrosFor(calories: number, { height, weight }: TargetProfile) {
  * they would be less than can be saved at all: the formula says nothing useful
  * about someone with such details, so the page points to a doctor or dietitian.
  */
-export function calculateDailyTargets(
-  profile: TargetProfile,
-  goal: Goal | null
-): DailyTargets | null {
+export function calculateDailyTargets(profile: TargetProfile, goal: Goal | null): DailyTargets | null {
   const bmr = restingCalories(profile)
   // A whole number first: the steps below round from it.
   const maintenance = Math.round(bmr * ACTIVITY_MULTIPLIERS[profile.activityLevel])
@@ -223,17 +204,12 @@ export function calculateDailyTargets(
 }
 
 /** The goal to store: someone who is not offered a deficit keeps their weight instead. */
-export function goalOnOffer(
-  goal: Goal | null,
-  profile: Pick<TargetProfile, 'age' | 'height' | 'weight'>
-): Goal | null {
+export function goalOnOffer(goal: Goal | null, profile: Pick<TargetProfile, 'age' | 'height' | 'weight'>): Goal | null {
   return goal === 'lose' && deficitBlock(profile) ? 'maintain' : goal
 }
 
 export function sameTargets(a: TargetNumbers, b: TargetNumbers): boolean {
-  return (
-    a.calories === b.calories && a.protein === b.protein && a.carbs === b.carbs && a.fat === b.fat
-  )
+  return a.calories === b.calories && a.protein === b.protein && a.carbs === b.carbs && a.fat === b.fat
 }
 
 type Preferences = { [key: string]: Json | undefined }
@@ -278,10 +254,7 @@ export interface PreferenceChange extends UnitChange {
 }
 
 /** The preferences with these changes and every other key kept; `undefined` when nothing changes. */
-export function changePreferences(
-  preferences: unknown,
-  change: PreferenceChange
-): Json | undefined {
+export function changePreferences(preferences: unknown, change: PreferenceChange): Json | undefined {
   const next = { ...asObject(preferences) }
   let changed = false
   if (change.goal !== undefined && change.goal !== goalFromPreferences(preferences)) {
@@ -289,10 +262,7 @@ export function changePreferences(
     if (change.goal) next.goal = change.goal
     else delete next.goal
   }
-  if (
-    change.customTargets !== undefined &&
-    change.customTargets !== hasCustomTargets(preferences)
-  ) {
+  if (change.customTargets !== undefined && change.customTargets !== hasCustomTargets(preferences)) {
     changed = true
     if (change.customTargets) next.customTargets = true
     else delete next.customTargets

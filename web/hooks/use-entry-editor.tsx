@@ -20,11 +20,7 @@ interface EntryEditorOptions {
   /** The meal page of this entry was closed with its main button: the meal is right. */
   onChecked: (id: string) => void
   /** The form saved an entry: `saved` is what it is now, and `days` where it was and is. */
-  onSaved: (
-    saved: DietLogItem | WorkoutLogItem,
-    days: EntryDays | undefined,
-    before: DayEntry
-  ) => void
+  onSaved: (saved: DietLogItem | WorkoutLogItem, days: EntryDays | undefined, before: DayEntry) => void
   /** Nobody knows whether the entry was stored. */
   onUnconfirmed: (kind: DayEntry['kind'], days?: EntryDays) => void
   /** The foods or the amount of a meal were changed. See `onChanged` in the result panel. */

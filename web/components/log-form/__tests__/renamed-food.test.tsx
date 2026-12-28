@@ -61,10 +61,7 @@ describe('a food whose name was changed', () => {
     const user = await rename('Tomato soup')
     await user.click(save())
     expect(mocks.estimateFood).not.toHaveBeenCalled()
-    expect(mocks.updateDietLog).toHaveBeenCalledWith(
-      'f1',
-      expect.objectContaining({ calories: 650 })
-    )
+    expect(mocks.updateDietLog).toHaveBeenCalledWith('f1', expect.objectContaining({ calories: 650 }))
   })
 
   it('does not save cleared calories as 0, but a typed 0', async () => {
@@ -96,10 +93,7 @@ describe('a food whose name was changed', () => {
     await user.click(save())
     expect(mocks.updateDietLog).not.toHaveBeenCalled()
     await user.click(anyway()!)
-    expect(mocks.updateDietLog).toHaveBeenCalledWith(
-      'f1',
-      expect.objectContaining({ calories: 9999 })
-    )
+    expect(mocks.updateDietLog).toHaveBeenCalledWith('f1', expect.objectContaining({ calories: 9999 }))
   })
 
   it('is not offered for the same name, or once a number was typed', async () => {
@@ -180,10 +174,7 @@ describe('the name of a food that is edited', () => {
     expect(save()).toBeDisabled()
     await user.type(name(), 'Udon ')
     await user.click(save())
-    expect(mocks.updateDietLog).toHaveBeenCalledWith(
-      'f1',
-      expect.objectContaining({ food_name: 'Udon' })
-    )
+    expect(mocks.updateDietLog).toHaveBeenCalledWith('f1', expect.objectContaining({ food_name: 'Udon' }))
   })
 
   it.each([
@@ -194,9 +185,7 @@ describe('the name of a food that is edited', () => {
     const { rerender } = render(
       <DietLogEditDialog log={null} startByHand onClose={vi.fn()} onUnconfirmed={onUnconfirmed} />
     )
-    rerender(
-      <DietLogEditDialog log={log} startByHand onClose={vi.fn()} onUnconfirmed={onUnconfirmed} />
-    )
+    rerender(<DietLogEditDialog log={log} startByHand onClose={vi.fn()} onUnconfirmed={onUnconfirmed} />)
     mocks.updateDietLog.mockResolvedValue({ success: false, error })
     const user = userEvent.setup({ delay: null })
     await user.type(name(), ' x')

@@ -37,9 +37,7 @@ export function PhotoRows({ className }: { className?: string }) {
           {failed ? (
             <div role="alert" className="min-w-0 flex-1">
               <div className="flex items-center gap-1">
-                <b className="min-w-0 flex-1 text-[15px] leading-snug text-destructive">
-                  {failed.title}
-                </b>
+                <b className="min-w-0 flex-1 text-[15px] leading-snug text-destructive">{failed.title}</b>
                 {failed.demoOver && (
                   <DemoSignUp className="h-11 shrink-0 rounded-lg px-2 text-sm font-bold transition-colors hover:bg-secondary" />
                 )}
@@ -62,16 +60,12 @@ export function PhotoRows({ className }: { className?: string }) {
                   <XIcon size={18} aria-hidden />
                 </button>
               </div>
-              <p className="-mt-1.5 pb-1 text-[13px] leading-snug text-muted-foreground">
-                {failed.reason}
-              </p>
+              <p className="-mt-1.5 pb-1 text-[13px] leading-snug text-muted-foreground">{failed.reason}</p>
             </div>
           ) : unsure ? (
             <>
               <p role="status" className="min-w-0 flex-1 leading-snug">
-                <span className="line-clamp-1 text-[17px] first-letter:uppercase wrap-anywhere">
-                  {unsure.name}
-                </span>
+                <span className="line-clamp-1 text-[17px] first-letter:uppercase wrap-anywhere">{unsure.name}</span>
                 <span className="text-sm text-muted-foreground">{text.notSaved}</span>
               </p>
               <button
@@ -89,11 +83,7 @@ export function PhotoRows({ className }: { className?: string }) {
                 <Loader2 size={16} aria-hidden className="shrink-0 animate-spin" />
                 {text.reading}
               </span>
-              {note && (
-                <span className="line-clamp-1 text-sm text-muted-foreground wrap-anywhere">
-                  “{note}”
-                </span>
-              )}
+              {note && <span className="line-clamp-1 text-sm text-muted-foreground wrap-anywhere">“{note}”</span>}
             </p>
           )}
         </li>

@@ -97,11 +97,7 @@ export function scalePart(part: Nutrition, amount: number): Nutrition {
  * Each food's calories, as its row shows them. The meal is rounded once, and the calories
  * that rounding down leaves over go to the foods that lost the most, so the rows add up.
  */
-export function shownCalories(
-  parts: readonly MealPart[],
-  portions: readonly Portion[],
-  whole: Portion = 1
-): number[] {
+export function shownCalories(parts: readonly MealPart[], portions: readonly Portion[], whole: Portion = 1): number[] {
   const exact = parts.map((part, i) => part.calories * (whole * (portions[i] ?? 1)))
   const shown = exact.map(Math.floor)
   let over = Math.round(exact.reduce((a, b) => a + b, 0)) - shown.reduce((a, b) => a + b, 0)
@@ -116,15 +112,10 @@ export function shownCalories(
  * has (`shownCalories` makes the list add up to that). Always whole numbers, as the
  * database only takes those: after `fitParts` a part can have a fraction.
  */
-export function mealTotal(
-  parts: readonly MealPart[],
-  portions: readonly Portion[],
-  whole: Portion = 1
-): Nutrition {
+export function mealTotal(parts: readonly MealPart[], portions: readonly Portion[], whole: Portion = 1): Nutrition {
   // An entry of its own that is not changed is exactly what is stored.
   const [only] = parts
-  if (only && parts.length === 1 && whole === 1 && (portions[0] ?? 1) === 1)
-    return scalePart(only, 1)
+  if (only && parts.length === 1 && whole === 1 && (portions[0] ?? 1) === 1) return scalePart(only, 1)
   const total: Nutrition = { calories: 0, protein: 0, carbs: 0, fat: 0 }
   parts.forEach((part, i) => {
     const amount = whole * (portions[i] ?? 1)
@@ -238,11 +229,7 @@ function midSentence(name: string): string {
  * A meal keeps its name when a food is left out, unless the name says that food. Then
  * it is called after the largest ones that are left.
  */
-export function mealName(
-  original: string,
-  parts: readonly MealPart[],
-  portions: readonly Portion[]
-): string {
+export function mealName(original: string, parts: readonly MealPart[], portions: readonly Portion[]): string {
   const gone = parts.filter((_, i) => portions[i] === 0)
   if (!gone.some((part) => isNamed(original, part.name))) return original
   const left = parts

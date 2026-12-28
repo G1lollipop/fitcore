@@ -29,11 +29,7 @@ export function DayBar({ entries, goal, className }: DayBarProps) {
   return (
     <div
       role="img"
-      aria-label={text.chartAria(
-        n(total),
-        n(goal),
-        over ? text.over(n(-left)) : text.left(n(left))
-      )}
+      aria-label={text.chartAria(n(total), n(goal), over ? text.over(n(-left)) : text.left(n(left)))}
       className={cn('relative h-3.5 rounded-full bg-panel-track md:h-5', className)}
     >
       <div className="flex h-full overflow-hidden rounded-full">

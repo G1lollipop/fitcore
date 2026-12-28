@@ -43,11 +43,7 @@ export function ProfileFields({
           />
         </Field>
         {imperial ? (
-          <FeetInches
-            value={form.height}
-            onChange={(height) => set('height', height)}
-            className="font-bold"
-          />
+          <FeetInches value={form.height} onChange={(height) => set('height', height)} className="font-bold" />
         ) : (
           <Field label={t.settings.height}>
             <Input
@@ -66,9 +62,7 @@ export function ProfileFields({
             inputMode="decimal"
             step="any"
             value={textOf(BODY_WEIGHT, form.weight, units)}
-            onChange={(e) =>
-              set('weight', typeInto(BODY_WEIGHT, form.weight, e.target.value, units))
-            }
+            onChange={(e) => set('weight', typeInto(BODY_WEIGHT, form.weight, e.target.value, units))}
             className="font-bold"
           />
         </Field>

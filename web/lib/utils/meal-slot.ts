@@ -3,13 +3,7 @@ import { minutesOfDay } from '@/lib/utils/date'
 export type MealSlot = 'breakfast' | 'lunch' | 'snack' | 'dinner' | 'lateNight'
 
 /** Canonical render order. Late night sits at the bottom when populated. */
-export const MEAL_ORDER: readonly MealSlot[] = [
-  'breakfast',
-  'lunch',
-  'snack',
-  'dinner',
-  'lateNight',
-] as const
+export const MEAL_ORDER: readonly MealSlot[] = ['breakfast', 'lunch', 'snack', 'dinner', 'lateNight'] as const
 
 /**
  * Bucket a logged-at instant into a meal slot by its wall-clock time in the
@@ -34,9 +28,7 @@ export function mealSlotOf(loggedAt: string | Date): MealSlot {
  * Group meal logs into the canonical slots, sorting entries chronologically
  * within each slot without changing any stored timestamp or date.
  */
-export function groupByMealSlot<T extends { logged_at: string }>(
-  logs: readonly T[]
-): Record<MealSlot, T[]> {
+export function groupByMealSlot<T extends { logged_at: string }>(logs: readonly T[]): Record<MealSlot, T[]> {
   const buckets: Record<MealSlot, T[]> = {
     breakfast: [],
     lunch: [],
@@ -48,9 +40,7 @@ export function groupByMealSlot<T extends { logged_at: string }>(
     buckets[mealSlotOf(log.logged_at)].push(log)
   }
   for (const slot of MEAL_ORDER) {
-    buckets[slot].sort(
-      (a, b) => new Date(a.logged_at).getTime() - new Date(b.logged_at).getTime()
-    )
+    buckets[slot].sort((a, b) => new Date(a.logged_at).getTime() - new Date(b.logged_at).getTime())
   }
   return buckets
 }

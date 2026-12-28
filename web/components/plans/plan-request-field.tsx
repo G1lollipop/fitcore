@@ -36,7 +36,12 @@ export function PlanRequestField({ value, onChange, onSend, busy, sending, main 
   // keyboard would come up over the answer.
   const sent = useRef(false)
   useEffect(() => {
-    if (sent.current && !sending && document.activeElement === document.body && !window.matchMedia?.('(pointer: coarse)').matches) {
+    if (
+      sent.current &&
+      !sending &&
+      document.activeElement === document.body &&
+      !window.matchMedia?.('(pointer: coarse)').matches
+    ) {
       ref.current?.focus({ preventScroll: true })
     }
     sent.current = sending

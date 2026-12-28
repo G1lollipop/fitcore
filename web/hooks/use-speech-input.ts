@@ -41,9 +41,7 @@ type SpeechRecognitionCtor = new () => SpeechRecognitionLike
 
 /** What to say about an error of `onError`: a blocked microphone is for the user to allow. */
 export const micProblem = (t: Dictionary, error: string) =>
-  error === 'not-allowed' || error === 'service-not-allowed'
-    ? t.logForm.quick.micDenied
-    : t.logForm.quick.micError
+  error === 'not-allowed' || error === 'service-not-allowed' ? t.logForm.quick.micDenied : t.logForm.quick.micError
 
 function getRecognitionCtor(): SpeechRecognitionCtor | null {
   if (typeof window === 'undefined') return null
@@ -93,16 +91,8 @@ export interface UseSpeechInputResult {
  * - Surfaces permission / recognition errors via `onError` and always resets
  *   `listening` on end so the UI can't get stuck in a recording state.
  */
-export function useSpeechInput({
-  lang = 'en-US',
-  onTranscript,
-  onError,
-}: UseSpeechInputOptions): UseSpeechInputResult {
-  const supported = useSyncExternalStore(
-    NOOP_SUBSCRIBE,
-    getSupportedSnapshot,
-    getSupportedServerSnapshot
-  )
+export function useSpeechInput({ lang = 'en-US', onTranscript, onError }: UseSpeechInputOptions): UseSpeechInputResult {
+  const supported = useSyncExternalStore(NOOP_SUBSCRIBE, getSupportedSnapshot, getSupportedServerSnapshot)
   const [listening, setListening] = useState(false)
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
   const finalRef = useRef('')

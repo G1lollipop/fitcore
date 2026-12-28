@@ -71,6 +71,7 @@ From `web/`, as Web CI runs them:
 
 ```sh
 npm run lint
+npm run format:check    # npm run format fixes it
 npm run typecheck
 npx vitest run --exclude=lib/ai/eval/__tests__/quick-log-scoring.test.ts
 npm run test:db    # a temporary PostgreSQL; needs no keys

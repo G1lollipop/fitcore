@@ -49,7 +49,10 @@ vi.mock('@/app/actions/workout-log', () => ({
   updateWorkoutLog: vi.fn(),
   createWorkoutLog: vi.fn(),
 }))
-vi.mock('@/app/actions/training-history', () => ({ getWorkoutSets: vi.fn(), getExerciseHistory: vi.fn(async () => []) }))
+vi.mock('@/app/actions/training-history', () => ({
+  getWorkoutSets: vi.fn(),
+  getExerciseHistory: vi.fn(async () => []),
+}))
 vi.mock('@/app/actions/onboarding', () => ({ getUserSettings: async () => null }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }))
 vi.mock('@/components/layout/app-shell', async () => {
@@ -105,8 +108,7 @@ const parsed: ParsedMealPhoto = {
 }
 
 function dashboard(): DashboardData {
-  const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') =>
-    db.foods.reduce((total, row) => total + row[key], 0)
+  const sum = (key: 'calories' | 'protein' | 'carbs' | 'fat') => db.foods.reduce((total, row) => total + row[key], 0)
   return {
     date: getTodayDate(),
     goals: { target_calories: 2000, target_protein: 150, target_carbs: 200, target_fat: 70 },
@@ -149,8 +151,7 @@ const editNumbers = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(inPanel().getByRole('button', { name: pageText.byHand }))
 const done = (user: ReturnType<typeof userEvent.setup>) => user.click(mainButton()!)
 /** In today's list, behind the page. */
-const marks = () =>
-  [...document.querySelectorAll('button mark:not([hidden] *)')].map((mark) => mark.textContent)
+const marks = () => [...document.querySelectorAll('button mark:not([hidden] *)')].map((mark) => mark.textContent)
 
 /** Its page, from today's list. */
 const openFromList = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -167,9 +168,7 @@ const camera = (withNote = false) =>
 async function open(note = '') {
   const user = userEvent.setup({ delay: null })
   const { container } = render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })}
-    >
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })}>
       <DashboardClient userId="user-1" userName="Sam" initialDashboardData={dashboard()} />
     </QueryClientProvider>
   )
@@ -219,8 +218,7 @@ beforeEach(() => {
   mocks.toast.mockReturnValue({ dismiss: vi.fn() })
   mocks.getDashboardData.mockImplementation(async () => dashboard())
   // The columns are integers: the database refuses a fraction.
-  const refused = (item: DietLogItem) =>
-    ![item.calories, item.protein, item.carbs, item.fat].every(Number.isInteger)
+  const refused = (item: DietLogItem) => ![item.calories, item.protein, item.carbs, item.fat].every(Number.isInteger)
   mocks.saveDietLog.mockImplementation(async (item: DietLogItem) => {
     if (refused(item)) return { success: false, error: 'DB_INSERT_FAILED' }
     db.foods = [...db.foods, item]
@@ -327,7 +325,16 @@ describe('a meal photo on Today', () => {
       })
       .mockResolvedValueOnce({
         success: true,
-        data: { ...parsed, id: 'photo-2', food_name: 'Soup', parts: [{ ...parsed.parts[0]!, name: 'Soup' }], calories: 285, protein: 43, carbs: 1, fat: 11 },
+        data: {
+          ...parsed,
+          id: 'photo-2',
+          food_name: 'Soup',
+          parts: [{ ...parsed.parts[0]!, name: 'Soup' }],
+          calories: 285,
+          protein: 43,
+          carbs: 1,
+          fat: 11,
+        },
       })
     await pick()
     await waitFor(() => expect(answers).toHaveLength(1))
@@ -469,7 +476,10 @@ describe('a meal photo on Today', () => {
       protein: 4,
       carbs: 30,
       fat: 8,
-      parts: [{ name: 'Bar', ...same }, { name: 'Cookie', ...same }],
+      parts: [
+        { name: 'Bar', ...same },
+        { name: 'Cookie', ...same },
+      ],
     })
     await findPanel()
     const removeLosing = async (name: string, stored: boolean) => {
@@ -544,7 +554,14 @@ describe('a meal photo on Today', () => {
     const user = await logPhoto()
     await findPanel()
     const [chicken, rice] = parsed.parts
-    const meal = { name: 'Chicken and rice', portion: 1, foods: [{ ...chicken, portion: 1 }, { ...rice, portion: 1 }] }
+    const meal = {
+      name: 'Chicken and rice',
+      portion: 1,
+      foods: [
+        { ...chicken, portion: 1 },
+        { ...rice, portion: 1 },
+      ],
+    }
     expect(db.foods[0]!.meal).toEqual(meal)
     await user.click(row('Rice'))
     await user.click(portion(0.5))
@@ -620,7 +637,10 @@ describe('a meal photo on Today', () => {
   ])('can go back to all of it after the calories were typed in at Most or Double: %s', async (_, confidence) => {
     const user = await logPhoto({ confidence })
     await findPanel()
-    for (const [portion, typed] of [[0.75, '901'], [2, '1333']] as const) {
+    for (const [portion, typed] of [
+      [0.75, '901'],
+      [2, '1333'],
+    ] as const) {
       await user.click(amount(portion, 'Chicken and rice'))
       await editNumbers(user)
       const calories = await screen.findByLabelText(en.logForm.edit.calories)
@@ -654,10 +674,7 @@ describe('a meal photo on Today', () => {
   })
 
   describe.each([
-    [
-      'its page',
-      async (user: ReturnType<typeof userEvent.setup>) => editNumbers(user),
-    ],
+    ['its page', async (user: ReturnType<typeof userEvent.setup>) => editNumbers(user)],
     [
       'the "Today\'s meals" sheet',
       async (user: ReturnType<typeof userEvent.setup>) => {
@@ -722,8 +739,7 @@ describe('a meal photo on Today', () => {
   })
 
   describe('text in the log bar', () => {
-    const sentNotes = () =>
-      mocks.parseFoodFromPhoto.mock.calls.map(([fd]) => (fd as FormData).get('caption'))
+    const sentNotes = () => mocks.parseFoodFromPhoto.mock.calls.map(([fd]) => (fd as FormData).get('caption'))
     const ok = { success: true, data: parsed }
 
     it('goes with the photo, says so, and is cleared only once the photo is saved', async () => {
@@ -747,9 +763,7 @@ describe('a meal photo on Today', () => {
     })
 
     it('stays after a failure, and Retry sends it again', async () => {
-      mocks.parseFoodFromPhoto
-        .mockResolvedValueOnce({ success: false, error: 'AI_UNAVAILABLE' })
-        .mockResolvedValue(ok)
+      mocks.parseFoodFromPhoto.mockResolvedValueOnce({ success: false, error: 'AI_UNAVAILABLE' }).mockResolvedValue(ok)
       const { user, pick } = await open('half the rice')
       await pick()
       expect(await screen.findByText(en.logForm.photo.recognizeFailed)).toBeInTheDocument()
@@ -874,9 +888,7 @@ describe('a meal photo on Today', () => {
       fireEvent.change(bar(), { target: { value: 'an apple' } })
       await user.click(notAbout()!)
       expect(bar()).toHaveValue('an apple')
-      expect(mocks.toast).toHaveBeenLastCalledWith(
-        expect.objectContaining({ title: text.barNotEmpty })
-      )
+      expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: text.barNotEmpty }))
       // Still there to try again.
       expect(notAbout()).toBeInTheDocument()
       await user.click(undo())
@@ -894,9 +906,7 @@ describe('a meal photo on Today', () => {
     await user.click(screen.getByRole('button', { name: away }))
     await saved()
     await waitFor(() =>
-      expect(mocks.toast).toHaveBeenLastCalledWith(
-        expect.objectContaining({ title: en.logForm.photo.logged })
-      )
+      expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: en.logForm.photo.logged }))
     )
   })
 
@@ -1023,9 +1033,7 @@ describe('a meal photo on Today', () => {
       expect(mocks.updateDietLog).not.toHaveBeenCalled()
       expect(panel()).toBeNull()
       expect(marks()).toEqual([])
-      expect(mocks.toast).toHaveBeenLastCalledWith(
-        expect.objectContaining({ title: en.logForm.photo.logged })
-      )
+      expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: en.logForm.photo.logged }))
     })
 
     it('is saved once by two taps that come before the page is drawn again', async () => {
@@ -1397,9 +1405,7 @@ describe('telling the AI what it really is', () => {
     await say(user)
     // The meal is stored, so this must not say that nothing was.
     await waitFor(() =>
-      expect(inPanel().getByRole('alert')).toHaveTextContent(
-        new RegExp(`^${en.amounts.aiBusy} ${tell.unchanged}$`)
-      )
+      expect(inPanel().getByRole('alert')).toHaveTextContent(new RegExp(`^${en.amounts.aiBusy} ${tell.unchanged}$`))
     )
     await done(user)
     expect(panel()).toBeNull()
@@ -1430,9 +1436,14 @@ describe('telling the AI what it really is', () => {
   })
 
   it('keeps a typed name of a dish that is one food', async () => {
-    const user = await logPhoto({ parts: [{ name: 'Chicken and rice', calories: 520, protein: 48, carbs: 52, fat: 12 }] })
+    const user = await logPhoto({
+      parts: [{ name: 'Chicken and rice', calories: 520, protein: 48, carbs: 52, fat: 12 }],
+    })
     await findPanel()
-    for (const [field, value] of [['foodName', 'Brunch with Sam'], ['calories', '600']] as const) {
+    for (const [field, value] of [
+      ['foodName', 'Brunch with Sam'],
+      ['calories', '600'],
+    ] as const) {
       await editNumbers(user)
       await editTo(user, en.logForm.edit[field], value)
       await waitFor(() => expect(String(db.foods[0]![field === 'foodName' ? 'food_name' : field])).toBe(value))
@@ -1448,7 +1459,13 @@ describe('telling the AI what it really is', () => {
     await findPanel()
     await user.click(amount(0.5, 'Chicken and rice'))
     await waitFor(() => expect(db.foods[0]!.calories).toBe(260))
-    answer({ calories: 250, protein: 24, carbs: 26, fat: 6, parts: [{ name: 'Chicken and rice', calories: 250, protein: 24, carbs: 26, fat: 6 }] })
+    answer({
+      calories: 250,
+      protein: 24,
+      carbs: 26,
+      fat: 6,
+      parts: [{ name: 'Chicken and rice', calories: 250, protein: 24, carbs: 26, fat: 6 }],
+    })
     await say(user, 'I only ate half')
     await waitFor(() => expect(db.foods[0]!.calories).toBe(250))
     expect(amount(1, 'Chicken and rice')).toHaveAttribute('aria-pressed', 'true')
@@ -1462,9 +1479,13 @@ describe('telling the AI what it really is', () => {
     await user.click(row('Rice'))
     await user.click(portion(0.5))
     await waitFor(() => expect(db.foods[0]!.calories).toBe(260))
-    answer({ calories: 353, protein: 45, carbs: 27, fat: 12, parts: [
-      parsed.parts[0]!, { name: 'Rice', calories: 68, protein: 2, carbs: 26, fat: 1 },
-    ] })
+    answer({
+      calories: 353,
+      protein: 45,
+      carbs: 27,
+      fat: 12,
+      parts: [parsed.parts[0]!, { name: 'Rice', calories: 68, protein: 2, carbs: 26, fat: 1 }],
+    })
     await user.click(button(tell.notThis('Rice')))
     await user.type(inPanel().getByLabelText(tell.whatIsPart('Rice')), 'I only had a quarter of it{Enter}')
     await waitFor(() => expect(db.foods[0]!.calories).toBe(143 + 68))

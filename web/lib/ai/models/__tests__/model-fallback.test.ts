@@ -88,7 +88,8 @@ describe('environment settings', () => {
   }
 
   it('defaults every kind of call to the standard order', async () => {
-    for (const name of ['AI_CHAT_MODEL', 'AI_FAST_MODEL', 'GEMINI_VISION_MODEL', 'OPENAI_BASE_URL']) vi.stubEnv(name, '')
+    for (const name of ['AI_CHAT_MODEL', 'AI_FAST_MODEL', 'GEMINI_VISION_MODEL', 'OPENAI_BASE_URL'])
+      vi.stubEnv(name, '')
     const model = await load()
     expect(model.AI_CHAT_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
     expect(model.AI_FAST_MODELS).toEqual([FIRST, SECOND, THIRD, FOURTH, FIFTH])
@@ -159,7 +160,9 @@ describe('failoverReason', () => {
 
   it('moves on for a timeout: ours, the SDK’s, or Google’s', () => {
     expect(failoverReason(new AttemptTimeoutError(FIRST, 30_000))).toBe('timeout')
-    expect(failoverReason(Object.assign(new Error('Request timed out.'), { name: 'APIConnectionTimeoutError' }))).toBe('timeout')
+    expect(failoverReason(Object.assign(new Error('Request timed out.'), { name: 'APIConnectionTimeoutError' }))).toBe(
+      'timeout'
+    )
     expect(failoverReason(withStatus(504, '504 Deadline exceeded'))).toBe('timeout')
     expect(failoverReason(new Error('{"error":{"status":"DEADLINE_EXCEEDED"}}'))).toBe('timeout')
   })
@@ -202,7 +205,10 @@ describe('withModelFallback', () => {
         return `answer from ${model}`
       },
       options
-    ).then((value) => value, (error: Error) => error)
+    ).then(
+      (value) => value,
+      (error: Error) => error
+    )
     return { tried, abandoned, result, elapsedMs: Date.now() - startedAt }
   }
 
@@ -327,7 +333,10 @@ describe('withModelFallback', () => {
     await vi.advanceTimersByTimeAsync(12_000)
     vi.useRealTimers()
     expect(await answer).toBe(THIRD)
-    expect(log).toEqual([[SECOND, 0, 2_000], [THIRD, 2_000, 10_000]])
+    expect(log).toEqual([
+      [SECOND, 0, 2_000],
+      [THIRD, 2_000, 10_000],
+    ])
   })
 
   it('reports the last error when every model fails over', async () => {
@@ -425,7 +434,9 @@ const json = (status: number, body: unknown, headers: Record<string, string> = {
 const http429 = () =>
   json(429, { error: { code: 429, status: 'RESOURCE_EXHAUSTED', message: 'Quota exceeded' } }, { 'retry-after': '120' })
 const http503 = () =>
-  json(503, { error: { code: 503, status: 'UNAVAILABLE', message: 'This model is currently experiencing high demand.' } })
+  json(503, {
+    error: { code: 503, status: 'UNAVAILABLE', message: 'This model is currently experiencing high demand.' },
+  })
 const completion = (model: string, message: Record<string, unknown>) =>
   json(200, {
     id: 'cmpl-1',
@@ -437,7 +448,10 @@ const completion = (model: string, message: Record<string, unknown>) =>
 const sse = (model: string, deltas: Array<Record<string, unknown>>) =>
   new Response(
     deltas
-      .map((delta) => `data: ${JSON.stringify({ id: 'c', object: 'chat.completion.chunk', created: 0, model, choices: [{ index: 0, delta }] })}\n\n`)
+      .map(
+        (delta) =>
+          `data: ${JSON.stringify({ id: 'c', object: 'chat.completion.chunk', created: 0, model, choices: [{ index: 0, delta }] })}\n\n`
+      )
       .join('') + 'data: [DONE]\n\n',
     { status: 200, headers: { 'content-type': 'text/event-stream' } }
   )
@@ -514,7 +528,11 @@ describe('createChatCompletion', () => {
   it('sends the same structured-output request to the fallback model and returns its JSON', async () => {
     const plan = { items: [{ kind: 'food', food_name: 'oatmeal' }] }
     const { client, requests } = sdkClient((body) =>
-      body.model === FIRST ? http429() : body.model === SECOND ? http503() : completion(body.model, { content: JSON.stringify(plan) })
+      body.model === FIRST
+        ? http429()
+        : body.model === SECOND
+          ? http503()
+          : completion(body.model, { content: JSON.stringify(plan) })
     )
 
     const reply = await createChatCompletion(
@@ -538,7 +556,12 @@ describe('createChatCompletion', () => {
   })
 
   it('keeps tool definitions and returns the fallback model’s tool calls', async () => {
-    const tools = [{ type: 'function' as const, function: { name: 'get_user_stats', parameters: { type: 'object', properties: {} } } }]
+    const tools = [
+      {
+        type: 'function' as const,
+        function: { name: 'get_user_stats', parameters: { type: 'object', properties: {} } },
+      },
+    ]
     const toolCalls = [{ id: 'call-1', type: 'function', function: { name: 'get_user_stats', arguments: '{}' } }]
     const { client, requests } = sdkClient((body) =>
       body.model === FIRST ? http503() : completion(body.model, { content: null, tool_calls: toolCalls })
@@ -673,7 +696,11 @@ describe('streamChatCompletion', () => {
 
     expect(error).toBeUndefined()
     expect(text).toBe('Hi there')
-    expect(requests.map((r) => [r.model, r.stream])).toEqual([[FIRST, true], [SECOND, true], [THIRD, true]])
+    expect(requests.map((r) => [r.model, r.stream])).toEqual([
+      [FIRST, true],
+      [SECOND, true],
+      [THIRD, true],
+    ])
   })
 
   it('switches before visible text even though empty chunks have arrived', async () => {
@@ -714,7 +741,9 @@ describe('streamChatCompletion', () => {
       chat: {
         completions: {
           create: async (params: { model: string }) => {
-            const stream = await (client.chat.completions.create as unknown as (p: unknown) => Promise<AsyncIterable<StreamChunk>>)(params)
+            const stream = await (
+              client.chat.completions.create as unknown as (p: unknown) => Promise<AsyncIterable<StreamChunk>>
+            )(params)
             return (async function* () {
               for await (const chunk of stream) {
                 yield chunk
@@ -757,7 +786,11 @@ describe('streamChatCompletion', () => {
     const later = new AbortController()
     const tokens: string[] = []
     const reading = (async () => {
-      for await (const chunk of streamChatCompletion(GEMINI_GENERATION_MODELS, { messages: [] }, { client: talking.client, ...QUICK, signal: later.signal })) {
+      for await (const chunk of streamChatCompletion(
+        GEMINI_GENERATION_MODELS,
+        { messages: [] },
+        { client: talking.client, ...QUICK, signal: later.signal }
+      )) {
         tokens.push(chunk.choices[0]?.delta?.content ?? '')
         later.abort()
       }

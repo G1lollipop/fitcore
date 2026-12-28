@@ -29,7 +29,7 @@ vi.mock('@/app/actions/generatePlan', () => ({
 vi.mock('@/app/actions/plans', () => ({
   changePlan,
   deletePlan,
- 
+
   createCustomPlan: vi.fn(),
   setCurrentPlan: vi.fn(),
 }))
@@ -81,13 +81,7 @@ const dashboard = (): DashboardData => ({
 /** The section fed from the dashboard payload, as the home page does. */
 function Home({ initial }: { initial: DashboardData }) {
   const { data } = useDashboardData(initial)
-  return (
-    <HomePlanSection
-      info={data?.todayWorkout ?? null}
-      currentPlan={data?.currentPlan}
-      userId="user-1"
-    />
-  )
+  return <HomePlanSection info={data?.todayWorkout ?? null} currentPlan={data?.currentPlan} userId="user-1" />
 }
 
 const sheet = () => screen.getByRole('dialog')
@@ -108,15 +102,12 @@ const expectWeekOf = (exercise: string) =>
     ).toHaveLength(7)
   )
 
-const expectClosed = () =>
-  waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+const expectClosed = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
 async function openSheet() {
   const user = userEvent.setup({ delay: null })
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })}
-    >
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })}>
       <Home initial={dashboard()} />
     </QueryClientProvider>
   )
@@ -221,9 +212,7 @@ describe('adjusting the plan with AI', () => {
     await expectWeekOf('Squat')
     await user.click(button(text.applyPlan))
 
-    await waitFor(() =>
-      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: text.applyFailed }))
-    )
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: text.applyFailed })))
     await expectWeekOf('Squat')
 
     await user.click(button(text.applyPlan))
@@ -241,7 +230,9 @@ describe('adjusting the plan with AI', () => {
     await user.click(button(text.applyPlan))
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({
-        variant: 'destructive', title: text.applyFailed, description: en.errors.PLAN_CHANGED,
+        variant: 'destructive',
+        title: text.applyFailed,
+        description: en.errors.PLAN_CHANGED,
       })
     )
     await user.click(button(text.discard))
@@ -307,7 +298,11 @@ describe('adjusting the plan with AI', () => {
     changePlan.mockResolvedValueOnce({ success: false, error: 'PLAN_CHANGED' })
     undo()
     await waitFor(() =>
-      expect(toast).toHaveBeenLastCalledWith({ variant: 'destructive', title: text.undoFailed, description: text.undoChanged })
+      expect(toast).toHaveBeenLastCalledWith({
+        variant: 'destructive',
+        title: text.undoFailed,
+        description: text.undoChanged,
+      })
     )
   })
 
@@ -498,7 +493,9 @@ describe('editing the plan by hand', () => {
     await user.click(button(text.save))
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith({
-        variant: 'destructive', title: text.saveFailed, description: en.errors.PLAN_CHANGED,
+        variant: 'destructive',
+        title: text.saveFailed,
+        description: en.errors.PLAN_CHANGED,
       })
     )
     const [id, from, to] = changePlan.mock.calls[0] as [string, PlanVersion, PlanVersion]

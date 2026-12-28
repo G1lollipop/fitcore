@@ -38,5 +38,4 @@ export const openQuickLogs = (userId: string) => read().filter((log) => log.user
 
 export const rememberOpenQuickLog = (log: OpenQuickLog) => write([...read(), log])
 
-export const forgetOpenQuickLog = (requestId: string) =>
-  write(read().filter((log) => log.requestId !== requestId))
+export const forgetOpenQuickLog = (requestId: string) => write(read().filter((log) => log.requestId !== requestId))

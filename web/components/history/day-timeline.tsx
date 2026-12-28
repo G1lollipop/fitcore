@@ -73,10 +73,7 @@ export function DayTimeline({
     else history.invalidateDate(dateStr)
   }
 
-  const entries = useMemo(
-    () => mergeEntries(dietData?.dietLogs ?? [], workoutLogs ?? []),
-    [dietData, workoutLogs]
-  )
+  const entries = useMemo(() => mergeEntries(dietData?.dietLogs ?? [], workoutLogs ?? []), [dietData, workoutLogs])
 
   // What a sentence became has its place by time, which may be out of sight.
   const listRef = useRef<HTMLUListElement>(null)
@@ -84,9 +81,7 @@ export function DayTimeline({
   const loggedId = feedback?.ids[0]
   useEffect(() => {
     if (!loggedId) return
-    listRef.current
-      ?.querySelector(`[data-entry="${loggedId}"]`)
-      ?.scrollIntoView?.({ block: 'nearest' })
+    listRef.current?.querySelector(`[data-entry="${loggedId}"]`)?.scrollIntoView?.({ block: 'nearest' })
   }, [loggedId])
 
   const editor = useEntryEditor({
@@ -172,12 +167,7 @@ export function DayTimeline({
   return (
     <section className={cn('flex flex-col', className)}>
       {userId && dayLog ? (
-        <DayLogBar
-          dayLog={dayLog}
-          date={dateStr}
-          entries={entries}
-          onUndone={(all) => handleChanged('both', all)}
-        >
+        <DayLogBar dayLog={dayLog} date={dateStr} entries={entries} onUndone={(all) => handleChanged('both', all)}>
           {addButton('diet', t.history.addFood)}
           {addButton('workout', t.history.addWorkout)}
         </DayLogBar>
@@ -189,9 +179,7 @@ export function DayTimeline({
       ) : null}
 
       <ul ref={listRef}>
-        {entries.length === 0 && (
-          <li className="py-3 text-[17px] text-muted-foreground">{t.history.empty}</li>
-        )}
+        {entries.length === 0 && <li className="py-3 text-[17px] text-muted-foreground">{t.history.empty}</li>}
         {entries.map((entry) => {
           const { id, pending } = entry.log
           const name = entry.kind === 'food' ? entry.log.food_name : entry.log.workout_name

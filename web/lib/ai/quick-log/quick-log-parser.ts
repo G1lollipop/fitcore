@@ -169,10 +169,7 @@ export interface QuickLogSplit {
  * malformed or non-JSON replies, or items of no known kind, yield no segments
  * and `nothingToLog: false`.
  */
-export async function splitQuickLog(
-  userInput: string,
-  options: QuickLogParserOptions = {}
-): Promise<QuickLogSplit> {
+export async function splitQuickLog(userInput: string, options: QuickLogParserOptions = {}): Promise<QuickLogSplit> {
   const response = await createChatCompletion(
     options.models ?? AI_FAST_MODELS,
     {
@@ -214,9 +211,7 @@ export async function splitQuickLog(
     segments: (items ?? [])
       .filter((it) => it && (it.kind === 'food' || it.kind === 'workout'))
       .map((it) =>
-        model && isModel(model, LAST_RESORT_MODEL) && it.kind === 'food'
-          ? { ...it, nutrition_source: 'gemma-4' }
-          : it
+        model && isModel(model, LAST_RESORT_MODEL) && it.kind === 'food' ? { ...it, nutrition_source: 'gemma-4' } : it
       ),
     model,
     nothingToLog: items !== null && items.length === 0,

@@ -138,11 +138,7 @@ export function HistoryCenter({
   const failed = !loading && (!dietData || !workoutLogs)
   // Read before, but not again just now.
   const stale = isOutOfDate(foodSource) || isOutOfDate(workoutSource)
-  const problem = stale
-    ? t.common.loadFailed.stale
-    : dietData && !dietData.goals
-      ? t.common.loadFailed.targets
-      : null
+  const problem = stale ? t.common.loadFailed.stale : dietData && !dietData.goals ? t.common.loadFailed.targets : null
   const readDayAgain = () => {
     void foodSource.refetch()
     void workoutSource.refetch()
@@ -210,9 +206,7 @@ export function HistoryCenter({
         {/* Stays under the top bar, so another day is one tap away however long this one is. */}
         <div className="sticky top-[calc(var(--topbar-h)+env(safe-area-inset-top))] z-20 -mx-4 mt-1 flex h-11 shrink-0 items-center bg-background px-4 sideways:static md:static md:mx-0 md:mt-4 md:px-0 wide:mt-0">
           <label className="relative mr-auto flex h-11 min-w-0 cursor-pointer items-center gap-1 rounded-lg text-sm font-semibold text-foreground focus-within:ring-[3px] focus-within:ring-ring/50">
-            <span className="truncate">
-              {formatDayLabel(selectedStr, t.common.locale)}
-            </span>
+            <span className="truncate">{formatDayLabel(selectedStr, t.common.locale)}</span>
             <ChevronDown size={15} className="shrink-0 text-muted-foreground" aria-hidden />
             <input
               type="date"
@@ -255,12 +249,7 @@ export function HistoryCenter({
         ) : failed ? (
           <div className="mt-2 py-4">
             <h1 className="text-lg font-bold">{t.history.loadFailed}</h1>
-            <Button
-              type="button"
-              variant="outline"
-              className="mt-3 h-11 md:h-11"
-              onClick={readDayAgain}
-            >
+            <Button type="button" variant="outline" className="mt-3 h-11 md:h-11" onClick={readDayAgain}>
               {t.common.tryAgain}
             </Button>
           </div>

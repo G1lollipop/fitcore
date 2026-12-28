@@ -16,10 +16,7 @@ export type StoredWorkout = WorkoutWithSets & {
  * client is not held back by row level security, so the read starts from the
  * user's own `workout_logs`. `null` when it failed.
  */
-export async function readWorkouts(
-  userId: string,
-  signal: AbortSignal
-): Promise<StoredWorkout[] | null> {
+export async function readWorkouts(userId: string, signal: AbortSignal): Promise<StoredWorkout[] | null> {
   const { data, error } = await supabase
     .from('workout_logs')
     .select(

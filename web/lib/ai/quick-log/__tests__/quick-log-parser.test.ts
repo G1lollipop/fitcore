@@ -44,11 +44,7 @@ const run: ParsedSegment = {
 describe('addNutrition', () => {
   it("keeps Gemini's estimate for every food and leaves plausible workouts as they are", () => {
     const result = addNutrition([eggs, rice, run])
-    expect(result).toEqual([
-      { ...eggs, nutrition_source: 'gemini' },
-      { ...rice, nutrition_source: 'gemini' },
-      run,
-    ])
+    expect(result).toEqual([{ ...eggs, nutrition_source: 'gemini' }, { ...rice, nutrition_source: 'gemini' }, run])
   })
 
   it.each([
@@ -71,9 +67,7 @@ describe('addNutrition', () => {
   })
 
   it('fails when a food has no description', () => {
-    expect(() => addNutrition([{ kind: 'food', food_name: ' ', ...GEMINI }])).toThrow(
-      'missing its description'
-    )
+    expect(() => addNutrition([{ kind: 'food', food_name: ' ', ...GEMINI }])).toThrow('missing its description')
   })
 
   it('accepts an explicit zero-calorie estimate, such as water', () => {
@@ -102,7 +96,14 @@ describe('addNutrition', () => {
 
 describe('addNutrition on workouts', () => {
   const workout = (numbers: Record<string, unknown>) =>
-    ({ kind: 'workout', workout_name: 'Rowing', sets: null, duration_minutes: 20, calories_burned: 180, ...numbers }) as ParsedSegment
+    ({
+      kind: 'workout',
+      workout_name: 'Rowing',
+      sets: null,
+      duration_minutes: 20,
+      calories_burned: 180,
+      ...numbers,
+    }) as ParsedSegment
 
   it.each([
     ['a negative burn', { calories_burned: -180 }],
@@ -128,7 +129,11 @@ describe('addNutrition on workouts', () => {
     ['no sets', { sets: undefined }, { sets: null }],
     ['numbers sent as text', { duration_minutes: '20', calories_burned: ' 180 ' }, {}],
     ['fractions, rounded', { duration_minutes: 19.6, calories_burned: 180.4 }, {}],
-    ['reps with next to no time', { duration_minutes: 1, calories_burned: 90 }, { durationMinutes: 1, caloriesBurned: 90 }],
+    [
+      'reps with next to no time',
+      { duration_minutes: 1, calories_burned: 90 },
+      { durationMinutes: 1, caloriesBurned: 90 },
+    ],
     ['a marathon', { duration_minutes: 240, calories_burned: 3000 }, { durationMinutes: 240, caloriesBurned: 3000 }],
   ])('keeps %s', (_what, numbers, expected) => {
     const { results } = toQuickLogItems(addNutrition([workout(numbers)]), '2026-11-20T00:00:00.000Z')
@@ -154,18 +159,13 @@ describe('toQuickLogItems', () => {
 
   it('records Gemini as the nutrition source', () => {
     const { results } = toQuickLogItems(addNutrition([eggs, run]), '2026-11-20T00:00:00.000Z')
-    expect(results.map((r) => (r.kind === 'food' ? r.nutritionSource : r.kind))).toEqual([
-      'gemini',
-      'workout',
-    ])
+    expect(results.map((r) => (r.kind === 'food' ? r.nutritionSource : r.kind))).toEqual(['gemini', 'workout'])
   })
 })
 
 describe('split prompt', () => {
   it('asks Gemini for a per-food estimate', () => {
-    expect(QUICK_LOG_SYSTEM_PROMPT).toContain(
-      'calories: int (kcal), protein: int (g), carbs: int (g), fat: int (g)'
-    )
+    expect(QUICK_LOG_SYSTEM_PROMPT).toContain('calories: int (kcal), protein: int (g), carbs: int (g), fat: int (g)')
     expect(QUICK_LOG_SYSTEM_PROMPT).not.toContain('Do not estimate nutrition')
   })
 
@@ -243,9 +243,7 @@ describe('splitQuickLog: time limits', () => {
           choices: [{ message: { content: JSON.stringify({ items: [eggs] }) } }],
         })
       }
-      request.signal.addEventListener('abort', () =>
-        cancelled.push({ model, atMs: Date.now() - start })
-      )
+      request.signal.addEventListener('abort', () => cancelled.push({ model, atMs: Date.now() - start }))
       return new Promise(() => {})
     }
     const client = { chat: { completions: { create } } } as unknown as ChatClient

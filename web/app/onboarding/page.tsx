@@ -1,14 +1,14 @@
-import { Suspense } from "react"
-import { redirect } from "next/navigation"
-import { Loader2 } from "lucide-react"
-import OnboardingForm from "./onboarding-form"
-import { resolveDisplayName } from "@/lib/auth/display-name"
-import { pageUser } from "@/lib/auth/require-user"
+import { Suspense } from 'react'
+import { redirect } from 'next/navigation'
+import { Loader2 } from 'lucide-react'
+import OnboardingForm from './onboarding-form'
+import { resolveDisplayName } from '@/lib/auth/display-name'
+import { pageUser } from '@/lib/auth/require-user'
 
 export default async function OnboardingPage() {
   const user = await pageUser()
   if (!user) {
-    redirect("/sign-in")
+    redirect('/sign-in')
   }
 
   return (

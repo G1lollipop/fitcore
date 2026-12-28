@@ -190,10 +190,7 @@ it('still removes an expired guest, and an account deleted in Auth, with their l
   const left = async (user: string) => {
     const counts: Record<string, number> = {}
     for (const table of TABLES) {
-      const { rows } = await db.query(
-        `select count(*)::int as n from public.${table} where user_id::text = $1`,
-        [user]
-      )
+      const { rows } = await db.query(`select count(*)::int as n from public.${table} where user_id::text = $1`, [user])
       counts[table] = rows[0].n
     }
     return counts

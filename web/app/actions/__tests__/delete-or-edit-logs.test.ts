@@ -48,7 +48,11 @@ vi.mock('@/lib/supabaseClient', () => ({
 const id = '3f0c6a52-9d3e-4c1b-8a77-0b6f0f3f1a11'
 const logged_at = '2026-07-01T12:34:56.789012+00:00'
 const day = '2026-07-01'
-const meal = { name: 'Soup', portion: 1, foods: [{ name: 'Soup', calories: 300, protein: 9, carbs: 40, fat: 11, portion: 1 }] }
+const meal = {
+  name: 'Soup',
+  portion: 1,
+  foods: [{ name: 'Soup', calories: 300, protein: 9, carbs: 40, fat: 11, portion: 1 }],
+}
 const soup = { id, food_name: 'Soup', calories: 300, protein: 9, carbs: 40, fat: 11, logged_at, meal }
 const run = { id, workout_name: 'Run', sets: null, duration_minutes: 30, calories_burned: 280, logged_at }
 const inDb = { plan_id: null, session_revision: null, workout_set_logs: [] }
@@ -57,8 +61,14 @@ const other = '11111111-1111-4111-8111-111111111111'
 
 beforeEach(() => {
   db.tables = {
-    food_logs: [{ ...soup, ...owned }, { ...soup, ...owned, id: other }],
-    workout_logs: [{ ...run, ...inDb, ...owned }, { ...run, ...inDb, ...owned, id: other }],
+    food_logs: [
+      { ...soup, ...owned },
+      { ...soup, ...owned, id: other },
+    ],
+    workout_logs: [
+      { ...run, ...inDb, ...owned },
+      { ...run, ...inDb, ...owned, id: other },
+    ],
   }
   db.failing = null
   recompute.mockReset()
@@ -67,8 +77,20 @@ beforeEach(() => {
 const fail = (kind: Failing) => (db.failing = kind)
 
 describe.each([
-  { kind: 'food', table: 'food_logs', entry: soup as Row, remove: () => deleteDietLog(id), nothing: () => deleteDietLog('') },
-  { kind: 'workout', table: 'workout_logs', entry: run as Row, remove: () => deleteWorkoutLog(id), nothing: () => deleteWorkoutLog('') },
+  {
+    kind: 'food',
+    table: 'food_logs',
+    entry: soup as Row,
+    remove: () => deleteDietLog(id),
+    nothing: () => deleteDietLog(''),
+  },
+  {
+    kind: 'workout',
+    table: 'workout_logs',
+    entry: run as Row,
+    remove: () => deleteWorkoutLog(id),
+    nothing: () => deleteWorkoutLog(''),
+  },
 ])('deleting a $kind', ({ table, entry, remove, nothing }) => {
   it('takes that row alone, answers with it and its day, and adds that day up again', async () => {
     expect(await remove()).toEqual({ success: true, data: entry, date: day })
@@ -112,8 +134,16 @@ describe('deleting a workout trained in the app', () => {
 })
 
 describe.each([
-  { kind: 'food', table: 'food_logs', update: (which: string, move?: typeof to) => updateDietLog(which, soup as never, move) },
-  { kind: 'workout', table: 'workout_logs', update: (which: string, move?: typeof to) => updateWorkoutLog(which, run, move) },
+  {
+    kind: 'food',
+    table: 'food_logs',
+    update: (which: string, move?: typeof to) => updateDietLog(which, soup as never, move),
+  },
+  {
+    kind: 'workout',
+    table: 'workout_logs',
+    update: (which: string, move?: typeof to) => updateWorkoutLog(which, run, move),
+  },
 ])('an edit of a $kind that does not get through', ({ table, update }) => {
   it.each(['select', 'update'] as const)('changes nothing when the %s fails', async (kind) => {
     const before = structuredClone(db.tables[table])

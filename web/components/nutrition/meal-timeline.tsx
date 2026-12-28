@@ -30,14 +30,7 @@ interface MealTimelineProps {
  * The day's food grouped into meals by the hour it was logged, each with its
  * total. Meals without an entry are left out.
  */
-export function MealTimeline({
-  logs,
-  dateStr,
-  userId,
-  markedIds,
-  onChange,
-  className,
-}: MealTimelineProps) {
+export function MealTimeline({ logs, dateStr, userId, markedIds, onChange, className }: MealTimelineProps) {
   const t = useT()
   const { handleLogged } = useLogChanges()
   // Food is never asked about first, so there is no confirm dialog to render.
@@ -61,11 +54,7 @@ export function MealTimeline({
 
   if (populated.length === 0) {
     return (
-      <EmptyState
-        title={t.nutrition.empty.title}
-        description={t.nutrition.empty.description}
-        className={className}
-      />
+      <EmptyState title={t.nutrition.empty.title} description={t.nutrition.empty.description} className={className} />
     )
   }
 
@@ -79,11 +68,7 @@ export function MealTimeline({
               <header className="flex items-baseline justify-between gap-3 pb-0.5">
                 <h4 className="text-base font-bold text-foreground">{t.nutrition.meals[slot]}</h4>
                 <p className="text-[13px] text-muted-foreground">
-                  {t.nutrition.macroLine(
-                    Math.round(totals.protein),
-                    Math.round(totals.carbs),
-                    Math.round(totals.fat)
-                  )}{' '}
+                  {t.nutrition.macroLine(Math.round(totals.protein), Math.round(totals.carbs), Math.round(totals.fat))}{' '}
                   · {Math.round(totals.calories).toLocaleString('en-US')} {t.common.kcal}
                 </p>
               </header>

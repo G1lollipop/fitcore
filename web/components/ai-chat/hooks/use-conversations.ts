@@ -7,11 +7,7 @@ import {
   listChatConversations,
   type ChatConversationSummary,
 } from '@/app/actions/chat'
-import {
-  createConversationId,
-  loadOrCreateConversationId,
-  persistConversationId,
-} from '@/lib/ai/coach/conversation-id'
+import { createConversationId, loadOrCreateConversationId, persistConversationId } from '@/lib/ai/coach/conversation-id'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import type { Dictionary } from '@/lib/i18n'
@@ -61,9 +57,7 @@ export function useConversations(userId: string, isOpen: boolean): UseConversati
   // Lazy-init from persisted storage (this hook only runs client-side — the
   // widget is dynamically imported with ssr:false), avoiding a setState in the
   // mount effect.
-  const [conversationId, setConversationId] = useState(() =>
-    userId ? loadOrCreateConversationId(userId) : ''
-  )
+  const [conversationId, setConversationId] = useState(() => (userId ? loadOrCreateConversationId(userId) : ''))
   const [conversations, setConversations] = useState<ChatConversationSummary[]>([])
   const [messages, setMessages] = useState<Message[]>([])
   const [isLoadingHistory, setIsLoadingHistory] = useState(true)
@@ -79,33 +73,30 @@ export function useConversations(userId: string, isOpen: boolean): UseConversati
   // while one is still on its way.
   const latestLoad = useRef(0)
 
-  const loadHistoryFor = useCallback(
-    async (cid: string) => {
-      if (!cid) return
-      const load = ++latestLoad.current
-      setIsLoadingHistory(true)
-      const result = await getChatHistory(cid, 80).catch((error: unknown) => {
-        console.error('[useConversations] history load failed:', error)
-        return null
-      })
-      if (load !== latestLoad.current) return
-      // After a failure the page keeps what was asked meanwhile.
-      if (result?.success) {
-        setMessages(
-          (result.messages ?? []).map((m, i) => ({
-            id: `history-${i}`,
-            role: m.role,
-            content: m.content,
-            timestamp: '',
-            ...m.stored,
-          }))
-        )
-      }
-      setHistoryFailed(!result?.success)
-      setIsLoadingHistory(false)
-    },
-    []
-  )
+  const loadHistoryFor = useCallback(async (cid: string) => {
+    if (!cid) return
+    const load = ++latestLoad.current
+    setIsLoadingHistory(true)
+    const result = await getChatHistory(cid, 80).catch((error: unknown) => {
+      console.error('[useConversations] history load failed:', error)
+      return null
+    })
+    if (load !== latestLoad.current) return
+    // After a failure the page keeps what was asked meanwhile.
+    if (result?.success) {
+      setMessages(
+        (result.messages ?? []).map((m, i) => ({
+          id: `history-${i}`,
+          role: m.role,
+          content: m.content,
+          timestamp: '',
+          ...m.stored,
+        }))
+      )
+    }
+    setHistoryFailed(!result?.success)
+    setIsLoadingHistory(false)
+  }, [])
 
   /** Show a conversation with nothing to load, dropping any load in progress. */
   const showLocal = useCallback((next: Message[]) => {

@@ -7,11 +7,7 @@
  */
 
 import { exerciseKey } from './adjust-plan'
-import {
-  normalizePlanStructure,
-  type PlanDay,
-  type PlanStructure,
-} from './types'
+import { normalizePlanStructure, type PlanDay, type PlanStructure } from './types'
 
 export interface TodayWorkoutExercise {
   /** Synthetic, stable-per-render id (no DB rows anymore). */
@@ -80,9 +76,7 @@ export function isNameUnique(structure: unknown, todayIndex: number): boolean {
     JSON.stringify(
       day.exercises.map((ex) => [ex.name, ex.sets, ex.reps_min, ex.reps_max, ex.weight].map((v) => v ?? null))
     )
-  return days.every(
-    (day) => day.rest_day || day.name !== today.name || content(day) === content(today)
-  )
+  return days.every((day) => day.rest_day || day.name !== today.name || content(day) === content(today))
 }
 
 /**

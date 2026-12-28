@@ -9,12 +9,7 @@ import { useFrequentFoods } from '@/lib/queries/frequent-foods'
 import { useMealPhoto } from '@/components/meal/meal-photo-context'
 import { FrequentFoods } from '@/components/dashboard/frequent-foods'
 import { LogBarExamples } from '@/components/dashboard/log-bar-examples'
-import {
-  LogBarMessage,
-  useFeedback,
-  type FailedEntry,
-  type Feedback,
-} from '@/components/dashboard/log-bar-message'
+import { LogBarMessage, useFeedback, type FailedEntry, type Feedback } from '@/components/dashboard/log-bar-message'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { withoutNote } from '@/lib/utils/photo-note'
 import { getTodayDate } from '@/lib/utils/date'
@@ -99,9 +94,7 @@ export function HomeLogBar({
 
   /** Put a failed entry back in the input — unless the user has typed something new since. */
   const restoreInput = useCallback((failedText: string, requestId: string) => {
-    setDraft((current) =>
-      current.text.trim() ? current : { text: failedText, failedId: requestId }
-    )
+    setDraft((current) => (current.text.trim() ? current : { text: failedText, failedId: requestId }))
   }, [])
 
   const { submit, busy } = useLogEntry({
@@ -149,9 +142,7 @@ export function HomeLogBar({
 
   // Words already sent with a photo being read go neither with another photo
   // nor through Enter: they would be logged a second time.
-  const unsent = [...notesInUse]
-    .reduce((rest, note) => withoutNote(rest, note) ?? rest, text)
-    .trim()
+  const unsent = [...notesInUse].reduce((rest, note) => withoutNote(rest, note) ?? rest, text).trim()
   const partlySent = unsent !== text.trim()
   const submitText = () => {
     if (!unsent) return
@@ -243,9 +234,7 @@ export function HomeLogBar({
               }))
             }}
             onKeyDown={onKeyDown}
-            placeholder={
-              speech.listening ? t.logForm.quick.micListening : t.logForm.quick.homeSubtitle
-            }
+            placeholder={speech.listening ? t.logForm.quick.micListening : t.logForm.quick.homeSubtitle}
             aria-label={t.logForm.quick.homeTitle}
             aria-describedby={text.trim() ? noteHintId : undefined}
             enterKeyHint="send"
@@ -285,8 +274,7 @@ export function HomeLogBar({
           // The one strong control on Today, until there are words to send.
           className={cn(
             iconButton,
-            !text.trim() &&
-              'order-last bg-primary text-primary-foreground hover:bg-primary/85 active:bg-primary/65'
+            !text.trim() && 'order-last bg-primary text-primary-foreground hover:bg-primary/85 active:bg-primary/65'
           )}
         >
           <Camera size={21} />
@@ -358,10 +346,7 @@ export function HomeLogBar({
         <p
           id={cameraHintId}
           // On phones only while the day is empty: after that the page needs the line.
-          className={cn(
-            'px-1 text-[13px] text-muted-foreground',
-            !showExamples && 'max-md:sr-only'
-          )}
+          className={cn('px-1 text-[13px] text-muted-foreground', !showExamples && 'max-md:sr-only')}
         >
           {t.amounts.cameraHint}
         </p>

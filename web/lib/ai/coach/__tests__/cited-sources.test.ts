@@ -56,10 +56,13 @@ describe('a text without its markers', () => {
     ['One [1].\n\n[2]\n\nTwo.', 'One.\n\n\n\nTwo.'],
   ])('"%s"', (text, plain) => expect(withoutMarkers(text)).toBe(plain))
 
-  it.each(['Do [8-12] reps.', 'Rest [2–4] min.', 'See [the guide](https://example.com).', 'Eat (3) eggs.', 'Two  spaces stay.'])(
-    'keeps what is no marker: "%s"',
-    (text) => expect(withoutMarkers(text)).toBe(text)
-  )
+  it.each([
+    'Do [8-12] reps.',
+    'Rest [2–4] min.',
+    'See [the guide](https://example.com).',
+    'Eat (3) eggs.',
+    'Two  spaces stay.',
+  ])('keeps what is no marker: "%s"', (text) => expect(withoutMarkers(text)).toBe(text))
 })
 
 describe('markers on their way to the user', () => {
@@ -87,9 +90,12 @@ describe('markers on their way to the user', () => {
     }
   })
 
-  it.each(['Take 3 g [', 'Take 3 g [1', 'Take 3 g [1, ', 'Take 3 g ([1'])('are not left open at the end: "%s"', (text) => {
-    expect(stream([text]).shown).toBe('Take 3 g')
-  })
+  it.each(['Take 3 g [', 'Take 3 g [1', 'Take 3 g [1, ', 'Take 3 g ([1'])(
+    'are not left open at the end: "%s"',
+    (text) => {
+      expect(stream([text]).shown).toBe('Take 3 g')
+    }
+  )
 
   it.each(['Rest [2-4] minutes between sets.', 'Do [1-3] sets per exercise.', 'Rest [2 – 4] minutes.', 'Rest [2-4'])(
     'are no ranges, which are shown whole: "%s"',
@@ -187,7 +193,11 @@ describe('markers on their way to the user', () => {
     })
 
     it('does not hold a list of foods back until the end', () => {
-      const answer = createAnswerText({ context: { minor: false, asksToWrite: null, chinese: false }, works, onToken: () => {} })
+      const answer = createAnswerText({
+        context: { minor: false, asksToWrite: null, chinese: false },
+        works,
+        onToken: () => {},
+      })
       answer.push('Eat.\n\nSources:\n')
       expect(answer.shown).toBe('Eat.\n\n')
       answer.push('- Eggs\n')

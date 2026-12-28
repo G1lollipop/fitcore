@@ -43,7 +43,11 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
-const meal = { name: 'Soup', portion: 0.5, foods: [{ name: 'Soup', amount: '1 bowl', calories: 600, protein: 18, carbs: 80, fat: 22, portion: 1 }] }
+const meal = {
+  name: 'Soup',
+  portion: 0.5,
+  foods: [{ name: 'Soup', amount: '1 bowl', calories: 600, protein: 18, carbs: 80, fat: 22, portion: 1 }],
+}
 const soup = { id, food_name: 'Soup', calories: 300, protein: 9, carbs: 40, fat: 11, logged_at }
 
 describe('a deleted meal', () => {
@@ -61,10 +65,24 @@ describe('a deleted meal', () => {
 })
 
 describe.each([
-  ['restoreDietLog', restoreDietLog, 'food_name', { id, food_name: ' Soup ', calories: 300, protein: 9, carbs: 40, fat: 11, logged_at }],
-  ['restoreWorkoutLog', restoreWorkoutLog, 'workout_name', { id, workout_name: ' Run ', sets: null, duration_minutes: 30, calories_burned: 280, logged_at }],
+  [
+    'restoreDietLog',
+    restoreDietLog,
+    'food_name',
+    { id, food_name: ' Soup ', calories: 300, protein: 9, carbs: 40, fat: 11, logged_at },
+  ],
+  [
+    'restoreWorkoutLog',
+    restoreWorkoutLog,
+    'workout_name',
+    { id, workout_name: ' Run ', sets: null, duration_minutes: 30, calories_burned: 280, logged_at },
+  ],
 ])('%s', (_, action, nameField, log) => {
-  const send = action as (log: unknown, date: string, expectedUserId: string) => Promise<{ success: boolean; data?: unknown; error?: string }>
+  const send = action as (
+    log: unknown,
+    date: string,
+    expectedUserId: string
+  ) => Promise<{ success: boolean; data?: unknown; error?: string }>
   const restore = (entry: unknown, date: string) => send(entry, date, 'user-1')
 
   it('stores the entry exactly as it was, for the signed-in user, once', async () => {
@@ -80,7 +98,7 @@ describe.each([
     expect(await restore({ ...log, [nameField]: 'x'.repeat(500) }, day)).toMatchObject({ success: true })
   })
 
-  it('refuses an id that is another user\'s, and what the columns cannot hold', async () => {
+  it("refuses an id that is another user's, and what the columns cannot hold", async () => {
     await restore(log, day)
     db.rows[0]!.user_id = 'user-2'
     expect(await restore(log, day)).toEqual({ success: false, error: 'DB_INSERT_FAILED' })

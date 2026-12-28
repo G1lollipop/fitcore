@@ -56,19 +56,13 @@ function Stepper({
   onChange: (value: string) => void
 }) {
   // Rounded to whole grams, so repeated 2.5 kg steps never show 22.500000000000004.
-  const shift = (by: number) =>
-    onChange(String(Math.max(0, Math.round((Number(value || 0) + by) * 1000) / 1000)))
+  const shift = (by: number) => onChange(String(Math.max(0, Math.round((Number(value || 0) + by) * 1000) / 1000)))
   const button =
     'flex size-14 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground transition-colors hover:bg-accent'
 
   return (
     <div className="flex items-center justify-between">
-      <button
-        type="button"
-        onClick={() => shift(-step)}
-        aria-label={`${label}: ${step} less`}
-        className={button}
-      >
+      <button type="button" onClick={() => shift(-step)} aria-label={`${label}: ${step} less`} className={button}>
         <Minus size={20} strokeWidth={3} aria-hidden />
       </button>
       <label className="flex min-w-0 cursor-text items-baseline justify-center gap-1">
@@ -97,18 +91,9 @@ function Stepper({
                 )
           )}
         />
-        {value && (
-          <span className="text-lg font-semibold text-muted-foreground max-[389px]:text-base">
-            {unit}
-          </span>
-        )}
+        {value && <span className="text-lg font-semibold text-muted-foreground max-[389px]:text-base">{unit}</span>}
       </label>
-      <button
-        type="button"
-        onClick={() => shift(step)}
-        aria-label={`${label}: ${step} more`}
-        className={button}
-      >
+      <button type="button" onClick={() => shift(step)} aria-label={`${label}: ${step} more`} className={button}>
         <Plus size={20} strokeWidth={3} aria-hidden />
       </button>
     </div>
@@ -245,9 +230,7 @@ export function SetLogger({
                 {set.reps != null && `${set.reps} ${set.reps === 1 ? 'rep' : 'reps'}`}
               </span>
               {bestSets?.has(set.setNumber) ? (
-                <span className="shrink-0 text-sm font-bold text-foreground">
-                  {t.trainingHistory.bestYet}
-                </span>
+                <span className="shrink-0 text-sm font-bold text-foreground">{t.trainingHistory.bestYet}</span>
               ) : (
                 <span className="shrink-0 text-sm text-muted-foreground">done</span>
               )}

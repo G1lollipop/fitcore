@@ -1,9 +1,4 @@
-import {
-  goalFromPreferences,
-  knownActivity,
-  knownGender,
-  type Goal,
-} from '@/lib/metrics/daily-targets'
+import { goalFromPreferences, knownActivity, knownGender, type Goal } from '@/lib/metrics/daily-targets'
 import type { Database } from '@/lib/database.types'
 import { BODY_WEIGHT, HEIGHT, measured, metricOf, type BodyUnits, type Measure } from '@/lib/units'
 
@@ -38,9 +33,7 @@ export const toSend = (form: FormState) => ({
 })
 
 /** The form as the stored settings fill it in; empty for a user who has none. */
-export const formFrom = (
-  settings: Database['public']['Tables']['user_settings']['Row'] | null
-): FormState =>
+export const formFrom = (settings: Database['public']['Tables']['user_settings']['Row'] | null): FormState =>
   settings
     ? {
         gender: knownGender(settings.gender),

@@ -136,9 +136,7 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
     render(<TrainingMode {...baseProps} />)
     const tabs = document.querySelectorAll('[class*="rounded-full"]')
     const exercisePillTabs = Array.from(tabs).filter(
-      (el) =>
-        el.textContent?.includes('Bench Press') ||
-        el.textContent?.includes('Squat')
+      (el) => el.textContent?.includes('Bench Press') || el.textContent?.includes('Squat')
     )
     expect(exercisePillTabs.length).toBe(0)
   })
@@ -644,7 +642,12 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
 
   it('finishes a complete workout in one tap, and reports time and bests', async () => {
     vi.mocked(getExerciseHistory).mockResolvedValueOnce([
-      { key: 'deadlift', lastDate: '2026-07-01', lastSets: [{ weightKg: 95, reps: 5 }], bests: [{ weightKg: 95, reps: 5 }] },
+      {
+        key: 'deadlift',
+        lastDate: '2026-07-01',
+        lastSets: [{ weightKg: 95, reps: 5 }],
+        bests: [{ weightKg: 95, reps: 5 }],
+      },
     ])
     vi.mocked(finishTrainingSession).mockImplementationOnce(async ({ revision }) => ({
       success: true,
@@ -653,16 +656,12 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
       durationMinutes: 52,
     }))
     const onFinish = vi.fn()
-    const { container } = render(
-      <TrainingMode {...baseProps} day={makeDay([day.exercises[2]])} onFinish={onFinish} />
-    )
+    const { container } = render(<TrainingMode {...baseProps} day={makeDay([day.exercises[2]])} onFinish={onFinish} />)
     await screen.findByText(/Last time/)
     logFirstExerciseSet(container, '100', '5')
     fireEvent.click(screen.getByRole('button', { name: 'Finish Training' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    await waitFor(() =>
-      expect(onFinish).toHaveBeenCalledWith({ done: 1, left: 0, minutes: 52, best: ['Deadlift'] })
-    )
+    await waitFor(() => expect(onFinish).toHaveBeenCalledWith({ done: 1, left: 0, minutes: 52, best: ['Deadlift'] }))
   })
 
   it.each([
@@ -733,7 +732,10 @@ describe('TrainingMode — one exercise at a time + persistence', () => {
   })
 
   it.each([
-    ['an answer that is not one', () => Promise.reject(new Error('An unexpected response was received from the server.'))],
+    [
+      'an answer that is not one',
+      () => Promise.reject(new Error('An unexpected response was received from the server.')),
+    ],
     ['an ended sign-in', () => Promise.resolve({ success: false, error: 'UNAUTHORIZED' })],
   ])('suggests signing in again after %s', async (_what, reply) => {
     vi.mocked(finishTrainingSession).mockImplementationOnce(reply as typeof finishTrainingSession)

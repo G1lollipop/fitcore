@@ -4,8 +4,24 @@ import { averagedDays, buildWeek, streakOf } from '@/lib/metrics/week'
 
 const goals = { calories: 2500, protein: 150, carbs: 300, fat: 80 }
 const food = (calories: number, pending = false) =>
-  ({ id: `f${calories}`, food_name: 'x', calories, protein: 10, carbs: 20, fat: 5, logged_at: '', pending }) as DietLogItem
-const run = { id: 'w', workout_name: 'Run', sets: null, duration_minutes: 30, calories_burned: 250, logged_at: '' } as WorkoutLogItem
+  ({
+    id: `f${calories}`,
+    food_name: 'x',
+    calories,
+    protein: 10,
+    carbs: 20,
+    fat: 5,
+    logged_at: '',
+    pending,
+  }) as DietLogItem
+const run = {
+  id: 'w',
+  workout_name: 'Run',
+  sets: null,
+  duration_minutes: 30,
+  calories_burned: 250,
+  logged_at: '',
+} as WorkoutLogItem
 
 describe('buildWeek', () => {
   it('returns seven days ending today, across a month boundary, and skips pending rows', () => {
@@ -15,7 +31,13 @@ describe('buildWeek', () => {
       { '2026-07-01': [run] }
     )
     expect(week.map((d) => d.date)).toEqual([
-      '2026-06-26', '2026-06-27', '2026-06-28', '2026-06-29', '2026-06-30', '2026-07-01', '2026-07-02',
+      '2026-06-26',
+      '2026-06-27',
+      '2026-06-28',
+      '2026-06-29',
+      '2026-06-30',
+      '2026-07-01',
+      '2026-07-02',
     ])
     expect(week[6]).toMatchObject({ calories: 500, protein: 20, workouts: 0, logged: true })
     expect(week[5]).toMatchObject({ calories: 0, workouts: 1, minutes: 30, burned: 250, logged: true })

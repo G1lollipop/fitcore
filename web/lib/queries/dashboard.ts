@@ -3,13 +3,7 @@
 import { useCallback, useLayoutEffect } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { getDashboardData } from '@/app/actions/dashboard'
-import type {
-  DashboardData,
-  DietLogItem,
-  TodayStats,
-  WeeklyTrendData,
-  WorkoutLogItem,
-} from '@/app/actions/types'
+import type { DashboardData, DietLogItem, TodayStats, WeeklyTrendData, WorkoutLogItem } from '@/app/actions/types'
 import type { QuickLogResult } from '@/app/actions/quickLog'
 import { useAppDay } from '@/hooks/use-app-day'
 import type { PlanStructure } from '@/lib/plans/types'
@@ -42,16 +36,11 @@ function workoutUnfinished(data: CachedDashboard, day: string, userId?: string):
  * same day; `failed` still names it. The plan of an earlier day is kept only
  * while a workout from it is unfinished: without a plan there is no way back to it.
  */
-function keepLastRead(
-  prev: CachedDashboard | null | undefined,
-  next: DashboardData,
-  userId?: string
-): CachedDashboard {
+function keepLastRead(prev: CachedDashboard | null | undefined, next: DashboardData, userId?: string): CachedDashboard {
   if (!next.failed?.length || !prev) return next
   const planDate = prev.planDate ?? prev.date
   const keepPlan =
-    next.failed.includes('plan') &&
-    (planDate === next.date || workoutUnfinished(prev, next.date, userId))
+    next.failed.includes('plan') && (planDate === next.date || workoutUnfinished(prev, next.date, userId))
   const plan = keepPlan ? prev : next
   const planParts = {
     units: next.units ?? prev.units,
@@ -201,10 +190,7 @@ function withToday(trend: WeeklyTrendData, today: TodayStats): WeeklyTrendData {
   return { days, maxKcal: Math.max(0, ...days.flatMap((day) => [day.kcalIntake, day.kcalBurn])) }
 }
 
-function applyTodayPatch(
-  prev: DashboardData | null | undefined,
-  patch: TodayPatch
-): DashboardData | null {
+function applyTodayPatch(prev: DashboardData | null | undefined, patch: TodayPatch): DashboardData | null {
   if (!prev?.today) return prev ?? null
   const today = patch(prev.today)
   return {
@@ -223,9 +209,7 @@ export function useDashboardActions() {
 
   const patchToday = useCallback(
     (patch: TodayPatch) => {
-      qc.setQueryData<DashboardData | null>(DASHBOARD_KEY, (prev) =>
-        applyTodayPatch(prev, patch)
-      )
+      qc.setQueryData<DashboardData | null>(DASHBOARD_KEY, (prev) => applyTodayPatch(prev, patch))
     },
     [qc]
   )
@@ -308,8 +292,7 @@ export function useDashboardActions() {
       patchToday((today) => {
         const foods = today.diet_logs.filter((log) => ids.has(log.id))
         const workouts = today.workout_logs.filter((log) => ids.has(log.id))
-        const sum = <T,>(rows: T[], pick: (row: T) => number) =>
-          rows.reduce((total, row) => total + pick(row), 0)
+        const sum = <T>(rows: T[], pick: (row: T) => number) => rows.reduce((total, row) => total + pick(row), 0)
         return {
           ...today,
           total_calories: today.total_calories - sum(foods, (f) => f.calories),
@@ -330,9 +313,7 @@ export function useDashboardActions() {
   const applyPlanStructure = useCallback(
     (planId: string, structure: PlanStructure, about: { name?: string; description?: string | null } = {}) => {
       qc.setQueryData<DashboardData | null>(DASHBOARD_KEY, (prev) =>
-        prev?.currentPlan?.id === planId
-          ? { ...prev, currentPlan: { ...prev.currentPlan, ...about, structure } }
-          : prev
+        prev?.currentPlan?.id === planId ? { ...prev, currentPlan: { ...prev.currentPlan, ...about, structure } } : prev
       )
     },
     [qc]

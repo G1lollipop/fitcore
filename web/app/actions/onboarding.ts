@@ -1,36 +1,31 @@
-'use server';
+'use server'
 
-import { supabase } from '@/lib/supabaseClient';
-import { Database } from '@/lib/database.types';
-import { createChatCompletion } from '@/lib/ai/models/chat-completion';
-import { AI_FAST_MODELS } from '@/lib/ai/models/model';
-import { ONBOARDING_SAFETY_RULES } from '@/lib/ai/safety/safety-prompt';
-import { withGuestAiCredit } from '@/lib/ai/models/with-guest-credit';
-import { authedUserId, getUserIdOrNull } from '@/lib/auth/require-user';
+import { supabase } from '@/lib/supabaseClient'
+import { Database } from '@/lib/database.types'
+import { createChatCompletion } from '@/lib/ai/models/chat-completion'
+import { AI_FAST_MODELS } from '@/lib/ai/models/model'
+import { ONBOARDING_SAFETY_RULES } from '@/lib/ai/safety/safety-prompt'
+import { withGuestAiCredit } from '@/lib/ai/models/with-guest-credit'
+import { authedUserId, getUserIdOrNull } from '@/lib/auth/require-user'
 import {
   onboardingDataSchema,
   suggestedTargetsSchema,
   typedTargetsSchema,
   firstZodError,
-} from '@/lib/validation/schemas';
-import { ActionError } from '@/lib/errors';
-import { BODY_UNITS, type BodyUnits } from '@/lib/units';
-import { calculateDailyTargets, type Goal, type TargetNumbers } from '@/lib/metrics/daily-targets';
-import {
-  preferencesColumn,
-  refuseTargets,
-  targetColumns,
-  writeSettings,
-} from '@/lib/settings/goal-store';
+} from '@/lib/validation/schemas'
+import { ActionError } from '@/lib/errors'
+import { BODY_UNITS, type BodyUnits } from '@/lib/units'
+import { calculateDailyTargets, type Goal, type TargetNumbers } from '@/lib/metrics/daily-targets'
+import { preferencesColumn, refuseTargets, targetColumns, writeSettings } from '@/lib/settings/goal-store'
 
 export interface OnboardingData {
-  gender: 'male' | 'female';
-  age: number;
-  height: number;
-  weight: number;
-  activityLevel: 'sedentary' | 'light' | 'moderate' | 'heavy';
+  gender: 'male' | 'female'
+  age: number
+  height: number
+  weight: number
+  activityLevel: 'sedentary' | 'light' | 'moderate' | 'heavy'
   /** `null` or left out: not chosen, which gives maintenance. */
-  goal?: Goal | null;
+  goal?: Goal | null
 }
 
 const ACTIVITY_LABELS = {
@@ -38,24 +33,24 @@ const ACTIVITY_LABELS = {
   light: 'Lightly active (exercise 1-3 days/week)',
   moderate: 'Moderately active (exercise 3-5 days/week)',
   heavy: 'Very active (exercise 6-7 days/week)',
-};
+}
 
 /** A short AI tip, only when asked for: the targets never wait for it. It is not told the goal. */
 export async function getNutritionTip(
   data: OnboardingData
 ): Promise<{ success: boolean; tip?: string; error?: string }> {
   // Calls the LLM, so it must not be reachable without a session.
-  const a = await authedUserId();
-  if (!a.ok) return a.result;
+  const a = await authedUserId()
+  if (!a.ok) return a.result
 
-  const parsed = onboardingDataSchema.safeParse(data);
+  const parsed = onboardingDataSchema.safeParse(data)
   if (!parsed.success) {
-    return { success: false, error: firstZodError(parsed.error) };
+    return { success: false, error: firstZodError(parsed.error) }
   }
   // The same check as on the page, which offers a tip only beside a suggestion.
-  const targets = calculateDailyTargets(data, data.goal ?? null);
-  if (!targets) return { success: false, error: ActionError.VALIDATION_FAILED };
-  const { bmr, maintenance: tdee } = targets;
+  const targets = calculateDailyTargets(data, data.goal ?? null)
+  if (!targets) return { success: false, error: ActionError.VALIDATION_FAILED }
+  const { bmr, maintenance: tdee } = targets
 
   try {
     const prompt = `You are a professional nutritionist and fitness coach. Based on the user info below, give a short (under 60 words) personalized nutrition tip.
@@ -74,7 +69,7 @@ Requirements:
 2. You may include a small fitness tip or encouragement
 3. Don't restate the numbers — give advice directly
 
-${ONBOARDING_SAFETY_RULES}`;
+${ONBOARDING_SAFETY_RULES}`
 
     const asked = await withGuestAiCredit(a, () =>
       createChatCompletion(AI_FAST_MODELS, {
@@ -82,14 +77,14 @@ ${ONBOARDING_SAFETY_RULES}`;
         temperature: 0.7,
         max_tokens: 200,
       })
-    );
-    if (asked.refusal) return { success: false, error: asked.refusal };
+    )
+    if (asked.refusal) return { success: false, error: asked.refusal }
 
-    const tip = asked.answer.choices[0]?.message?.content?.trim();
-    return tip ? { success: true, tip } : { success: false, error: ActionError.AI_PARSE_EMPTY };
+    const tip = asked.answer.choices[0]?.message?.content?.trim()
+    return tip ? { success: true, tip } : { success: false, error: ActionError.AI_PARSE_EMPTY }
   } catch (error) {
-    console.error('[getNutritionTip] Error:', error);
-    return { success: false, error: ActionError.AI_UNAVAILABLE };
+    console.error('[getNutritionTip] Error:', error)
+    return { success: false, error: ActionError.AI_UNAVAILABLE }
   }
 }
 
@@ -105,30 +100,24 @@ export async function saveOnboardingData(
   targets: TargetNumbers,
   { custom = false, bodyUnits }: { custom?: boolean; bodyUnits?: BodyUnits } = {}
 ): Promise<{ success: boolean; error?: string }> {
-  const a = await authedUserId();
-  if (!a.ok) return a.result;
-  const userId = a.userId;
+  const a = await authedUserId()
+  if (!a.ok) return a.result
+  const userId = a.userId
 
-  const parsedData = onboardingDataSchema.safeParse(data);
+  const parsedData = onboardingDataSchema.safeParse(data)
   if (!parsedData.success) {
-    return { success: false, error: firstZodError(parsedData.error) };
+    return { success: false, error: firstZodError(parsedData.error) }
   }
-  const parsedTargets = (custom === true ? typedTargetsSchema : suggestedTargetsSchema).safeParse(
-    targets
-  );
+  const parsedTargets = (custom === true ? typedTargetsSchema : suggestedTargetsSchema).safeParse(targets)
   if (!parsedTargets.success) {
-    return { success: false, error: firstZodError(parsedTargets.error) };
+    return { success: false, error: firstZodError(parsedTargets.error) }
   }
   if (bodyUnits !== undefined && !BODY_UNITS.includes(bodyUnits)) {
-    return { success: false, error: ActionError.VALIDATION_FAILED };
+    return { success: false, error: ActionError.VALIDATION_FAILED }
   }
-  const { goal } = parsedData.data;
-  const refused = refuseTargets(
-    parsedData.data,
-    goal ?? null,
-    custom === true ? undefined : parsedTargets.data
-  );
-  if (refused) return { success: false, error: refused };
+  const { goal } = parsedData.data
+  const refused = refuseTargets(parsedData.data, goal ?? null, custom === true ? undefined : parsedTargets.data)
+  if (refused) return { success: false, error: refused }
 
   try {
     return await writeSettings(
@@ -145,33 +134,29 @@ export async function saveOnboardingData(
         },
       }),
       { create: true }
-    );
+    )
   } catch (error) {
-    console.error('[saveOnboardingData] Error:', error);
-    return { success: false, error: ActionError.SAVE_FAILED };
+    console.error('[saveOnboardingData] Error:', error)
+    return { success: false, error: ActionError.SAVE_FAILED }
   }
 }
 
-type UserSettingsRow = Database['public']['Tables']['user_settings']['Row'];
+type UserSettingsRow = Database['public']['Tables']['user_settings']['Row']
 
 /**
  * The user's settings row; `null` only when there is none. A read that failed
  * throws, so that no form takes it for a user without a profile or targets.
  */
 export async function getUserSettings(): Promise<UserSettingsRow | null> {
-  const userId = await getUserIdOrNull();
-  if (!userId) throw new Error(ActionError.UNAUTHORIZED);
+  const userId = await getUserIdOrNull()
+  if (!userId) throw new Error(ActionError.UNAUTHORIZED)
 
-  const { data, error } = await supabase
-    .from('user_settings')
-    .select('*')
-    .eq('user_id', userId)
-    .maybeSingle();
+  const { data, error } = await supabase.from('user_settings').select('*').eq('user_id', userId).maybeSingle()
 
   if (error) {
-    console.error('[getUserSettings] Read error:', error.message);
-    throw new Error('Could not read the user settings');
+    console.error('[getUserSettings] Read error:', error.message)
+    throw new Error('Could not read the user settings')
   }
 
-  return data;
+  return data
 }
