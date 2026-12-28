@@ -1,6 +1,6 @@
 /**
- * The comparison of real coach answers with two amounts of research text: which questions, what each
- * answer is given, and the sheets that the judges read. The rule is in docs/rag-improvement.md.
+ * Comparisons of real coach answers, two for each question: which questions, what each answer is
+ * given, and the sheets that the judges read. The rules are in docs/rag-improvement.md.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -10,20 +10,69 @@ import { splitSentences } from '@/lib/ai/coach-guard'
 import type { Passage, Question } from '../retrieval/data'
 import { howMany, readUnder, type Settings } from '../retrieval/rank'
 import { randomNumbers } from '../retrieval/score'
+import type { Wording } from './wordings'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const ANSWERS_FILE = join(HERE, 'answers.jsonl')
-export const JUDGEMENTS_FILE = join(HERE, 'judgements.json')
 
-export const ARMS = {
-  /** The app until this test. */
-  A: { limit: 12_000, k: 'adaptive' },
-  /** The app since then. */
-  B: { limit: 24_000, k: 12 },
-} as const satisfies Record<string, Pick<Settings, 'limit' | 'k'>>
-export type Arm = keyof typeof ARMS
+export type Arm = 'A' | 'B'
+export interface ArmSettings extends Pick<Settings, 'limit' | 'k'> {
+  /** Of the line about source numbers; without it, the app's own. */
+  wording?: Wording
+}
+export interface Test {
+  arms: Record<Arm, ArmSettings>
+  /** Which questions of the draw: the first one, and how many. */
+  from: number
+  questions: number
+  answers: string
+  judgements: string
+  /** Of all runs together. */
+  mostRequests: number
+  /** A trial of a wording: only B is asked, and A is what B answered in round 3. */
+  trial?: boolean
+}
+const NOW = { limit: 24_000, k: 12 } as const
+const trial = (n: number, wording: Wording): Test => ({
+  arms: { A: { ...NOW, wording: 'old' }, B: { ...NOW, wording } },
+  from: 0,
+  questions: 40,
+  answers: join(HERE, `trial-${n}-answers.jsonl`),
+  judgements: join(HERE, `trial-${n}-judgements.json`),
+  mostRequests: 50,
+  trial: true,
+})
+export const TESTS = {
+  /** Round 3: the app until then against twice the text. */
+  limit: {
+    arms: { A: { limit: 12_000, k: 'adaptive' }, B: NOW },
+    from: 0,
+    questions: 100,
+    answers: join(HERE, 'answers.jsonl'),
+    judgements: join(HERE, 'judgements.json'),
+    mostRequests: 260,
+  },
+  /** Round 4: when a sentence gets the number of a source. */
+  rules: {
+    arms: { A: { ...NOW, wording: 'old' }, B: { ...NOW, wording: 'first' } },
+    from: 100,
+    questions: 89,
+    answers: join(HERE, 'rules-answers.jsonl'),
+    judgements: join(HERE, 'rules-judgements.json'),
+    mostRequests: 200,
+  },
+  'trial-1': trial(1, 'first'),
+} satisfies Record<string, Test>
 
-export const QUESTIONS = 100
+/** What was asked for a test, and for a trial the old answers too. */
+export const rowsOf = (test: Test): Row[] => [
+  ...(test.trial
+    ? readRows(TESTS.limit.answers).flatMap((r) =>
+        r.arm === 'B' ? [{ ...r, arm: 'A' as Arm }] : []
+      )
+    : []),
+  ...readRows(test.answers),
+]
+
 /** Of the draw, the sides and the order of the sheets. Fixed before the first answer. */
 const SEED = 20261227
 
@@ -62,7 +111,7 @@ export interface Failure {
 export type Row = Answer | Failure
 export const isAnswer = (row: Row): row is Answer => 'text' in row
 
-export const readRows = (file = ANSWERS_FILE): Row[] =>
+export const readRows = (file: string): Row[] =>
   existsSync(file)
     ? readFileSync(file, 'utf8')
         .split('\n')
@@ -87,10 +136,11 @@ export const drawn = (questions: Question[]) =>
     SEED
   )
 
-/** The first `count` questions of the draw. One that an arm had to leave out is replaced by the next. */
-export function chosen(questions: Question[], rows: Row[], count = QUESTIONS): Question[] {
+/** `count` questions of the draw. One that an arm had to leave out is replaced by the next, if there is one. */
+export function chosen(questions: Question[], rows: Row[], count: number, from = 0): Question[] {
   const out = new Set(rows.flatMap((r) => (!isAnswer(r) && r.newSearch ? [r.id] : [])))
   return drawn(questions)
+    .slice(from)
     .filter((q) => !out.has(q.id))
     .slice(0, count)
 }
@@ -103,9 +153,10 @@ export const armsInTurn = (questions: Question[], id: string): [Arm, Arm] =>
 export function nextOpen(
   questions: Question[],
   rows: Row[],
-  count?: number
+  count: number,
+  from = 0
 ): { question: Question; arm: Arm } | undefined {
-  const open = chosen(questions, rows, count).flatMap((question) =>
+  const open = chosen(questions, rows, count, from).flatMap((question) =>
     armsInTurn(questions, question.id)
       .map((arm) => ({
         question,
@@ -118,8 +169,8 @@ export function nextOpen(
 }
 
 /** What the model reads of a search's passages (the best first) in an arm. */
-export const givenTo = (arm: Arm, query: string, passages: Passage[]): Passage[] =>
-  readUnder(ARMS[arm].limit, passages.slice(0, howMany(query, ARMS[arm].k)))
+export const givenTo = ({ limit, k }: ArmSettings, query: string, passages: Passage[]): Passage[] =>
+  readUnder(limit, passages.slice(0, howMany(query, k)))
 
 const bare = (text: string) => withoutMarkers(text).replace(/\s+/g, ' ').trim()
 
@@ -200,7 +251,17 @@ export type Support = 'y' | 'o' | 'n'
 export interface Judgements {
   pairs: Record<Judge, Record<string, Record<Aspect, Side>>>
   claims: Record<Judge, Record<string, Support[]>>
+  /** What a judge wrote behind a line, by its key. Not kept in round 3. */
+  reasons?: Record<Judge, Record<string, string>>
 }
+
+export const readReasons = (text: string): Record<string, string> =>
+  Object.fromEntries(
+    [...text.matchAll(/^\s*([pc]\d{3}) [^|\n]*\|[^\S\n]*(.*\S)/gm)].map(([, key, why]) => [
+      key,
+      why,
+    ])
+  )
 
 /** Lines such as `p001 overall=L answers== correct=R useful=L | reason`. Throws on anything missing. */
 export function readPairAnswers(text: string, keys: readonly string[]) {

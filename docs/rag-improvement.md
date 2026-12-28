@@ -645,6 +645,34 @@ npx tsx lib/ai/eval/answers/run.ts ask --max-requests 260       # asks only what
 npx tsx lib/ai/eval/answers/run.ts show --out <folder>          # the sheets; take --out reads the answers
 ```
 
+## Round 4: source numbers only where the source says it
+
+**Do fewer sentences name a work that does not say them when the coach's rule is stricter (B) than until now (A)?** In round 3 about a quarter of the sentences with a source number were not supported by the passage they name. Most were ordinary training advice that got a number because a passage was on the topic, or a result carried over from another exercise or comparison. The user sees no number, but sees that work under the answer.
+
+### The rule of round 4, written down before the first request
+
+**What changes.** One line of the answer rules: when a sentence gets the number of a source ([`wordings.ts`](../web/lib/ai/eval/answers/wordings.ts) holds the old and every tried wording). Both arms get up to 24,000 characters and 12 passages. All else is as in round 3: the answer step of the app, the stored searches, only `gemini-3.5-flash-lite`, at most 12 requests a minute, and the same two judges with the same sheets. Their reasons are kept this time.
+
+**Trying out.** At most two wordings, each on the first 40 questions of round 3. Their old answers are stored, so only the new ones are asked. Old and new answers stand mixed on the sheets of claims, and `claude-opus-5-6` alone reads them. The wording with the lower share of unsupported sentences goes on, if its answers still name a work for at least 9 of 10 questions that a given passage answers. These numbers choose the wording and prove nothing.
+
+**Confirming.** Once, with the chosen wording, committed before: the 89 questions of the draw that were never asked, both arms. A question whose answer wants another search is left out; there is none to take its place.
+
+**What counts.** All intervals are 95%, from drawing the questions again with replacement, so both answers to a question stay together.
+
+- **Main measure:** of all sentences that name a source, the share that no given passage holds, as the mean of both judges, B against A. It counts every sentence once, so an answer that rightly names no source any more counts too. The mean over the questions where both answers name one is reported beside it.
+- **Still citing:** the share of answers that name a work, for the questions where a given passage holds a direct answer (48 of the 89 by the labels).
+- **Still as good:** the preferences of round 3.
+
+The new wording **meets the goal** and stays when all three hold:
+
+1. The interval of the main measure is below 0, and each judge alone finds a lower share.
+2. Where a passage answers the question, answers that name a work become at most 10 points fewer.
+3. The mean preference in all is not below -0.10, and no interval of "in all", "correct" or "useful and concise" is below 0.
+
+**When any of them fails, the old wording goes back into the app,** also when the share is lower but not shown to be, and this document says what failed. No third wording is tried on these questions.
+
+Reported besides, but not deciding: supported sentences for each answer, words, works listed, sentences held only by another passage, and times. With 89 questions only a fall of about 13 points is found 4 times in 5.
+
 ## A second test: NFCorpus
 
 Our questions and labels come from one judge. [NFCorpus](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/) (Boteva et al. 2016) is public and independent of us: 3,633 medical abstracts and, in the version of [BEIR](https://arxiv.org/abs/2104.08663), 323 test and 324 development queries. They are titles and topics of the website NutritionFacts.org, in plain words, such as "Citrus to Reduce Muscle Fatigue".

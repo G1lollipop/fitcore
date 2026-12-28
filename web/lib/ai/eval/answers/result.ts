@@ -107,6 +107,36 @@ export const unsupportedShare = (arm: Arm) => (rows: Case[]) => {
   return all ? rows.reduce((n, c) => n + unsupportedIn(c, arm), 0) / all : 0
 }
 
+const shareSaidBy = (judge: Judge, arm: Arm, rows: Case[]) => {
+  const letters = rows.flatMap((c) => c.support[judge][arm])
+  return letters.length ? unsupported(letters) / letters.length : 0
+}
+/** Unsupported of all sentences that name a source, B - A. */
+export const shareDifference = (rows: Case[]) =>
+  unsupportedShare('B')(rows) - unsupportedShare('A')(rows)
+/** The share of the answers that name at least one work. */
+export const citing = (arm: Arm, rows: Case[]) =>
+  rows.length ? rows.filter((c) => c.answers[arm].cited.length).length / rows.length : 0
+
+export const CITES_LESS_AT_MOST = 0.1
+export const WORSE_AT_MOST = 0.1
+
+/** The rule of round 4. `direct`: the cases in which a given passage answers the question. */
+export function decideRules(rows: Case[], direct: Case[]) {
+  const share = interval(rows, shareDifference)
+  const overall = interval(rows, preference('overall'))
+  const fewerUnsupported =
+    share.high < 0 && JUDGES.every((j) => shareSaidBy(j, 'B', rows) < shareSaidBy(j, 'A', rows))
+  const stillCites = citing('A', direct) - citing('B', direct) <= CITES_LESS_AT_MOST
+  const asGood =
+    overall.value >= -WORSE_AT_MOST &&
+    (['overall', 'correct', 'useful'] as const).every(
+      (a) => interval(rows, preference(a)).high >= 0
+    )
+  const keep = fewerUnsupported && stillCites && asGood
+  return { fewerUnsupported, stillCites, asGood, wording: keep ? 'new' : 'old' }
+}
+
 export const LATER_AT_MOST_MS = 1_000
 
 export type Verdict = 'better' | 'worse' | 'no difference shown'
@@ -117,7 +147,7 @@ export interface Decision {
   recommend: 'change to B' | 'keep A'
 }
 
-/** The rule in docs/rag-improvement.md. */
+/** The rule of round 3, in docs/rag-improvement.md. */
 export function decide(rows: Case[]): Decision {
   const overall = interval(rows, preference('overall'))
   const correct = interval(rows, preference('correct'))

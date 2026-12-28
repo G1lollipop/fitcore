@@ -15,7 +15,8 @@ import titles from '@/research-index/titles.json'
 import { fromBase64, textKey, type Passage, type Question } from '../retrieval/data'
 import { howMany } from '../retrieval/rank'
 import { UNKNOWN_USER } from '../retrieval/unknown-user'
-import { ARMS, givenTo, type Answer, type Arm, type Failure } from './data'
+import { givenTo, type Answer, type Arm, type ArmSettings, type Failure } from './data'
+import { withWording } from './wordings'
 
 export const MODEL = 'gemini-3.5-flash-lite'
 /** Google's documented value for a tool call that its model did not make itself. */
@@ -50,6 +51,7 @@ const storedPlan = (queries: string[]) => ({
 })
 
 export async function createCoach(options: {
+  arms: Record<Arm, ArmSettings>
   vectors: Record<string, string>
   maxRequests: number
   /** In place of Google, for tests. */
@@ -72,7 +74,7 @@ export async function createCoach(options: {
       current.stop.abort(error)
       throw error
     }
-    const k = howMany(query, ARMS[current.arm].k)
+    const k = howMany(query, options.arms[current.arm].k)
     return searchIndex(index, query, [...fromBase64(vector)], k)
   }
 
@@ -118,9 +120,18 @@ export async function createCoach(options: {
       return listen((await send(params, request)) as AsyncIterable<Chunk>, reply)
     },
   })
+  /** The request with the arm's own wording of the rule about source numbers. */
+  const worded = (params: Params): Params => {
+    const { wording } = options.arms[current.arm]
+    if (!wording) return params
+    const messages = params.messages.map((m) =>
+      m.role === 'system' ? { ...m, content: withWording(m.content as string, wording) } : m
+    )
+    return { ...params, messages }
+  }
   completions.create = (async (params: Params, request?: OpenAI.RequestOptions) =>
     params.stream
-      ? gate.create(params, request)
+      ? gate.create(worded(params), request)
       : storedPlan(current.question.queries!)) as unknown as typeof real
 
   async function ask(question: Question, arm: Arm, turn: 1 | 2): Promise<Answer | Failure> {
@@ -137,7 +148,7 @@ export async function createCoach(options: {
         userContext: UNKNOWN_USER,
         conversationHistory: [],
         readWorkouts: async () => [],
-        researchMaxChars: ARMS[arm].limit,
+        researchMaxChars: options.arms[arm].limit,
         signal: AbortSignal.any([current.stop.signal, AbortSignal.timeout(COACH_TURN_MS)]),
         onStep: (step) => {
           if (step === 'writing') start ||= performance.now()
@@ -148,7 +159,7 @@ export async function createCoach(options: {
       const end = performance.now()
       const [query] = question.queries!
       const passages = search(query!)
-      const given = givenTo(arm, query!, passages)
+      const given = givenTo(options.arms[arm], query!, passages)
       const read = traffic.toolResults.map((r) => r.content).join('\n')
       const wrong = passages.filter((p) => read.includes(p.text.trim()) !== given.includes(p))
       if (wrong.length) throw new Error(`The model was not given what was planned: ${wrong[0]!.id}`)

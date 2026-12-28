@@ -1,12 +1,14 @@
 #!/usr/bin/env npx tsx
 /* eslint-disable no-console -- CLI: console output is the intended report surface */
 /**
- * Real coach answers with today's research text (A) and with twice as much (B), compared blind.
+ * Two real coach answers to each question, A and B, compared blind. `--test limit` (round 3, the
+ * default): 12,000 or 24,000 characters of research. `--test rules` (round 4): the old or the new
+ * wording of when a sentence gets the number of a source. `--test trial-1`: only the claims of a wording.
  *
- *   npx tsx lib/ai/eval/answers/run.ts ask --max-requests 6 --questions 3    (--env <file>)
- *   npx tsx lib/ai/eval/answers/run.ts show --out <folder>
- *   npx tsx lib/ai/eval/answers/run.ts take --out <folder>
- *   npx tsx lib/ai/eval/answers/run.ts report
+ *   npx tsx lib/ai/eval/answers/run.ts ask --test rules --max-requests 6 --questions 3    (--env <file>)
+ *   npx tsx lib/ai/eval/answers/run.ts show --test rules --out <folder>
+ *   npx tsx lib/ai/eval/answers/run.ts take --test rules --out <folder>
+ *   npx tsx lib/ai/eval/answers/run.ts report --test rules
  *
  * `ask` sends one request for each answer, saves after each, and goes on where it stopped. It asks
  * only gemini-3.5-flash-lite, at most 12 times a minute, and stops at the first refusal for quota.
@@ -25,31 +27,35 @@ import {
 } from '../retrieval/data'
 import { holds, mean } from '../retrieval/score'
 import {
-  ANSWERS_FILE,
   ASPECTS,
   armsInTurn,
   chosen,
   citedSentences,
   claimSheets,
   isAnswer,
-  JUDGEMENTS_FILE,
   JUDGES,
   nextOpen,
   pairSheets,
-  QUESTIONS,
   readClaimAnswers,
   readPairAnswers,
+  readReasons,
   readRows,
+  rowsOf,
+  TESTS,
   type Answer,
   type Arm,
   type Judgements,
+  type Test,
 } from './data'
 import {
   cases,
+  citing,
   decide,
+  decideRules,
   interval,
   median,
   preference,
+  shareDifference,
   signTest,
   unsupportedIn,
   unsupportedShare,
@@ -58,8 +64,6 @@ import {
 } from './result'
 import { claimSheet, pairSheet } from './sheets'
 
-/** Of all runs together. */
-const MOST_REQUESTS = 260
 /** A little more than 60 s / 12, for each request that was sent. */
 const PAUSE_MS = 5_200
 const FAILURES_IN_A_ROW = 5
@@ -70,11 +74,17 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
     env: { type: 'string', default: '.env.local' },
-    questions: { type: 'string', default: String(QUESTIONS) },
+    test: { type: 'string', default: 'limit' },
+    questions: { type: 'string' },
     'max-requests': { type: 'string', default: '0' },
     out: { type: 'string', default: '' },
   },
 })
+if (!Object.hasOwn(TESTS, values.test))
+  throw new Error(`--test is one of ${Object.keys(TESTS).join(', ')}`)
+const test: Test = TESTS[values.test as keyof typeof TESTS]
+const ARMS = ['A', 'B'] as const
+const wanted = Number(values.questions ?? test.questions)
 const questions = readQuestions('dev')
 
 async function ask() {
@@ -92,14 +102,14 @@ async function ask() {
   process.env.GOOGLE_AI_STUDIO_API_KEY = key
   process.env.RESEARCH_BACKEND = 'service'
 
-  const rows = readRows()
-  const before = rows.reduce((n, r) => n + r.requests, 0)
-  const maxRequests = Math.min(Number(values['max-requests']), MOST_REQUESTS - before)
+  const rows = rowsOf(test)
+  const before = readRows(test.answers).reduce((n, r) => n + r.requests, 0)
+  const maxRequests = Math.min(Number(values['max-requests']), test.mostRequests - before)
   const { createCoach } = await import('./turn')
-  const coach = await createCoach({ vectors: readVectors().vectors, maxRequests })
+  const coach = await createCoach({ arms: test.arms, vectors: readVectors().vectors, maxRequests })
   let failures = 0
   while (!coach.stop && coach.sent < maxRequests && failures < FAILURES_IN_A_ROW) {
-    const open = nextOpen(questions, rows, Number(values.questions))
+    const open = nextOpen(questions, rows, wanted, test.from)
     if (!open) break
     const { question, arm } = open
     const began = Date.now()
@@ -110,7 +120,7 @@ async function ask() {
     )
     if (row.requests || !coach.stop) {
       rows.push(row)
-      appendFileSync(ANSWERS_FILE, `${JSON.stringify(row)}\n`)
+      appendFileSync(test.answers, `${JSON.stringify(row)}\n`)
     }
     failures = isAnswer(row) || row.newSearch ? 0 : failures + 1
     console.log(
@@ -120,7 +130,7 @@ async function ask() {
       setTimeout(done, Math.max(0, began + PAUSE_MS * Math.max(1, row.requests) - Date.now()))
     )
   }
-  const left = nextOpen(questions, rows, Number(values.questions))
+  const left = nextOpen(questions, rows, wanted, test.from)
   console.log(
     `${before + coach.sent} requests in all, ${rows.filter(isAnswer).length} answers, ${left ? 'not finished' : 'finished'}${coach.stop ? `: ${coach.stop.message.slice(0, 400)}` : ''}`
   )
@@ -128,11 +138,9 @@ async function ask() {
 
 /** The questions with both answers, and how they stand on the sheets. */
 function prepared() {
-  const rows = readRows()
-  const asked = chosen(questions, rows).filter((q) =>
-    (['A', 'B'] as const).every((arm) =>
-      rows.some((r) => isAnswer(r) && r.id === q.id && r.arm === arm)
-    )
+  const rows = rowsOf(test)
+  const asked = chosen(questions, rows, wanted, test.from).filter((q) =>
+    ARMS.every((arm) => rows.some((r) => isAnswer(r) && r.id === q.id && r.arm === arm))
   )
   const ids = new Set(asked.map((q) => q.id))
   const answers = rows.filter(isAnswer).filter((r) => ids.has(r.id))
@@ -192,20 +200,26 @@ function show() {
 
 function take() {
   const { pairs, claims } = prepared()
-  const judged: Judgements = { pairs: { opus: {}, sonnet: {} }, claims: { opus: {}, sonnet: {} } }
+  const judged = {
+    pairs: { opus: {}, sonnet: {} },
+    claims: { opus: {}, sonnet: {} },
+    reasons: { opus: {}, sonnet: {} },
+  } satisfies Judgements
   const missing: string[] = []
-  const read = (name: string, into: (text: string) => void) => {
-    const file = join(values.out, `${name}.txt`)
-    if (!existsSync(file)) return void missing.push(name)
+  const read = (name: string, judge: (typeof JUDGES)[number], into: (text: string) => void) => {
+    const file = join(values.out, `${name}.${judge}.txt`)
+    if (!existsSync(file)) return void missing.push(`${name}.${judge}`)
     try {
-      into(readFileSync(file, 'utf8'))
+      const text = readFileSync(file, 'utf8')
+      into(text)
+      Object.assign(judged.reasons[judge], readReasons(text))
     } catch (error) {
-      missing.push(`${name}: ${(error as Error).message}`)
+      missing.push(`${name}.${judge}: ${(error as Error).message}`)
     }
   }
   for (const judge of JUDGES) {
     pairs.forEach((sheet, i) =>
-      read(`${sheetName('pairs', i)}.${judge}`, (text) =>
+      read(sheetName('pairs', i), judge, (text) =>
         Object.assign(
           judged.pairs[judge],
           readPairAnswers(
@@ -216,7 +230,7 @@ function take() {
       )
     )
     claims.forEach((sheet, i) =>
-      read(`${sheetName('claims', i)}.${judge}`, (text) => {
+      read(sheetName('claims', i), judge, (text) => {
         const counts = sheet.map((c) => [c.key, citedSentences(c.answer).length] as const)
         Object.assign(judged.claims[judge], readClaimAnswers(text, Object.fromEntries(counts)))
       })
@@ -227,9 +241,12 @@ function take() {
     Object.entries(entries)
       .map(([k, v]) => `   ${JSON.stringify(k)}: ${JSON.stringify(v)}`)
       .join(',\n')
-  const part = (name: 'pairs' | 'claims') =>
+  const part = (name: 'pairs' | 'claims' | 'reasons') =>
     ` "${name}": {\n${JUDGES.map((j) => `  "${j}": {\n${lines(judged[name][j])}\n  }`).join(',\n')}\n }`
-  writeFileSync(JUDGEMENTS_FILE, `{\n${part('pairs')},\n${part('claims')}\n}\n`)
+  writeFileSync(
+    test.judgements,
+    `{\n${part('pairs')},\n${part('claims')},\n${part('reasons')}\n}\n`
+  )
   console.log(
     `Taken: ${pairs.flat().length} pairs and ${claims.flat().length} answers for each judge`
   )
@@ -257,7 +274,7 @@ function preferences(rows: Case[]) {
 
 function report() {
   const { rows, asked, pairs, claims, given } = prepared()
-  const judged = JSON.parse(readFileSync(JUDGEMENTS_FILE, 'utf8')) as Judgements
+  const judged = JSON.parse(readFileSync(test.judgements, 'utf8')) as Judgements
   const all = cases(rows, pairs.flat(), claims.flat(), judged)
   const evidence = readEvidence('dev')
   const hasAnswer = (id: string, arm: Arm, without: Arm[] = []) => {
@@ -274,7 +291,7 @@ function report() {
   console.log(
     `${asked.length} questions with both answers, ${rows.reduce((n, r) => n + r.requests, 0)} requests, ${failed.length} attempts without an answer`
   )
-  for (const arm of ['A', 'B'] as const)
+  for (const arm of ARMS)
     console.log(
       `  ${arm}: ${failed.filter((r) => r.arm === arm && 'newSearch' in r).length} left out for a new search, ${failed.filter((r) => r.arm === arm && !('newSearch' in r)).length} failed`
     )
@@ -293,7 +310,7 @@ function report() {
   }
 
   console.log('\nSentences that name a source')
-  for (const arm of ['A', 'B'] as const) {
+  for (const arm of ARMS) {
     const count = all.reduce((n, c) => n + c.support.opus[arm].length, 0)
     const letters = (j: (typeof JUDGES)[number], x: string) =>
       all.reduce((n, c) => n + c.support[j][arm].filter((y) => y === x).length, 0)
@@ -309,12 +326,31 @@ function report() {
   }
   const perAnswer = (r: Case[]) => mean(r.map((c) => unsupportedIn(c, 'B') - unsupportedIn(c, 'A')))
   console.log(`  unsupported for each answer, B - A: ${range(interval(all, perAnswer))}`)
+  const points = (r: Case[]) => 100 * shareDifference(r)
+  console.log(`  share, B - A: ${range(interval(all, points), 1)} points`)
+  const bothCite = all.filter((c) => ARMS.every((arm) => c.support.opus[arm].length))
+  const ofAnswer = (c: Case, arm: Arm) => unsupportedIn(c, arm) / c.support.opus[arm].length
+  const paired = (r: Case[]) => 100 * mean(r.map((c) => ofAnswer(c, 'B') - ofAnswer(c, 'A')))
   console.log(
-    `  share, B - A: ${range(
-      interval(all, (r) => 100 * (unsupportedShare('B')(r) - unsupportedShare('A')(r))),
-      1
-    )} points`
+    `  share within an answer, B - A, the ${bothCite.length} questions where both name a source: ${range(interval(bothCite, paired), 1)} points`
   )
+  const supported = (c: Case, arm: Arm) => c.support.opus[arm].length - unsupportedIn(c, arm)
+  const more = (r: Case[]) => mean(r.map((c) => supported(c, 'B') - supported(c, 'A')))
+  console.log(`  supported for each answer, B - A: ${range(interval(all, more))}`)
+
+  const direct = all.filter((c) => hasAnswer(c.id, 'A') && hasAnswer(c.id, 'B'))
+  const others = all.filter((c) => !direct.includes(c))
+  console.log('\nAnswers that name a work, A / B')
+  for (const [name, part] of [
+    ['a passage answers the question', direct],
+    ['none does, or only in one arm', others],
+  ] as const)
+    console.log(
+      `  ${name}: ${ARMS.map((arm) => percent(Math.round(citing(arm, part) * part.length), part.length)).join(' / ')} of ${part.length}, B - A ${range(
+        interval(part, (r) => 100 * (citing('B', r) - citing('A', r))),
+        0
+      )} points`
+    )
 
   console.log('\nCost: median A, median B, median of the paired differences with its interval')
   const words = (a: Answer) => a.text.split(/\s+/).filter(Boolean).length
@@ -357,14 +393,14 @@ function report() {
   const against = all.filter((c) => c.said.opus.overall * c.said.sonnet.overall < 0).length
   console.log(`  overall: same verdict on ${same} of ${all.length}, opposite on ${against}`)
   const letters = all.flatMap((c) =>
-    (['A', 'B'] as const).flatMap((arm) =>
+    ARMS.flatMap((arm) =>
       c.support.opus[arm].map((x, i) => [x === 'n', c.support.sonnet[arm][i] === 'n'] as const)
     )
   )
   console.log(
     `  unsupported or not: same on ${letters.filter(([x, y]) => x === y).length} of ${letters.length}`
   )
-  console.log('\nThe rule says', decide(all))
+  console.log('\nThe rule says', values.test === 'rules' ? decideRules(all, direct) : decide(all))
 }
 
 const task = { ask, show, take, report }[positionals[0] ?? '']
