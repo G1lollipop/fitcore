@@ -673,6 +673,22 @@ The new wording **meets the goal** and stays when all three hold:
 
 Reported besides, but not deciding: supported sentences for each answer, words, works listed, sentences held only by another passage, and times. With 89 questions only a fall of about 13 points is found 4 times in 5.
 
+### The two trials
+
+December 27, 2026, 82 requests. **Neither wording lowered the share.** The first 40 questions of round 3, judged by Opus alone, the old answers mixed in each time:
+
+| Wording | Sentences with a number | Unsupported | Share, against the old one | Held only by another passage | Works listed |
+|---|---:|---:|---|---:|---:|
+| Old | 74 | 14 | 19% | 5 and 4 | 67 |
+| First: only when the passage itself says it, about the same exercise, people and comparison; none for general advice | 72 | 20 | 28%, +9 points [-1, 20] | 2 | 61 |
+| Second: only the one or two sentences that take their point straight from a passage; own advice in other sentences | 62 | 13 | 21%, +2 points [-8, 12] | 2 | 56 |
+
+- With every wording, all 25 questions that a given passage answers still got a work, and the answers stayed about as long (54, 58 and 60 words at the median).
+- **The kind of error stayed the same.** The model takes a point from a passage and adds something of its own to the same sentence: "reputable" sources become "third-party-tested" ones, protein becomes "protein and fiber". It also gives a number to advice that no passage holds, such as that skipping breakfast does no harm.
+- The old answers were judged twice, in different company, and got 14 of 74 both times.
+
+**A check in code was looked at and left out.** On the 345 judged sentences of round 3, too few shared words with the passage (under 40%) finds 22 of the 93 unsupported sentences and takes the number from 15 supported ones. A figure that is not in the passage occurs in 6 sentences, 4 of them unsupported.
+
 ## A second test: NFCorpus
 
 Our questions and labels come from one judge. [NFCorpus](https://www.cl.uni-heidelberg.de/statnlpgroup/nfcorpus/) (Boteva et al. 2016) is public and independent of us: 3,633 medical abstracts and, in the version of [BEIR](https://arxiv.org/abs/2104.08663), 323 test and 324 development queries. They are titles and topics of the website NutritionFacts.org, in plain words, such as "Citrus to Reduce Muscle Fatigue".
@@ -933,7 +949,7 @@ Use read recall and nDCG@10 to choose, and read hit as the check that nothing br
 
 ## Requests used
 
-Rounds 1 and 2 used none, round 3 used 204 to the model that answers. Before them: 359 requests to the planner's model and 686 embeddings, all in the free tier, on December 26 and 27. The queries' vectors are stored; the runner uses none. After a change of questions, [`ask.ts`](../web/lib/ai/eval/retrieval/ask.ts) asks only for what is missing and can be stopped and started again.
+Rounds 1 and 2 used none, round 3 used 204 to the model that answers, and the trials of round 4 used 82. Before them: 359 requests to the planner's model and 686 embeddings, all in the free tier, on December 26 and 27. The queries' vectors are stored; the runner uses none. After a change of questions, [`ask.ts`](../web/lib/ai/eval/retrieval/ask.ts) asks only for what is missing and can be stopped and started again.
 
 ## Practice this follows
 
