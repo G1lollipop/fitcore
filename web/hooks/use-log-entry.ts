@@ -104,8 +104,7 @@ export function useLogEntry({
               text: trimmed,
               requestId,
               // Without an answer, or when the database gave none, it may be saved.
-              byHand:
-                outcome.kind === 'refused' && outcome.error !== ActionError.DB_INSERT_FAILED,
+              byHand: outcome.kind === 'refused' && outcome.error !== ActionError.DB_INSERT_FAILED,
               demoOver: isDemoLimit(outcome.error),
             },
           })
