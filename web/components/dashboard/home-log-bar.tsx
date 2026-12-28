@@ -1,33 +1,30 @@
 'use client'
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { Camera, Check, CornerDownLeft, Loader2, Mic, PencilLine, RotateCcw } from 'lucide-react'
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Camera, CornerDownLeft, Loader2, Mic, PencilLine } from 'lucide-react'
 import { useT } from '@/lib/i18n/provider'
-import { tError } from '@/lib/i18n'
-import { ActionError, isDemoLimit } from '@/lib/errors'
 import { useDashboardActions } from '@/lib/queries/dashboard'
 import { useHistoryActions } from '@/lib/queries/history'
-import { useNowMinutes } from '@/hooks/use-now-minutes'
 import { useFrequentFoods } from '@/lib/queries/frequent-foods'
 import { useMealPhoto } from '@/components/log-form/meal-photo-context'
-import { DemoSignUp } from '@/components/demo/sign-up'
 import { FrequentFoods } from '@/components/dashboard/frequent-foods'
+import { LogBarExamples } from '@/components/dashboard/log-bar-examples'
+import {
+  LogBarMessage,
+  useFeedback,
+  type FailedEntry,
+  type Feedback,
+} from '@/components/dashboard/log-bar-message'
 import { DietLogEditDialog } from '@/components/log-form/diet-log-edit-dialog'
 import { withoutNote } from '@/lib/utils/photo-note'
 import { getTodayDate } from '@/lib/utils/date'
 import { micProblem, useSpeechInput } from '@/hooks/use-speech-input'
+import { useLogEntry } from '@/hooks/use-log-entry'
 import type { QuickLogContextValue } from '@/hooks/use-quick-log'
 import type { QuickLogResult } from '@/app/actions/quickLog'
 import type { DietLogItem } from '@/app/actions/types'
 import { cn } from '@/lib/utils'
-import { takeFailedRequest, takeRequestId, useCanRetry } from '@/lib/utils/quick-log-request-id'
-import {
-  runSafely,
-  sendQuickLog,
-  startQuickLogAttempt,
-  summarizeQuickLogItems,
-  trackQuickLogSignedOut,
-} from '@/lib/utils/quick-log-submit'
+import { useCanRetry } from '@/lib/utils/quick-log-request-id'
 import { isComposing } from '@/lib/utils/composing'
 
 interface HomeLogBarProps {
@@ -50,20 +47,6 @@ interface HomeLogBarProps {
   className?: string
 }
 
-type Feedback =
-  | { kind: 'success'; text: string }
-  /** Neutral: nothing went wrong and nothing was saved (e.g. "Nothing to log"). */
-  | { kind: 'info'; text: string }
-  | {
-      kind: 'error'
-      text: string
-      /**
-       * `byHand`: surely not saved, so adding it by hand cannot store it twice.
-       * `demoOver`: a guest has no AI actions left, so signing up is the way on.
-       */
-      retry?: { text: string; requestId: string; byHand: boolean; demoOver: boolean }
-    }
-
 /**
  * Always-visible natural-language logging bar for the home tab — the product's
  * primary action ("logging is the protagonist").
@@ -85,15 +68,13 @@ export function HomeLogBar({
   className,
 }: HomeLogBarProps) {
   const t = useT()
-  const { applyQuickLogItems, applyDietLog } = useDashboardActions()
+  const { applyDietLog } = useDashboardActions()
   const history = useHistoryActions()
   const { openPicker, notesInUse, barRef: inputRef } = useMealPhoto()
   const noteHintId = useId()
   const cameraHintId = useId()
-  const nowMinutes = useNowMinutes()
   const { foods: frequent, loading: frequentLoading } = useFrequentFoods(userId)
   const speechBaseRef = useRef('')
-  const feedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   /**
    * `failedId`: the text is a failed entry put back here, not edited or sent since.
@@ -103,12 +84,9 @@ export function HomeLogBar({
     text: '',
   })
   const { text } = draft
-  const [pendingCount, setPendingCount] = useState(0)
-  const [lastFeedback, setFeedback] = useState<Feedback | null>(null)
+  const { feedback: lastFeedback, show: showFeedback, clear: clearFeedback } = useFeedback()
   /** The form for adding by hand, while it is open; `failed` is the entry it is for. */
-  const [manual, setManual] = useState<{ failed?: { text: string; requestId: string } } | null>(
-    null
-  )
+  const [manual, setManual] = useState<{ failed?: FailedEntry } | null>(null)
 
   // The ⌘K bar can retry a failed entry too. Then hide our Retry (it returns if
   // that attempt fails as well) and empty the input, where Enter would log the
@@ -119,26 +97,6 @@ export function HomeLogBar({
   const draftCanRetry = useCanRetry(userId, draft.failedId)
   if (draft.failedId && !draftCanRetry) setDraft({ text: '' })
 
-  useEffect(
-    () => () => {
-      if (feedbackTimer.current) clearTimeout(feedbackTimer.current)
-    },
-    []
-  )
-
-  /** `after`: what to go back to once this has been read. */
-  const showFeedback = useCallback((fb: Feedback, after: Feedback | null = null) => {
-    setFeedback(fb)
-    if (feedbackTimer.current) clearTimeout(feedbackTimer.current)
-    // Keep an actionable retry visible until the user retries or submits
-    // something else; an ambiguous server response can arrive after 5 seconds.
-    if (fb.kind === 'error' && fb.retry) {
-      feedbackTimer.current = null
-      return
-    }
-    feedbackTimer.current = setTimeout(() => setFeedback(after), 5000)
-  }, [])
-
   /** Put a failed entry back in the input — unless the user has typed something new since. */
   const restoreInput = useCallback((failedText: string, requestId: string) => {
     setDraft((current) =>
@@ -146,110 +104,18 @@ export function HomeLogBar({
     )
   }, [])
 
-  /** Words that were typed while an entry was being read. */
-  const writing = useCallback(() => !!inputRef.current?.value.trim(), [inputRef])
-
-  const submit = useCallback(
-    (raw: string, retryRequestId?: string) => {
-      const trimmed = raw.trim()
-      if (!trimmed) return
-      const startedAt = startQuickLogAttempt('home_log_bar')
-      if (!userId) {
-        trackQuickLogSignedOut('home_log_bar', startedAt)
-        showFeedback({ kind: 'error', text: t.logForm.quick.loginFirst })
-        return
-      }
-      const requestId = retryRequestId
-        ? takeFailedRequest(userId, retryRequestId)
-        : takeRequestId(userId, trimmed)
-      if (!requestId) return // already retried from the ⌘K bar
-
-      setFeedback(null)
-      if (feedbackTimer.current) clearTimeout(feedbackTimer.current)
-
-      // Clear + keep the input usable immediately — the user can log again
-      // without waiting for the model. A Retry or an example leaves words that
-      // are not sent yet.
-      setDraft((current) => (current.text.trim() === trimmed ? { text: '' } : current))
-
-      const today = getTodayDate()
-      const tempId = `pending-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-      const placeholder: DietLogItem = {
-        id: tempId,
-        food_name: trimmed,
-        calories: 0,
-        protein: 0,
-        carbs: 0,
-        fat: 0,
-        logged_at: new Date().toISOString(),
-        pending: true,
-      }
-      history.addPendingFood(today, placeholder)
-      setPendingCount((c) => c + 1)
-
-      void (async () => {
-        try {
-          const outcome = await sendQuickLog({
-            userId,
-            text: trimmed,
-            requestId,
-            entryPoint: 'home_log_bar',
-            startedAt,
-          })
-          if (outcome.kind === 'refused' || outcome.kind === 'lost') {
-            runSafely('remove placeholder', () => history.removeFood(today, tempId))
-            restoreInput(trimmed, requestId)
-            showFeedback({
-              kind: 'error',
-              text: tError(t, outcome.error),
-              retry: {
-                text: trimmed,
-                requestId,
-                // Without an answer, or when the database gave none, it may be saved.
-                byHand:
-                  outcome.kind === 'refused' && outcome.error !== ActionError.DB_INSERT_FAILED,
-                demoOver: isDemoLimit(outcome.error),
-              },
-            })
-            return
-          }
-          if (outcome.kind === 'nothingToLog') {
-            // A question, reminder or plan: drop the placeholder, touch no
-            // totals, and say so without an error or a retry.
-            runSafely('remove placeholder', () => history.removeFood(today, tempId))
-            runSafely('feedback update', () =>
-              showFeedback({ kind: 'info', text: t.logForm.quick.nothingToLog })
-            )
-            return
-          }
-          // Confirmed save (A4): downstream UI/cache/callback failures must
-          // never reclassify this save as failed or restore its request id.
-          const { stamp } = outcome
-          const dashboardPatched = runSafely('dashboard patch', () =>
-            applyQuickLogItems(outcome.items, stamp?.loggedAt)
-          )
-          const historyPatched = runSafely('history patch', () =>
-            history.applyResolvedQuickLog(today, tempId, outcome.items, stamp?.loggedAt)
-          )
-          if (!historyPatched) {
-            runSafely('remove placeholder', () => history.removeFood(today, tempId))
-          }
-          const exact = dashboardPatched && historyPatched && stamp?.date === today
-          runSafely('onLogged callback', () => onLogged?.(exact ? today : undefined))
-          if (onSaved && runSafely('result view', () => onSaved(trimmed, outcome.items, writing()))) return
-          let feedbackText = t.logForm.quick.logged
-          runSafely('summary formatting', () => {
-            const summary = summarizeQuickLogItems(outcome.items, t)
-            if (summary) feedbackText = `${t.logForm.quick.logged} · ${summary}`
-          })
-          runSafely('feedback update', () => showFeedback({ kind: 'success', text: feedbackText }))
-        } finally {
-          setPendingCount((c) => Math.max(0, c - 1))
-        }
-      })()
-    },
-    [userId, applyQuickLogItems, history, onLogged, onSaved, writing, showFeedback, restoreInput, t]
-  )
+  const { submit, busy } = useLogEntry({
+    userId,
+    onLogged,
+    onSaved: onSaved && ((entry, items) => onSaved(entry, items, !!inputRef.current?.value.trim())),
+    // Clear + keep the input usable immediately — the user can log again
+    // without waiting for the model. A Retry or an example leaves words that
+    // are not sent yet.
+    onSent: (entry) => setDraft((current) => (current.text.trim() === entry ? { text: '' } : current)),
+    onFailed: restoreInput,
+    showFeedback,
+    clearFeedback,
+  })
 
   // Safari and Firefox before `field-sizing`.
   useLayoutEffect(() => {
@@ -347,73 +213,12 @@ export function HomeLogBar({
     [applyDietLog, history, onLogged, showFeedback, t, manual, feedback]
   )
 
-  const busy = pendingCount > 0
   const sendingInBar = busy && !text && !speech.listening
   // Shares its line with what else is said there, so it takes no room from those.
   const showCameraHint = !text.trim() && !feedback && !busy
-  const example = t.dashboard.firstStep.example(nowMinutes)
 
   const iconButton =
     'inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-secondary active:bg-accent active:opacity-100 active:duration-0'
-
-  const feedbackButton =
-    'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-foreground hover:bg-secondary'
-
-  // What became of the last entry.
-  const message = feedback ? (
-        <div className="flex min-w-0 flex-wrap items-center gap-x-1 px-1 text-[13px] font-medium">
-          <p
-            role={feedback.kind === 'error' ? 'alert' : 'status'}
-            className={cn(
-              'flex min-w-0 items-center gap-1 leading-snug',
-              feedback.kind === 'error'
-                ? 'text-destructive'
-                : feedback.kind === 'info'
-                  ? 'text-muted-foreground'
-                  : 'text-foreground'
-            )}
-          >
-            {feedback.kind === 'success' ? <Check size={14} className="shrink-0" /> : null}
-            <span className="line-clamp-2 wrap-anywhere">{feedback.text}</span>
-          </p>
-          {feedback.kind === 'error' && feedback.retry ? (
-            <span className="-ml-2 flex">
-              {feedback.retry.demoOver ? (
-                <DemoSignUp className={feedbackButton} />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => submit(feedback.retry!.text, feedback.retry!.requestId)}
-                  className={feedbackButton}
-                >
-                  <RotateCcw size={14} aria-hidden />
-                  {t.logForm.quick.retry}
-                </button>
-              )}
-              {/* Needs no AI, so it is a way on when that failed or is used up. */}
-              {feedback.retry.byHand && (
-                <button
-                  type="button"
-                  onClick={() => setManual({ failed: feedback.retry })}
-                  className={feedbackButton}
-                >
-                  <PencilLine size={14} aria-hidden />
-                  {t.logForm.quick.manual}
-                </button>
-              )}
-            </span>
-          ) : null}
-        </div>
-      ) : busy ? (
-        <p
-          role="status"
-          // Phones show it in the bar itself.
-          className="flex items-center gap-1.5 px-1 text-[13px] font-medium text-muted-foreground max-md:sr-only"
-        >
-          <Loader2 size={13} className="animate-spin" />
-          {t.logForm.quick.homeSubmitting}
-        </p>
-      ) : null
 
   return (
     <section className={cn('flex min-w-0 flex-col gap-1 [reading-flow:flex-visual]', className)}>
@@ -514,7 +319,12 @@ export function HomeLogBar({
       </form>
 
       {/* Right under the bar: any lower, a small window would not show it. */}
-      {message}
+      <LogBarMessage
+        feedback={feedback}
+        busy={busy}
+        onRetry={(failed) => submit(failed.text, failed.requestId)}
+        onByHand={(failed) => setManual({ failed })}
+      />
 
       {text.trim() && (
         <p
@@ -568,41 +378,19 @@ export function HomeLogBar({
         />
       )}
 
-      {message || frequent.length > 0 ? null : firstLog ? (
-        // Not while there is text, which it would replace. On phones its row goes too:
-        // it is above the bar, so nothing below moves, and a small screen needs the room.
-        <div className={cn('max-md:order-first max-md:pb-1.5 md:mt-3', text && 'max-md:hidden')}>
-          <button
-            type="button"
-            onClick={() => {
-              setDraft({ text: example, fromExample: true })
-              inputRef.current?.focus()
-            }}
-            className={cn(
-              'flex h-11 max-w-full items-center rounded-lg bg-secondary px-3.5 text-[15px] text-foreground transition-colors hover:bg-card',
-              text && 'invisible'
-            )}
-          >
-            <span className="truncate">{t.dashboard.firstStep.tryExample(example)}</span>
-          </button>
-        </div>
-      ) : frequentLoading ? (
-        // Holds the row until it is known what goes in it, so nothing moves under a finger.
-        <div className="h-11 max-md:order-first max-md:mb-1.5" aria-hidden />
-      ) : showExamples ? (
-        <div className="flex items-center gap-1.5 overflow-x-auto max-md:order-first max-md:pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {['2 eggs', 'chicken breast', 'protein shake', 'rice bowl'].map((food) => (
-            <button
-              key={food}
-              type="button"
-              onClick={() => submit(food)}
-              className="h-11 shrink-0 rounded-lg bg-secondary px-3.5 text-[15px] text-foreground transition-colors hover:bg-card"
-            >
-              {food}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {!feedback && !busy && frequent.length === 0 && (
+        <LogBarExamples
+          first={firstLog}
+          loading={frequentLoading}
+          show={showExamples}
+          hidden={!!text}
+          onLog={submit}
+          onFill={(example) => {
+            setDraft({ text: example, fromExample: true })
+            inputRef.current?.focus()
+          }}
+        />
+      )}
 
       <DietLogEditDialog
         mode="create"

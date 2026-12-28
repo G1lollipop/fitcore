@@ -32,6 +32,26 @@ describe('coach markdown', () => {
     expect(blocks[3]).toMatchObject({ type: 'list', ordered: true })
   })
 
+  it.each([
+    ['a blank line', '1. Squat\n\n2. Bench', 'list'],
+    ['a list of points', '1. Squat\n   - 3 sets\n2. Bench', 'list'],
+    ['a line of text', '1. Squat\nThen rest.\n2. Bench', 'paragraph'],
+  ])('goes on counting after %s', (_, source, between) => {
+    const blocks = parseMarkdown(source)
+    expect(blocks[0]).not.toHaveProperty('start')
+    expect(blocks.at(-1)).toEqual({ type: 'list', ordered: true, start: 2, items: [[{ type: 'text', text: 'Bench' }]] })
+    if (blocks.length > 2) expect(blocks[1]!.type).toBe(between)
+  })
+
+  it('begins at 1 where the model does', () => {
+    const blocks = parseMarkdown('1. Squat\n2. Bench\n\nOn Friday:\n\n1. Row\n2. Dip')
+    expect(blocks.map((block) => block.type)).toEqual(['list', 'paragraph', 'list'])
+    for (const list of [blocks[0], blocks[2]]) {
+      expect(list).toMatchObject({ ordered: true, items: { length: 2 } })
+      expect(list).not.toHaveProperty('start')
+    }
+  })
+
   it('strips markers for previews', () => {
     expect(stripMarkdown('You have eaten **55 grams**.\n\n- Eat **113 g** more')).toBe(
       'You have eaten 55 grams. Eat 113 g more'

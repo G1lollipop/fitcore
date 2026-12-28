@@ -23,7 +23,7 @@ const [, media, selector] = /@custom-variant under-workout \{\s*@media (\(.*?\))
   readFileSync(path.resolve(__dirname, '../../../app/globals.css'), 'utf8')
 )!
 
-const page = (training: boolean) => {
+const page = (training: boolean, otherTab = false) => {
   const none = vi.fn()
   const chat: ComponentProps<typeof ChatWindow> = {
     conversationId: 'c1', sessionOptions: [], isLoadingHistory: false, messages: [], isTyping: false,
@@ -33,7 +33,7 @@ const page = (training: boolean) => {
   const day = { day: 1, name: 'Push', exercises: [{ name: 'Dips', sets: 3, reps_min: 8, reps_max: 10 }] }
   return (
     <div data-coach-open>
-      <main>
+      <main hidden={otherTab}>
         {training && (
           <TrainingMode planId="p" userId="u" day={day as never} onClose={none} onFinish={none} />
         )}
@@ -51,6 +51,9 @@ it('hides the coach while a workout covers it, and only then', () => {
   expect(coach.matches(selector!)).toBe(false)
   rerender(page(true))
   expect(coach.matches(selector!)).toBe(true)
+  // Another tab was tapped just after Start, so the workout is not on the screen.
+  rerender(page(true, true))
+  expect(coach.matches(selector!)).toBe(false)
   // From there on the coach is beside the workout.
   expect(media).toBe('(max-width: 72.99rem)')
 })

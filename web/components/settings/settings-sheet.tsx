@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { ChevronRight, Loader2 } from 'lucide-react'
 import {
@@ -13,8 +12,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { ChoiceRow, Field } from '@/components/ui/field'
+import { ChoiceRow } from '@/components/ui/field'
 import { LoadFailed } from '@/components/ui/load-failed'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
@@ -22,77 +20,29 @@ import { ToastAction } from '@/components/ui/toast'
 import { useToast } from '@/hooks/use-toast'
 import { useT } from '@/lib/i18n/provider'
 import { tError } from '@/lib/i18n'
-import { signOut } from '@/app/actions/auth'
 import { mayLeaveMeals } from '@/lib/utils/unsaved-meals'
-import { getDemoStatus } from '@/app/actions/demo'
 import { updateUserSettings } from '@/app/actions/settings'
-import { DemoSignUp } from '@/components/demo/sign-up'
-import { TargetNotes } from '@/components/goals/target-notes'
 import { useLogChanges } from '@/lib/queries/log-changes'
 import { goalsFromSettings } from '@/lib/metrics/goals'
 import {
   calculateDailyTargets,
   deficitBlock,
-  goalFromPreferences,
   goalOnOffer,
   GOALS,
   hasCustomTargets,
   invalidDetail,
-  knownActivity,
-  knownGender,
   sameTargets,
   unitsFromPreferences,
   type Goal,
   type UnitChange,
 } from '@/lib/metrics/daily-targets'
-import {
-  BODY_UNITS,
-  BODY_WEIGHT,
-  GYM_UNITS,
-  gymUnitOf,
-  HEIGHT,
-  measured,
-  metricOf,
-  textOf,
-  typeInto,
-  type BodyUnits,
-  type Measure,
-} from '@/lib/units'
-import { FeetInches } from '@/components/units/feet-inches'
+import { BODY_UNITS, GYM_UNITS, gymUnitOf } from '@/lib/units'
 import { useSwitchUnits } from '@/lib/queries/units'
-import { cn } from '@/lib/utils'
 import { useUserSettings, useInvalidateUserSettings } from '@/lib/queries/settings'
-
-type Gender = 'male' | 'female'
-type Activity = 'sedentary' | 'light' | 'moderate' | 'heavy'
-const ACTIVITY_OPTIONS: Activity[] = ['sedentary', 'light', 'moderate', 'heavy']
-
-interface FormState {
-  /** `null`: not stored yet. Never assumed: calories depend on it. */
-  gender: Gender | null
-  age: string
-  height: Measure<BodyUnits>
-  weight: Measure<BodyUnits>
-  activityLevel: Activity | null
-  /** `null`: never chosen. */
-  goal: Goal | null
-}
-
-const EMPTY_FORM: FormState = {
-  gender: null,
-  age: '',
-  height: measured(null),
-  weight: measured(null),
-  activityLevel: null,
-  goal: null,
-}
-
-/** What saving would send, so that typing a stored value in again is not a change. */
-const toSend = (form: FormState) => ({
-  ...form,
-  height: metricOf(HEIGHT, form.height),
-  weight: metricOf(BODY_WEIGHT, form.weight),
-})
+import { DemoAndSignOut, useDemoStatus } from './demo-and-sign-out'
+import { ProfileFields } from './profile-fields'
+import { EMPTY_FORM, formFrom, toSend, type FormState } from './profile-form'
+import { TargetsOffer } from './targets-offer'
 
 /** Long enough to read and act on; Settings still has the same way in afterwards. */
 const TARGETS_OFFER_MS = 15_000
@@ -143,14 +93,8 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   const calculated =
     changed && usable && profile ? calculateDailyTargets(profile, form.goal) : undefined
   const offer = calculated && !sameTargets(calculated, current) ? calculated : null
-  // Fetched on each open, so the AI count is current after using the coach.
-  const { data: demo } = useQuery({
-    queryKey: ['demo-status'],
-    queryFn: () => getDemoStatus(),
-    enabled: open,
-    staleTime: 0,
-  })
-  const isGuest = demo?.isGuest === true
+
+  const demo = useDemoStatus(open)
 
   // Seed the form from the cached settings when the sheet opens, using the
   // render-time "adjust state on prop change" pattern (no effect). If the
@@ -158,16 +102,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   // (no skeleton); otherwise it waits for the query to resolve.
   // `undefined`: the read failed, which is not the same as an empty profile.
   if (open && !seeded && !isLoading && settings !== undefined) {
-    const seed: FormState = settings
-      ? {
-          gender: knownGender(settings.gender),
-          age: settings.age != null ? String(settings.age) : '',
-          height: measured(settings.height),
-          weight: measured(settings.weight),
-          activityLevel: knownActivity(settings.activity_level),
-          goal: goalFromPreferences(settings.preferences),
-        }
-      : EMPTY_FORM
+    const seed = formFrom(settings)
     setForm(seed)
     setSaved(seed)
     setUseNew(false)
@@ -179,7 +114,6 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   const loading = open && !seeded && !loadFailed
 
   const units = unitsFromPreferences(settings?.preferences)
-  const imperial = units.body === 'imperial'
   const switchUnits = useSwitchUnits()
   const switchTo = async (change: UnitChange) => {
     const result = await switchUnits(change)
@@ -308,82 +242,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                   />
                 ) : (
                   <>
-                    <ChoiceRow<Gender>
-                      label={t.settings.gender}
-                      options={[
-                        { value: 'male', label: t.settings.male },
-                        { value: 'female', label: t.settings.female },
-                      ]}
-                      value={form.gender}
-                      onChange={(gender) => set('gender', gender)}
-                    />
-                    <div
-                      className={cn(
-                        'grid gap-3',
-                        imperial ? 'grid-cols-[3fr_6fr_4fr]' : 'grid-cols-3'
-                      )}
-                    >
-                      <Field label={t.settings.age}>
-                        <Input
-                          type="number"
-                          inputMode="numeric"
-                          step={1}
-                          value={form.age}
-                          onChange={(e) => set('age', e.target.value)}
-                          className="font-bold"
-                        />
-                      </Field>
-                      {imperial ? (
-                        <FeetInches
-                          value={form.height}
-                          onChange={(height) => set('height', height)}
-                          className="font-bold"
-                        />
-                      ) : (
-                        <Field label={t.settings.height}>
-                          <Input
-                            type="number"
-                            inputMode="decimal"
-                            step="any"
-                            value={textOf(HEIGHT, form.height, units.body)}
-                            onChange={(e) =>
-                              set('height', typeInto(HEIGHT, form.height, e.target.value, units.body))
-                            }
-                            className="font-bold"
-                          />
-                        </Field>
-                      )}
-                      <Field label={imperial ? t.units.weightLabel : t.settings.weight}>
-                        <Input
-                          type="number"
-                          inputMode="decimal"
-                          step="any"
-                          value={textOf(BODY_WEIGHT, form.weight, units.body)}
-                          onChange={(e) =>
-                            set('weight', typeInto(BODY_WEIGHT, form.weight, e.target.value, units.body))
-                          }
-                          className="font-bold"
-                        />
-                      </Field>
-                    </div>
-                    <Field label={t.settings.activity}>
-                      <select
-                        value={form.activityLevel ?? ''}
-                        onChange={(e) => set('activityLevel', e.target.value as Activity)}
-                        className="h-11 w-full rounded-lg border border-input bg-card px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring md:h-10 md:text-sm"
-                      >
-                        {!form.activityLevel && (
-                          <option value="" disabled>
-                            {t.settings.activityNotSet}
-                          </option>
-                        )}
-                        {ACTIVITY_OPTIONS.map((a) => (
-                          <option key={a} value={a}>
-                            {t.settings.activityLevels[a]}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
+                    <ProfileFields form={form} set={set} units={units.body} />
                     <ChoiceRow<Goal>
                       label={goal ? t.goals.label : t.goals.notSet}
                       options={GOALS.filter((value) => value !== 'lose' || !noDeficit).map(
@@ -401,56 +260,13 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                       </p>
                     )}
                     {offer && (
-                      <div role="group" aria-label={t.goals.offer.title} className="space-y-3">
-                        <div>
-                          <h4 className="font-bold">{t.goals.offer.title}</h4>
-                          <p className="text-sm text-muted-foreground">{t.goals.offer.hint}</p>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                          {[
-                            {
-                              label: t.goals.offer.keep,
-                              note: hasCustomTargets(settings?.preferences) && t.goals.custom,
-                              targets: current,
-                              isNew: false,
-                            },
-                            {
-                              label: t.goals.offer.update,
-                              note: null,
-                              targets: offer,
-                              isNew: true,
-                            },
-                          ].map(({ label, note, targets, isNew }) => (
-                            <button
-                              key={label}
-                              type="button"
-                              aria-pressed={useNew === isNew}
-                              onClick={() => setUseNew(isNew)}
-                              className={cn(
-                                'rounded-2xl border bg-card px-3.5 py-3 text-left text-sm transition-colors',
-                                useNew === isNew
-                                  ? 'on-panel border-primary bg-panel ring-1 ring-primary'
-                                  : 'border-input text-muted-foreground hover:text-foreground'
-                              )}
-                            >
-                              <span className={cn('block', useNew === isNew && 'font-bold')}>
-                                {label}
-                                {note && ` (${note.toLowerCase()})`}
-                              </span>
-                              <span className="block text-xl font-bold text-foreground">
-                                {targets.calories.toLocaleString('en-US')} {t.common.kcal}
-                              </span>
-                              {(['protein', 'carbs', 'fat'] as const).map((key) => (
-                                <span key={key} className="flex justify-between">
-                                  <span>{t.onboarding[key]}</span> <span>{targets[key]} g</span>
-                                </span>
-                              ))}
-                            </button>
-                          ))}
-                        </div>
-                        <TargetNotes targets={offer} />
-                        <p className="text-sm text-muted-foreground">{t.goals.health}</p>
-                      </div>
+                      <TargetsOffer
+                        current={current}
+                        isCustom={hasCustomTargets(settings?.preferences)}
+                        offer={offer}
+                        useNew={useNew}
+                        onChoose={setUseNew}
+                      />
                     )}
                   </>
                 )}
@@ -495,53 +311,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                   <h3 className="text-base font-bold">{t.settings.appearanceTitle}</h3>
                   <ThemeToggle />
                 </div>
-                {demo?.isGuest && (
-                  <p className="px-3 py-3 text-sm text-muted-foreground">
-                    You&apos;re using the demo.{' '}
-                    {demo.ai === 'used-up' ? (
-                      <strong className="text-foreground">
-                        Its AI allowance for today is used up.{' '}
-                      </strong>
-                    ) : (
-                      demo.ai && (
-                        <>
-                          AI actions left:{' '}
-                          <strong className="text-foreground">
-                            {demo.ai.left} of {demo.ai.limit}
-                          </strong>
-                          .{' '}
-                        </>
-                      )
-                    )}
-                    This guest account and its data are deleted after three days, or when you sign
-                    out.
-                  </p>
-                )}
-                {demo?.isGuest && (
-                  <DemoSignUp className="flex h-13 w-full items-center rounded-2xl px-3 text-base font-bold transition-colors hover:bg-accent disabled:opacity-50" />
-                )}
-                <form
-                  action={signOut}
-                  onSubmit={(e) => {
-                    // A guest has no way back into this account once signed out.
-                    if (
-                      isGuest
-                        ? !window.confirm(
-                            'Sign out of the demo? This guest account and everything logged in it will be lost.'
-                          )
-                        : !mayLeaveMeals(t.logForm.photo.leave)
-                    ) {
-                      e.preventDefault()
-                    }
-                  }}
-                >
-                  <button
-                    type="submit"
-                    className="flex h-13 w-full items-center rounded-2xl px-3 text-base font-bold text-destructive transition-colors hover:bg-accent"
-                  >
-                    {isGuest ? 'End demo' : t.settings.signOut}
-                  </button>
-                </form>
+                <DemoAndSignOut demo={demo} />
               </div>
             </SheetBody>
 
