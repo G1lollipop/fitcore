@@ -198,7 +198,7 @@ Difference from the shipped search on the same 172 questions. In **bold** the in
 
 | # | Experiment | Expected for the result, from the errors | Expected cost | New embeddings |
 |---|---|---|---|---|
-| 0 | **Larger collection** (under way) | 77 of 97 misses have no answer in the collection. [Step 1 of the list to ship holds one for about half of them](#b-what-a-larger-collection-would-add). New passages can also push old ones down, which `--sizes` shows | Index and memory grow with the passages; longer start | The new works |
+| 0 | **Larger collection**: [compared offline](#b-what-a-larger-collection-would-add), [not shipped](./kb-expansion.md) | 77 of 97 misses have no answer in the collection. [Step 1 of the list to ship holds one for about half of them](#b-what-a-larger-collection-would-add). New passages can also push old ones down, which `--sizes` shows | Index and memory grow with the passages; longer start | The new works |
 | 1 | **Character limit and number of passages**: [done](#a-settings) | Read recall +0.174 and read hit +0.093 with 24,000 characters and up to 12 passages | About twice the text for each answer, and [no later first word](#result). No request, no memory | No |
 | 2 | **Fusion weight, and words of BM25**: [done](#a-settings) | No gain in what the coach reads. Left as it is | None | No |
 | 3 | **Embedding model**: `gemini-embedding-2` against today's `gemini-embedding-001`, on today's 233 works | Unknown. It comes before chunking, so that later embeddings are made once, with the better model | 4,064 embeddings, about 5 days of the free quota. Nothing at run time with the same dimensions | **All** |
@@ -331,7 +331,7 @@ The best a reranker could do, with the candidates sorted by the labels themselve
 | 24,000, 12 passages | Perfect, 10 candidates of each search | 0.930 | 0.674 | 112 |
 | 24,000, 12 passages | Perfect, 25 candidates of each search | 0.953 | 0.744 | 115 |
 
-1. **Ship step 1 of the larger collection.** It can give answers to more questions than any setting: up to 39 against 8.
+1. **Ship step 1 of the larger collection.** It can give answers to more questions than any setting: up to 39 against 8. (Decided against on December 28, 2026: the live library [stays at 233 works](./kb-expansion.md).)
 2. **A reranker, against the larger limit.** A perfect one reads as much evidence in 12,000 characters as today's order in 24,000. So it is worth a try at 12,000 and 16,000 characters first, where it could save the text that the recommended setting costs.
 3. **Smaller chunks,** for the same reason: more evidence in the same text. ([Round 2](#round-2-reranking-and-chunking) tried this and the rerankers.)
 4. **Real answers with 12,000 and 24,000 characters:** [done](#round-3-real-answers-with-twice-the-text). They are a little better, and not later.

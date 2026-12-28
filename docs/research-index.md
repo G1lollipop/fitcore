@@ -20,9 +20,13 @@ The ranking is that of the Python service in [`rag/`](../rag/README.md), with th
 | `bylines.json` | Whose each work is and its licence, shown under its title |
 | `SOURCES.md` | Title, authors, link and licence of every work, and the works left out |
 
-This repository is public. A licence that forbids changed versions, or none that is open, therefore keeps a work out (`mayShip` in [`credit-lines.mjs`](../web/scripts/credit-lines.mjs)). Non-commercial licences are allowed since December 26, 2026, because the app is free. The index in the repository is from before that: 21 works (349 passages) are not in it, two of them only for a non-commercial licence, which come in with [the next build](./kb-expansion.md#step-1-december-27-2026). Neither are 8 works (196 passages) with no use for this app and 53 passages that hold no findings. Titles, authors and licences come from the publishers' records in PubMed Central or Crossref, stored in [`credits.json`](../rag/data/credits.json).
+This repository is public. A licence that forbids changed versions, or none that is open, therefore keeps a work out (`mayShip` in [`credit-lines.mjs`](../web/scripts/credit-lines.mjs)). Non-commercial licences are allowed since December 26, 2026, because the app is free. The index is from before that: 21 works (349 passages) of the database are not in it, two of them only for a non-commercial licence. Neither are 8 works (196 passages) with no use for this app and 53 passages that hold no findings. Titles, authors and licences come from the publishers' records in PubMed Central or Crossref, stored in [`credits.json`](../rag/data/credits.json).
+
+**The live library stays at these 233 works and 4,064 passages** (decision of the owner, December 28, 2026). [The larger collection](./kb-expansion.md) is only for the local experiments.
 
 ## Changing the knowledge base
+
+Not planned; this is how it works. A new build would also take in the two works held back only for a non-commercial licence, PMC12302384 and PMC13202672 (27 passages). To keep them out, name them in `index_exclude.json` first.
 
 Give a new work its `pmcid` or `doi` in `rag/data/sources.yaml` (harvested works have one) and its file name in `cloud_keep.txt`, and run [`rag/scripts/fetch_credits.py`](../rag/scripts/fetch_credits.py). The id must be that of the very edition the text comes from. The script compares the licence with the one at Crossref; when they differ it records the stricter one, which keeps the work out of the index, and ends with an error. Ingest into Supabase with [`rag/scripts/ingest_seed_kb.py`](../rag/scripts/ingest_seed_kb.py), then from `web/`:
 
@@ -31,7 +35,7 @@ node --env-file=.env.local scripts/build-research-index.mjs --download <file out
 npx vitest run lib/ai/__tests__/research-index.test.ts
 ```
 
-The download only reads. Works that are not in the database come with `--add <rows.jsonl>`, from [`embed_step.py`](../rag/scripts/embed_step.py). Works that are in the index keep their places, so their passages and vectors stay the same bytes. The build uses the stored vectors and calls no model; it stops when a work has no credit. Each new index adds about 11 MB to the git history, so collect changes before rebuilding.
+The download only reads. The build uses the stored vectors and calls no model; it stops when a work has no credit. Each new index adds about 11 MB to the git history, so collect changes before rebuilding.
 
 A work with no use for this app is named, with the reason, in [`index_exclude.json`](../rag/data/index_exclude.json): it stays in the database and is not shipped. Leave out only what is clearly off topic, and nothing that a question in `golden_dataset_en.json` expects.
 
