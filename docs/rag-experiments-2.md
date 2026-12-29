@@ -1,6 +1,6 @@
 # RAG experiments, second series: protocol and results
 
-Written December 28, 2026, **before any score of a new setting was seen** ([changes since, and one exception](#changes-before-the-first-run)). **Results so far:** [A to F](#results-of-a-to-f); G is still to come. The first series is in [rag-results.md](./rag-results.md) and [rag-improvement.md](./rag-improvement.md).
+Written December 28, 2026, **before any score of a new setting was seen** ([changes since, and one exception](#changes-before-the-first-run)). **Results so far:** [A to F](#results-of-a-to-f) and [the combinations, G1 and G2](#results-of-g1-and-g2). The test part (G3) and real answers (G4) are still to come. The first series is in [rag-results.md](./rag-results.md) and [rag-improvement.md](./rag-improvement.md).
 
 **Question:** can a small, cheap system, tuned well, reach what a larger embedding model does?
 
@@ -155,7 +155,7 @@ December 28, 2026. Development questions, 181 with evidence, all labels. The rul
 
 **Three plain answers:**
 
-- **One gain in 36 settings: HyDE,** +0.026 in read recall. It is about half of the gap to the large model, on the very questions it was picked with. It is not proven: NFCorpus does not show it, and among 36 settings a difference this large comes up by chance about one time in five.
+- **One gain in 36 settings: HyDE,** +0.026 in read recall. That is about half of the gap in read recall to the target, a third of the gap to the 4B without BM25, and little of the gap in read hit (0.011 of 0.061), all on the very questions it was picked with. It is not proven: NFCorpus does not show it, and among 36 settings a difference this large comes up by chance about one time in five.
 - **One real saving: binary vectors, rescored.** They need 1.1 MB in memory, not 16.9, and are not worse. The int8 vectors of the second look (8.4 MB) stay on disk and are read for each search, so with 8,648 pieces this saves only 16 MB; it matters for larger collections. Int8 alone loses nothing that matters with half of the bytes.
 - **Everything else keeps the base's value.** No other cut, nothing added to the pieces, no other weight and no other way of reading is better. Of the 36 settings 1 is a gain, 10 are not worse, 10 are undecided and 15 are worse. (Vectors alone are among the 10 that are not worse, but only at 8,000 characters.)
 
@@ -186,7 +186,21 @@ December 28, 2026. Development questions, 181 with evidence, all labels. The rul
 | Preparation on a T4 | about 8 minutes | 29 minutes | 3.7 times |
 | One search, without the vector of the question | 11.7 ms | 27.1 ms | |
 
-**The gap is 0.048 in read recall.** That is what the small system has to make up.
+**The gap to the target is 0.048 in read recall.** The target is not the best that the large model can do: **without BM25 the 4B reads more.** The target stays as the protocol set it, but this row belongs beside it. All of these on the same 181 questions, at 24,000 characters, with the labels of [607 more pairs](#how-g1-and-g2-are-decided), so that nothing they read is unjudged:
+
+| | Read recall | Less the base | Read hit | Less the base |
+|---|---|---|---|---|
+| Base | 0.395 | | 0.851 | |
+| Target: the 4B with BM25 | 0.442 | **+0.047 [+0.027, +0.067]** | 0.912 | **+0.061 [+0.028, +0.099]** |
+| **The 4B, vectors alone** | **0.478** | **+0.083 [+0.046, +0.119]** | 0.901 | +0.050 [0.000, +0.099] |
+| The 4B on today's 3,500 cut, vectors alone / with BM25 | 0.347 / 0.322 | not compared | 0.807 / 0.834 | |
+| Gemini on today's 3,500 cut, with BM25 (the app's search) | 0.332 | not compared | 0.812 | |
+
+- All values are a little lower than in the table above, because more evidence is known now. The gap is the same.
+- Against the target the 4B alone reads +0.036 [+0.007, +0.065] more. Before the 607 pairs, 6.2% of what it read was unjudged and it stood at 0.483.
+- The last two rows are the systems of the first series, searched as the app does it: 10 passages from each search, at most 12 read.
+
+**The order of the commits:** the labels of A to F were committed at 16:39 and the results at 16:57, but both were pushed together. So that the labels came first can only be seen in the local times, not checked by others. From G on, labels and rules are pushed before the scoring run.
 
 ### A. How to cut
 
@@ -445,7 +459,85 @@ How the parts fit together: the vector of HyDE is made first and is then searche
 
 **The gap to the target** is read off with the words of G3, but on the questions the parts were picked with. So it looks better than it is; only G3 decides.
 
+- **Found with the first score of G:** the words above speak of the interval of read recall only. The code that gives the word was committed before any label, and it also says "stays behind" when read hit is shown to be lower, as in the other rules. Nothing is changed: the word of the code counts, because it is the stricter one, and both measures are named.
+
 **With other labels:** the same as for A to F: only the labels from before this series, and the grades of the second readers where they differ.
+
+## Results of G1 and G2
+
+December 28, 2026, 181 development questions, all labels, nothing left unjudged. The labels were pushed at 18:13 (`cdddb3af`), the first score came after that.
+
+- **The better one is combination 1:** the base with small vectors (binary, rescored) and HyDE. It reads **+0.025 [+0.008, +0.045]** more than the base. Combination 2 reads the same (−0.001 [−0.032, +0.030]) and is dearer.
+- **It does not close the gap.** To the target −0.021 [−0.046, +0.003] is left in read recall, where no gap is shown any more, but in read hit it stays behind: −0.050 [−0.094, −0.011]. To the 4B without BM25 −0.058 [−0.095, −0.020] is left in read recall. **By the rule: stays behind.**
+- **The parts add up, because there is really only one.** All of the gain is HyDE's. The small vectors cost nothing that can be shown.
+- **More parts do not help.** The "best" value of every part together gives no more than HyDE alone.
+
+| At 24,000 characters | Read recall | Less the base | Read hit | Less the base | Result |
+|---|---|---|---|---|---|
+| Base | 0.395 | | 0.851 | | |
+| **Combination 1** | **0.421** | **+0.025 [+0.008, +0.045]** | 0.862 | +0.011 [−0.022, +0.044] | gain |
+| Combination 2 | 0.420 | +0.025 [−0.009, +0.057] | 0.862 | +0.011 [−0.044, +0.066] | not worse |
+| Target | 0.442 | **+0.047 [+0.027, +0.067]** | 0.912 | **+0.061 [+0.028, +0.099]** | gain |
+| The 4B, vectors alone | 0.478 | **+0.083 [+0.046, +0.119]** | 0.901 | +0.050 [0.000, +0.099] | gain |
+
+| Less the large model | Read recall | Read hit |
+|---|---|---|
+| Combination 1 less the target | −0.021 [−0.046, +0.003] | **−0.050 [−0.094, −0.011]** |
+| Combination 1 less the 4B, vectors alone | **−0.058 [−0.095, −0.020]** | −0.039 [−0.088, +0.011] |
+
+### One part out at a time
+
+Read recall. *Lost:* what the combination loses when this part goes back to the base's value; below 0 it is better without the part.
+
+| Part of combination 1 | Lost without it | Its gain alone |
+|---|---|---|
+| Binary, rescored | −0.001 [−0.003, +0.002] | −0.003 [−0.010, +0.002] |
+| HyDE | **+0.029 [+0.010, +0.050]** | **+0.026 [+0.008, +0.045]** |
+| *Combination less the sum of its parts* | +0.003 [−0.003, +0.010] | no difference to the sum shown |
+
+| Part of combination 2 | Lost without it | Its gain alone |
+|---|---|---|
+| Overlap 0 | −0.002 [−0.012, +0.006] | +0.001 [−0.004, +0.006] |
+| Title and section | −0.014 [−0.031, +0.002] | +0.006 [−0.010, +0.021] |
+| Int8 | −0.001 [−0.004, 0.000] | 0.000 [0.000, 0.000] |
+| Stemmed BM25 beside the vectors | +0.011 [−0.014, +0.035] | +0.005 [−0.022, +0.032] |
+| HyDE | +0.007 [−0.008, +0.024] | **+0.026 [+0.008, +0.045]** |
+| *Combination less the sum of its parts* | −0.013 [−0.037, +0.011] | no difference to the sum shown |
+
+- **HyDE gives less beside the other parts,** +0.007 instead of +0.026. That it is really less was not tested.
+- **Without title and section combination 2 would read the most of all,** +0.039 [+0.009, +0.069] over the base and +0.014 [−0.013, +0.040] over combination 1. It is not taken: it was found by looking at the scores, and no difference to combination 1 is shown.
+- **How firm is combination 1?** 63 questions get better and 29 worse. The gain without its best question is 0.020, without the best five 0.011.
+
+### What it costs
+
+| | Base | Combination 1 | Combination 2 | Target | The 4B, vectors alone |
+|---|---|---|---|---|---|
+| Vectors to make | 8,648 | 8,648 | 8,609 | 8,648 | 8,648 |
+| Index in memory / on disk | 16.9 / 16.9 MB | **1.1** / 8.4 MB | 8.4 / 8.4 MB | 42.2 / 42.2 MB | 42.2 / 42.2 MB |
+| Graphics memory | 1.1 GB | about 5 GB: 1.1 and 3.9 for the writer | the same 5 GB | 7.7 GB | 7.7 GB |
+| Preparation | 8 min on a T4 | 8 min | 8 min, and a finder for headings | 29 min | 29 min |
+| Vector of the question, on a T4 | 52 ms | twice that | twice that | 66 ms | 66 ms |
+| Search | 15 ms | 2 ms | 15 ms | 35 ms | 31 ms |
+| Calls of a small model | none | 1: about 125 tokens, **8.2 s** | 1: the same | none | none |
+| Read by the answering model | 5,136 tokens | 5,134 | 5,133 | 5,129 | 5,137 |
+
+**So the small system is not clearly the cheaper one any more.** It saves a third of the graphics memory and nearly all of the index's, but each question waits 8 seconds for the writer on a laptop. The writer ran without any effort to make it faster.
+
+### With other labels
+
+**The better one is the same with every set.**
+
+| Labels | Combination 1 less the base | Less the target | Combination 2 less 1 |
+|---|---|---|---|
+| As decided | **+0.025 [+0.008, +0.045]** | −0.021 [−0.046, +0.003] | −0.001 [−0.032, +0.030] |
+| The second readers' grades where they differ (18 pairs) | **+0.025 [+0.008, +0.045]** | −0.022 [−0.047, +0.002] | −0.001 [−0.032, +0.030] |
+| First grades of sheets 36 and 39 | **+0.025 [+0.008, +0.045]** | −0.022 [−0.046, +0.002] | −0.001 [−0.032, +0.030] |
+| All labels, the 178 questions with evidence before this series | **+0.020 [+0.004, +0.036]** | **−0.027 [−0.050, −0.006]** | −0.001 [−0.033, +0.030] |
+| Only the labels from before this series | **+0.018 [+0.002, +0.034]** | **−0.023 [−0.046, −0.002]** | −0.015 [−0.049, +0.020] |
+
+- **On the 178 questions a gap to the target is shown in read recall too.** One question makes that difference: r277 got its first evidence in this series, combination 1 reads it and the target does not. So "no gap is shown" in read recall hangs on a single question.
+- With only the earlier labels combination 2 is "undecided" against the base; 16.5% of what it reads was unjudged then, against 5.0% for combination 1.
+- **No winner of A to F changes** when all of them are scored again with the 607 new labels. One verdict does, 256 int8 with the vectors alone, from "answers lost" to "undecided". It decides nothing.
 
 ## Costs reported for every setting
 
