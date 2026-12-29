@@ -1,6 +1,6 @@
 # RAG experiments, second series: protocol and results
 
-Written December 28, 2026, **before any score of a new setting was seen** ([changes since, and one exception](#changes-before-the-first-run)). **Results so far:** [A to F](#results-of-a-to-f) and [the combinations, G1 and G2](#results-of-g1-and-g2). The test part (G3) and real answers (G4) are still to come. The first series is in [rag-results.md](./rag-results.md) and [rag-improvement.md](./rag-improvement.md).
+Written December 28, 2026, **before any score of a new setting was seen** ([changes since, and one exception](#changes-before-the-first-run)). **Results so far:** [A to F](#results-of-a-to-f), [the combinations, G1 and G2](#results-of-g1-and-g2), and [the test questions, G3](#results-of-g3): the one gain is not confirmed there. Real answers (G4) are still to come. The first series is in [rag-results.md](./rag-results.md) and [rag-improvement.md](./rag-improvement.md).
 
 **Question:** can a small, cheap system, tuned well, reach what a larger embedding model does?
 
@@ -503,7 +503,7 @@ Written on December 28, 2026, after G1 and G2 and an independent check of them, 
 - **"Not confirmed" would not prove that HyDE does nothing.** It comes in 3 of 10 cases when the gain is as large as here. A gain that is found is worth more: without a true one it comes in 2 of 100.
 - With the other two scales the numbers differ by up to 20 points, and the order stays the same.
 
-**What the public pages say then.** The words "not proven yet" stand at one place each in the [README](../README.md), on the [results page](./rag-results.md), in the [project overview](./project-overview.md#61-search-experiments-on-a-test-set-of-its-own) and [below](#results-of-g1-and-g2). They are replaced there, whatever comes out, by "**confirmed on the test questions**" or "**not confirmed on the test questions**", with the difference and its interval.
+**What the public pages say then.** The words "not proven yet" stood at one place each until then in the [README](../README.md), on the [results page](./rag-results.md), in the [project overview](./project-overview.md#61-search-experiments-on-a-test-set-of-its-own) and [below](#results-of-g1-and-g2). They were to be replaced there, whatever came out, by "**confirmed on the test questions**" or "**not confirmed on the test questions**", with the difference and its interval.
 
 **The reading,** as in G1:
 
@@ -544,7 +544,7 @@ Written on December 28, 2026, and pushed with the labels. No score of the test q
 
 December 28, 2026, 181 development questions, all labels, nothing left unjudged. The labels were pushed at 18:13 (`cdddb3af`), the first score came after that.
 
-- **The better one is combination 1:** the base with small vectors (binary, rescored) and HyDE. It reads **+0.025 [+0.008, +0.045]** more than the base; not proven yet. Combination 2 reads the same (−0.001 [−0.032, +0.030]) and is dearer.
+- **The better one is combination 1:** the base with small vectors (binary, rescored) and HyDE. It reads **+0.025 [+0.008, +0.045]** more than the base; [**not confirmed on the test questions**](#results-of-g3), +0.030 [−0.006, +0.065]. Combination 2 reads the same (−0.001 [−0.032, +0.030]) and is dearer.
 - **It does not close the gap.** To the target −0.021 [−0.046, +0.003] is left in read recall, where no gap is shown any more, but in read hit it stays behind: −0.050 [−0.094, −0.011]. To the 4B without BM25 −0.058 [−0.095, −0.020] is left in read recall. **By the rule: stays behind.**
 - **The parts add up, because there is really only one.** All of the gain is HyDE's. The small vectors cost nothing that can be shown.
 - **More parts do not help.** The "best" value of every part together gives no more than HyDE alone.
@@ -623,13 +623,61 @@ Read recall. *Lost:* what the combination loses when this part goes back to the 
 - With only the earlier labels combination 2 is "undecided" against the base; 16.5% of what it reads was unjudged then, against 5.0% for combination 1.
 - **No winner of A to F changes** when all of them are scored again with the 607 new labels. One verdict does, 256 int8 with the vectors alone, from "answers lost" to "undecided". It decides nothing.
 
+## Results of G3
+
+December 28, 2026, 131 test questions, 115 of them with evidence. The labels were pushed at 19:58 (`4a266e73`); the one scoring run came after that. By [the rules written before](#how-g3-is-decided):
+
+1. **Combination 1 against the base: not worse, so HyDE's gain is not confirmed.** It reads +0.030 [−0.006, +0.065] more, and the interval holds zero.
+2. **Combination 1 against the target: no gap shown,** −0.022 [−0.069, +0.023].
+3. **Beside the two answers:** the 4B does read more than the plain small system on questions that nothing was tuned on, +0.052 [+0.016, +0.088].
+
+| What decides: evidence of the three rows (1,046 quotes) | Read recall | Less the base | Read hit | Less the base |
+|---|---|---|---|---|
+| Base | 0.648 | | 0.957 | |
+| **Combination 1** | 0.678 | +0.030 [−0.006, +0.065] | 0.957 | 0.000 [−0.043, +0.052] |
+| Target | 0.700 | **+0.052 [+0.016, +0.088]** | 0.974 | +0.017 [−0.017, +0.052] |
+| *Combination 1 less the target* | | −0.022 [−0.069, +0.023] | | −0.017 [−0.061, +0.026] |
+
+| Deciding nothing: evidence of all five rows (1,217 quotes) | Read recall | Less the base | Read hit |
+|---|---|---|---|
+| Base | 0.578 | | 0.957 |
+| Combination 1 | 0.604 | +0.026 [−0.008, +0.059] | 0.957 |
+| Target | 0.627 | **+0.049 [+0.016, +0.083]** | 0.974 |
+| The 4B, vectors alone | 0.640 | **+0.062 [+0.017, +0.107]** | 0.957 |
+| The 0.6B, vectors alone | 0.574 | −0.004 [−0.057, +0.049] | 0.939 |
+| *Combination 1 less the target* | | −0.022 [−0.068, +0.021] | −0.017 [−0.061, +0.026] |
+
+Both versions give the same two words. The intervals of the target's read hit were worked out afterwards from the saved run, as was the one of the 4B without BM25 below.
+
+**What it means**
+
+- **"Not confirmed" is not "disproved".** Combination 1 reads more on 39 questions, less on 24 and the same on 52. A gain is still possible, and so is none. The plan expected this word in 3 of 10 cases even if the gain were as large as on the development questions.
+- **"No gap shown" is not "as good as".** It was expected in 4 of 10 cases even if the gap were as large as there. "Reaches the target" would have needed a lower end above −0.02; it is −0.069.
+- **What is left for the choice:** a tuned small system that is not shown to read more than the plain one, and that [waits 8.2 s for each question](#what-it-costs) at home. The 4B is shown to read more than the plain one, and it waits less than the tuned one.
+- **BM25 beside the 4B:** on the development questions the 4B read more without it. Here that is not shown: +0.014 [−0.020, +0.043] for the vectors alone, worked out from the saved run.
+
+**What could be asked about this run**
+
+- **The text with two Chinese characters** was searched as it was written. It is one of 131, and the rule was that the first text counts.
+- **The uneven sheet,** 264 pairs for one reader, was not read worse as far as can be seen: 26 of its pairs were read again blind, and all 26 grades are the same.
+- **These values cannot be set beside those of G1.** Here the evidence comes from three rows (or five), there from many rounds. Only the words and the signs can be compared.
+- One family of models wrote the questions and the labels, and no person graded.
+
+### Evidence against waiting
+
+<img src="./images/rag-cost.svg" width="760" alt="Two panels, one for the development and one for the test questions, each with the evidence read less that of the plain small system against the wait for a question at home. In both the large model stands higher and waits half a second; the tuned small system waits 8.4 seconds. Its gain is shown on the development questions and not on the test questions. The numbers are in the tables.">
+
+- **Two panels, because the scales differ.** Each compares three systems with each other; heights must not be compared from one panel to the other.
+- **The wait** is the vector of the question, the writer and the search, from the table of [costs](#what-it-costs). For the 4B it is its first run, 0.5 s; a second took 0.9. The small model used a graphics card and the 4B only a processor, so this compares what each needs at home, not the models on equal machines.
+- **In the panel of the test questions no gap between the large and the tuned small system is shown,** although one dot is higher.
+
 ## Costs reported for every setting
 
 Vectors to make · index in memory and on disk · graphics memory · preparation, in minutes on a T4 · time for one search · calls of a small model for one question · tokens read (characters / 4.66)
 
 ## Rules that stay
 
-- The 131 test questions stay closed until G3. The jobs for the graphics card get the development questions only; for G3 they get the test questions by the flags named in its plan.
+- The 131 test questions stayed closed until G3, and nothing is tuned on them now. The jobs for the graphics card get the development questions only; for G3 they get the test questions by the flags named in its plan.
 - No Gemini before G4.
 - Works, vectors and the data of the public tests stay outside git.
 

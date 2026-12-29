@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 452" width="760" height="452" role="img" aria-labelledby="t d">
+<title id="t">Evidence read against the wait for each question</title>
+<desc id="d">Difference to the small, plain system in the share of known evidence read, with 95% interval. Development questions: Small, tuned +0.025, +0.008 to +0.045, Large (4B) +0.047, +0.027 to +0.067; Test questions: Small, tuned +0.030, −0.006 to +0.065, Large (4B) +0.052, +0.016 to +0.088. Wait for each question at home: small, plain 0.1 seconds; large 0.5 seconds; small, tuned 8.4 seconds. The two panels were labelled in different ways, so heights can be compared only within a panel.</desc>
+<style>
+text{font:14px system-ui,-apple-system,"Segoe UI",sans-serif;fill:#3d3c38}
+.bg{fill:#fcfcfb;stroke:#dddcd6}.title{font-size:16px;font-weight:600;fill:#0b0b0b}.h,.m{font-weight:600;fill:#0b0b0b}.m,.t{text-anchor:middle}.m{font-size:13px}.m,.t{paint-order:stroke;stroke:#fcfcfb;stroke-width:5}
+.t,.k{font-size:12px;fill:#5c5b55}.e{text-anchor:end;font-variant-numeric:tabular-nums}
+.g{stroke:#e6e5df}.z{stroke:#8a8982}.i{stroke-width:2;stroke-linecap:round}.p{stroke-width:2}
+.i.d,.p.d{stroke:#2a78d6}.p.d{fill:#2a78d6}.i.n,.p.n{stroke:#77766f}.p.n{fill:#fcfcfb}.p.b{stroke:#3d3c38;fill:#3d3c38}
+@media (prefers-color-scheme:dark){text{fill:#c9c8c1}.bg{fill:#1a1a19;stroke:#3a3a37}.title,.h,.m{fill:#fff}.t,.k{fill:#a9a89f}.m,.t{stroke:#1a1a19}.g{stroke:#30302d}.z{stroke:#85847c}.i.d,.p.d{stroke:#3987e5}.p.d{fill:#3987e5}.i.n,.p.n{stroke:#a09f96}.p.n{fill:#1a1a19}.p.b{stroke:#c9c8c1;fill:#c9c8c1}}
+</style>
+<rect class="bg" x=".5" y=".5" width="759" height="451" rx="8"/>
+<text class="title" x="24" y="31">What each system reads, and how long a question waits for it</text>
+<text class="k" x="24" y="52">Difference in the share of known evidence read, with 95% interval. Compare heights only within a panel.</text>
+<text class="h" x="78" y="78">Development questions</text><text class="k" x="78" y="96">181 questions, evidence from all rounds</text>
+<line class="z" x1="78" x2="362" y1="300.8" y2="300.8"/><text class="k e" x="70" y="304.8">0</text>
+<line class="g" x1="78" x2="362" y1="227.7" y2="227.7"/><text class="k e" x="70" y="231.7">+0.05</text>
+<line class="g" x1="78" x2="362" y1="154.6" y2="154.6"/><text class="k e" x="70" y="158.6">+0.10</text>
+<line class="g" x1="110.9" x2="110.9" y1="330" y2="335"/><text class="t" x="110.9" y="350">0.1 s</text>
+<line class="g" x1="220.0" x2="220.0" y1="330" y2="335"/><text class="t" x="220.0" y="350">1 s</text>
+<line class="g" x1="329.1" x2="329.1" y1="330" y2="335"/><text class="t" x="329.1" y="350">10 s</text>
+<circle class="p b" cx="110.9" cy="300.8" r="5"/>
+<text class="m" x="110.9" y="286.8">Small, plain</text>
+<line class="i d" x1="320.9" x2="320.9" y1="289.1" y2="235.0"/>
+<circle class="p d" cx="320.9" cy="264.2" r="5"/>
+<text class="m" x="320.9" y="211.0">Small, tuned</text><text class="t" x="320.9" y="226.0">+0.025</text>
+<line class="i d" x1="190.4" x2="190.4" y1="261.3" y2="202.8"/>
+<circle class="p d" cx="190.4" cy="232.0" r="5"/>
+<text class="m" x="190.4" y="178.8">Large (4B)</text><text class="t" x="190.4" y="193.8">+0.047</text>
+<text class="t" x="220.0" y="370">Wait at home before the search is done</text>
+<text class="h" x="448" y="78">Test questions</text><text class="k" x="448" y="96">115 questions, evidence from these three systems only</text>
+<line class="z" x1="448" x2="732" y1="300.8" y2="300.8"/><text class="k e" x="440" y="304.8">0</text>
+<line class="g" x1="448" x2="732" y1="227.7" y2="227.7"/><text class="k e" x="440" y="231.7">+0.05</text>
+<line class="g" x1="448" x2="732" y1="154.6" y2="154.6"/><text class="k e" x="440" y="158.6">+0.10</text>
+<line class="g" x1="480.9" x2="480.9" y1="330" y2="335"/><text class="t" x="480.9" y="350">0.1 s</text>
+<line class="g" x1="590.0" x2="590.0" y1="330" y2="335"/><text class="t" x="590.0" y="350">1 s</text>
+<line class="g" x1="699.1" x2="699.1" y1="330" y2="335"/><text class="t" x="699.1" y="350">10 s</text>
+<circle class="p b" cx="480.9" cy="300.8" r="5"/>
+<text class="m" x="480.9" y="286.8">Small, plain</text>
+<line class="i n" x1="690.9" x2="690.9" y1="309.5" y2="205.7"/>
+<circle class="p n" cx="690.9" cy="256.9" r="5"/>
+<text class="m" x="690.9" y="181.7">Small, tuned</text><text class="t" x="690.9" y="196.7">+0.030</text>
+<line class="i d" x1="560.4" x2="560.4" y1="277.4" y2="172.1"/>
+<circle class="p d" cx="560.4" cy="224.7" r="5"/>
+<text class="m" x="560.4" y="148.1">Large (4B)</text><text class="t" x="560.4" y="163.1">+0.052</text>
+<text class="t" x="590.0" y="370">Wait at home before the search is done</text>
+<text class="k" x="24" y="398">The small model ran on a laptop’s graphics card, the large one on a processor without a card.</text>
+<circle class="p d" cx="30" cy="420" r="5"/><text class="k" x="42" y="424">difference shown</text>
+<circle class="p n" cx="164" cy="420" r="5"/><text class="k" x="176" y="424">no difference shown: the interval holds zero</text>
+<circle class="p b" cx="450" cy="420" r="5"/><text class="k" x="462" y="424">what both are compared with</text>
+</svg>

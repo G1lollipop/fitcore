@@ -1,6 +1,6 @@
 # RAG experiments: results on one page
 
-**How much does each part of a retrieval system give, and what does it cost?** I compared the size of the embedding model, vector dimensions, chunk size, rerankers and context length on my own test set. The models under test are open and ran on my computer or on free T4 GPUs; context length was tested with the app's own Gemini models. December 26–27, 2026. Each result links to the [full record](./rag-improvement.md). A [second series](./rag-experiments-2.md) asks how far a small, cheap system can be tuned: of 36 settings one helped, a made-up answer searched beside the question (HyDE), which is not proven yet, and the best combination still stays behind the larger model.
+**How much does each part of a retrieval system give, and what does it cost?** I compared the size of the embedding model, vector dimensions, chunk size, rerankers and context length on my own test set. The models under test are open and ran on my computer or on free T4 GPUs; context length was tested with the app's own Gemini models. December 26–27, 2026. Each result links to the [full record](./rag-improvement.md). A [second series](./rag-experiments-2.md) asks how far a small, cheap system can be tuned: of 36 settings one helped on the development questions, a made-up answer searched beside the question (HyDE). That gain is [**not confirmed on the test questions**](./rag-experiments-2.md#results-of-g3): +0.030 [−0.006, +0.065] evidence read. The larger model does read more there than the plain small system, +0.052 [+0.016, +0.088]; between it and the tuned one no gap is shown, −0.022 [−0.069, +0.023], which does not prove them equal.
 
 <img src="./images/rag-results.svg" width="760" alt="Chart of ten comparisons with their 95% intervals. More evidence is read with 24,000 characters of context, with 1,800-character chunks under the 0.6B model, and slightly more with Qwen3-Reranker-0.6B. Less is read with the 0.6B model against the 4B, with 256 dimensions, and with the MiniLM reranker. No difference is shown for the other four. The numbers are in the table below.">
 
@@ -37,7 +37,7 @@ The coach now gets up to 24,000 characters and 12 passages for an answer, instea
 
 - **AI models of one family did all the grading.** Claude wrote the questions and labels and judged the answers. No person graded anything.
 - **Results under a local model are not proven for Gemini's vectors.** Model size, dimensions and chunk size were compared under Qwen3.
-- **The test part is still unopened.** It has no labels yet. All numbers on my own questions come from the development part, which was also used to choose settings.
+- **Only one comparison was tried on the test part,** on December 28, 2026: [the tuned small system against the plain one and the 4B](./rag-experiments-2.md#results-of-g3). All other numbers on my own questions come from the development part, which was also used to choose settings.
 - **Small steps stay undecided.** Between two models, a true difference in evidence read has to be about [0.04 to 0.05](./rag-improvement.md#what-our-questions-can-tell-apart) to be found 4 times in 5.
 - One domain, in English, and one answer for each question and setting.
 

@@ -86,7 +86,7 @@ npx tsx lib/ai/eval/retrieval/pool.ts take --index <folder> --sheet <sheet.txt> 
 | `questions.test.json` | `8c0fa8f6fc64108f72ab24f4333f6354a15c6ad4d3026aa63459abf9258ab1b4` |
 | `judgements.test.json` | `d07286efc375e6a4425f90081a8dce10bafa081c3d4a1b80ebac69383ce2c745` |
 
-Opened on December 28, 2026, for [G3 of the second series](./rag-experiments-2.md#how-g3-is-decided). Its [labels](./rag-experiments-2.md#the-labels-of-g3-before-its-first-score) are made and nothing is scored yet; the result follows here.
+Opened on December 28, 2026, for [G3 of the second series](./rag-experiments-2.md#how-g3-is-decided). Its [labels](./rag-experiments-2.md#the-labels-of-g3-before-its-first-score) were pushed at 19:58 (`4a266e73`), and it was scored once after that. **[Result](./rag-experiments-2.md#results-of-g3):** the gain of the tuned small system over the plain one is not confirmed, +0.030 [−0.006, +0.065] in read recall ("not worse"). Against the 4B "no gap shown", −0.022 [−0.069, +0.023]. The combination is not changed after this. The live app’s own search was not among the rows, so there is still no test baseline for it.
 
 **The question file was changed once after it was frozen**, on December 26 and 27, 2026: 71 questions were added to its 60 in scope. That was fair only because no test question had a label and no search result of the test part had been looked at. All 177 new questions were written and split before any of them was searched, by the same draw ([`add.ts`](../web/lib/ai/eval/retrieval/add.ts)), and no older question moved. The hash changed a last time when the planner's searches for the last 45 were stored; no question changed. `add.ts` refuses to run once there are test labels.
 
@@ -1022,7 +1022,7 @@ The smallest true difference that is found 4 times in 5, from the spread in the 
 
 - **The improved small system against the 4B:** differences of about 5 points in nDCG@10 or read recall ([the result](#small-against-large-the-answer)).
 - Smaller steps stay undecided, and then the cheaper setting is kept.
-- The test part will have about 114 questions with evidence, so differences there have to be about 1.2 times as large.
+- The test part has 115 questions with evidence, so differences there have to be about 1.2 times as large.
 
 ### What is still to be judged
 
