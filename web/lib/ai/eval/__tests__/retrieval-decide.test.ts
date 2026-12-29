@@ -4,8 +4,10 @@ import {
   against,
   baseOf,
   better,
+  beyondSum,
   both,
   COSTS,
+  highest,
   paired,
   verdict,
   winner,
@@ -102,6 +104,18 @@ describe('the combinations and the target', () => {
     const dear = candidate('dear', 4, made(0.06, 0.2))
     expect(better(candidate('cheap', 3, made(0.05)), dear)).toBe('cheap')
     expect(better(candidate('cheap', 3, made(0.01)), candidate('dear', 4, made(0.05)))).toBe('dear')
+  })
+  it('take the highest read recall of a part, or the cheaper one just below it', () => {
+    const [low, high] = [candidate('low', 1, made(0.01)), candidate('high', 4, made(0.02, 0.3))]
+    expect(highest([plain, low, high])).toBe('high')
+    expect(highest([plain, candidate('close', 1, made(0.0195)), high])).toBe('close')
+    expect(highest([plain, candidate('worse', 0, made(-0.1))])).toBe('base')
+  })
+  it('say whether the parts add up', () => {
+    const [a, b] = [made(0.02), made(0.03)]
+    expect(beyondSum(made(0.05), base, [a, b]).mean).toBeCloseTo(0)
+    expect(beyondSum(made(0.03), base, [a, b]).high).toBeLessThan(0)
+    expect(beyondSum(made(0.07), base, [a, b]).low).toBeGreaterThan(0)
   })
   it('say how a system stands to the target', () => {
     expect(against(made(0.05), base)).toBe('reaches the target')

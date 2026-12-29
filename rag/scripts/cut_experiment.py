@@ -324,6 +324,10 @@ def lengths(pieces: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+# Which cuts also get the title and the section, and the names of those folders.
+TITLED = {"base": "title", "overlap-0": "overlap-0-title"}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
@@ -363,9 +367,10 @@ def main() -> None:
             places = [(a + x, a + y) for a, b in runs for x, y in cut(text[a:b])]
             pieces += _pieces(source, text, spans, places)
         save(args.out, name, pieces, own)
-        if name == "base":
+        # Part B, and for the second combination the cut that won A by read recall with it.
+        if name in TITLED:
             works = {source: (0, text) for source, text, _, _ in covered}
-            _save(args.out / "title", with_section(pieces, works), own)
+            _save(args.out / TITLED[name], with_section(pieces, works), own)
 
     if args.chroma:
         works, questions = chroma_works(args.chroma)
