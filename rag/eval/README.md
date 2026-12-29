@@ -16,10 +16,10 @@ Agent evaluation (`web/lib/ai/eval/`):
 | `eval-agent.ts` | Agent Step-1 tool selection | tool-selection accuracy / per-tool P/R/F1 / small-talk false-trigger rate |
 
 Datasets:
-- **`golden_dataset_en.json` (the single evaluation set / default / CI gate)** — English
+- **`golden_dataset_en.json` (the single evaluation set / default / gate)** — English
   queries against an English KB, same-language retrieval. After the KB expansion it has grown
   to **84 questions** (78 in-scope + 6 abstention; `eval_116` and later were written for the
-  works added on December 25, 2026, see `docs/kb-batch-2026-12-24.md`), covering training programming, technique,
+  works added on December 25, 2026, see `docs/archive/kb-batch-2026-12-24.md`), covering training programming, technique,
   injury rehab, recovery, various supplements, nutrition, special populations, cardio, and
   health outcomes. Add new topics here.
 
@@ -192,7 +192,7 @@ place in `retrieval_baseline.json`, `_reranker_ft_reference`, is empty.
 
 ## Regression gate (`--gate`)
 
-After evaluating, `eval_retrieval.py --gate` compares against the threshold floors in `retrieval_baseline.json`; if a metric is below its floor it fails with a non-zero exit code (for CI):
+After evaluating, `eval_retrieval.py --gate` compares against the threshold floors in `retrieval_baseline.json`; if a metric is below its floor it fails with a non-zero exit code:
 
 ```bash
 python eval/eval_retrieval.py --dataset golden_dataset_en.json --variant ensemble --gate
@@ -210,17 +210,15 @@ values are **placeholder floors** that were never calibrated with measured value
 | keyword_coverage@10 | ≥ 0.80 | fraction of expected keywords found |
 | false_retrieval_rate | ≤ 0.34 | out-of-scope top-1 false high-score retrieval rate |
 
-### CI wiring (repo root `.github/workflows/`)
+### When it runs
 
-- `rag-ci.yml` — runs `ruff check` + `ruff format --check` + `pytest` (including this directory's metric unit tests) on every PR/push touching `rag/`. No external API calls.
-- `rag-eval.yml` — manual-only live evaluation; no scheduled/PR execution or automatic issue creation. Three jobs cover retrieval, reranking and agent tool selection. Retrieval reads the already-ingested Supabase store and only embeds queries.
+By hand only. RAG CI runs the linters and the unit tests, among them those of this folder's metrics, and calls no external API. A workflow that ran the gate live, `rag-eval.yml`, was switched off in September 2026 and removed in December.
 
-The workflow was disabled in GitHub on 2026-09-23 and is still disabled. #262 (agent startup) was closed as completed on 2026-12-25. #263 (retrieval) was closed as not planned, so nobody is working on that regression. Normal RAG CI and Web CI remain enabled. Before enabling and manually dispatching this workflow:
+Before a live run:
 
-1. Confirm that ordinary CI passes.
-2. Provide sufficient Gemini quota. A key in the same project does not create a separate project quota.
-3. Run a manual evaluation and inspect error counts before interpreting scores. API/judge errors invalidate the run; do not lower quality thresholds to hide them.
-4. Look at the retrieval regression described in #263 with per-query results before trusting a retrieval gate. Keep automatic evaluation disabled until API capacity is sustainable.
+1. Make sure that there is enough Gemini quota. A key in the same project does not have a quota of its own, and the app shares it.
+2. Look at the error counts before the scores. API or judge errors make the run invalid; do not lower the limits to hide them.
+3. The search regression of [issue 263](https://github.com/G1lollipop/fitcore/issues/263) was never fixed. Look at the results of each question before you trust this gate.
 
 > After changing the KB, re-ingest the new documents into Supabase (run `python scripts/ingest_seed_kb.py --force` locally with the Supabase env set), or the retrieval gate won't see them.
 

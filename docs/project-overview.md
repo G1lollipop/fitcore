@@ -181,7 +181,7 @@ The database holds 262 works. The app ships 233 of them, as 4,064 passages. Left
 
 **Status:** in the live app.
 
-**Evidence:** [sources and licences](../web/research-index/SOURCES.md) · [harvest](../rag/scripts/harvest_kb.py) · [licence check](../rag/scripts/fetch_credits.py) · [ingestion](../rag/scripts/ingest_seed_kb.py) · [batch of December 2026](./kb-batch-2026-12-24.md) · [PR 381](https://github.com/G1lollipop/fitcore/pull/381)
+**Evidence:** [sources and licences](../web/research-index/SOURCES.md) · [harvest](../rag/scripts/harvest_kb.py) · [licence check](../rag/scripts/fetch_credits.py) · [ingestion](../rag/scripts/ingest_seed_kb.py) · [batch of December 2026](./archive/kb-batch-2026-12-24.md) · [PR 381](https://github.com/G1lollipop/fitcore/pull/381)
 
 ### 16. Hybrid search inside the web app
 
@@ -507,7 +507,7 @@ Mocks cannot show whether a transaction, a lock or an access right works. One CI
 
 ### 48. CI for three projects, without model calls
 
-The web app, the knowledge base scripts and the nutrition research each have a workflow with lint and tests; the web one also checks types and builds the app. None of them calls a model, so a result does not depend on a quota. Tests that would open frozen evaluation cases are left out on purpose, so that those cases stay unseen. Actions are pinned to exact commits. The workflow with live evaluations is switched off, because it used up the free quota and opened duplicate issues; live evaluations are started by hand.
+The web app, the knowledge base scripts and the nutrition research each have a workflow with lint and tests; the web one also checks types and builds the app. None of them calls a model, so a result does not depend on a quota. Tests that would open frozen evaluation cases are left out on purpose, so that those cases stay unseen. Actions are pinned to exact commits. A workflow with live evaluations used up the free quota and opened duplicate issues. It was switched off in September 2026 and removed in December; live evaluations are started by hand.
 
 **Status:** used in development.
 
@@ -515,7 +515,7 @@ The web app, the knowledge base scripts and the nutrition research each have a w
 
 ### 49. Controlled dependency updates
 
-In December 2026 the framework was upgraded because of published security advisories, and the validation library moved to a new major version for the same reason. Updates now come in groups each week, after a waiting period, so that a framework fix is never held back by an unrelated major version. The knowledge base scripts install from locked versions with hashes, made by a command that gives the same file each time. A written policy says why one version range is ignored and when to look again. CI prints security advisories and does not fail on them.
+In December 2026 the framework was upgraded because of published security advisories, and the validation library moved to a new major version for the same reason. Updates now come in groups each week, after a waiting period, so that a framework fix is never held back by an unrelated major version. The knowledge base scripts install from locked versions with hashes, made by a command that gives the same file each time. A written policy says why two version ranges are ignored and when to look again. CI prints security advisories and does not fail on them.
 
 **Status:** used in development.
 
