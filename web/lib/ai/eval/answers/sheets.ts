@@ -25,6 +25,17 @@ Write one line for each pair, in the order of the sheet, and nothing else into t
 p001 overall=L answers== correct=R useful=L | the reason, in at most 20 words
 L is the left answer, R the right one, = no real difference.`
 
+/** One question more, for what the works do not answer. The others stay as they are. */
+const GAP_RULES = PAIR_RULES.replace(
+  '\nUse "=" when',
+  `- gap: do the passages hold an answer to the question that was asked? Write - when they do, also
+  when it is only a partial one. When they do not, say which answer tells the person so, for example
+  that the research it found does not say, or that this is general advice: L or R when only that one
+  does, = when both do, N when neither does.
+
+Use "=" when`
+).replace(/^(p001 .*useful=L) \| (.*)\n(.*)$/m, '$1 gap=- | $2\n$3 gap has its own letters, above.')
+
 const CLAIM_RULES = `You check whether answers of a fitness coach say what their sources say. For each answer you get what
 the person asked, the numbered passages that the coach was given, its answer, and the sentences to
 check: those that end with the number of a source. Judge only what stands here; use no other file,
@@ -59,10 +70,11 @@ export interface Shown {
 
 /** `passages`: what either answer was given, each once, so that they do not tell the two apart. */
 export const pairSheet = (
-  items: (Shown & { pair: Pair; passages: Passage[]; left: Answer; right: Answer })[]
+  items: (Shown & { pair: Pair; passages: Passage[]; left: Answer; right: Answer })[],
+  withGap = false
 ) =>
   [
-    PAIR_RULES,
+    withGap ? GAP_RULES : PAIR_RULES,
     ...items.map(({ pair, question, passages, title, left, right }) =>
       [
         `${LINE}\n${pair.key}\n${LINE}`,

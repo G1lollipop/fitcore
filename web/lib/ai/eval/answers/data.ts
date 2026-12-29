@@ -2,6 +2,7 @@
  * Comparisons of real coach answers, two for each question: which questions, what each answer is
  * given, and the sheets that the judges read. The rules are in docs/rag-improvement.md.
  */
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -32,7 +33,20 @@ export interface Test {
   mostRequests: number
   /** A trial of a wording: only B is asked, and A is what B answered in round 3. No pairs are judged. */
   trial?: boolean
+  /** The test questions, each arm with its stored list of pieces (`lists.ts`) in place of a search. */
+  stored?: {
+    lists: string
+    /** The draw is the order of sha256(`<salt> <id>`). */
+    salt: string
+    /** A question is replaced when an arm has failed so often. */
+    mostTries: number
+    /** Sonnet checks the source numbers of so many questions of the draw, Opus those of all. */
+    claimsOfBoth: number
+  }
 }
+type Draw = Pick<Test, 'from' | 'stored'>
+const FIRST: Draw = { from: 0 }
+
 const NOW = { limit: 24_000, k: 12 } as const
 const trial = (n: number, wording: Wording): Test => ({
   arms: { A: { ...NOW, wording: 'old' }, B: { ...NOW, wording } },
@@ -68,7 +82,25 @@ export const TESTS = {
   /** Round 5, asked of the app as it was then: a number counts only with words of the passage. No judge read the second. */
   'trial-3': { ...trial(3, 'quote'), judgements: join(HERE, 'trial-3-judgements.json') },
   'trial-4': { ...trial(4, 'quote-first'), judgements: join(HERE, 'trial-4-judgements.json') },
+  /** G4 of docs/rag-experiments-2.md: what Qwen3-Embedding-0.6B finds (A) or the 4B (B). */
+  models: {
+    // The lists are cut at 24,000 characters. They hold about 21 pieces, so the app's 12 do not apply.
+    arms: { A: { limit: 24_000, k: Infinity }, B: { limit: 24_000, k: Infinity } },
+    from: 0,
+    questions: 100,
+    answers: join(HERE, 'models-answers.jsonl'),
+    judgements: join(HERE, 'models-judgements.json'),
+    mostRequests: 230,
+    stored: { lists: join(HERE, 'models-lists.json'), salt: 'G4', mostTries: 3, claimsOfBoth: 40 },
+  },
 } satisfies Record<string, Test>
+
+/** Why an answer that arrived whole cannot be used, by its form alone. */
+export function broken(text: string, finishReason: string | null): string | undefined {
+  if (!text.trim()) return 'empty'
+  if (finishReason !== 'stop') return `cut off (${finishReason})`
+  if (/^\s*(?:\{|\[\s*\{|```)|query_knowledge_base|<\/?tool/.test(text)) return 'wrong format'
+}
 
 /** What was asked for a test, and for a trial the old answers too. */
 export const rowsOf = (test: Test): Row[] => [
@@ -137,34 +169,49 @@ export function shuffled<T>(items: readonly T[], seed: number): T[] {
 }
 
 /** Every question in scope whose first step asks for a search, in random order. The first ones are asked. */
-export const drawn = (questions: Question[]) =>
-  shuffled(
-    questions.filter((q) => q.inScope && q.queries?.length),
-    SEED
-  )
+export function drawn(questions: Question[], { stored }: Draw = FIRST): Question[] {
+  const all = questions.filter((q) => q.inScope && q.queries?.length)
+  if (!stored) return shuffled(all, SEED)
+  const place = ({ id }: Question) =>
+    createHash('sha256').update(`${stored.salt} ${id}`).digest('hex')
+  return all.sort((a, b) => (place(a) < place(b) ? -1 : 1))
+}
 
 /** `count` questions of the draw. One that an arm had to leave out is replaced by the next, if there is one. */
-export function chosen(questions: Question[], rows: Row[], count: number, from = 0): Question[] {
-  const out = new Set(rows.flatMap((r) => (!isAnswer(r) && r.newSearch ? [r.id] : [])))
-  return drawn(questions)
-    .slice(from)
+export function chosen(
+  questions: Question[],
+  rows: Row[],
+  count: number,
+  draw = FIRST
+): Question[] {
+  const failed = rows.filter((r): r is Failure => !isAnswer(r))
+  const most = draw.stored?.mostTries ?? Infinity
+  const out = new Set(
+    failed
+      .filter(
+        (r) => r.newSearch || failed.filter((f) => f.id === r.id && f.arm === r.arm).length >= most
+      )
+      .map((r) => r.id)
+  )
+  return drawn(questions, draw)
+    .slice(draw.from)
     .filter((q) => !out.has(q.id))
     .slice(0, count)
 }
 
 /** Which arm answers a question first: they take turns over the draw. */
-export const armsInTurn = (questions: Question[], id: string): [Arm, Arm] =>
-  drawn(questions).findIndex((q) => q.id === id) % 2 ? ['B', 'A'] : ['A', 'B']
+export const armsInTurn = (questions: Question[], id: string, draw = FIRST): [Arm, Arm] =>
+  drawn(questions, draw).findIndex((q) => q.id === id) % 2 ? ['B', 'A'] : ['A', 'B']
 
 /** The answer to ask for next: the one with the fewest tries, in the order of the draw. */
 export function nextOpen(
   questions: Question[],
   rows: Row[],
   count: number,
-  from = 0
+  draw = FIRST
 ): { question: Question; arm: Arm } | undefined {
-  const open = chosen(questions, rows, count, from).flatMap((question) =>
-    armsInTurn(questions, question.id)
+  const open = chosen(questions, rows, count, draw).flatMap((question) =>
+    armsInTurn(questions, question.id, draw)
       .map((arm) => ({
         question,
         arm,
@@ -248,15 +295,15 @@ export function pairSheets(ids: readonly string[], size: number): Pair[][] {
   }
 }
 
-/** Every answer that names a source, on its own. */
-export const claimSheets = (answers: readonly Answer[], size: number) =>
+/** Every answer that names a source, on its own. `from`: how many stand on the sheets before these. */
+export const claimSheets = (answers: readonly Answer[], size: number, from = 0) =>
   inParts(
     shuffled(
       [...answers]
         .filter((a) => citedSentences(a).length)
         .sort((a, b) => (a.id + a.arm < b.id + b.arm ? -1 : 1)),
       SEED + 4
-    ).map((answer, i) => ({ key: `c${String(i + 1).padStart(3, '0')}`, answer })),
+    ).map((answer, i) => ({ key: `c${String(from + i + 1).padStart(3, '0')}`, answer })),
     size
   )
 
@@ -273,8 +320,13 @@ export const ASPECTS = ['overall', 'answers', 'correct', 'useful'] as const
 export type Aspect = (typeof ASPECTS)[number]
 /** `y`: the passages of its number say it. `o`: only another passage does. `n`: none does. */
 export type Support = 'y' | 'o' | 'n'
+/**
+ * Whether the passages answer the question (`-`), and when they do not, who tells the person so:
+ * one side, both (`=`) or neither (`N`). Only asked with stored lists.
+ */
+export type Gap = '-' | Side | 'N'
 export interface Judgements {
-  pairs: Record<Judge, Record<string, Record<Aspect, Side>>>
+  pairs: Record<Judge, Record<string, Record<Aspect, Side> & { gap?: Gap }>>
   claims: Record<Judge, Record<string, Support[]>>
   /** What a judge wrote behind a line, by its key. Not kept in round 3. */
   reasons?: Record<Judge, Record<string, string>>
@@ -289,11 +341,12 @@ export const readReasons = (text: string): Record<string, string> =>
   )
 
 /** Lines such as `p001 overall=L answers== correct=R useful=L | reason`. Throws on anything missing. */
-export function readPairAnswers(text: string, keys: readonly string[]) {
-  const line = new RegExp(`^(p\\d{3}) ${ASPECTS.map((a) => `${a}=([LR=])`).join(' ')}(?: *\\|.*)?$`)
+export function readPairAnswers(text: string, keys: readonly string[], withGap = false) {
+  const said = [...ASPECTS.map((a) => `${a}=([LR=])`), ...(withGap ? ['gap=([-LR=N])'] : [])]
+  const line = new RegExp(`^(p\\d{3}) ${said.join(' ')}(?: *\\|.*)?$`)
   return byKey(text, keys, line, (sides) =>
-    Object.fromEntries(ASPECTS.map((a, i) => [a, sides[i]]))
-  ) as Record<string, Record<Aspect, Side>>
+    Object.fromEntries([...ASPECTS, ...(withGap ? ['gap'] : [])].map((a, i) => [a, sides[i]]))
+  ) as Judgements['pairs'][Judge]
 }
 
 /** Lines such as `c001 y y n o | reason`, one letter for each sentence. */

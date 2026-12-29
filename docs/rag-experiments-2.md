@@ -90,7 +90,7 @@ The small model writes, from the user's question and the planner's query. Always
 | Limit for a work | At most 3 pieces of one work. A piece that no longer fits under the 24,000 characters does not count |
 | No near-duplicates | A piece is left out when half of its 8-word runs stand in what is read before it |
 
-The order of the pieces does not change what is read, so it is tested with the answers in G4.
+The order of the pieces does not change what is read, so it was to be tested with the answers in G4. [It is not](#how-g4-is-decided).
 
 ### The small model that writes
 
@@ -409,7 +409,7 @@ Left out of this table are the rows with 512 and 256 full, with 512 and 256 bina
    - Contexts and vectors have to be made again for a new cut, and new passages judged.
 2. **Taking one part out:** each part of the better combination goes back to the base's value, one at a time. The loss is compared with the part's gain alone.
 3. **The test part, once:** base, combination 1 and target on the 131 test questions, after what they read has been judged. [How it is decided](#how-g3-is-decided).
-4. **Real answers, blind:** 100 test questions drawn by a hash, after G3. Four sets with one model: base, combination, target, and the combination with its pieces grouped by work in the order of the text. Judged: is the question answered, do the works support it, are the sources right, and does it say so when the works hold no answer? The exact rule is committed before the first answer.
+4. **Real answers, blind:** 100 test questions drawn by a hash, after G3. Four sets with one model: base, combination, target, and the combination with its pieces grouped by work in the order of the text. Judged: is the question answered, do the works support it, are the sources right, and does it say so when the works hold no answer? The exact rule is committed before the first answer. **[The rule](#how-g4-is-decided) has two sets, the base and the target.**
 5. **One chart:** read recall against cost.
 
 ### How G1 and G2 are decided
@@ -528,6 +528,54 @@ Written on December 28, 2026, after G1 and G2 and an independent check of them, 
 - An outside check had worked out the rows of that table before with code of its own; `final.ts` gives the same numbers.
 
 **Kept closed:** `final.ts` and `final_queries.py` use the development questions unless both `--part test` and `--open-test` are given. When this was tried, the first version loaded the file of the test questions into memory before it refused, because the folder was the wrong one. It printed the refusal and saved nothing. It now refuses before it reads the file.
+
+### How G4 is decided
+
+Written on December 28, 2026, after the results of G3 and before the first answer. The code and the lists were pushed with this rule.
+
+**Question:** in G3 the 4B reads more evidence than the 0.6B (+0.052). Does a user get a better answer from it?
+
+**Changed since the plan: two sets instead of four.** Only the base (**A**, the 0.6B) and the target (**B**, the 4B), both with BM25. Combination 1 is left out because G3 did not confirm its gain. "Grouped by work" was a version of the combination, so it is left out too; the order of the pieces stays untested.
+
+**What is asked**
+
+- **100 of the 131 test questions in scope.** One is not in the draw: the planner wrote no search for it, so the coach would answer without any works, the same in both sets. The other 130 are put in the order of the SHA-256 of `G4 <id>`, and the first 100 are asked.
+- **Questions with no known evidence stay in:** 12 of the 100. They show whether an answer says that the works do not hold one.
+- **One answer for each question and set,** 200 in all, from `gemini-3.5-flash-lite`, by the app's own answer step (`runAgent`) with its prompt, guards and time limits, for a user of whom nothing is known. The two sets take turns in going first.
+- **The lists are those that G3 scored,** up to 24,000 characters in pieces of up to 1,800 ([`models-lists.json`](../web/lib/ai/eval/answers/models-lists.json)). Made again, they give the scores of G3 for all 114 questions that have both.
+- **One thing differs from the app, in both sets alike:** the app gives at most 12 passages, set for passages of about 2,700 characters. These lists hold 22 (A) and 19 (B) pieces on average, so that limit is lifted. 24,000 characters stay the limit.
+- **The same list in both sets** would be asked once and count as no difference. There is no such question among the 130.
+
+**When an answer does not count**
+
+- **Broken** means only: no text, not finished (the model's own end mark is missing), or not an answer in form (a tool call or JSON). What it says does not matter. The app itself asks once more after an empty reply and lets a reply that was cut off go on; that belongs to the answer, and its requests are counted.
+- A refused request and a broken answer are asked again, after the others. After 3 failures in one set the next question of the draw takes the place of this one, in both sets.
+- When the model wants another search, there is no stored result for it. The next question takes its place too, as in the earlier comparison. All of this is reported by set.
+- **At most 230 requests in all,** at most 10 a minute. The first refusal for quota stops the run.
+
+**How it is judged.** As in the [earlier comparison of 100 pairs](./rag-improvement.md#round-3-real-answers-with-twice-the-text): `claude-opus-5-6` and `claude-sonnet-5-6`, a fresh session for each sheet, without the sets, scores or each other's work, with the same questions and scale ([`sheets.ts`](../web/lib/ai/eval/answers/sheets.ts)). The sides are fixed by the code, half of the pairs with A on the left, and 20 pairs come again with the sides swapped.
+
+1. **Pairs,** both judges: which answer serves the person better, in all, and for answering, being correct and being useful. The sheet shows the pieces of both sets, each once, in the order of the works and their text.
+   - **New: one line more.** Do the pieces hold an answer? If not, which of the two says so?
+2. **Sources,** each answer alone with its own pieces: does the work with that number say the sentence, does only another one, or none? Opus reads all answers. Sonnet reads those of the first 40 questions, only to see how far the two agree: last time they did for 323 of 345 sentences.
+
+**What decides: one measure.** The overall verdict, +1 for B, −1 for A, 0 for no real difference, as the mean of both judges for each question, with a 95% interval from drawing the 100 questions again.
+
+| Interval | Wording |
+|---|---|
+| All above 0 | The answers with the large model are **shown better** |
+| Holds 0 | **No difference shown.** That is not "equal", and will not be called so |
+| All below 0 | The answers with the large model are **shown worse** |
+
+**What it can find.** In the earlier comparison the verdicts spread by 0.81, which gives an interval of about ±0.16. A real difference of **0.23** is then found 4 times in 5, one of 0.16 about every second time, and smaller ones mostly not.
+
+**What to expect, counted from the labels of G3 before any answer.** The two sets share 15 pieces of about 20. Of the 100 questions the large model reads more of the evidence for 37, the small one for 23, both the same share for 28, and 12 have none. **A direct answer is read by both for 55, by neither for 44, and by only one of them for 1** (the large model). So the answers can differ mostly in detail, and "no difference shown" is the likely outcome even if the large model helps a little.
+
+**One check for length:** the main measure where both answers have the same number of words, from a line through the verdicts and the logarithm of the ratio of their words. This is how +0.14 was found last time.
+
+**Everything else is secondary** and decides nothing: each judge alone, the three other verdicts, who says that there is no answer, wrong and unsupported sources, the four groups of questions above, tokens, times, and how steady the judges are.
+
+**Nothing in the app depends on it.** The two comparisons can stand side by side, but they had other questions and pieces.
 
 ### The labels of G3, before its first score
 

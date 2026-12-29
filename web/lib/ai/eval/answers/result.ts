@@ -84,7 +84,8 @@ export function cases(
       support: each(JUDGES, (judge) =>
         each(['A', 'B'] as const, (arm) => {
           const sheet = claims.find((c) => c.answer.id === id && c.answer.arm === arm)
-          return sheet ? judged.claims[judge][sheet.key]! : []
+          // With stored lists Sonnet reads only some of the sheets.
+          return (sheet && judged.claims[judge][sheet.key]) ?? []
         })
       ),
     }))

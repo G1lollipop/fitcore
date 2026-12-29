@@ -156,8 +156,11 @@ export async function runAgent(params: {
   firstWordBy?: number
   /** Another limit than the app's for the research text of one answer. Only for evaluations. */
   researchMaxChars?: number
+  /** The same for the number of its passages. */
+  researchMaxPassages?: number
 }): Promise<AgentResult> {
-  const { message, readWorkouts, onToken, onFirstText, onStep, signal, researchMaxChars = RESEARCH_MAX_CHARS } = params
+  const { message, readWorkouts, onToken, onFirstText, onStep, signal } = params
+  const { researchMaxChars = RESEARCH_MAX_CHARS, researchMaxPassages = RESEARCH_MAX_PASSAGES } = params
   const firstWordBy = params.firstWordBy ?? Date.now() + COACH_FIRST_WORD_MS
 
   // An emergency is answered at once, before anything is read or any model is
@@ -252,7 +255,7 @@ export async function runAgent(params: {
       }
       // Passages are given whole; only one longer than the entire limit is cut.
       const passage = researchChars === 0 ? text.slice(0, researchMaxChars) : text
-      if (given.size === RESEARCH_MAX_PASSAGES || researchChars + passage.length > researchMaxChars) continue
+      if (given.size === researchMaxPassages || researchChars + passage.length > researchMaxChars) continue
       researchChars += passage.length
       const number = workNumber(citations, citation)
       given.set(text, number)
