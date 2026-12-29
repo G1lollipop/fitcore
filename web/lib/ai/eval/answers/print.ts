@@ -1,8 +1,16 @@
 /* eslint-disable no-console -- the report of run.ts */
 /** The parts of the report that every comparison of answers has. */
 import { mean } from '../retrieval/score'
-import { ASPECTS, JUDGES, type Answer, type Arm, type Judgements, type Pair } from './data'
-import { interval, median, preference, signTest, type Case, type Interval } from './result'
+import { ASPECTS, judgesIn, type Answer, type Arm, type Judgements, type Pair } from './data'
+import {
+  interval,
+  judgesOn,
+  median,
+  preference,
+  signTest,
+  type Case,
+  type Interval,
+} from './result'
 
 export const fixed = (x: number, digits = 2) => x.toFixed(digits)
 export const signed = (x: number, digits = 2) => (x > 0 ? '+' : '') + fixed(x, digits)
@@ -11,16 +19,19 @@ export const range = ({ value, low, high }: Interval, digits = 2) =>
 export const percent = (part: number, all: number) => `${part} (${Math.round((100 * part) / all)}%)`
 
 export function preferences(rows: Case[]) {
+  const judges = rows[0] ? judgesOn(rows[0]) : []
+  const width = Math.max(7, ...judges.map((j) => j.length), 0)
   for (const aspect of ASPECTS) {
     console.log(`  ${aspect}`)
-    for (const judge of JUDGES) {
-      const said = rows.map((c) => c.said[judge][aspect])
+    for (const judge of judges) {
+      const said = rows.map((c) => c.said[judge]![aspect])
       const [a, b] = [-1, 1].map((x) => said.filter((y) => y === x).length) as [number, number]
       console.log(
-        `    ${judge.padEnd(7)} A ${percent(a, rows.length)}  B ${percent(b, rows.length)}  = ${percent(rows.length - a - b, rows.length)}  p ${fixed(signTest(b, a), 3)}`
+        `    ${judge.padEnd(width)} A ${percent(a, rows.length)}  B ${percent(b, rows.length)}  = ${percent(rows.length - a - b, rows.length)}  p ${fixed(signTest(b, a), 3)}`
       )
     }
-    console.log(`    both, B against A: ${range(interval(rows, preference(aspect)))}`)
+    const who = judges.length > 1 ? 'both' : (judges[0] ?? 'none')
+    console.log(`    ${who}, B against A: ${range(interval(rows, preference(aspect)))}`)
   }
 }
 
@@ -53,8 +64,9 @@ export function costs(all: Case[]) {
 /** How steady the judges are, and how often they agree on the overall verdict. */
 export function steadiness(all: Case[], shown: Pair[], judged: Judgements) {
   console.log('\nThe judges')
-  for (const judge of JUDGES) {
-    const side = (key: string) => judged.pairs[judge][key]!.overall
+  const judges = judgesIn(judged)
+  for (const judge of judges) {
+    const side = (key: string) => judged.pairs[judge]![key]!.overall
     const firsts = shown.filter((p) => !p.repeat)
     const count = (x: string) => firsts.filter((p) => side(p.key) === x).length
     const again = shown
@@ -65,7 +77,9 @@ export function steadiness(all: Case[], shown: Pair[], judged: Judgements) {
       `  ${judge}: left ${count('L')}, right ${count('R')}, = ${count('=')}; of ${again.length} shown again: same verdict ${again.filter(([x, y]) => (x === '=' ? y === '=' : y !== '=' && x !== y)).length}, same side ${again.filter(([x, y]) => x === y && x !== '=').length}, one of the two "=" ${again.filter(([x, y]) => (x === '=') !== (y === '=')).length}`
     )
   }
-  const same = all.filter((c) => c.said.opus.overall === c.said.sonnet.overall).length
-  const against = all.filter((c) => c.said.opus.overall * c.said.sonnet.overall < 0).length
-  console.log(`  overall: same verdict on ${same} of ${all.length}, opposite on ${against}`)
+  if (judges.includes('opus') && judges.includes('sonnet')) {
+    const same = all.filter((c) => c.said.opus!.overall === c.said.sonnet!.overall).length
+    const against = all.filter((c) => c.said.opus!.overall * c.said.sonnet!.overall < 0).length
+    console.log(`  overall: same verdict on ${same} of ${all.length}, opposite on ${against}`)
+  }
 }

@@ -7,7 +7,11 @@ import {
   chosen,
   citedSentences,
   drawn,
+  fileOf,
   forB,
+  GROK_JUDGE,
+  judgesIn,
+  judgesTaken,
   nextOpen,
   pairSheets,
   readClaimAnswers,
@@ -27,7 +31,15 @@ import { pairSheet } from '@/lib/ai/eval/answers/sheets'
 import { checkQuotes } from '@/lib/ai/eval/answers/quotes'
 import { WORDINGS, withWording } from '@/lib/ai/eval/answers/wordings'
 import { buildAgentSystemPrompt } from '@/lib/ai/coach/agent-tools'
-import { decide, decideRules, interval, signTest, type Case } from '@/lib/ai/eval/answers/result'
+import {
+  cases,
+  decide,
+  decideRules,
+  interval,
+  preference,
+  signTest,
+  type Case,
+} from '@/lib/ai/eval/answers/result'
 import { readQuestions, readVectors, type Question } from '@/lib/ai/eval/retrieval/data'
 
 const questions = readQuestions('dev')
@@ -340,7 +352,7 @@ describe('the rule', () => {
     expect(decide(better)).toMatchObject({ verdict: 'better', recommend: 'change to B' })
     const slow = [...many(40, made(1, fine, 1500)), ...many(10, made(-1, fine, 1500))]
     expect(decide(slow)).toMatchObject({ verdict: 'better', recommend: 'keep A' })
-    const wrong = better.map((c) => made(c.said.opus.overall, { A: ['y'], B: ['n'] }))
+    const wrong = better.map((c) => made(c.said.opus!.overall, { A: ['y'], B: ['n'] }))
     expect(decide(wrong)).toMatchObject({ unsupported: 'clearly more', recommend: 'keep A' })
   })
 
@@ -401,5 +413,65 @@ describe('the rule', () => {
     expect(value).toBe(0.5)
     expect(low).toBeLessThan(0.5)
     expect(high).toBeGreaterThan(0.5)
+  })
+})
+
+describe('a single grok-4.7 judge', () => {
+  it('is taken from --judge, saved as grok-4.7, and read from .grok.txt', () => {
+    expect(judgesTaken()).toEqual(['opus', 'sonnet'])
+    expect(judgesTaken('grok-4.7')).toEqual([GROK_JUDGE])
+    expect(judgesTaken('grok')).toEqual([GROK_JUDGE])
+    expect(() => judgesTaken('opus')).toThrow('--judge is grok-4.7')
+    expect(fileOf('opus')).toBe('opus')
+    expect(fileOf(GROK_JUDGE)).toBe('grok')
+    expect(judgesIn({ pairs: { opus: {}, sonnet: {} }, claims: {} })).toEqual(['opus', 'sonnet'])
+    expect(judgesIn({ pairs: { [GROK_JUDGE]: {} }, claims: {} })).toEqual([GROK_JUDGE])
+  })
+
+  it('averages only the judge that ran, and keeps swapped repeats as that judge against itself', () => {
+    const said = { overall: 1, answers: 0, correct: 0, useful: 0 }
+    const grok: Case = {
+      id: 'q',
+      answers: { A: answer('q', 'A'), B: answer('q', 'B') },
+      said: { [GROK_JUDGE]: said },
+      support: { [GROK_JUDGE]: { A: ['y'], B: ['n'] } },
+    }
+    expect(preference('overall')([grok])).toBe(1)
+    const rows = [
+      answer('q', 'A', { given: [], cited: [] }),
+      answer('q', 'B', { given: [], cited: [] }),
+    ]
+    const judged = {
+      pairs: {
+        [GROK_JUDGE]: {
+          p001: {
+            overall: 'L' as const,
+            answers: '=' as const,
+            correct: '=' as const,
+            useful: '=' as const,
+          },
+          p002: {
+            overall: 'R' as const,
+            answers: '=' as const,
+            correct: '=' as const,
+            useful: '=' as const,
+          },
+        },
+      },
+      claims: { [GROK_JUDGE]: {} },
+    }
+    const built = cases(
+      rows,
+      [
+        { key: 'p001', id: 'q', left: 'B', repeat: false },
+        { key: 'p002', id: 'q', left: 'A', repeat: true },
+      ],
+      [],
+      judged
+    )
+    expect(built).toHaveLength(1)
+    expect(built[0]!.said[GROK_JUDGE]!.overall).toBe(1)
+    expect(built[0]!.said.opus).toBeUndefined()
+    expect(built[0]!.said.sonnet).toBeUndefined()
   })
 })

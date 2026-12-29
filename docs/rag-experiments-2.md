@@ -559,6 +559,8 @@ Written on December 28, 2026, after the results of G3 and before the first answe
    - **New: one line more.** Do the pieces hold an answer? If not, which of the two says so?
 2. **Sources,** each answer alone with its own pieces: does the work with that number say the sentence, does only another one, or none? Opus reads all answers. Sonnet reads those of the first 40 questions, only to see how far the two agree: last time they did for 323 of 345 sentences.
 
+**Changed on December 28, 2026, before any judging.** Because Claude hit its weekly usage limit (resetting December 29, 2026 at 17:00 UTC), the owner directed replacing Claude with `grok-4.7` to run G4 blind judging tonight without delay. `grok-4.7` reads all 12 pair sheets (120 pairs = 100 + 20 swapped repeats) and all 15 claim sheets (176 cited answers) in fresh blind sessions. Because it is a single judge from a different model family than the earlier Claude-judged answer comparison, absolute numbers and cross-judge agreement are not directly equivalent to the earlier two-judge Claude round.
+
 **What decides: one measure.** The overall verdict, +1 for B, −1 for A, 0 for no real difference, as the mean of both judges for each question, with a 95% interval from drawing the 100 questions again.
 
 | Interval | Wording |

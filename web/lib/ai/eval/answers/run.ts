@@ -20,6 +20,7 @@
  * `ask` sends one request for each answer, saves after each, and goes on where it stopped. It asks
  * only gemini-3.5-flash-lite, at most 10 times a minute, and stops at the first refusal for quota.
  * `show` writes the sheets for the judges, `take` reads `<sheet>.<judge>.txt` beside them.
+ * `--judge grok-4.7` takes that one judge from `<sheet>.grok.txt`; left out, opus and sonnet.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -41,8 +42,11 @@ import {
   chosen,
   citedSentences,
   claimSheets,
+  fileOf,
   isAnswer,
   JUDGES,
+  judgesIn,
+  judgesTaken,
   nextOpen,
   pairSheets,
   readClaimAnswers,
@@ -53,6 +57,7 @@ import {
   TESTS,
   type Answer,
   type Arm,
+  type Judge,
   type Judgements,
   type Test,
 } from './data'
@@ -95,6 +100,7 @@ const { positionals, values } = parseArgs({
     base: { type: 'string', default: '' },
     asked: { type: 'string', default: '' },
     rehearse: { type: 'string' },
+    judge: { type: 'string' },
   },
 })
 if (!Object.hasOwn(TESTS, values.test))
@@ -294,29 +300,32 @@ function show() {
 }
 
 function take() {
+  if (!values.out) throw new Error('Say where the sheets are: --out <folder>')
+  const judges = judgesTaken(values.judge)
   const { pairs, claims, forBoth } = prepared()
-  const judged = {
-    pairs: { opus: {}, sonnet: {} },
-    claims: { opus: {}, sonnet: {} },
-    reasons: { opus: {}, sonnet: {} },
-  } satisfies Judgements
+  const judged = { pairs: {}, claims: {}, reasons: {} } as Judgements
+  for (const judge of judges) {
+    judged.pairs[judge] = {}
+    judged.claims[judge] = {}
+    judged.reasons![judge] = {}
+  }
   const missing: string[] = []
-  const read = (name: string, judge: (typeof JUDGES)[number], into: (text: string) => void) => {
-    const file = join(values.out, `${name}.${judge}.txt`)
-    if (!existsSync(file)) return void missing.push(`${name}.${judge}`)
+  const read = (name: string, judge: Judge, into: (text: string) => void) => {
+    const file = join(values.out, `${name}.${fileOf(judge)}.txt`)
+    if (!existsSync(file)) return void missing.push(`${name}.${fileOf(judge)}`)
     try {
       const text = readFileSync(file, 'utf8')
       into(text)
-      Object.assign(judged.reasons[judge], readReasons(text))
+      Object.assign(judged.reasons![judge]!, readReasons(text))
     } catch (error) {
-      missing.push(`${name}.${judge}: ${(error as Error).message}`)
+      missing.push(`${name}.${fileOf(judge)}: ${(error as Error).message}`)
     }
   }
-  for (const judge of JUDGES) {
+  for (const judge of judges) {
     pairs.forEach((sheet, i) =>
       read(sheetName('pairs', i), judge, (text) =>
         Object.assign(
-          judged.pairs[judge],
+          judged.pairs[judge]!,
           readPairAnswers(
             text,
             sheet.map((p) => p.key),
@@ -329,7 +338,7 @@ function take() {
     own.forEach((sheet, i) =>
       read(sheetName('claims', i), judge, (text) => {
         const counts = sheet.map((c) => [c.key, citedSentences(c.answer).length] as const)
-        Object.assign(judged.claims[judge], readClaimAnswers(text, Object.fromEntries(counts)))
+        Object.assign(judged.claims[judge]!, readClaimAnswers(text, Object.fromEntries(counts)))
       })
     )
   }
@@ -339,13 +348,15 @@ function take() {
       .map(([k, v]) => `   ${JSON.stringify(k)}: ${JSON.stringify(v)}`)
       .join(',\n')
   const part = (name: 'pairs' | 'claims' | 'reasons') =>
-    ` "${name}": {\n${JUDGES.map((j) => `  "${j}": {\n${lines(judged[name][j])}\n  }`).join(',\n')}\n }`
+    ` "${name}": {\n${judges
+      .map((j) => `  "${j}": {\n${lines(judged[name]![j]!)}\n  }`)
+      .join(',\n')}\n }`
   writeFileSync(
     test.judgements,
     `{\n${part('pairs')},\n${part('claims')},\n${part('reasons')}\n}\n`
   )
   console.log(
-    `Taken: ${pairs.flat().length} pairs for each judge, and ${JUDGES.map((j) => `${Object.keys(judged.claims[j]).length} answers by ${j}`).join(', ')}`
+    `Taken: ${pairs.flat().length} pairs for each judge, and ${judges.map((j) => `${Object.keys(judged.claims[j]!).length} answers by ${j}`).join(', ')}`
   )
 }
 
@@ -386,7 +397,10 @@ function report() {
     for (const judge of JUDGES)
       judged.pairs[judge] = Object.fromEntries(shownOnce.map((p) => [p.key, NO_DIFFERENCE]))
   const all = cases(answers, shownOnce, claims.flat(), judged)
-  if (test.stored) return reportModels({ all, rows, pairs: pairs.flat(), judged, evidence, given })
+  if (test.stored) {
+    console.log(`Judges: ${judgesIn(judged).join(', ')}`)
+    return reportModels({ all, rows, pairs: pairs.flat(), judged, evidence, given })
+  }
   const hasAnswer = (id: string, arm: Arm, without: Arm[] = []) => {
     const c = all.find((x) => x.id === id)!
     const other = without.flatMap((o) => c.answers[o].given)
@@ -423,30 +437,34 @@ function report() {
 
   console.log('\nSentences that name a source')
   for (const arm of ARMS) {
-    const count = all.reduce((n, c) => n + c.support.opus[arm].length, 0)
+    const count = all.reduce((n, c) => n + (c.support.opus?.[arm] ?? []).length, 0)
     const letters = (j: (typeof JUDGES)[number], x: string) =>
-      all.reduce((n, c) => n + c.support[j][arm].filter((y) => y === x).length, 0)
+      all.reduce((n, c) => n + (c.support[j]?.[arm] ?? []).filter((y) => y === x).length, 0)
     const both = all.reduce(
       (n, c) =>
         n +
-        c.support.opus[arm].filter((x, i) => x === 'n' && c.support.sonnet[arm][i] === 'n').length,
+        (c.support.opus?.[arm] ?? []).filter(
+          (x, i) => x === 'n' && c.support.sonnet?.[arm]?.[i] === 'n'
+        ).length,
       0
     )
     console.log(
-      `  ${arm}: ${count}, unsupported by opus ${letters('opus', 'n')}, sonnet ${letters('sonnet', 'n')}, both ${both}; held by another passage ${letters('opus', 'o')} / ${letters('sonnet', 'o')}; share ${fixed(100 * unsupportedShare(arm)(all), 1)}%; answers with one or more, both judges: ${all.filter((c) => JUDGES.every((j) => c.support[j][arm].includes('n'))).length}`
+      `  ${arm}: ${count}, unsupported by opus ${letters('opus', 'n')}, sonnet ${letters('sonnet', 'n')}, both ${both}; held by another passage ${letters('opus', 'o')} / ${letters('sonnet', 'o')}; share ${fixed(100 * unsupportedShare(arm)(all), 1)}%; answers with one or more, both judges: ${all.filter((c) => JUDGES.every((j) => (c.support[j]?.[arm] ?? []).includes('n'))).length}`
     )
   }
   const perAnswer = (r: Case[]) => mean(r.map((c) => unsupportedIn(c, 'B') - unsupportedIn(c, 'A')))
   console.log(`  unsupported for each answer, B - A: ${range(interval(all, perAnswer))}`)
   const points = (r: Case[]) => 100 * shareDifference(r)
   console.log(`  share, B - A: ${range(interval(all, points), 1)} points`)
-  const bothCite = all.filter((c) => ARMS.every((arm) => c.support.opus[arm].length))
-  const ofAnswer = (c: Case, arm: Arm) => unsupportedIn(c, arm) / c.support.opus[arm].length
+  const bothCite = all.filter((c) => ARMS.every((arm) => (c.support.opus?.[arm] ?? []).length))
+  const ofAnswer = (c: Case, arm: Arm) =>
+    unsupportedIn(c, arm) / (c.support.opus?.[arm] ?? []).length
   const paired = (r: Case[]) => 100 * mean(r.map((c) => ofAnswer(c, 'B') - ofAnswer(c, 'A')))
   console.log(
     `  share within an answer, B - A, the ${bothCite.length} questions where both name a source: ${range(interval(bothCite, paired), 1)} points`
   )
-  const supported = (c: Case, arm: Arm) => c.support.opus[arm].length - unsupportedIn(c, arm)
+  const supported = (c: Case, arm: Arm) =>
+    (c.support.opus?.[arm] ?? []).length - unsupportedIn(c, arm)
   const more = (r: Case[]) => mean(r.map((c) => supported(c, 'B') - supported(c, 'A')))
   console.log(`  supported for each answer, B - A: ${range(interval(all, more))}`)
 
@@ -469,7 +487,9 @@ function report() {
   steadiness(all, pairs.flat(), judged)
   const letters = all.flatMap((c) =>
     ARMS.flatMap((arm) =>
-      c.support.opus[arm].map((x, i) => [x === 'n', c.support.sonnet[arm][i] === 'n'] as const)
+      (c.support.opus?.[arm] ?? []).map(
+        (x, i) => [x === 'n', c.support.sonnet?.[arm]?.[i] === 'n'] as const
+      )
     )
   )
   console.log(

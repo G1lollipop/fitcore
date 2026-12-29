@@ -313,7 +313,20 @@ const inParts = <T>(items: T[], size: number): T[][] =>
   )
 
 export const JUDGES = ['opus', 'sonnet'] as const
-export type Judge = (typeof JUDGES)[number]
+/** Tonight's single stand-in judge. Saved under this name, never as opus or sonnet. */
+export const GROK_JUDGE = 'grok-4.7' as const
+export const ALL_JUDGES = [...JUDGES, GROK_JUDGE] as const
+export type Judge = (typeof ALL_JUDGES)[number]
+/** File suffix beside a sheet: `grok-4.7` is saved as `.grok.txt`. */
+export const fileOf = (judge: Judge) => (judge === GROK_JUDGE ? 'grok' : judge)
+/** `--judge grok-4.7` (or `grok`) takes that one judge; left out, opus and sonnet as before. */
+export function judgesTaken(flag?: string): Judge[] {
+  if (!flag) return [...JUDGES]
+  if (flag === GROK_JUDGE || flag === 'grok') return [GROK_JUDGE]
+  throw new Error(`--judge is ${GROK_JUDGE}, or left out for opus and sonnet`)
+}
+/** Judges whose pairs stand in a saved file, in a fixed order. */
+export const judgesIn = (judged: Judgements): Judge[] => ALL_JUDGES.filter((j) => judged.pairs[j])
 /** The better side, or `=`. */
 export type Side = 'L' | 'R' | '='
 export const ASPECTS = ['overall', 'answers', 'correct', 'useful'] as const
@@ -326,10 +339,10 @@ export type Support = 'y' | 'o' | 'n'
  */
 export type Gap = '-' | Side | 'N'
 export interface Judgements {
-  pairs: Record<Judge, Record<string, Record<Aspect, Side> & { gap?: Gap }>>
-  claims: Record<Judge, Record<string, Support[]>>
+  pairs: Partial<Record<Judge, Record<string, Record<Aspect, Side> & { gap?: Gap }>>>
+  claims: Partial<Record<Judge, Record<string, Support[]>>>
   /** What a judge wrote behind a line, by its key. Not kept in round 3. */
-  reasons?: Record<Judge, Record<string, string>>
+  reasons?: Partial<Record<Judge, Record<string, string>>>
 }
 
 export const readReasons = (text: string): Record<string, string> =>
@@ -346,7 +359,7 @@ export function readPairAnswers(text: string, keys: readonly string[], withGap =
   const line = new RegExp(`^(p\\d{3}) ${said.join(' ')}(?: *\\|.*)?$`)
   return byKey(text, keys, line, (sides) =>
     Object.fromEntries([...ASPECTS, ...(withGap ? ['gap'] : [])].map((a, i) => [a, sides[i]]))
-  ) as Judgements['pairs'][Judge]
+  ) as NonNullable<Judgements['pairs'][Judge]>
 }
 
 /** Lines such as `c001 y y n o | reason`, one letter for each sentence. */

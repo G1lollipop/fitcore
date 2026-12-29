@@ -4,7 +4,7 @@ import type { Evidence, Judgements as Labels, Passage } from '../retrieval/data'
 import { holds, joined, mean, scoreRead, type Piece } from '../retrieval/score'
 import {
   isAnswer,
-  JUDGES,
+  judgesIn,
   type Answer,
   type Arm,
   type Failure,
@@ -13,7 +13,7 @@ import {
   type Pair,
   type Row,
 } from './data'
-import { citing, interval, preference, signTest, type Case } from './result'
+import { citing, claimsJudge, interval, preference, signTest, type Case } from './result'
 import { costs, fixed, percent, preferences, range, steadiness } from './print'
 
 export type Outcome = 'shown better' | 'no difference shown' | 'shown worse'
@@ -36,7 +36,7 @@ export function atEqualLength(rows: Case[]): number {
 
 /** B less A: +1 when only B tells the person that the works hold no answer, -1 when only A does. */
 export function saysSo(judged: Judgements, judge: Judge, { key, left }: Pair): number | undefined {
-  const gap = judged.pairs[judge][key]!.gap!
+  const gap = judged.pairs[judge]![key]!.gap!
   if (gap === '-') return undefined
   return gap === 'L' || gap === 'R' ? ((gap === 'L') === (left === 'B') ? 1 : -1) : 0
 }
@@ -93,22 +93,25 @@ export function reportModels({ all, rows, pairs, judged, evidence, given }: Foun
 
   console.log('\nSays that the works hold no answer')
   const once = pairs.filter((p) => !p.repeat)
-  for (const judge of JUDGES) {
-    const open = once.filter((p) => judged.pairs[judge][p.key]!.gap !== '-')
+  const judges = judgesIn(judged)
+  const width = Math.max(7, ...judges.map((j) => j.length), 0)
+  for (const judge of judges) {
+    const open = once.filter((p) => judged.pairs[judge]![p.key]!.gap !== '-')
     const said = open.map((p) => saysSo(judged, judge, p)!)
-    const both = open.filter((p) => judged.pairs[judge][p.key]!.gap === '=').length
+    const both = open.filter((p) => judged.pairs[judge]![p.key]!.gap === '=').length
     const [a, b] = [-1, 1].map((x) => said.filter((y) => y === x).length) as [number, number]
     console.log(
-      `  ${judge.padEnd(7)} no answer in the passages of ${open.length}: both say so ${both}, only A ${a}, only B ${b}, neither ${open.length - both - a - b}  p ${fixed(signTest(b, a), 3)}`
+      `  ${judge.padEnd(width)} no answer in the passages of ${open.length}: both say so ${both}, only A ${a}, only B ${b}, neither ${open.length - both - a - b}  p ${fixed(signTest(b, a), 3)}`
     )
   }
 
-  console.log('\nSentences that name a source, checked by Opus')
+  const reader = all[0] ? claimsJudge(all[0]) : 'opus'
+  console.log(`\nSentences that name a source, checked by ${reader === 'opus' ? 'Opus' : reader}`)
   const letters = (c: Case, arm: Arm, x: string) =>
-    c.support.opus[arm].filter((y) => y === x).length
+    (c.support[reader]?.[arm] ?? []).filter((y) => y === x).length
   for (const arm of ['A', 'B'] as const) {
     const sum = (x: string) => all.reduce((n, c) => n + letters(c, arm, x), 0)
-    const total = all.reduce((n, c) => n + c.support.opus[arm].length, 0)
+    const total = all.reduce((n, c) => n + (c.support[reader]?.[arm] ?? []).length, 0)
     console.log(
       `  ${arm}: ${total}, held by the works named ${percent(sum('y'), total)}, only by another ${percent(sum('o'), total)}, by none ${percent(sum('n'), total)}`
     )
@@ -120,14 +123,16 @@ export function reportModels({ all, rows, pairs, judged, evidence, given }: Foun
     console.log(
       `  ${name}, for each answer, B - A: ${range(interval(all, (r) => mean(r.map((c) => letters(c, 'B', x) - letters(c, 'A', x)))))}`
     )
-  const twice = all.flatMap((c) =>
-    (['A', 'B'] as const).flatMap((arm) =>
-      c.support.sonnet[arm].map((x, i) => [x, c.support.opus[arm][i]] as const)
+  if (judged.claims.sonnet && judged.claims.opus) {
+    const twice = all.flatMap((c) =>
+      (['A', 'B'] as const).flatMap((arm) =>
+        (c.support.sonnet?.[arm] ?? []).map((x, i) => [x, c.support.opus?.[arm]?.[i]] as const)
+      )
     )
-  )
-  console.log(
-    `  Sonnet read ${twice.length} of them: the same letter on ${twice.filter(([x, y]) => x === y).length}, the same on whether any holds it ${twice.filter(([x, y]) => (x === 'n') === (y === 'n')).length}`
-  )
+    console.log(
+      `  Sonnet read ${twice.length} of them: the same letter on ${twice.filter(([x, y]) => x === y).length}, the same on whether any holds it ${twice.filter(([x, y]) => (x === 'n') === (y === 'n')).length}`
+    )
+  }
 
   const direct = (c: Case, arm: Arm) =>
     known(c.id).some((e) => e.grade === 2 && given(c.answers[arm]).some((p) => holds(p, e)))
