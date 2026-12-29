@@ -36,7 +36,7 @@ Whether or not they are on, advisories stay visible this way:
 - **`rag/` and `nutrition/`**
   - Neither Python CI workflow runs `pip-audit`. Review GitHub alerts separately.
   - `pip-audit` against the installed environment, or against `nutrition/requirements-ci.txt`, is the manual option.
-  - Adding it to CI is an open decision.
+  - One alert is open on December 29, 2026: Pillow (`ImageMath`, medium) in `nutrition/requirements-ci.txt`. No fixed release exists yet, and nothing in the live app uses it.
 - **Framework releases**
   - Next.js and React publish security releases in their release notes and in the GitHub Advisory Database.
   - The `web-framework` group proposes those releases after the 7-day waiting period. A version update does not skip that wait for a security fix; when one is urgent, update by hand.

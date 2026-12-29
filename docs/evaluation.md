@@ -31,9 +31,13 @@ What was measured in FitCore, how, and what each result does not show. Every num
 | [Web CI](../.github/workflows/web-ci.yml) | Lint, types, unit tests, build. Repeats the search comparison from stored vectors. A second job runs the database tests on a temporary PostgreSQL 17. | None |
 | [RAG CI](../.github/workflows/rag-ci.yml) | Lint, format, unit tests of the scripts in `rag/` | None |
 | [Nutrition CI](../.github/workflows/nutrition-ci.yml) | Lint and unit tests | None |
-| [RAG Eval](../.github/workflows/rag-eval.yml) | Live evaluation of the search in `rag/` and of the coach's tool choice | **Switched off** in GitHub since September 23, 2026 |
 
-RAG Eval stays off. Its issues [#263](https://github.com/G1lollipop/fitcore/issues/263) (search) and [#264](https://github.com/G1lollipop/fitcore/issues/264) (answers) were closed as not planned on December 24, 2026, because the app no longer uses the Python service that they tested. They were not fixed; the service has since been [removed](./project-overview.md#19-the-separate-python-search-service). [#262](https://github.com/G1lollipop/fitcore/issues/262) (tool choice) was closed after the second [live run](#coach-tool-choice-december-25-2026) passed its gate, with one weakness left. The [third run](#the-third-run-december-26-2026) failed a new limit for that weakness. The limits in that workflow and in `rag/eval/retrieval_baseline.json` are gates, not results.
+**Live evaluations are started by hand**, with the [commands below](#commands). A fourth workflow, RAG Eval, ran them in GitHub until September 23, 2026, when it was switched off for using up the free quota; its file was removed in December 2026. Its three issues are closed:
+
+- [#263](https://github.com/G1lollipop/fitcore/issues/263) (search) and [#264](https://github.com/G1lollipop/fitcore/issues/264) (answers), as not planned on December 24, 2026: the app no longer uses the Python service that they tested. They were not fixed; the service has since been [removed](./project-overview.md#19-the-separate-python-search-service).
+- [#262](https://github.com/G1lollipop/fitcore/issues/262) (tool choice), after the second [live run](#coach-tool-choice-december-25-2026) passed its gate with one weakness left. The [third run](#the-third-run-december-26-2026) failed a new limit for that weakness.
+
+The limits in `rag/eval/retrieval_baseline.json` and `web/lib/ai/eval/agent-baseline.json` are gates, not results.
 
 ## Coach tool choice (December 25, 2026)
 

@@ -14,6 +14,7 @@ Until December 23, 2026, a Python web service in this folder answered the coach'
 | `training/` | Reranker training: pairs, hard negatives, fine-tuning |
 | `notebooks/` | Embedding with the 4B model on a free GPU |
 | `app/` | What those share: settings, embeddings, model order, ingestion, and the search (`services/rag_service.py`) |
+| `supabase/` | The first migration of the knowledge base's table. [Do not run it on the hosted database](../docs/supabase-operations.md#the-ledger). |
 
 The ingestion pipeline creates Gemini embeddings and stores them in Chroma or Supabase pgvector. The search combines vectors with BM25. A CrossEncoder reranker is optional.
 

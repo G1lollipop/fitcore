@@ -1,6 +1,6 @@
 # Development guide
 
-Setup, settings, tests and deployment. For the code itself, see the [web app guide](./web/README.md) and the guides of the single areas, listed in [AGENTS.md](./AGENTS.md).
+Setup, settings, tests and deployment. **Not worked on this for a while?** Start with [Coming back after a break](#coming-back-after-a-break). For the code itself, see the [web app guide](./web/README.md) and the guides of the single areas, listed in [AGENTS.md](./AGENTS.md).
 
 **Only `web/` runs in production.** `rag/` and `nutrition/` are for work on the knowledge base and for model research.
 
@@ -108,6 +108,38 @@ python -m pytest -q
 ```
 
 How to refresh the lock is in [Dependency updates](./docs/dependency-updates.md#rag-dependency-lock).
+
+## Coming back after a break
+
+Work paused on December 29, 2026, with everything merged into `main`. What was built, and what each part showed, is in the [project overview](./docs/project-overview.md).
+
+### What can stop while nobody works on it
+
+| Part | What happens by itself | What to do |
+| --- | --- | --- |
+| Supabase | A project on the Free plan is [paused after about a week with little database activity](https://supabase.com/docs/guides/platform/free-project-pausing). Sign-in, the demo and all data are then unavailable. Supabase sends a warning mail first. | Resume it in the Supabase dashboard; the page linked here says that this works for up to a year. A few visits a day to the app keep it active. |
+| Gemini | Google [retires models](https://ai.google.dev/gemini-api/docs/deprecations). A retired model is an error that [does not move on](#model-fallback) to the next one. Earliest dates when last checked: May 7, 2027 for `gemini-3.1-flash-lite`, and May 14, 2028 for `gemini-embedding-001`, which the coach's search needs. Google announces the exact date before it. | Take the model out of the lists named below. For the embedding model, all passages have to be [embedded and built again](./docs/research-index.md#changing-the-knowledge-base). |
+| Dependabot | It keeps up to six pull requests open, and [pauses itself](https://docs.github.com/en/code-security/reference/supply-chain-security/troubleshoot-dependabot/dependabot-updates-stopped) when they stay untouched for 90 days. | Decide on them as in [Dependency updates](./docs/dependency-updates.md). |
+| Vercel | Deploys `main`. Without a new commit the app stays as it is. | Nothing |
+
+**The model names are in several places.** `GEMINI_GENERATION_MODELS` decides, in [`model.ts`](./web/lib/ai/models/model.ts) for the app and in [`llm_routing.py`](./rag/app/infra/llm_routing.py) for the scripts. Their tests, this guide, [`web/lib/ai/AGENTS.md`](./web/lib/ai/AGENTS.md) and the two example environment files repeat them.
+
+### First steps
+
+1. Open the [live app](https://fitcore-web-eight.vercel.app/), choose the demo, log one sentence and ask the coach one question. That tries Supabase, Gemini and the search at once.
+2. Set the app up again [from the top of this guide](#set-up-the-app): Node.js from `.nvmrc`, `npm ci`, `.env.local`.
+3. Run `npm audit` and [the tests](#tests).
+4. Look at open pull requests and security alerts on GitHub, and at the [ignored version ranges](./docs/dependency-updates.md#ignored-version-ranges), which are due for review by June 30, 2027.
+5. Before a change, read [AGENTS.md](./AGENTS.md) and the guide of the area. Before a database change, read [Supabase operations](./docs/supabase-operations.md).
+
+### Where to go on
+
+Open questions that the reports left:
+
+- **The coach and questions that need two sources.** Its first step mostly picks one. [What was tried, and one way that was not](./docs/evaluation.md#the-third-run-december-26-2026).
+- **Smaller chunks under Gemini's vectors.** They won under an open model; [whether they help the app is open](./docs/rag-results.md#what-the-live-app-took-over).
+- **Meal photos.** There is no test of their estimates.
+- **Real users.** The [usability test](./docs/mobile-usability-test.md) is written and was never run.
 
 ## Problems
 

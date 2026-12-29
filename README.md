@@ -56,6 +56,18 @@ A typed entry and its daily totals are saved in [one transaction with a request 
 
 `web/` is the app. `rag/` builds and evaluates the knowledge base, and `nutrition/` holds the model research; the live app calls neither.
 
+## Status
+
+**Finished for now (December 29, 2026).** The live app keeps running, no work is half done, and no new features or experiments are planned.
+
+What is known to be weak:
+
+- When a question needs both research and the user's own log, the coach [mostly looks up only one of them](./docs/evaluation.md#the-third-run-december-26-2026).
+- How right the estimates from [meal photos](./docs/project-overview.md#5-a-meal-photo-becomes-a-list-of-foods-to-correct) are has not been measured.
+- Nobody has tested the app with users. A [script for five people](./docs/mobile-usability-test.md) is ready.
+
+To go on with it, start at [Coming back after a break](./DEVELOPMENT.md#coming-back-after-a-break). It also says what can stop working while nobody looks.
+
 ## Run it
 
 You need Node.js 24, a Supabase project and a Google AI Studio key. A new Supabase project needs its tables first: [the repository cannot create all of them](./docs/supabase-operations.md).
