@@ -151,27 +151,27 @@ The means are over the development questions in scope that have evidence in toda
 
 ## Results of A to F
 
-December 28, 2026. Development questions, 181 with evidence, all labels. The rules above were not changed after the first number.
+December 28, 2026. Development questions, 181 with evidence, all labels. The rules above were not changed after the first number, but one step was done late: the 103 pairs of [part D](#d-joining-the-two-searches). Everything else in this section stands as it was scored with the 7,448 labels. An independent review read it afterwards, and its corrections are in the text.
 
 **Three plain answers:**
 
 - **One gain in 36 settings: HyDE,** +0.026 in read recall. It is about half of the gap to the large model, on the very questions it was picked with. It is not proven: NFCorpus does not show it, and among 36 settings a difference this large comes up by chance about one time in five.
-- **One real saving: binary vectors, rescored.** They need 1.1 MB in memory, not 16.9, and are not worse. Int8 loses nothing at all with half of the bytes.
-- **Everything else keeps the base's value.** No other cut, nothing added to the pieces, no other weight and no other way of reading is better. Most are undecided: the test cannot tell them from the base.
+- **One real saving: binary vectors, rescored.** They need 1.1 MB in memory, not 16.9, and are not worse. The int8 vectors of the second look (8.4 MB) stay on disk and are read for each search, so with 8,648 pieces this saves only 16 MB; it matters for larger collections. Int8 alone loses nothing that matters with half of the bytes.
+- **Everything else keeps the base's value.** No other cut, nothing added to the pieces, no other weight and no other way of reading is better. Of the 36 settings 1 is a gain, 10 are not worse, 10 are undecided and 15 are worse. (Vectors alone are among the 10 that are not worse, but only at 8,000 characters.)
 
 | Part | Winner by the rule | Why |
 |---|---|---|
 | A. Cut | Base | No gain, and the base is the cheapest |
 | B. What a piece carries | Base | No gain |
 | C. Vectors | **1,024, binary, rescored** | The cheapest that is not worse |
-| D. Joining | Base | No gain. Vectors alone do not hold at 24,000 characters |
+| D. Joining | Base | No gain. Vectors alone are cheaper and not worse at 8,000 characters, but undecided at 24,000 |
 | E. The question | **HyDE** | The only gain |
-| F. What is read | Base, 24,000 characters | No gain, and every shorter text loses answers |
+| F. What is read | Base, 24,000 characters | No gain. Every shorter text loses answers, which is nearly true by construction |
 
 ### How to read the tables
 
 - Each difference is to the base, by question, with its 95% interval. **Bold:** the interval does not hold 0.
-- *Result* is the word of [the rules](#rules-for-deciding). "Undecided, but worse": read recall is shown to be lower, but the rule has no word for that.
+- *Result* is the word of [the rules](#rules-for-deciding). "Undecided, but worse": read recall is shown to be lower, but the rule has no word for that. In part C the word is the worse one of the two rows, with BM25 and with the vectors alone; the table of [other labels](#does-it-hold-with-other-labels) has only the row with BM25. That is why 256 binary, rescored has two words.
 - *Not judged:* the share of the pieces read that nobody has read before. 0% means that no evidence can hide in unread pieces.
 
 ### Base and target
@@ -203,7 +203,7 @@ December 28, 2026. Development questions, 181 with evidence, all labels. The rul
 
 ### B. What a piece carries
 
-**Title and section change nothing that can be shown. Contexts make it worse,** with BM25 and without. This holds for contexts by a model of 1.7 billion parameters: of 22 read by eye only 15 were right, and most begin with the same words.
+**Title and section change nothing that can be shown. Contexts make it worse,** with BM25 and without. This holds for contexts by a model of 1.7 billion parameters: of 22 read by eye only 15 were right, and most begin with the same words. We did not test whether the writer or the short view of the work is the reason: the writer saw only the first 1,500 characters of the work and the 600 before the piece. Chroma's test does not show the loss.
 
 | Setting | Read recall, against the base | Read hit | nDCG@10 | Vectors alone, 8,000: read recall | Not judged | To prepare | Result |
 |---|---|---|---|---|---|---|---|
@@ -213,7 +213,7 @@ December 28, 2026. Development questions, 181 with evidence, all labels. The rul
 
 ### C. Vectors
 
-**Keep all 1,024 numbers, but store them small.** Int8 is as good as full. Binary with a second look at the int8 vectors is not worse and needs a sixteenth of the memory. Binary without the second look is worse. Fewer dimensions: 512 is undecided, 256 loses answers.
+**Keep all 1,024 numbers, but store them small.** Int8 is as good as full with BM25; with the vectors alone it reads 0.002 [0.000, 0.005] less at 24,000 characters. Binary with a second look at the int8 vectors is not worse and needs a sixteenth of the memory while it searches; the int8 vectors stay on disk. Binary without the second look is worse. Fewer dimensions: 512 is undecided, 256 loses answers.
 
 | Setting | Read recall, against the base | Read hit | nDCG@10 | Vectors alone, 8,000: read recall | Not judged | MB in memory / on disk | Result |
 |---|---|---|---|---|---|---|---|
@@ -250,9 +250,9 @@ One search alone, compared at 8,000 characters:
 |---|---|---|---|---|---|---|---|
 | BM25 alone | 0.164, **−0.033 [−0.061, −0.005]** | 0.530, **−0.138 [−0.204, −0.077]** | 0.209, **−0.060 [−0.082, −0.037]** | 0.318, **−0.086 [−0.111, −0.064]** | 1.4% | 0.2 ms | answers lost |
 | Stemmed BM25 alone | 0.186, −0.012 [−0.039, +0.016] | 0.602, −0.066 [−0.138, 0.000] | 0.235, **−0.033 [−0.059, −0.008]** | 0.343, **−0.061 [−0.095, −0.028]** | 9.2% | 0.3 ms | undecided |
-| Vectors alone | 0.208, +0.010 [−0.005, +0.028] | 0.702, +0.033 [−0.017, +0.083] | 0.251, −0.017 [−0.036, +0.002] | 0.391, −0.013 [−0.045, +0.017] | 1.9% | 11.0 ms | not worse here, not at 24,000 |
+| Vectors alone | 0.208, +0.010 [−0.005, +0.028] | 0.702, +0.033 [−0.017, +0.083] | 0.251, −0.017 [−0.036, +0.002] | 0.391, −0.013 [−0.045, +0.018] | 0%, after 103 more pairs | 11.0 ms | not worse here, undecided at 24,000 |
 
-**Vectors alone would be cheaper and are not worse at 8,000 characters.** By the rule the rest up to 24,000 has to be judged before that can win. These are 103 pairs, and they were not judged, because they cannot change the outcome: about 40% of them would have to hold evidence that only this search reads, and in this round 5% did. This was worked out after the scores were known.
+**Vectors alone would be cheaper and are not worse at 8,000 characters.** By the rule the rest up to 24,000 has to be judged before that can win. These are 103 pairs. They were first left out, a decision taken when the scores were known and against the protocol. They have been judged since: 3 of them hold evidence, all of grade 1. At 24,000 characters the result is −0.013 [−0.045, +0.018] in read recall and −0.044 [−0.088, 0.000] in read hit, with nothing left unjudged. That is "undecided", so the base keeps this part. No other winner changed.
 
 ### E. The question
 
@@ -263,14 +263,15 @@ One search alone, compared at 8,000 characters:
 | Base | 0.404 | 0.856 | 0.269 | 0% | 11.7 ms |  |
 | Second search | 0.405, +0.001 [−0.006, +0.010] | 0.840, −0.017 [−0.039, 0.000] | 0.262, −0.006 [−0.016, +0.003] | 0% | 28.8 ms; for a quarter of the questions 29 tokens written and 3 vectors | not worse |
 | Several wordings | 0.414, +0.010 [−0.007, +0.029] | 0.845, −0.011 [−0.044, +0.022] | 0.268, 0.000 [−0.020, +0.020] | 0% | 46.2 ms, 29 tokens written, 3 vectors | not worse |
-| HyDE | 0.430, **+0.026 [+0.008, +0.046]** | 0.867, +0.011 [−0.022, +0.044] | 0.284, **+0.015 [+0.004, +0.026]** | 0% | 11.4 ms, 145 tokens written, 1 vector | gain |
+| HyDE | 0.430, **+0.026 [+0.008, +0.046]** | 0.867, +0.011 [−0.022, +0.044] | 0.284, **+0.015 [+0.004, +0.026]** | 0% | 11.4 ms, without the writing: about 125 tokens, 8.2 s on a laptop, and 1 vector | gain |
 
 - **How firm is it?** 61 questions get better, 29 worse, 91 stay. One question with a single piece of evidence, found in this round, makes up a fifth of the gain. On the 178 questions that had evidence before, it is +0.021.
-- **What it costs:** a small model of its own that writes about 145 tokens before each search, with about 4 GB of graphics memory. That time was not measured for one question alone.
+- **What it costs:** a small model of its own that writes about 125 tokens before each search. For one question alone that takes **8.2 s** (6.4 to 11.7) on the laptop's RTX 5060, the median of 20 development questions; the search itself takes 0.01 s. The writer needs about 4 GB of graphics memory on top of the 1.1 GB of the small embedding model, so about 5 GB against 7.7 GB for the 4B. HyDE uses up most of the memory that the small model saves.
+- **By chance?** This caution holds for any single result of the 36, also for the loss with contexts. That one is firmer, because the vectors alone lose too.
 
 ### F. What the model reads
 
-**Read all 24,000 characters, plain pieces, best first.** Every shorter text loses answers. Neighbours and a limit for each work are worse: they push out other hits. Leaving out near-duplicates changes nothing.
+**Read all 24,000 characters, plain pieces, best first.** Every shorter text loses answers. That is nearly true by construction, because read recall cannot rise when less is read; the test only says how much is lost. Neighbours and a limit for each work are worse: they push out other hits. Leaving out near-duplicates changes nothing.
 
 | Setting | Read recall, against the base | Read hit | nDCG@10 | Not judged | Read by the model | Result |
 |---|---|---|---|---|---|---|
@@ -378,6 +379,8 @@ NFCorpus, 323 questions:
 | Several wordings | 0.327, **+0.030 [+0.015, +0.045]** |
 | HyDE | 0.293, −0.004 [−0.011, +0.003] |
 
+Left out of this table are the rows with 512 and 256 full, with 512 and 256 binary, and all small vectors searched alone. One of them says more than the table: with the vectors alone 512 is worse here, −0.014 [−0.021, −0.008]. By its interval HyDE gains 0.003 at most here, against 0.015 on our questions.
+
 - **On NFCorpus BM25 is the weak half:** the more the vectors count, the better, and stemming helps a lot. On our questions neither is shown. A possible reason: our planner already writes its queries in the words of the works.
 - **Paragraphs** are better on Chroma's test with the vectors alone, one of 14 comparisons there. Ours does not show it.
 
@@ -396,6 +399,8 @@ NFCorpus, 323 questions:
    - *No gap shown:* the interval holds 0, but goes below −0.02.
    - *Stays behind:* the interval lies below 0.
    - **Two more rows that decide nothing,** written down before the test questions are opened: the 4B with the vectors alone, and the 0.6B with the vectors alone, both to 24,000 characters and judged like the others. On the development questions the 4B reads more without BM25 than the target does. The three words above are for the target only.
+   - **What has to be judged,** counted on the development questions as if they had no label and scaled to 131: about 3,750 pairs for the three rows with combination 1, and about 1,420 more for the two extra rows (630 for the 4B alone, 930 for the 0.6B alone, some in both), so about **5,200**. With combination 2 it would be 4,370 and 1,370, so about 5,700. The real number is counted, without a score, once the vectors are made.
+   - **How the vectors are made:** [below](#the-vectors-for-the-test-questions).
 4. **Real answers, blind:** 100 test questions drawn by a hash, after G3. Four sets with one model: base, combination, target, and the combination with its pieces grouped by work in the order of the text. Judged: is the question answered, do the works support it, are the sources right, and does it say so when the works hold no answer? The exact rule is committed before the first answer.
 5. **One chart:** read recall against cost.
 
@@ -427,6 +432,9 @@ How the parts fit together: the vector of HyDE is made first and is then searche
 **Labels:** what both combinations read up to 24,000 characters, and what each reads with one part taken out. The same rules for the readers, and a second reader for a tenth. A sheet with three or more misses is read again in full by a fresh reader, before any score. This time every grade, also each 0, is written by the reader and not by a script.
 
 - **607 pairs:** 340 for the combinations and their parts, and 272 that the 4B reads without BM25 between 8,000 and 24,000 characters; 5 are in both. The second group decides nothing. It makes the row of the 4B without BM25 fair, which stands beside the target wherever the gap is named. The target itself stays as it was set.
+- **Judged on December 28, before any score of G:** 76 of the 607 pairs hold evidence, 8 of them an answer. That is 12.5%, against 5.3% in the round before. In today's works 2,765 pieces of evidence are known now, 682 of them answers, for the same 181 questions.
+- **The readers:** eight (Sonnet) read a sheet each, a ninth (Opus) read 63 pairs again without seeing the grades. 61 of 63 grades are the same (kappa 0.84), one is higher and one lower. No sheet has three misses, so none was read again.
+- **Who wrote the grades:** the readers wrote each one themselves, also the zeros, and no script filled any in. The rule named one tool for that. In four of the eight sheets the reader typed a part of the lines into a shell command instead, 153 of the 607. Every reader had the whole sheet before its eyes.
 
 **G1, the better one:** the higher read recall; when the interval of their difference holds 0, the cheaper one. That is combination 1: no headings to find, no stemmer, an eighth of the memory.
 
@@ -538,6 +546,19 @@ Written down on December 28, 2026, before the first score of this series. 40 rea
 - **Wordings:** three for every question. 7.8% of those for our questions only repeat the question or the planner's query. A word of the prompt, such as "researcher", got into 4 of 588 for our questions and 43 of 969 for NFCorpus. Of 20 questions read by eye, 16 have three good ones and 4 have one poor one.
 
 Every job saves after each batch or 256 pieces, stops cleanly and goes on with the same command. The runner was tried on the processor with a few pieces, without the 4B.
+
+### The vectors for the test questions
+
+**Nothing has to be rented or waited for.** G3 needs no new vector of a piece, only those of 131 questions, and a computer at home can make them all. Tried on the 407 texts of the development questions; the test questions were not opened.
+
+| What | Where | Time | Check on development questions |
+|---|---|---|---|
+| The 4B's vectors | The processor (8 threads, a computer with 32 GB), 16-bit (`bfloat16`), 7.8 GB of memory | 0.5 s each, about a minute for all | Cosine to the stored vectors of the T4 at least 0.9998. 99.3% of the first 21 pieces are the same |
+| The 0.6B's vectors | The laptop's card, 1.1 GB | seconds | The second run of the base above |
+| HyDE's texts, if the combination has it | The laptop's card, 3.9 GB | 8.2 s each alone, less in batches | 18 of 20 texts are word for word those of the batches |
+
+- **The check to repeat on the day:** the same program first makes the development vectors again. If the cosine falls below 0.999, stop.
+- The 4B's model files are 7.5 GB and stay outside git. No key and no request to Gemini: the planner's queries were stored with the questions. Whether each test question has one is counted when the file is opened.
 
 ### How to run it
 
