@@ -561,6 +561,8 @@ Written on December 28, 2026, after the results of G3 and before the first answe
 
 **Changed on December 28, 2026, before any judging.** Because Claude hit its weekly usage limit (resetting December 29, 2026 at 17:00 UTC), the owner directed replacing Claude with `grok-4.7` to run G4 blind judging tonight without delay. `grok-4.7` reads all 12 pair sheets (120 pairs = 100 + 20 swapped repeats) and all 15 claim sheets (176 cited answers) in fresh blind sessions. Because it is a single judge from a different model family than the earlier Claude-judged answer comparison, absolute numbers and cross-judge agreement are not directly equivalent to the earlier two-judge Claude round.
 
+**Judgements taken on December 28, 2026, before any score.** `take --judge grok-4.7` read 120 pairs and 176 cited answers. SHA-256 of the 27 `.grok.txt` files concatenated in order `pairs-01`..`12` then `claims-01`..`15`: `753a4c775582f73426a46f79606ac6869c33c4670835701693a861628becf4b1`. SHA-256 of [`models-judgements.json`](../web/lib/ai/eval/answers/models-judgements.json): `0c76a007e985a74cbed9b2cb9d71a5edff79f54c3f68b22bad8c14e13605318a`.
+
 **What decides: one measure.** The overall verdict, +1 for B, −1 for A, 0 for no real difference, as the mean of both judges for each question, with a 95% interval from drawing the 100 questions again.
 
 | Interval | Wording |
