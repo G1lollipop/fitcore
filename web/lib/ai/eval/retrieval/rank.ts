@@ -48,6 +48,8 @@ export interface Searcher {
   /** The best `count` by meaning alone and by words alone. */
   byVector(vector: ArrayLike<number>, count: number): Hit[]
   byWords(query: string, count: number): Hit[]
+  /** Joined by the scores themselves, each from 0 to 1 over the candidates of both searches. */
+  searchByScore: Searcher['search']
 }
 
 const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean)
@@ -108,17 +110,22 @@ export function createSearcher(
     return top
   }
 
+  // Many settings ask the same question.
+  const known = new WeakMap<ArrayLike<number>, Float64Array>()
   const cosines = (query: ArrayLike<number>): Float64Array => {
+    if (known.has(query)) return known.get(query)!
     if (query.length !== dim)
       throw new Error(`The query vector has ${query.length} values, the index ${dim}`)
     const q = Float32Array.from(query)
     const norm = Math.sqrt(q.reduce((sum, x) => sum + x * x, 0))
-    return new Float64Array(count).map((_, i) => {
+    const similarity = new Float64Array(count).map((_, i) => {
       let dot = 0
       const from = rows[i]! * dim
       for (let d = 0; d < dim; d++) dot += vectors[from + d]! * q[d]!
       return dot / (norms[i]! * norm)
     })
+    known.set(query, similarity)
+    return similarity
   }
 
   const bm25 = (query: string): Float64Array => {
@@ -162,20 +169,42 @@ export function createSearcher(
         weight
       )
     },
+    searchByScore: (query, vector, { weight, candidates }) => {
+      const both = [cosines(vector), bm25(query)] as const
+      const found = [
+        ...new Set([
+          ...best(both[0], candidates, Number.isFinite),
+          ...best(both[1], candidates, (x) => x > 0),
+        ]),
+      ]
+      const [meaning, words] = both.map((scores) => {
+        const own = found.map((i) => scores[i]!)
+        const least = Math.min(...own)
+        const range = Math.max(...own) - least
+        return own.map((x) => (range ? (x - least) / range : 0))
+      })
+      return found
+        .map((i, n) => ({ i, joined: weight * meaning![n]! + (1 - weight) * words![n]! }))
+        .sort((a, b) => b.joined - a.joined)
+        .map(({ i }) => ({ passage: passage(i), score: both[0][i]! }))
+    },
   }
 }
 
 /** Weighted reciprocal rank, as in the app. The same text counts once. */
-export function joinByRank(byVector: Hit[], byWords: Hit[], weight: number): Hit[] {
+export const joinByRank = (byVector: Hit[], byWords: Hit[], weight: number): Hit[] =>
+  joinLists([byVector, byWords], [weight, 1 - weight])
+
+/** Any number of lists, with equal shares when none are given. */
+export function joinLists(lists: Hit[][], shares = lists.map(() => 1 / lists.length)): Hit[] {
   const joined = new Map<string, { hit: Hit; rank: number }>()
-  const add = (list: Hit[], share: number) =>
+  lists.forEach((list, n) =>
     list.forEach((hit, position) => {
       const entry = joined.get(hit.passage.text) ?? { hit, rank: 0 }
-      entry.rank += share / (position + 1 + RRF_C)
+      entry.rank += shares[n]! / (position + 1 + RRF_C)
       joined.set(hit.passage.text, entry)
     })
-  add(byVector, weight)
-  add(byWords, 1 - weight)
+  )
   return [...joined.values()].sort((a, b) => b.rank - a.rank).map(({ hit }) => hit)
 }
 
@@ -196,16 +225,21 @@ export const howMany = (query: string, k: Settings['k']) =>
 /**
  * What the model reads of the passages it is given, in order: whole passages up to the limit, as
  * `formatPassages` in `lib/ai/agent.ts` hands them over. One that does not fit is left out, and a
- * shorter one after it can still get in.
+ * shorter one after it can still get in. A `rule` can leave out more, by what was read before.
  */
-export function readUnder(limit: number, passages: Passage[]): Passage[] {
+export function readUnder(
+  limit: number,
+  passages: Passage[],
+  rule?: { may(passage: Passage): boolean; took(passage: Passage): void }
+): Passage[] {
   const read: Passage[] = []
   const given = new Set<string>()
   let chars = 0
   for (const passage of passages) {
     if (given.has(passage.text)) continue
     const text = chars === 0 ? passage.text.slice(0, limit) : passage.text
-    if (chars + text.length > limit) continue
+    if (chars + text.length > limit || rule?.may(passage) === false) continue
+    rule?.took(passage)
     chars += text.length
     given.add(passage.text)
     read.push(text === passage.text ? passage : { ...passage, text })

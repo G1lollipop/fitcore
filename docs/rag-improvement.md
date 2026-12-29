@@ -4,7 +4,7 @@
 
 Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Until round 3 nothing here changed the app; since then the coach [gets more text](#round-3-real-answers-with-twice-the-text). How the search works is in [research-index.md](./research-index.md).
 
-**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. With the longer text and smaller pieces [no gap to a seven times larger embedding model is shown](#small-against-large-the-answer) in what the coach reads, with all labels. Smaller pieces won under the open 0.6B model. Whether they also help under Gemini's vectors stays open: embedding the collection again to find out is no longer planned, and the app keeps today's cut. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text, so the app now gives the coach up to 24,000 characters and 12 passages. [Two stricter wordings](#the-two-trials) of when a sentence gets a source number did not lower the share of unsupported ones, and [quoting the passage](#the-trials-of-round-5) did not lower it enough. No test question has a label. Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
+**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. With the longer text and smaller pieces [no gap to a seven times larger embedding model is shown](#small-against-large-the-answer) in what the coach reads, with all labels. That was before the larger model got the smaller pieces too: [then it leads again](./rag-experiments-2.md#base-and-target-1), by +0.047 [0.027, 0.067] in read recall. Smaller pieces won under the open 0.6B model. Whether they also help under Gemini's vectors stays open: embedding the collection again to find out is no longer planned, and the app keeps today's cut. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text, so the app now gives the coach up to 24,000 characters and 12 passages. [Two stricter wordings](#the-two-trials) of when a sentence gets a source number did not lower the share of unsupported ones, and [quoting the passage](#the-trials-of-round-5) did not lower it enough. The test questions have [their first labels](#rules-for-the-test-part). Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
 
 ## The test
 
@@ -56,7 +56,8 @@ The app does not search with the user's question. The planner writes a query, so
 
   All 10 differences are between help and nothing, and Sonnet was higher in 9. So this round holds a little too much weak help, and that favours the smaller cuts: at 24,000 characters today's cut reads none of this round's evidence, the 1,800 cut 98 pieces and the 1,000 cut 191. [How much of their gain rests on it](#b-chunking) is checked beside the result. Most of these passages hold nothing, which makes agreement easier than in the rounds before.
 - **A sixth round** came with [the 0.6B against the 4B](#small-against-large-the-answer): 600 pairs that the vectors alone put in front of the coach at 24,000 characters, 552 of them from the 1,800 cut. Sonnet read them with the rules of the fourth round and gave 0 to 539, 1 to 56 and 2 to 5. **Nobody read a sample a second time.** It helps mostly one row: of its 61 new pieces of evidence the 1,800 cut reads 38 at 24,000 characters, the 4B 2. Without this round the 1,800 cut has +0.017 [-0.021, 0.055] in read recall against the 4B at 24,000, not +0.028: the same conclusion. The tables of rounds 1 and 2 were not worked out again.
-- **The result on today's works:** 2,273 pieces of evidence, 643 of them answers. 121 questions have an answer, 57 only help, 18 have nothing. With the works of the larger collection that were judged it is 3,035 pieces and 925 answers.
+- **A seventh round** came with [the second series](./rag-experiments-2.md#the-labels-of-this-round): 7,448 pairs, 395 with evidence. Today's works now hold 2,678 pieces of evidence, 674 of them answers. Two smaller rounds followed for [part D](./rag-experiments-2.md#d-joining-the-two-searches) (103 pairs) and [the combinations](./rag-experiments-2.md#how-g1-and-g2-are-decided) (607 pairs); now it is 2,765 pieces and 682 answers. The tables on this page were not worked out again.
+- **The result on today's works up to the sixth round:** 2,273 pieces of evidence, 643 of them answers. 121 questions have an answer, 57 only help, 18 have nothing. With the works of the larger collection that were judged it is 3,035 pieces and 925 answers.
 - `pool.ts agreement` puts all rounds together, but leaves out passages that are not in the index it reads. To count those of the larger collection too, add `--index <folder of the collection>`.
 - **Known flaws, left as they are:** `r052` quotes "1–4 g/kg/day", which looks like a typo in the paper itself. Several quotes of one work can say the same thing, and each counts. The runner leaves out evidence from works that the index under test does not hold.
 
@@ -83,9 +84,9 @@ npx tsx lib/ai/eval/retrieval/pool.ts take --index <folder> --sheet <sheet.txt> 
 | File | SHA-256 |
 |---|---|
 | `questions.test.json` | `8c0fa8f6fc64108f72ab24f4333f6354a15c6ad4d3026aa63459abf9258ab1b4` |
-| `judgements.test.json` | not made yet |
+| `judgements.test.json` | `d07286efc375e6a4425f90081a8dce10bafa081c3d4a1b80ebac69383ce2c745` |
 
-Opened so far: never. There are no test labels, so there is no test baseline yet.
+Opened on December 28, 2026, for [G3 of the second series](./rag-experiments-2.md#how-g3-is-decided). Its [labels](./rag-experiments-2.md#the-labels-of-g3-before-its-first-score) were pushed at 19:58 (`4a266e73`), and it was scored once after that. **[Result](./rag-experiments-2.md#results-of-g3):** the gain of the tuned small system over the plain one is not confirmed, +0.030 [−0.006, +0.065] in read recall ("not worse"). Against the 4B "no gap shown", −0.022 [−0.069, +0.023]. The combination is not changed after this. The live app’s own search was not among the rows, so there is still no test baseline for it.
 
 **The question file was changed once after it was frozen**, on December 26 and 27, 2026: 71 questions were added to its 60 in scope. That was fair only because no test question had a label and no search result of the test part had been looked at. All 177 new questions were written and split before any of them was searched, by the same draw ([`add.ts`](../web/lib/ai/eval/retrieval/add.ts)), and no older question moved. The hash changed a last time when the planner's searches for the last 45 were stored; no question changed. `add.ts` refuses to run once there are test labels.
 
@@ -850,7 +851,7 @@ A small trial with 200 passages of today's works is no such check: with so few t
 
 ```sh
 cd rag    # with the Python of .venv
-python scripts/embed_experiment.py cut     --out <folder> --texts <texts> --manifest <manifest.csv>
+python scripts/embed_experiment.py cut     --out <folder> --texts <texts> --manifest <manifest.csv> --with-test
 python scripts/embed_experiment.py run     --out <nfcorpus folder> <folder> --model <path>/Qwen3-Embedding-0.6B --dims 1024 512 256
 ```
 
@@ -906,7 +907,7 @@ December 27, 2026. Today's 233 works, 196 development questions, 178 with eviden
 | Gemini, as in the app, 12,000 | 0.254 | +0.012 [-0.020, 0.046] | | 0.747 | -0.028 [-0.090, 0.034] | | 99 | 0.403 |
 | Gemini, as in the app, 24,000 | 0.392 | **+0.150 [0.119, 0.182]** | -0.013 [-0.049, 0.023] | 0.837 | **+0.062 [0.006, 0.118]** | +0.011 [-0.045, 0.062] | 107 | 0.403 |
 
-**Conclusion.** With the same longer text for both, the 0.6B stays behind the 4B; with the smaller cut as well, no gap is shown any more in what the coach reads. That is not proof that they are equal: a true gap of up to 0.010 in read recall and 0.056 in read hit still fits the intervals, and with only the labels from before the fifth round the small model is just behind (read recall -0.040 [-0.081, -0.000]). It is also not a result about the models alone, because the 4B was never given the smaller cut, which might help it too.
+**Conclusion.** With the same longer text for both, the 0.6B stays behind the 4B; with the smaller cut as well, no gap is shown any more in what the coach reads. That is not proof that they are equal: a true gap of up to 0.010 in read recall and 0.056 in read hit still fits the intervals, and with only the labels from before the fifth round the small model is just behind (read recall -0.040 [-0.081, -0.000]). It is also not a result about the models alone, because the 4B was never given the smaller cut, which might help it too. **Tried since:** [it does](./rag-experiments-2.md#base-and-target-1). With the same 1,800 cut the 4B leads by +0.047 [0.027, 0.067] when both also use BM25, and by +0.083 [0.046, 0.119] with its vectors alone.
 
 - **The text does not close the gap, the cut does.** Against the plain 4B at 12,000 characters the small model with 24,000 looks better, but the 4B gains 0.163 from the same text.
 - **The order is not closed at all.** No step here changes the 0.6B's nDCG@10 on today's cut by an amount that can be shown: **-0.099 [-0.124, -0.075]** against the 4B, and still **-0.093 [-0.120, -0.065]** with BM25. For the 1,800 cut it is left out, because its first 10 pieces hold half the text.
@@ -1021,7 +1022,7 @@ The smallest true difference that is found 4 times in 5, from the spread in the 
 
 - **The improved small system against the 4B:** differences of about 5 points in nDCG@10 or read recall ([the result](#small-against-large-the-answer)).
 - Smaller steps stay undecided, and then the cheaper setting is kept.
-- The test part will have about 114 questions with evidence, so differences there have to be about 1.2 times as large.
+- The test part has 115 questions with evidence, so differences there have to be about 1.2 times as large.
 
 ### What is still to be judged
 

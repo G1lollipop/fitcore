@@ -46,6 +46,7 @@ import shutil
 import sys
 import time
 import zipfile
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -135,10 +136,12 @@ def _questions(split: str) -> list[dict[str, Any]]:
     ]
 
 
-def _asked() -> list[str]:
-    """Every question and every search the planner wrote for it."""
-    both = [*_questions("dev"), *_questions("test")]
-    return sorted({t for q in both for t in [q["question"], *q.get("queries", [])]})
+def _asked(with_test: bool = False) -> list[str]:
+    """Every question and every search the planner wrote for it. The test part only when it is asked for."""
+    questions = [*_questions("dev"), *(_questions("test") if with_test else [])]
+    return sorted(
+        {t for q in questions for t in [q["question"], *q.get("queries", [])]}
+    )
 
 
 def _places(text: str, pieces: list[str], overlap: int) -> list[int]:
@@ -163,19 +166,19 @@ def _places(text: str, pieces: list[str], overlap: int) -> list[int]:
     return places
 
 
-def _cut_again(args: argparse.Namespace, splitter: Any) -> list[dict[str, Any]]:
-    """Exactly the text that today's passages cover, in another cut.
+def _covered(
+    texts: Path,
+) -> Iterator[tuple[str, str, list[tuple[int, int, str]], list[list[int]]]]:
+    """Each of today's works: its text, where each passage of today stands, and what they cover together.
 
     Today's passages leave out parts of some works. Another cut must not find more or less text, or it
-    would win or lose by that. `at` is the place in the work, `within` the passage of today that holds
-    most of the piece.
+    would win or lose by that.
     """
     works: dict[str, list[dict[str, str]]] = {}
     for passage in _shipped():
         works.setdefault(passage["source"], []).append(passage)
-    pieces: list[dict[str, Any]] = []
     for source, own in works.items():
-        text = (args.texts / source).read_bytes().decode().replace("\r\n", "\n")
+        text = (texts / source).read_bytes().decode().replace("\r\n", "\n")
         spans: list[tuple[int, int, str]] = []
         for passage in own:
             wanted = passage["text"].replace("\r\n", "\n")
@@ -184,33 +187,52 @@ def _cut_again(args: argparse.Namespace, splitter: Any) -> list[dict[str, Any]]:
                 sys.exit(f"{source}: passage {passage['id']} is not in the text")
             spans.append((start, start + len(wanted), passage["id"]))
         spans.sort()
-        if not args.size:
-            pieces += [
-                {"id": i, "source": source, "text": text[a:b], "at": [a, b]}
-                for a, b, i in spans
-            ]
-            continue
         runs: list[list[int]] = []
         for start, end, _ in spans:
             if runs and not text[runs[-1][1] : start].strip():
                 runs[-1][1] = max(runs[-1][1], end)
             else:
                 runs.append([start, end])
+        yield source, text, spans, runs
+
+
+def _pieces(
+    source: str,
+    text: str,
+    spans: list[tuple[int, int, str]],
+    cut: list[tuple[int, int]],
+) -> list[dict[str, Any]]:
+    """`at` is the place in the work, `within` the passage of today that holds most of the piece."""
+    return [
+        {
+            "id": f"{source[:-4]}-{found}",
+            "source": source,
+            "text": text[found:to],
+            "at": [found, to],
+            "within": max(spans, key=lambda s: min(s[1], to) - max(s[0], found))[2],
+        }
+        for found, to in cut
+    ]
+
+
+def _cut_again(args: argparse.Namespace, splitter: Any) -> list[dict[str, Any]]:
+    """Exactly the text that today's passages cover, in another cut."""
+    pieces: list[dict[str, Any]] = []
+    for source, text, spans, runs in _covered(args.texts):
+        if not args.size:
+            pieces += [
+                {"id": i, "source": source, "text": text[a:b], "at": [a, b]}
+                for a, b, i in spans
+            ]
+            continue
         for start, end in runs:
-            own_pieces = splitter.split_text(text[start:end])
-            places = _places(text[start:end], own_pieces, args.overlap)
-            for piece, place in zip(own_pieces, places, strict=True):
-                found, to = start + place, start + place + len(piece)
-                most = max(spans, key=lambda s: min(s[1], to) - max(s[0], found))
-                pieces.append(
-                    {
-                        "id": f"{source[:-4]}-{found}",
-                        "source": source,
-                        "text": piece,
-                        "at": [found, to],
-                        "within": most[2],
-                    }
-                )
+            own = splitter.split_text(text[start:end])
+            places = _places(text[start:end], own, args.overlap)
+            cut = [
+                (start + a, start + a + len(p))
+                for a, p in zip(places, own, strict=True)
+            ]
+            pieces += _pieces(source, text, spans, cut)
     return pieces
 
 
@@ -241,7 +263,10 @@ def cut(args: argparse.Namespace) -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     lines = "".join(json.dumps(p, ensure_ascii=False) + "\n" for p in passages)
     _write(args.out / "passages.jsonl", lines.encode())
-    _write(args.out / "asked.json", json.dumps(_asked(), ensure_ascii=False).encode())
+    _write(
+        args.out / "asked.json",
+        json.dumps(_asked(args.with_test), ensure_ascii=False).encode(),
+    )
     print(f"{len(passages)} passages of {len({p['source'] for p in passages})} works")
 
 
@@ -264,7 +289,8 @@ def _load(args: argparse.Namespace) -> Any:
 
     if not args.cpu and not torch.cuda.is_available():
         sys.exit("No graphics card. In Colab: Runtime, Change runtime type, T4 GPU")
-    torch.set_num_threads(max(1, (os.cpu_count() or 2) // 4))
+    halves = args.cpu and args.bfloat16
+    torch.set_num_threads(max(1, (os.cpu_count() or 2) // (2 if halves else 4)))
     if not args.cpu:
         torch.cuda.set_per_process_memory_fraction(args.memory)
     device = "cpu" if args.cpu else "cuda"
@@ -273,7 +299,11 @@ def _load(args: argparse.Namespace) -> Any:
         device=device,
         # Straight to the card: Colab has little more main memory than the 4B needs.
         model_kwargs={
-            "dtype": torch.float32 if args.cpu else torch.float16,
+            "dtype": torch.bfloat16
+            if halves
+            else torch.float32
+            if args.cpu
+            else torch.float16,
             "device_map": device,
         },
         tokenizer_kwargs={"padding_side": MODELS[args.model.name]["side"]},
@@ -595,6 +625,11 @@ def main() -> None:
     parser.add_argument(
         "--model", type=Path, help="its folder; for join, agree and pack its name"
     )
+    parser.add_argument(
+        "--with-test",
+        action="store_true",
+        help="for cut: the test questions too, which stay closed until the last step",
+    )
     parser.add_argument("--zip", type=Path)
     parser.add_argument(
         "--tokens", type=int, default=4096, help="window; a longer text is cut"
@@ -609,6 +644,11 @@ def main() -> None:
     )
     parser.add_argument("--sample", type=int, default=0)
     parser.add_argument("--cpu", action="store_true", help="only to try a few passages")
+    parser.add_argument(
+        "--bfloat16",
+        action="store_true",
+        help="with --cpu: 16 bits, so that the 4B fits in 8 GB for a few queries",
+    )
     parser.add_argument(
         "--dims", type=int, nargs="+", help="sizes to cut to; full size without it"
     )
