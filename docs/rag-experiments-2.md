@@ -529,6 +529,17 @@ Written on December 28, 2026, after G1 and G2 and an independent check of them, 
 
 **Kept closed:** `final.ts` and `final_queries.py` use the development questions unless both `--part test` and `--open-test` are given. When this was tried, the first version loaded the file of the test questions into memory before it refused, because the folder was the wrong one. It printed the refusal and saved nothing. It now refuses before it reads the file.
 
+### The labels of G3, before its first score
+
+Written on December 28, 2026, and pushed with the labels. No score of the test questions had been seen.
+
+- **The texts for HyDE:** 131, one for each question, none made twice. SHA-256 of their file: `7b5736cd9372e91fb881d11d731c16f40fe303776c6fff852db5b04a3f9ebbec`. One of them has two Chinese characters in the middle of its English text. The first text counts, so it stays.
+- **The vectors:** the development searches, embedded again in the same run, have a cosine of at least 0.99999 (0.6B) and 0.9997 (4B) to the stored ones. One question has no stored query and is searched as it was typed.
+- **4,984 pairs** of a question and a passage, over 2,064 passages: 3,636 for the three rows and 1,348 more for the other two. 1,172 of them hold evidence, 354 a direct answer. That gives 1,217 quotes for 115 of the 131 questions.
+- **The readers:** 33 (Sonnet), one for each sheet, and three (Opus) who read 508 pairs again without seeing the grades. **94.5% of the grades are the same** (kappa for evidence or none 0.89); the second reader is higher on 12 pairs and lower on 16. No sheet has more than two misses, so none was read again.
+- **One sheet is uneven:** the 31st has 264 pairs, the smallest 96. The sheets were cut by their length in characters, and the passages of this one belong to more questions each. Its reader saw every line and left out no pair.
+- **Who wrote the grades:** the readers wrote each one themselves, also the zeros. Five of the 33 typed a part of their lines into a shell command instead of the tool named for it, 294 of the 4,984. No script filled any in.
+
 ## Results of G1 and G2
 
 December 28, 2026, 181 development questions, all labels, nothing left unjudged. The labels were pushed at 18:13 (`cdddb3af`), the first score came after that.
