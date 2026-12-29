@@ -41,7 +41,7 @@ Only 5 questions have a different result: 2 for research (`research-07`, `08`), 
 
 How well these changes work is in the [second measurement](#the-second-measurement). The answers of the first run cannot show it, because the coach was not asked for numbers then and wrote none.
 
-### Why there is no score limit yet
+### Why there is no score limit
 
 A limit on similarity could say "nothing found" without asking the model. Measured on 2026-12-25 on the index of 4,064 passages, with 37 stored questions the index covers and 31 it should not cover (28 of them embedded that day). The score is the best similarity among the first 5 passages. Covered questions reach 0.691 to 0.802, the others 0.550 to 0.712, so the two overlap.
 

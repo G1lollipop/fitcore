@@ -40,8 +40,9 @@ chocolate). Each changed row's `note` starts with "Owner review". `phrases-v1` w
 166 test phrases (`unk_something_sweet` dropped), with hashes in `eval/sets/MANIFEST`. Write-ups say
 "references reviewed by the author, with an owner spot-check of 47 rows".
 
-## Not in this sheet yet
+## Not in this sheet
 
-The `quantity`, `unseen-foods`, `nutribench` and `robustness` sets from the plan. `quantity` and
+The `quantity`, `unseen-foods`, `nutribench` and `robustness` sets from the plan. Only `quantity` was
+built later. `quantity` and
 `unseen-foods` are generated from FDC with computed labels, so they need no hand review beyond the food
 list. NutriBench needs its terms accepted on Hugging Face first.

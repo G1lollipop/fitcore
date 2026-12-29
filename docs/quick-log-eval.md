@@ -58,7 +58,7 @@ A **confirmed cold start** is a run whose Qwen call took ≥ 20 s (warm calls to
 
 - Intended items present: 19/19. Quantity checks passed: 13/13. Extra items: 3 (all from the no-log inputs).
 - Availability: of 15 live attempts for these 14 cases, 1 saved nothing because all three models returned 503 (`mixed_5k_bagel`, first try).
-- Not run live yet: 15 dev cases and all 11 holdout cases.
+- Not run live in this baseline: 15 dev cases and all 11 holdout cases.
 
 Representative failures (all `gemini-3.6-flash`):
 
@@ -266,7 +266,7 @@ Hydrogen returned 503 to 14 of its 19 attempts and then `429` on its daily quota
 
 Before the last three holdout pairs ran, this decision named the one result that would reopen it: the candidate failing a case the baseline passes. That happened twice. Both should save nothing, a question and a reminder, and the candidate saved an invented food for each under a success message. That is one run per arm, one of the two on a different model, and on dev the baseline saved every paired no-log input as well, so it does not show that the change made non-log handling worse. It does rule out reporting the change as regression-free. The fallback is still worth keeping: the cold start it removes cost either about 25 s or the entry itself, and false saves on non-log input already happen in both arms. The non-log parser change (the runner-up above) should come next, and its evaluation should run each no-log input several times in both arms, because one run per arm cannot tell a prompt effect from sampling.
 
-Still open:
+Open at that time. The first was tested [below](#non-log-input-old-parser-vs-revised); the second ended when Quick Log moved to Gemini alone in December 2026.
 
 - Non-log input: whether asking for estimates raises the false-save rate. The two holdout no-log inputs have now been looked at, so judge that change on repeated runs of the dev no-log inputs plus new held-out ones.
 - Every saved number now depends on timing: a warm Qwen still saves one egg's calories (72 kcal) for "three eggs", while Gemini has the right count (210 and 216 kcal). Preferring Gemini's estimate would be a separate change, judged on its own nutrition results.
@@ -408,7 +408,7 @@ There was no reproducible failure, so no prompt change after the freeze.
 
 Limitations:
 - The same author wrote the fresh cases and the revised prompt. The cases were committed first and not run on the revised prompt before it was frozen.
-- The acceptance pass ran on Flash Lite models, which production does not use. On the production order there is one run per arm, on 15 inputs.
+- The acceptance pass ran on Flash Lite models, which production did not use then. On the production order there is one run per arm, on 15 inputs.
 - The samples are small: 16 fresh inputs, plus repeats only where something failed or disagreed.
 - Workout rows have no distance or reps fields. "ran 3 miles" is saved as Running, 30 min, and "squats 5x5" as 5 sets with an estimated 15 min. That's the same in both arms and not changed here.
 - The neutral "Nothing to log" message in the two log bars is covered by typecheck and build, not by a component test or a browser run.

@@ -8,10 +8,10 @@ name: RAG CI
 
 on:
   pull_request:
-    branches: [main, rag-improvement]
+    branches: [main]
     paths: ['rag/**', '.github/workflows/rag-ci.yml']
   push:
-    branches: [main, rag-improvement]
+    branches: [main]
     paths: ['rag/**', '.github/workflows/rag-ci.yml']
 
 concurrency:

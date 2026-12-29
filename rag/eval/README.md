@@ -104,9 +104,9 @@ python eval/eval_retrieval.py --sweep 0 0.2 0.5 0.8 1.0 --tag weight_sweep
 
 `RETRIEVAL_VECTOR_WEIGHT=<value>` in `.env` sets the weight of the `ensemble` variant.
 
-> **Known finding (this project)**: queries were mostly Chinese while the KB is English, so BM25 lexical matching was almost useless (nDCG@10≈0.28).
+> **Old finding, with the removed Chinese question set**: the queries were mostly Chinese while the KB is English, so BM25 lexical matching was almost useless (nDCG@10≈0.28).
 > Equal-weight ensemble (0.5/0.5) gave nDCG@10≈0.82, **worse than pure vector's 0.99** — because BM25 dragged down the fusion.
-> Therefore this project should raise `RETRIEVAL_VECTOR_WEIGHT` (close to 1.0), or use `--sweep` to find the optimum.
+> It does not hold for today's English questions: the app weighs both by 0.5, and [other weights showed no gain](../../docs/rag-improvement.md#a-settings).
 
 Add CrossEncoder reranking (locally needs torch + sentence-transformers). Use
 `--variant reranker` so the eval actually runs candidates through the
@@ -117,7 +117,7 @@ RERANKER_ENABLED=true RERANKER_MODEL_NAME=cross-encoder/ms-marco-MiniLM-L-6-v2 \
   python eval/eval_retrieval.py --variant reranker --tag reranker_base
 ```
 
-> Comparisons that require re-ingesting the KB (chunking strategy, embedding dimension, ensemble weights) are P3 and out of scope for this round.
+> Chunk sizes, embedding dimensions and weights were compared in the [RAG experiments](../../docs/rag-results.md), with other scripts.
 
 ### Fine-tuned domain reranker (training/)
 
@@ -185,30 +185,29 @@ per-question metrics on December 22, 2026. Only the MRR interval excludes zero.
   `retrieval_report_reranker_base_20260629_173300.json` (SHA-256 `111718d0…`) and
   `retrieval_report_reranker_ft_20260629_173429.json` (SHA-256 `5addabd1…`).
 
-A cleaner repeat would score the fine-tuned model against its own base with `--judge`. Record it in
-`retrieval_baseline.json` under `_reranker_ft_reference`, which is still empty.
+No repeat is planned. A cleaner one would score the fine-tuned model against its own base with `--judge`. Its
+place in `retrieval_baseline.json`, `_reranker_ft_reference`, is empty.
 
 ---
 
 ## Regression gate (`--gate`)
 
-After evaluating, `eval_retrieval.py --gate` compares against the threshold floors in `retrieval_baseline.json`; if any metric regresses it fails with a non-zero exit code (for CI):
+After evaluating, `eval_retrieval.py --gate` compares against the threshold floors in `retrieval_baseline.json`; if a metric is below its floor it fails with a non-zero exit code (for CI):
 
 ```bash
 python eval/eval_retrieval.py --dataset golden_dataset_en.json --variant ensemble --gate
-# PASS → exit 0; any recall@k / ndcg@10 / mrr@10 / frr below the floor → exit 1
+# PASS → exit 0; anchor_hit / anchor_recall / keyword_coverage at 10 below its floor, or too many false retrievals → exit 1
 ```
 
 The baseline (`retrieval_baseline.json`) uses **anchor metrics** for deterministic gating (context
 relevance is a `--judge` quality measure and does not enter the gate, to save API). The current
-values are **placeholder floors** and must be calibrated by backfilling the first `--variant ensemble`
-measured values after the expanded KB is ingested:
+values are **placeholder floors** that were never calibrated with measured values:
 
 | Metric | Placeholder floor | Description |
 |------|------|------|
 | anchor_hit@10 | ≥ 0.80 | fraction of questions hitting at least 1 anchor document in top-10 |
 | anchor_recall@10 | ≥ 0.65 | fraction of anchor documents retrieved |
-| anchor_mrr@10 | ≥ 0.55 | mean reciprocal rank of the first anchor hit |
+| keyword_coverage@10 | ≥ 0.80 | fraction of expected keywords found |
 | false_retrieval_rate | ≤ 0.34 | out-of-scope top-1 false high-score retrieval rate |
 
 ### CI wiring (repo root `.github/workflows/`)
@@ -218,7 +217,7 @@ measured values after the expanded KB is ingested:
 
 The workflow was disabled in GitHub on 2026-09-23 and is still disabled. #262 (agent startup) was closed as completed on 2026-12-25. #263 (retrieval) was closed as not planned, so nobody is working on that regression. Normal RAG CI and Web CI remain enabled. Before enabling and manually dispatching this workflow:
 
-1. Merge the maintenance fixes and confirm ordinary CI passes.
+1. Confirm that ordinary CI passes.
 2. Provide sufficient Gemini quota. A key in the same project does not create a separate project quota.
 3. Run a manual evaluation and inspect error counts before interpreting scores. API/judge errors invalidate the run; do not lower quality thresholds to hide them.
 4. Look at the retrieval regression described in #263 with per-query results before trusting a retrieval gate. Keep automatic evaluation disabled until API capacity is sustainable.

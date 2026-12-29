@@ -13,7 +13,7 @@ FitCore is a phone-first fitness app for people who want to track food and train
 - The app has had no trial users. No entry shows how real people use it or whether it improves their fitness.
 - No person graded the coach's answers. Fixed checks and AI judges did, or one reader looked at them without a score.
 - Most evaluations are small, and many have one answer for each question. A new run can give other numbers.
-- State of the project: December 27, 2026. Dates of merged pull requests (PRs) are in UTC.
+- State of the project: December 29, 2026. No new features are planned. Dates of merged pull requests (PRs) are in UTC.
 
 **Status of an entry**
 
@@ -67,7 +67,7 @@ Typed logs and new meal photos have one more step, `gemma-4-26b-a4b-it`. It was 
 
 **Status:** in the live app.
 
-**Evidence:** [order and rules](../web/lib/ai/models/model.ts) · [text calls](../web/lib/ai/models/chat-completion.ts) · [photo calls](../web/lib/ai/models/gemini-client.ts) · [time limits](../DEVELOPMENT.md#model-fallback) · [result of the small test](../AGENTS.md) · [PR 1](https://github.com/G1lollipop/fitcore/pull/1), [PR 371](https://github.com/G1lollipop/fitcore/pull/371), [PR 373](https://github.com/G1lollipop/fitcore/pull/373)
+**Evidence:** [order and rules](../web/lib/ai/models/model.ts) · [text calls](../web/lib/ai/models/chat-completion.ts) · [photo calls](../web/lib/ai/models/gemini-client.ts) · [time limits](../DEVELOPMENT.md#model-fallback) · [result of the small test](../web/lib/ai/AGENTS.md#models) · [PR 1](https://github.com/G1lollipop/fitcore/pull/1), [PR 371](https://github.com/G1lollipop/fitcore/pull/371), [PR 373](https://github.com/G1lollipop/fitcore/pull/373)
 
 ### 5. A meal photo becomes a list of foods to correct
 
@@ -409,7 +409,7 @@ The app has been redesigned more than once. The current look, called Panel, uses
 
 **Status:** in the live app since December 23, 2026. The look before it, Marked Up (December 21), was replaced.
 
-**Evidence:** [tokens and rules](../web/app/globals.css) · [archive of the July 2026 redesign](./archive/README.md) · [PR 306](https://github.com/G1lollipop/fitcore/pull/306), [PR 338](https://github.com/G1lollipop/fitcore/pull/338), [PR 344](https://github.com/G1lollipop/fitcore/pull/344), [PR 345](https://github.com/G1lollipop/fitcore/pull/345), [PR 346](https://github.com/G1lollipop/fitcore/pull/346), [PR 347](https://github.com/G1lollipop/fitcore/pull/347)
+**Evidence:** [tokens and rules](../web/app/globals.css) · [PR 306](https://github.com/G1lollipop/fitcore/pull/306), [PR 338](https://github.com/G1lollipop/fitcore/pull/338), [PR 344](https://github.com/G1lollipop/fitcore/pull/344), [PR 345](https://github.com/G1lollipop/fitcore/pull/345), [PR 346](https://github.com/G1lollipop/fitcore/pull/346), [PR 347](https://github.com/G1lollipop/fitcore/pull/347)
 
 ### 38. A demo account without sign-up
 
@@ -523,7 +523,7 @@ In December 2026 the framework was upgraded because of published security adviso
 
 ### 50. Moving the database to another region
 
-On December 21, 2026, production moved from a Supabase project in north-east Asia to a new one in `us-east-1`. The move also brought new API keys, which are not JWTs and have to be sent in another header, and the daily clean-up of guest accounts had to be set up again. The old project was kept for at least a week with its keys disabled. The guide explains why going back is not a simple switch: data written since the move is only in the new project.
+On December 21, 2026, production moved from a Supabase project in north-east Asia to a new one in `us-east-1`. The move also brought new API keys, which are not JWTs and have to be sent in another header, and the daily clean-up of guest accounts had to be set up again. The old project was kept for a week with its keys disabled, and deleted on December 28, 2026, with its export files. There is no way back to it.
 
 The repository has no measurement of response times before and after, so no gain in speed is claimed.
 

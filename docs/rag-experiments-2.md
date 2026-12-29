@@ -1,6 +1,6 @@
 # RAG experiments, second series: protocol and results
 
-Written December 28, 2026, **before any score of a new setting was seen** ([changes since, and one exception](#changes-before-the-first-run)). **Results so far:** [A to F](#results-of-a-to-f), [the combinations, G1 and G2](#results-of-g1-and-g2), [the test questions, G3](#results-of-g3), and [the real answers, G4](#results-of-g4): the one gain is not confirmed on the test questions, and no difference in the answers is shown. The first series is in [rag-results.md](./rag-results.md) and [rag-improvement.md](./rag-improvement.md).
+Written December 28, 2026, **before any score of a new setting was seen** ([changes since, and one exception](#changes-before-the-first-run)). **The series is finished.** Results: [A to F](#results-of-a-to-f), [the combinations, G1 and G2](#results-of-g1-and-g2), [the test questions, G3](#results-of-g3), and [the real answers, G4](#results-of-g4): the one gain is not confirmed on the test questions, and no difference in the answers is shown. The first series is in [rag-results.md](./rag-results.md) and [rag-improvement.md](./rag-improvement.md).
 
 **Question:** can a small, cheap system, tuned well, reach what a larger embedding model does?
 

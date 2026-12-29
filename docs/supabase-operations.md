@@ -1,12 +1,12 @@
 # Supabase operations
 
-Production project: `fitcore-us-east` (`wlmpxgyrfoijyvasckdy`), region `us-east-1`. Last change recorded here: December 23, 2026.
+Production project: `fitcore-us-east` (`wlmpxgyrfoijyvasckdy`), region `us-east-1`. Last change recorded here: December 28, 2026.
 
 ## Project move (2026-12-21)
 
-Production moved to `fitcore-us-east` on 2026-12-21, and the owner tested the app there. It replaces `fitcore-db` (`olrgdjojldeuihkebmvc`, region `ap-northeast`).
+Production moved to `fitcore-us-east` on 2026-12-21, and the owner tested the app there. It replaced `fitcore-db` (region `ap-northeast`).
 
-- **Rollback:** the old project is kept until at least 2026-12-28, with its legacy API keys disabled. Do not re-enable them casually: data written since the move exists only in the new project, so pointing the app back at the old one would hide that data and split new writes between two databases.
+- **No rollback:** the old project and its export files were deleted on 2026-12-28. `fitcore-us-east` is the only database.
 - **Older entries below:** checks and "applied to production" notes dated before 2026-12-21 were made on the old project. Repeat a check on the new project before relying on it there.
 
 ## API keys and Auth tokens

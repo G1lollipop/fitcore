@@ -2,7 +2,7 @@
 Batch-ingest local seed knowledge files via KnowledgeBaseService (Chroma or Supabase).
 
 Usage (from repo root):
-  cd d:\\Projects\\Fitcore\\Rag
+  cd rag
   .\\.venv\\Scripts\\python scripts\\ingest_seed_kb.py
   .\\.venv\\Scripts\\python scripts\\ingest_seed_kb.py --force
 

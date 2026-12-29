@@ -1,7 +1,7 @@
 # Datasheet: nutrition v2 training data
 
 Status: **train-v0.2, template phrasing only** (2026-12-04). The paraphrase pass (plan, Phase 3
-step 3) is not built yet. See [History](#history) for why v0.1 was replaced.
+step 3) was not built for this set. See [History](#history) for why v0.1 was replaced.
 
 ## How it's made
 
@@ -56,12 +56,12 @@ share was raised from 10% to 18% of foods to keep about 120 held-out foods.
 
 - **Template English.** Phrases like "240g fried with cooking spray whole egg" or "a third of a c
   puerto rican style stewed gizzards" are stilted, and names come from a heuristic over FDC
-  descriptions. The paraphrase pass is meant to fix this.
+  descriptions. The planned paraphrase pass was meant to fix this; it was not built for this set.
 - **No food frequency.** Foods are drawn uniformly, so rare FNDDS dishes are as common as eggs. FNDDS
   has no intake weights in the files we pin.
 - **US foods, English only, USDA portions.** Brand items come only from the SR Legacy 2018 restaurant
   entries; current menus may differ.
-- **Embedding-similarity contamination** (plan, step 5) is not run yet; only the normalized n-gram check is.
+- **Embedding-similarity contamination** (plan, step 5) was not run; only the normalized n-gram check is.
 
 ## History
 
