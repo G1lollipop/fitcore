@@ -1,5 +1,7 @@
 # Reviewing the phrase sets (before freezing)
 
+The second round of phrases, for R6, has [its own notes](./v2/README.md).
+
 `phrases-review.csv` has one row per candidate phrase (279: 112 dev, 167 test). Open it in
 Excel, fill `decision` on every row, then run `python -m eval.build_sets freeze`.
 

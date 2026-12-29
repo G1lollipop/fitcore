@@ -6,7 +6,7 @@ Rules for the whole app. The product rules, and the guides of the single areas, 
 
 ```bash
 cd web
-npm install # install dependencies
+npm ci # install dependencies
 npm run dev # local dev (http://localhost:3000)
 npm run build # production build
 npm run lint # ESLint

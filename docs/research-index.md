@@ -78,7 +78,7 @@ The right column was measured on a development computer, not on Vercel. The coac
 
 ## New works and off-topic works (December 25, 2026)
 
-[Twelve works](./kb-batch-2026-12-24.md) (201 passages) came in and eight off-topic ones (196 passages) went out. The same 40 stored questions, 37 of them in scope, on the index before and after:
+[Twelve works](./archive/kb-batch-2026-12-24.md) (201 passages) came in and eight off-topic ones (196 passages) went out. The same 40 stored questions, 37 of them in scope, on the index before and after:
 
 | First passages | Measure | Before, 229 works | Now, 233 works |
 |---|---|---:|---:|

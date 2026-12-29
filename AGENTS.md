@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Agent guide for the FitCore monorepo. For the full development docs, see [`DEVELOPMENT.md`](./DEVELOPMENT.md).
+Agent guide for the FitCore monorepo: the product rules, and where the rules of each area are. Everything else is in the [documentation](./docs/README.md).
 
 ## Product positioning & principles (read first)
 
@@ -66,18 +66,9 @@ A new rule for an area goes into its guide, not here.
 - After changing the frontend, run `npm run format` and `npm run typecheck`; after changing `rag/`, run `pytest` + `ruff check .`.
 - Never commit any `.env` / `.env.local` (secrets).
 
-## Local development setup
+## Setup and checks
 
-Copy the example environment file, add the required Supabase and Gemini credentials, and start the app on port 3000. The coach searches the index in `web/`, so nothing else has to run:
-
-```bash
-cp -n web/.env.local.example web/.env.local
-cd web && npm run dev
-```
-
-For work on `rag/`, copy `rag/.env.example` to `rag/.env` and ingest the seed knowledge base once (see [`rag/AGENTS.md`](./rag/AGENTS.md)). On Windows, the executables of `rag/.venv` are in `Scripts`.
-
-Common verification commands:
+Setup, settings, deployment and troubleshooting are in [`DEVELOPMENT.md`](./DEVELOPMENT.md). The checks:
 
 | Subproject | Command |
 |--------|------|
@@ -87,4 +78,4 @@ Common verification commands:
 | Quick Log replay evaluation | `cd web && npm run eval:quicklog -- --subset` |
 | Frontend build | `cd web && npm run build` |
 
-See [`DEVELOPMENT.md`](./DEVELOPMENT.md) for platform-specific setup and troubleshooting.
+`npm test` and the replay read the file with the frozen Quick Log cases; [the development guide](./DEVELOPMENT.md#tests) says how to leave them out.
