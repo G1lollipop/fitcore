@@ -23,19 +23,19 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import {
-  fromBase64,
-  readCorpus,
-  readJudgements,
-  readQuestions,
-  readVectors,
-  textKey,
-  textsByKey,
-  type Corpus,
-  type Judgements,
-  type Passage,
-} from './data'
+import { readJudgements, textKey, type Judgements } from './data'
 import { readBeir, scoreList } from './nfcorpus'
+import {
+  LARGE,
+  measure,
+  ownTest,
+  piecesOf,
+  readIndex,
+  readJson,
+  SMALL,
+  toRead,
+  type Index,
+} from './own'
 import {
   baseSearch,
   CANDIDATES,
@@ -62,22 +62,11 @@ import {
   winner,
   type Candidate,
 } from './decide'
-import { readUnder, searchedAs } from './rank'
+import { readUnder } from './rank'
 import { COMBINATIONS, folderOf, takenOut, together, type Parts } from './together'
 import { difference, fixed, type Scores } from './report'
-import {
-  holds,
-  joined,
-  mean,
-  scoreRanking,
-  scoreRead,
-  stillToRead,
-  wasJudged,
-  type Piece,
-} from './score'
+import { holds, joined, mean, type Piece } from './score'
 
-const SMALL = 'Qwen3-Embedding-0.6B/dim-1024'
-const LARGE = 'Qwen3-Embedding-4B/dim-2560'
 const CUTS = ['headings', 'paragraphs', 'semantic', 'overlap-0', 'overlap-360']
 const CARRIED = ['title', 'context']
 /** One search alone is judged and compared this deep, everything else to the end. */
@@ -110,31 +99,6 @@ const data = args.data
 const whole = args.whole.split('|')
 const depthOf = (name: string) => (isAlone(name) && !whole.includes(name) ? ALONE : LIMIT)
 
-const readJson = <T>(file: string) => JSON.parse(readFileSync(file, 'utf8')) as T
-const piecesOf = (folder: string) =>
-  readFileSync(join(folder, 'passages.jsonl'), 'utf8')
-    .trim()
-    .split('\n')
-    .map((line) => JSON.parse(line) as Piece)
-
-/** An index with the vectors of its queries, or nothing when it is not made yet. */
-function readIndex(folder: string) {
-  if (!existsSync(join(folder, 'vectors.bin'))) return
-  const { vectors, model, dim } = readVectors(join(folder, 'query-vectors.json'))
-  const corpus = readCorpus(folder)
-  if (model !== corpus.model || dim !== corpus.dim)
-    throw new Error(`${folder}: the queries are embedded in another way than the pieces`)
-  const read = new Map<string, Int16Array>()
-  const vectorOf = (text: string) => {
-    const stored = vectors[textKey(text)]
-    if (!stored) throw new Error(`${folder} has no vector for "${text}"`)
-    if (!read.has(text)) read.set(text, fromBase64(stored))
-    return read.get(text)!
-  }
-  return { corpus, vectorOf }
-}
-type Index = NonNullable<ReturnType<typeof readIndex>>
-
 /** The question with its vector, and with what the small model wrote when that is there. */
 function asker() {
   const index = readIndex(join(data, 'queries', SMALL))
@@ -165,41 +129,12 @@ interface Setting {
   time?: number
 }
 
-function ownTest() {
-  const shipped = readCorpus()
-  const inIndex = new Set(shipped.passages.map((p) => p.source))
-  const judged = args.labels ? readJson<Judgements>(args.labels) : readJudgements('dev')
-  const also = args.shared ? readJson<Judgements>(args.shared) : undefined
-  const textOf = textsByKey(shipped)
-  const keys = new Map(shipped.passages.map((p) => [p.id, textKey(p.text)]))
-  const questions = readQuestions('dev')
-    .filter((q) => q.inScope)
-    .map((q) => {
-      const { seen, evidence } = judged[q.id]!
-      const read = new Set(seen)
-      const known = new Map<string, boolean>()
-      // By the words that were read, not by a known quote: the rest of its passage can be unread.
-      const judge = wasJudged({ seen, evidence: [] }, (p) => textKey(p.text), textOf)
-      const isJudged = (p: Passage) => {
-        // The same piece comes back in most settings.
-        if (!known.has(p.text)) known.set(p.text, judge(p))
-        return known.get(p.text)!
-      }
-      return {
-        id: q.id,
-        question: q.question,
-        query: searchedAs(q)[0]!,
-        // To compare two sets of labels, only questions that have evidence in both are counted.
-        evidence:
-          also && !also[q.id]?.evidence.some((e) => inIndex.has(e.source))
-            ? []
-            : evidence.filter((e) => inIndex.has(e.source)),
-        seen: (p: Passage) => read.has(keys.get(p.id)!) || isJudged(p),
-        judged: isJudged,
-      }
-    })
-  return { shipped, questions }
-}
+const ownQuestions = () =>
+  ownTest(
+    'dev',
+    args.labels ? readJson<Judgements>(args.labels) : readJudgements('dev'),
+    args.shared ? readJson<Judgements>(args.shared) : undefined
+  )
 
 /** Milliseconds for one search. The vectors are copied, because the similarities of a known one are kept. */
 function timeOf(find: Find, asked: Asked[]): number {
@@ -280,20 +215,10 @@ function settings(questions: { question: string; query: string }[]): Setting[] {
   return all
 }
 
-/** The passages of today around the pieces that nobody has read. */
-function toRead(test: ReturnType<typeof ownTest>) {
-  // Every cut names the passages of today, so their places come from the pieces of `today`.
-  const today = Map.groupBy(piecesOf(join(data, 'today')), (p) => p.source)
-  return (piece: Piece, i: number) => {
-    const q = test.questions[i]!
-    return stillToRead(piece, q.judged, today.get(piece.source)!, q.seen)
-  }
-}
-
 function pool() {
-  const test = ownTest()
+  const test = ownQuestions()
   const all = settings(test.questions)
-  const open = toRead(test)
+  const open = toRead(data, test.questions)
   const memory = new Map<string, string[]>()
   const pairs = (setting: Setting, limit: number) =>
     setting.order.flatMap((list, i) =>
@@ -329,22 +254,9 @@ function pool() {
 }
 
 function run() {
-  const test = ownTest()
-  const open = toRead(test)
-  function measure(order: Piece[][], limit: number) {
-    const read = order.map((list) => readUnder(limit, list) as Piece[])
-    const scores: Scores = {}
-    test.questions.forEach((q, i) => {
-      if (!q.evidence.length) return
-      scores[q.id] = {
-        ...scoreRead(joined(read[i]!), q.evidence),
-        'ndcg@10': scoreRanking(order[i]!, q.evidence)['ndcg@10']!,
-      }
-    })
-    const unread = read.flatMap((list, i) => list.filter((p) => open(p, i).length)).length
-    const chars = mean(read.map((l) => l.reduce((n, p) => n + p.text.length, 0)))
-    return { scores, unread: unread / read.flat().length, chars }
-  }
+  const test = ownQuestions()
+  const open = toRead(data, test.questions)
+  const measured = (order: Piece[][], limit: number) => measure(test.questions, open, order, limit)
   const all = settings(test.questions)
   const counted = test.questions.filter((q) => q.evidence.length).length
   console.log(
@@ -355,16 +267,16 @@ function run() {
   const rows = all.flatMap(({ name, order, limit, time }) => {
     const depths = isAlone(name) ? [...new Set([depthOf(name), ALONE, LIMIT])] : [limit]
     return depths.map((at) => {
-      const measured = measure(order, at)
-      ;(saved[name] ??= {})[at] = measured.scores
-      return { name, at, time, ...measured }
+      const got = measured(order, at)
+      ;(saved[name] ??= {})[at] = got.scores
+      return { name, at, time, ...got }
     })
   })
   // One search alone is compared at its own length, a shorter text with the whole base.
   const baseAt = (name: string, at: number) => {
     const own = baseOf(name)
     if (isAlone(name) && !saved[own]![at])
-      saved[own]![at] = measure(all.find((s) => s.name === own)!.order, at).scores
+      saved[own]![at] = measured(all.find((s) => s.name === own)!.order, at).scores
     return saved[own]![isAlone(name) ? at : LIMIT]!
   }
   for (const { name, at, time, scores, unread, chars } of rows) {
@@ -499,7 +411,7 @@ function compare() {
 // --- Are the quotes still there? ----------------------------------------------
 
 function evidence() {
-  const { questions } = ownTest()
+  const { questions } = ownQuestions()
   const quotes = questions.flatMap((q) => q.evidence)
   for (const name of ['today', 'base', ...CUTS]) {
     const works = Map.groupBy(piecesOf(join(data, name)), (p) => p.source)

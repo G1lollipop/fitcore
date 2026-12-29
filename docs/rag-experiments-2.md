@@ -200,7 +200,7 @@ December 28, 2026. Development questions, 181 with evidence, all labels. The rul
 - Against the target the 4B alone reads +0.036 [+0.007, +0.065] more. Before the 607 pairs, 6.2% of what it read was unjudged and it stood at 0.483.
 - The last two rows are the systems of the first series, searched as the app does it: 10 passages from each search, at most 12 read.
 
-**The order of the commits:** the labels of A to F were committed at 16:39 and the results at 16:57, but both were pushed together. So that the labels came first can only be seen in the local times, not checked by others. From G on, labels and rules are pushed before the scoring run.
+**The order of the commits:** the labels of A to F were committed at 16:39 and the results at 16:57, but both were pushed together. So that the labels came first can only be seen in the local times, not checked by others. The 103 labels of part D were committed at 17:04, scored from then to 17:09 and pushed at 17:16, so also after their score. From the 607 labels of G on, labels and rules are pushed before the scoring run.
 
 ### A. How to cut
 
@@ -408,13 +408,7 @@ Left out of this table are the rows with 512 and 256 full, with 512 and 256 bina
 1. **Combination 1** takes the winner of each part. **Combination 2** takes the value with the highest read recall in every part, also where nothing is shown. When two are within 0.001, the cheaper. Both read 24,000 characters; a shorter text that is not worse is reported as a saving of its own. The better one is the one with the higher read recall. If the interval of their difference holds 0, the cheaper one. If they are the same, there is one.
    - Contexts and vectors have to be made again for a new cut, and new passages judged.
 2. **Taking one part out:** each part of the better combination goes back to the base's value, one at a time. The loss is compared with the part's gain alone.
-3. **The test part, once:** base, better combination and target on the 131 test questions, after what they read has been judged. Read recall first.
-   - *Reaches the target:* not worse than it, by the margin above.
-   - *No gap shown:* the interval holds 0, but goes below −0.02.
-   - *Stays behind:* the interval lies below 0.
-   - **Two more rows that decide nothing,** written down before the test questions are opened: the 4B with the vectors alone, and the 0.6B with the vectors alone, both to 24,000 characters and judged like the others. On the development questions the 4B reads more without BM25 than the target does. The three words above are for the target only.
-   - **What has to be judged,** counted on the development questions as if they had no label and scaled to 131: about 3,750 pairs for the three rows with combination 1, and about 1,420 more for the two extra rows (630 for the 4B alone, 930 for the 0.6B alone, some in both), so about **5,200**. With combination 2 it would be 4,370 and 1,370, so about 5,700. The real number is counted, without a score, once the vectors are made.
-   - **How the vectors are made:** [below](#the-vectors-for-the-test-questions).
+3. **The test part, once:** base, combination 1 and target on the 131 test questions, after what they read has been judged. [How it is decided](#how-g3-is-decided).
 4. **Real answers, blind:** 100 test questions drawn by a hash, after G3. Four sets with one model: base, combination, target, and the combination with its pieces grouped by work in the order of the text. Judged: is the question answered, do the works support it, are the sources right, and does it say so when the works hold no answer? The exact rule is committed before the first answer.
 5. **One chart:** read recall against cost.
 
@@ -459,15 +453,87 @@ How the parts fit together: the vector of HyDE is made first and is then searche
 
 **The gap to the target** is read off with the words of G3, but on the questions the parts were picked with. So it looks better than it is; only G3 decides.
 
-- **Found with the first score of G:** the words above speak of the interval of read recall only. The code that gives the word was committed before any label, and it also says "stays behind" when read hit is shown to be lower, as in the other rules. Nothing is changed: the word of the code counts, because it is the stricter one, and both measures are named.
+- **Found with the first score of G:** the words of G3 were then written for read recall only. The code that gives the word was committed before any label, and it also says "stays behind" when read hit is shown to be lower, as in the other rules. The word of the code counts, because it is the stricter one. The [plan for G3](#how-g3-is-decided) now says so itself.
 
 **With other labels:** the same as for A to F: only the labels from before this series, and the grades of the second readers where they differ.
+
+### How G3 is decided
+
+Written on December 28, 2026, after G1 and G2 and an independent check of them, and before any test question was opened. The code was pushed with this plan.
+
+**Five rows on the 131 test questions in scope,** each to 24,000 characters: the base, combination 1 and the target; beside them the 4B and the 0.6B with their vectors alone. The last two decide nothing. They are there because on the development questions the 4B reads more without BM25 than the target does.
+
+**Which evidence counts**
+
+- **What the three rows bring up decides:** a quote counts when it stands in a passage that was read because of the base, combination 1 or the target. The readers do not see which row a passage comes from.
+- **The version with the evidence of all five rows stands beside it** and decides nothing. The two extra rows are shown only there, because in the first version what they alone find would not count.
+- **Test values are never set beside development values.** The evidence of the development questions comes from many rounds and more than 40 settings, that of the test questions only from these rows. So every value and every gap is larger on the test questions. Scored in the same way, the development questions would have given:
+
+| Evidence from | Questions | Base | Combination 1 | Target | Combination 1 less the base | Less the target |
+|---|---:|---:|---:|---:|---|---|
+| All labels | 181 | 0.395 | 0.421 | 0.442 | +0.025 [+0.008, +0.045] | −0.021 [−0.046, +0.003] |
+| **The three rows** | 174 | 0.620 | 0.659 | 0.697 | +0.039 [+0.014, +0.065] | −0.039 [−0.074, −0.004] |
+| All five rows | 177 | 0.532 | 0.565 | 0.597 | +0.033 [+0.011, +0.056] | −0.032 [−0.065, −0.001] |
+
+- **The margin stays 0.02.** On that scale it is stricter: about what 0.013 is with all labels.
+
+**The answers, in this order**
+
+1. **Combination 1 against the base,** by the [same rule](#rules-for-deciding) as A to F: *gain*, *not worse*, *undecided* or *answers lost*. Only a gain confirms what HyDE did on the development questions. With every other word the conclusion is **"not confirmed"**, also when it is "not worse".
+2. **Combination 1 against the target:**
+   - *Reaches the target:* the lower end of the interval of read recall is above −0.02, and read hit is not shown to be lower.
+   - *Stays behind:* read hit is shown to be lower; or read recall is, and it is not within the margin.
+   - *No gap shown:* everything else.
+
+**What it can show.** About 116 questions will have evidence. Drawn again and again from the development questions, with the evidence of the three rows, they give:
+
+| If in truth combination 1 | Reaches the target | No gap shown | Stays behind |
+|---|---:|---:|---:|
+| is behind the target as here | 0% | 39% | 60% |
+| is exactly as good as the target | 18% | 79% | 3% |
+
+| If in truth the gain over the base | Gain | Not worse | Undecided | Answers lost |
+|---|---:|---:|---:|---:|
+| is as large as here | 70% | 27% | 3% | 1% |
+| is half as large | 22% | 49% | 27% | 2% |
+| is nothing | 2% | 21% | 74% | 3% |
+
+- **"No gap shown" would prove very little:** it comes in 4 of 10 cases even when the gap is as large as here.
+- **"Reaches the target" is unlikely** even for a system that is just as good.
+- **"Not confirmed" would not prove that HyDE does nothing.** It comes in 3 of 10 cases when the gain is as large as here. A gain that is found is worth more: without a true one it comes in 2 of 100.
+- With the other two scales the numbers differ by up to 20 points, and the order stays the same.
+
+**What the public pages say then.** The words "not proven yet" stand at one place each in the [README](../README.md), on the [results page](./rag-results.md), in the [project overview](./project-overview.md#61-search-experiments-on-a-test-set-of-its-own) and [below](#results-of-g1-and-g2). They are replaced there, whatever comes out, by "**confirmed on the test questions**" or "**not confirmed on the test questions**", with the difference and its interval.
+
+**The reading,** as in G1:
+
+- About **5,200 pairs:** 3,750 for the three rows and 1,420 more for the other two, counted on the development questions as if they had no label. The real number is counted without a score. Above 6,500 nothing is written and the plan is changed first.
+- One fresh reader (Sonnet) for each sheet, by the rules of the earlier rounds. A tenth of the pairs is read again by others (Opus) who do not see the grades.
+- **A sheet is read again** in full by a fresh reader (Opus) when the second reader found three or more pieces in it that the first had as 0. Then those grades count. This is settled before any score. Other grades of the second readers are not taken over.
+- The reader writes every grade, also each 0. No script fills one in.
+- **The labels are pushed before the first score.** `final.ts score` refuses to run while one pair is unread.
+
+**The texts and vectors of the questions** are [made at home](#the-vectors-for-the-test-questions) by one script:
+
+- One card (RTX 5060), one text at a time, no sampling. **The first text for HyDE counts;** none is made twice. Its hash is kept.
+- A question without a stored query is searched as it was typed, as in every run before.
+- The development searches are embedded again in the same run. If one of them has a cosine below 0.999 to its stored vector, nothing is scored.
+
+**The record** is in [the rules for the test part](./rag-improvement.md#rules-for-the-test-part): the hash of the labels is pushed with them, because a unit test asks for it, and the date and the result follow after the score. After that the combination is not changed.
+
+**Tried from start to end** on all 196 development questions, December 28, 2026: new texts, new vectors, an empty label file, 7,757 pairs on 40 sheets and 5 for the second readers, the labels taken from the answers, the final words. In place of readers a script filled the answers from the labels known already, so this tested the code and not the reading.
+
+- It gives the values of the table above to within 0.002, and the same two words.
+- 26 of the 196 texts for HyDE are not word for word those written in batches before. So the way of writing is fixed now, though no word depends on it here.
+- An outside check had worked out the rows of that table before with code of its own; `final.ts` gives the same numbers.
+
+**Kept closed:** `final.ts` and `final_queries.py` use the development questions unless both `--part test` and `--open-test` are given. When this was tried, the first version loaded the file of the test questions into memory before it refused, because the folder was the wrong one. It printed the refusal and saved nothing. It now refuses before it reads the file.
 
 ## Results of G1 and G2
 
 December 28, 2026, 181 development questions, all labels, nothing left unjudged. The labels were pushed at 18:13 (`cdddb3af`), the first score came after that.
 
-- **The better one is combination 1:** the base with small vectors (binary, rescored) and HyDE. It reads **+0.025 [+0.008, +0.045]** more than the base. Combination 2 reads the same (−0.001 [−0.032, +0.030]) and is dearer.
+- **The better one is combination 1:** the base with small vectors (binary, rescored) and HyDE. It reads **+0.025 [+0.008, +0.045]** more than the base; not proven yet. Combination 2 reads the same (−0.001 [−0.032, +0.030]) and is dearer.
 - **It does not close the gap.** To the target −0.021 [−0.046, +0.003] is left in read recall, where no gap is shown any more, but in read hit it stays behind: −0.050 [−0.094, −0.011]. To the 4B without BM25 −0.058 [−0.095, −0.020] is left in read recall. **By the rule: stays behind.**
 - **The parts add up, because there is really only one.** All of the gain is HyDE's. The small vectors cost nothing that can be shown.
 - **More parts do not help.** The "best" value of every part together gives no more than HyDE alone.
@@ -484,6 +550,9 @@ December 28, 2026, 181 development questions, all labels, nothing left unjudged.
 |---|---|---|
 | Combination 1 less the target | −0.021 [−0.046, +0.003] | **−0.050 [−0.094, −0.011]** |
 | Combination 1 less the 4B, vectors alone | **−0.058 [−0.095, −0.020]** | −0.039 [−0.088, +0.011] |
+| Combination 2 less the target | −0.022 [−0.057, +0.012] | −0.050 [−0.099, 0.000] |
+
+**Combination 2 did not do better against the target,** although the word for it is "no gap shown". Its means are the same; only its intervals are wider and just reach 0.
 
 ### One part out at a time
 
@@ -517,11 +586,15 @@ Read recall. *Lost:* what the combination loses when this part goes back to the 
 | Graphics memory | 1.1 GB | about 5 GB: 1.1 and 3.9 for the writer | the same 5 GB | 7.7 GB | 7.7 GB |
 | Preparation | 8 min on a T4 | 8 min | 8 min, and a finder for headings | 29 min | 29 min |
 | Vector of the question, on a T4 | 52 ms | twice that | twice that | 66 ms | 66 ms |
+| **The question on a home computer** | 0.08 s on the card | 0.17 s, and **8.2 s** for the writer, on the card | the same | **0.5 s on the processor** (0.9 in a second run), with 7.8 GB of ordinary memory and no graphics card | the same |
 | Search | 15 ms | 2 ms | 15 ms | 35 ms | 31 ms |
-| Calls of a small model | none | 1: about 125 tokens, **8.2 s** | 1: the same | none | none |
+| Calls of a small model | none | 1: about 125 tokens | 1: the same | none | none |
 | Read by the answering model | 5,136 tokens | 5,134 | 5,133 | 5,129 | 5,137 |
 
-**So the small system is not clearly the cheaper one any more.** It saves a third of the graphics memory and nearly all of the index's, but each question waits 8 seconds for the writer on a laptop. The writer ran without any effort to make it faster.
+**So the small system is not clearly the cheaper one any more.** It saves a third of the graphics memory and nearly all of the index's. But at home each question waits 8.2 s for its writer on a graphics card, while the 4B needs 0.5 to 0.9 s without one. The 4B needs a large card only once, to embed the works.
+
+- **How the 8.2 s was measured:** 20 development questions drawn at random, after 3 to warm up, one at a time, in plain Hugging Face `transformers` with 16 bits, on a laptop's RTX 5060: 15.6 tokens a second. It is one run, and what else the laptop did meanwhile was not recorded.
+- **It was not made faster.** The same card wrote 60 tokens a second in batches of three, and programs made for serving were not tried.
 
 ### With other labels
 
@@ -545,7 +618,7 @@ Vectors to make · index in memory and on disk · graphics memory · preparation
 
 ## Rules that stay
 
-- The 131 test questions stay closed until G3. The jobs for the graphics card get the development questions only.
+- The 131 test questions stay closed until G3. The jobs for the graphics card get the development questions only; for G3 they get the test questions by the flags named in its plan.
 - No Gemini before G4.
 - Works, vectors and the data of the public tests stay outside git.
 
@@ -641,16 +714,30 @@ Every job saves after each batch or 256 pieces, stops cleanly and goes on with t
 
 ### The vectors for the test questions
 
-**Nothing has to be rented or waited for.** G3 needs no new vector of a piece, only those of 131 questions, and a computer at home can make them all. Tried on the 407 texts of the development questions; the test questions were not opened.
+**Nothing has to be rented or waited for.** G3 needs no new vector of a piece, only what belongs to 131 questions, and a computer at home can make all of it.
 
 | What | Where | Time | Check on development questions |
 |---|---|---|---|
-| The 4B's vectors | The processor (8 threads, a computer with 32 GB), 16-bit (`bfloat16`), 7.8 GB of memory | 0.5 s each, about a minute for all | Cosine to the stored vectors of the T4 at least 0.9998. 99.3% of the first 21 pieces are the same |
-| The 0.6B's vectors | The laptop's card, 1.1 GB | seconds | The second run of the base above |
-| HyDE's texts, if the combination has it | The laptop's card, 3.9 GB | 8.2 s each alone, less in batches | 18 of 20 texts are word for word those of the batches |
+| HyDE's texts | The laptop's card, 3.9 GB, one at a time | 7.4 s each with loading, about 16 minutes for all | 170 of 196 are word for word those of the batches |
+| The 0.6B's vectors | The laptop's card, 1.1 GB | seconds | Cosine to the stored vectors at least 0.99999 |
+| The 4B's vectors | The processor (8 threads, a computer with 32 GB), 16-bit (`bfloat16`), 7.8 GB of memory | 0.5 s each in a first run, 0.9 in a second | Cosine to the stored vectors of the T4 at least 0.9997. In the first run with 407 texts 99.3% of the first 21 pieces were the same |
 
-- **The check to repeat on the day:** the same program first makes the development vectors again. If the cosine falls below 0.999, stop.
-- The 4B's model files are 7.5 GB and stay outside git. No key and no request to Gemini: the planner's queries were stored with the questions. Whether each test question has one is counted when the file is opened.
+```bash
+cd rag     # <q>: a new folder outside git; <s2>, <base>: as below; <r>: a folder for the readers
+python scripts/final_queries.py --out <q> --data <s2> --models <folder>              # add --part test --open-test
+cd ../web
+npx tsx lib/ai/eval/retrieval/final.ts  pool  --data <s2> --base <base> --asked <q> --todo <todo.json>    # the same two flags
+npx tsx lib/ai/eval/retrieval/pool.ts   show  --rankings <todo.json> --only --depth 9999 --max 99999 --out <all.txt>    # add --split test
+npx tsx lib/ai/eval/retrieval/sheets.ts split --folder <r> --sheet <all.txt>
+#   the readers write their answers
+npx tsx lib/ai/eval/retrieval/sheets.ts check   --folder <r>
+npx tsx lib/ai/eval/retrieval/sheets.ts compare --folder <r>                          # who is read again
+npx tsx lib/ai/eval/retrieval/pool.ts   take  --sheet <r>/sheets/s01.txt --answers <r>/answers/a01.txt    # each sheet
+#   the labels are committed and pushed
+npx tsx lib/ai/eval/retrieval/final.ts  score --data <s2> --base <base> --asked <q> --save <file>         # the same two flags
+```
+
+- The 4B's model files are 7.5 GB and stay outside git. No key and no request to Gemini: the planner's queries were stored with the questions. How many have none is counted when the file is opened.
 
 ### How to run it
 

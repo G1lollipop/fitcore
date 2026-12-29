@@ -137,9 +137,14 @@ export const judgementsFile = (split: Split, round: 1 | 2 = 1) =>
   at(`judgements.${split}${round === 2 ? '.second' : ''}.json`)
 export const readJudgements = (split: Split, round: 1 | 2 = 1): Judgements =>
   existsSync(judgementsFile(split, round)) ? readJson(judgementsFile(split, round)) : {}
-export const writeJudgements = (split: Split, judgements: Judgements, round: 1 | 2 = 1) =>
+export const writeJudgements = (
+  split: Split,
+  judgements: Judgements,
+  round: 1 | 2 = 1,
+  to = judgementsFile(split, round)
+) =>
   writeFileSync(
-    judgementsFile(split, round),
+    to,
     lines(
       Object.entries(judgements)
         .sort(([a], [b]) => (a < b ? -1 : 1))

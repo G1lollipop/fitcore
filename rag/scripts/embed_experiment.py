@@ -289,7 +289,8 @@ def _load(args: argparse.Namespace) -> Any:
 
     if not args.cpu and not torch.cuda.is_available():
         sys.exit("No graphics card. In Colab: Runtime, Change runtime type, T4 GPU")
-    torch.set_num_threads(max(1, (os.cpu_count() or 2) // 4))
+    halves = args.cpu and args.bfloat16
+    torch.set_num_threads(max(1, (os.cpu_count() or 2) // (2 if halves else 4)))
     if not args.cpu:
         torch.cuda.set_per_process_memory_fraction(args.memory)
     device = "cpu" if args.cpu else "cuda"
@@ -298,7 +299,11 @@ def _load(args: argparse.Namespace) -> Any:
         device=device,
         # Straight to the card: Colab has little more main memory than the 4B needs.
         model_kwargs={
-            "dtype": torch.float32 if args.cpu else torch.float16,
+            "dtype": torch.bfloat16
+            if halves
+            else torch.float32
+            if args.cpu
+            else torch.float16,
             "device_map": device,
         },
         tokenizer_kwargs={"padding_side": MODELS[args.model.name]["side"]},
@@ -639,6 +644,11 @@ def main() -> None:
     )
     parser.add_argument("--sample", type=int, default=0)
     parser.add_argument("--cpu", action="store_true", help="only to try a few passages")
+    parser.add_argument(
+        "--bfloat16",
+        action="store_true",
+        help="with --cpu: 16 bits, so that the 4B fits in 8 GB for a few queries",
+    )
     parser.add_argument(
         "--dims", type=int, nargs="+", help="sizes to cut to; full size without it"
     )

@@ -13,7 +13,8 @@
  * judge it for. A line of the answers names a passage, a question, the grade and the sentences:
  *   P07 r012 2 4-5
  * `r012+` stands for a question that the passage was not shown for, but does speak to.
- * What is not named holds nothing for its questions. `take` stores the sentences word for word.
+ * A 0 needs no sentences. What is not named holds nothing for its questions. `take` stores the
+ * sentences word for word.
  *
  * Options of `show`: --split dev, --ids r001,r002, --index <folder>, --depth 5 (of each search),
  * --deep 10 (of the app's own), --rankings <file,...> (other searches: {"r001": ["passage id"]}),
@@ -24,8 +25,10 @@
  * For a baseline, `show --first 10 --models <folder,...>` takes the first 10 of each search instead, by
  * the planner's queries as `run.ts` does: the app's own, its vectors alone, BM25 as the app does it and
  * without case and punctuation, and the vectors of each model (indexes of the same passages).
+ *
+ * --labels <file> reads and adds to another file of labels, for a rehearsal.
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
@@ -40,6 +43,7 @@ import {
   type Corpus,
   type Evidence,
   type Grade,
+  type Judgements,
   type Passage,
   type Question,
   type Split,
@@ -75,9 +79,16 @@ const { positionals, values: args } = parseArgs({
     out: { type: 'string' },
     sheet: { type: 'string' },
     answers: { type: 'string' },
+    labels: { type: 'string' },
   },
 })
 const split = args.split as Split
+const labelsOf = (of: Split) => {
+  if (!args.labels) return readJudgements(of)
+  return existsSync(args.labels)
+    ? (JSON.parse(readFileSync(args.labels, 'utf8')) as Judgements)
+    : {}
+}
 const SMALL_WORDS =
   /\b(?:a|am|an|and|any|are|as|at|be|been|before|but|by|can|do|does|for|from|get|has|have|how|i|if|in|is|it|just|m|me|my|not|of|on|one|or|s|should|so|t|than|that|the|them|there|they|this|to|was|what|when|which|who|why|will|with|you|your)\b/g
 
@@ -146,7 +157,7 @@ function show() {
   const corpus = readCorpus(args.index)
   const byKey = new Map(corpus.passages.map((p) => [textKey(p.text), p]))
   const byId = new Map(corpus.passages.map((p) => [p.id, p]))
-  const judged = readJudgements(split)
+  const judged = labelsOf(split)
   const again = readJudgements(split, 2)
   const ids = args.ids?.split(',')
   const topics = args.topics?.split(',')
@@ -248,7 +259,8 @@ function take() {
   const round = sheet.startsWith('SECOND') ? 2 : 1
   const of = /SHEET (\w+)/.exec(sheet)![1] as Split
   const byKey = new Map(readCorpus(args.index).passages.map((p) => [textKey(p.text), p]))
-  const judged = readJudgements(of, round)
+  if (round === 2 && args.labels) throw new Error('A second reading has no other file')
+  const judged = round === 1 ? labelsOf(of) : readJudgements(of, round)
   const shown = new Map(
     [...sheet.matchAll(/^=== (P\d+) (\w+) (.*)$/gm)].map(([, name, key, ids]) => [
       name!,
@@ -263,10 +275,11 @@ function take() {
     const id = asked.replace('+', '')
     const item = shown.get(name)
     const [from = 0, to = from] = range.split('-').map(Number)
-    if (!item || !known.has(id) || !['1', '2'].includes(grade!) || !from)
+    if (!item || !known.has(id) || !(grade === '0' || (['1', '2'].includes(grade!) && from)))
       throw new Error(`Cannot read: ${line}`)
     if (asked === id && !item.ids.includes(id))
       throw new Error(`${name} was not shown for ${id}. If it is meant, write ${id}+: ${line}`)
+    if (grade === '0') continue
     if (to < from) throw new Error(`The last sentence is before the first: ${line}`)
     const passage = byKey.get(item.key)!
     const spans = sentencesOf(passage.text)
@@ -297,7 +310,7 @@ function take() {
     entry.evidence.push(evidence)
     added++
   }
-  writeJudgements(of, judged, round)
+  writeJudgements(of, judged, round, args.labels)
   console.log(`${shown.size} passages taken, ${added} pieces of evidence`)
 }
 
