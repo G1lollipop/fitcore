@@ -131,7 +131,7 @@ So each size contains the smaller ones, and nothing about a work decides when it
 
 ### Embedding A on this computer
 
-`bge-large-en-v1.5`, already in `rag/models`, on the RTX 5060 Laptop GPU: 640 passages in 10 s, **about 60 a second**, 1 GB of graphics memory. All of A would take about 10 minutes; it was not run.
+`bge-large-en-v1.5`, then on this computer, on the RTX 5060 Laptop GPU: 640 passages in 10 s, **about 60 a second**, 1 GB of graphics memory. All of A would take about 10 minutes; it was not run.
 
 **The model reads only the first 512 tokens, and 72% of the passages are longer** (median 595). An experiment with it judges passages by their beginning. Use a model with a longer window, or say so beside the results. Results of a local model also do not carry over to Gemini's without a check.
 
@@ -194,7 +194,7 @@ Reasons, by work and passage, are in [`not_shipped.json`](../rag/data/kb_expansi
 - **Passages with only a header.** In 242 works the title, link and licence of the file became a passage of their own, because a blank line follows them. Such a passage says nothing and would take a place in an answer. The live index has 12 of them; they stay, so that the live passages do not change.
 - The four single experiments of step 1 (calf raises, lateral raises, curls, protein before bed) were checked in summary, limits and conclusion, not in full: they agree with themselves and name their limits.
 
-**Vectors:** Gemini embedded 1,397 of the 1,874 passages before the decision. They are outside the repository, and no more are made. Three live passages embedded again gave exactly the stored vectors.
+**Vectors:** Gemini embedded 1,397 of the 1,874 passages before the decision. They were kept outside the repository, and no more are made. Three live passages embedded again gave exactly the stored vectors.
 
 **A trial build** with made-up vectors for the new works (544 works, 5,965 passages) kept the live passages and vectors byte for byte. The index took 0.2 s to read instead of 0.15, and the files of the coach's function 19.5 of [250 MB](https://vercel.com/docs/functions/limitations). Size and speed would have allowed it.
 

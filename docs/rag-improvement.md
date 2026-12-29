@@ -1,10 +1,10 @@
-# Improving the coach's search: the test and the plan
+# Improving the coach's search: the full record
 
 **In a hurry? [The results on one page](./rag-results.md).** This is the full record.
 
-Written December 26, 2026. This file describes how the search is measured, what it does today, and in which order to try changes. Until round 3 nothing here changed the app; since then the coach [gets more text](#round-3-real-answers-with-twice-the-text). How the search works is in [research-index.md](./research-index.md).
+Written December 26, 2026. **The experiments are finished, and no more are planned** (December 28, 2026). This file describes how the search was measured, what was tried, and in which order. Plans and open points below are those of the day they were written. Until round 3 nothing here changed the app; since then the coach [gets more text](#round-3-real-answers-with-twice-the-text). How the search works is in [research-index.md](./research-index.md).
 
-**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. With the longer text and smaller pieces [no gap to a seven times larger embedding model is shown](#small-against-large-the-answer) in what the coach reads, with all labels. That was before the larger model got the smaller pieces too: [then it leads again](./rag-experiments-2.md#base-and-target-1), by +0.047 [0.027, 0.067] in read recall. Smaller pieces won under the open 0.6B model. Whether they also help under Gemini's vectors stays open: embedding the collection again to find out is no longer planned, and the app keeps today's cut. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text, so the app now gives the coach up to 24,000 characters and 12 passages. [Two stricter wordings](#the-two-trials) of when a sentence gets a source number did not lower the share of unsupported ones, and [quoting the passage](#the-trials-of-round-5) did not lower it enough. The test questions have [their first labels](#rules-for-the-test-part). Before the larger collection is scored, its new passages have to be judged ([how many](#what-is-still-to-be-judged)).
+**State:** all 196 development questions in scope are labelled on today's 233 works, the [baseline](#baseline-the-shipped-search) is measured, the [settings](#round-1-settings-and-what-a-larger-collection-adds) have been tried, and [rerankers and smaller cuts](#round-2-reranking-and-chunking) are compared. With the longer text and smaller pieces [no gap to a seven times larger embedding model is shown](#small-against-large-the-answer) in what the coach reads, with all labels. That was before the larger model got the smaller pieces too: [then it leads again](./rag-experiments-2.md#base-and-target-1), by +0.047 [0.027, 0.067] in read recall. Smaller pieces won under the open 0.6B model. Whether they also help under Gemini's vectors stays open: embedding the collection again to find out is no longer planned, and the app keeps today's cut. [Real answers](#round-3-real-answers-with-twice-the-text) are a little better with twice the text, so the app now gives the coach up to 24,000 characters and 12 passages. [Two stricter wordings](#the-two-trials) of when a sentence gets a source number did not lower the share of unsupported ones, and [quoting the passage](#the-trials-of-round-5) did not lower it enough. The test questions have [their first labels](#rules-for-the-test-part). The larger collection was used only to see which questions it could answer; it was never scored in a comparison of settings, because [its new passages were not all judged](#what-is-still-to-be-judged).
 
 ## The test
 
@@ -513,7 +513,7 @@ Made before the card was there, with the labels of the fourth round. This is not
 
 ### What was not measured
 
-| Open | Waits for |
+| Not measured | What it would need |
 |---|---|
 | The 1,800 cut under Gemini's vectors | 8,648 embeddings, on the owner's word |
 | Today's size cut anew under the 0.6B, as a measure of noise | A card for about 5 minutes. With BM25 it changed read recall by at most 0.013 |
@@ -751,7 +751,7 @@ A second version is tried only when the first one fails. If none meets all three
 
 **What this says:** exact words prove that the model read the passage, not that its sentence follows from it. That is also the limit that GopherCite names. The fall in the first version may be real; 40 questions do not show it.
 
-**The versions** are in the history of this branch: the first in commit `ee62e65`, the second in `343a902`. The check of the words is kept for the runner ([`quotes.ts`](../web/lib/ai/eval/answers/quotes.ts)), and `run.ts report --test trial-3` and `--test trial-4` print the numbers above.
+**The versions** are in the Git history: the first in commit `ee62e65`, the second in `343a902`. The check of the words is kept for the runner ([`quotes.ts`](../web/lib/ai/eval/answers/quotes.ts)), and `run.ts report --test trial-3` and `--test trial-4` print the numbers above.
 
 ## A second test: NFCorpus
 
@@ -866,7 +866,7 @@ Trial of the 0.6B on an RTX 5060 Laptop (8 GB) with 200 passages of the whole co
 [`embed_4b.ipynb`](../rag/notebooks/embed_4b.ipynb) needs a T4 (16 GB) and no key. The notebook itself was not run: the runs so far used the same script and settings from the command line. It stays as the way without the CLI.
 
 1. Here, after `cut`: `python scripts/embed_experiment.py pack --out <folder> --zip fitcore-embed.zip`. The zip (about 27 MB) holds the passages, the queries and the script. Make it after the last searches are stored, or their vectors are missing. The texts are not in git, so this is how they get there.
-2. The owner uploads the zip to the top of their Google Drive, [opens the notebook in Colab](https://colab.research.google.com/github/G1lollipop/fitcore/blob/rag-improvement/rag/notebooks/embed_4b.ipynb), chooses **Runtime > Run all** and allows access to Drive.
+2. The owner uploads the zip to the top of their Google Drive, [opens the notebook in Colab](https://colab.research.google.com/github/G1lollipop/fitcore/blob/main/rag/notebooks/embed_4b.ipynb), chooses **Runtime > Run all** and allows access to Drive.
 3. Parts are saved to Drive, so after a lost connection "Run all" goes on.
 4. The browser downloads `fitcore-embed-4b.zip`. Here: `unpack --out <folder> --zip fitcore-embed-4b.zip`, then `join --model Qwen3-Embedding-4B --dims 2560 1024 512 256`.
 
@@ -1025,6 +1025,8 @@ The smallest true difference that is found 4 times in 5, from the spread in the 
 - The test part has 115 questions with evidence, so differences there have to be about 1.2 times as large.
 
 ### What is still to be judged
+
+Not planned any more; the count stays as it was made.
 
 New pairs of a question and a passage for the larger collection, for the 196 development questions and the first 10 of each search. Counted for the searches that have vectors: BM25 in both ways, the 0.6B, and the 4B where it is complete.
 

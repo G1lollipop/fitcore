@@ -26,7 +26,7 @@ Vercel does not deploy `dependabot/**` branches (`git.deploymentEnabled` in [`we
 
 ## Security advisories
 
-Dependabot alerts and Dependabot security updates are **repository settings**, not part of `.github/dependabot.yml`, and nothing in this repository turns them on. Before relying on them, check *Settings → Code security*, or run `gh api repos/<owner>/<repo>/vulnerability-alerts` (HTTP 204: alerts on; 404: off).
+Dependabot alerts and Dependabot security updates are **repository settings**, not part of `.github/dependabot.yml`. Both were on when checked on December 29, 2026. Before relying on them, check *Settings → Code security*, or run `gh api repos/<owner>/<repo>/vulnerability-alerts` (HTTP 204: alerts on; 404: off).
 
 Whether or not they are on, advisories stay visible this way:
 
@@ -43,7 +43,7 @@ Whether or not they are on, advisories stay visible this way:
 
 ### Ignore rules and security fixes
 
-If Dependabot security updates are turned on, an `ignore` rule in `.github/dependabot.yml` can also stop Dependabot from proposing a security fix whose version falls in the ignored range. GitHub's documentation does not promise otherwise.
+While Dependabot security updates are on, an `ignore` rule in `.github/dependabot.yml` can also stop Dependabot from proposing a security fix whose version falls in the ignored range. GitHub's documentation does not promise otherwise.
 
 So keep ignore rules few and narrow, and treat an advisory for an ignored package by hand:
 - update the package directly;

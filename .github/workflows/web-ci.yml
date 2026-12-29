@@ -15,10 +15,10 @@ name: Web CI
 
 on:
   pull_request:
-    branches: [main, rag-improvement]
+    branches: [main]
     paths: ['web/**', '.nvmrc', '.github/workflows/web-ci.yml']
   push:
-    branches: [main, rag-improvement]
+    branches: [main]
     paths: ['web/**', '.nvmrc', '.github/workflows/web-ci.yml']
 
 concurrency:

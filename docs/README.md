@@ -30,7 +30,7 @@
 
 ## Archive
 
-- [Finished plans](./archive/README.md): the nutrition v2 plan and the July 2026 redesign.
+- [Finished plan](./archive/README.md): the nutrition v2 plan.
 
 ## Where the code is
 
