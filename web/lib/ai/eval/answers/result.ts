@@ -5,6 +5,7 @@ import {
   forB,
   isAnswer,
   JUDGES,
+  judgesIn,
   type Answer,
   type Arm,
   type Aspect,
@@ -60,10 +61,17 @@ export interface Case {
   id: string
   answers: Record<Arm, Answer>
   /** For B: +1 better, -1 worse, 0 no real difference. */
-  said: Record<Judge, Record<Aspect, number>>
+  said: Partial<Record<Judge, Record<Aspect, number>>>
   /** By judge and arm, one letter for each sentence that names a source. */
-  support: Record<Judge, Record<Arm, Support[]>>
+  support: Partial<Record<Judge, Record<Arm, Support[]>>>
 }
+
+/** Judges that marked this case, in the order they stand on it. */
+export const judgesOn = (c: Case): Judge[] => Object.keys(c.said) as Judge[]
+/** Who read every cited answer: Opus when present, otherwise the one judge that ran. */
+export const claimsJudge = (c: Case): Judge =>
+  c.support.opus ? 'opus' : ((Object.keys(c.support)[0] as Judge | undefined) ?? 'opus')
+const lettersOf = (c: Case, arm: Arm) => c.support[claimsJudge(c)]?.[arm] ?? []
 
 export function cases(
   rows: readonly Row[],
@@ -73,18 +81,20 @@ export function cases(
 ): Case[] {
   const byArm = (id: string, arm: Arm) =>
     rows.filter(isAnswer).find((r) => r.id === id && r.arm === arm)!
+  const judges = judgesIn(judged)
   return pairs
     .filter((p) => !p.repeat)
     .map(({ key, id, left }) => ({
       id,
       answers: { A: byArm(id, 'A'), B: byArm(id, 'B') },
-      said: each(JUDGES, (judge) =>
-        each(ASPECTS, (aspect) => forB(judged.pairs[judge][key]![aspect], left))
+      said: each(judges, (judge) =>
+        each(ASPECTS, (aspect) => forB(judged.pairs[judge]![key]![aspect], left))
       ),
-      support: each(JUDGES, (judge) =>
+      support: each(judges, (judge) =>
         each(['A', 'B'] as const, (arm) => {
           const sheet = claims.find((c) => c.answer.id === id && c.answer.arm === arm)
-          return sheet ? judged.claims[judge][sheet.key]! : []
+          // With stored lists Sonnet reads only some of the sheets.
+          return (sheet && judged.claims[judge]?.[sheet.key]) ?? []
         })
       ),
     }))
@@ -93,22 +103,22 @@ export function cases(
 const each = <K extends string, V>(keys: readonly K[], of: (key: K) => V) =>
   Object.fromEntries(keys.map((key) => [key, of(key)])) as Record<K, V>
 
-/** The mean of the two judges, from -1 (both for A) to 1 (both for B). */
+/** The mean of the judges that ran, from -1 (for A) to 1 (for B). */
 export const preference = (aspect: Aspect) => (rows: Case[]) =>
-  mean(rows.flatMap((c) => JUDGES.map((j) => c.said[j][aspect])))
+  mean(rows.flatMap((c) => judgesOn(c).map((j) => c.said[j]![aspect])))
 
 const unsupported = (letters: Support[]) => letters.filter((x) => x === 'n').length
-/** Unsupported sentences in one answer, the mean of the two judges. */
+/** Unsupported sentences in one answer, the mean of the judges that ran. */
 export const unsupportedIn = (c: Case, arm: Arm) =>
-  mean(JUDGES.map((j) => unsupported(c.support[j][arm])))
+  mean(judgesOn(c).map((j) => unsupported(c.support[j]?.[arm] ?? [])))
 /** Of all sentences that name a source, those that no passage holds. */
 export const unsupportedShare = (arm: Arm) => (rows: Case[]) => {
-  const all = rows.reduce((n, c) => n + c.support.opus[arm].length, 0)
+  const all = rows.reduce((n, c) => n + lettersOf(c, arm).length, 0)
   return all ? rows.reduce((n, c) => n + unsupportedIn(c, arm), 0) / all : 0
 }
 
 const shareSaidBy = (judge: Judge, arm: Arm, rows: Case[]) => {
-  const letters = rows.flatMap((c) => c.support[judge][arm])
+  const letters = rows.flatMap((c) => c.support[judge]?.[arm] ?? [])
   return letters.length ? unsupported(letters) / letters.length : 0
 }
 /** Unsupported of all sentences that name a source, B - A. */
@@ -151,7 +161,7 @@ export interface Decision {
 export function decide(rows: Case[]): Decision {
   const overall = interval(rows, preference('overall'))
   const correct = interval(rows, preference('correct'))
-  const both = JUDGES.every((j) => mean(rows.map((c) => c.said[j].overall)) > 0)
+  const both = JUDGES.every((j) => mean(rows.map((c) => c.said[j]!.overall)) > 0)
   const claims = interval(rows, (r) =>
     mean(r.map((c) => unsupportedIn(c, 'B') - unsupportedIn(c, 'A')))
   )
