@@ -1,6 +1,6 @@
 # RAG experiments, second series: protocol and results
 
-Written December 28, 2026, **before any score of a new setting was seen** ([changes since, and one exception](#changes-before-the-first-run)). **Results so far:** [A to F](#results-of-a-to-f), [the combinations, G1 and G2](#results-of-g1-and-g2), and [the test questions, G3](#results-of-g3): the one gain is not confirmed there. Real answers (G4) are still to come. The first series is in [rag-results.md](./rag-results.md) and [rag-improvement.md](./rag-improvement.md).
+Written December 28, 2026, **before any score of a new setting was seen** ([changes since, and one exception](#changes-before-the-first-run)). **Results so far:** [A to F](#results-of-a-to-f), [the combinations, G1 and G2](#results-of-g1-and-g2), [the test questions, G3](#results-of-g3), and [the real answers, G4](#results-of-g4): the one gain is not confirmed on the test questions, and no difference in the answers is shown. The first series is in [rag-results.md](./rag-results.md) and [rag-improvement.md](./rag-improvement.md).
 
 **Question:** can a small, cheap system, tuned well, reach what a larger embedding model does?
 
@@ -90,7 +90,7 @@ The small model writes, from the user's question and the planner's query. Always
 | Limit for a work | At most 3 pieces of one work. A piece that no longer fits under the 24,000 characters does not count |
 | No near-duplicates | A piece is left out when half of its 8-word runs stand in what is read before it |
 
-The order of the pieces does not change what is read, so it is tested with the answers in G4.
+The order of the pieces does not change what is read, so it was to be tested with the answers in G4. [It is not](#how-g4-is-decided).
 
 ### The small model that writes
 
@@ -409,7 +409,7 @@ Left out of this table are the rows with 512 and 256 full, with 512 and 256 bina
    - Contexts and vectors have to be made again for a new cut, and new passages judged.
 2. **Taking one part out:** each part of the better combination goes back to the base's value, one at a time. The loss is compared with the part's gain alone.
 3. **The test part, once:** base, combination 1 and target on the 131 test questions, after what they read has been judged. [How it is decided](#how-g3-is-decided).
-4. **Real answers, blind:** 100 test questions drawn by a hash, after G3. Four sets with one model: base, combination, target, and the combination with its pieces grouped by work in the order of the text. Judged: is the question answered, do the works support it, are the sources right, and does it say so when the works hold no answer? The exact rule is committed before the first answer.
+4. **Real answers, blind:** 100 test questions drawn by a hash, after G3. Four sets with one model: base, combination, target, and the combination with its pieces grouped by work in the order of the text. Judged: is the question answered, do the works support it, are the sources right, and does it say so when the works hold no answer? The exact rule is committed before the first answer. **[The rule](#how-g4-is-decided) has two sets, the base and the target.**
 5. **One chart:** read recall against cost.
 
 ### How G1 and G2 are decided
@@ -529,13 +529,65 @@ Written on December 28, 2026, after G1 and G2 and an independent check of them, 
 
 **Kept closed:** `final.ts` and `final_queries.py` use the development questions unless both `--part test` and `--open-test` are given. When this was tried, the first version loaded the file of the test questions into memory before it refused, because the folder was the wrong one. It printed the refusal and saved nothing. It now refuses before it reads the file.
 
+### How G4 is decided
+
+Written on December 28, 2026, after the results of G3 and before the first answer. The code and the lists were pushed with this rule.
+
+**Question:** in G3 the 4B reads more evidence than the 0.6B (+0.052). Does a user get a better answer from it?
+
+**Changed since the plan: two sets instead of four.** Only the base (**A**, the 0.6B) and the target (**B**, the 4B), both with BM25. Combination 1 is left out because G3 did not confirm its gain. "Grouped by work" was a version of the combination, so it is left out too; the order of the pieces stays untested.
+
+**What is asked**
+
+- **100 of the 131 test questions in scope.** One is not in the draw: the planner wrote no search for it, so the coach would answer without any works, the same in both sets. The other 130 are put in the order of the SHA-256 of `G4 <id>`, and the first 100 are asked.
+- **Questions with no known evidence stay in:** 12 of the 100. They show whether an answer says that the works do not hold one.
+- **One answer for each question and set,** 200 in all, from `gemini-3.5-flash-lite`, by the app's own answer step (`runAgent`) with its prompt, guards and time limits, for a user of whom nothing is known. The two sets take turns in going first.
+- **The lists are those that G3 scored,** up to 24,000 characters in pieces of up to 1,800 ([`models-lists.json`](../web/lib/ai/eval/answers/models-lists.json)). Made again, they give the scores of G3 for all 114 questions that have both.
+- **One thing differs from the app, in both sets alike:** the app gives at most 12 passages, set for passages of about 2,700 characters. These lists hold 22 (A) and 19 (B) pieces on average, so that limit is lifted. 24,000 characters stay the limit.
+- **The same list in both sets** would be asked once and count as no difference. There is no such question among the 130.
+
+**When an answer does not count**
+
+- **Broken** means only: no text, not finished (the model's own end mark is missing), or not an answer in form (a tool call or JSON). What it says does not matter. The app itself asks once more after an empty reply and lets a reply that was cut off go on; that belongs to the answer, and its requests are counted.
+- A refused request and a broken answer are asked again, after the others. After 3 failures in one set the next question of the draw takes the place of this one, in both sets.
+- When the model wants another search, there is no stored result for it. The next question takes its place too, as in the earlier comparison. All of this is reported by set.
+- **At most 230 requests in all,** at most 10 a minute. The first refusal for quota stops the run.
+
+**How it is judged.** As in the [earlier comparison of 100 pairs](./rag-improvement.md#round-3-real-answers-with-twice-the-text): `claude-opus-5-6` and `claude-sonnet-5-6`, a fresh session for each sheet, without the sets, scores or each other's work, with the same questions and scale ([`sheets.ts`](../web/lib/ai/eval/answers/sheets.ts)). The sides are fixed by the code, half of the pairs with A on the left, and 20 pairs come again with the sides swapped.
+
+1. **Pairs,** both judges: which answer serves the person better, in all, and for answering, being correct and being useful. The sheet shows the pieces of both sets, each once, in the order of the works and their text.
+   - **New: one line more.** Do the pieces hold an answer? If not, which of the two says so?
+2. **Sources,** each answer alone with its own pieces: does the work with that number say the sentence, does only another one, or none? Opus reads all answers. Sonnet reads those of the first 40 questions, only to see how far the two agree: last time they did for 323 of 345 sentences.
+
+**Changed on December 28, 2026, before any judging.** Because Claude hit its weekly usage limit (resetting December 29, 2026 at 17:00 UTC), the owner directed replacing Claude with `grok-4.7` to run G4 blind judging tonight without delay. `grok-4.7` reads all 12 pair sheets (120 pairs = 100 + 20 swapped repeats) and all 15 claim sheets (176 cited answers) in fresh blind sessions. Because it is a single judge from a different model family than the earlier Claude-judged answer comparison, absolute numbers and cross-judge agreement are not directly equivalent to the earlier two-judge Claude round.
+
+**Judgements taken on December 28, 2026, before any score.** `take --judge grok-4.7` read 120 pairs and 176 cited answers. SHA-256 of the 27 `.grok.txt` files concatenated in order `pairs-01`..`12` then `claims-01`..`15`: `753a4c775582f73426a46f79606ac6869c33c4670835701693a861628becf4b1`. SHA-256 of [`models-judgements.json`](../web/lib/ai/eval/answers/models-judgements.json): `0c76a007e985a74cbed9b2cb9d71a5edff79f54c3f68b22bad8c14e13605318a`.
+
+**What decides: one measure.** The overall verdict, +1 for B, −1 for A, 0 for no real difference, as the mean of both judges for each question, with a 95% interval from drawing the 100 questions again.
+
+| Interval | Wording |
+|---|---|
+| All above 0 | The answers with the large model are **shown better** |
+| Holds 0 | **No difference shown.** That is not "equal", and will not be called so |
+| All below 0 | The answers with the large model are **shown worse** |
+
+**What it can find.** In the earlier comparison the verdicts spread by 0.81, which gives an interval of about ±0.16. A real difference of **0.23** is then found 4 times in 5, one of 0.16 about every second time, and smaller ones mostly not.
+
+**What to expect, counted from the labels of G3 before any answer.** The two sets share 15 pieces of about 20. Of the 100 questions the large model reads more of the evidence for 37, the small one for 23, both the same share for 28, and 12 have none. **A direct answer is read by both for 55, by neither for 44, and by only one of them for 1** (the large model). So the answers can differ mostly in detail, and "no difference shown" is the likely outcome even if the large model helps a little.
+
+**One check for length:** the main measure where both answers have the same number of words, from a line through the verdicts and the logarithm of the ratio of their words. This is how +0.14 was found last time.
+
+**Everything else is secondary** and decides nothing: each judge alone, the three other verdicts, who says that there is no answer, wrong and unsupported sources, the four groups of questions above, tokens, times, and how steady the judges are.
+
+**Nothing in the app depends on it.** The two comparisons can stand side by side, but they had other questions and pieces.
+
 ### The labels of G3, before its first score
 
 Written on December 28, 2026, and pushed with the labels. No score of the test questions had been seen.
 
 - **The texts for HyDE:** 131, one for each question, none made twice. SHA-256 of their file: `7b5736cd9372e91fb881d11d731c16f40fe303776c6fff852db5b04a3f9ebbec`. One of them has two Chinese characters in the middle of its English text. The first text counts, so it stays.
 - **The vectors:** the development searches, embedded again in the same run, have a cosine of at least 0.99999 (0.6B) and 0.9997 (4B) to the stored ones. One question has no stored query and is searched as it was typed.
-- **4,984 pairs** of a question and a passage, over 2,064 passages: 3,636 for the three rows and 1,348 more for the other two. 1,172 of them hold evidence, 354 a direct answer. That gives 1,217 quotes for 115 of the 131 questions.
+- **4,984 pairs** of a question and a passage, over 2,064 passages: 3,636 for the three rows and 1,348 more for the other two. 1,172 of them hold evidence, 355 a direct answer. That gives 1,217 quotes for 115 of the 131 questions.
 - **The readers:** 33 (Sonnet), one for each sheet, and three (Opus) who read 508 pairs again without seeing the grades. **94.5% of the grades are the same** (kappa for evidence or none 0.89); the second reader is higher on 12 pairs and lower on 16. No sheet has more than two misses, so none was read again.
 - **One sheet is uneven:** the 31st has 264 pairs, the smallest 96. The sheets were cut by their length in characters, and the passages of this one belong to more questions each. Its reader saw every line and left out no pair.
 - **Who wrote the grades:** the readers wrote each one themselves, also the zeros. Five of the 33 typed a part of their lines into a shell command instead of the tool named for it, 294 of the 4,984. No script filled any in.
@@ -663,6 +715,82 @@ Both versions give the same two words. The intervals of the target's read hit we
 - **These values cannot be set beside those of G1.** Here the evidence comes from three rows (or five), there from many rounds. Only the words and the signs can be compared.
 - One family of models wrote the questions and the labels, and no person graded.
 
+## Results of G4
+
+December 28, 2026, 100 test questions, 200 answers. The answers were pushed at 22:23 (`3a361dc6`); the judgements at 23:22 (`7e39f6c0`); the one scoring run came after that. By [the rules written before](#how-g4-is-decided), with the change of judge named there.
+
+**No difference shown.** The answers with the large model score **+0.02 [−0.17, +0.21]** against the small one. The interval holds zero. That is not "equal".
+
+| 100 questions | A better | B better | No real difference | Sign test |
+|---|---:|---:|---:|---:|
+| `grok-4.7` | 45 | 47 | 8 | p = 0.92 |
+
+| B against A, `grok-4.7` | All 100 |
+|---|---|
+| **In all (main measure)** | **+0.02 [−0.17, +0.21]** |
+| Answers the question | +0.03 [−0.08, +0.14] |
+| Correct | +0.07 [−0.06, +0.20] |
+| Useful and concise | 0.00 [−0.18, +0.19] |
+| At equal length | +0.05 [−0.12, +0.21] |
+
+- **The longer answer wins 63 of 89** pairs whose lengths differ and whose verdict is not a tie. Adjusted for length the main measure stays around zero.
+- **What was expected from the labels holds in the reading, not in a shown gain of the answers.** Both sets read a direct answer on 55 questions, only A on 0, only B on 1. Of the 100, the large model reads more of the evidence for 37, the small one for 23, both the same share for 28, and 12 have none.
+
+Everything below is secondary and decides nothing.
+
+| Of these | Questions | In all, B against A |
+|---|---:|---|
+| The large model reads more evidence | 37 | +0.30 [0.00, +0.57] |
+| The small one reads more | 23 | +0.13 [−0.26, +0.52] |
+| Both read the same share | 28 | **−0.57 [−0.82, −0.29]** |
+| No evidence is known | 12 | +0.33 [−0.17, +0.83] |
+
+- **Where both read the same share, the small model's answers are preferred.** That interval lies below zero. It was not the measure that decides, and it was not written down as one.
+- **Where the large model reads more, the answers lean its way,** and the interval of the main measure there just holds zero. "Answers the question" in that group is +0.19 [+0.03, +0.35].
+- **Says that the works hold no answer:** the judge found no answer in the passages of 12 questions. Both answers said so on 0, only A on 0, only B on 0, neither on 12.
+
+| Sentences that name a source, checked by `grok-4.7` | A | B |
+|---|---:|---:|
+| All | 195 | 193 |
+| Held by the works named | 127 (65%) | 122 (63%) |
+| Only by another | 2 (1%) | 1 (1%) |
+| By none | 66 (34%) | 70 (36%) |
+
+**Unsupported claims: no difference shown,** +0.04 for each answer [−0.11, +0.18] for sentences held by none. Answers that name a work: 90% of A, 88% of B.
+
+| Cost for each answer, median | A | B | Median of the differences |
+|---|---:|---:|---|
+| Time to the first text | 0.95 s | 0.93 s | +0.04 s [−0.04, 0.09] |
+| Time to the first sentence shown | 1.20 s | 1.24 s | +0.03 s [−0.07, 0.14] |
+| Whole answer | 1.45 s | 1.48 s | −0.02 s [−0.14, 0.10] |
+| Tokens in | 8,291 | 8,173 | **−70 [−101, −26]** |
+| Tokens out | 70 | 72 | +2 [−8, 7] |
+| Words | 53 | 55 | +2 [−3, 7] |
+| Passages given / works given / works cited | 22 / 10 / 1 | 19 / 8 / 1 | −2 / −2 / 0 |
+
+The large model is given fewer passages and fewer input tokens, because its pieces fill 24,000 characters sooner. No difference in the times is shown.
+
+**The judge.** `grok-4.7` chose left 51 times, right 41, and no real difference 8. Of the 20 pairs shown again with the sides swapped, 15 kept the same verdict, 4 stayed on the same side, and 1 moved to or from "no real difference". Two-judge agreement is not reported: only one judge read the sheets.
+
+**Run:** 213 requests to `gemini-3.5-flash-lite`, 9 of them without an answer and asked again. No question had to be left out. The judging took 27 sessions.
+
+**Limits**
+
+- **`grok-4.7` replaced Claude** (`claude-opus-5-6` and `claude-sonnet-5-6`) because Claude hit its weekly usage limit. It is a **single judge from a different model family** than the earlier Claude-judged answer comparison. Absolute numbers are not directly equivalent to that round. Swapped-repeat self-consistency is reported; two-judge agreement is not.
+- **"No difference shown" is not "equal".** With 100 questions a real difference of about 0.23 is found 4 times in 5. A smaller gain of the large model is still possible, and so is none.
+- **One answer for each question,** and the model does not write the same one twice. Part of any preference is that chance.
+- **No person judged.** The questions and the labels of G3 also come from AI models.
+- **Nothing is known about the user,** there is no conversation before the question, and the log is empty.
+- The two answer comparisons can stand side by side, but they had other questions, pieces and judges.
+- Nothing in the app depends on this result.
+
+The answers are in [`models-answers.jsonl`](../web/lib/ai/eval/answers/models-answers.jsonl), the judgements in [`models-judgements.json`](../web/lib/ai/eval/answers/models-judgements.json), and the scores by pair in [`models-scores.jsonl`](../web/lib/ai/eval/answers/models-scores.jsonl).
+
+```sh
+cd web
+npx tsx lib/ai/eval/answers/run.ts report --test models --pieces <folder of the base's passages>
+```
+
 ### Evidence against waiting
 
 <img src="./images/rag-cost.svg" width="760" alt="Two panels, one for the development and one for the test questions, each with the evidence read less that of the plain small system against the wait for a question at home. In both the large model stands higher and waits half a second; the tuned small system waits 8.4 seconds. Its gain is shown on the development questions and not on the test questions. The numbers are in the tables.">
@@ -678,7 +806,7 @@ Vectors to make · index in memory and on disk · graphics memory · preparation
 ## Rules that stay
 
 - The 131 test questions stayed closed until G3, and nothing is tuned on them now. The jobs for the graphics card get the development questions only; for G3 they get the test questions by the flags named in its plan.
-- No Gemini before G4.
+- G4 asked Gemini only under the rule written before the first answer: at most 230 requests, free tier, nothing but the public texts and our own test questions.
 - Works, vectors and the data of the public tests stay outside git.
 
 ## What is ready

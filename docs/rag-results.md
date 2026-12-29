@@ -1,6 +1,6 @@
 # RAG experiments: results on one page
 
-**How much does each part of a retrieval system give, and what does it cost?** I compared the size of the embedding model, vector dimensions, chunk size, rerankers and context length on my own test set. The models under test are open and ran on my computer or on free T4 GPUs; context length was tested with the app's own Gemini models. December 26–27, 2026. Each result links to the [full record](./rag-improvement.md). A [second series](./rag-experiments-2.md) asks how far a small, cheap system can be tuned: of 36 settings one helped on the development questions, a made-up answer searched beside the question (HyDE). That gain is [**not confirmed on the test questions**](./rag-experiments-2.md#results-of-g3): +0.030 [−0.006, +0.065] evidence read. The larger model does read more there than the plain small system, +0.052 [+0.016, +0.088]; between it and the tuned one no gap is shown, −0.022 [−0.069, +0.023], which does not prove them equal.
+**How much does each part of a retrieval system give, and what does it cost?** I compared the size of the embedding model, vector dimensions, chunk size, rerankers and context length on my own test set. The models under test are open and ran on my computer or on free T4 GPUs; context length was tested with the app's own Gemini models. December 26–27, 2026. Each result links to the [full record](./rag-improvement.md). A [second series](./rag-experiments-2.md) asks how far a small, cheap system can be tuned: of 36 settings one helped on the development questions, a made-up answer searched beside the question (HyDE). That gain is [**not confirmed on the test questions**](./rag-experiments-2.md#results-of-g3): +0.030 [−0.006, +0.065] evidence read. The larger model does read more there than the plain small system, +0.052 [+0.016, +0.088]; between it and the tuned one no gap is shown, −0.022 [−0.069, +0.023], which does not prove them equal. [Real answers with the two models](./rag-experiments-2.md#results-of-g4) show no difference: +0.02 [−0.17, +0.21], judged by `grok-4.7` after Claude hit its usage limit; that is not equal.
 
 <img src="./images/rag-results.svg" width="760" alt="Chart of ten comparisons with their 95% intervals. More evidence is read with 24,000 characters of context, with 1,800-character chunks under the 0.6B model, and slightly more with Qwen3-Reranker-0.6B. Less is read with the 0.6B model against the 4B, with 256 dimensions, and with the MiniLM reranker. No difference is shown for the other four. The numbers are in the table below.">
 
@@ -28,6 +28,7 @@ Differences come with a 95% interval. "No difference shown" means that the inter
 | **Context length:** 12,000 or 24,000 characters? | [+0.141 [0.124, 0.158]](./rag-improvement.md#round-2-reranking-and-chunking) evidence read. More text can only raise this, so [100 pairs of real answers were compared blind](./rag-improvement.md#result): +0.17 [0.01, 0.33] for the longer context, on a scale from −1 to +1. Unsupported claims: no difference shown. | 24,000, for about 2,600 more input tokens an answer. The gain is small and close to the edge; adjusted for answer length it is +0.14 [−0.01, 0.30]. |
 | **Collection:** what would more works add? | 79 questions had no known answer in the 233 works. An answer could be found for [39 of them with 326 more works](./rag-improvement.md#b-what-a-larger-collection-would-add), 45 with 583 more, and 57 in all 2,730. Nine of the 57 are weak. | Works on thin topics add most. Not measured: how far new passages push old ones down. The live library stays at 233 works; the larger collection is only for these experiments. |
 | **Source numbers:** can the prompt stop the model from crediting a source with too much? | Share of unsupported sentences, first 40 questions. Two stricter wordings: [+9 points [−1, 20] and +2 [−8, 12]](./rag-improvement.md#the-two-trials). A quote behind each sentence: [−7 points [−17, 1]](./rag-improvement.md#the-trials-of-round-5), where the rule asked for half the share. A quote before it broke the text of 12 of 40 answers. | None of the four shipped. They failed in the trial, so the 89 questions kept for a confirmation were never asked. |
+| **The larger embedding model, in the answers:** Qwen3 4B or 0.6B? | [+0.02 [−0.17, +0.21]](./rag-experiments-2.md#results-of-g4) on a scale from −1 to +1. At equal length +0.05 [−0.12, +0.21]. | No difference shown, which is not equal. `grok-4.7` judged alone after Claude hit its usage limit. |
 
 ## What the live app took over
 
@@ -35,9 +36,9 @@ The coach now gets up to 24,000 characters and 12 passages for an answer, instea
 
 ## Limits
 
-- **AI models of one family did all the grading.** Claude wrote the questions and labels and judged the answers. No person graded anything.
+- **AI models did all the grading.** Claude wrote the questions and labels and judged the earlier answers. G4 was judged by `grok-4.7` alone, after Claude hit its usage limit. No person graded anything.
 - **Results under a local model are not proven for Gemini's vectors.** Model size, dimensions and chunk size were compared under Qwen3.
-- **Only one comparison was tried on the test part,** on December 28, 2026: [the tuned small system against the plain one and the 4B](./rag-experiments-2.md#results-of-g3). All other numbers on my own questions come from the development part, which was also used to choose settings.
+- **Two comparisons were tried on the test part,** on December 28, 2026: [the tuned small system against the plain one and the 4B](./rag-experiments-2.md#results-of-g3), and [the real answers of the 0.6B and the 4B](./rag-experiments-2.md#results-of-g4). All other numbers on my own questions come from the development part, which was also used to choose settings.
 - **Small steps stay undecided.** Between two models, a true difference in evidence read has to be about [0.04 to 0.05](./rag-improvement.md#what-our-questions-can-tell-apart) to be found 4 times in 5.
 - One domain, in English, and one answer for each question and setting.
 
@@ -52,6 +53,7 @@ npx tsx lib/ai/eval/retrieval/run.ts --causes                    # the app's sea
 npx tsx lib/ai/eval/retrieval/run.ts --limit 12000 --k adaptive  # the same with the old context length
 npx tsx lib/ai/eval/retrieval/settings.ts                        # context lengths and ranking weights
 npx tsx lib/ai/eval/answers/run.ts report                        # the blind comparison of answers
+npx tsx lib/ai/eval/answers/run.ts report --test models --pieces <folder>  # G4, the two embedding models
 ```
 
 They use all labels made so far, so some values differ a little from tables in the record that used earlier ones.

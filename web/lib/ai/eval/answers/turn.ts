@@ -15,7 +15,7 @@ import titles from '@/research-index/titles.json'
 import { fromBase64, textKey, type Passage, type Question } from '../retrieval/data'
 import { howMany } from '../retrieval/rank'
 import { UNKNOWN_USER } from '../retrieval/unknown-user'
-import { givenTo, type Answer, type Arm, type ArmSettings, type Failure } from './data'
+import { broken, givenTo, type Answer, type Arm, type ArmSettings, type Failure } from './data'
 import { withWording } from './wordings'
 
 export const MODEL = 'gemini-3.5-flash-lite'
@@ -54,6 +54,8 @@ export async function createCoach(options: {
   arms: Record<Arm, ArmSettings>
   vectors: Record<string, string>
   maxRequests: number
+  /** The stored list of an arm, in place of a search. */
+  listOf?: (id: string, arm: Arm) => Passage[]
   /** In place of Google, for tests. */
   send?: Send
 }) {
@@ -67,14 +69,17 @@ export async function createCoach(options: {
   let replies: { text: string; tokens: Answer['tokens'] }[] = []
 
   const search = (query: string): Passage[] => {
-    const vector = options.vectors[textKey(query)]
+    const { question, arm } = current
+    const list = question.queries!.includes(query) && options.listOf?.(question.id, arm)
+    if (list) return list
+    const vector = options.listOf ? undefined : options.vectors[textKey(query)]
     if (!vector) {
       current.newSearch = query
       const error = new Error('This search has no stored vector')
       current.stop.abort(error)
       throw error
     }
-    const k = howMany(query, options.arms[current.arm].k)
+    const k = howMany(query, options.arms[arm].k)
     return searchIndex(index, query, [...fromBase64(vector)], k)
   }
 
@@ -149,6 +154,7 @@ export async function createCoach(options: {
         conversationHistory: [],
         readWorkouts: async () => [],
         researchMaxChars: options.arms[arm].limit,
+        ...(options.listOf && { researchMaxPassages: Infinity }),
         signal: AbortSignal.any([current.stop.signal, AbortSignal.timeout(COACH_TURN_MS)]),
         onStep: (step) => {
           if (step === 'writing') start ||= performance.now()
@@ -157,6 +163,8 @@ export async function createCoach(options: {
         onToken: () => (firstShown ||= performance.now()),
       })
       const end = performance.now()
+      const wrongForm = broken(result.answer, traffic.last?.finishReason ?? null)
+      if (wrongForm) throw new Error(`Broken: ${wrongForm}`)
       const [query] = question.queries!
       const passages = search(query!)
       const given = givenTo(options.arms[arm], query!, passages)

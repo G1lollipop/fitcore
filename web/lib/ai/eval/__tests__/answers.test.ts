@@ -3,10 +3,15 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   armsInTurn,
   asCounted,
+  broken,
   chosen,
   citedSentences,
   drawn,
+  fileOf,
   forB,
+  GROK_JUDGE,
+  judgesIn,
+  judgesTaken,
   nextOpen,
   pairSheets,
   readClaimAnswers,
@@ -19,10 +24,22 @@ import {
   type Row,
   type Support,
 } from '@/lib/ai/eval/answers/data'
+import { readFileSync } from 'node:fs'
+import { atEqualLength, outcome, saysSo } from '@/lib/ai/eval/answers/models'
+import type { Lists } from '@/lib/ai/eval/answers/lists'
+import { pairSheet } from '@/lib/ai/eval/answers/sheets'
 import { checkQuotes } from '@/lib/ai/eval/answers/quotes'
 import { WORDINGS, withWording } from '@/lib/ai/eval/answers/wordings'
 import { buildAgentSystemPrompt } from '@/lib/ai/coach/agent-tools'
-import { decide, decideRules, interval, signTest, type Case } from '@/lib/ai/eval/answers/result'
+import {
+  cases,
+  decide,
+  decideRules,
+  interval,
+  preference,
+  signTest,
+  type Case,
+} from '@/lib/ai/eval/answers/result'
 import { readQuestions, readVectors, type Question } from '@/lib/ai/eval/retrieval/data'
 
 const questions = readQuestions('dev')
@@ -39,8 +56,8 @@ describe('what is asked', () => {
   })
 
   it('asks round 4 about the questions that round 3 left, and a trial only for the new answers', () => {
-    const ids = ({ questions: n, from }: { questions: number; from: number }) =>
-      chosen(questions, [], n, from).map((q) => q.id)
+    const ids = (test: { questions: number; from: number }) =>
+      chosen(questions, [], test.questions, test).map((q) => q.id)
     const [before, now] = [ids(TESTS.limit), ids(TESTS.rules)]
     expect(now).toHaveLength(89)
     expect(now.filter((id) => before.includes(id))).toEqual([])
@@ -59,6 +76,36 @@ describe('what is asked', () => {
     expect(nextOpen(questions, rows, 2)).toMatchObject({ question: one, arm: 'A' })
     rows.push(failed(one.id, 'A', 'something new'))
     expect(chosen(questions, rows, 2)).toEqual([two, three])
+  })
+})
+
+describe('the test questions with stored lists', () => {
+  const test = TESTS.models
+  const asked = readQuestions('test')
+  const lists = JSON.parse(readFileSync(test.stored.lists, 'utf8')) as Lists
+
+  it('draws by a hash, and has two different lists for every question that can be drawn', () => {
+    const all = drawn(asked, test)
+    expect(all).toHaveLength(130)
+    expect(all.map((q) => q.id).sort()).toEqual(Object.keys(lists).sort())
+    expect(all.every((q) => lists[q.id]!.A.join() !== lists[q.id]!.B.join())).toBe(true)
+    expect(chosen(asked, [], 100, test)).toEqual(drawn([...asked].reverse(), test).slice(0, 100))
+  })
+
+  it('replaces a question after three failures of the same arm', () => {
+    const [one, two] = drawn(asked, test) as [Question, Question]
+    const failed = (arm: Arm): Row => ({ id: one.id, arm, at: '', requests: 1, failed: 'x' })
+    const rows = [failed('A'), failed('B'), failed('A')]
+    expect(chosen(asked, rows, 1, test)).toEqual([one])
+    expect(chosen(asked, [...rows, failed('A')], 1, test)).toEqual([two])
+  })
+
+  it('knows a broken answer by its form alone', () => {
+    expect(broken('Rest a day.', 'stop')).toBeUndefined()
+    expect(broken('I do not know.', 'stop')).toBeUndefined()
+    expect(broken(' ', 'stop')).toBe('empty')
+    expect(broken('Rest a', 'length')).toContain('cut off')
+    expect(broken('{"query": "rest"}', 'stop')).toBe('wrong format')
   })
 })
 
@@ -137,6 +184,50 @@ describe('one answer', () => {
     expect(row).toMatchObject({ newSearch: 'never asked before', requests: 1 })
     expect(network).not.toHaveBeenCalled()
   })
+
+  it('hands over a stored list whole, also more than 12 pieces, and has no other search', async () => {
+    coach.close()
+    const list = Array.from({ length: 20 }, (_, i) => ({
+      id: `${i}`,
+      source: `work-${i % 7}.txt`,
+      text: `Piece number ${i}. ${'word '.repeat(200)}`.trim(),
+    }))
+    const { createCoach } = await import('@/lib/ai/eval/answers/turn')
+    const stored = await createCoach({
+      arms: TESTS.models.arms,
+      vectors: readVectors().vectors,
+      maxRequests: 9,
+      listOf: (_, arm) => (arm === 'A' ? list : list.slice().reverse()),
+      send: async (params) => {
+        sent.push(params as unknown as Sent)
+        const usage = { prompt_tokens: 99_999, completion_tokens: 9, total_tokens: 1 }
+        return (async function* () {
+          for (const delta of reply())
+            yield { model: params.model, usage, choices: [{ index: 0, delta, finish_reason: end }] }
+        })()
+      },
+    })
+    let end = 'stop'
+    reply = () => [{ content: 'Rest a day [1].' }]
+    const [question] = drawn(questions)
+    for (const arm of ['A', 'B'] as const) {
+      const row = (await stored.ask(question!, arm, 1)) as Answer
+      expect(row.given).toHaveLength(20)
+      const read = sent.at(-1)!.messages.find((m) => m.role === 'tool')!.content
+      expect(read.indexOf('number 0.') < read.indexOf('number 19.')).toBe(arm === 'A')
+    }
+    reply = () => [{ content: '{"query": "rest"}' }]
+    expect(await stored.ask(question!, 'A', 1)).toMatchObject({
+      failed: expect.stringContaining('wrong format'),
+    })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const other = drawn(questions)[1]!.queries![0]
+    const call = { name: 'query_knowledge_base', arguments: JSON.stringify({ query: other }) }
+    end = 'tool_calls'
+    reply = () => [{ tool_calls: [{ index: 0, id: 'x', type: 'function', function: call }] }]
+    expect(await stored.ask(question!, 'A', 1)).toMatchObject({ newSearch: other })
+    stored.close()
+  })
 })
 
 describe('what the judges get and say', () => {
@@ -179,11 +270,19 @@ describe('what the judges get and say', () => {
   })
 
   it('does not take a title for words of the passage, nor a marker on its way for a whole one', () => {
-    const passagesOf = () => [{ title: 'Sleep and strength in adults', text: 'Sleep and strength in adults. Sleep helps a lot.' }]
+    const passagesOf = () => [
+      {
+        title: 'Sleep and strength in adults',
+        text: 'Sleep and strength in adults. Sleep helps a lot.',
+      },
+    ]
     const check = (text: string) => checkQuotes(text, passagesOf)
     expect(check('Sleep [1: "sleep and strength in"].').text).toBe('Sleep [0].')
     expect(check('Sleep [1: "sleep helps a lot"].').text).toBe('Sleep [1].')
-    expect(check('Sleep [1: "sleep helps. A')).toEqual({ text: 'Sleep ', open: '[1: "sleep helps. A' })
+    expect(check('Sleep [1: "sleep helps. A')).toEqual({
+      text: 'Sleep ',
+      open: '[1: "sleep helps. A',
+    })
   })
 
   it('takes only a complete sheet', () => {
@@ -202,6 +301,32 @@ describe('what the judges get and say', () => {
       c001: '(2) not said',
     })
     expect(() => readClaimAnswers('c001 y n', { c001: 3 })).toThrow('2 letters for 3')
+  })
+
+  it('asks with stored lists what the works do not answer, and nothing else is changed', () => {
+    const [plain, more] = [pairSheet([]), pairSheet([], true)]
+    expect(plain).not.toContain('gap')
+    expect(more).toContain('useful=L gap=- | the reason, in at most 20 words\nL is the left answer')
+    expect(
+      more
+        .replace(/- gap: [^]*?neither does\.\n/, '')
+        .replace(' gap=-', '')
+        .replace(' gap has its own letters, above.', '')
+    ).toBe(plain)
+    const line = 'p001 overall=L answers== correct=R useful=L gap=N | short'
+    expect(readPairAnswers(line, ['p001'], true).p001).toMatchObject({ overall: 'L', gap: 'N' })
+    expect(() => readPairAnswers(line, ['p001'])).toThrow('Not in the format')
+  })
+
+  it('counts who says that the works hold no answer', () => {
+    const says = (gap: string, left: Arm) =>
+      saysSo(
+        { pairs: { opus: { p: { gap } } } } as unknown as Parameters<typeof saysSo>[0],
+        'opus',
+        { key: 'p', id: 'q', left, repeat: false }
+      )
+    expect([says('L', 'B'), says('L', 'A'), says('=', 'A'), says('N', 'A')]).toEqual([1, -1, 0, 0])
+    expect(says('-', 'A')).toBeUndefined()
   })
 
   it('counts a side for the arm that stood there', () => {
@@ -227,7 +352,7 @@ describe('the rule', () => {
     expect(decide(better)).toMatchObject({ verdict: 'better', recommend: 'change to B' })
     const slow = [...many(40, made(1, fine, 1500)), ...many(10, made(-1, fine, 1500))]
     expect(decide(slow)).toMatchObject({ verdict: 'better', recommend: 'keep A' })
-    const wrong = better.map((c) => made(c.said.opus.overall, { A: ['y'], B: ['n'] }))
+    const wrong = better.map((c) => made(c.said.opus!.overall, { A: ['y'], B: ['n'] }))
     expect(decide(wrong)).toMatchObject({ unsupported: 'clearly more', recommend: 'keep A' })
   })
 
@@ -263,6 +388,24 @@ describe('the rule', () => {
     expect(decideRules(same, same)).toMatchObject({ fewerUnsupported: false, wording: 'old' })
   })
 
+  it('decides between the models only by the interval of the overall verdict', () => {
+    expect(outcome([...many(40, made(1, fine)), ...many(10, made(-1, fine))])).toBe('shown better')
+    expect(outcome([...many(26, made(1, fine)), ...many(24, made(-1, fine))])).toBe(
+      'no difference shown'
+    )
+    expect(outcome(many(30, made(-1, fine)))).toBe('shown worse')
+  })
+
+  it('takes the length out of the main measure', () => {
+    const long = (overall: number, words: number): Case => {
+      const c = made(overall, fine)
+      return { ...c, answers: { ...c.answers, B: { ...c.answers.B, text: 'x '.repeat(words) } } }
+    }
+    // The longer one always wins: at equal length nothing is left.
+    expect(atEqualLength([long(1, 2), long(1, 2), long(0, 1)])).toBeCloseTo(0)
+    expect(atEqualLength(many(4, long(1, 3)))).toBe(1)
+  })
+
   it('has the usual tests', () => {
     expect(signTest(5, 0)).toBeCloseTo(0.0625)
     expect(signTest(3, 3)).toBe(1)
@@ -270,5 +413,65 @@ describe('the rule', () => {
     expect(value).toBe(0.5)
     expect(low).toBeLessThan(0.5)
     expect(high).toBeGreaterThan(0.5)
+  })
+})
+
+describe('a single grok-4.7 judge', () => {
+  it('is taken from --judge, saved as grok-4.7, and read from .grok.txt', () => {
+    expect(judgesTaken()).toEqual(['opus', 'sonnet'])
+    expect(judgesTaken('grok-4.7')).toEqual([GROK_JUDGE])
+    expect(judgesTaken('grok')).toEqual([GROK_JUDGE])
+    expect(() => judgesTaken('opus')).toThrow('--judge is grok-4.7')
+    expect(fileOf('opus')).toBe('opus')
+    expect(fileOf(GROK_JUDGE)).toBe('grok')
+    expect(judgesIn({ pairs: { opus: {}, sonnet: {} }, claims: {} })).toEqual(['opus', 'sonnet'])
+    expect(judgesIn({ pairs: { [GROK_JUDGE]: {} }, claims: {} })).toEqual([GROK_JUDGE])
+  })
+
+  it('averages only the judge that ran, and keeps swapped repeats as that judge against itself', () => {
+    const said = { overall: 1, answers: 0, correct: 0, useful: 0 }
+    const grok: Case = {
+      id: 'q',
+      answers: { A: answer('q', 'A'), B: answer('q', 'B') },
+      said: { [GROK_JUDGE]: said },
+      support: { [GROK_JUDGE]: { A: ['y'], B: ['n'] } },
+    }
+    expect(preference('overall')([grok])).toBe(1)
+    const rows = [
+      answer('q', 'A', { given: [], cited: [] }),
+      answer('q', 'B', { given: [], cited: [] }),
+    ]
+    const judged = {
+      pairs: {
+        [GROK_JUDGE]: {
+          p001: {
+            overall: 'L' as const,
+            answers: '=' as const,
+            correct: '=' as const,
+            useful: '=' as const,
+          },
+          p002: {
+            overall: 'R' as const,
+            answers: '=' as const,
+            correct: '=' as const,
+            useful: '=' as const,
+          },
+        },
+      },
+      claims: { [GROK_JUDGE]: {} },
+    }
+    const built = cases(
+      rows,
+      [
+        { key: 'p001', id: 'q', left: 'B', repeat: false },
+        { key: 'p002', id: 'q', left: 'A', repeat: true },
+      ],
+      [],
+      judged
+    )
+    expect(built).toHaveLength(1)
+    expect(built[0]!.said[GROK_JUDGE]!.overall).toBe(1)
+    expect(built[0]!.said.opus).toBeUndefined()
+    expect(built[0]!.said.sonnet).toBeUndefined()
   })
 })
